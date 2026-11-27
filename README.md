@@ -6,9 +6,22 @@ Outerplane Battle Lab은 OUTERPLANE(아우터플레인)의 데이터를 수집�
 - 전투 규칙과 캐릭터 간 상호작용을 관측하고 이해한다.
 - 함수형 계산 엔진, Effect DSL, 최적화 및 탐색 알고리즘을 실험한다.
 
-현재는 초기 문서 작성 단계다. 실행 가능한 애플리케이션은 아직 없다. 첫 실사용 기능 후보는 캐릭터 속도와 초기 조건을 직접 입력해 행동 순서와 이벤트 로그를 확인하는 시뮬레이터다.
+현재는 F# 콘솔에서 캐릭터 속도와 초기 행동 게이지를 입력하고 행동 순서, 시각, 행동 전후 게이지를 확인할 수 있다. 계산에는 실제 게임에서 아직 검증되지 않은 [턴 진행 가설](docs/game/GAME_RULES.md)을 사용한다.
 
 F#으로 계산 엔진을 구성하고 C# 및 ASP.NET Core를 서버 경계에, React 및 TypeScript를 웹 UI에 사용한다. 초기 실행은 서버를 기본으로 하며 브라우저의 .NET WebAssembly 실행을 장기적으로 검토한다.
+
+## 실행
+
+.NET 11 SDK가 필요하다. 저장소 루트에서 실행한다.
+
+```powershell
+dotnet build src/BattleLab.Engine/BattleLab.Engine.fsproj
+dotnet run --project src/BattleLab.Console
+dotnet run --project src/BattleLab.Console -- --turns 4 --actor "a:Alpha:200:0" --actor "b:Beta:150:80"
+dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
+```
+
+기본 예제는 A·B·C의 행동 8회를 계산한다. `--actor ID:NAME:SPEED:GAUGE`를 반복하면 입력한 객체와 순서를 사용한다. 숫자에 소수점이 필요하면 점(`.`)을 사용한다. 숫자는 .NET `decimal`로 정확히 표현할 수 있어야 하며 필드 구분자는 콜론(`:`)이다. `--turns 0`은 유효한 입력을 검증하고 빈 행동 순서를 출력한다. `--help`로 인수를 확인할 수 있다.
 
 ## 문서
 
@@ -16,5 +29,6 @@ F#으로 계산 엔진을 구성하고 C# 및 ASP.NET Core를 서버 경계에, 
 | --- | --- |
 | [프로젝트 명세](docs/project_spec.md) | 목표, 기능 범위, 기술 결정, 참고 자료, 미결정 사항 |
 | [아키텍처](docs/ARCHITECTURE.md) | 데이터 흐름, 계산 엔진, 실행 및 저장 경계 |
+| [턴 진행 가설](docs/game/GAME_RULES.md) | 현재 엔진의 계산 규칙과 확인이 필요한 사항 |
 | [Roadmap](docs/ROADMAP.md) | 첫 실사용 기능, 기능 확장, 기술 실험 후보 |
 | [AGENTS.md](AGENTS.md) | 저장소에서 AI가 변경을 수행하고 검증하는 방식 |
