@@ -1,0 +1,52 @@
+# .NET 빌드, 테스트 및 벤치마크 산출물
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Tt]est[Rr]esults/
+BenchmarkDotNet.Artifacts/
+*.trx
+coverage/
+
+# Node.js, Vite 및 TypeScript 산출물
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 개발 도구의 로컬 상태
+.vs/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# 로컬 환경 설정과 비밀 값
+.env
+.env.*
+!.env.example
+!.env.*.example
+appsettings.Local.json
+appsettings.*.Local.json
+
+# 계정 스냅샷, 수동 Import 원본, 로컬 실행 데이터
+/.local/
+/captures/
+/data/local/
+
+# 로컬 SQLite 파일과 실행 중 생성되는 보조 파일
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*.db-wal
+*.db-shm
+*.db-journal
