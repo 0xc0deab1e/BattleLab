@@ -35,6 +35,7 @@ let private effect operations : EffectStep = fun _ _ -> operations
 let private noRules =
     { Choices = fun _ _ -> [ basic ]
       Effects = fun _ -> []
+      ResolveTargets = fun _ action -> Some action.Choice.Targets
       OnEvent = fun _ _ _ -> [] }
 
 let private start rules state =
@@ -71,7 +72,7 @@ let ``ordered hit results settle Luna gauges before the next normal turn`` () =
                       equal (gauge 100) state.Units["a"].Gauge
                       equal (gauge 64) state.Units["b"].Gauge
                       equal 9 state.Units["b"].Hp
-                      let hits = events |> List.choose (function Hit(id, 1) -> Some id | _ -> None)
+                      let hits = events |> List.choose (function Hit(id, 1, 1) -> Some id | _ -> None)
                       equal enemies hits
                       [ ModifyGauge("a", gauge (25 * hits.Length)); ModifyGauge("b", gauge 50) ] ] }
 
@@ -166,7 +167,7 @@ let ``follow-ups precede reactions and registered reactions recheck eligibility`
                 | Selected -> [ effect [ Damage("b", 1); QueueFollowUp("a", follow.Choice) ] ]
                 | Reaction -> [ effect [ ApplyStatus("b", "stun", status 1 true 0) ] ]
                 | _ -> []
-            OnEvent = fun _ _ -> function Hit("b", 1) -> [ first; cancelled ] | _ -> [] }
+            OnEvent = fun _ _ -> function Hit("b", 1, 1) -> [ first; cancelled ] | _ -> [] }
 
     let next, events, _ = battle 100m 100m |> start rules |> choose basic
     equal [ action "a" Selected basic; follow; first ] (actions events)
@@ -185,8 +186,8 @@ let ``a counter can kill the original actor without undoing the original skill``
                 | Counter -> [ effect [ Damage("a", 10) ] ]
                 | _ -> []
             OnEvent = fun _ _ -> function
-                | Hit("b", 2) -> [ counter ]
-                | Hit("a", 10) -> [ repeat ]
+                | Hit("b", 2, 2) -> [ counter ]
+                | Hit("a", 10, 10) -> [ repeat ]
                 | _ -> [] }
 
     let next, events, outcome = battle 100m 80m |> start rules |> choose basic
@@ -246,7 +247,16 @@ let ``queued revival after a team wipe can avert defeat`` () =
 
 [<Test>]
 let ``one action can wipe both teams and produce a draw`` () =
-    let rules = { noRules with Effects = fun _ -> [ effect [ Damage("a", 10); Damage("b", 10) ] ] }
+    let rules =
+        { noRules with
+            Effects = fun _ -> [ effect [ Damage("a", 10); Damage("b", 10) ] ]
+            OnEvent = fun state _ event ->
+                match event with
+                | Died _ ->
+                    equal true state.Units["a"].IsDead
+                    equal true state.Units["b"].IsDead
+                | _ -> ()
+                [] }
     let next, events, outcome = battle 100m 0m |> start rules |> choose basic
     equal Draw outcome
     equal 2 next.Units.Count
@@ -309,3 +319,113 @@ let ``turn ending and consumption reactions run on opposite sides of the timer t
     equal [ action "a" Selected basic; ending; consumed ] (actions events)
     equal 2 next.Units["a"].Cooldowns["after-tick"]
     equal (gauge 20) next.Units["a"].Gauge
+
+[<Test>]
+let ``overkill and a follow-up hit are recorded before the target dies once`` () =
+    let assist = skill "assist" [ "b" ]
+    let participants =
+        [ participant "a" "red" 100m
+          { participant "b" "blue" 0m with MaxHp = 100 } ]
+
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                match pending.Kind with
+                | Selected ->
+                    [ effect [ Damage("b", 150) ]
+                      fun state events ->
+                          equal 0 state.Units["b"].Hp
+                          equal false state.Units["b"].IsDead
+                          equal [ Hit("b", 150, 100) ] events
+                          [ Revive("b", 50); QueueFollowUp("a", assist) ] ]
+                | FollowUp ->
+                    [ fun state _ ->
+                        equal 0 state.Units["b"].Hp
+                        equal false state.Units["b"].IsDead
+                        [ Damage("b", 30) ] ]
+                | _ -> [] }
+
+    let next, events, outcome = Battle.initialize participants |> unwrap |> start rules |> choose basic
+    let damageEvents =
+        events |> List.filter (function Hit _ | Died _ | Revived _ -> true | _ -> false)
+    equal [ Hit("b", 150, 100); Hit("b", 30, 0); Died "b" ] damageEvents
+    equal true next.Units["b"].IsDead
+    equal (Victory "red") outcome
+
+[<Test>]
+let ``turn consumption attacks reselect living targets after each settlement`` () =
+    let mandate = action "a" Reaction (skill "mandate" [ "b" ])
+    let enemies = [ "b"; "c"; "d" ]
+    let initial =
+        participant "a" "red" 100m :: List.map (fun id -> participant id "blue" 0m) enemies
+        |> Battle.initialize
+        |> unwrap
+
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                match pending.Kind with
+                | Selected -> [ effect [ Damage("b", 10) ] ]
+                | Reaction -> [ effect (pending.Choice.Targets |> List.map (fun id -> Damage(id, 10))) ]
+                | _ -> []
+            ResolveTargets = fun state pending ->
+                if pending = mandate then
+                    enemies |> List.tryFind (fun id -> not state.Units[id].IsDead) |> Option.map List.singleton
+                else Some pending.Choice.Targets
+            OnEvent = fun state _ -> function
+                | TurnConsumed _ ->
+                    equal true state.Units["b"].IsDead
+                    [ mandate; mandate; mandate ]
+                | _ -> [] }
+
+    let next, events, outcome = initial |> start rules |> choose basic
+    let deaths = events |> List.choose (function Died id -> Some id | _ -> None)
+    let targets = actions events |> List.choose (fun pending ->
+        if pending.Kind = Reaction then Some pending.Choice.Targets else None)
+    equal enemies deaths
+    equal [ [ "c" ]; [ "d" ] ] targets
+    equal true (List.contains (ActionCancelled mandate) events)
+    equal (Victory "red") outcome
+    enemies |> List.iter (fun id -> equal true next.Units[id].IsDead)
+
+[<Test>]
+let ``a dead unit can revive itself through its death reaction before defeat`` () =
+    let revive = action "b" DeathReaction (skill "self-revive" [ "b" ])
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                if pending = revive then
+                    [ fun state _ ->
+                        equal true state.Units["b"].IsDead
+                        [ Revive("b", 5) ] ]
+                else
+                    [ effect [ ApplyStatus("b", "stun", status 2 true 0); Damage("b", 10) ] ]
+            OnEvent = fun _ _ -> function Died "b" -> [ revive ] | _ -> [] }
+
+    let next, events, outcome = battle 100m 0m |> start rules |> choose basic
+    equal [ action "a" Selected basic; revive ] (actions events)
+    equal [ Died "b"; Revived "b" ] (events |> List.filter (function Died _ | Revived _ -> true | _ -> false))
+    equal false next.Units["b"].IsDead
+    equal 5 next.Units["b"].Hp
+    equal Ongoing outcome
+
+[<Test>]
+let ``an endlessly rescheduled follow-up returns a deterministic turn error`` () =
+    let rules =
+        { noRules with
+            Choices = fun _ _ -> [ basic; other ]
+            Effects = fun pending ->
+                if pending.Choice = basic then [ effect [ QueueFollowUp("a", basic) ] ] else [] }
+
+    let pending = battle 100m 0m |> start rules
+    let tryLoop () =
+        match Battle.resume basic pending with
+        | Error(PendingActionLimitExceeded(turn, limit)) ->
+            equal pending.Turn turn
+            Assert.That(limit, Is.Positive)
+            turn, limit
+        | progress -> failwithf "Expected pending action limit error, received %A" progress
+
+    equal (tryLoop ()) (tryLoop ())
+    let next, _, _ = choose other pending
+    equal 1L next.TurnsConsumed

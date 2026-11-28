@@ -17,6 +17,7 @@ type BattleUnit =
       Team: TeamId
       Hp: int
       MaxHp: int
+      IsDead: bool
       Speed: Rational
       Gauge: Rational
       Cooldowns: Map<string, int>
@@ -52,6 +53,7 @@ type ActionKind =
     | FollowUp
     | Counter
     | Reaction
+    | DeathReaction
 
 type PendingAction =
     { ActorId: string
@@ -63,7 +65,7 @@ type BattleEvent =
     | ActionStarted of PendingAction
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
-    | Hit of targetId: string * damage: int
+    | Hit of targetId: string * damage: int * hpLost: int
     | Died of targetId: string
     | Revived of targetId: string
     | TurnEnding of BattleTurn
@@ -86,6 +88,8 @@ type EffectStep = BattleState -> BattleEvent list -> BattleOperation list
 type BattleRules =
     { Choices: BattleState -> string -> ActionChoice list
       Effects: PendingAction -> EffectStep list
+      // Keep or replace reserved targets, or return None to cancel the action.
+      ResolveTargets: BattleState -> PendingAction -> string list option
       OnEvent: BattleState -> PendingAction option -> BattleEvent -> PendingAction list }
 
 type BattleError =
@@ -93,14 +97,17 @@ type BattleError =
     | InvalidTeam of actorId: string
     | InvalidMaxHp of actorId: string
     | InvalidChoice of ActionChoice
+    | PendingActionLimitExceeded of BattleTurn * limit: int
 
 type private TurnExecution =
     { State: BattleState
       Turn: BattleTurn
       Events: BattleEvent list
       GaugeChanges: Map<string, Rational>
+      PendingDeaths: (string * PendingAction option) list
       FollowUps: PendingAction list
-      Reactions: PendingAction list }
+      Reactions: PendingAction list
+      PendingActionsProcessed: int }
 
 type ActionDecision =
     private
@@ -121,6 +128,7 @@ type BattleProgress =
 [<RequireQualifiedAccess>]
 module Battle =
     let private zero = Rational.ofInt 0
+    let private pendingActionLimit = 1024
 
     let initialize (participants: BattleParticipant list) =
         participants
@@ -141,6 +149,7 @@ module Battle =
                           Team = p.Team
                           Hp = p.MaxHp
                           MaxHp = p.MaxHp
+                          IsDead = false
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
                           Cooldowns = Map.empty
@@ -154,7 +163,7 @@ module Battle =
                       TurnsConsumed = 0L
                       ExtraTurn = None })
 
-    let private alive (unit: BattleUnit) = unit.Hp > 0
+    let private alive (unit: BattleUnit) = not unit.IsDead
 
     let private canAct unit =
         alive unit && not (unit.Statuses |> Map.exists (fun _ status -> status.BlocksAction))
@@ -179,6 +188,10 @@ module Battle =
                 match action.Kind with
                 | Reaction -> true
                 | Counter -> origin |> Option.forall (fun parent -> parent.Kind <> Counter)
+                | DeathReaction ->
+                    match event with
+                    | Died id -> id = action.ActorId
+                    | _ -> false
                 | _ -> false)
 
         { execution with
@@ -196,20 +209,22 @@ module Battle =
         | Damage(id, amount) ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && amount >= 0 ->
-                let damage = min amount unit.Hp
-                let hp = unit.Hp - damage
-                let hit =
-                    execution
-                    |> updateUnit id (fun target -> { target with Hp = hp })
-                    |> emit rules origin (Hit(id, damage))
+                let hpLost = min amount unit.Hp
+                let hp = unit.Hp - hpLost
+                let pending =
+                    if hp = 0 && unit.Hp > 0 then
+                        { execution with PendingDeaths = (id, origin) :: execution.PendingDeaths }
+                    else execution
 
-                if hp = 0 then emit rules origin (Died id) hit else hit
+                pending
+                |> updateUnit id (fun target -> { target with Hp = hp })
+                |> emit rules origin (Hit(id, amount, hpLost))
             | _ -> execution
         | Revive(id, hp) ->
             match Map.tryFind id execution.State.Units with
             | Some unit when not (alive unit) && hp > 0 ->
                 execution
-                |> updateUnit id (fun target -> { target with Hp = min hp target.MaxHp })
+                |> updateUnit id (fun target -> { target with Hp = min hp target.MaxHp; IsDead = false })
                 |> emit rules origin (Revived id)
             | _ -> execution
         | ModifyGauge(id, delta) ->
@@ -254,24 +269,51 @@ module Battle =
 
         emit rules origin (ActionFinished action) resolved
 
+    let private settleDamage rules execution =
+        let deaths = List.rev execution.PendingDeaths
+        // Every observer of the batch sees all its deaths already confirmed.
+        let settled =
+            deaths
+            |> List.fold (fun current (id, _) ->
+                updateUnit id (fun unit -> { unit with IsDead = true }) current)
+                { execution with PendingDeaths = [] }
+
+        deaths |> List.fold (fun current (id, origin) -> emit rules origin (Died id) current) settled
+
+    let private preparePending rules state action =
+        Map.tryFind action.ActorId state.Units
+        |> Option.filter (fun unit ->
+            let eligible = if action.Kind = DeathReaction then unit.IsDead else canAct unit
+            eligible && readySkill action.Choice.SkillId unit)
+        |> Option.bind (fun _ -> rules.ResolveTargets state action)
+        |> Option.map (fun targets -> { action with Choice = { action.Choice with Targets = targets } })
+
     // The front lists are FIFO. Work emitted while draining goes to the corresponding back list.
     let private drain rules execution =
         let rec run followUps reactions current =
-            match followUps, current.FollowUps, reactions, current.Reactions with
-            | action :: rest, _, _, _ -> execute rest reactions current action
-            | [], _ :: _, _, _ -> run (List.rev current.FollowUps) reactions { current with FollowUps = [] }
-            | [], [], action :: rest, _ -> execute [] rest current action
-            | [], [], [], _ :: _ -> run [] (List.rev current.Reactions) { current with Reactions = [] }
-            | [], [], [], [] -> current
+            match followUps, current.FollowUps with
+            | action :: rest, _ -> execute rest reactions current action
+            | [], _ :: _ -> run (List.rev current.FollowUps) reactions { current with FollowUps = [] }
+            | [], [] ->
+                let settled = settleDamage rules current
+
+                match reactions, settled.Reactions with
+                | action :: rest, _ -> execute [] rest settled action
+                | [], _ :: _ -> run [] (List.rev settled.Reactions) { settled with Reactions = [] }
+                | [], [] -> Ok settled
 
         and execute followUps reactions current action =
-            let next =
-                match Map.tryFind action.ActorId current.State.Units with
-                | Some unit when canAct unit && readySkill action.Choice.SkillId unit ->
-                    runAction rules current action
-                | _ -> emit rules (Some action) (ActionCancelled action) current
+            if current.PendingActionsProcessed >= pendingActionLimit then
+                Error(PendingActionLimitExceeded(current.Turn, pendingActionLimit))
+            else
+                let counted = { current with PendingActionsProcessed = current.PendingActionsProcessed + 1 }
 
-            run followUps reactions next
+                let next =
+                    match preparePending rules counted.State action with
+                    | Some prepared -> runAction rules counted prepared
+                    | None -> emit rules (Some action) (ActionCancelled action) counted
+
+                run followUps reactions next
 
         run [] [] execution
 
@@ -285,23 +327,25 @@ module Battle =
                     |> Map.map (fun _ status -> { status with RemainingTurns = status.RemainingTurns - 1 })
                 TurnsConsumed = unit.TurnsConsumed + 1L }
 
-        let ending = execution |> emit rules None (TurnEnding execution.Turn) |> drain rules
-
-        let ended =
+        execution
+        |> emit rules None (TurnEnding execution.Turn)
+        |> drain rules
+        |> Result.bind (fun ending ->
             { ending with State = { ending.State with TurnsConsumed = ending.State.TurnsConsumed + 1L } }
             |> updateUnit execution.Turn.ActorId tick
             |> emit rules None (TurnConsumed execution.Turn)
-            |> drain rules
-            |> updateUnit execution.Turn.ActorId (fun unit -> { unit with Gauge = zero })
+            |> drain rules)
+        |> Result.map (fun ended ->
+            let reset = ended |> updateUnit execution.Turn.ActorId (fun unit -> { unit with Gauge = zero })
 
-        let settled =
-            ended.GaugeChanges
-            |> Map.fold (fun current id delta ->
-                current |> updateUnit id (fun unit ->
-                    let gauge = Rational.add unit.Gauge delta
-                    { unit with Gauge = if Rational.compare gauge zero < 0 then zero else gauge })) ended
+            let settled =
+                reset.GaugeChanges
+                |> Map.fold (fun current id delta ->
+                    current |> updateUnit id (fun unit ->
+                        let gauge = Rational.add unit.Gauge delta
+                        { unit with Gauge = if Rational.compare gauge zero < 0 then zero else gauge })) reset
 
-        TurnCompleted(settled.State, List.rev settled.Events, outcome settled.State)
+            TurnCompleted(settled.State, List.rev settled.Events, outcome settled.State))
 
     let private acquire state =
         let next = { state with ExtraTurn = None }
@@ -329,35 +373,36 @@ module Battle =
         match outcome state with
         | Ongoing ->
             acquire state
-            |> Result.map (fun (turn, acquired) ->
+            |> Result.bind (fun (turn, acquired) ->
                 let execution =
                     { State = acquired
                       Turn = turn
                       Events = []
                       GaugeChanges = Map.empty
+                      PendingDeaths = []
                       FollowUps = []
-                      Reactions = [] }
+                      Reactions = []
+                      PendingActionsProcessed = 0 }
                     |> emit rules None (TurnStarted turn)
 
-                let started =
-                    acquired.Units[turn.ActorId].Statuses
-                    |> Map.fold (fun current _ status ->
-                        if status.TurnStartDamage > 0 then
-                            apply rules None current (Damage(turn.ActorId, status.TurnStartDamage))
-                        else current) execution
-                    |> drain rules
+                acquired.Units[turn.ActorId].Statuses
+                |> Map.fold (fun current _ status ->
+                    if status.TurnStartDamage > 0 then
+                        apply rules None current (Damage(turn.ActorId, status.TurnStartDamage))
+                    else current) execution
+                |> drain rules
+                |> Result.bind (fun started ->
+                    let actor = started.State.Units[turn.ActorId]
 
-                let actor = started.State.Units[turn.ActorId]
+                    let choices =
+                        if canAct actor then
+                            rules.Choices started.State actor.Id
+                            |> List.filter (fun choice -> readySkill choice.SkillId actor)
+                        else []
 
-                let choices =
-                    if canAct actor then
-                        rules.Choices started.State actor.Id
-                        |> List.filter (fun choice -> readySkill choice.SkillId actor)
-                    else []
-
-                match choices with
-                | [] -> consumeTurn rules started
-                | _ -> AwaitAction { Execution = started; Rules = rules; Options = choices })
+                    match choices with
+                    | [] -> consumeTurn rules started
+                    | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = choices })))
         | result -> Ok(BattleEnded result)
 
     let resume choice decision =
@@ -366,7 +411,6 @@ module Battle =
 
             runAction decision.Rules decision.Execution action
             |> drain decision.Rules
-            |> consumeTurn decision.Rules
-            |> Ok
+            |> Result.bind (consumeTurn decision.Rules)
         else
             Error(InvalidChoice choice)

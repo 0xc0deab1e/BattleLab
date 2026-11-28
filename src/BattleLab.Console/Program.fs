@@ -131,6 +131,7 @@ let private runBattleDemo () =
                         [ ModifyGauge("ally", Rational.ofInt (hits * 25))
                           ModifyGauge("enemy-luna", Rational.ofInt 50) ] ]
               else []
+          ResolveTargets = fun _ action -> Some action.Choice.Targets
           OnEvent = fun _ _ _ -> [] }
 
     let participants =
