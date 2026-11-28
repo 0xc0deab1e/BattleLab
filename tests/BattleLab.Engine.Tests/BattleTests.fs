@@ -1,0 +1,311 @@
+module BattleLab.Engine.Tests.BattleTests
+
+open BattleLab.Engine
+open NUnit.Framework
+
+let private equal (expected: 'T) (actual: 'T) =
+    Assert.That<'T>(actual, Is.EqualTo(box expected))
+
+let private unwrap = function
+    | Ok value -> value
+    | Error error -> failwithf "Expected success, received %A" error
+
+let private decision = function
+    | AwaitAction value -> value
+    | progress -> failwithf "Expected a decision, received %A" progress
+
+let private completed = function
+    | TurnCompleted(state, events, outcome) -> state, events, outcome
+    | progress -> failwithf "Expected a completed turn, received %A" progress
+
+let private participant id team gauge =
+    { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
+      Team = team
+      MaxHp = 10 }
+
+let private battle a b =
+    Battle.initialize [ participant "a" "red" a; participant "b" "blue" b ] |> unwrap
+
+let private skill id targets = { SkillId = id; Targets = targets }
+let private basic = skill "basic" []
+let private other = skill "other" []
+let private gauge = Rational.ofInt
+let private effect operations : EffectStep = fun _ _ -> operations
+
+let private noRules =
+    { Choices = fun _ _ -> [ basic ]
+      Effects = fun _ -> []
+      OnEvent = fun _ _ _ -> [] }
+
+let private start rules state =
+    Battle.advance rules state |> unwrap |> decision
+
+let private choose choice pending =
+    Battle.resume choice pending |> unwrap |> completed
+
+let private action actor kind choice =
+    { ActorId = actor; Kind = kind; Choice = choice }
+
+let private actions events =
+    events |> List.choose (function ActionStarted pending -> Some pending | _ -> None)
+
+let private status turns blocks damage =
+    { RemainingTurns = turns; BlocksAction = blocks; TurnStartDamage = damage }
+
+[<Test>]
+let ``ordered hit results settle Luna gauges before the next normal turn`` () =
+    let enemies = [ "b"; "c"; "d"; "e" ]
+    let aoe = skill "aoe" enemies
+    let initial =
+        participant "a" "red" 100m
+        :: (enemies |> List.map (fun id -> participant id "blue" (if id = "b" then 64m else 0m)))
+        |> Battle.initialize
+        |> unwrap
+
+    let rules =
+        { noRules with
+            Choices = fun _ id -> if id = "a" then [ aoe ] else [ basic ]
+            Effects = fun pending ->
+                [ effect (pending.Choice.Targets |> List.map (fun id -> Damage(id, 1)))
+                  fun state events ->
+                      equal (gauge 100) state.Units["a"].Gauge
+                      equal (gauge 64) state.Units["b"].Gauge
+                      equal 9 state.Units["b"].Hp
+                      let hits = events |> List.choose (function Hit(id, 1) -> Some id | _ -> None)
+                      equal enemies hits
+                      [ ModifyGauge("a", gauge (25 * hits.Length)); ModifyGauge("b", gauge 50) ] ] }
+
+    let next, events, outcome = initial |> start rules |> choose aoe
+    equal Ongoing outcome
+    equal [ action "a" Selected aoe ] (actions events)
+    equal (gauge 100) next.Units["a"].Gauge
+    equal (gauge 114) next.Units["b"].Gauge
+    let following = start rules next
+    equal "b" following.Turn.ActorId
+    equal (gauge 0) following.State.Time
+    equal (gauge 114) following.State.Units["b"].Gauge
+
+[<Test>]
+let ``extra turns outrank gauge and can renew the single extra turn slot`` () =
+    let rules =
+        { noRules with
+            Effects = fun _ ->
+                [ fun state _ ->
+                    match state.TurnsConsumed with
+                    | 0L ->
+                        [ ApplyStatus("a", "dot", status 3 false 2)
+                          SetCooldown("a", "reserve", 4)
+                          ModifyGauge("b", gauge 200)
+                          GrantExtraTurn "a"
+                          GrantExtraTurn "a" ]
+                    | 1L -> [ GrantExtraTurn "a" ]
+                    | _ -> [] ] }
+
+    let first, _, _ = battle 0m 0m |> start rules |> choose basic
+    let extra1 = start rules first
+    equal { ActorId = "a"; Source = Extra } extra1.Turn
+    equal (gauge 300) extra1.State.Units["b"].Gauge
+    let second, _, _ = extra1 |> choose basic
+    equal 2 second.Units["a"].Cooldowns["reserve"]
+    equal 1 second.Units["a"].Statuses["dot"].RemainingTurns
+    equal 8 second.Units["a"].Hp
+    let extra2 = start rules second
+    equal { ActorId = "a"; Source = Extra } extra2.Turn
+    let third, _, _ = extra2 |> choose basic
+    equal 3L third.Units["a"].TurnsConsumed
+    equal 3L third.TurnsConsumed
+    equal first.Time third.Time
+    equal 6 third.Units["a"].Hp
+    equal Map.empty third.Units["a"].Statuses
+    equal None third.ExtraTurn
+    equal "b" (start rules third).Turn.ActorId
+
+[<Test>]
+let ``blocked extra turn still consumes timers and notifies passives`` () =
+    let passive = action "b" Reaction (skill "passive" [])
+    let rules =
+        { noRules with
+            Choices = fun _ id ->
+                if id = "a" then [ basic ] else failwith "Unexpected decision"
+            Effects = fun pending ->
+                match pending.Kind with
+                | Selected ->
+                    [ effect
+                        [ SetCooldown("a", "reserve", 3)
+                          ApplyStatus("a", "stun", status 2 true 1)
+                          GrantExtraTurn "a"
+                          ApplyStatus("b", "buff", status 3 false 0) ] ]
+                | Reaction -> [ effect [ SetCooldown("b", "passive", 4) ] ]
+                | _ -> []
+            OnEvent = fun state _ event ->
+                match event with
+                | TurnConsumed { Source = Extra } when state.TurnsConsumed = 2L -> [ passive ]
+                | _ -> [] }
+
+    let first, _, _ = battle 100m 99m |> start rules |> choose basic
+    let after, events, _ = Battle.advance rules first |> unwrap |> completed
+    equal [ passive ] (actions events)
+    equal 2L after.Units["a"].TurnsConsumed
+    equal 0L after.Units["b"].TurnsConsumed
+    equal 9 after.Units["a"].Hp
+    equal 1 after.Units["a"].Cooldowns["reserve"]
+    equal Map.empty after.Units["a"].Statuses
+    equal (gauge 0) after.Units["a"].Gauge
+    equal 3 after.Units["b"].Statuses["buff"].RemainingTurns
+    equal 4 after.Units["b"].Cooldowns["passive"]
+
+[<Test>]
+let ``follow-ups precede reactions and registered reactions recheck eligibility`` () =
+    let follow = action "a" FollowUp (skill "assist" [])
+    let first = action "a" Reaction (skill "disable" [])
+    let cancelled = action "b" Counter (skill "counter" [])
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                match pending.Kind with
+                | Selected -> [ effect [ Damage("b", 1); QueueFollowUp("a", follow.Choice) ] ]
+                | Reaction -> [ effect [ ApplyStatus("b", "stun", status 1 true 0) ] ]
+                | _ -> []
+            OnEvent = fun _ _ -> function Hit("b", 1) -> [ first; cancelled ] | _ -> [] }
+
+    let next, events, _ = battle 100m 100m |> start rules |> choose basic
+    equal [ action "a" Selected basic; follow; first ] (actions events)
+    equal true (List.contains (ActionCancelled cancelled) events)
+    equal 0L next.Units["b"].TurnsConsumed
+
+[<Test>]
+let ``a counter can kill the original actor without undoing the original skill`` () =
+    let counter = action "b" Counter (skill "counter" [ "a" ])
+    let repeat = action "b" Counter (skill "repeat" [])
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                match pending.Kind with
+                | Selected -> [ effect [ Damage("b", 2); ModifyGauge("b", gauge 15) ] ]
+                | Counter -> [ effect [ Damage("a", 10) ] ]
+                | _ -> []
+            OnEvent = fun _ _ -> function
+                | Hit("b", 2) -> [ counter ]
+                | Hit("a", 10) -> [ repeat ]
+                | _ -> [] }
+
+    let next, events, outcome = battle 100m 80m |> start rules |> choose basic
+    equal [ action "a" Selected basic; counter ] (actions events)
+    equal (Victory "blue") outcome
+    equal 0 next.Units["a"].Hp
+    equal 8 next.Units["b"].Hp
+    equal (gauge 95) next.Units["b"].Gauge
+
+[<Test>]
+let ``decisions validate choices, replay identically and branch without mutation`` () =
+    let rules =
+        { noRules with
+            Choices = fun _ _ -> [ basic; other ]
+            Effects = fun pending ->
+                if pending.Choice = basic then [ effect [ Damage("b", 10) ] ] else [] }
+
+    let initial = battle 99m 90m
+    let pending = start rules initial
+    equal [ basic; other ] pending.Choices
+    equal (Rational.ofDecimal 0.01m) pending.State.Time
+    equal 0L pending.State.TurnsConsumed
+
+    match Battle.resume (skill "invalid" []) pending with
+    | Error(InvalidChoice _) -> ()
+    | progress -> failwithf "Expected invalid choice, received %A" progress
+
+    let killed, _, winning = choose basic pending
+    let spared, _, ongoing = choose other pending
+    equal (Victory "red") winning
+    equal Ongoing ongoing
+    equal 0 killed.Units["b"].Hp
+    equal 10 spared.Units["b"].Hp
+    equal 10 pending.State.Units["b"].Hp
+    equal (choose basic pending) (choose basic (start rules initial))
+    match Battle.advance rules killed |> unwrap with
+    | BattleEnded(Victory "red") -> ()
+    | progress -> failwithf "Expected victory, received %A" progress
+
+[<Test>]
+let ``queued revival after a team wipe can avert defeat`` () =
+    let revive = action "a" Reaction (skill "revive" [ "b" ])
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                if pending = revive then [ effect [ Revive("b", 3) ] ] else [ effect [ Damage("b", 10) ] ]
+            OnEvent = fun state _ -> function
+                | Died "b" ->
+                    equal 0 state.Units["b"].Hp
+                    [ revive ]
+                | _ -> [] }
+
+    let next, events, outcome = battle 100m 0m |> start rules |> choose basic
+    equal Ongoing outcome
+    equal 3 next.Units["b"].Hp
+    equal [ Died "b"; Revived "b" ] (events |> List.filter (function Died _ | Revived _ -> true | _ -> false))
+
+[<Test>]
+let ``one action can wipe both teams and produce a draw`` () =
+    let rules = { noRules with Effects = fun _ -> [ effect [ Damage("a", 10); Damage("b", 10) ] ] }
+    let next, events, outcome = battle 100m 0m |> start rules |> choose basic
+    equal Draw outcome
+    equal 2 next.Units.Count
+    equal [ Died "a"; Died "b" ] (events |> List.filter (function Died _ -> true | _ -> false))
+
+[<Test>]
+let ``turn start death skips the decision and still ends the turn`` () =
+    let rules =
+        { noRules with
+            Effects = fun _ -> [ effect [ ApplyStatus("a", "dot", status 2 false 10); GrantExtraTurn "a" ] ] }
+
+    let first, _, _ = battle 100m 0m |> start rules |> choose basic
+    let next, events, outcome = Battle.advance rules first |> unwrap |> completed
+    equal (Victory "blue") outcome
+    equal 2L next.Units["a"].TurnsConsumed
+    equal [] (actions events)
+    equal true (List.contains (Died "a") events)
+    equal (gauge 0) next.Units["a"].Gauge
+
+[<Test>]
+let ``effect cooldown operations are distinct from the owner's turn tick`` () =
+    let rules =
+        { noRules with
+            Effects = fun _ ->
+                [ effect [ SetCooldown("b", "basic", 4); SetCooldown("b", "other", 3) ]
+                  effect [ ReduceCooldown("b", "basic", 2); ResetCooldown("b", "other") ] ] }
+
+    let first, _, _ = battle 100m 90m |> start rules |> choose basic
+    equal (Map [ "basic", 2 ]) first.Units["b"].Cooldowns
+    let next, _, _ = Battle.advance rules first |> unwrap |> completed
+    equal (Map [ "basic", 1 ]) next.Units["b"].Cooldowns
+    equal (Rational.ofDecimal 0.1m) next.Time
+
+[<Test>]
+let ``turn ending and consumption reactions run on opposite sides of the timer tick`` () =
+    let ending = action "a" Reaction (skill "ending" [])
+    let consumed = action "a" Reaction (skill "consumed" [])
+    let rules =
+        { noRules with
+            Effects = fun pending ->
+                match pending with
+                | candidate when candidate = ending ->
+                    [ effect [ SetCooldown("a", "before-tick", 2) ] ]
+                | candidate when candidate = consumed ->
+                    [ effect [ SetCooldown("a", "after-tick", 2); ModifyGauge("a", gauge 20) ] ]
+                | _ -> []
+            OnEvent = fun state _ event ->
+                match event with
+                | TurnEnding _ ->
+                    equal 0L state.TurnsConsumed
+                    [ ending ]
+                | TurnConsumed _ ->
+                    equal 1L state.TurnsConsumed
+                    equal 1 state.Units["a"].Cooldowns["before-tick"]
+                    equal (gauge 100) state.Units["a"].Gauge
+                    [ consumed ]
+                | _ -> [] }
+
+    let next, events, _ = battle 100m 50m |> start rules |> choose basic
+    equal [ action "a" Selected basic; ending; consumed ] (actions events)
+    equal 2 next.Units["a"].Cooldowns["after-tick"]
+    equal (gauge 20) next.Units["a"].Gauge

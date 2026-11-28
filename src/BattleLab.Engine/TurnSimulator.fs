@@ -31,7 +31,7 @@ type SimulationError =
     | InvalidTurnCount of int
     | NoReadyActor
 
-type private CombatantState =
+type internal CombatantState =
     { Id: string
       Name: string
       Speed: Rational
@@ -44,9 +44,47 @@ type SimulationState =
           TurnsProcessed: int64 }
 
 [<RequireQualifiedAccess>]
-module TurnSimulator =
+module internal GaugeSchedule =
     let private zero = Rational.ofInt 0
     let private threshold = Rational.ofInt 100
+
+    let private timeUntilReady combatant =
+        if Rational.compare combatant.Gauge threshold >= 0 then
+            zero
+        else
+            Rational.divideByPositive (Rational.subtract threshold combatant.Gauge) combatant.Speed
+
+    let private advanceTime elapsed (combatant: CombatantState) =
+        { combatant with
+            Gauge = Rational.add combatant.Gauge (Rational.multiply combatant.Speed elapsed) }
+
+    let private selectNextActor combatants =
+        combatants
+        |> List.fold (fun selected candidate ->
+            if Rational.compare candidate.Gauge threshold < 0 then
+                selected
+            else
+                // Retaining the earlier candidate on equality preserves input order.
+                match selected with
+                | Some current when Rational.compare current.Gauge candidate.Gauge >= 0 -> selected
+                | _ -> Some candidate) None
+
+    let acquire combatants =
+        match combatants with
+        | [] -> None
+        | first :: rest ->
+            let elapsed =
+                rest
+                |> List.fold (fun earliest combatant ->
+                    let ready = timeUntilReady combatant
+                    if Rational.compare ready earliest < 0 then ready else earliest) (timeUntilReady first)
+
+            let before = combatants |> List.map (advanceTime elapsed)
+            selectNextActor before |> Option.map (fun actor -> elapsed, before, actor)
+
+[<RequireQualifiedAccess>]
+module TurnSimulator =
+    let private zero = Rational.ofInt 0
 
     let initialize (combatants: Combatant list) =
         let count = List.length combatants
@@ -78,64 +116,32 @@ module TurnSimulator =
                           Gauge = Rational.ofDecimal c.InitialGauge })
                   TurnsProcessed = 0L })
 
-    let private timeUntilReady combatant =
-        if Rational.compare combatant.Gauge threshold >= 0 then
-            zero
-        else
-            Rational.divideByPositive (Rational.subtract threshold combatant.Gauge) combatant.Speed
-
-    let private advanceTime elapsed (combatant: CombatantState) =
-        { combatant with
-            Gauge = Rational.add combatant.Gauge (Rational.multiply combatant.Speed elapsed) }
-
-    let private selectNextActor combatants =
-        combatants
-        |> List.fold (fun selected candidate ->
-            if Rational.compare candidate.Gauge threshold < 0 then
-                selected
-            else
-                // Retaining the earlier candidate on equality preserves input order.
-                match selected with
-                | Some current when Rational.compare current.Gauge candidate.Gauge >= 0 -> selected
-                | _ -> Some candidate) None
-
     let private snapshots combatants =
         combatants |> List.map (fun c -> { CombatantId = c.Id; Gauge = c.Gauge })
 
     let step state =
-        match state.Combatants with
-        | [] -> Error NoReadyActor
-        | first :: rest ->
-            let elapsed =
-                rest
-                |> List.fold (fun earliest combatant ->
-                    let ready = timeUntilReady combatant
-                    if Rational.compare ready earliest < 0 then ready else earliest) (timeUntilReady first)
+        match GaugeSchedule.acquire state.Combatants with
+        | None -> Error NoReadyActor
+        | Some(elapsed, before, actor) ->
+            let after =
+                before
+                |> List.map (fun c -> if c.Id = actor.Id then { c with Gauge = zero } else c)
 
-            let before = state.Combatants |> List.map (advanceTime elapsed)
+            let nextState =
+                { Time = Rational.add state.Time elapsed
+                  Combatants = after
+                  TurnsProcessed = state.TurnsProcessed + 1L }
 
-            match selectNextActor before with
-            | None -> Error NoReadyActor
-            | Some actor ->
-                let after =
-                    before
-                    |> List.map (fun c -> if c.Id = actor.Id then { c with Gauge = zero } else c)
+            let turn =
+                { Number = nextState.TurnsProcessed
+                  ActorId = actor.Id
+                  ActorName = actor.Name
+                  Time = nextState.Time
+                  Elapsed = elapsed
+                  Before = snapshots before
+                  After = snapshots after }
 
-                let nextState =
-                    { Time = Rational.add state.Time elapsed
-                      Combatants = after
-                      TurnsProcessed = state.TurnsProcessed + 1L }
-
-                let turn =
-                    { Number = nextState.TurnsProcessed
-                      ActorId = actor.Id
-                      ActorName = actor.Name
-                      Time = nextState.Time
-                      Elapsed = elapsed
-                      Before = snapshots before
-                      After = snapshots after }
-
-                Ok(turn, nextState)
+            Ok(turn, nextState)
 
     let simulate count combatants =
         let rec run remaining state turns =

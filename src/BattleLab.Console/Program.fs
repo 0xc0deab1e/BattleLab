@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo to run the battle execution example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -111,9 +111,63 @@ let private printScenario (combatants: Combatant list) (turns: Turn list) =
     printfn "\nTurn Order"
     printfn "%s" (if List.isEmpty turns then "(none)" else order)
 
+let private runBattleDemo () =
+    let participant id gauge =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
+          Team = if id = "ally" then "ally" else "enemy"
+          MaxHp = 10 }
+
+    let enemies = [ "enemy-luna"; "enemy-2"; "enemy-3"; "enemy-4" ]
+    let attack = { SkillId = "demo-aoe"; Targets = enemies }
+    let pass = { SkillId = "pass"; Targets = [] }
+
+    let rules =
+        { Choices = fun _ id -> if id = "ally" then [ attack ] else [ pass ]
+          Effects = fun action ->
+              if action.Choice = attack then
+                  [ fun _ _ -> action.Choice.Targets |> List.map (fun id -> Damage(id, 1))
+                    fun _ events ->
+                        let hits = events |> List.sumBy (function Hit _ -> 1 | _ -> 0)
+                        [ ModifyGauge("ally", Rational.ofInt (hits * 25))
+                          ModifyGauge("enemy-luna", Rational.ofInt 50) ] ]
+              else []
+          OnEvent = fun _ _ _ -> [] }
+
+    let participants =
+        [ participant "ally" 100m
+          participant "enemy-luna" 64m
+          yield! enemies.Tail |> List.map (fun id -> participant id 0m) ]
+
+    let result =
+        Battle.initialize participants
+        |> Result.bind (Battle.advance rules)
+        |> Result.bind (function
+            | AwaitAction decision ->
+                printfn "Turn 1: %s, time %s, selected %s"
+                    decision.Turn.ActorId (formatFixed 4 decision.State.Time) attack.SkillId
+                Battle.resume attack decision
+            | progress -> Ok progress)
+        |> Result.bind (function
+            | TurnCompleted(state, events, outcome) ->
+                printfn "Processed hits: %d" (events |> List.sumBy (function Hit _ -> 1 | _ -> 0))
+                for id in [ "ally"; "enemy-luna" ] do
+                    printfn "Settled gauge %s: %s%%" id (formatFixed 2 state.Units[id].Gauge)
+                printfn "Outcome: %A" outcome
+                Battle.advance rules state
+            | progress -> Ok progress)
+
+    match result with
+    | Ok(AwaitAction next) ->
+        printfn "Turn 2: %s, time %s" next.Turn.ActorId (formatFixed 4 next.State.Time)
+        0
+    | unexpected ->
+        eprintfn "Unexpected demo result: %A" unexpected
+        1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
+    | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

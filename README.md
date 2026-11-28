@@ -32,3 +32,11 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 | [턴 진행 가설](docs/game/GAME_RULES.md) | 현재 엔진의 계산 규칙과 확인이 필요한 사항 |
 | [Roadmap](docs/ROADMAP.md) | 첫 실사용 기능, 기능 확장, 기술 실험 후보 |
 | [AGENTS.md](AGENTS.md) | 저장소에서 AI가 변경을 수행하고 검증하는 방식 |
+
+## 전투 실행 예제
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --battle-demo
+```
+
+테스트용 광역 효과로 적 네 명을 타격한다. 턴이 끝나면 아군 게이지는 100%, 적 루나 게이지는 114%가 된다. 다음 행동자는 적 루나이며 시뮬레이션 시각은 그대로다. 전투 실행 흐름과 가정은 [아키텍처](docs/ARCHITECTURE.md)와 [턴 진행 가설](docs/game/GAME_RULES.md)에 기록한다.

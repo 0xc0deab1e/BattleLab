@@ -6,5 +6,6 @@
   <ItemGroup>
     <Compile Include="Rational.fs" />
     <Compile Include="TurnSimulator.fs" />
+    <Compile Include="Battle.fs" />
   </ItemGroup>
 </Project>
