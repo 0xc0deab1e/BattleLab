@@ -7,5 +7,7 @@
     <Compile Include="Rational.fs" />
     <Compile Include="TurnSimulator.fs" />
     <Compile Include="Battle.fs" />
+    <Compile Include="EffectAst.fs" />
+    <Compile Include="EffectEvaluator.fs" />
   </ItemGroup>
 </Project>

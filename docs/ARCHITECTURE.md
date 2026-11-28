@@ -10,7 +10,7 @@
 
 `Battle.advance`는 턴을 시작한 뒤 `AwaitAction`, `TurnCompleted` 또는 `BattleEnded`를 반환한다. `Battle.resume`은 선택이 목록에 있는지 검사하고, 선택한 스킬의 순서 있는 효과, 후속 행동과 반응, 턴 종료를 실행한다. 같은 `ActionDecision`을 여러 번 재개해 분기할 수 있다. `BattleRules`는 선택지, 스킬 효과 단계, 사건에 따른 반응 후보와 예약 행동의 대상 결정을 순수 함수로 공급한다. 연쇄가 턴당 처리 한도를 넘으면 전이가 오류로 종료된다.
 
-Effect DSL을 도입할 때는 효과 순서와 단계별 상태·이전 사건 참조를 보존해야 한다. 전체 피해량과 HP 감소량은 `Hit`에서 각각 참조한다. HP 변경은 즉시 보이지만 사망 확정과 `Died` 발행은 피해 정산 경계에, 유보 게이지의 반영은 턴 종료에 속한다. 예약된 행동자의 자격과 스킬별 대상 유효성은 별개로 평가한다. 피해 정산은 반응과 후속 행동에 따라 한 턴 안에서도 반복될 수 있다.
+전체 피해량과 HP 감소량은 `Hit`에서 각각 참조한다. HP 변경은 즉시 보이지만 사망 확정과 `Died` 발행은 피해 정산 경계에, 유보 게이지의 반영은 턴 종료에 속한다. 예약된 행동자의 자격과 스킬별 대상 유효성은 별개로 평가한다. 피해 정산은 반응과 후속 행동에 따라 한 턴 안에서도 반복될 수 있다.
 
 ## 데이터 흐름과 의존성
 
@@ -60,28 +60,25 @@ val step : SimulationContext -> EngineState -> Result<EngineState, SimulationErr
 
 ## Effect DSL
 
-효과 정의는 필요에 따라 `Trigger`, `Condition`, `Target`, `Effect`, `Parameter`, `Limit`, `Duration`을 조합한다. `Condition`은 부수 효과 없는 표현을 지향한다. `Effect`의 실행은 순서와 중간 상태를 관측할 수 있는 시점을 고려한다. 아래는 재귀적 DU의 개념 예시다.
+`EffectAst`는 대상, 값, 조건과 효과를 F# 데이터로 표현한다. `EffectEvaluator.steps`는 AST를 `BattleRules.Effects`에 연결한다. 엔진은 기본 효과마다 평가기에 최신 상태를 전달하고, 평가기는 `BattleOperation` 목록을 만든다. 같은 기본 효과의 대상별 값은 하나의 상태 스냅샷에서 계산한다. 연산을 적용하면 해당 효과의 사건이 다음 평가에 전달된다. 피해 정산과 반응 처리는 기존 행동 경계를 따른다.
+
+`Target.create`는 기본 생존 정책을 AST에 `LivingOnly`로 기록한다. 생존은 `IsDead` 기준이다. 팀별 대상 집합은 입력 순서를 사용하고, 선택 및 타격에서 가져온 대상은 최초 등장 순서와 고유 ID를 유지한다. 순위 동률은 집합의 기존 순서로 결정한다. 빈 집합에 대한 효과는 값을 평가하지 않고 연산을 생략한다. 단일 객체를 요구한 식에는 정확히 한 대상이 필요하다. `EffectEvaluator.resolveTargets`는 예약 행동의 대상 유효성 검사에도 쓸 수 있으며, 빈 집합을 취소로 처리할지는 `BattleRules.ResolveTargets`가 결정한다. 기본 공격력 입력이 필요한 시나리오는 `Battle.initializeWithAttack`을 사용한다.
+
+`PreviousTargets`와 `PreviousEffect`는 직전에 실행한 기본 효과의 대상과 사건을 가리킨다. 빈 대상에 실행한 기본 효과는 빈 결과를 남기고, 조건이 거짓이라 생략한 효과는 이전 결과를 유지한다. `CurrentAction`은 현재 행동에 이미 적용된 효과들의 사건을 참조한다. 예약 행동은 자기 실행 문맥으로 시작한다. 타격 횟수, 고유 피격 대상 수, 전체 피해량과 HP 감소량은 개별 식으로 읽는다.
 
 ```fsharp
-type Condition =
-    | IsAlive of Target
-    | HpBelow of Target * int
-    | HasBuff of Target * string
-    | And of Condition * Condition
-    | Or of Condition * Condition
-    | Not of Condition
+open BattleLab.Engine.EffectAst
 
-type Effect =
-    | ModifyGauge of Target * int
-    | GrantExtraTurn of Target
-    | ReduceCooldown of Target * int
-    | Sequence of Effect list
-    | Conditional of Condition * Effect
+let lunarDemo =
+    Sequence
+        [ ForTargets(Target.create Enemies, DealDamage(number 1))
+          ForTargets(Target.create Self,
+              ChangeGauge(Multiply(DistinctHitCount PreviousEffect, number 25))) ]
 ```
 
-소수 효과를 F# AST로 직접 구성해 시작한다. JSON 표현, FParsec 기반 External DSL, Computation Expression 기반 Internal DSL, 실행용 IR은 요구와 실험에 맞춰 검토한다. 외부·내부 DSL은 가능한 한 AST와 실행 의미론을 공유한다. 효과를 직접 실행하는 책임과 분석 가능한 명령을 생성하는 책임을 구분하고, 최적화 실험에서는 명령 구조를 분석할 수 있는 표현을 우선 검토한다.
+계산은 Rational을 사용한다. HP와 피해량, 쿨타임과 상태 지속시간 값은 엔진 연산을 만들 때 0 방향으로 절삭한다. 음수, 범위를 벗어난 정수, 0으로 나누기와 단일 대상 참조 오류는 `EffectFailed`를 반환한다. 부활 HP와 상태 지속시간은 절삭 후 1 이상이어야 한다. 게이지는 절삭 없이 턴 종료 시 반영한다.
 
-일반 효과는 조합 가능한 기본 연산으로 표현하고 표현이 어려운 고유 효과는 명시적인 전용 처리기를 사용할 수 있다. 게이지, 우선순위, 추가 턴, 지속시간, 반응 처리 규칙은 비교나 교체가 구체적으로 필요한 범위에서 분리한다.
+향후 `Trigger`와 `ActivationLimit`은 사건을 관측한 시점과 예약 효과를 실행하는 시점을 구분해야 한다. 광역 사건의 대상별 발동, 효과 소유자의 턴 기준, 행동·전투 단위 한도를 함께 고려한다. `Modifier`는 기본 스탯과 유효 스탯을 분리하며, `Duration`과 `StackPolicy`는 만료 경계와 재부여 규칙을 정의한다. `Interceptor`는 피해가 적용되기 전에 개입하며, 사건 기반 반응과 별도 경계를 갖는다. 직접·지속·분담 피해와 치명타 등은 해당 연산의 속성으로 검토한다. 외부 문법, 파서, JSON 표현과 실행용 IR은 후속 범위다.
 
 ## 애플리케이션과 실행 경계
 

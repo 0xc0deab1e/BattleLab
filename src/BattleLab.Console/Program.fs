@@ -112,6 +112,7 @@ let private printScenario (combatants: Combatant list) (turns: Turn list) =
     printfn "%s" (if List.isEmpty turns then "(none)" else order)
 
 let private runBattleDemo () =
+    let openTarget = EffectAst.Target.create
     let participant id gauge =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
           Team = if id = "ally" then "ally" else "enemy"
@@ -121,16 +122,19 @@ let private runBattleDemo () =
     let attack = { SkillId = "demo-aoe"; Targets = enemies }
     let pass = { SkillId = "pass"; Targets = [] }
 
+    let enemyLuna = { openTarget EffectAst.Chosen with Limit = Some 1 }
+    let effect =
+        EffectAst.Sequence
+            [ EffectAst.ForTargets(openTarget EffectAst.Enemies, EffectAst.DealDamage(EffectAst.number 1))
+              EffectAst.ForTargets(openTarget EffectAst.Self,
+                  EffectAst.ChangeGauge(EffectAst.Multiply(
+                      EffectAst.DistinctHitCount EffectAst.PreviousEffect, EffectAst.number 25)))
+              EffectAst.ForTargets(enemyLuna, EffectAst.ChangeGauge(EffectAst.number 50)) ]
+
     let rules =
         { Choices = fun _ id -> if id = "ally" then [ attack ] else [ pass ]
           Effects = fun action ->
-              if action.Choice = attack then
-                  [ fun _ _ -> action.Choice.Targets |> List.map (fun id -> Damage(id, 1))
-                    fun _ events ->
-                        let hits = events |> List.sumBy (function Hit _ -> 1 | _ -> 0)
-                        [ ModifyGauge("ally", Rational.ofInt (hits * 25))
-                          ModifyGauge("enemy-luna", Rational.ofInt 50) ] ]
-              else []
+              if action.Choice = attack then EffectEvaluator.steps action effect else []
           ResolveTargets = fun _ action -> Some action.Choice.Targets
           OnEvent = fun _ _ _ -> [] }
 

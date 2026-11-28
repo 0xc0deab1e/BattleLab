@@ -15,14 +15,17 @@ type Rational =
 [<RequireQualifiedAccess>]
 module Rational =
     let private create numerator denominator =
+        let numerator, denominator = if denominator < 0I then -numerator, -denominator else numerator, denominator
         let divisor = BigInteger.GreatestCommonDivisor(numerator, denominator)
 
         { numerator = numerator / divisor
           denominator = denominator / divisor }
 
-    let ofInt (value: int) =
-        { numerator = bigint value
+    let internal ofBigInt value =
+        { numerator = value
           denominator = 1I }
+
+    let ofInt (value: int) = ofBigInt (bigint value)
 
     let ofDecimal (value: decimal) =
         let bits = Decimal.GetBits(value)
@@ -52,5 +55,10 @@ module Rational =
     let internal multiply left right =
         create (left.numerator * right.numerator) (left.denominator * right.denominator)
 
-    let internal divideByPositive left right =
+    let private divide left right =
         create (left.numerator * right.denominator) (left.denominator * right.numerator)
+
+    let internal divideByPositive left right = divide left right
+
+    let internal tryDivide left right =
+        if right.numerator = 0I then None else Some(divide left right)

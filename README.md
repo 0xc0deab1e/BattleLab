@@ -39,4 +39,4 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 dotnet run --project src/BattleLab.Console -- --battle-demo
 ```
 
-테스트용 광역 효과로 적 네 명을 타격한다. 턴이 끝나면 아군 게이지는 100%, 적 루나 게이지는 114%가 된다. 다음 행동자는 적 루나이며 시뮬레이션 시각은 그대로다. 전투 실행 흐름과 가정은 [아키텍처](docs/ARCHITECTURE.md)와 [턴 진행 가설](docs/game/GAME_RULES.md)에 기록한다.
+내부 Effect DSL로 구성한 테스트용 광역 효과로 적 네 명을 타격한다. 턴이 끝나면 아군 게이지는 100%, 적 루나 게이지는 114%가 된다. 다음 행동자는 적 루나이며 시뮬레이션 시각은 그대로다. 전투 실행 흐름과 가정은 [아키텍처](docs/ARCHITECTURE.md)와 [턴 진행 가설](docs/game/GAME_RULES.md)에 기록한다.

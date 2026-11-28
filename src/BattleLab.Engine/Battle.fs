@@ -17,6 +17,7 @@ type BattleUnit =
       Team: TeamId
       Hp: int
       MaxHp: int
+      Attack: int
       IsDead: bool
       Speed: Rational
       Gauge: Rational
@@ -71,16 +72,34 @@ type BattleEvent =
     | TurnEnding of BattleTurn
     | TurnConsumed of BattleTurn
 
+type EffectEvaluationError =
+    | DivisionByZero
+    | ExpectedSingleTarget of count: int
+    | MissingEffectTarget
+    | UnknownEffectActor of actorId: string
+    | InvalidEffectValue of parameter: string * Rational
+
 type BattleOperation =
     | Damage of targetId: string * amount: int
+    | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
     | ModifyGauge of targetId: string * delta: Rational
+    | SetGauge of targetId: string * value: Rational
     | GrantExtraTurn of targetId: string
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
+    | RemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | QueueFollowUp of actorId: string * ActionChoice
+    | RunEffectProgram of EffectProgram
+
+and EffectProgram =
+    internal | EffectProgram of (BattleState -> Result<EffectBatch, EffectEvaluationError>)
+
+and EffectBatch =
+    { Operations: BattleOperation list
+      Continue: BattleEvent list -> EffectProgram option }
 
 // Each step receives the state and events produced by preceding steps of the same action.
 type EffectStep = BattleState -> BattleEvent list -> BattleOperation list
@@ -98,12 +117,17 @@ type BattleError =
     | InvalidMaxHp of actorId: string
     | InvalidChoice of ActionChoice
     | PendingActionLimitExceeded of BattleTurn * limit: int
+    | EffectFailed of PendingAction * EffectEvaluationError
+
+type private GaugeChange =
+    | AddGauge of Rational
+    | ReplaceGauge of Rational
 
 type private TurnExecution =
     { State: BattleState
       Turn: BattleTurn
       Events: BattleEvent list
-      GaugeChanges: Map<string, Rational>
+      GaugeChanges: Map<string, GaugeChange>
       PendingDeaths: (string * PendingAction option) list
       FollowUps: PendingAction list
       Reactions: PendingAction list
@@ -130,7 +154,7 @@ module Battle =
     let private zero = Rational.ofInt 0
     let private pendingActionLimit = 1024
 
-    let initialize (participants: BattleParticipant list) =
+    let initializeWithAttack (attackByUnit: Map<string, int>) (participants: BattleParticipant list) =
         participants
         |> List.map (fun participant -> participant.Combatant)
         |> TurnSimulator.initialize
@@ -149,6 +173,7 @@ module Battle =
                           Team = p.Team
                           Hp = p.MaxHp
                           MaxHp = p.MaxHp
+                          Attack = Map.tryFind c.Id attackByUnit |> Option.defaultValue 0
                           IsDead = false
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
@@ -162,6 +187,8 @@ module Battle =
                       Time = zero
                       TurnsConsumed = 0L
                       ExtraTurn = None })
+
+    let initialize participants = initializeWithAttack Map.empty participants
 
     let private alive (unit: BattleUnit) = not unit.IsDead
 
@@ -220,6 +247,12 @@ module Battle =
                 |> updateUnit id (fun target -> { target with Hp = hp })
                 |> emit rules origin (Hit(id, amount, hpLost))
             | _ -> execution
+        | Heal(id, amount) when amount > 0 ->
+            execution |> updateUnit id (fun unit ->
+                if alive unit && unit.Hp > 0 then
+                    { unit with Hp = unit.Hp + min amount (unit.MaxHp - unit.Hp) }
+                else unit)
+        | Heal _ -> execution
         | Revive(id, hp) ->
             match Map.tryFind id execution.State.Units with
             | Some unit when not (alive unit) && hp > 0 ->
@@ -230,9 +263,14 @@ module Battle =
         | ModifyGauge(id, delta) ->
             let changes =
                 execution.GaugeChanges
-                |> Map.change id (fun previous -> Some(Rational.add (Option.defaultValue zero previous) delta))
+                |> Map.change id (function
+                    | Some(ReplaceGauge value) -> Some(ReplaceGauge(Rational.add value delta))
+                    | Some(AddGauge value) -> Some(AddGauge(Rational.add value delta))
+                    | None -> Some(AddGauge delta))
 
             { execution with GaugeChanges = changes }
+        | SetGauge(id, value) ->
+            { execution with GaugeChanges = Map.add id (ReplaceGauge value) execution.GaugeChanges }
         | GrantExtraTurn id ->
             match execution.State.ExtraTurn, Map.tryFind id execution.State.Units with
             | None, Some unit when alive unit ->
@@ -241,6 +279,8 @@ module Battle =
         | ApplyStatus(id, statusId, status) when status.RemainingTurns > 0 && status.TurnStartDamage >= 0 ->
             execution |> updateUnit id (fun unit -> { unit with Statuses = Map.add statusId status unit.Statuses })
         | ApplyStatus _ -> execution
+        | RemoveStatus(id, statusId) ->
+            execution |> updateUnit id (fun unit -> { unit with Statuses = Map.remove statusId unit.Statuses })
         | SetCooldown(id, skill, turns) -> execution |> updateUnit id (setCooldown skill turns)
         | ReduceCooldown(id, skill, turns) when turns > 0 ->
             execution
@@ -252,22 +292,41 @@ module Battle =
         | QueueFollowUp(id, choice) ->
             let action = { ActorId = id; Choice = choice; Kind = FollowUp }
             { execution with FollowUps = action :: execution.FollowUps }
+        | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
     let private runAction rules execution action =
         let origin = Some action
         let started = emit rules origin (ActionStarted action) execution
 
-        let resolved =
-            rules.Effects action
-            |> List.fold (fun current effect ->
-                let previous =
-                    current.Events
-                    |> List.take (current.Events.Length - started.Events.Length)
-                    |> List.rev
+        let newEvents before after =
+            let rec collect events accumulated =
+                if LanguagePrimitives.PhysicalEquality events before.Events then accumulated
+                else collect (List.tail events) (List.head events :: accumulated)
+            collect after.Events []
 
-                effect current.State previous |> List.fold (apply rules origin) current) started
+        let rec runOperations current operations =
+            operations
+            |> List.fold (fun result operation ->
+                result |> Result.bind (fun execution ->
+                    match operation with
+                    | RunEffectProgram program -> runProgram execution program
+                    | primitive -> Ok(apply rules origin execution primitive))) (Ok current)
 
-        emit rules origin (ActionFinished action) resolved
+        and runProgram current (EffectProgram evaluate) =
+            evaluate current.State
+            |> Result.mapError (fun error -> EffectFailed(action, error))
+            |> Result.bind (fun batch ->
+                runOperations current batch.Operations
+                |> Result.bind (fun next ->
+                    match batch.Continue (newEvents current next) with
+                    | Some continuation -> runProgram next continuation
+                    | None -> Ok next))
+
+        rules.Effects action
+        |> List.fold (fun result effect ->
+            result |> Result.bind (fun current ->
+                runOperations current (effect current.State (newEvents started current)))) (Ok started)
+        |> Result.map (emit rules origin (ActionFinished action))
 
     let private settleDamage rules execution =
         let deaths = List.rev execution.PendingDeaths
@@ -311,9 +370,11 @@ module Battle =
                 let next =
                     match preparePending rules counted.State action with
                     | Some prepared -> runAction rules counted prepared
-                    | None -> emit rules (Some action) (ActionCancelled action) counted
+                    | None -> Ok(emit rules (Some action) (ActionCancelled action) counted)
 
-                run followUps reactions next
+                match next with
+                | Ok execution -> run followUps reactions execution
+                | Error error -> Error error
 
         run [] [] execution
 
@@ -340,9 +401,12 @@ module Battle =
 
             let settled =
                 reset.GaugeChanges
-                |> Map.fold (fun current id delta ->
+                |> Map.fold (fun current id change ->
                     current |> updateUnit id (fun unit ->
-                        let gauge = Rational.add unit.Gauge delta
+                        let gauge =
+                            match change with
+                            | AddGauge delta -> Rational.add unit.Gauge delta
+                            | ReplaceGauge value -> value
                         { unit with Gauge = if Rational.compare gauge zero < 0 then zero else gauge })) reset
 
             TurnCompleted(settled.State, List.rev settled.Events, outcome settled.State))
@@ -410,7 +474,7 @@ module Battle =
             let action = { ActorId = decision.Turn.ActorId; Kind = Selected; Choice = choice }
 
             runAction decision.Rules decision.Execution action
-            |> drain decision.Rules
+            |> Result.bind (drain decision.Rules)
             |> Result.bind (consumeTurn decision.Rules)
         else
             Error(InvalidChoice choice)
