@@ -7,14 +7,16 @@ module EffectEvaluator =
     type private Context =
         { Action: PendingAction
           State: BattleState
+          Roles: EffectRoles
           CurrentTarget: BattleUnit option
           PreviousTargets: string list
           PreviousEvents: BattleEvent list
           ActionEvents: BattleEvent list }
 
-    let private initial action state events =
+    let private initial action state events roles =
         { Action = action
           State = state
+          Roles = roles
           CurrentTarget = None
           PreviousTargets = []
           PreviousEvents = []
@@ -65,26 +67,29 @@ module EffectEvaluator =
         | Greater -> order > 0
         | NotEqual -> order <> 0
 
-    let rec private select context target =
+    let rec private select context (target: Target) : Result<BattleUnit list, EffectEvaluationError> =
         let state = context.State
-        let actor = state.Units[context.Action.ActorId]
+        let owner = state.Units[context.Roles.OwnerId]
         let candidates =
             match target.Source with
-            | Self -> [ actor.Id ]
-            | Allies -> state.Order |> List.filter (fun id -> state.Units[id].Team = actor.Team)
-            | OtherAllies -> state.Order |> List.filter (fun id -> id <> actor.Id && state.Units[id].Team = actor.Team)
-            | Enemies -> state.Order |> List.filter (fun id -> state.Units[id].Team <> actor.Team)
-            | Chosen -> context.Action.Choice.Targets
-            | PreviousTargets -> context.PreviousTargets
-            | HitTargets scope -> hitTargets context scope
+            | Self -> Ok [ owner.Id ]
+            | Allies -> Ok(state.Order |> List.filter (fun id -> state.Units[id].Team = owner.Team))
+            | OtherAllies -> Ok(state.Order |> List.filter (fun id -> id <> owner.Id && state.Units[id].Team = owner.Team))
+            | Enemies -> Ok(state.Order |> List.filter (fun id -> state.Units[id].Team <> owner.Team))
+            | Chosen -> Ok context.Action.Choice.Targets
+            | PreviousTargets -> Ok context.PreviousTargets
+            | HitTargets scope -> Ok(hitTargets context scope)
+            | RoleTarget reference -> resolveUnit context reference |> Result.map (fun unit -> [ unit.Id ])
 
         candidates
-        |> List.distinct
-        |> List.choose (fun id -> Map.tryFind id state.Units)
-        |> List.filter (matchesLife target.Life)
-        |> traverse (fun unit ->
-            allConditions { context with CurrentTarget = Some unit } target.Filters
-            |> Result.map (fun included -> if included then Some unit else None))
+        |> Result.bind (fun ids ->
+            ids
+            |> List.distinct
+            |> List.choose (fun id -> Map.tryFind id state.Units)
+            |> List.filter (matchesLife target.Life)
+            |> traverse (fun unit ->
+                allConditions { context with CurrentTarget = Some unit } target.Filters
+                |> Result.map (fun included -> if included then Some unit else None)))
         |> Result.map (fun choices ->
             let units = List.choose id choices
             let ordered =
@@ -111,9 +116,18 @@ module EffectEvaluator =
             condition context test |> Result.bind (fun passes ->
                 if passes then allConditions context rest else Ok false)
 
-    and private resolveUnit context reference =
+    and private resolveUnit context reference : Result<BattleUnit, EffectEvaluationError> =
+        let role name id =
+            match id |> Option.bind (fun key -> Map.tryFind key context.State.Units) with
+            | Some unit -> Ok unit
+            | None -> Error(MissingEffectRole name)
+
         match reference with
-        | Actor -> Ok context.State.Units[context.Action.ActorId]
+        | Actor | ActionActor -> role "ActionActor" (Some context.Action.ActorId)
+        | EffectOwner -> role "EffectOwner" (Some context.Roles.OwnerId)
+        | TurnActor -> role "TurnActor" context.Roles.TurnActorId
+        | EventSource -> role "EventSource" (context.Roles.TriggerEvent |> Option.bind _.SourceId)
+        | EventTarget -> role "EventTarget" (context.Roles.TriggerEvent |> Option.bind _.TargetId)
         | CurrentTarget ->
             match context.CurrentTarget with
             | Some unit -> Ok unit
@@ -131,6 +145,14 @@ module EffectEvaluator =
         let arithmetic left right operation =
             evaluatePair context left right |> Result.map (fun (x, y) -> operation x y)
 
+        let eventHp read =
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(HpChanged change | Healed change) -> Ok(read change)
+            | _ -> Error MissingHpChange
+
+        let hpRatio project change =
+            Rational.divideByPositive (Rational.ofInt (project change)) (Rational.ofInt change.MaxHp)
+
         match value with
         | Number number -> Ok number
         | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat key)
@@ -144,6 +166,10 @@ module EffectEvaluator =
             hits context scope |> List.sumBy (fun (_, damage, _) -> bigint damage) |> Rational.ofBigInt |> Ok
         | TotalHpLost scope ->
             hits context scope |> List.sumBy (fun (_, _, hpLost) -> bigint hpLost) |> Rational.ofBigInt |> Ok
+        | EventHpBefore -> eventHp (_.Before >> Rational.ofInt)
+        | EventHpAfter -> eventHp (_.After >> Rational.ofInt)
+        | EventHpBeforeRatio -> eventHp (hpRatio _.Before)
+        | EventHpAfterRatio -> eventHp (hpRatio _.After)
         | Add(left, right) -> arithmetic left right Rational.add
         | Subtract(left, right) -> arithmetic left right Rational.subtract
         | Multiply(left, right) -> arithmetic left right Rational.multiply
@@ -159,6 +185,25 @@ module EffectEvaluator =
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
         | SkillIs skillId -> Ok(context.Action.Choice.SkillId = skillId)
+        | EventWasCritical ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(AttackHit { Source = AttackDamage(_, critical) }
+                 | DamageApplied { Source = AttackDamage(_, critical) }) -> Ok critical
+            | _ -> Ok false
+        | EventStatusIs id ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(StatusApplied(_, actual, _) | StatusRemoved(_, actual, _)) -> Ok(actual = id)
+            | _ -> Ok false
+        | EventActionKindIs kind ->
+            context.Roles.TriggerEvent
+            |> Option.bind _.Origin
+            |> Option.exists (fun trace -> trace.Action.Kind = kind)
+            |> Ok
+        | EventSkillIs skillId ->
+            context.Roles.TriggerEvent
+            |> Option.bind _.Origin
+            |> Option.exists (fun trace -> trace.Action.Choice.SkillId = skillId)
+            |> Ok
         | Compare(left, comparison, right) ->
             evaluatePair context left right |> Result.map (fun (x, y) -> compareValues comparison x y)
         | IsEmpty target -> select context target |> Result.map List.isEmpty
@@ -183,6 +228,7 @@ module EffectEvaluator =
 
         match effect with
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Damage(target.Id, amount))
+        | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
         | ChangeGauge value -> evaluate current value |> Result.map (fun delta -> ModifyGauge(target.Id, delta))
@@ -203,19 +249,30 @@ module EffectEvaluator =
         | FollowUpSkill(skillId, targets) ->
             select current targets
             |> Result.map (fun units ->
-                QueueFollowUp(target.Id, { SkillId = skillId; Targets = List.map (fun unit -> unit.Id) units }))
+                QueueFollowUp(target.Id, { SkillId = skillId; Targets = List.map (fun (unit: BattleUnit) -> unit.Id) units }))
+        | FollowUpUsingSkill skillId ->
+            Ok(QueueFollowUp(target.Id, { SkillId = skillId; Targets = [] }))
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
-    let resolveTargets state action target =
+    let internal resolveTargetsWithRoles state action roles target =
         if Map.containsKey action.ActorId state.Units then
-            select (initial action state []) target
-            |> Result.map (List.map (fun unit -> unit.Id))
+            select (initial action state [] roles) target
+            |> Result.map (List.map (fun (unit: BattleUnit) -> unit.Id))
         else Error(UnknownEffectActor action.ActorId)
+
+    let resolveTargets state action target =
+        resolveTargetsWithRoles state action { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None } target
+
+    let internal matches state action roles test =
+        condition (initial action state [] roles) test
+
+    let internal resolvePerformer state action roles reference =
+        resolveUnit (initial action state [] roles) reference |> Result.map (fun unit -> unit.Id)
 
     /// Adapt a data-only skill to the engine's existing action callback.
     let steps action effect : EffectStep list =
         let rec program (context: Context) effects =
-            EffectProgram(fun state -> evaluateNext { context with State = state } effects)
+            EffectProgram(fun roles state -> evaluateNext { context with State = state; Roles = roles } effects)
 
         and evaluateNext context effects =
             match effects with
@@ -236,9 +293,11 @@ module EffectEvaluator =
                               | _ ->
                                   let next =
                                       { context with
-                                          PreviousTargets = List.map (fun unit -> unit.Id) units
+                                          PreviousTargets = List.map (fun (unit: BattleUnit) -> unit.Id) units
                                           PreviousEvents = events
                                           ActionEvents = context.ActionEvents @ events }
                                   Some(program next rest) }))
 
-        [ fun state events -> [ RunEffectProgram(program (initial action state events) [ effect ]) ] ]
+        [ fun state events ->
+            let roles = { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None }
+            [ RunEffectProgram(program (initial action state events roles) [ effect ]) ] ]

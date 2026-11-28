@@ -5,6 +5,9 @@ module EffectAst =
     type LifeFilter = LivingOnly | DeadOnly | AnyLifeState
 
     type HitScope = PreviousEffect | CurrentAction
+    type Stat = Hp | MaxHp | Gauge | Speed | Attack
+    type Rank = Highest | Lowest
+    type Comparison = Less | LessOrEqual | Equal | GreaterOrEqual | Greater | NotEqual
 
     type TargetSource =
         | Self
@@ -14,12 +17,9 @@ module EffectAst =
         | Chosen
         | PreviousTargets
         | HitTargets of HitScope
+        | RoleTarget of UnitReference
 
-    type Stat = Hp | MaxHp | Gauge | Speed | Attack
-    type Rank = Highest | Lowest
-    type Comparison = Less | LessOrEqual | Equal | GreaterOrEqual | Greater | NotEqual
-
-    type Target =
+    and Target =
         { Source: TargetSource
           Life: LifeFilter
           Filters: Condition list
@@ -28,6 +28,11 @@ module EffectAst =
 
     and UnitReference =
         | Actor
+        | TurnActor
+        | ActionActor
+        | EffectOwner
+        | EventSource
+        | EventTarget
         | CurrentTarget
         | Single of Target
 
@@ -40,6 +45,10 @@ module EffectAst =
         | HitCount of HitScope
         | TotalDamage of HitScope
         | TotalHpLost of HitScope
+        | EventHpBefore
+        | EventHpAfter
+        | EventHpBeforeRatio
+        | EventHpAfterRatio
         | Add of Value * Value
         | Subtract of Value * Value
         | Multiply of Value * Value
@@ -50,6 +59,10 @@ module EffectAst =
         | IsAlive of UnitReference
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
+        | EventWasCritical
+        | EventStatusIs of statusId: string
+        | EventActionKindIs of ActionKind
+        | EventSkillIs of skillId: string
         | Compare of Value * Comparison * Value
         | IsEmpty of Target
         | And of Condition * Condition
@@ -67,6 +80,7 @@ module EffectAst =
 
     type Operation =
         | DealDamage of Value
+        | DealCriticalDamage of Value
         | RestoreHp of Value
         | Resurrect of Value
         | ChangeGauge of Value
@@ -78,10 +92,55 @@ module EffectAst =
         | LowerCooldown of skillId: string * turns: Value
         | ClearCooldown of skillId: string
         | FollowUpSkill of skillId: string * targets: Target
+        | FollowUpUsingSkill of skillId: string
 
     type Effect =
         | ForTargets of Target * Operation
         | When of Condition * Effect
         | Sequence of Effect list
+
+    type EventKind =
+        | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
+        | OnActionStarted | OnActionFinished | OnActionCancelled
+        | OnAttackHit | OnDamageApplied | OnHealed | OnHpChanged
+        | OnStatusApplied | OnStatusRemoved | OnDeath | OnRevival
+
+    type EventSubject = AnySubject | Owner | Ally | OtherAlly | Enemy
+
+    type Trigger =
+        { Id: string
+          Event: EventKind
+          Source: EventSubject
+          Target: EventSubject
+          Condition: Condition option
+          Limit: ActivationLimit
+          Kind: ActionKind
+          SkillId: string
+          Performer: UnitReference
+          Boundary: TriggerBoundary
+          Eligibility: ReactionEligibility
+          Targets: Target option
+          Effect: Effect }
+
+    [<RequireQualifiedAccess>]
+    module Trigger =
+        let create id event effect =
+            { Id = id
+              Event = event
+              Source = AnySubject
+              Target = AnySubject
+              Condition = None
+              Limit = Unlimited
+              Kind = Reaction
+              SkillId = id
+              Performer = EffectOwner
+              Boundary = AfterAction
+              Eligibility = { RequiresAction = true; RequiresCooldown = true }
+              Targets = None
+              Effect = effect }
+
+    [<RequireQualifiedAccess>]
+    module Activation =
+        let perTurns turns activations = PerTurns(OwnerTurns, turns, activations)
 
     let number value = Number(Rational.ofInt value)

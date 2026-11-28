@@ -64,10 +64,12 @@ module internal GaugeSchedule =
             if Rational.compare candidate.Gauge threshold < 0 then
                 selected
             else
-                // Retaining the earlier candidate on equality preserves input order.
                 match selected with
-                | Some current when Rational.compare current.Gauge candidate.Gauge >= 0 -> selected
-                | _ -> Some candidate) None
+                | Some current ->
+                    let gauge = Rational.compare current.Gauge candidate.Gauge
+                    if gauge > 0 || (gauge = 0 && Rational.compare current.Speed candidate.Speed >= 0) then selected
+                    else Some candidate
+                | None -> Some candidate) None
 
     let acquire combatants =
         match combatants with

@@ -115,7 +115,7 @@ let private runBattleDemo () =
     let openTarget = EffectAst.Target.create
     let participant id gauge =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
-          Team = if id = "ally" then "ally" else "enemy"
+          Team = if id = "ally" || id = "dray" then "ally" else "enemy"
           MaxHp = 10 }
 
     let enemies = [ "enemy-luna"; "enemy-2"; "enemy-3"; "enemy-4" ]
@@ -125,11 +125,21 @@ let private runBattleDemo () =
     let enemyLuna = { openTarget EffectAst.Chosen with Limit = Some 1 }
     let effect =
         EffectAst.Sequence
-            [ EffectAst.ForTargets(openTarget EffectAst.Enemies, EffectAst.DealDamage(EffectAst.number 1))
+            [ EffectAst.ForTargets(openTarget EffectAst.Enemies, EffectAst.DealCriticalDamage(EffectAst.number 1))
               EffectAst.ForTargets(openTarget EffectAst.Self,
                   EffectAst.ChangeGauge(EffectAst.Multiply(
                       EffectAst.DistinctHitCount EffectAst.PreviousEffect, EffectAst.number 25)))
               EffectAst.ForTargets(enemyLuna, EffectAst.ChangeGauge(EffectAst.number 50)) ]
+
+    let drayEffect = EffectAst.ForTargets(openTarget EffectAst.Self, EffectAst.ChangeGauge(EffectAst.number 7))
+    let dray =
+        { EffectAst.Trigger.create "dray-critical-passive" EffectAst.OnAttackHit drayEffect with
+            Source = EffectAst.OtherAlly
+            Target = EffectAst.Enemy
+            Condition = Some EffectAst.EventWasCritical
+            Limit = EffectAst.Activation.perTurns 1 1
+            Eligibility = { RequiresAction = false; RequiresCooldown = false } }
+    let triggers = TriggerEvaluator.compile [ "dray", dray ]
 
     let rules =
         { Choices = fun _ id -> if id = "ally" then [ attack ] else [ pass ]
@@ -140,12 +150,13 @@ let private runBattleDemo () =
 
     let participants =
         [ participant "ally" 100m
+          participant "dray" 0m
           participant "enemy-luna" 64m
           yield! enemies.Tail |> List.map (fun id -> participant id 0m) ]
 
     let result =
         Battle.initialize participants
-        |> Result.bind (Battle.advance rules)
+        |> Result.bind (Battle.advanceWithTriggers rules triggers)
         |> Result.bind (function
             | AwaitAction decision ->
                 printfn "Turn 1: %s, time %s, selected %s"
@@ -155,10 +166,15 @@ let private runBattleDemo () =
         |> Result.bind (function
             | TurnCompleted(state, events, outcome) ->
                 printfn "Processed hits: %d" (events |> List.sumBy (function Hit _ -> 1 | _ -> 0))
-                for id in [ "ally"; "enemy-luna" ] do
+                let activations =
+                    events |> List.sumBy (function
+                        | ActionStarted action when action.Choice.SkillId = "dray-critical-passive" -> 1
+                        | _ -> 0)
+                printfn "Draykan critical passive activations: %d" activations
+                for id in [ "ally"; "dray"; "enemy-luna" ] do
                     printfn "Settled gauge %s: %s%%" id (formatFixed 2 state.Units[id].Gauge)
                 printfn "Outcome: %A" outcome
-                Battle.advance rules state
+                Battle.advanceWithTriggers rules triggers state
             | progress -> Ok progress)
 
     match result with

@@ -78,7 +78,15 @@ let lunarDemo =
 
 계산은 Rational을 사용한다. HP와 피해량, 쿨타임과 상태 지속시간 값은 엔진 연산을 만들 때 0 방향으로 절삭한다. 음수, 범위를 벗어난 정수, 0으로 나누기와 단일 대상 참조 오류는 `EffectFailed`를 반환한다. 부활 HP와 상태 지속시간은 절삭 후 1 이상이어야 한다. 게이지는 절삭 없이 턴 종료 시 반영한다.
 
-향후 `Trigger`와 `ActivationLimit`은 사건을 관측한 시점과 예약 효과를 실행하는 시점을 구분해야 한다. 광역 사건의 대상별 발동, 효과 소유자의 턴 기준, 행동·전투 단위 한도를 함께 고려한다. `Modifier`는 기본 스탯과 유효 스탯을 분리하며, `Duration`과 `StackPolicy`는 만료 경계와 재부여 규칙을 정의한다. `Interceptor`는 피해가 적용되기 전에 개입하며, 사건 기반 반응과 별도 경계를 갖는다. 직접·지속·분담 피해와 치명타 등은 해당 연산의 속성으로 검토한다. 외부 문법, 파서, JSON 표현과 실행용 IR은 후속 범위다.
+### Trigger와 발동 제한
+
+`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건의 종류, 주체·대상의 팀 관계와 조건은 발행 시점에 평가한다. 등록한 후보는 원인 사건을 보존하며, 실행할 때 행동자의 자격과 최신 대상만 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 이전 `Hit`은 기존 콜백과 수치 집계를 위해 유지하며 선언적 적중 Trigger는 `AttackHit`을 사용한다. 피해 출처에는 행동 ID와 치명타 표기 또는 턴 지속 피해 구분이 들어간다.
+
+`Self`와 팀 기반 대상은 `EffectOwner` 기준이다. `Actor`는 `ActionActor`의 기존 이름이다. `TurnActor`, `EventSource`, `EventTarget`, `CurrentTarget`은 각각 턴 주체, 원인 사건 주체와 대상, 현재 평가 대상이다. `Performer`는 발동 시점에 행동자를 결정하며 기본값은 소유자다. `FollowUpSkill`의 대상은 부모 효과가 지정한다. `FollowUpUsingSkill`은 협공자의 스킬과 실행 시점 상태를 사용하도록 대상 선택을 `BattleRules.ResolveTargets`에 맡긴다. 협공 스킬의 실제 실행은 협공자 기준의 새 문맥을 사용한다.
+
+턴·전투 한도는 `BattleState`에서 소유자와 Trigger ID별로 관리한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관한다. 예약 시점에 횟수가 증가하므로 광역 대상별 사건이 같은 한도를 동시에 점유할 수 없다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
+
+`Modifier`를 추가하면 순위와 행동권 판단에서 기본 스탯과 유효 스탯을 구분해야 한다. `Duration`과 `StackPolicy`는 상태 부여·제거 사건과 턴 정산에 맞춰 만료 경계와 재부여 규칙을 정의한다. `Interceptor`는 피해 적용 전에 개입하며, 적용 후 사건을 관측하는 Trigger와 별도의 실행 경계를 갖는다. 피해 분담, 외부 문법, 파서, JSON 표현과 실행용 IR은 후속 범위다.
 
 ## 애플리케이션과 실행 경계
 

@@ -311,7 +311,7 @@ let ``turn ending and consumption reactions run on opposite sides of the timer t
                 | TurnConsumed _ ->
                     equal 1L state.TurnsConsumed
                     equal 1 state.Units["a"].Cooldowns["before-tick"]
-                    equal (gauge 100) state.Units["a"].Gauge
+                    equal (gauge 0) state.Units["a"].Gauge
                     [ consumed ]
                 | _ -> [] }
 
@@ -336,7 +336,7 @@ let ``overkill and a follow-up hit are recorded before the target dies once`` ()
                       fun state events ->
                           equal 0 state.Units["b"].Hp
                           equal false state.Units["b"].IsDead
-                          equal [ Hit("b", 150, 100) ] events
+                          equal [ Hit("b", 150, 100) ] (events |> List.filter (function Hit _ -> true | _ -> false))
                           [ Revive("b", 50); QueueFollowUp("a", assist) ] ]
                 | FollowUp ->
                     [ fun state _ ->

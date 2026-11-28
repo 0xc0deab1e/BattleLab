@@ -1,0 +1,357 @@
+﻿module BattleLab.Engine.Tests.TriggerTests
+
+open BattleLab.Engine
+open BattleLab.Engine.EffectAst
+open NUnit.Framework
+
+let private equal (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expected))
+let private unwrap = function Ok value -> value | Error error -> failwithf "Expected success, got %A" error
+let private n = number
+let private gauge = Rational.ofInt
+let private target = Target.create
+let private apply source operation = ForTargets(target source, operation)
+let private choice id targets = { SkillId = id; Targets = targets }
+let private cast = choice "cast" []
+let private passive = { RequiresAction = false; RequiresCooldown = false }
+
+let private participant id team speed initial =
+    { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = initial }
+      Team = team
+      MaxHp = 100 }
+
+let private rules effect =
+    { Choices = fun _ _ -> [ cast ]
+      Effects = fun action -> EffectEvaluator.steps action effect
+      ResolveTargets = fun _ action -> Some action.Choice.Targets
+      OnEvent = fun _ _ _ -> [] }
+
+let private start rules triggers state =
+    match Battle.advanceWithTriggers rules triggers state |> unwrap with
+    | AwaitAction decision -> decision
+    | other -> failwithf "Expected decision, received %A" other
+
+let private completed = function
+    | TurnCompleted(state, events, outcome) -> state, events, outcome
+    | other -> failwithf "Expected completed turn, received %A" other
+
+let private choose selected decision = Battle.resume selected decision |> unwrap |> completed
+let private started events = events |> List.choose (function ActionStarted action -> Some action | _ -> None)
+let private fired id events = started events |> List.filter (fun action -> action.Choice.SkillId = id)
+let private hitInfo events = events |> List.choose (function AttackHit info -> Some info | _ -> None)
+let private trance turns = { RemainingTurns = turns; BlocksAction = true; TurnStartDamage = 0 }
+
+[<Test>]
+let ``ally critical hits reserve Draykan once across an area attack and follow-up until own consumption`` () =
+    let resupply = choice "resupply" [ "luna" ]
+    let aoe = apply Enemies (DealCriticalDamage(n 1))
+    let opening =
+        Sequence [ aoe; apply (RoleTarget (Single { target OtherAllies with Limit = Some 1 }))
+                              (FollowUpSkill("assist", target Enemies)) ]
+    let skillRules =
+        { rules aoe with
+            Choices = fun _ id -> if id = "dray" then [ resupply ] else [ cast ]
+            Effects = fun action ->
+                let effect =
+                    match action.ActorId, action.Kind with
+                    | "luna", Selected -> opening
+                    | "dray", _ -> apply Chosen (AssignGauge(n 100))
+                    | _ -> aoe
+                EffectEvaluator.steps action effect }
+    let dray =
+        { Trigger.create "dray-crit" OnAttackHit (apply Self (ChangeGauge(n 7))) with
+            Source = OtherAlly
+            Target = Enemy
+            Condition = Some(And(EventWasCritical, Or(EventSkillIs "cast", EventSkillIs "assist")))
+            Limit = Activation.perTurns 1 1
+            Eligibility = passive }
+    let triggers = TriggerEvaluator.compile [ "dray", dray ]
+    let state =
+        [ participant "luna" "red" 100m 120m; participant "assist" "red" 100m 110m
+          participant "dray" "red" 100m 100m
+          for id in [ "e1"; "e2"; "e3"; "e4" ] do participant id "blue" 100m 0m ]
+        |> Battle.initialize |> unwrap
+
+    let firstDecision = start skillRules triggers state
+    let after1, events1, outcome1 = choose cast firstDecision
+    equal (after1, events1, outcome1) (choose cast firstDecision)
+    equal 0 firstDecision.State.Activations.Count
+    equal 1 (fired "dray-crit" events1).Length
+    equal (gauge 107) after1.Units["dray"].Gauge
+    let hits =
+        hitInfo events1 |> List.choose (fun info ->
+            match info.Source with
+            | AttackDamage(trace, true) -> Some(trace.Id, trace.Action, info.TargetId)
+            | _ -> None)
+    equal 8 hits.Length
+    equal [ 4; 4 ] (hits |> List.groupBy (fun (id, _, _) -> id) |> List.map (snd >> List.length))
+    equal [ Selected; FollowUp ] (hits |> List.map (fun (_, action, _) -> action.Kind) |> List.distinct)
+
+    let second = start skillRules triggers after1
+    equal "assist" second.Turn.ActorId
+    let after2, events2, _ = choose cast second
+    equal [] (fired "dray-crit" events2)
+    let third = start skillRules triggers after2
+    equal "dray" third.Turn.ActorId
+    let after3, _, _ = choose resupply third
+    let after4, events4, _ = after3 |> start skillRules triggers |> choose cast
+    equal 1 (fired "dray-crit" events4).Length
+    equal (gauge 7) after4.Units["dray"].Gauge
+
+[<Test>]
+let ``Mandala follows a skipped turn and reads the settled gauge and saved turn event`` () =
+    let best = { target Enemies with RankBy = Some(Attack, Highest); Limit = Some 1 }
+    let prepare =
+        { Trigger.create "prepare" BeforeTurnConsumed (apply (RoleTarget TurnActor) (AssignGauge(n 95))) with
+            Source = OtherAlly }
+    let isPrepared = Compare(StatOf(TurnActor, Gauge), Equal, n 95)
+    let mandala =
+        { Trigger.create "mandala" OnTurnEnded
+              (Sequence
+                  [ apply Chosen (DealDamage(n 10))
+                    apply (RoleTarget EffectOwner) (ChangeGauge(n 15))
+                    When(And(isPrepared, Compare(StatOf(ActionActor, Attack), Equal, n 20)),
+                         apply (RoleTarget EventSource) (ChangeGauge(n 20))) ]) with
+            Source = OtherAlly
+            Condition = Some(HasStatus(EffectOwner, "mandala"))
+            Targets = Some best }
+    let triggers = TriggerEvaluator.compile [ "m", prepare; "m", mandala ]
+    let initial =
+        Battle.initializeWithAttack (Map [ "m", 20; "dead", 90; "good", 25; "other", 10 ])
+            [ participant "a" "red" 100m 100m; participant "m" "red" 100m 0m
+              participant "dead" "blue" 100m 0m; participant "good" "blue" 100m 0m
+              participant "other" "blue" 100m 0m ]
+        |> unwrap
+    let units =
+        initial.Units
+        |> Map.add "a" { initial.Units["a"] with Statuses = Map [ "stun", trance 1 ] }
+        |> Map.add "m" { initial.Units["m"] with Statuses = Map [ "mandala", { trance 2 with BlocksAction = false } ] }
+        |> Map.add "dead" { initial.Units["dead"] with IsDead = true; Hp = 0 }
+    let battleRules = rules (Sequence [])
+    let state, events, _ =
+        Battle.advanceWithTriggers battleRules triggers { initial with Units = units } |> unwrap |> completed
+
+    let turn = { ActorId = "a"; Source = Normal }
+    equal true (List.contains (ActionSkipped(turn, ActionBlocked)) events)
+    let phases = events |> List.filter (function TurnAcquired _ | TurnStarted _ | TurnEnding _ | TurnConsumed _ | TurnEnded _ -> true | _ -> false)
+    equal [ TurnAcquired turn; TurnStarted turn; TurnEnding turn; TurnConsumed turn; TurnEnded turn ] phases
+    equal [ "good" ] ((fired "mandala" events).Head.Choice.Targets)
+    equal 90 state.Units["good"].Hp
+    equal (gauge 115) state.Units["a"].Gauge
+    equal (gauge 15) state.Units["m"].Gauge
+    let next = start battleRules triggers state
+    equal "a" next.Turn.ActorId
+    equal state.Time next.State.Time
+
+[<Test>]
+let ``state application triggers reserve before settlement and heal only survivors despite stun and cooldown`` () =
+    let debuff = apply Enemies (AddStatus("stun", n 2, true, n 0))
+    let victim = choice "cast" [ "c" ]
+    let primary =
+        Sequence [ apply Enemies (DealDamage(n 40)); debuff; apply Chosen (DealDamage(n 60)); apply Chosen (ClearStatus "stun") ]
+    let heal =
+        { Trigger.create "heal" OnStatusApplied (apply Allies (RestoreHp(n 20))) with
+            Source = Enemy; Target = Ally
+            Condition = Some(And(EventStatusIs "stun", HasStatus(EventTarget, "stun")))
+            Eligibility = passive
+            Limit = PerAction 1 }
+    let counter =
+        { Trigger.create "counter" OnAttackHit (apply (RoleTarget EventSource) (DealDamage(n 1))) with
+            Target = Owner; Kind = Counter; Limit = PerBattle 1 }
+    let initial =
+        Battle.initialize
+            [ participant "e" "blue" 100m 100m; participant "b" "red" 100m 0m; participant "c" "red" 100m 0m ]
+        |> unwrap
+    let initial =
+        { initial with Units = Map.add "b" { initial.Units["b"] with Cooldowns = Map [ "heal", 5 ] } initial.Units }
+    let triggerSet = TriggerEvaluator.compile [ "b", counter; "b", heal ]
+    let battleRules = { rules primary with Choices = fun _ _ -> [ victim ] }
+    let state, events, _ = initial |> start battleRules triggerSet |> choose victim
+
+    equal [ "b"; "c" ] (events |> List.choose (function StatusApplied(id, "stun", _) -> Some id | _ -> None))
+    let recovery = events |> List.filter (function Died _ | Healed _ -> true | _ -> false)
+    equal [ Died "c"; Healed { TargetId = "b"; Before = 60; After = 80; MaxHp = 100 } ] recovery
+    equal true (events |> List.exists (function ActionCancelled action -> action.Choice.SkillId = "counter" | _ -> false))
+    equal (Some(0L, 1)) (Map.tryFind ("b", "counter") state.Activations)
+    equal 1 (fired "heal" events).Length
+    equal 80 state.Units["b"].Hp
+    equal 0 state.Units["c"].Hp
+
+[<Test>]
+let ``HP crossing is evaluated once at the event and can execute after turn settlement`` () =
+    let half = Divide(n 1, n 2)
+    let crosses = And(Compare(EventHpBeforeRatio, Greater, half), Compare(EventHpAfterRatio, LessOrEqual, half))
+    let threshold =
+        { Trigger.create "crossing" OnHpChanged
+              (When(crosses, apply Self ExtraTurn)) with
+            Source = Enemy; Target = Owner
+            Condition = Some crosses; Boundary = AfterTurnSettlement; Eligibility = passive }
+    let primary = Sequence [ apply Enemies (DealDamage(n 51)); apply Enemies (DealDamage(n 5)) ]
+    let triggerSet = TriggerEvaluator.compile [ "b", threshold ]
+    let initial = Battle.initialize [ participant "a" "red" 100m 100m; participant "b" "blue" 100m 0m ] |> unwrap
+    let state, events, _ = initial |> start (rules primary) triggerSet |> choose cast
+    let phases =
+        events |> List.choose (function TurnEnded _ -> Some "end" | ActionStarted action -> Some action.Choice.SkillId | _ -> None)
+    equal [ "cast"; "end"; "crossing" ] phases
+    equal [ (100, 49); (49, 44) ] (events |> List.choose (function HpChanged hp -> Some(hp.Before, hp.After) | _ -> None))
+    equal (Some "b") state.ExtraTurn
+
+[<Test>]
+let ``a declared death reaction can revive the owner and sees the original attacker`` () =
+    let deadSelf = { target (RoleTarget EventTarget) with Life = DeadOnly }
+    let revive =
+        { Trigger.create "revive" OnDeath
+              (ForTargets(deadSelf, Resurrect(StatOf(EventSource, Attack)))) with
+            Source = Enemy; Target = Owner; Kind = DeathReaction; Eligibility = passive }
+    let initial =
+        Battle.initializeWithAttack (Map [ "a", 12 ])
+            [ participant "a" "red" 100m 100m; participant "b" "blue" 100m 0m ]
+        |> unwrap
+    let state, events, outcome =
+        initial |> start (rules (apply Enemies (DealDamage(n 100)))) (TriggerEvaluator.compile [ "b", revive ]) |> choose cast
+    equal [ Died "b"; Revived "b" ] (events |> List.filter (function Died _ | Revived _ -> true | _ -> false))
+    equal 12 state.Units["b"].Hp
+    equal Ongoing outcome
+
+[<Test>]
+let ``turn and battle limits retain separate immutable windows for each owner`` () =
+    let trigger id limit =
+        { Trigger.create id OnAttackHit (Sequence []) with Limit = limit; Eligibility = passive }
+    let shared = trigger "shared" (PerBattle 1)
+    let triggerSet =
+        TriggerEvaluator.compile
+            [ "p", trigger "own" (Activation.perTurns 1 1)
+              "p", trigger "ally" (PerTurns(AllyTurns, 2, 1))
+              "p", trigger "enemy" (PerTurns(EnemyTurns, 1, 1))
+              "p", trigger "all" (PerTurns(AllTurns, 1, 1))
+              "p", trigger "act" (PerAction 2)
+              "p", shared; "q", shared ]
+    let pulse = apply Enemies (DealDamage(n 0))
+    let battleRules =
+        { rules (Sequence [pulse; pulse]) with
+            Choices = fun _ _ -> [ cast; choice "pass" [] ]
+            Effects = fun action ->
+                if action.Choice = cast then EffectEvaluator.steps action (Sequence [pulse; pulse]) else [] }
+    let initial =
+        Battle.initialize
+            [ participant "p" "red" 100m 0m; participant "a" "red" 100m 0m
+              participant "e" "blue" 100m 0m; participant "q" "blue" 100m 0m ]
+        |> unwrap
+    let ready actor (state: BattleState) =
+        let units = state.Units |> Map.map (fun id unit ->
+            { unit with Gauge = gauge (if id = actor then 100 else 0) })
+        { state with Units = units }
+    let tick actor state = state |> ready actor |> start battleRules triggerSet |> choose cast
+    let first, e1, _ = tick "a" initial
+    let second, e2, _ = tick "a" first
+    let third, e3, _ = tick "e" second
+    let fourth, e4, _ = tick "a" third
+    let count id events = (fired id events).Length
+
+    equal [ 1; 0; 0; 0 ] (List.map (count "own") [ e1; e2; e3; e4 ])
+    equal [ 1; 0; 1; 0 ] (List.map (count "ally") [ e1; e2; e3; e4 ])
+    equal [ 1; 0; 0; 1 ] (List.map (count "enemy") [ e1; e2; e3; e4 ])
+    equal [ 1; 1; 1; 1 ] (List.map (count "all") [ e1; e2; e3; e4 ])
+    equal [ 2; 2; 2; 2 ] (List.map (count "act") [ e1; e2; e3; e4 ])
+    equal [ "p"; "q" ] (fired "shared" e1 |> List.map _.ActorId)
+    equal (Some(0L, 1)) (Map.tryFind ("p", "shared") fourth.Activations)
+    equal (Some(0L, 1)) (Map.tryFind ("q", "shared") fourth.Activations)
+
+    let skippedState =
+        { fourth with ExtraTurn = Some "p"
+                      Units = Map.add "p" { fourth.Units["p"] with Statuses = Map [ "stun", trance 1 ] } fourth.Units }
+    let afterExtra, skippedEvents, _ = Battle.advanceWithTriggers battleRules triggerSet skippedState |> unwrap |> completed
+    equal true (List.contains (ActionSkipped({ ActorId = "p"; Source = Extra }, ActionBlocked)) skippedEvents)
+    equal 1L afterExtra.Units["p"].TurnsConsumed
+    equal skippedState.Time afterExtra.Time
+    let fork = afterExtra |> ready "a" |> start battleRules triggerSet
+    let afterHit, e5, _ = choose cast fork
+    let afterPass, _, _ = choose (choice "pass" []) fork
+    equal 1 (count "own" e5)
+    equal (Some(1L, 1)) (Map.tryFind ("p", "own") afterHit.Activations)
+    equal (Some(0L, 1)) (Map.tryFind ("p", "own") afterPass.Activations)
+
+[<Test>]
+let ``new reactions compete by speed and equal speeds retain registration order`` () =
+    let observe id event effect =
+        { Trigger.create id event effect with Limit = PerBattle 1; Eligibility = passive }
+    let triggerSet =
+        TriggerEvaluator.compile
+            [ "slow", observe "slow" OnAttackHit (Sequence [])
+              "mid-1", observe "first" OnAttackHit (apply (RoleTarget EventTarget) (AddStatus("marker", n 2, false, n 0)))
+              "mid-2", observe "second" OnAttackHit (Sequence [])
+              "fast", observe "fast" OnStatusApplied (Sequence []) ]
+    let initial =
+        Battle.initialize
+            [ participant "a" "red" 100m 100m; participant "e" "blue" 100m 0m
+              participant "slow" "red" 50m 0m; participant "mid-1" "red" 100m 0m
+              participant "mid-2" "red" 100m 0m; participant "fast" "red" 150m 0m ]
+        |> unwrap
+    let _, events, _ = initial |> start (rules (apply Enemies (DealDamage(n 1)))) triggerSet |> choose cast
+    equal [ "cast"; "first"; "fast"; "second"; "slow" ] (started events |> List.map (fun action -> action.Choice.SkillId))
+
+[<Test>]
+let ``follow-up targeting distinguishes parent selection from the acting ally selection`` () =
+    let other = { target OtherAllies with Limit = Some 1 }
+    let primary =
+        Sequence
+            [ ForTargets(other, FollowUpSkill("fixed", other))
+              ForTargets(other, FollowUpUsingSkill "own-rule") ]
+    let mark name source = apply source (AddStatus(name, n 2, false, n 0))
+    let follow = Sequence [ mark "chosen" Chosen; mark "self" Self; mark "turn" (RoleTarget TurnActor) ]
+    let battleRules =
+        { rules primary with
+            Effects = fun action -> EffectEvaluator.steps action (if action.Kind = FollowUp then follow else primary)
+            ResolveTargets = fun state action ->
+                if action.Choice.SkillId = "own-rule" then EffectEvaluator.resolveTargets state action other |> unwrap |> Some
+                else Some action.Choice.Targets }
+    let initial =
+        Battle.initialize
+            [ participant "a" "red" 100m 100m; participant "b" "red" 100m 0m; participant "c" "red" 100m 0m
+              participant "e" "blue" 100m 0m ]
+        |> unwrap
+    let state, events, _ = initial |> start battleRules (TriggerEvaluator.compile []) |> choose cast
+    let followUps = started events |> List.filter (fun action -> action.Kind = FollowUp)
+    equal [ "b", [ "b" ]; "b", [ "a" ] ] (followUps |> List.map (fun action -> action.ActorId, action.Choice.Targets))
+    equal [ "chosen"; "turn" ] (state.Units["a"].Statuses |> Map.keys |> Seq.toList)
+    equal [ "chosen"; "self" ] (state.Units["b"].Statuses |> Map.keys |> Seq.toList)
+
+[<Test>]
+let ``zero damage attacks and turn damage have distinct event kinds`` () =
+    let initial =
+        Battle.initialize [ participant "a" "red" 100m 100m; participant "b" "blue" 100m 0m ] |> unwrap
+    let actor = initial.Units["a"]
+    let dot = { trance 1 with BlocksAction = false; TurnStartDamage = 3 }
+    let state = { initial with Units = Map.add "a" { actor with Statuses = Map [ "dot", dot ] } initial.Units }
+    let _, events, _ = state |> start (rules (apply Enemies (DealCriticalDamage(n 0)))) (TriggerEvaluator.compile []) |> choose cast
+    let damage = events |> List.choose (function DamageApplied info -> Some(info.Source, info.Damage) | _ -> None)
+    equal [ TurnDamage "a", 3 ] damage
+    equal [ 0 ] (hitInfo events |> List.map _.Damage)
+
+[<Test>]
+let ``a trigger owner can delegate the action while Self stays the effect owner`` () =
+    let trigger =
+        { Trigger.create "delegate" OnTurnEnded
+              (Sequence
+                  [ apply Self (ChangeGauge(n 3))
+                    apply (RoleTarget ActionActor) (ChangeGauge(n 5)) ]) with
+            Source = OtherAlly
+            Performer = EventSource }
+    let initial =
+        Battle.initialize
+            [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "enemy" "blue" 100m 0m ]
+        |> unwrap
+    let state, events, _ = initial |> start (rules (Sequence [])) (TriggerEvaluator.compile [ "owner", trigger ]) |> choose cast
+    equal [ "a" ] (fired "delegate" events |> List.map _.ActorId)
+    equal (gauge 3) state.Units["owner"].Gauge
+    equal (gauge 5) state.Units["a"].Gauge
+
+[<Test>]
+let ``declared reaction loops still return the shared pending-action limit error`` () =
+    let loop = Trigger.create "loop" OnActionFinished (Sequence [])
+    let initial = Battle.initialize [ participant "a" "red" 100m 100m; participant "b" "blue" 100m 0m ] |> unwrap
+    let decision = initial |> start (rules (Sequence [])) (TriggerEvaluator.compile [ "a", loop ])
+    match Battle.resume cast decision with
+    | Error(PendingActionLimitExceeded(turn, limit)) ->
+        equal decision.Turn turn
+        equal 1024 limit
+    | result -> failwithf "Expected the pending-action limit error, got %A" result

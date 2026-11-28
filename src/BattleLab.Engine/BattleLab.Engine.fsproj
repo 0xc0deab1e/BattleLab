@@ -9,5 +9,6 @@
     <Compile Include="Battle.fs" />
     <Compile Include="EffectAst.fs" />
     <Compile Include="EffectEvaluator.fs" />
+    <Compile Include="TriggerEvaluator.fs" />
   </ItemGroup>
 </Project>

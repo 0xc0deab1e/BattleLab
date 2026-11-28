@@ -9,6 +9,7 @@
     <Compile Include="TurnSimulatorTests.fs" />
     <Compile Include="BattleTests.fs" />
     <Compile Include="EffectDslTests.fs" />
+    <Compile Include="TriggerTests.fs" />
     <ProjectReference Include="../../src/BattleLab.Engine/BattleLab.Engine.fsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="NUnit" Version="4.3.2" />

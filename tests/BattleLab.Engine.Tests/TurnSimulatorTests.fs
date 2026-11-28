@@ -83,7 +83,7 @@ let ``the initial gauge can let a slower combatant act first`` () =
     assertEqual (List.map Rational.ofInt [ 50; 0 ]) (gauges turns[0].After)
 
 [<Test>]
-let ``ready actors use highest gauge then input order and discard overshoot`` () =
+let ``ready actors use highest gauge then speed and discard overshoot`` () =
     let actors =
         [ combatant "Z" 100m 100m
           combatant "Y" 1m 110m
@@ -91,9 +91,9 @@ let ``ready actors use highest gauge then input order and discard overshoot`` ()
 
     let turns = TurnSimulator.simulate 4 actors |> unwrap
 
-    assertEqual [ "Y"; "A"; "Z"; "A" ] (order turns)
+    assertEqual [ "A"; "Y"; "Z"; "A" ] (order turns)
     assertEqual (List.map Rational.ofInt [ 100; 110; 110 ]) (gauges turns[0].Before)
-    assertEqual (List.map Rational.ofInt [ 100; 0; 110 ]) (gauges turns[0].After)
+    assertEqual (List.map Rational.ofInt [ 100; 110; 0 ]) (gauges turns[0].After)
     assertEqual (List.replicate 3 (Rational.ofInt 0)) (turns |> List.take 3 |> List.map _.Elapsed)
     assertRatio 1I 2I turns[3].Elapsed
 
@@ -103,7 +103,7 @@ let ``equal fractional readiness is resolved exactly even across different speed
         TurnSimulator.simulate 2 [ combatant "B" 7m 99m; combatant "A" 21m 97m ]
         |> unwrap
 
-    assertEqual [ "B"; "A" ] (order turns)
+    assertEqual [ "A"; "B" ] (order turns)
     assertRatio 1I 7I turns[0].Elapsed
     assertEqual (List.map Rational.ofInt [ 100; 100 ]) (gauges turns[0].Before)
     assertRatio 0I 1I turns[1].Elapsed
