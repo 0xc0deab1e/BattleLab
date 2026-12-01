@@ -98,7 +98,7 @@ let lunarDemo =
 
 `EffectAst.StatusDefinition`은 분류, 행동 제한, 만료, 중첩, 해제, Modifier를 정의하는 `StatusPolicy`와 Trigger AST를 묶는다. `TriggerEvaluator.compileWithStatuses`는 정의별 Trigger를 한 번 컴파일한다. `StatusInstance`는 정의 정책을 참조하고 인스턴스 ID, 부여자, 보유자, 잔여 턴, 중첩, 값 및 발동 이력을 갖는다. 사건마다 현재 부여된 인스턴스의 계획을 연결하고, 개별 소유자의 생존 조건은 Trigger 자격에서 검사한다.
 
-`EffectiveStats.value`는 활성 Modifier로 공격력·방어력·속도를 계산한다. `StatOf`와 대상 순위, 행동권 획득 및 반응 우선순위가 같은 계산을 사용한다. `BaseStatOf`는 기본 스탯을 읽고 HP와 게이지는 전투 상태에서 읽는다. Modifier 조건은 생존 아군 같은 상태 사실을 읽는 타입으로 제한한다. 다른 유효 스탯에 의존하는 Modifier를 표현할 수 없어 순환을 방지한다.
+`EffectiveStats.value`는 활성 Modifier로 공격력·방어력·속도와 치명 확률·치명 피해·관통력·피해 증감 스탯을 계산한다. 상태가 속성을 덮어쓸 때는 가장 최근에 생성된 활성 인스턴스의 `ElementOverride`를 사용한다. `StatOf`와 대상 순위, 행동권 획득 및 반응 우선순위가 같은 계산을 사용한다. `BaseStatOf`는 기본 스탯을 읽고 HP와 게이지는 전투 상태에서 읽는다. Modifier 조건은 생존 아군 같은 상태 사실을 읽는 타입으로 제한한다. 다른 유효 스탯에 의존하는 Modifier를 표현할 수 없어 순환을 방지한다.
 
 상태 기반 턴·전투 한도는 인스턴스에 보관한다. `DurationTick`을 `SkipHolderGrantTurn`으로 설정하면 부여·갱신 시 보관한 보유자 턴 번호를 `tickDuration`에서 검사한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`와 `StatusStacks`는 같은 인스턴스 ID에서 최신 값을 읽고, 실행 중 제거됐다면 그 행동의 제거 사건을 참조한다. 상태 유지가 필요 없는 후보의 인스턴스가 실행 전에 사라졌다면 등록 스냅샷을 사용한다. `StatusValueAtEvent`, `StatusStacksAtEvent`, `StatusSource`로 등록 시 정보를 읽을 수 있다.
 
@@ -108,7 +108,11 @@ let lunarDemo =
 
 Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으로 후보를 고르고 연산 종류가 처리 단계를 정한다. 방어 단계와 이벤트 정책은 [피해 처리 가설](game/GAME_RULES.md)에 기록한다. 현재 Interceptor 자체에는 별도 발동 한도가 없으며, 사건에 반응하는 Trigger는 기존 `ActivationLimit`을 사용한다.
 
-스탯 기반 피해 공식과 치명타 판정은 `DamageContext` 생성 전에 요청값과 플래그를 만드는 지점에 연결할 수 있다. AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스킬 선택·행동 확정 또는 적중·피해 사건에 맞춰 적용할 수 있다. `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다.
+스탯 기반 공격인 `DealScaledDamage`는 대상 선택 뒤 DSL의 `Value`와 공격자·대상의 유효 스탯을 평가한다. 한 기본 효과에서는 같은 상태 스냅샷에서 계수를 읽고, 적용 시점에 대상 순서대로 치명타를 판정한다. 다음 기본 효과는 갱신된 전투 상태를 읽는다. `DamageFormula.calculate`는 판정 결과와 수치만 받아 순수 계산을 수행하고 `Rational`을 정수 요청량으로 절삭한다. 피해 공식과 최종 피해 계층은 DSL 및 Interceptor와 독립적으로 수정할 수 있다. [피해 공식과 근거](game/DAMAGE_FORMULA.md)
+
+정수 요청량과 치명타 플래그는 기존 `DamageContext`를 통해 피해 증감 Interceptor, 차단·분담, 실드, HP 하한과 사망 정산으로 전달된다. 분담은 이미 계산한 금액을 이전한다. 동일 효과를 기본 수치와 Interceptor에 표현해야 할 경우 `DamageBasisIs FixedAmount`로 기존 확정 피해 경로에서만 Interceptor를 적용할 수 있다. `CriticalHitChance`, `DamageCalculated`, `DamageResolved`는 같은 피해 ID로 연결된다. 치명타 표본과 피해 계산 내역은 진단 기록이며 Trigger에 전달되지 않는다.
+
+AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스킬 선택·행동 확정 또는 적중·피해 사건에 맞춰 적용할 수 있다. `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다.
 
 ## 애플리케이션과 실행 경계
 

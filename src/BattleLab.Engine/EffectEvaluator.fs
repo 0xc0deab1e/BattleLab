@@ -30,6 +30,14 @@ module EffectEvaluator =
         | Speed -> EffectiveStats.value state unit SpeedStat
         | Attack -> EffectiveStats.value state unit AttackStat
         | Defense -> EffectiveStats.value state unit DefenseStat
+        | CriticalRate -> EffectiveStats.value state unit CriticalRateStat
+        | CriticalDamage -> EffectiveStats.value state unit CriticalDamageStat
+        | Penetration -> EffectiveStats.value state unit PenetrationStat
+        | DamageIncrease -> EffectiveStats.value state unit DamageIncreaseStat
+        | DamageReduction -> EffectiveStats.value state unit DamageReductionStat
+        | CriticalDamageReduction -> EffectiveStats.value state unit CriticalDamageReductionStat
+        | FinalDamageIncrease -> EffectiveStats.value state unit FinalDamageIncreaseStat
+        | FinalDamageReduction -> EffectiveStats.value state unit FinalDamageReductionStat
 
     let private traverse f items =
         let rec loop accumulated remaining =
@@ -285,6 +293,35 @@ module EffectEvaluator =
                 Error(InvalidEffectValue(parameter, exact))
             else Ok(int truncated))
 
+    let private scaledDamage context (target: BattleUnit) (skill: SkillDamage) =
+        let state = context.State
+        match Map.tryFind context.Action.ActorId state.Units with
+        | None -> Error(UnknownEffectActor context.Action.ActorId)
+        | Some attacker ->
+            let attackerStat = EffectiveStats.value state attacker
+            let defenderStat = EffectiveStats.value state target
+            evaluate context skill.Scaling
+            |> Result.bind (fun scaling ->
+                evaluate context skill.Multiplier
+                |> Result.bind (fun multiplier ->
+                    evaluate context (skill.BaseBonus |> Option.defaultValue (number 0))
+                    |> Result.map (fun bonus ->
+                        let input =
+                            { ScalingStat = scaling
+                              SkillMultiplier = multiplier
+                              BaseBonus = bonus
+                              Defense = defenderStat DefenseStat
+                              Penetration = attackerStat PenetrationStat
+                              CriticalDamage = attackerStat CriticalDamageStat
+                              DamageIncrease = attackerStat DamageIncreaseStat
+                              DamageReduction = defenderStat DamageReductionStat
+                              CriticalDamageReduction = defenderStat CriticalDamageReductionStat
+                              AttackerElement = EffectiveStats.element attacker
+                              DefenderElement = EffectiveStats.element target
+                              FinalDamageIncrease = attackerStat FinalDamageIncreaseStat
+                              FinalDamageReduction = defenderStat FinalDamageReductionStat }
+                        ApplyScaledDamage(target.Id, input, attackerStat CriticalRateStat, skill.Critical))))
+
     let private operation context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
         let integerValue parameter minimum value build =
@@ -294,6 +331,7 @@ module EffectEvaluator =
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
+        | DealScaledDamage skill -> scaledDamage current target skill
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
         | ChangeGauge value -> evaluate current value |> Result.map (fun delta -> ModifyGauge(target.Id, delta))

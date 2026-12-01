@@ -1,0 +1,211 @@
+module BattleLab.Engine.Tests.DamageFormulaTests
+
+open BattleLab.Engine
+open BattleLab.Engine.EffectAst
+open NUnit.Framework
+
+let private eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expected))
+let private ok = function Ok value -> value | Error error -> failwithf "Expected success: %A" error
+let private r = Rational.ofDecimal
+
+let private input =
+    { ScalingStat = r 1000m; SkillMultiplier = r 1m; BaseBonus = r 0m; Defense = r 0m
+      Penetration = r 0m; CriticalDamage = r 1.5m; DamageIncrease = r 0m; DamageReduction = r 0m
+      CriticalDamageReduction = r 0m; AttackerElement = Neutral; DefenderElement = Neutral
+      FinalDamageIncrease = r 0m; FinalDamageReduction = r 0m }
+
+[<TestCase(0, 100)>]
+[<TestCase(1000, 50)>]
+[<TestCase(3000, 25)>]
+let ``defense multiplier follows the model constant`` defense expected =
+    let row = DamageFormula.calculate false { input with Defense = Rational.ofInt defense } |> ok
+    eq (r (decimal expected / 100m)) row.DefenseMultiplier
+
+[<TestCase(-5, 2000)>]
+[<TestCase(20, 1600)>]
+[<TestCase(100, 0)>]
+[<TestCase(150, 0)>]
+let ``penetration is clamped before effective defense`` percent effectiveDefense =
+    let row = DamageFormula.calculate false { input with Defense = r 2000m; Penetration = r (decimal percent / 100m) } |> ok
+    eq (Rational.ofInt effectiveDefense) row.EffectiveDefense
+
+[<Test>]
+let ``normal and critical increases and reductions share the additive layer`` () =
+    let normal = DamageFormula.calculate false { input with DamageIncrease = r 0.5m; DamageReduction = r 0.3m } |> ok
+    let critical =
+        DamageFormula.calculate true
+            { input with CriticalDamage = r 3m; DamageIncrease = r 0.3m
+                         DamageReduction = r 0.2m; CriticalDamageReduction = r 1.5m }
+        |> ok
+    eq (r 1.2m) normal.DamageMultiplier
+    eq (r 1.6m) critical.DamageMultiplier
+
+[<Test>]
+let ``additive floor does not constrain the defense and final layers`` () =
+    let parameters = { input with DamageReduction = r 0.9m; Defense = r 1000m; FinalDamageReduction = r 0.5m }
+    let row = DamageFormula.calculate false parameters |> ok
+    eq (r 0.1m, r 0.3m, true, r 0.5m, r 0.5m, 75)
+        (row.DamageMultiplierBeforeFloor, row.DamageMultiplier, row.FloorApplied,
+         row.DefenseMultiplier, row.FinalMultiplier, row.RequestedDamage)
+    let zero = DamageFormula.calculate false { parameters with FinalDamageReduction = r 1.1m } |> ok
+    eq 0 zero.RequestedDamage
+
+[<Test>]
+let ``element relations cover both triangles and neutral units`` () =
+    for attacker, defender, expected in
+        [ Fire, Earth, 1.2m; Earth, Water, 1.2m; Water, Fire, 1.2m
+          Earth, Fire, 0.8m; Water, Earth, 0.8m; Fire, Water, 0.8m
+          Light, Dark, 1.2m; Dark, Light, 1.2m; Fire, Fire, 1m
+          Fire, Neutral, 1m; Neutral, Water, 1m; Light, Water, 1m ] do
+        let row = DamageFormula.calculate false { input with AttackerElement = attacker; DefenderElement = defender } |> ok
+        eq (r expected) row.ElementMultiplier
+
+[<Test>]
+let ``damage uses exact arithmetic through integer truncation`` () =
+    let row =
+        DamageFormula.calculate true
+            { input with ScalingStat = r 5000m; SkillMultiplier = r 1.5m; Defense = r 2000m
+                         Penetration = r 0.3m; CriticalDamage = r 2.5m; DamageIncrease = r 0.2m
+                         DamageReduction = r 0.3m; CriticalDamageReduction = r 0.5m }
+        |> ok
+    eq (r 1400m, r 1.9m, r 5937.5m, 5937)
+        (row.EffectiveDefense, row.DamageMultiplier, row.ExactDamage, row.RequestedDamage)
+    eq 0 ((DamageFormula.calculate false { input with ScalingStat = r 0.9m } |> ok).RequestedDamage)
+
+[<Test>]
+let ``invalid formula inputs and out-of-range amounts return errors`` () =
+    eq (Error(NegativeFormulaInput("skill multiplier", r -1m)))
+        (DamageFormula.calculate false { input with SkillMultiplier = r -1m })
+    eq (Error(DamageRequestOutOfRange(r 3000000000m)))
+        (DamageFormula.calculate false { input with ScalingStat = r 3000000000m })
+
+let private participant id team gauge hp =
+    { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = hp }
+
+let private start seed damage defenses =
+    Battle.initializeWithDamageStats seed (Map.ofList [ "a", 1000 ]) (Map.ofList defenses) (Map.ofList damage)
+        [ participant "a" "red" 100m 1000; participant "b" "blue" 0m 1000
+          participant "c" "blue" 0m 1000; participant "guard" "blue" 0m 100 ]
+    |> ok
+
+let private rules effect =
+    { Choices = fun _ _ -> [ { SkillId = "test"; Targets = [ "b" ] } ]
+      Effects = fun action -> EffectEvaluator.steps action effect
+      ResolveTargets = fun _ action -> Some action.Choice.Targets
+      OnEvent = fun _ _ _ -> [] }
+
+let private awaitChoice rules triggers state =
+    match Battle.advanceWithTriggers rules triggers state |> ok with
+    | AwaitAction decision -> decision
+    | other -> failwithf "Expected decision: %A" other
+
+let private finish (decision: ActionDecision) =
+    match Battle.resume decision.Choices.Head decision |> ok with
+    | TurnCompleted(state, events, _) -> state, events
+    | other -> failwithf "Expected completed turn: %A" other
+
+let private apply source operation = ForTargets(Target.create source, operation)
+let private skill critical = { Scaling = StatOf(ActionActor, Attack); Multiplier = number 1; BaseBonus = None; Critical = critical }
+let private attack source critical = apply source (DealScaledDamage(skill critical))
+let private calculated events = events |> List.choose (function DamageCalculated trace -> Some trace | _ -> None)
+let private resolved events = events |> List.choose (function DamageResolved result -> Some result | _ -> None)
+let private criticalRolls events =
+    events |> List.choose (function
+        | RandomDecision trace ->
+            match trace.Outcome with
+            | ChanceDecided(CriticalHitChance id, result) -> Some(id, trace, result)
+            | _ -> None
+        | _ -> None)
+
+[<Test>]
+let ``forced and prohibited crits and clamped endpoint rates leave the stream untouched`` () =
+    for policy, rate, expected in
+        [ AlwaysCritical, 0m, true; NeverCritical, 1m, false
+          RollCritical, -0.1m, false; RollCritical, 1.5m, true ] do
+        let state = start 2UL [ "a", { DamageStats.defaults with CriticalRate = r rate } ] []
+        let after, events = state |> awaitChoice (rules (attack Chosen policy)) (TriggerEvaluator.compile []) |> finish
+        let id, trace, roll = (criticalRolls events).Head
+        eq state.Random after.Random
+        eq (None, expected, 0I, 0I) (roll.Sample, roll.Succeeded, trace.DrawsBefore, trace.DrawsAfter)
+        eq id (resolved events).Head.Context.Id
+        eq expected (resolved events).Head.Context.Profile.IsCritical
+
+[<Test>]
+let ``area attacks roll separately for each target and replay the same decision`` () =
+    let state = start 0UL [ "a", { DamageStats.defaults with CriticalRate = r 0.5m } ] []
+    let spell = ForTargets({ Target.create Enemies with Limit = Some 2 }, DealScaledDamage(skill RollCritical))
+    let decision = state |> awaitChoice (rules spell) (TriggerEvaluator.compile [])
+    let after, events = finish decision
+    eq (after, events) (finish decision)
+    eq 0I decision.State.Random.DrawCount
+    eq 2I after.Random.DrawCount
+    eq [ "b", false; "c", true ] (calculated events |> List.map (fun row -> row.TargetId, row.Calculation.IsCritical))
+    eq (calculated events |> List.map _.DamageId) (criticalRolls events |> List.map (fun (id, _, _) -> id))
+
+[<Test>]
+let ``hp defense and a composite value can supply separate skill scaling inputs`` () =
+    let state = start 0UL [] [ "a", 200 ]
+    let cast scaling multiplier baseBonus =
+        apply Chosen (DealScaledDamage { Scaling = scaling; Multiplier = multiplier; BaseBonus = baseBonus; Critical = NeverCritical })
+    let spell =
+        Sequence
+            [ cast (StatOf(ActionActor, MaxHp)) (percent 20m) None
+              cast (StatOf(ActionActor, Defense)) (percent 50m) None
+              cast (Add(StatOf(ActionActor, Defense), number 100)) (percent 50m)
+                  (Some(Multiply(StatOf(ActionActor, MaxHp), percent 10m))) ]
+    let _, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compile []) |> finish
+    eq [ 200; 100; 250 ] (calculated events |> List.map (fun trace -> trace.Calculation.RequestedDamage))
+
+let private define id interceptors =
+    { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = [] }
+
+[<Test>]
+let ``status changes affect later attacks and fixed-only modifiers avoid double application`` () =
+    let reduction = define "guarded" [ { DamageInterceptor.incoming (ScaleDamage(r 0.5m)) with Condition = DamageBasisIs FixedAmount } ]
+    let reduction =
+        { reduction with
+            Policy =
+                { reduction.Policy with
+                    Modifiers = [ { Stat = DamageReductionStat; Amount = Flat(r 0.5m); Condition = Always } ]
+                    ElementOverride = Some Earth } }
+    let scoring = { DamageStats.defaults with Element = Fire }
+    let spell =
+        Sequence
+            [ apply Chosen (DealScaledDamage { skill NeverCritical with Multiplier = percent 10m })
+              apply Chosen (ApplyDefined("guarded", number 0))
+              apply Chosen (DealScaledDamage { skill NeverCritical with Multiplier = percent 10m })
+              apply Chosen (DealCriticalDamage(number 100)) ]
+    let _, events =
+        start 0UL [ "a", scoring ] []
+        |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [ reduction ] []) |> finish
+    eq [ StatFormula, 100, 100; StatFormula, 60, 60; FixedAmount, 100, 50 ]
+        (resolved events |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.Modified))
+    eq [ false; false; true ] (resolved events |> List.map (fun row -> row.Context.Profile.IsCritical))
+
+[<Test>]
+let ``shield share and hp floor process the formula output once`` () =
+    let shield = define "shield" [ DamageInterceptor.incoming AbsorbWithStatusValue ]
+    let guard = define "share" [ { DamageInterceptor.incoming (ShareDamage(r 0.5m)) with Scope = OtherAllyIncoming } ]
+    let immortal = define "immortal" [ DamageInterceptor.incoming (RetainHp 10) ]
+    let triggers = TriggerEvaluator.compileWithStatuses [ shield; guard; immortal ] []
+    let baseRules = rules (attack Chosen NeverCritical)
+    let battleRules =
+        { baseRules with
+            Effects = fun action ->
+                (fun _ _ ->
+                    [ ApplyDefinedStatus("b", "shield", "b", r 100m)
+                      ApplyDefinedStatus("guard", "share", "guard", r 0m)
+                      ApplyDefinedStatus("guard", "immortal", "guard", r 0m) ])
+                :: baseRules.Effects action
+            OnEvent = fun _ _ event ->
+                match event with
+                | DamageCalculated _ | RandomDecision _ -> failwith "Diagnostic event was dispatched"
+                | _ -> [] }
+    let after, events =
+        start 0UL [] [ "b", 1000; "guard", 100000 ] |> awaitChoice battleRules triggers |> finish
+    let rows = resolved events
+    eq 1 (calculated events).Length
+    eq [ StatFormula, 500, 150; SharedAllocation, 250, 90 ]
+        (rows |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.HpLost))
+    eq (850, 10) (after.Units["b"].Hp, after.Units["guard"].Hp)
+    eq (Some rows[0].Context.Id) (rows[1].Context.Transfer |> Option.map _.ParentId)

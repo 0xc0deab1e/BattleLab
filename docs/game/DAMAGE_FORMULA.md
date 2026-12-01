@@ -1,0 +1,34 @@
+# 스탯 기반 피해 공식
+
+자료 확인일은 2026-12-01이다. 테스트는 BattleLab의 `stat-damage-v1` 모델을 검증하며 실제 게임 공식의 일치 여부는 실측이 필요하다.
+
+## 공식 공지에서 확인한 규칙
+
+- 피해 증가와 받는 피해 감소는 합산 후 서로 차감한다. 치명타일 때 치명 피해와 받는 치명 피해 감소도 같은 계산 영역에 들어간다. 방어력과 최종 피해 증감은 이후 별도 영역에서 적용된다. [1월 22일 아우터레터](https://annoucements.outerplane.vagames.co.kr/2026/01/22/outerletter_260122_kr/) · [2월 11일 피해 증감 공지](https://annoucements.outerplane.vagames.co.kr/2026/02/11/dmg_increase_n_reduction_kr/)
+- 2026년 2월 24일 업데이트로 받는 피해 감소 및 받는 치명 피해 감소를 통한 최대 감소 폭을 70%로 제한했다. 방어력과 최종 피해 감소에는 이 제한이 적용되지 않는다. [2월 24일 업데이트 노트](https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/) · [2월 11일 공지 영문판](https://annoucements.outerplane.vagames.co.kr/2026/02/11/notice-damage-increase-reduction-stat-mechanics-and-upcoming-improvements/)
+
+## 커뮤니티 자료에 근거한 가설
+
+- 방어력 배율의 상수 `K = 1000`, 관통에 의한 유효 방어력 감소, 기본 치명 피해 배율 1.5는 초기 모델에 사용한다. 정확한 방어력 공식과 상수는 실측이 필요하다. [Mirsha Mathematics 101](https://www.reddit.com/r/outerplane/comments/17opgft) · [Outerpedia 스탯 가이드](https://kr.outerpedia.com/guides/general-guides/stats) · [커뮤니티 전투 메커닉 가이드](https://gameplay.tips/guides/outerplane-game-mechanics-guide.html)
+- 불은 땅에, 땅은 물에, 물은 불에 우위이며 역방향은 열위다. 빛과 어둠은 서로에 대해 우위다. 우위 1.2, 중립 1, 열위 0.8을 적용한다. 속성이 없는 단위는 중립이다. 실제 속성 보정이 들어가는 계층은 미확인이다. [커뮤니티 유닛 가이드](https://gameplay.tips/guides/outerplane-definitive-unit-guide-types-growth-equipment.html)
+- 스킬에 따라 공격력, 최대 체력 또는 방어력이 스케일링에 사용될 수 있다. 스킬별 실제 계수와 추가 피해의 적용 계층은 별도 확인이 필요하다. [Outerpedia 용어 가이드](https://outerpedia.com/guides/general-guides/terminology)
+
+## 엔진 구현 정책
+
+```text
+BaseDamage = ScalingStat × SkillMultiplier + BaseBonus
+EffectiveDefense = Defense × (1 − clamp(Penetration, 0, 1))
+DefenseMultiplier = 1000 / (1000 + EffectiveDefense)
+NormalMultiplier = max(0.3, 1 + DamageIncrease − DamageReduction)
+CriticalMultiplier = max(0.3, CriticalDamage + DamageIncrease − DamageReduction − CriticalDamageReduction)
+FinalDamageMultiplier = max(0, 1 + FinalDamageIncrease − FinalDamageReduction)
+Damage = BaseDamage × DamageMultiplier × DefenseMultiplier × ElementMultiplier × FinalDamageMultiplier
+```
+
+`BaseBonus`는 선택적인 기본 피해 합산 항이다. 기본 스탯을 대체하는 스킬은 `ScalingStat` 쪽에서 스탯을 선택한다. 위 `0.3` 하한의 적용 지점과 최종 피해 증감의 합산·하한은 구현 가설이다. 최종 피해 증감의 실제 중첩 정책은 효과별로 확인이 필요하다.
+
+스킬은 치명타 판정, 금지, 확정을 선택할 수 있다. 기본 판정은 유효 치명 확률을 0~100%로 제한하고 대상별로 한 번 수행한다. 0%와 100%에서는 난수 워드를 소비하지 않는다. 치명타 판정 단위, 치명타 저항과 특수 강타는 실제 게임에서 추가 확인이 필요하다.
+
+중간 수치는 정확한 `Rational`로 유지한다. 정수 피해 요청을 생성할 때 0 방향으로 절삭하며, 이 절삭 위치는 구현 가설이다. 최소 1 피해와 무작위 피해 편차는 적용하지 않는다. 분담은 기존 요청의 금액을 이전하고, 스탯 공식이나 치명타를 다시 평가하지 않는다. [계산과 Interceptor의 경계](../ARCHITECTURE.md#피해-요청과-interceptor)
+
+공격력 5000, 스킬 계수 1.5, 방어력 2000, 관통력 30%, 치명 피해 250%, 피해 증가 20%, 피해 감소 30%, 치명 피해 감소 50%, 중립 속성, 최종 보정 1인 치명타 예제의 유효 방어력은 1400이다. 피해 증감 배율 1.9, 방어력 배율 `5/12`를 적용하면 정수화 전 피해량은 5937.5이고 요청량은 5937이다. `--formula-demo`에서 이 계산을 재현할 수 있다.

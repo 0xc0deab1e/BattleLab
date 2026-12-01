@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo or --random-demo to run an engine example."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo or --formula-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -464,6 +464,60 @@ let private runRandomDemo () =
         eprintfn "Unexpected random demo start: %A" errors
         1
 
+let private runFormulaDemo () =
+    let participant id team gauge =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
+          Team = team
+          MaxHp = 10000 }
+    let r = Rational.ofDecimal
+    let attacker = { DamageStats.defaults with Penetration = r 0.3m; CriticalDamage = r 2.5m; DamageIncrease = r 0.2m }
+    let defender = { DamageStats.defaults with DamageReduction = r 0.3m; CriticalDamageReduction = r 0.5m }
+    let choice = { SkillId = "sample"; Targets = [ "defender" ] }
+    let formula =
+        let openTarget = EffectAst.Target.create EffectAst.Chosen
+        let scaling = EffectAst.StatOf(EffectAst.ActionActor, EffectAst.Attack)
+        let operation =
+            EffectAst.DealScaledDamage
+                { Scaling = scaling; Multiplier = EffectAst.percent 150m; BaseBonus = None; Critical = AlwaysCritical }
+        EffectAst.ForTargets(openTarget, operation)
+    let rules =
+        { Choices = fun _ _ -> [ choice ]
+          Effects = fun action -> EffectEvaluator.steps action formula
+          ResolveTargets = fun _ action -> Some action.Choice.Targets
+          OnEvent = fun _ _ _ -> [] }
+    let result =
+        Battle.initializeWithDamageStats 0UL (Map.ofList [ "attacker", 5000 ]) (Map.ofList [ "defender", 2000 ])
+            (Map.ofList [ "attacker", attacker; "defender", defender ])
+            [ participant "attacker" "red" 100m; participant "defender" "blue" 0m ]
+        |> Result.bind (Battle.advance rules)
+        |> Result.bind (function AwaitAction decision -> Battle.resume choice decision | progress -> Ok progress)
+    match result with
+    | Ok(TurnCompleted(state, events, _)) ->
+        let show = formatFixed 4
+        for event in events do
+            match event with
+            | RandomDecision { Outcome = ChanceDecided(CriticalHitChance id, roll) } ->
+                printfn "Damage #%d critical=%b sample=%A" id.Index roll.Succeeded roll.Sample
+            | DamageCalculated trace ->
+                let row = trace.Calculation
+                printfn "%s #%d %s -> %s" row.FormulaId trace.DamageId.Index trace.SourceId trace.TargetId
+                printfn "  scaling=%s coefficient=%s bonus=%s base=%s"
+                    (show row.Input.ScalingStat) (show row.Input.SkillMultiplier) (show row.Input.BaseBonus) (show row.BaseDamage)
+                printfn "  additive=%s -> %s floorApplied=%b" (show row.DamageMultiplierBeforeFloor) (show row.DamageMultiplier) row.FloorApplied
+                printfn "  penetration=%s effectiveDefense=%s defenseMultiplier=%s (%A/%A)"
+                    (show row.EffectivePenetration) (show row.EffectiveDefense) (show row.DefenseMultiplier)
+                    row.DefenseMultiplier.Numerator row.DefenseMultiplier.Denominator
+                printfn "  elementMultiplier=%s finalMultiplier=%s exact=%s requested=%d"
+                    (show row.ElementMultiplier) (show row.FinalMultiplier) (show row.ExactDamage) row.RequestedDamage
+            | DamageResolved row ->
+                printfn "  Interceptor result #%d HP=%d->%d" row.Context.Id.Index row.HpBefore row.HpAfter
+            | _ -> ()
+        printfn "Random draws: %A; defender HP: %d" state.Random.DrawCount state.Units["defender"].Hp
+        0
+    | unexpected ->
+        eprintfn "Unexpected formula demo result: %A" unexpected
+        1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
@@ -471,6 +525,7 @@ let main args =
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()
     | [ "--random-demo" ] -> runRandomDemo ()
+    | [ "--formula-demo" ] -> runFormulaDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

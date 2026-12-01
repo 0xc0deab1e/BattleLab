@@ -49,6 +49,14 @@ module EffectiveStats =
         | AttackStat -> Rational.ofInt unit.Attack
         | DefenseStat -> Rational.ofInt unit.Defense
         | SpeedStat -> unit.Speed
+        | CriticalRateStat -> unit.DamageStats.CriticalRate
+        | CriticalDamageStat -> unit.DamageStats.CriticalDamage
+        | PenetrationStat -> unit.DamageStats.Penetration
+        | DamageIncreaseStat -> unit.DamageStats.DamageIncrease
+        | DamageReductionStat -> unit.DamageStats.DamageReduction
+        | CriticalDamageReductionStat -> unit.DamageStats.CriticalDamageReduction
+        | FinalDamageIncreaseStat -> unit.DamageStats.FinalDamageIncrease
+        | FinalDamageReductionStat -> unit.DamageStats.FinalDamageReduction
 
     let value (state: BattleState) (unit: BattleUnit) stat =
         let zero = Rational.ofInt 0
@@ -73,18 +81,25 @@ module EffectiveStats =
                         | Rate amount -> flat, Rational.add rate (scaled amount)) sums) (zero, zero)
 
         let total = Rational.multiply (Rational.add baseStat flat) (Rational.add one rate)
-        let minimum =
-            if stat = SpeedStat then
-                if Rational.compare baseStat one < 0 then baseStat else one
-            else zero
-        if Rational.compare total zero <= 0 then minimum else total
+        match stat with
+        | SpeedStat when Rational.compare total zero <= 0 ->
+            if Rational.compare baseStat one < 0 then baseStat else one
+        | AttackStat | DefenseStat when Rational.compare total zero < 0 -> zero
+        | _ -> total
+
+    let element (unit: BattleUnit) =
+        unit.Statuses
+        |> StatusInstance.all
+        |> Seq.sortByDescending _.InstanceId
+        |> Seq.tryPick (fun instance -> instance.Definition.ElementOverride)
+        |> Option.defaultValue unit.DamageStats.Element
 
 [<RequireQualifiedAccess>]
 module Battle =
     let private zero = Rational.ofInt 0
     let private pendingActionLimit = 1024
 
-    let initializeWithStatsAndSeed seed (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>) (participants: BattleParticipant list) =
+    let initializeWithDamageStats seed (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>) (damageByUnit: Map<string, DamageStats>) (participants: BattleParticipant list) =
         participants
         |> List.map (fun participant -> participant.Combatant)
         |> TurnSimulator.initialize
@@ -105,6 +120,7 @@ module Battle =
                           MaxHp = p.MaxHp
                           Attack = Map.tryFind c.Id attackByUnit |> Option.defaultValue 0
                           Defense = Map.tryFind c.Id defenseByUnit |> Option.defaultValue 0
+                          DamageStats = Map.tryFind c.Id damageByUnit |> Option.defaultValue DamageStats.defaults
                           IsDead = false
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
@@ -121,6 +137,9 @@ module Battle =
                       NextStatusId = 0L
                       Random = BattleRandom.initialize seed
                       ExtraTurn = None })
+
+    let initializeWithStatsAndSeed seed attackByUnit defenseByUnit participants =
+        initializeWithDamageStats seed attackByUnit defenseByUnit Map.empty participants
 
     let initializeWithStats attackByUnit defenseByUnit participants =
         initializeWithStatsAndSeed 0UL attackByUnit defenseByUnit participants
@@ -424,10 +443,13 @@ module Battle =
 
         { unit with Cooldowns = cooldowns }
 
-    let private applyDamage rules (origin: ActionTrace option) sourceId execution id amount profile =
+    let private nextDamageId execution: DamageId =
+        { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
+
+    let private applyDamageWithBasis rules (origin: ActionTrace option) sourceId execution id amount profile basis =
         let context =
-            { Id = { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
-              SourceId = sourceId; TargetId = id; Origin = origin; Profile = profile
+            { Id = nextDamageId execution
+              SourceId = sourceId; TargetId = id; Origin = origin; Profile = profile; Basis = basis
               Requested = amount; CurrentAmount = amount; Transfer = None }
 
         let publish current (resolved: DamageResolution) =
@@ -477,12 +499,47 @@ module Battle =
 
         Damage.resolve execution.State context |> List.fold publish execution
 
+    let private applyDamage rules origin source execution id amount profile =
+        applyDamageWithBasis rules origin source execution id amount profile FixedAmount
+
+    let private applyScaledDamage rules (origin: ActionTrace option) source execution id input rate policy =
+        match Map.tryFind id execution.State.Units with
+        | Some target when alive target ->
+            let probability =
+                match policy with
+                | RollCritical -> DamageFormula.clampRate rate
+                | NeverCritical -> zero
+                | AlwaysCritical -> Rational.ofInt 1
+
+            let random = execution.State.Random
+            let actionId = origin |> Option.map _.Id
+            match BattleRandom.roll probability random with
+            | Error error -> { execution with Failure = Some(CriticalRollFailed error) }
+            | Ok(decision, updated) ->
+                match DamageFormula.calculate decision.Succeeded input with
+                | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
+                | Ok calculation ->
+                    let damageId = nextDamageId execution
+                    let randomTrace =
+                        { SourceId = source; TargetId = Some id; ActionId = actionId
+                          TriggerId = None; StatusInstanceId = None
+                          DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
+                          Outcome = ChanceDecided(CriticalHitChance damageId, decision) }
+                    let calculated =
+                        { DamageId = damageId; SourceId = source; TargetId = id
+                          ActionId = actionId; Calculation = calculation }
+                    let current = useRandom updated [ randomTrace ] execution
+                    let traced = { current with Events = DamageCalculated calculated :: current.Events }
+                    applyDamageWithBasis rules origin source traced id calculation.RequestedDamage (DamageProfile.attack decision.Succeeded) StatFormula
+        | _ -> execution
+
     let private apply rules (origin: ActionTrace option) execution operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
+        | ApplyScaledDamage(id, input, rate, policy) -> applyScaledDamage rules origin source execution id input rate policy
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp ->

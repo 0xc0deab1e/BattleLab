@@ -4,7 +4,11 @@
 module EffectAst =
 
     type HitScope = PreviousEffect | CurrentAction
-    type Stat = Hp | MaxHp | Gauge | Speed | Attack | Defense
+    type Stat =
+        | Hp | MaxHp | Gauge | Speed | Attack | Defense
+        | CriticalRate | CriticalDamage | Penetration
+        | DamageIncrease | DamageReduction | CriticalDamageReduction
+        | FinalDamageIncrease | FinalDamageReduction
     type Rank = Highest | Lowest
     type Comparison = Less | LessOrEqual | Equal | GreaterOrEqual | Greater | NotEqual
 
@@ -85,10 +89,17 @@ module EffectAst =
               RandomOrder = false
               Limit = None }
 
+    type SkillDamage =
+        { Scaling: Value
+          Multiplier: Value
+          BaseBonus: Value option
+          Critical: CriticalPolicy }
+
     type Operation =
         | DealDamage of Value
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
+        | DealScaledDamage of SkillDamage
         | RestoreHp of Value
         | Resurrect of Value
         | ChangeGauge of Value

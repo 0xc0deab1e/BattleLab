@@ -28,6 +28,7 @@ module internal Damage =
         let rec matches = function
             | AnyDamage -> true
             | DamageKindIs kind -> context.Profile.Kind = kind
+            | DamageBasisIs basis -> context.Basis = basis
             | DamageIsAttackHit expected -> context.Profile.IsAttackHit = expected
             | DamageIsCritical expected -> context.Profile.IsCritical = expected
             | DamageAtLeast threshold -> amount >= threshold
@@ -160,6 +161,7 @@ module internal Damage =
                         Id = { context.Id with Index = context.Id.Index + 1L }
                         TargetId = receiver
                         Profile = { DamageProfile.additional with Kind = SharedDamage; CanKill = false }
+                        Basis = SharedAllocation
                         Requested = amount
                         CurrentAmount = amount
                         Transfer = Some { ParentId = context.Id; FromTargetId = target.Id } }

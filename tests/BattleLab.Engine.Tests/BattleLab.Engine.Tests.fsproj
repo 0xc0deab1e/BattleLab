@@ -12,6 +12,7 @@
     <Compile Include="TriggerTests.fs" />
     <Compile Include="StatusTests.fs" />
     <Compile Include="DamageTests.fs" />
+    <Compile Include="DamageFormulaTests.fs" />
     <Compile Include="SkillInvocationTests.fs" />
     <Compile Include="BattleRandomTests.fs" />
     <ProjectReference Include="../../src/BattleLab.Engine/BattleLab.Engine.fsproj" />

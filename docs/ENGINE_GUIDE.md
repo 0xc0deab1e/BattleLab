@@ -7,14 +7,15 @@ C#으로 전투 로직을 작성해 본 개발자를 위한 가이드다. [실�
 | 순서 | 파일 | 읽을 지점 |
 | --- | --- | --- |
 | 1 | [Rational.fs](../src/BattleLab.Engine/Rational.fs) | 정규화된 분수와 정확한 비교. 게이지, 시간과 비율에 사용한다. |
-| 2 | [BattleRandom.fs](../src/BattleLab.Engine/BattleRandom.fs) | SplitMix64의 순수 워드 생성, 편향 없는 범위 표본, 정확한 확률 판정. |
-| 3 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
-| 4 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
-| 5 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
-| 6 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
-| 7 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
-| 8 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
-| 9 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
+| 2 | [DamageFormula.fs](../src/BattleLab.Engine/DamageFormula.fs) | 유효 스탯과 치명타 결과에서 정수 요청량을 계산하는 순수 함수. |
+| 3 | [BattleRandom.fs](../src/BattleLab.Engine/BattleRandom.fs) | SplitMix64의 순수 워드 생성, 편향 없는 범위 표본, 정확한 확률 판정. |
+| 4 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
+| 5 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
+| 6 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
+| 7 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
+| 8 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
+| 9 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
+| 10 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
 
 F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomain.fs`와 `Damage.fs`를 참조할 수 있고 AST는 엔진 뒤에서 어댑터로 연결된다. 파일을 추가하면 디렉터리 이름과 별개로 [fsproj](../src/BattleLab.Engine/BattleLab.Engine.fsproj)의 `Compile` 위치를 정해야 한다. 파일 안의 상호 재귀는 `let rec … and …`로 같은 선언 그룹에 둔다.
 
@@ -115,7 +116,29 @@ let chooseTwo = ForTargets(randomEnemies, DealDamage(number 1))
 
 `--random-demo`에서 `DrawsBefore`와 `DrawsAfter`를 비교한다. 후보 3개를 뽑는 첫 판정에서 Seed 0은 범위 밖 표본을 거부해 워드를 두 개 소비한다. 같은 `ActionDecision`을 공격 또는 대기로 재개하면 각 분기가 다른 소비 수를 갖고, 원본 결정의 난수 상태는 그대로 유지된다. [난수 테스트](../tests/BattleLab.Engine.Tests/BattleRandomTests.fs)
 
-## 8. 수정 연습
+## 8. 스탯 기반 피해 실행하기
+
+`Battle.initializeWithDamageStats`에 기존 공격력·방어력과 별도로 단위 ID별 `DamageStats`를 넘길 수 있다. 기존 초기화 함수에서는 치명 확률과 피해 증감 0, 치명 피해 150%, 중립 속성을 기본값으로 사용한다. 장비 등의 조립 결과는 기본 스탯으로 전달하고 전투 중 수치 변화는 상태 Modifier 또는 속성 재정의로 표현할 수 있다.
+
+```fsharp
+open BattleLab.Engine
+open BattleLab.Engine.EffectAst
+
+let scaledAttack =
+    ForTargets(
+        Target.create Chosen,
+        DealScaledDamage
+            { Scaling = StatOf(ActionActor, Defense)
+              Multiplier = percent 150m
+              BaseBonus = Some(Multiply(StatOf(ActionActor, MaxHp), percent 5m))
+              Critical = RollCritical })
+```
+
+예제는 기본 피해로 시전자의 방어력 150%와 최대 체력 5%의 합을 사용한다. `Scaling`으로 공격력, 최대 체력 또는 복합 식을 직접 선택할 수 있다. `BaseBonus`는 계수를 곱한 뒤 기본 피해에 따로 더하는 수치다. 예제 계수는 테스트 입력이다.
+
+`RollCritical`은 시전자의 유효 치명 확률을 대상별로 판정한다. `NeverCritical`과 `AlwaysCritical`은 난수 없이 결과를 지정한다. `--formula-demo`에서 같은 피해 ID로 치명타 정책 결과, 수식 중간값과 최종 HP를 확인할 수 있다. 제시된 입력의 정수화 전 피해량은 5937.5이고 요청량은 5937이다. [피해 공식의 근거와 가설](game/DAMAGE_FORMULA.md)
+
+## 9. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |
 | --- | --- | --- | --- |

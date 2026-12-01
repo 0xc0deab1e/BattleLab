@@ -23,7 +23,11 @@ type DurationTickPolicy = TickOnBoundary | SkipHolderGrantTurn
 
 type StackPolicy = Replace | RefreshDuration | AddStacks of maximum: int | Independent
 
-type ModifierStat = AttackStat | DefenseStat | SpeedStat
+type ModifierStat =
+    | AttackStat | DefenseStat | SpeedStat
+    | CriticalRateStat | CriticalDamageStat | PenetrationStat
+    | DamageIncreaseStat | DamageReductionStat | CriticalDamageReductionStat
+    | FinalDamageIncreaseStat | FinalDamageReductionStat
 type ModifierAmount = Flat of Rational | Rate of Rational
 type ModifierCondition = Always | HasLivingOtherAlly
 
@@ -46,11 +50,14 @@ module DamageProfile =
     let additional = { Kind = AdditionalDamage; IsAttackHit = false; IsCritical = false; CanKill = true }
     let periodic = { additional with Kind = PeriodicDamage }
 
+type DamageBasis = FixedAmount | StatFormula | SharedAllocation
+
 type DamageScope = Incoming | OtherAllyIncoming
 
 type DamageCondition =
     | AnyDamage
     | DamageKindIs of DamageKind
+    | DamageBasisIs of DamageBasis
     | DamageIsAttackHit of bool
     | DamageIsCritical of bool
     | DamageAtLeast of int
@@ -84,6 +91,7 @@ type StatusPolicy =
       DurationTick: DurationTickPolicy
       StackPolicy: StackPolicy
       Modifiers: Modifier list
+      ElementOverride: Element option
       Interceptors: DamageInterceptor list
       Dispellable: bool }
 
@@ -98,6 +106,7 @@ module StatusPolicy =
           DurationTick = TickOnBoundary
           StackPolicy = Replace
           Modifiers = []
+          ElementOverride = None
           Interceptors = []
           Dispellable = true }
 
@@ -150,6 +159,7 @@ type BattleUnit =
       MaxHp: int
       Attack: int
       Defense: int
+      DamageStats: DamageStats
       IsDead: bool
       Speed: Rational
       Gauge: Rational
@@ -260,6 +270,7 @@ type DamageContext =
       TargetId: string
       Origin: ActionTrace option
       Profile: DamageProfile
+      Basis: DamageBasis
       Requested: int
       CurrentAmount: int
       Transfer: DamageTransfer option }
@@ -311,7 +322,14 @@ type DamageConsequence =
     | DamageDeath
     | DamageStatusRemoved of holderId: string * statusId: string * instanceId: int64
 
-type ChanceSource = EffectChance | TriggerChance
+type DamageFormulaTrace =
+    { DamageId: DamageId
+      SourceId: string
+      TargetId: string
+      ActionId: ActionId option
+      Calculation: DamageCalculation }
+
+type ChanceSource = EffectChance | TriggerChance | CriticalHitChance of DamageId
 
 type RandomOutcome =
     | ChanceDecided of ChanceSource * ChanceResult
@@ -329,6 +347,7 @@ type RandomTrace =
 
 type BattleEvent =
     | RandomDecision of RandomTrace
+    | DamageCalculated of DamageFormulaTrace
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
     | ActionSkipped of BattleTurn * ActionSkipReason
@@ -410,6 +429,7 @@ type BattleOperation =
     | Damage of targetId: string * amount: int
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
+    | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
     | ModifyGauge of targetId: string * delta: Rational
@@ -472,6 +492,8 @@ type BattleError =
     | InvalidChoice of ActionChoice
     | PendingActionLimitExceeded of BattleTurn * limit: int
     | EffectFailed of PendingAction * EffectEvaluationError
+    | CriticalRollFailed of RandomError
+    | DamageCalculationFailed of targetId: string * DamageFormulaError
     | InvalidTrigger of ownerId: string * triggerId: string
     | InvalidStatusDefinition of statusId: string
     | UnknownStatusDefinition of statusId: string
