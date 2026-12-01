@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo to run the battle execution example."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo or --status-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -185,10 +185,76 @@ let private runBattleDemo () =
         eprintfn "Unexpected demo result: %A" unexpected
         1
 
+let private runStatusDemo () =
+    let n = EffectAst.number
+    let target = EffectAst.Target.create
+    let apply source operation = EffectAst.ForTargets(target source, operation)
+    let skill = { SkillId = "grant-mandala"; Targets = [ "mandala" ] }
+    let enemy = { target EffectAst.Enemies with RankBy = Some(EffectAst.Attack, EffectAst.Highest); Limit = Some 1 }
+
+    let reaction =
+        { EffectAst.Trigger.create "mandala-strike" EffectAst.OnTurnEnded
+            (EffectAst.Sequence
+                [ apply EffectAst.Chosen (EffectAst.DealDamage(n 10))
+                  apply EffectAst.Self (EffectAst.ChangeGauge(n 15)) ]) with
+            Source = EffectAst.OtherAlly
+            Targets = Some enemy
+            Eligibility = { RequiresAction = false; RequiresCooldown = false } }
+
+    let mandala: EffectAst.StatusDefinition =
+        { Policy =
+            { StatusPolicy.create "mandala" with
+                Modifiers =
+                    [ { Stat = SpeedStat; Amount = Rate(Rational.ofDecimal -0.9m); Condition = HasLivingOtherAlly } ] }
+          Triggers = [ reaction ] }
+
+    let triggers = TriggerEvaluator.compileWithStatuses [ mandala ] []
+    let rules =
+        { Choices = fun _ _ -> [ skill ]
+          Effects = fun action -> EffectEvaluator.steps action (apply EffectAst.Chosen (EffectAst.ApplyDefined("mandala", n 0)))
+          ResolveTargets = fun _ action -> Some action.Choice.Targets
+          OnEvent = fun _ _ _ -> [] }
+
+    let participant id team initial =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = initial }
+          Team = team
+          MaxHp = 100 }
+
+    let result =
+        Battle.initializeWithAttack (Map [ "enemy-high", 30; "enemy-low", 10 ])
+            [ participant "ally" "red" 100m; participant "mandala" "red" 80m
+              participant "enemy-high" "blue" 0m; participant "enemy-low" "blue" 0m ]
+        |> Result.bind (Battle.advanceWithTriggers rules triggers)
+        |> Result.bind (function AwaitAction decision -> Battle.resume skill decision | progress -> Ok progress)
+
+    match result with
+    | Ok(TurnCompleted(state, events, _)) ->
+        let holder = state.Units["mandala"]
+        printfn "Mandala speed (base -> effective): %s -> %s"
+            (formatFixed 2 holder.Speed) (formatFixed 2 (EffectiveStats.value state holder SpeedStat))
+        for event in events do
+            match event with
+            | StatusApplied(id, "mandala", _) -> printfn "Mandala applied to %s" id
+            | ActionStarted action when action.Choice.SkillId = "mandala-strike" ->
+                printfn "Mandala trigger executed against %s" (String.concat ", " action.Choice.Targets)
+            | _ -> ()
+        printfn "Mandala gauge: %s%%" (formatFixed 2 holder.Gauge)
+        match Battle.advanceWithTriggers rules triggers state with
+        | Ok(AwaitAction next) ->
+            printfn "Next actor: %s (time %s)" next.Turn.ActorId (formatFixed 4 next.State.Time)
+            0
+        | unexpected ->
+            eprintfn "Unexpected next turn: %A" unexpected
+            1
+    | unexpected ->
+        eprintfn "Unexpected status demo result: %A" unexpected
+        1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
     | [ "--battle-demo" ] -> runBattleDemo ()
+    | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

@@ -19,6 +19,9 @@ module TriggerEvaluator =
         | Healed _ -> Some OnHealed
         | HpChanged _ -> Some OnHpChanged
         | StatusApplied _ -> Some OnStatusApplied
+        | StatusReplaced _ -> Some OnStatusReplaced
+        | StatusRefreshed _ -> Some OnStatusRefreshed
+        | StatusStacksChanged _ -> Some OnStatusStacksChanged
         | StatusRemoved _ -> Some OnStatusRemoved
         | Died _ -> Some OnDeath
         | Revived _ -> Some OnRevival
@@ -36,7 +39,6 @@ module TriggerEvaluator =
 
     let private plan (owner, trigger: Trigger) =
         let choice = { SkillId = trigger.SkillId; Targets = [] }
-        let action = { ActorId = owner; Kind = trigger.Kind; Choice = choice }
         let defaultOwnerLife = if trigger.Kind = DeathReaction then DeadOnly else LivingOnly
         let ownerLife = defaultArg trigger.OwnerLife defaultOwnerLife
 
@@ -46,9 +48,13 @@ module TriggerEvaluator =
           Kind = trigger.Kind
           Limit = trigger.Limit
           Boundary = trigger.Boundary
+          Status = None
+          RequiresStatus = trigger.RequiresStatus
           OwnerEligible = EffectEvaluator.matchesLife ownerLife
           Eligibility = trigger.Eligibility
           Observe = fun state roles ->
+              let owner = roles.OwnerId
+              let action = { ActorId = owner; Kind = trigger.Kind; Choice = choice }
               match roles.TriggerEvent with
               | Some signal when eventKind signal.Event = Some trigger.Event
                                  && subject state owner trigger.Source signal.SourceId
@@ -70,4 +76,10 @@ module TriggerEvaluator =
                   |> Result.map (function [] -> None | ids -> Some ids)
           Effects = fun prepared -> EffectEvaluator.steps prepared trigger.Effect }
 
-    let compile (triggers: (string * Trigger) list) = BattleTriggers(List.map plan triggers)
+    let compileWithStatuses (statuses: StatusDefinition list) (triggers: (string * Trigger) list) =
+        let definitions =
+            statuses |> List.map (fun (status: StatusDefinition) ->
+                { Policy = status.Policy; Triggers = status.Triggers |> List.map (fun trigger -> plan ("", trigger)) } : CompiledStatus)
+        BattleTriggers(List.map plan triggers, definitions)
+
+    let compile triggers = compileWithStatuses [] triggers

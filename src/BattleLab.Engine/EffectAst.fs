@@ -5,7 +5,7 @@ module EffectAst =
     type LifeFilter = LivingOnly | DeadOnly | AnyLifeState
 
     type HitScope = PreviousEffect | CurrentAction
-    type Stat = Hp | MaxHp | Gauge | Speed | Attack
+    type Stat = Hp | MaxHp | Gauge | Speed | Attack | Defense
     type Rank = Highest | Lowest
     type Comparison = Less | LessOrEqual | Equal | GreaterOrEqual | Greater | NotEqual
 
@@ -31,6 +31,7 @@ module EffectAst =
         | TurnActor
         | ActionActor
         | EffectOwner
+        | StatusSource
         | EventSource
         | EventTarget
         | CurrentTarget
@@ -39,6 +40,9 @@ module EffectAst =
     and Value =
         | Number of Rational
         | StatOf of UnitReference * Stat
+        | BaseStatOf of UnitReference * ModifierStat
+        | StatusValue
+        | StatusStacks
         | HpRatio of UnitReference
         | TargetCount of Target
         | DistinctHitCount of HitScope
@@ -87,7 +91,9 @@ module EffectAst =
         | AssignGauge of Value
         | ExtraTurn
         | AddStatus of statusId: string * turns: Value * blocksAction: bool * turnStartDamage: Value
+        | ApplyDefined of statusId: string * value: Value
         | ClearStatus of statusId: string
+        | ForceClearStatus of statusId: string
         | AssignCooldown of skillId: string * turns: Value
         | LowerCooldown of skillId: string * turns: Value
         | ClearCooldown of skillId: string
@@ -103,7 +109,8 @@ module EffectAst =
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled
         | OnAttackHit | OnDamageApplied | OnHealed | OnHpChanged
-        | OnStatusApplied | OnStatusRemoved | OnDeath | OnRevival
+        | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusStacksChanged | OnStatusRemoved
+        | OnDeath | OnRevival
 
     type EventSubject = AnySubject | Owner | Ally | OtherAlly | Enemy
 
@@ -119,6 +126,7 @@ module EffectAst =
           Performer: UnitReference
           Boundary: TriggerBoundary
           OwnerLife: LifeFilter option
+          RequiresStatus: bool
           Eligibility: ReactionEligibility
           Targets: Target option
           Effect: Effect }
@@ -137,9 +145,14 @@ module EffectAst =
               Performer = EffectOwner
               Boundary = AfterAction
               OwnerLife = None
+              RequiresStatus = true
               Eligibility = { RequiresAction = true; RequiresCooldown = true }
               Targets = None
               Effect = effect }
+
+    type StatusDefinition =
+        { Policy: StatusPolicy
+          Triggers: Trigger list }
 
     [<RequireQualifiedAccess>]
     module Activation =

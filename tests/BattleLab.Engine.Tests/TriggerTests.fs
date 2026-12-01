@@ -136,8 +136,8 @@ let ``Mandala follows a skipped turn and reads the settled gauge and saved turn 
         |> unwrap
     let units =
         initial.Units
-        |> Map.add "a" { initial.Units["a"] with Statuses = Map [ "stun", trance 1 ] }
-        |> Map.add "m" { initial.Units["m"] with Statuses = Map [ "mandala", { trance 2 with BlocksAction = false } ] }
+        |> Map.add "a" { initial.Units["a"] with Statuses = Map [ "stun", [ StatusInstance.legacy -1L "a" "a" "stun" (trance 1) ] ] }
+        |> Map.add "m" { initial.Units["m"] with Statuses = Map [ "mandala", [ StatusInstance.legacy -1L "m" "m" "mandala" { trance 2 with BlocksAction = false } ] ] }
         |> Map.add "dead" { initial.Units["dead"] with IsDead = true; Hp = 0 }
     let battleRules = rules (Sequence [])
     let state, events, _ =
@@ -267,7 +267,7 @@ let ``turn histories and battle counts are isolated by owner and branch`` () =
 
     let skippedState =
         { fourth with ExtraTurn = Some "p"
-                      Units = Map.add "p" { fourth.Units["p"] with Statuses = Map [ "stun", trance 1 ] } fourth.Units }
+                      Units = Map.add "p" { fourth.Units["p"] with Statuses = Map [ "stun", [ StatusInstance.legacy -1L "p" "p" "stun" (trance 1) ] ] } fourth.Units }
     let afterExtra, skippedEvents, _ = Battle.advanceWithTriggers battleRules triggerSet skippedState |> unwrap |> completed
     equal true (List.contains (ActionSkipped({ ActorId = "p"; Source = Extra }, ActionBlocked)) skippedEvents)
     equal 1L afterExtra.Units["p"].TurnsConsumed
@@ -330,7 +330,7 @@ let ``zero damage attacks and turn damage have distinct event kinds`` () =
         Battle.initialize [ participant "a" "red" 100m 100m; participant "b" "blue" 100m 0m ] |> unwrap
     let actor = initial.Units["a"]
     let dot = { trance 1 with BlocksAction = false; TurnStartDamage = 3 }
-    let state = { initial with Units = Map.add "a" { actor with Statuses = Map [ "dot", dot ] } initial.Units }
+    let state = { initial with Units = Map.add "a" { actor with Statuses = Map [ "dot", [ StatusInstance.legacy -1L "a" "a" "dot" dot ] ] } initial.Units }
     let _, events, _ = state |> start (rules (apply Enemies (DealCriticalDamage(n 0)))) (TriggerEvaluator.compile []) |> choose cast
     let damage = events |> List.choose (function DamageApplied info -> Some(info.Source, info.Damage) | _ -> None)
     equal [ TurnDamage "a", 3 ] damage
@@ -504,7 +504,7 @@ let ``a blocked owner may trigger a passive and delegate an action to a ready al
         Battle.initialize
             [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "e" "blue" 100m 0m ]
         |> unwrap
-    let blocked = { initial.Units["owner"] with Statuses = Map [ "stun", trance 1 ] }
+    let blocked = { initial.Units["owner"] with Statuses = Map [ "stun", [ StatusInstance.legacy -1L "owner" "owner" "stun" (trance 1) ] ] }
     let state = { initial with Units = Map.add blocked.Id blocked initial.Units }
     let triggerSet = TriggerEvaluator.compile [ "owner", self; "owner", delegated ]
     let _, events, _ = turnWith "a" cast (rules (Sequence [])) triggerSet state

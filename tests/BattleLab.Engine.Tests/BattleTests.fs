@@ -108,7 +108,7 @@ let ``extra turns outrank gauge and can renew the single extra turn slot`` () =
     equal (gauge 300) extra1.State.Units["b"].Gauge
     let second, _, _ = extra1 |> choose basic
     equal 2 second.Units["a"].Cooldowns["reserve"]
-    equal 1 second.Units["a"].Statuses["dot"].RemainingTurns
+    equal (Some 1) second.Units["a"].Statuses["dot"].Head.RemainingTurns
     equal 8 second.Units["a"].Hp
     let extra2 = start rules second
     equal { ActorId = "a"; Source = Extra } extra2.Turn
@@ -152,7 +152,7 @@ let ``blocked extra turn still consumes timers and notifies passives`` () =
     equal 1 after.Units["a"].Cooldowns["reserve"]
     equal Map.empty after.Units["a"].Statuses
     equal (gauge 0) after.Units["a"].Gauge
-    equal 3 after.Units["b"].Statuses["buff"].RemainingTurns
+    equal (Some 3) after.Units["b"].Statuses["buff"].Head.RemainingTurns
     equal 4 after.Units["b"].Cooldowns["passive"]
 
 [<Test>]

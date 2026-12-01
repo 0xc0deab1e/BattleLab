@@ -22,13 +22,14 @@ module EffectEvaluator =
           PreviousEvents = []
           ActionEvents = events }
 
-    let private stat key (unit: BattleUnit) =
+    let private stat state key (unit: BattleUnit) =
         match key with
         | Hp -> Rational.ofInt unit.Hp
         | MaxHp -> Rational.ofInt unit.MaxHp
         | Gauge -> unit.Gauge
-        | Speed -> unit.Speed
-        | Attack -> Rational.ofInt unit.Attack
+        | Speed -> EffectiveStats.value state unit SpeedStat
+        | Attack -> EffectiveStats.value state unit AttackStat
+        | Defense -> EffectiveStats.value state unit DefenseStat
 
     let private traverse f items =
         let rec loop accumulated remaining =
@@ -97,7 +98,7 @@ module EffectEvaluator =
                 | None -> units
                 | Some(key, direction) ->
                     units
-                    |> List.mapi (fun index unit -> index, unit, stat key unit)
+                    |> List.mapi (fun index unit -> index, unit, stat state key unit)
                     |> List.sortWith (fun (i, _, left) (j, _, right) ->
                         let order = Rational.compare left right
                         if order = 0 then compare i j
@@ -125,6 +126,7 @@ module EffectEvaluator =
         match reference with
         | Actor | ActionActor -> role "ActionActor" (Some context.Action.ActorId)
         | EffectOwner -> role "EffectOwner" (Some context.Roles.OwnerId)
+        | StatusSource -> role "StatusSource" (context.Roles.Status |> Option.map _.SourceId)
         | TurnActor -> role "TurnActor" context.Roles.TurnActorId
         | EventSource -> role "EventSource" (context.Roles.TriggerEvent |> Option.bind _.SourceId)
         | EventTarget -> role "EventTarget" (context.Roles.TriggerEvent |> Option.bind _.TargetId)
@@ -155,10 +157,16 @@ module EffectEvaluator =
 
         match value with
         | Number number -> Ok number
-        | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat key)
+        | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat context.State key)
+        | BaseStatOf(reference, key) ->
+            resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.baseValue unit key)
+        | StatusValue | StatusStacks ->
+            match context.Roles.Status with
+            | Some status -> Ok(if value = StatusValue then status.Value else Rational.ofInt status.Stacks)
+            | None -> Error(MissingEffectRole "Status")
         | HpRatio reference ->
             resolveUnit context reference
-            |> Result.map (fun unit -> Rational.divideByPositive (stat Hp unit) (stat MaxHp unit))
+            |> Result.map (fun unit -> Rational.divideByPositive (stat context.State Hp unit) (stat context.State MaxHp unit))
         | TargetCount target -> select context target |> Result.map (List.length >> Rational.ofInt)
         | DistinctHitCount scope -> hitTargets context scope |> List.length |> Rational.ofInt |> Ok
         | HitCount scope -> hits context scope |> List.length |> Rational.ofInt |> Ok
@@ -192,7 +200,11 @@ module EffectEvaluator =
             | _ -> Ok false
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
-            | Some(StatusApplied(_, actual, _) | StatusRemoved(_, actual, _)) -> Ok(actual = id)
+            | Some(StatusApplied(_, actual, _))
+            | Some(StatusRemoved(_, actual, _, _))
+            | Some(StatusReplaced(_, actual, _, _))
+            | Some(StatusRefreshed(_, actual, _, _))
+            | Some(StatusStacksChanged(_, actual, _, _)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind ->
             context.Roles.TriggerEvent
@@ -240,7 +252,10 @@ module EffectEvaluator =
                 integerValue "turn start damage" 0 damage (fun amount ->
                     ApplyStatus(target.Id, id,
                         { RemainingTurns = duration; BlocksAction = blocksAction; TurnStartDamage = amount })))
+        | ApplyDefined(id, value) ->
+            evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
         | ClearStatus id -> Ok(RemoveStatus(target.Id, id))
+        | ForceClearStatus id -> Ok(ForceRemoveStatus(target.Id, id))
         | AssignCooldown(id, turns) ->
             integerValue "cooldown" 0 turns (fun duration -> SetCooldown(target.Id, id, duration))
         | LowerCooldown(id, turns) ->
@@ -261,7 +276,7 @@ module EffectEvaluator =
         else Error(UnknownEffectActor action.ActorId)
 
     let resolveTargets state action target =
-        resolveTargetsWithRoles state action { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None } target
+        resolveTargetsWithRoles state action { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None } target
 
     let internal matches state action roles test =
         condition (initial action state [] roles) test
@@ -299,5 +314,5 @@ module EffectEvaluator =
                                   Some(program next rest) }))
 
         [ fun state events ->
-            let roles = { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None }
+            let roles = { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None }
             [ RunEffectProgram(program (initial action state events roles) [ effect ]) ] ]
