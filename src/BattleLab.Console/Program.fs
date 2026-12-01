@@ -138,7 +138,7 @@ let private runBattleDemo () =
             Target = EffectAst.Enemy
             Condition = Some EffectAst.EventWasCritical
             Limit = EffectAst.Activation.perTurns 1 1
-            Eligibility = { RequiresAction = false; RequiresCooldown = false } }
+            Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false } }
     let triggers = TriggerEvaluator.compile [ "dray", dray ]
 
     let rules =
@@ -193,12 +193,12 @@ let private runStatusDemo () =
     let skill2 = { SkillId = "s2"; Targets = [] }
     let pass = { SkillId = "pass"; Targets = [] }
     let highest = { target EffectAst.Enemies with RankBy = Some(EffectAst.Attack, EffectAst.Highest); Limit = Some 1 }
-    let passive = { RequiresAction = false; RequiresCooldown = false }
+    let passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 
     let reaction =
-        { EffectAst.Trigger.create "mandala" EffectAst.OnTurnEnded
-            (apply EffectAst.Self (EffectAst.InvokeSkill("s1", Some highest, passive))) with
+        { EffectAst.Trigger.useSkill "mandala" EffectAst.OnTurnEnded "s1" KeepCooldown with
             Source = EffectAst.OtherAlly
+            Targets = Some highest
             Eligibility = passive }
 
     let mandala: EffectAst.StatusDefinition =
@@ -287,7 +287,7 @@ let private runStatusDemo () =
             [ participant "samjang" "red"; participant "ally" "red"
               participant "enemy-high" "blue"; participant "enemy-low" "blue" ]
         |> Result.bind (turn "Enter with S2" "samjang" skill2)
-        |> Result.bind (continueWith (turn "Ally turn invokes S1" "ally" pass))
+        |> Result.bind (continueWith (turn "Ally turn triggers S1" "ally" pass))
 
     match result with
     | Ok(TurnCompleted(shared, _, _)) ->
@@ -318,7 +318,7 @@ let private runDamageDemo () =
         { EffectAst.Trigger.create "recovery" EffectAst.OnDeath
             (EffectAst.ForTargets(EffectAst.Target.create EffectAst.Allies, EffectAst.RestoreHp(EffectAst.number 20))) with
             Target = EffectAst.OtherAlly
-            Eligibility = { RequiresAction = false; RequiresCooldown = false }
+            Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
             Limit = PerBattle 1 }
     let triggers = TriggerEvaluator.compileWithStatuses [ shield; immortal; guard ] [ "a", healing ]
     let participant id team hp =

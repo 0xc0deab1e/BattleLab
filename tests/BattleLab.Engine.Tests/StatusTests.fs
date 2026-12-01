@@ -10,7 +10,7 @@ let private r = Rational.ofInt
 let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
 let private choice skill = { SkillId = skill; Targets = [] }
-let private passive = { RequiresAction = false; RequiresCooldown = false }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 let private participant id team speed =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = 0m }
       Team = team
@@ -257,7 +257,7 @@ let ``status trigger limits are isolated and replacement refresh and removal hav
 let ``each status instance has an independent action limit and effect context`` () =
     let effect = apply (RoleTarget StatusSource) (ChangeGauge(Multiply(StatusValue, StatusStacks)))
     let trigger = { Trigger.create "same" OnAttackHit effect with Limit = PerAction 1; Eligibility = passive }
-    let inherent = { trigger with Effect = Sequence [] }
+    let inherent = { trigger with Payload = IndependentEffect(Sequence []) }
     let marks = { definition "marks" (fun p -> { p with StackPolicy = Independent }) with Triggers = [ trigger ] }
     let triggers = TriggerEvaluator.compileWithStatuses [ marks ] [ "b", inherent ]
     let initial, _ = turn "a" "setup" [ grant "b" "marks" "a" 4; grant "b" "marks" "b" 9 ] triggers (fresh ())

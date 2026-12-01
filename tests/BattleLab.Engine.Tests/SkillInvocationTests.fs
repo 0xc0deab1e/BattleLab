@@ -8,8 +8,8 @@ let private eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(
 let private ok = function Ok value -> value | Error error -> failwithf "%A" error
 let private r = Rational.ofInt
 let private apply source op = ForTargets(Target.create source, op)
-let private passive = { RequiresAction = false; RequiresCooldown = false }
-let private strict = { RequiresAction = true; RequiresCooldown = true }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
+let private strict = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true }
 let private choice id targets = { SkillId = id; Targets = targets }
 let private pass = choice "pass" []
 let private skill1 = choice "s1" [ "low" ]
@@ -62,7 +62,7 @@ let ``invocations use skill defaults or an override and do not consume the perfo
 [<TestCase(false,true)>]
 let ``action and cooldown policies are evaluated independently at the invocation boundary`` requiresAction requiresCooldown =
     let call = choice "call" []
-    let eligibility = { RequiresAction = requiresAction; RequiresCooldown = requiresCooldown }
+    let eligibility = { Life = LivingOnly; RequiresAction = requiresAction; RequiresCooldown = requiresCooldown }
     let ability = apply OtherAllies (InvokeSkill("s1", None, eligibility))
     let state = initial ()
     let ally = state.Units["ally"]
@@ -102,8 +102,8 @@ let ``Mandala calls shared S1 and stays through the next owner choice with an in
                 DurationTick = SkipHolderGrantTurn
                 StackPolicy = RefreshDuration }
           Triggers = [
-            { Trigger.create "mandala" OnTurnEnded (apply Self (InvokeSkill("s1", Some highest, passive))) with
-                Source = OtherAlly; Eligibility = passive } ] }
+            { Trigger.useSkill "mandala" OnTurnEnded "s1" KeepCooldown with
+                Source = OtherAlly; Targets = Some highest; Eligibility = passive } ] }
     let immortal =
         { Policy =
             { StatusPolicy.create "immortal" with
@@ -113,11 +113,7 @@ let ``Mandala calls shared S1 and stays through the next owner choice with an in
     let skillWatcher =
         { Trigger.create "s1-observed" OnSkillUsed (apply Self (ChangeGauge(number 2))) with
             Condition = Some(EventSkillIs "s1"); Source = Owner; Eligibility = passive }
-    let passiveWatcher =
-        { Trigger.create "passive-observed" OnEffectActivated (apply Self (ChangeGauge(number 1))) with
-            Condition = Some(EventActionKindIs Reaction); Source = Owner; Limit = PerBattle 1; Eligibility = passive }
-    let triggers =
-        TriggerEvaluator.compileWithStatuses [ mandala; immortal ] [ "m", skillWatcher; "m", passiveWatcher ]
+    let triggers = TriggerEvaluator.compileWithStatuses [ mandala; immortal ] [ "m", skillWatcher ]
     let s1 =
         Sequence [ apply Chosen (DealDamage(number 10))
                    When(HasStatus(EffectOwner, "mandala"), apply Self (ChangeGauge(number 15))) ]
@@ -138,10 +134,13 @@ let ``Mandala calls shared S1 and stays through the next owner choice with an in
     eq [ "s2" ] (skills enter |> List.map (fun action -> action.Choice.SkillId))
     eq (Some 1) entered.Units["m"].Statuses["mandala"].Head.RemainingTurns
     let invoked, allyEvents = cast "ally" pass entered
-    eq [ "pass", Selected, []; "s1", Invoked, [ "high" ] ]
+    eq [ "pass", Selected, []; "s1", Reaction, [ "high" ] ]
         (skills allyEvents |> List.map (fun action -> action.Choice.SkillId, action.Kind, action.Choice.Targets))
     eq (90,100) (invoked.Units["high"].Hp,invoked.Units["low"].Hp)
-    eq (r 18,1L,None) (invoked.Units["m"].Gauge,invoked.Units["m"].TurnsConsumed,invoked.ExtraTurn)
+    eq (r 17,1L,None) (invoked.Units["m"].Gauge,invoked.Units["m"].TurnsConsumed,invoked.ExtraTurn)
+    eq [ "s1-observed" ] (allyEvents |> List.choose (function
+        | EffectActivated trace -> Some trace.Action.Choice.SkillId
+        | _ -> None))
     let decision = start "m" rules triggers invoked
     eq (true,false) (has "mandala" decision.State,has "immortal" decision.State)
     let expired, events = resume skill1 decision
@@ -176,3 +175,126 @@ let ``grant turn exemption distinguishes other turns and the independent extra t
     let resumed, events = granted |> start "m" { rules with Effects = fun _ -> [] } triggers |> resume grant
     eq true (events |> List.exists (function TurnAcquired { ActorId = "m"; Source = Extra } -> true | _ -> false))
     eq false (Map.containsKey "short" resumed.Units["m"].Statuses)
+
+[<Test>]
+let ``a skill and an independent reaction sharing an ID use distinct events and predicates`` () =
+    let ownGauge amount = apply Self (ChangeGauge(number amount))
+    let effect =
+        { Trigger.create "ping" OnSkillUsed
+            (When(Not(SkillIs "ping"), ownGauge 3)) with
+            Source = OtherAlly; Condition = Some(EventSkillIs "pass"); Eligibility = passive }
+    let direct =
+        { Trigger.useSkill "direct" OnSkillUsed "ping" FromSkillEffect with
+            Source = OtherAlly; Condition = Some(EventSkillIs "pass"); Eligibility = passive }
+    let observer =
+        { Trigger.create "see-skill" OnActionStarted (ownGauge 2) with
+            Condition = Some(And(EventSkillIs "ping", EventActionKindIs Reaction)); Eligibility = passive }
+    let triggers = TriggerEvaluator.compile [ "ally", effect; "ally", direct; "m", observer ]
+    let rules =
+        { Choices = fun _ _ -> [ pass ]
+          Effects = fun action ->
+              EffectEvaluator.steps action (When(SkillIs "ping", ownGauge 5))
+          ResolveTargets = fun _ action -> Some action.Choice.Targets
+          OnEvent = fun _ _ _ -> [] }
+    let initial = initial ()
+    let ally = { initial.Units["ally"] with Cooldowns = Map [ "ping", 2 ] }
+    let state = { initial with Units = Map.add "ally" ally initial.Units }
+    let final, events = state |> start "m" rules triggers |> resume pass
+    eq [ "pass", Selected; "ping", Reaction ]
+        (skills events |> List.map (fun action -> action.Choice.SkillId, action.Kind))
+    eq [ "ping", Reaction; "see-skill", Reaction ]
+        (events |> List.choose (function EffectActivated trace -> Some(trace.Action.Choice.SkillId, trace.Action.Kind) | _ -> None))
+    eq (r 8, r 2) (final.Units["ally"].Gauge, final.Units["m"].Gauge)
+    eq (1L, 0L, None) (final.TurnsConsumed, final.Units["ally"].TurnsConsumed, final.ExtraTurn)
+
+[<TestCase(true,2,0,2,false)>]
+[<TestCase(true,0,2,4,true)>]
+[<TestCase(false,2,0,7,true)>]
+[<TestCase(false,2,1,2,true)>]
+[<TestCase(false,2,2,4,true)>]
+let ``direct skill cooldown checks and post-use assignments are separate`` check initialTurns policy expected executed =
+    let cooldown =
+        match policy with
+        | 0 -> FromSkillEffect
+        | 1 -> KeepCooldown
+        | _ -> SetCooldownOnUse 4
+    let direct =
+        { Trigger.useSkill "direct" OnSkillUsed "s1" cooldown with
+            Source = OtherAlly
+            Condition = Some(EventSkillIs "pass")
+            Eligibility = { strict with RequiresCooldown = check } }
+    let rules =
+        { Choices = fun _ _ -> [ pass ]
+          Effects = fun action ->
+              if action.Choice.SkillId <> "s1" then []
+              else
+                  [ fun _ _ -> [ SetCooldown(action.ActorId, "s1", 7); SetCooldown(action.ActorId, "other", 9) ]
+                    fun state _ ->
+                        let unit = state.Units[action.ActorId]
+                        let actual = Map.tryFind "s1" unit.Cooldowns |> Option.defaultValue 0
+                        eq (if policy = 0 then 7 else initialTurns) actual
+                        [] ]
+          ResolveTargets = fun _ _ -> Some []
+          OnEvent = fun _ _ _ -> [] }
+    let state = initial ()
+    let ally = { state.Units["ally"] with Cooldowns = if initialTurns = 0 then Map.empty else Map [ "s1", initialTurns ] }
+    let seeded = { state with Units = Map.add "ally" ally state.Units }
+    let final, events = seeded |> start "m" rules (TriggerEvaluator.compile [ "ally", direct ]) |> resume pass
+    let cooldowns = final.Units["ally"].Cooldowns
+    eq expected (cooldowns["s1"])
+    eq (if executed then Some 9 else None) (Map.tryFind "other" cooldowns)
+    eq executed (skills events |> List.exists (fun action -> action.Choice.SkillId = "s1"))
+    eq (not executed) (events |> List.exists (function ActionCancelled action -> action.Choice.SkillId = "s1" | _ -> false))
+    eq 0L final.Units["ally"].TurnsConsumed
+
+[<TestCase(false,"high")>]
+[<TestCase(true,"m")>]
+let ``direct reactions use defaults or override and execute the shared effect as the performer`` overrideTargets targetId =
+    let performer = { Target.create OtherAllies with Limit = Some 1 }
+    let direct =
+        { Trigger.useSkill "direct" OnSkillUsed "s1" KeepCooldown with
+            Performer = Single performer
+            Source = Owner
+            Condition = Some(EventSkillIs "pass")
+            Targets = if overrideTargets then Some(Target.create Self) else None
+            Limit = PerBattle 1
+            Eligibility = passive }
+    let effects = Sequence [ apply Chosen (DealDamage(number 4)); apply Self (ChangeGauge(number 6)) ]
+    let rules =
+        { Choices = fun _ _ -> [ pass ]
+          Effects = fun action -> if action.Choice.SkillId = "s1" then EffectEvaluator.steps action effects else []
+          ResolveTargets = fun _ _ -> Some [ "high" ]
+          OnEvent = fun _ _ _ -> [] }
+    let triggers = TriggerEvaluator.compile [ "m", direct ]
+    let final, events = initial () |> start "m" rules triggers |> resume pass
+    eq [ "m", Selected, []; "ally", Reaction, [ targetId ] ]
+        (skills events |> List.map (fun action -> action.ActorId, action.Kind, action.Choice.Targets))
+    eq 96 final.Units[targetId].Hp
+    eq (r 6, r 0) (final.Units["ally"].Gauge, final.Units["m"].Gauge)
+    eq (Some(BattleActivationCount 1)) (Map.tryFind ("m","direct") final.Activations)
+    let _, next = final |> start "m" rules triggers |> resume pass
+    eq [ "pass" ] (skills next |> List.map (fun action -> action.Choice.SkillId))
+
+[<Test>]
+let ``a death reaction can use a skill with explicit dead-performer eligibility`` () =
+    let rise =
+        { Trigger.useSkill "on-death" OnDeath "rise" (SetCooldownOnUse 3) with
+            Kind = DeathReaction
+            Target = Owner
+            Eligibility = { passive with Life = DeadOnly } }
+    let deadSelf = { Target.create Self with Life = DeadOnly }
+    let rules =
+        { Choices = fun _ _ -> [ pass ]
+          Effects = fun action ->
+              if action.Choice.SkillId = "rise" then
+                  EffectEvaluator.steps action (ForTargets(deadSelf, Resurrect(number 20)))
+              else [ fun _ _ -> [ Strike("ally", 100, false) ] ]
+          ResolveTargets = fun _ _ -> Some []
+          OnEvent = fun _ _ _ -> [] }
+    let state, events =
+        initial () |> start "m" rules (TriggerEvaluator.compile [ "ally", rise ]) |> resume pass
+    eq [ "pass", Selected; "rise", DeathReaction ]
+        (skills events |> List.map (fun action -> action.Choice.SkillId, action.Kind))
+    eq [] (events |> List.choose (function EffectActivated trace -> Some trace.Action.Choice.SkillId | _ -> None))
+    eq (20, false, 3, 0L) (state.Units["ally"].Hp, state.Units["ally"].IsDead,
+        state.Units["ally"].Cooldowns["rise"], state.Units["ally"].TurnsConsumed)

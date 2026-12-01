@@ -191,17 +191,51 @@ type ActionKind =
     | Reaction
     | DeathReaction
 
+type LifeFilter = LivingOnly | DeadOnly | AnyLifeState
+
+[<RequireQualifiedAccess>]
+module LifeFilter =
+    let matches life (unit: BattleUnit) =
+        match life with
+        | LivingOnly -> not unit.IsDead
+        | DeadOnly -> unit.IsDead
+        | AnyLifeState -> true
+
+type ReactionEligibility =
+    { Life: LifeFilter
+      RequiresAction: bool
+      RequiresCooldown: bool }
+
+[<RequireQualifiedAccess>]
+module ReactionEligibility =
+    let standard = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true }
+
+type CooldownPolicy =
+    | FromSkillEffect
+    | KeepCooldown
+    | SetCooldownOnUse of turns: int
+
+type ActionPayload =
+    | UseSkill of CooldownPolicy
+    | ExecuteEffect
+
 type PendingAction =
     { ActorId: string
       Kind: ActionKind
-      Choice: ActionChoice }
+      Choice: ActionChoice
+      Payload: ActionPayload
+      Eligibility: ReactionEligibility }
 
 [<RequireQualifiedAccess>]
 module PendingAction =
+    let create actor kind choice payload =
+        { ActorId = actor; Kind = kind; Choice = choice; Payload = payload
+          Eligibility = ReactionEligibility.standard }
+
     let usesSkill action =
-        match action.Kind with
-        | Selected | Invoked | FollowUp | Counter -> true
-        | Reaction | DeathReaction -> false
+        match action.Payload with UseSkill _ -> true | ExecuteEffect -> false
+
+    let usesSkillId id action = usesSkill action && action.Choice.SkillId = id
 
 type ActionId =
     { TurnNumber: int64
@@ -329,9 +363,6 @@ type ActivationLimit =
 
 type TriggerBoundary = AfterAction | AfterTurnSettlement
 
-type ReactionEligibility =
-    { RequiresAction: bool
-      RequiresCooldown: bool }
 
 type EffectEvaluationError =
     | DivisionByZero
@@ -381,17 +412,15 @@ type EffectStep = BattleState -> BattleEvent list -> BattleOperation list
 type internal TriggerPlan =
     { OwnerId: string
       Id: string
-      Choice: ActionChoice
-      Kind: ActionKind
+      Action: PendingAction
       Limit: ActivationLimit
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool
       OwnerEligible: BattleUnit -> bool
-      Eligibility: ReactionEligibility
       Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
-      Targets: BattleState -> PendingAction -> EffectRoles -> Result<string list option, EffectEvaluationError>
-      Effects: PendingAction -> EffectStep list }
+      Targets: (BattleState -> PendingAction -> EffectRoles -> Result<string list option, EffectEvaluationError>) option
+      Effects: (PendingAction -> EffectStep list) option }
 
 type internal CompiledStatus =
     { Policy: StatusPolicy

@@ -12,7 +12,7 @@ let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
 let private choice id targets = { SkillId = id; Targets = targets }
 let private cast = choice "cast" []
-let private passive = { RequiresAction = false; RequiresCooldown = false }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 
 let private participant id team speed initial =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = initial }
@@ -214,7 +214,7 @@ let ``a declared death reaction can revive the owner and sees the original attac
     let revive =
         { Trigger.create "revive" OnDeath
               (ForTargets(deadSelf, Resurrect(StatOf(EventSource, Attack)))) with
-            Source = Enemy; Target = Owner; Kind = DeathReaction; Eligibility = passive }
+            Source = Enemy; Target = Owner; Kind = DeathReaction; Eligibility = { passive with Life = DeadOnly } }
     let initial =
         Battle.initializeWithAttack (Map [ "a", 12 ])
             [ participant "a" "red" 100m 100m; participant "b" "blue" 100m 0m ]
@@ -222,6 +222,12 @@ let ``a declared death reaction can revive the owner and sees the original attac
     let state, events, outcome =
         initial |> start (rules (apply Enemies (DealDamage(n 100)))) (TriggerEvaluator.compile [ "b", revive ]) |> choose cast
     equal [ Died "b"; Revived "b" ] (events |> List.filter (function Died _ | Revived _ -> true | _ -> false))
+    equal [ "revive", DeathReaction ] (events |> List.choose (function
+        | EffectActivated trace -> Some(trace.Action.Choice.SkillId, trace.Action.Kind)
+        | _ -> None))
+    equal [ "cast" ] (events |> List.choose (function
+        | SkillUsed trace -> Some trace.Action.Choice.SkillId
+        | _ -> None))
     equal 12 state.Units["b"].Hp
     equal Ongoing outcome
 
@@ -445,8 +451,8 @@ let ``a dead owner skips the condition and reserves only with an eligible owner 
     let delegated = { onCast "delegate" (PerBattle 1) with Performer = EventSource }
     let defaultLife =
         { delegated with Condition = Some(Compare(Divide(n 1, n 0), Equal, n 0)) }
-    let deadOnly = { delegated with Id = "dead"; SkillId = "dead"; OwnerLife = Some DeadOnly }
-    let eitherLife = { delegated with Id = "either"; SkillId = "either"; OwnerLife = Some AnyLifeState }
+    let deadOnly = { delegated with Id = "dead"; OwnerLife = Some DeadOnly }
+    let eitherLife = { delegated with Id = "either"; OwnerLife = Some AnyLifeState }
     let initial =
         Battle.initialize
             [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "e" "blue" 100m 0m ]
@@ -484,7 +490,7 @@ let ``a delegated reservation rechecks owner policy and performer life at execut
         |> unwrap
     let triggerSet = TriggerEvaluator.compile [ "owner", trigger ]
     let after, events, _ = turnWith "a" cast battleRules triggerSet initial
-    let reserved = { ActorId = "performer"; Kind = Reaction; Choice = choice "delegate" [] }
+    let reserved = PendingAction.create "performer" Reaction (choice "delegate" []) ExecuteEffect
 
     let expectedEvents =
         if eitherLife then [ Died casualty ]
@@ -499,7 +505,7 @@ let ``a blocked owner may trigger a passive and delegate an action to a ready al
     let delegated =
         { onCast "delegate" (PerBattle 1) with
             Performer = EventSource
-            Eligibility = { RequiresAction = true; RequiresCooldown = true } }
+            Eligibility = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true } }
     let initial =
         Battle.initialize
             [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "e" "blue" 100m 0m ]

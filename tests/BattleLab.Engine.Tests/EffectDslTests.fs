@@ -22,7 +22,8 @@ let private initialize participants =
 
 let private choice skill targets = { SkillId = skill; Targets = targets }
 let private cast = choice "cast" []
-let private action id kind selected = { ActorId = id; Kind = kind; Choice = selected }
+let private skillAction actor kind choice = PendingAction.create actor kind choice (UseSkill FromSkillEffect)
+let private effectAction actor kind choice = PendingAction.create actor kind choice ExecuteEffect
 let private targets = Target.create
 let private apply source operation = ForTargets(targets source, operation)
 
@@ -60,7 +61,7 @@ let ``target defaults and stable ranks respect confirmed death and source order`
         |> Map.change "ally" (Option.map (fun unit -> { unit with Hp = 0; IsDead = true }))
         |> Map.change "z" (Option.map (fun unit -> { unit with Hp = 0 }))
     let state = { initial with Units = units }
-    let selected = action "a" Selected (choice "cast" [ "b"; "z"; "b"; "missing" ])
+    let selected = skillAction "a" Selected (choice "cast" [ "b"; "z"; "b"; "missing" ])
     let resolve target = EffectEvaluator.resolveTargets state selected target |> unwrap
     let top = { targets Enemies with RankBy = Some(Attack, Highest); Limit = Some 1 }
     equal LivingOnly top.Life
@@ -142,7 +143,7 @@ let ``deferred gauge replacement respects order and exact fractions across turn 
                 if pending.Choice = late then
                     EffectEvaluator.steps pending (apply Self (ChangeGauge(Divide(number 1, number 7))))
                 else EffectEvaluator.steps pending primary
-            OnEvent = fun _ _ -> function TurnConsumed _ -> [ action "a" Reaction late ] | _ -> [] }
+            OnEvent = fun _ _ -> function TurnConsumed _ -> [ effectAction "a" Reaction late ] | _ -> [] }
 
     let state, _, _ = duel () |> start battleRules |> finish cast
     let ratio id =
@@ -179,7 +180,7 @@ let ``test Luna AST uses distinct hits and passes the turn without charging`` ()
 [<Test>]
 let ``test Mandala AST resolves the highest living enemy at execution and cancels when empty`` () =
     let mandala = choice "test-mandala" [ "high" ]
-    let pending = action "a" Reaction mandala
+    let pending = effectAction "a" Reaction mandala
     let top = { targets Enemies with RankBy = Some(Attack, Highest); Limit = Some 1 }
     let primary = apply Chosen (DealDamage(number 100))
     let initial =
@@ -209,7 +210,9 @@ let ``test Mandala AST resolves the highest living enemy at execution and cancel
 [<Test>]
 let ``DSL schedules follow-ups and executes death reactions before the outcome`` () =
     let deadSelf = { targets Self with Life = DeadOnly }
-    let revive = action "b" DeathReaction (choice "revive" [])
+    let revive =
+        { effectAction "b" DeathReaction (choice "revive" []) with
+            Eligibility = { ReactionEligibility.standard with Life = DeadOnly; RequiresAction = false } }
     let followUp = choice "assist" [ "b" ]
     let primary =
         Sequence
@@ -233,7 +236,7 @@ let ``DSL schedules follow-ups and executes death reactions before the outcome``
 
     let next, events, outcome = duel () |> start battleRules |> finish cast
     equal [ "b", 100, 100; "b", 10, 0 ] (damageEvents events)
-    equal true (List.contains (ActionStarted(action "a" FollowUp followUp)) events)
+    equal true (List.contains (ActionStarted(skillAction "a" FollowUp followUp)) events)
     equal [ Died "b"; Revived "b" ] (events |> List.filter (function Died _ | Revived _ -> true | _ -> false))
     equal 6 next.Units["b"].Hp
     equal (Map [ "reserved", 3 ]) next.Units["a"].Cooldowns
@@ -252,7 +255,7 @@ let ``empty sets are no-ops and evaluated invalid values return typed errors`` (
         let pending = duel () |> start (rules effect)
         match Battle.resume cast pending with
         | Error(EffectFailed(failed, error)) ->
-            equal (action "a" Selected cast) failed
+            equal (skillAction "a" Selected cast) failed
             equal expected error
             equal 100 pending.State.Units["b"].Hp
         | other -> failwithf "Expected DSL error, received %A" other

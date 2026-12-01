@@ -2,7 +2,6 @@
 
 /// Data-only syntax. Target.create materializes the default targeting policy.
 module EffectAst =
-    type LifeFilter = LivingOnly | DeadOnly | AnyLifeState
 
     type HitScope = PreviousEffect | CurrentAction
     type Stat = Hp | MaxHp | Gauge | Speed | Attack | Defense
@@ -119,6 +118,10 @@ module EffectAst =
 
     type EventSubject = AnySubject | Owner | Ally | OtherAlly | Enemy
 
+    type TriggerPayload =
+        | IndependentEffect of Effect
+        | ReferencedSkill of skillId: string * CooldownPolicy
+
     type Trigger =
         { Id: string
           Event: EventKind
@@ -127,18 +130,17 @@ module EffectAst =
           Condition: Condition option
           Limit: ActivationLimit
           Kind: ActionKind
-          SkillId: string
           Performer: UnitReference
           Boundary: TriggerBoundary
           OwnerLife: LifeFilter option
           RequiresStatus: bool
           Eligibility: ReactionEligibility
           Targets: Target option
-          Effect: Effect }
+          Payload: TriggerPayload }
 
     [<RequireQualifiedAccess>]
     module Trigger =
-        let create id event effect =
+        let private define id event payload =
             { Id = id
               Event = event
               Source = AnySubject
@@ -146,14 +148,16 @@ module EffectAst =
               Condition = None
               Limit = Unlimited
               Kind = Reaction
-              SkillId = id
               Performer = EffectOwner
               Boundary = AfterAction
               OwnerLife = None
               RequiresStatus = true
-              Eligibility = { RequiresAction = true; RequiresCooldown = true }
+              Eligibility = ReactionEligibility.standard
               Targets = None
-              Effect = effect }
+              Payload = payload }
+
+        let create id event effect = define id event (IndependentEffect effect)
+        let useSkill id event skillId cooldown = define id event (ReferencedSkill(skillId, cooldown))
 
     type StatusDefinition =
         { Policy: StatusPolicy

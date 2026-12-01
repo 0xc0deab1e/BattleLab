@@ -88,9 +88,11 @@ let lunarDemo =
 
 ### 스킬 호출과 사건
 
-선택은 턴 실행의 진입점이며, 호출은 기존 반응 큐에 `Invoked` 후보를 추가한다. `InvokeSkill`은 실행자, 스킬 ID, 선택적 대상 재정의, 행동·쿨타임 검사 정책을 전달한다. 실행 직전에는 최신 상태에서 재정의를 평가하거나 `BattleRules.ResolveTargets`로 스킬의 기본 대상을 정한다. 선택과 호출은 같은 `BattleRules.Effects`를 사용한다. 호출 후보는 턴을 소비하거나 추가 턴 슬롯을 만들지 않으며 기존 실행 한도를 공유한다.
+행동의 발생 원인은 `ActionKind`에, 실행 내용은 `ActionPayload`에 기록한다. `Trigger.create`는 독립 AST를 실행하고 `Trigger.useSkill`은 `Reaction`, `Counter` 또는 `DeathReaction`을 유지하며 스킬을 직접 실행한다. `InvokeSkill`은 독립 효과의 일부로 스킬을 호출할 때 사용하며 `Invoked` 후보를 큐에 추가한다. 선택·직접 실행·호출은 같은 `BattleRules.Effects`를 사용할 수 있다. Trigger의 대상 재정의는 발동 문맥에서 최신 상태를 읽으며, 재정의를 생략한 스킬은 `BattleRules.ResolveTargets`에서 기본 대상을 정한다. 스킬 효과 안의 `Self`는 실제 수행자를 가리킨다.
 
-`ActionStarted`와 `ActionFinished`는 공통 실행 경계다. 선택·호출·협공·반격은 `SkillUsed`, 패시브와 사망 반응은 `EffectActivated`를 시작 직후 발행한다. 선언적 Trigger는 `OnSkillUsed`와 `OnEffectActivated`로 구독할 수 있다.
+`ReactionEligibility`의 생존 필터, 행동 제한 검사와 스킬 쿨타임 검사는 실행 전에 평가한다. 스킬의 `CooldownPolicy`는 기존 효과가 설정하도록 두는 `FromSkillEffect`, 자체 설정을 건너뛰는 `KeepCooldown`, 효과 완료 후 값을 설정하는 `SetCooldownOnUse`다. 마지막 두 정책은 같은 수행자·스킬에 대한 효과의 `SetCooldown`을 건너뛴다. 다른 스킬에 대한 설정과 독립적인 쿨타임 감소·초기화 연산은 그대로 실행한다. 턴 소비는 `consumeTurn` 경계에서 이루어지며 예약 행동은 기존 우선순위, 한도와 취소 정책을 공유한다.
+
+`ActionStarted`, `ActionFinished` 및 `ActionCancelled`는 공통 실행 경계다. `UseSkill`은 `SkillUsed`, `ExecuteEffect`는 `EffectActivated`를 발행한다. `SkillIs`와 `EventSkillIs`도 스킬 실행 내용에서 ID를 확인하며, `EventActionKindIs`는 발생 원인을 검사한다.
 
 ### 상태 효과와 유효 스탯
 

@@ -67,11 +67,6 @@ module EffectEvaluator =
                     | _ -> None))
             |> Option.defaultValue snapshot)
 
-    let internal matchesLife life (unit: BattleUnit) =
-        match life with
-        | LivingOnly -> not unit.IsDead
-        | DeadOnly -> unit.IsDead
-        | AnyLifeState -> true
 
     let private compareValues comparison left right =
         let order = Rational.compare left right
@@ -102,7 +97,7 @@ module EffectEvaluator =
             ids
             |> List.distinct
             |> List.choose (fun id -> Map.tryFind id state.Units)
-            |> List.filter (matchesLife target.Life)
+            |> List.filter (LifeFilter.matches target.Life)
             |> traverse (fun unit ->
                 allConditions { context with CurrentTarget = Some unit } target.Filters
                 |> Result.map (fun included -> if included then Some unit else None)))
@@ -210,11 +205,12 @@ module EffectEvaluator =
             condition context test |> Result.bind (fun passes -> evaluate context (if passes then yes else no))
 
     and private condition context test =
+        let eventAction = context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map _.Action
         match test with
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
-        | SkillIs skillId -> Ok(PendingAction.usesSkill context.Action && context.Action.Choice.SkillId = skillId)
+        | SkillIs skillId -> Ok(PendingAction.usesSkillId skillId context.Action)
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
@@ -227,16 +223,8 @@ module EffectEvaluator =
             | Some(StatusRefreshed(_, actual, _, _))
             | Some(StatusStacksChanged(_, actual, _, _)) -> Ok(actual = id)
             | _ -> Ok false
-        | EventActionKindIs kind ->
-            context.Roles.TriggerEvent
-            |> Option.bind _.Origin
-            |> Option.exists (fun trace -> trace.Action.Kind = kind)
-            |> Ok
-        | EventSkillIs skillId ->
-            context.Roles.TriggerEvent
-            |> Option.bind _.Origin
-            |> Option.exists (fun trace -> PendingAction.usesSkill trace.Action && trace.Action.Choice.SkillId = skillId)
-            |> Ok
+        | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
+        | EventSkillIs skillId -> eventAction |> Option.exists (PendingAction.usesSkillId skillId) |> Ok
         | Compare(left, comparison, right) ->
             evaluatePair context left right |> Result.map (fun (x, y) -> compareValues comparison x y)
         | IsEmpty target -> select context target |> Result.map List.isEmpty

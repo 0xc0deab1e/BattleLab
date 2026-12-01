@@ -44,23 +44,27 @@ module TriggerEvaluator =
         | Enemy -> Option.isSome actor && not sameTeam
 
     let private plan (owner, trigger: Trigger) =
-        let choice = { SkillId = trigger.SkillId; Targets = [] }
+        let id, payload, effects =
+            match trigger.Payload with
+            | IndependentEffect effect -> trigger.Id, ExecuteEffect, Some(fun action -> EffectEvaluator.steps action effect)
+            | ReferencedSkill(skillId, cooldown) -> skillId, UseSkill cooldown, None
+        let action =
+            { PendingAction.create owner trigger.Kind { SkillId = id; Targets = [] } payload with
+                Eligibility = trigger.Eligibility }
         let defaultOwnerLife = if trigger.Kind = DeathReaction then DeadOnly else LivingOnly
         let ownerLife = defaultArg trigger.OwnerLife defaultOwnerLife
 
         { OwnerId = owner
           Id = trigger.Id
-          Choice = choice
-          Kind = trigger.Kind
+          Action = action
           Limit = trigger.Limit
           Boundary = trigger.Boundary
           Status = None
           RequiresStatus = trigger.RequiresStatus
-          OwnerEligible = EffectEvaluator.matchesLife ownerLife
-          Eligibility = trigger.Eligibility
+          OwnerEligible = LifeFilter.matches ownerLife
           Observe = fun state roles ->
               let owner = roles.OwnerId
-              let action = { ActorId = owner; Kind = trigger.Kind; Choice = choice }
+              let action = { action with ActorId = owner }
               match roles.TriggerEvent with
               | Some signal when eventKind signal.Event = Some trigger.Event
                                  && subject state owner trigger.Source signal.SourceId
@@ -74,13 +78,11 @@ module TriggerEvaluator =
                           | None -> Ok true
                       condition |> Result.map (fun matches -> if matches then Some planned else None))
               | _ -> Ok None
-          Targets = fun state action roles ->
-              match trigger.Targets with
-              | None -> Ok(Some [])
-              | Some target ->
+          Targets =
+              trigger.Targets |> Option.map (fun target state action roles ->
                   EffectEvaluator.resolveTargetsWithRoles state action roles target
-                  |> Result.map (function [] -> None | ids -> Some ids)
-          Effects = fun prepared -> EffectEvaluator.steps prepared trigger.Effect }
+                  |> Result.map (function [] -> None | ids -> Some ids))
+          Effects = effects }
 
     let compileWithStatuses (statuses: StatusDefinition list) (triggers: (string * Trigger) list) =
         let definitions =

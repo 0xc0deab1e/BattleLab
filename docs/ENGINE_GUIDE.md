@@ -45,7 +45,7 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 
 **Effect.** `Sequence [ ForTargets(Target.create Chosen, DealDamage(number 10)); ForTargets(Target.create Self, ChangeGauge(number 15)) ]`를 스킬 효과에 넣어 본다. `EffectEvaluator.steps`에서 `evaluateNext`가 첫 효과의 대상을 `select`로 고르고 `operation`이 피해 값을 평가해 `Strike`를 만든다. `Battle.runAction`의 `runOperations`가 `apply`와 `applyDamage`를 호출한다. `EffectBatch.Continue`가 직전 사건을 넘겨 다음 효과를 최신 상태에서 평가한다. `ModifyGauge`는 유보 변경을 기록하며 `flushGauge`에서 실제 게이지에 반영한다.
 
-**Trigger.** `Trigger.create "on-hit" OnAttackHit effect`에 `Source = OtherAlly`와 `Limit = PerBattle 1`을 붙인다. `TriggerEvaluator.plan`이 이 데이터를 관측 함수로 만들고 `Battle.observeEvent`가 발동 자격·사건·조건을 검사한다. `reserve`는 횟수를 기록하고 후보를 등록한다. `preparePending`에서 현재 인스턴스, 생존·행동·쿨타임과 대상을 재검사한다. `runAction`에서 패시브의 `EffectActivated`와 호출된 실제 스킬의 `SkillUsed`를 구분한다. 예약한 후보가 취소돼도 그 예약은 소비된 이력에 남는다.
+**Trigger.** `Trigger.create "on-hit" OnAttackHit effect`에 `Source = OtherAlly`와 `Limit = PerBattle 1`을 붙인다. `TriggerEvaluator.plan`이 이 데이터를 관측 함수로 만들고 `Battle.observeEvent`가 발동 자격·사건·조건을 검사한다. `reserve`는 횟수를 기록하고 후보를 등록한다. `preparePending`에서 현재 인스턴스, 생존·행동·쿨타임과 대상을 재검사한다. `runAction`은 `ActionPayload`를 읽어 `ExecuteEffect`에서 `EffectActivated`, `UseSkill`에서 `SkillUsed`를 발행한다. 스킬을 쓴 `Reaction`도 사건의 발생 원인은 `Reaction`이다. 예약한 후보가 취소돼도 그 예약은 소비된 이력에 남는다.
 
 **피해.** 공격 피해 100 중 50%를 아군이 분담하고 원래 대상에 실드 30이 있다면, 먼저 50을 분담하고 원래 대상은 실드 30을 써서 HP 피해 20을 받는다. `DamageContext`가 가해자·대상·행동·요청·플래그를 넘긴다. `Damage.resolve`가 분담 부모를 추적하는 별도 결과를 반환한다. `applyDamage`는 원본 변경을 반영한 뒤 사건을 발행하고, 이어서 분담자의 최신 상태에 피해 변경분을 적용한다. `DamageConsequence`는 피해로 생긴 HP 변화·상태 제거·사망에 붙는 Trace다. 사망 대기열은 최초로 HP를 0으로 만든 피해를 보관한다. 분담 피해도 자신의 실드와 하한을 적용할 수 있다.
 
@@ -68,7 +68,7 @@ let onHit =
     { Trigger.create "ally-hit" OnAttackHit
         (ForTargets(Target.create Self, ChangeGauge(number 5))) with
         Source = OtherAlly
-        Eligibility = { RequiresAction = false; RequiresCooldown = false } }
+        Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false } }
 
 let shield =
     definition
@@ -77,15 +77,15 @@ let shield =
 
 let highest = { Target.create Enemies with RankBy = Some(Attack, Highest); Limit = Some 1 }
 let invoke =
-    { Trigger.create "call-s1" OnTurnEnded
-        (ForTargets(Target.create Self, InvokeSkill("s1", Some highest, onHit.Eligibility))) with
+    { Trigger.useSkill "call-s1" OnTurnEnded "s1" KeepCooldown with
         Source = OtherAlly
+        Targets = Some highest
         Eligibility = onHit.Eligibility }
 
 let invocationStatus = definition (StatusPolicy.create "call") [ invoke ]
 ```
 
-정의들은 `TriggerEvaluator.compileWithStatuses`의 첫 번째 인수로 넘긴다. 고유 패시브로 붙일 때는 두 번째 인수에 `"owner", onHit`를 넣고, 상태에 종속시키려면 해당 상태의 `Triggers`에 둔다. `ApplyDefined("shield", number 300)`를 `ForTargets` 안에서 사용하면 초기 실드 값 300을 전달한다. 호출할 S1 효과는 직접 선택과 같은 `BattleRules.Effects`에서 제공한다. `InvokeSkill`의 대상 재정의를 생략하면 `BattleRules.ResolveTargets`가 실행 시 선택한다.
+정의들은 `TriggerEvaluator.compileWithStatuses`의 첫 번째 인수로 넘긴다. 고유 패시브로 붙일 때는 두 번째 인수에 `"owner", onHit`를 넣고, 상태에 종속시키려면 해당 상태의 `Triggers`에 둔다. `ApplyDefined("shield", number 300)`를 `ForTargets` 안에서 사용하면 초기 실드 값 300을 전달한다. 반응으로 직접 사용하는 S1 효과는 선택한 S1과 같은 `BattleRules.Effects`에서 제공한다. 스킬의 대상 재정의를 생략하면 `BattleRules.ResolveTargets`가 실행 시 선택한다. 패시브에서 게이지 변경 등을 실행하고 추가로 스킬을 쓰려면 독립 AST 안에 `InvokeSkill`을 넣는다. 사망 후 스킬을 직접 쓰게 하려면 `Kind = DeathReaction`과 함께 수행자의 `Eligibility.Life = DeadOnly`를 지정한다. 쿨타임 검사를 생략하면서 실행 후 새 타이머를 설정하는 조합도 가능하다.
 
 ## 6. C# 경험을 실제 코드에 연결하기
 

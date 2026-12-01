@@ -44,8 +44,8 @@ let private start rules state =
 let private choose choice pending =
     Battle.resume choice pending |> unwrap |> completed
 
-let private action actor kind choice =
-    { ActorId = actor; Kind = kind; Choice = choice }
+let private skillAction actor kind choice = PendingAction.create actor kind choice (UseSkill FromSkillEffect)
+let private effectAction actor kind choice = PendingAction.create actor kind choice ExecuteEffect
 
 let private actions events =
     events |> List.choose (function ActionStarted pending -> Some pending | _ -> None)
@@ -78,7 +78,7 @@ let ``ordered hit results settle Luna gauges before the next normal turn`` () =
 
     let next, events, outcome = initial |> start rules |> choose aoe
     equal Ongoing outcome
-    equal [ action "a" Selected aoe ] (actions events)
+    equal [ skillAction "a" Selected aoe ] (actions events)
     equal (gauge 100) next.Units["a"].Gauge
     equal (gauge 114) next.Units["b"].Gauge
     let following = start rules next
@@ -123,7 +123,7 @@ let ``extra turns outrank gauge and can renew the single extra turn slot`` () =
 
 [<Test>]
 let ``blocked extra turn still consumes timers and notifies passives`` () =
-    let passive = action "b" Reaction (skill "passive" [])
+    let passive = effectAction "b" Reaction (skill "passive" [])
     let rules =
         { noRules with
             Choices = fun _ id ->
@@ -157,9 +157,9 @@ let ``blocked extra turn still consumes timers and notifies passives`` () =
 
 [<Test>]
 let ``follow-ups precede reactions and registered reactions recheck eligibility`` () =
-    let follow = action "a" FollowUp (skill "assist" [])
-    let first = action "a" Reaction (skill "disable" [])
-    let cancelled = action "b" Counter (skill "counter" [])
+    let follow = skillAction "a" FollowUp (skill "assist" [])
+    let first = effectAction "a" Reaction (skill "disable" [])
+    let cancelled = skillAction "b" Counter (skill "counter" [])
     let rules =
         { noRules with
             Effects = fun pending ->
@@ -170,14 +170,14 @@ let ``follow-ups precede reactions and registered reactions recheck eligibility`
             OnEvent = fun _ _ -> function Hit("b", 1, 1) -> [ first; cancelled ] | _ -> [] }
 
     let next, events, _ = battle 100m 100m |> start rules |> choose basic
-    equal [ action "a" Selected basic; follow; first ] (actions events)
+    equal [ skillAction "a" Selected basic; follow; first ] (actions events)
     equal true (List.contains (ActionCancelled cancelled) events)
     equal 0L next.Units["b"].TurnsConsumed
 
 [<Test>]
 let ``a counter can kill the original actor without undoing the original skill`` () =
-    let counter = action "b" Counter (skill "counter" [ "a" ])
-    let repeat = action "b" Counter (skill "repeat" [])
+    let counter = skillAction "b" Counter (skill "counter" [ "a" ])
+    let repeat = skillAction "b" Counter (skill "repeat" [])
     let rules =
         { noRules with
             Effects = fun pending ->
@@ -191,7 +191,7 @@ let ``a counter can kill the original actor without undoing the original skill``
                 | _ -> [] }
 
     let next, events, outcome = battle 100m 80m |> start rules |> choose basic
-    equal [ action "a" Selected basic; counter ] (actions events)
+    equal [ skillAction "a" Selected basic; counter ] (actions events)
     equal (Victory "blue") outcome
     equal 0 next.Units["a"].Hp
     equal 8 next.Units["b"].Hp
@@ -229,7 +229,7 @@ let ``decisions validate choices, replay identically and branch without mutation
 
 [<Test>]
 let ``queued revival after a team wipe can avert defeat`` () =
-    let revive = action "a" Reaction (skill "revive" [ "b" ])
+    let revive = effectAction "a" Reaction (skill "revive" [ "b" ])
     let rules =
         { noRules with
             Effects = fun pending ->
@@ -292,8 +292,8 @@ let ``effect cooldown operations are distinct from the owner's turn tick`` () =
 
 [<Test>]
 let ``turn ending and consumption reactions run on opposite sides of the timer tick`` () =
-    let ending = action "a" Reaction (skill "ending" [])
-    let consumed = action "a" Reaction (skill "consumed" [])
+    let ending = effectAction "a" Reaction (skill "ending" [])
+    let consumed = effectAction "a" Reaction (skill "consumed" [])
     let rules =
         { noRules with
             Effects = fun pending ->
@@ -316,7 +316,7 @@ let ``turn ending and consumption reactions run on opposite sides of the timer t
                 | _ -> [] }
 
     let next, events, _ = battle 100m 50m |> start rules |> choose basic
-    equal [ action "a" Selected basic; ending; consumed ] (actions events)
+    equal [ skillAction "a" Selected basic; ending; consumed ] (actions events)
     equal 2 next.Units["a"].Cooldowns["after-tick"]
     equal (gauge 20) next.Units["a"].Gauge
 
@@ -354,7 +354,7 @@ let ``overkill and a follow-up hit are recorded before the target dies once`` ()
 
 [<Test>]
 let ``turn consumption attacks reselect living targets after each settlement`` () =
-    let mandate = action "a" Reaction (skill "mandate" [ "b" ])
+    let mandate = effectAction "a" Reaction (skill "mandate" [ "b" ])
     let enemies = [ "b"; "c"; "d" ]
     let initial =
         participant "a" "red" 100m :: List.map (fun id -> participant id "blue" 0m) enemies
@@ -390,7 +390,9 @@ let ``turn consumption attacks reselect living targets after each settlement`` (
 
 [<Test>]
 let ``a dead unit can revive itself through its death reaction before defeat`` () =
-    let revive = action "b" DeathReaction (skill "self-revive" [ "b" ])
+    let revive =
+        { effectAction "b" DeathReaction (skill "self-revive" [ "b" ]) with
+            Eligibility = { ReactionEligibility.standard with Life = DeadOnly; RequiresAction = false } }
     let rules =
         { noRules with
             Effects = fun pending ->
@@ -403,7 +405,7 @@ let ``a dead unit can revive itself through its death reaction before defeat`` (
             OnEvent = fun _ _ -> function Died "b" -> [ revive ] | _ -> [] }
 
     let next, events, outcome = battle 100m 0m |> start rules |> choose basic
-    equal [ action "a" Selected basic; revive ] (actions events)
+    equal [ skillAction "a" Selected basic; revive ] (actions events)
     equal [ Died "b"; Revived "b" ] (events |> List.filter (function Died _ | Revived _ -> true | _ -> false))
     equal false next.Units["b"].IsDead
     equal 5 next.Units["b"].Hp

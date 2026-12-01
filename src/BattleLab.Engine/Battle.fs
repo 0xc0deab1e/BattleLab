@@ -126,8 +126,10 @@ module Battle =
 
     let private alive (unit: BattleUnit) = not unit.IsDead
 
-    let private canAct unit =
-        alive unit && not (unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksAction))
+    let private isActionBlocked unit =
+        unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksAction)
+
+    let private canAct unit = alive unit && not (isActionBlocked unit)
 
     let private readySkill skillId unit =
         (Map.tryFind skillId unit.Cooldowns |> Option.defaultValue 0) = 0
@@ -303,10 +305,10 @@ module Battle =
 
             execution.Triggers @ activeStatusPlans execution
             |> List.fold (fun current plan ->
-                let ownerAction = { ActorId = plan.OwnerId; Kind = plan.Kind; Choice = plan.Choice }
+                let ownerAction = { plan.Action with ActorId = plan.OwnerId }
                 if Option.isSome current.Failure
                    || not (plan.OwnerEligible execution.State.Units[plan.OwnerId])
-                   || (plan.Kind = Counter && not (permitsReaction origin event ownerAction)) then
+                   || (ownerAction.Kind = Counter && not (permitsReaction origin event ownerAction)) then
                     current
                 else
                     match plan.Observe execution.State (effectRoles execution plan.OwnerId (Some signal) plan.Status) with
@@ -504,10 +506,12 @@ module Battle =
         | ReduceCooldown _ -> execution
         | ResetCooldown(id, skill) -> execution |> updateUnit id (setCooldown skill 0)
         | QueueFollowUp(id, choice) ->
-            let action = { ActorId = id; Choice = choice; Kind = FollowUp }
+            let action = PendingAction.create id FollowUp choice (UseSkill FromSkillEffect)
             { execution with FollowUps = action :: execution.FollowUps }
         | QueueSkill invocation ->
-            let action = { ActorId = invocation.PerformerId; Kind = Invoked; Choice = { SkillId = invocation.SkillId; Targets = [] } }
+            let action =
+                { PendingAction.create invocation.PerformerId Invoked { SkillId = invocation.SkillId; Targets = [] }
+                    (UseSkill FromSkillEffect) with Eligibility = invocation.Eligibility }
             let pending = { Action = action; Trigger = None; Invocation = Some invocation }
             { execution with Reactions = pending :: execution.Reactions }
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
@@ -518,14 +522,18 @@ module Battle =
         let origin = Some trace
         let roles =
             match trigger with
-            | Some(plan, signal) -> effectRoles execution plan.OwnerId (Some signal) plan.Status
+            | Some(plan, signal) ->
+                let owner = if PendingAction.usesSkill action then action.ActorId else plan.OwnerId
+                effectRoles execution owner (Some signal) plan.Status
             | None -> effectRoles execution action.ActorId None None
         let started = emit rules origin (ActionStarted action) { execution with NextActionOrdinal = ordinal }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
-        let effects =
-            match trigger with
-            | Some(plan, _) -> plan.Effects
-            | None -> rules.Effects
+        let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
+
+        let managesCooldown =
+            match action.Payload with
+            | UseSkill(KeepCooldown | SetCooldownOnUse _) -> true
+            | _ -> false
 
         let newEvents before after =
             let rec collect events accumulated =
@@ -540,6 +548,8 @@ module Battle =
                     match execution.Failure, operation with
                     | Some error, _ -> Error error
                     | None, RunEffectProgram program -> runProgram execution program
+                    | None, SetCooldown(actor, skill, _)
+                        when managesCooldown && actor = action.ActorId && skill = action.Choice.SkillId -> Ok execution
                     | None, primitive -> Ok(apply rules origin execution primitive))) (Ok current)
 
         and runProgram current (EffectProgram evaluate) =
@@ -556,7 +566,13 @@ module Battle =
         |> List.fold (fun result effect ->
             result |> Result.bind (fun current ->
                 runOperations current (effect current.State (newEvents started current)))) (Ok(emit rules origin activation started))
-        |> Result.map (emit rules origin (ActionFinished action))
+        |> Result.map (fun current ->
+            let settled =
+                match action.Payload, current.Failure with
+                | UseSkill(SetCooldownOnUse turns), None ->
+                    updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
+                | _ -> current
+            emit rules origin (ActionFinished action) settled)
 
     let private settleDamage rules execution =
         let deaths = List.rev execution.PendingDeaths
@@ -573,27 +589,28 @@ module Battle =
     let private preparePending rules execution (pending: PendingReaction) =
         let state = execution.State
         let action = pending.Action
-        let ownerEligible, eligibility =
+        let ownerEligible =
             match pending.Trigger with
             | Some(plan, _) ->
                 let active = not plan.RequiresStatus || Option.forall (findStatus state >> Option.isSome) plan.Status
-                (active && plan.OwnerEligible state.Units[plan.OwnerId]), plan.Eligibility
-            | None ->
-                let defaults = { RequiresAction = true; RequiresCooldown = true }
-                true, (pending.Invocation |> Option.map _.Eligibility |> Option.defaultValue defaults)
+                active && plan.OwnerEligible state.Units[plan.OwnerId]
+            | None -> true
 
         let canExecute unit =
-            let eligible =
-                if action.Kind = DeathReaction then unit.IsDead
-                elif eligibility.RequiresAction then canAct unit
-                else alive unit
-            eligible && (not eligibility.RequiresCooldown || readySkill action.Choice.SkillId unit)
+            let eligibility = action.Eligibility
+            LifeFilter.matches eligibility.Life unit
+            && (not eligibility.RequiresAction || not (isActionBlocked unit))
+            && (not (PendingAction.usesSkill action && eligibility.RequiresCooldown) || readySkill action.Choice.SkillId unit)
 
         match Map.tryFind action.ActorId state.Units with
         | Some unit when ownerEligible && canExecute unit ->
             let resolved =
                 match pending.Trigger with
-                | Some(plan, signal) -> plan.Targets state action (effectRoles execution plan.OwnerId (Some signal) plan.Status)
+                | Some(plan, signal) ->
+                    match plan.Targets with
+                    | Some select -> select state action (effectRoles execution plan.OwnerId (Some signal) plan.Status)
+                    | None when PendingAction.usesSkill action -> Ok(rules.ResolveTargets state action)
+                    | None -> Ok(Some [])
                 | None ->
                     match pending.Invocation |> Option.bind _.TargetOverride with
                     | Some select -> select state |> Result.map (function [] -> None | targets -> Some targets)
@@ -799,7 +816,15 @@ module Battle =
                 | Unlimited -> true
                 | PerTurns(_, turns, count) -> turns > 0 && count > 0
                 | PerAction count | PerBattle count -> count > 0
-            validLimit && not (System.String.IsNullOrWhiteSpace plan.Id) && plan.Kind <> Selected && plan.Kind <> FollowUp && plan.Kind <> Invoked
+            let validPayload =
+                match plan.Action.Payload with
+                | UseSkill(SetCooldownOnUse turns) -> turns >= 0
+                | _ -> true
+            let validKind =
+                match plan.Action.Kind with Reaction | Counter | DeathReaction -> true | _ -> false
+            validLimit && validPayload && validKind
+            && not (System.String.IsNullOrWhiteSpace plan.Id)
+            && not (System.String.IsNullOrWhiteSpace plan.Action.Choice.SkillId)
 
         let rec validate keys plans =
             match plans with
@@ -835,7 +860,7 @@ module Battle =
 
     let resume choice decision =
         if List.contains choice decision.Options then
-            let action = { ActorId = decision.Turn.ActorId; Kind = Selected; Choice = choice }
+            let action = PendingAction.create decision.Turn.ActorId Selected choice (UseSkill FromSkillEffect)
 
             runAction decision.Rules decision.Execution action None
             |> Result.bind (drain decision.Rules)
