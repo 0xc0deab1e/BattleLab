@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo or --formula-demo to run an engine example."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo or --application-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -518,6 +518,68 @@ let private runFormulaDemo () =
         eprintfn "Unexpected formula demo result: %A" unexpected
         1
 
+let private runApplicationDemo () =
+    let participant id team gauge =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
+          Team = team
+          MaxHp = 100 }
+    let status: EffectAst.StatusDefinition =
+        { Policy = { StatusPolicy.create "mark" with Category = Debuff }
+          Triggers = [] }
+    let triggers = TriggerEvaluator.compileWithStatuses [ status ] []
+    let choice = { SkillId = "cast"; Targets = [ "target" ] }
+    let kind = StatusEffect "mark"
+
+    let evaluate label immune ignoresImmunity ignoresResistance expected =
+        let targetProfile =
+            { ApplicationProfile.defaults with
+                Resilience = Rational.ofInt 100
+                InnateImmunities = if immune then Set.singleton DebuffImmunity else Set.empty }
+        let policy =
+            { EffectAst.ApplicationPolicy.create kind with
+                Activation = Some(EffectAst.percent 100m)
+                ResistanceBonus = if ignoresResistance then None else Some(EffectAst.number 0)
+                IgnoreImmunity = ignoresImmunity }
+        let payload =
+            EffectAst.ForTargets(
+                EffectAst.Target.create (EffectAst.RoleTarget EffectAst.CurrentTarget),
+                EffectAst.ApplyDefined("mark", EffectAst.number 0))
+        let effect = EffectAst.ForEachTarget(EffectAst.Target.create EffectAst.Chosen, EffectAst.Attempt(policy, payload))
+        let rules =
+            { Choices = fun _ _ -> [ choice ]
+              Effects = fun action -> EffectEvaluator.steps action effect
+              ResolveTargets = fun _ action -> Some action.Choice.Targets
+              OnEvent = fun _ _ _ -> [] }
+
+        let result =
+            Battle.initializeWithApplicationStats 0UL Map.empty Map.empty Map.empty
+                (Map.ofList [ "target", targetProfile ])
+                [ participant "caster" "red" 100m; participant "target" "blue" 0m ]
+            |> Result.bind (Battle.advanceWithTriggers rules triggers)
+            |> Result.bind (function AwaitAction decision -> Battle.resume choice decision | progress -> Ok progress)
+
+        match result with
+        | Ok(TurnCompleted(state, events, _)) ->
+            let applied = Map.containsKey "mark" state.Units["target"].Statuses
+            let showRate rate = rate |> Option.map (formatFixed 2) |> Option.defaultValue "-"
+            let checks = events |> List.choose (function EffectApplicationChecked check -> Some check | _ -> None)
+            for check in checks do
+                printfn "%s: %A activation=%s resistancePass=%s applied=%b draws=%A"
+                    label check.Result (showRate check.ActivationRate) (showRate check.ResistancePassRate) applied state.Random.DrawCount
+            List.map _.Result checks = [ expected ] && applied = (expected = PassedApplication)
+        | unexpected ->
+            eprintfn "Unexpected application demo result: %A" unexpected
+            false
+
+    let results =
+        [ evaluate "Resilience" false false false ResistedApplication
+          evaluate "Debuff immunity" true false false ImmuneApplication
+          evaluate "Ignore resilience" false false true PassedApplication
+          evaluate "Ignore immunity" true true false ResistedApplication
+          evaluate "Ignore both" true true true PassedApplication ]
+
+    if List.forall id results then 0 else 1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
@@ -526,6 +588,7 @@ let main args =
     | [ "--damage-demo" ] -> runDamageDemo ()
     | [ "--random-demo" ] -> runRandomDemo ()
     | [ "--formula-demo" ] -> runFormulaDemo ()
+    | [ "--application-demo" ] -> runApplicationDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

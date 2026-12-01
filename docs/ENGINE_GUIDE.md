@@ -8,14 +8,15 @@ C#으로 전투 로직을 작성해 본 개발자를 위한 가이드다. [실�
 | --- | --- | --- |
 | 1 | [Rational.fs](../src/BattleLab.Engine/Rational.fs) | 정규화된 분수와 정확한 비교. 게이지, 시간과 비율에 사용한다. |
 | 2 | [DamageFormula.fs](../src/BattleLab.Engine/DamageFormula.fs) | 유효 스탯과 치명타 결과에서 정수 요청량을 계산하는 순수 함수. |
-| 3 | [BattleRandom.fs](../src/BattleLab.Engine/BattleRandom.fs) | SplitMix64의 순수 워드 생성, 편향 없는 범위 표본, 정확한 확률 판정. |
-| 4 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
-| 5 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
-| 6 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
-| 7 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
-| 8 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
-| 9 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
-| 10 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
+| 3 | [EffectResistance.fs](../src/BattleLab.Engine/EffectResistance.fs) | 효과 적중과 저항 스탯에서 저항 통과율을 구하는 순수 함수. |
+| 4 | [BattleRandom.fs](../src/BattleLab.Engine/BattleRandom.fs) | SplitMix64의 순수 워드 생성, 편향 없는 범위 표본, 정확한 확률 판정. |
+| 5 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
+| 6 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
+| 7 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
+| 8 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
+| 9 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
+| 10 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
+| 11 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
 
 F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomain.fs`와 `Damage.fs`를 참조할 수 있고 AST는 엔진 뒤에서 어댑터로 연결된다. 파일을 추가하면 디렉터리 이름과 별개로 [fsproj](../src/BattleLab.Engine/BattleLab.Engine.fsproj)의 `Compile` 위치를 정해야 한다. 파일 안의 상호 재귀는 `let rec … and …`로 같은 선언 그룹에 둔다.
 
@@ -138,7 +139,32 @@ let scaledAttack =
 
 `RollCritical`은 시전자의 유효 치명 확률을 대상별로 판정한다. `NeverCritical`과 `AlwaysCritical`은 난수 없이 결과를 지정한다. `--formula-demo`에서 같은 피해 ID로 치명타 정책 결과, 수식 중간값과 최종 HP를 확인할 수 있다. 제시된 입력의 정수화 전 피해량은 5937.5이고 요청량은 5937이다. [피해 공식의 근거와 가설](game/DAMAGE_FORMULA.md)
 
-## 9. 수정 연습
+## 9. 상태 부여와 저항 판정 선언하기
+
+`Battle.initializeWithApplicationStats`로 대상별 `ApplicationProfile`을 지정한다. 적용할 정책과 효과를 `Attempt`로 묶고 `ForEachTarget`에서 판정 대상을 지정한다. 아래에서 `poison`은 `Category = Debuff`로 등록한 상태다.
+
+```fsharp
+open BattleLab.Engine
+open BattleLab.Engine.EffectAst
+
+let poisonAttempt =
+    let target = Target.create (RoleTarget CurrentTarget)
+    let policy =
+        { ApplicationPolicy.create (StatusEffect "poison") with
+            Activation = Some (percent 75m)
+            ResistanceBonus = Some (number 20) }
+    ForEachTarget(
+        Target.create Enemies,
+        Attempt(policy, ForTargets(target, ApplyDefined("poison", number 0))))
+```
+
+`ResistanceBonus = Some(number 0)`은 보정 없이 저항을 판정한다. 저항을 건너뛰려면 `None`을 사용한다. `IgnoreImmunity = true`는 면역만 건너뛰며, 대상 제한은 그대로 검사한다. 바깥의 `Chance`가 기본 발동률을 이미 판정했다면 내부 정책의 `Activation`을 비워 둔다. 대상별 판정 안에 `Sequence`를 두면 판정을 한 번 공유하고, 효과마다 `Attempt`를 두면 각자 판정한다. 각 연산은 `RoleTarget CurrentTarget`으로 방금 검사한 대상을 이어받을 수 있다.
+
+고정값과 비율 보정은 `EffectivenessStat` 및 `ResilienceStat` Modifier에 선언한다. `StatOf(ActionActor, Effectiveness)`를 `DealScaledDamage`의 `Scaling`에 사용할 수 있다. 피해에만 적용할 관통·치명·피해 증가는 `DealScaledDamageWith(scaledSkill, [ BonusPenetration(percent 30m) ])`처럼 식으로 넘긴다. 같은 스탯의 보정을 더한 뒤 관통과 치명 확률을 각각 0~100%로 제한한다.
+
+`--application-demo`에서 다섯 정책을 같은 Seed로 비교한다. `EffectApplicationChecked`의 `Id`와 `RandomDecision`의 판정 종류에 있는 ID를 대조해 어떤 단계에서 워드를 소비했는지 확인할 수 있다. [상태 적용 가설](game/STATUS_APPLICATION.md)
+
+## 10. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |
 | --- | --- | --- | --- |

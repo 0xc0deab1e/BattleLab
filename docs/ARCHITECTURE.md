@@ -102,13 +102,19 @@ let lunarDemo =
 
 상태 기반 턴·전투 한도는 인스턴스에 보관한다. `DurationTick`을 `SkipHolderGrantTurn`으로 설정하면 부여·갱신 시 보관한 보유자 턴 번호를 `tickDuration`에서 검사한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`와 `StatusStacks`는 같은 인스턴스 ID에서 최신 값을 읽고, 실행 중 제거됐다면 그 행동의 제거 사건을 참조한다. 상태 유지가 필요 없는 후보의 인스턴스가 실행 전에 사라졌다면 등록 스냅샷을 사용한다. `StatusValueAtEvent`, `StatusStacksAtEvent`, `StatusSource`로 등록 시 정보를 읽을 수 있다.
 
+### 효과 적용 판정
+
+`BattleUnit.Application`은 효과 적중·저항의 기본 스탯과 고유 면역, 적용 제한을 보관한다. 수치는 기존 `EffectiveStats`를 통해 상태 Modifier와 합성한다. 일시적 면역은 대상이 현재 보유한 상태의 `StatusPolicy.Immunities`에서 읽는다.
+
+`ForEachTarget`과 `Attempt`를 합성하면 각 대상의 최신 상태에서 적용 판정을 실행할 수 있다. `EffectEvaluator`는 `ApplicationPolicy`를 해석하고 `EffectResistance.passRate`에 판정에 사용할 두 스탯을 넘긴다. `EffectBatch`는 새 난수 상태와 진단 기록을 전달하고, 판정을 통과한 경우에만 후속 효과를 예약한다. `EffectApplicationChecked`와 해당 `RandomDecision`은 같은 `ApplicationId`를 공유하며 전투 구독 경로를 거치지 않는다. 실제 상태 변화는 기존 상태 사건으로 발행된다. [판정 순서와 근거](game/STATUS_APPLICATION.md)
+
 ### 피해 요청과 Interceptor
 
 `BattleDomain.fs`는 공통 타입, `DamageContext`, `DamageResult` 및 상태 정책의 `DamageInterceptor`를 정의한다. 피해 문맥은 피해 ID, 원인 행동과 스킬, 가해자·대상, 최초·처리량, 피해 종류, 적중·치명타·치명 가능 플래그, 분담 부모를 갖는다. `Damage.fs`의 `Damage.resolve`가 상태 스냅샷과 요청을 받아 HP·실드 변경과 결과를 계산한다. `Battle.applyDamage`는 원래 대상의 결과와 사건을 먼저 반영하고, 이어 분담자의 최신 단위에 HP와 실드 변경만 적용한다. 실드 갱신은 인스턴스 ID로 찾아 발동 이력을 보존한다. 피해에서 파생된 사건은 `TriggerEvent.Damage`로 가해자를 전달하며, 공개 이력에서는 `DamageConsequence`가 HP 변화·제거·사망의 문맥을 연결한다. 사망은 최초 치명 피해를 보관한 뒤 기존 정산 경계에서 확정한다.
 
 Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으로 후보를 고르고 연산 종류가 처리 단계를 정한다. 방어 단계와 이벤트 정책은 [피해 처리 가설](game/GAME_RULES.md)에 기록한다. 현재 Interceptor 자체에는 별도 발동 한도가 없으며, 사건에 반응하는 Trigger는 기존 `ActivationLimit`을 사용한다.
 
-스탯 기반 공격인 `DealScaledDamage`는 대상 선택 뒤 DSL의 `Value`와 공격자·대상의 유효 스탯을 평가한다. 한 기본 효과에서는 같은 상태 스냅샷에서 계수를 읽고, 적용 시점에 대상 순서대로 치명타를 판정한다. 다음 기본 효과는 갱신된 전투 상태를 읽는다. `DamageFormula.calculate`는 판정 결과와 수치만 받아 순수 계산을 수행하고 `Rational`을 정수 요청량으로 절삭한다. 피해 공식과 최종 피해 계층은 DSL 및 Interceptor와 독립적으로 수정할 수 있다. [피해 공식과 근거](game/DAMAGE_FORMULA.md)
+스탯 기반 공격인 `DealScaledDamage`는 대상 선택 뒤 DSL의 `Value`와 공격자·대상의 유효 스탯을 평가한다. 한 기본 효과에서는 같은 상태 스냅샷에서 계수를 읽고, 적용 시점에 대상 순서대로 치명타를 판정한다. 다음 기본 효과는 갱신된 전투 상태를 읽는다. `DamageFormula.calculate`는 판정 결과와 수치만 받아 순수 계산을 수행하고 `Rational`을 정수 요청량으로 절삭한다. 피해 공식과 최종 피해 계층은 DSL 및 Interceptor와 독립적으로 수정할 수 있다. `DealScaledDamageWith`의 보정은 계산 입력과 치명 확률에만 합산하며 단위 스탯과 상태를 변경하지 않는다. [피해 공식과 근거](game/DAMAGE_FORMULA.md)
 
 정수 요청량과 치명타 플래그는 기존 `DamageContext`를 통해 피해 증감 Interceptor, 차단·분담, 실드, HP 하한과 사망 정산으로 전달된다. 분담은 이미 계산한 금액을 이전한다. 동일 효과를 기본 수치와 Interceptor에 표현해야 할 경우 `DamageBasisIs FixedAmount`로 기존 확정 피해 경로에서만 Interceptor를 적용할 수 있다. `CriticalHitChance`, `DamageCalculated`, `DamageResolved`는 같은 피해 ID로 연결된다. 치명타 표본과 피해 계산 내역은 진단 기록이며 Trigger에 전달되지 않는다.
 

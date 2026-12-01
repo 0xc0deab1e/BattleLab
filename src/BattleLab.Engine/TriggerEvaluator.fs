@@ -21,7 +21,7 @@ module TriggerEvaluator =
         | DamageBlocked _ -> Some OnDamageBlocked
         | DamageShared _ -> Some OnDamageShared
         | ShieldAbsorbed _ -> Some OnShieldAbsorbed
-        | DamageResolved _ | DamageConsequence _ | RandomDecision _ | DamageCalculated _ -> None
+        | DamageResolved _ | DamageConsequence _ | RandomDecision _ | DamageCalculated _ | EffectApplicationChecked _ -> None
         | Healed _ -> Some OnHealed
         | HpChanged _ -> Some OnHpChanged
         | StatusApplied _ -> Some OnStatusApplied

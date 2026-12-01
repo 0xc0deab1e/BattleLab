@@ -17,6 +17,7 @@ type private TurnExecution =
       Number: int64
       NextActionOrdinal: int
       NextDamageOrdinal: int64
+      NextApplicationOrdinal: int64
       Triggers: TriggerPlan list
       StatusDefinitions: Map<string, CompiledStatus>
       ActionActivations: Map<string * string * int64 option * ActionId, int>
@@ -57,6 +58,8 @@ module EffectiveStats =
         | CriticalDamageReductionStat -> unit.DamageStats.CriticalDamageReduction
         | FinalDamageIncreaseStat -> unit.DamageStats.FinalDamageIncrease
         | FinalDamageReductionStat -> unit.DamageStats.FinalDamageReduction
+        | EffectivenessStat -> unit.Application.Effectiveness
+        | ResilienceStat -> unit.Application.Resilience
 
     let value (state: BattleState) (unit: BattleUnit) stat =
         let zero = Rational.ofInt 0
@@ -99,7 +102,8 @@ module Battle =
     let private zero = Rational.ofInt 0
     let private pendingActionLimit = 1024
 
-    let initializeWithDamageStats seed (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>) (damageByUnit: Map<string, DamageStats>) (participants: BattleParticipant list) =
+    let initializeWithApplicationStats seed (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>)
+        (damageByUnit: Map<string, DamageStats>) (applicationByUnit: Map<string, ApplicationProfile>) (participants: BattleParticipant list) =
         participants
         |> List.map (fun participant -> participant.Combatant)
         |> TurnSimulator.initialize
@@ -121,6 +125,7 @@ module Battle =
                           Attack = Map.tryFind c.Id attackByUnit |> Option.defaultValue 0
                           Defense = Map.tryFind c.Id defenseByUnit |> Option.defaultValue 0
                           DamageStats = Map.tryFind c.Id damageByUnit |> Option.defaultValue DamageStats.defaults
+                          Application = Map.tryFind c.Id applicationByUnit |> Option.defaultValue ApplicationProfile.defaults
                           IsDead = false
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
@@ -137,6 +142,9 @@ module Battle =
                       NextStatusId = 0L
                       Random = BattleRandom.initialize seed
                       ExtraTurn = None })
+
+    let initializeWithDamageStats seed attackByUnit defenseByUnit damageByUnit participants =
+        initializeWithApplicationStats seed attackByUnit defenseByUnit damageByUnit Map.empty participants
 
     let initializeWithStatsAndSeed seed attackByUnit defenseByUnit participants =
         initializeWithDamageStats seed attackByUnit defenseByUnit Map.empty participants
@@ -601,6 +609,12 @@ module Battle =
                 let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
                 setCooldown skill (remaining - turns) unit)
         | ReduceCooldown _ -> execution
+        | IncreaseCooldown(id, skill, turns) when turns > 0 ->
+            execution
+            |> updateUnit id (fun unit ->
+                let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
+                setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit)
+        | IncreaseCooldown _ -> execution
         | ResetCooldown(id, skill) -> execution |> updateUnit id (setCooldown skill 0)
         | QueueFollowUp(id, choice) ->
             let action = PendingAction.create id FollowUp choice (UseSkill FromSkillEffect)
@@ -650,10 +664,23 @@ module Battle =
                     | None, primitive -> Ok(apply rules origin execution primitive))) (Ok current)
 
         and runProgram current (EffectProgram evaluate) =
-            evaluate roles current.State
+            let runtime =
+                { Roles = roles
+                  StatusCategoryOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map (fun status -> status.Policy.Category)
+                  NextApplicationOrdinal = current.NextApplicationOrdinal }
+            evaluate runtime current.State
             |> Result.mapError (fun error -> EffectFailed(action, error))
             |> Result.bind (fun batch ->
-                runOperations (useRandom batch.Random batch.Traces current) batch.Operations
+                let randomized = useRandom batch.Random batch.Traces current
+                let observed =
+                    match batch.ApplicationCheck with
+                    | None -> randomized
+                    | Some check ->
+                        { randomized with
+                            Events = EffectApplicationChecked check :: randomized.Events
+                            NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
+
+                runOperations observed batch.Operations
                 |> Result.bind (fun next ->
                     match batch.Continue (newEvents current next) with
                     | Some continuation -> runProgram next continuation
@@ -869,6 +896,7 @@ module Battle =
                       Number = acquired.TurnsConsumed + 1L
                       NextActionOrdinal = 0
                       NextDamageOrdinal = 0L
+                      NextApplicationOrdinal = 1L
                       Triggers = triggers
                       StatusDefinitions = statusDefinitions
                       ActionActivations = Map.empty

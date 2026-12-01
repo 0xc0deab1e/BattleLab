@@ -38,6 +38,8 @@ module EffectEvaluator =
         | CriticalDamageReduction -> EffectiveStats.value state unit CriticalDamageReductionStat
         | FinalDamageIncrease -> EffectiveStats.value state unit FinalDamageIncreaseStat
         | FinalDamageReduction -> EffectiveStats.value state unit FinalDamageReductionStat
+        | Effectiveness -> EffectiveStats.value state unit EffectivenessStat
+        | Resilience -> EffectiveStats.value state unit ResilienceStat
 
     let private traverse f items =
         let rec loop accumulated remaining =
@@ -293,7 +295,21 @@ module EffectEvaluator =
                 Error(InvalidEffectValue(parameter, exact))
             else Ok(int truncated))
 
-    let private scaledDamage context (target: BattleUnit) (skill: SkillDamage) =
+    let private addDamageBonuses context (input: DamageFormulaInput) rate bonuses =
+        let add = Rational.add
+        let append (current: DamageFormulaInput, currentRate) bonus =
+            let expression, update =
+                match bonus with
+                | BonusPenetration value -> value, fun amount -> { current with Penetration = add current.Penetration amount }, currentRate
+                | BonusCriticalRate value -> value, fun amount -> current, add currentRate amount
+                | BonusCriticalDamage value -> value, fun amount -> { current with CriticalDamage = add current.CriticalDamage amount }, currentRate
+                | BonusDamageIncrease value -> value, fun amount -> { current with DamageIncrease = add current.DamageIncrease amount }, currentRate
+                | BonusFinalDamageIncrease value -> value, fun amount -> { current with FinalDamageIncrease = add current.FinalDamageIncrease amount }, currentRate
+            evaluate context expression |> Result.map update
+
+        List.fold (fun result bonus -> result |> Result.bind (fun current -> append current bonus)) (Ok(input, rate)) bonuses
+
+    let private scaledDamage context (target: BattleUnit) (skill: SkillDamage) bonuses =
         let state = context.State
         match Map.tryFind context.Action.ActorId state.Units with
         | None -> Error(UnknownEffectActor context.Action.ActorId)
@@ -305,7 +321,7 @@ module EffectEvaluator =
                 evaluate context skill.Multiplier
                 |> Result.bind (fun multiplier ->
                     evaluate context (skill.BaseBonus |> Option.defaultValue (number 0))
-                    |> Result.map (fun bonus ->
+                    |> Result.bind (fun bonus ->
                         let input =
                             { ScalingStat = scaling
                               SkillMultiplier = multiplier
@@ -320,7 +336,8 @@ module EffectEvaluator =
                               DefenderElement = EffectiveStats.element target
                               FinalDamageIncrease = attackerStat FinalDamageIncreaseStat
                               FinalDamageReduction = defenderStat FinalDamageReductionStat }
-                        ApplyScaledDamage(target.Id, input, attackerStat CriticalRateStat, skill.Critical))))
+                        addDamageBonuses context input (attackerStat CriticalRateStat) bonuses
+                        |> Result.map (fun (adjusted, rate) -> ApplyScaledDamage(target.Id, adjusted, rate, skill.Critical)))))
 
     let private operation context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
@@ -331,7 +348,8 @@ module EffectEvaluator =
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
-        | DealScaledDamage skill -> scaledDamage current target skill
+        | DealScaledDamage skill -> scaledDamage current target skill []
+        | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
         | ChangeGauge value -> evaluate current value |> Result.map (fun delta -> ModifyGauge(target.Id, delta))
@@ -351,6 +369,8 @@ module EffectEvaluator =
             integerValue "cooldown" 0 turns (fun duration -> SetCooldown(target.Id, id, duration))
         | LowerCooldown(id, turns) ->
             integerValue "cooldown reduction" 0 turns (fun duration -> ReduceCooldown(target.Id, id, duration))
+        | RaiseCooldown(id, turns) ->
+            integerValue "cooldown increase" 0 turns (fun duration -> IncreaseCooldown(target.Id, id, duration))
         | ClearCooldown id -> Ok(ResetCooldown(target.Id, id))
         | FollowUpSkill(skillId, targets) ->
             select current targets
@@ -391,14 +411,99 @@ module EffectEvaluator =
     let internal resolvePerformer state action roles reference =
         resolveUnit (initial action state [] roles) reference |> Result.map (fun unit -> unit.Id)
 
+    let private applicationImmune (runtime: EffectRuntime) (policy: ApplicationPolicy) (target: BattleUnit) =
+        let affectedByDebuffImmunity =
+            policy.DebuffImmunityApplies
+            |> Option.defaultWith (fun () ->
+                match policy.Kind with
+                | StatusEffect id -> runtime.StatusCategoryOf id = Some Debuff
+                | _ -> false)
+
+        let matches rules =
+            Set.contains (ImmuneToEffect policy.Kind) rules
+            || (affectedByDebuffImmunity && Set.contains DebuffImmunity rules)
+
+        matches target.Application.InnateImmunities
+        || (target.Statuses |> StatusInstance.all |> Seq.exists (fun status -> matches status.Definition.Immunities))
+
+    let private checkApplication (runtime: EffectRuntime) context (target: BattleUnit) (policy: ApplicationPolicy) =
+        let initial = context.State.Random
+        let id = { CauseAction = context.Roles.ActionId; AttemptOrdinal = runtime.NextApplicationOrdinal }
+        let report =
+            { Id = id
+              Kind = policy.Kind
+              SourceId = context.Roles.OwnerId
+              TargetId = target.Id
+              TriggerId = context.Roles.TriggerId
+              ChecksActivation = policy.Activation.IsSome
+              ChecksResistance = policy.ResistanceBonus.IsSome
+              IgnoresImmunity = policy.IgnoreImmunity
+              ActivationRate = None
+              Effectiveness = None
+              Resilience = None
+              ResistancePassRate = None
+              Result = PassedApplication }
+
+        let stop result = Ok({ report with Result = result }, initial, [])
+        let roll (random: RandomState) kind rate =
+            BattleRandom.roll rate random
+            |> Result.mapError RandomEvaluationFailed
+            |> Result.map (fun (decision, updated) ->
+                let item = trace context (Some target.Id) random.DrawCount updated.DrawCount (ChanceDecided(kind id, decision))
+                decision.Succeeded, updated, item)
+
+        let resist previous random traces =
+            match policy.ResistanceBonus with
+            | None -> Ok(previous, random, traces)
+            | Some bonus ->
+                evaluate context bonus
+                |> Result.bind (fun extra ->
+                    let source = context.State.Units[context.Roles.OwnerId]
+                    let effectiveness = Rational.add (stat context.State Effectiveness source) extra
+                    let resilience = stat context.State Resilience target
+                    let rate = EffectResistance.passRate effectiveness resilience
+                    roll random ApplicationResistanceChance rate
+                    |> Result.map (fun (passes, updated, item) ->
+                        { previous with
+                            Effectiveness = Some effectiveness
+                            Resilience = Some resilience
+                            ResistancePassRate = Some rate
+                            Result = if passes then PassedApplication else ResistedApplication },
+                        updated, traces @ [ item ]))
+
+        let activate () =
+            match policy.Activation with
+            | None -> resist report initial []
+            | Some probability ->
+                evaluate context probability
+                |> Result.bind (fun rate ->
+                    roll initial ApplicationActivationChance rate
+                    |> Result.bind (fun (passes, updated, item) ->
+                        let activated = { report with ActivationRate = Some rate }
+                        if passes then resist activated updated [ item ]
+                        else Ok({ activated with Result = ActivationFailed }, updated, [ item ])))
+
+        if not (LifeFilter.matches policy.TargetLife target) then stop (RestrictedApplication InvalidApplicationTarget)
+        elif Set.contains policy.Kind target.Application.Restrictions then stop (RestrictedApplication TargetRestriction)
+        else
+            let eligible =
+                match policy.Requirement with
+                | None -> Ok true
+                | Some requirement -> condition context requirement
+            eligible
+            |> Result.bind (fun allowed ->
+                if not allowed then stop (RestrictedApplication FailedRequirement)
+                elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
+                else activate ())
+
     /// Adapt a data-only skill to the engine's existing action callback.
     let steps action effect : EffectStep list =
         let rec program (context: Context) work =
-            EffectProgram(fun roles state -> evaluateNext { context with State = state; Roles = roles } work)
+            EffectProgram(fun runtime state -> evaluateNext runtime { context with State = state; Roles = runtime.Roles } work)
 
-        and evaluateNext context work =
+        and evaluateNext runtime context work =
             let batch random traces operations continuation =
-                { Operations = operations; Random = random; Traces = traces; Continue = continuation }
+                { Operations = operations; Random = random; Traces = traces; ApplicationCheck = None; Continue = continuation }
 
             let keepContext remaining _ =
                 match remaining with [] -> None | _ -> Some(program context remaining)
@@ -408,10 +513,10 @@ module EffectEvaluator =
             | (effect, targetId) :: rest ->
                 let current = { context with CurrentTarget = targetId |> Option.bind (fun id -> Map.tryFind id context.State.Units) }
                 match effect with
-                | Sequence children -> evaluateNext current ((List.map (fun child -> child, targetId) children) @ rest)
+                | Sequence children -> evaluateNext runtime current ((List.map (fun child -> child, targetId) children) @ rest)
                 | When(test, effect) ->
                     condition current test |> Result.bind (fun passes ->
-                        evaluateNext current (if passes then (effect, targetId) :: rest else rest))
+                        evaluateNext runtime current (if passes then (effect, targetId) :: rest else rest))
                 | Chance(probability, success, failure) ->
                     evaluate current probability
                     |> Result.bind (fun probability ->
@@ -421,6 +526,14 @@ module EffectEvaluator =
                         let entry = trace current target current.State.Random.DrawCount updated.DrawCount (ChanceDecided(EffectChance, decision))
                         let branch = if decision.Succeeded then success else failure
                         batch updated [ entry ] [] (keepContext ((branch, targetId) :: rest)))
+                | Attempt(policy, effect) ->
+                    match current.CurrentTarget with
+                    | None -> Error MissingEffectTarget
+                    | Some target ->
+                        checkApplication runtime current target policy
+                        |> Result.map (fun (report, random, traces) ->
+                            let remaining = if report.Result = PassedApplication then (effect, targetId) :: rest else rest
+                            { batch random traces [] (keepContext remaining) with ApplicationCheck = Some report })
                 | ForEachTarget(target, effect) ->
                     selectForExecution current target
                     |> Result.map (fun selection ->

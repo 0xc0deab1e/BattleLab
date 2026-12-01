@@ -32,6 +32,7 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 | [엔진 가이드](docs/ENGINE_GUIDE.md) | F# 코드 읽기, 전투 실행 추적과 수정 연습 |
 | [턴 진행 가설](docs/game/GAME_RULES.md) | 현재 엔진의 계산 규칙과 확인이 필요한 사항 |
 | [피해 공식](docs/game/DAMAGE_FORMULA.md) | 공식 공지와 엔진 가설, 스탯 기반 계산과 Trace |
+| [효과 적중·저항·면역](docs/game/STATUS_APPLICATION.md) | 효과 적용 순서, 면역과 적용 제한, 저항 공식 가설 |
 | [Roadmap](docs/ROADMAP.md) | 첫 실사용 기능, 기능 확장, 기술 실험 후보 |
 | [AGENTS.md](AGENTS.md) | 저장소에서 AI가 변경을 수행하고 검증하는 방식 |
 
@@ -47,6 +48,8 @@ dotnet run --project src/BattleLab.Console -- --damage-demo
 dotnet run --project src/BattleLab.Console -- --random-demo
 # 스탯 기반 피해 공식과 중간 계산값
 dotnet run --project src/BattleLab.Console -- --formula-demo
+# 효과 저항, 면역과 무시 정책 비교
+dotnet run --project src/BattleLab.Console -- --application-demo
 ```
 
 내부 Effect DSL로 구성한 테스트용 광역 효과가 적 네 명에게 치명타를 적중시킨다. 선언적 Trigger로 정의한 드레이칸의 패시브는 자신의 턴당 한 번만 발동하며 게이지를 7% 올린다. 턴이 끝나면 아군 루나의 게이지는 100%, 적 루나는 114%가 된다. 다음 행동자는 적 루나이며 시뮬레이션 시각은 그대로다. 전투 실행 흐름과 가정은 [아키텍처](docs/ARCHITECTURE.md)와 [턴 진행 가설](docs/game/GAME_RULES.md)에 기록한다.

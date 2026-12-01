@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="Rational.fs" />
     <Compile Include="DamageFormula.fs" />
+    <Compile Include="EffectResistance.fs" />
     <Compile Include="BattleRandom.fs" />
     <Compile Include="TurnSimulator.fs" />
     <Compile Include="BattleDomain.fs" />

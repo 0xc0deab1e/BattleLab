@@ -17,6 +17,32 @@ type ActivationUsage =
     | TurnActivationHistory of int64 list
 
 type StatusCategory = Buff | Debuff | Unique
+
+type ApplicationKind =
+    | StatusEffect of statusId: string
+    | GaugeReduction
+    | CooldownIncrease
+    | BuffDispel
+    | BuffSteal
+    | OtherApplication of effectId: string
+
+type ImmunityRule =
+    | DebuffImmunity
+    | ImmuneToEffect of ApplicationKind
+
+type ApplicationProfile =
+    { Effectiveness: Rational
+      Resilience: Rational
+      InnateImmunities: Set<ImmunityRule>
+      Restrictions: Set<ApplicationKind> }
+
+[<RequireQualifiedAccess>]
+module ApplicationProfile =
+    let defaults =
+        { Effectiveness = Rational.ofInt 0
+          Resilience = Rational.ofInt 0
+          InnateImmunities = Set.empty
+          Restrictions = Set.empty }
 type StatusEndEvent = HolderDied | SourceDied | HolderRevived
 type Duration = OwnerTurnStart of int | OwnerTurnEnd of int | UntilEvent of StatusEndEvent | Permanent
 type DurationTickPolicy = TickOnBoundary | SkipHolderGrantTurn
@@ -28,6 +54,7 @@ type ModifierStat =
     | CriticalRateStat | CriticalDamageStat | PenetrationStat
     | DamageIncreaseStat | DamageReductionStat | CriticalDamageReductionStat
     | FinalDamageIncreaseStat | FinalDamageReductionStat
+    | EffectivenessStat | ResilienceStat
 type ModifierAmount = Flat of Rational | Rate of Rational
 type ModifierCondition = Always | HasLivingOtherAlly
 
@@ -92,6 +119,7 @@ type StatusPolicy =
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       ElementOverride: Element option
+      Immunities: Set<ImmunityRule>
       Interceptors: DamageInterceptor list
       Dispellable: bool }
 
@@ -107,6 +135,7 @@ module StatusPolicy =
           StackPolicy = Replace
           Modifiers = []
           ElementOverride = None
+          Immunities = Set.empty
           Interceptors = []
           Dispellable = true }
 
@@ -160,6 +189,7 @@ type BattleUnit =
       Attack: int
       Defense: int
       DamageStats: DamageStats
+      Application: ApplicationProfile
       IsDead: bool
       Speed: Rational
       Gauge: Rational
@@ -329,7 +359,38 @@ type DamageFormulaTrace =
       ActionId: ActionId option
       Calculation: DamageCalculation }
 
-type ChanceSource = EffectChance | TriggerChance | CriticalHitChance of DamageId
+type ApplicationId =
+    { CauseAction: ActionId option
+      AttemptOrdinal: int64 }
+
+type ApplicationRestriction = InvalidApplicationTarget | TargetRestriction | FailedRequirement
+
+type ApplicationResult =
+    | PassedApplication
+    | RestrictedApplication of ApplicationRestriction
+    | ImmuneApplication
+    | ActivationFailed
+    | ResistedApplication
+
+type ApplicationTrace =
+    { Id: ApplicationId
+      Kind: ApplicationKind
+      SourceId: string
+      TargetId: string
+      TriggerId: string option
+      ChecksActivation: bool
+      ChecksResistance: bool
+      IgnoresImmunity: bool
+      ActivationRate: Rational option
+      Effectiveness: Rational option
+      Resilience: Rational option
+      ResistancePassRate: Rational option
+      Result: ApplicationResult }
+
+type ChanceSource =
+    | EffectChance | TriggerChance | CriticalHitChance of DamageId
+    | ApplicationActivationChance of ApplicationId
+    | ApplicationResistanceChance of ApplicationId
 
 type RandomOutcome =
     | ChanceDecided of ChanceSource * ChanceResult
@@ -348,6 +409,7 @@ type RandomTrace =
 type BattleEvent =
     | RandomDecision of RandomTrace
     | DamageCalculated of DamageFormulaTrace
+    | EffectApplicationChecked of ApplicationTrace
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
     | ActionSkipped of BattleTurn * ActionSkipReason
@@ -441,18 +503,26 @@ type BattleOperation =
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int
+    | IncreaseCooldown of targetId: string * skillId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =
-    internal | EffectProgram of (EffectRoles -> BattleState -> Result<EffectBatch, EffectEvaluationError>)
+    internal | EffectProgram of (EffectRuntime -> BattleState -> Result<EffectBatch, EffectEvaluationError>)
+
+and EffectRuntime =
+    internal
+        { Roles: EffectRoles
+          StatusCategoryOf: string -> StatusCategory option
+          NextApplicationOrdinal: int64 }
 
 and EffectBatch =
     { Operations: BattleOperation list
       Random: RandomState
       Traces: RandomTrace list
+      ApplicationCheck: ApplicationTrace option
       Continue: BattleEvent list -> EffectProgram option }
 
 // Each step receives the state and events produced by preceding steps of the same action.

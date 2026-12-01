@@ -9,6 +9,7 @@ module EffectAst =
         | CriticalRate | CriticalDamage | Penetration
         | DamageIncrease | DamageReduction | CriticalDamageReduction
         | FinalDamageIncrease | FinalDamageReduction
+        | Effectiveness | Resilience
     type Rank = Highest | Lowest
     type Comparison = Less | LessOrEqual | Equal | GreaterOrEqual | Greater | NotEqual
 
@@ -95,11 +96,19 @@ module EffectAst =
           BaseBonus: Value option
           Critical: CriticalPolicy }
 
+    type SkillDamageBonus =
+        | BonusPenetration of Value
+        | BonusCriticalRate of Value
+        | BonusCriticalDamage of Value
+        | BonusDamageIncrease of Value
+        | BonusFinalDamageIncrease of Value
+
     type Operation =
         | DealDamage of Value
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
         | DealScaledDamage of SkillDamage
+        | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | RestoreHp of Value
         | Resurrect of Value
         | ChangeGauge of Value
@@ -111,10 +120,31 @@ module EffectAst =
         | ForceClearStatus of statusId: string
         | AssignCooldown of skillId: string * turns: Value
         | LowerCooldown of skillId: string * turns: Value
+        | RaiseCooldown of skillId: string * turns: Value
         | ClearCooldown of skillId: string
         | FollowUpSkill of skillId: string * targets: Target
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
+
+    type ApplicationPolicy =
+        { Kind: ApplicationKind
+          TargetLife: LifeFilter
+          Requirement: Condition option
+          Activation: Value option
+          ResistanceBonus: Value option
+          IgnoreImmunity: bool
+          DebuffImmunityApplies: bool option }
+
+    [<RequireQualifiedAccess>]
+    module ApplicationPolicy =
+        let create kind =
+            { Kind = kind
+              TargetLife = LivingOnly
+              Requirement = None
+              Activation = None
+              ResistanceBonus = None
+              IgnoreImmunity = false
+              DebuffImmunityApplies = None }
 
     type Effect =
         | ForTargets of Target * Operation
@@ -122,6 +152,7 @@ module EffectAst =
         | Sequence of Effect list
         | Chance of probability: Value * success: Effect * failure: Effect
         | ForEachTarget of Target * Effect
+        | Attempt of ApplicationPolicy * Effect
 
     type EventKind =
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
