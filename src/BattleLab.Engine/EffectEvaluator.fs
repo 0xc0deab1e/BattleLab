@@ -78,7 +78,7 @@ module EffectEvaluator =
         | Greater -> order > 0
         | NotEqual -> order <> 0
 
-    let rec private select context (target: Target) : Result<BattleUnit list, EffectEvaluationError> =
+    let rec private selectCandidates context (target: Target) : Result<BattleUnit list, EffectEvaluationError> =
         let state = context.State
         let owner = state.Units[context.Roles.OwnerId]
         let candidates =
@@ -116,9 +116,16 @@ module EffectEvaluator =
                         else order)
                     |> List.map (fun (_, unit, _) -> unit)
 
-            match target.Limit with
-            | None -> ordered
-            | Some count -> List.truncate (max 0 count) ordered)
+            ordered)
+
+    and private select context target =
+        if target.RandomOrder then Error RandomTargetOutsideExecution
+        else
+            selectCandidates context target
+            |> Result.map (fun units ->
+                match target.Limit with
+                | None -> units
+                | Some count -> List.truncate (max 0 count) units)
 
     and private allConditions context conditions =
         match conditions with
@@ -234,6 +241,42 @@ module EffectEvaluator =
             condition context left |> Result.bind (fun passes -> if passes then Ok true else condition context right)
         | Not inner -> condition context inner |> Result.map not
 
+    let private trace context target before after outcome =
+        let actionId =
+            context.Roles.ActionId
+            |> Option.orElseWith (fun () -> context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map _.Id)
+
+        { SourceId = context.Roles.OwnerId
+          TargetId = target
+          ActionId = actionId
+          TriggerId = context.Roles.TriggerId
+          StatusInstanceId = context.Roles.Status |> Option.map _.InstanceId
+          DrawsBefore = before
+          DrawsAfter = after
+          Outcome = outcome }
+
+    let private selectForExecution context target =
+        let initial = context.State.Random
+
+        let rec pick remaining (ids: string list) current chosen traces =
+            if remaining = 0 then
+                Ok { TargetIds = List.rev chosen; Random = current; Traces = List.rev traces }
+            else
+                BattleRandom.nextBelow (bigint ids.Length) current
+                |> Result.mapError RandomEvaluationFailed
+                |> Result.bind (fun (sample, updated) ->
+                    let index = int sample
+                    let selected = ids[index]
+                    let decision = trace context (Some selected) current.DrawCount updated.DrawCount (TargetSelected(ids.Length, index))
+                    pick (remaining - 1) (List.removeAt index ids) updated (selected :: chosen) (decision :: traces))
+
+        selectCandidates context target
+        |> Result.bind (fun units ->
+            let ids = List.map (fun (unit: BattleUnit) -> unit.Id) units
+            let count = target.Limit |> Option.map (max 0 >> min ids.Length) |> Option.defaultValue ids.Length
+            if target.RandomOrder && count > 0 && count < ids.Length then pick count ids initial [] []
+            else Ok { TargetIds = List.truncate count ids; Random = initial; Traces = [] })
+
     let private integer context parameter minimum value =
         evaluate context value
         |> Result.bind (fun exact ->
@@ -281,8 +324,7 @@ module EffectEvaluator =
             let targetOverride =
                 targets |> Option.map (fun target ->
                     fun state ->
-                        select { current with State = state } target
-                        |> Result.map (List.map (fun unit -> unit.Id)))
+                        selectForExecution { current with State = state } target)
             Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride })
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
@@ -293,7 +335,17 @@ module EffectEvaluator =
         else Error(UnknownEffectActor action.ActorId)
 
     let resolveTargets state action target =
-        resolveTargetsWithRoles state action { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None } target
+        resolveTargetsWithRoles state action
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None
+              ActionId = None; TriggerId = None } target
+
+    let internal resolveTargetsForExecution state action roles target =
+        if Map.containsKey action.ActorId state.Units then
+            selectForExecution (initial action state [] roles) target
+        else Error(UnknownEffectActor action.ActorId)
+
+    let internal evaluateValue state action roles value =
+        evaluate (initial action state [] roles) value
 
     let internal matches state action roles test =
         condition (initial action state [] roles) test
@@ -303,33 +355,58 @@ module EffectEvaluator =
 
     /// Adapt a data-only skill to the engine's existing action callback.
     let steps action effect : EffectStep list =
-        let rec program (context: Context) effects =
-            EffectProgram(fun roles state -> evaluateNext { context with State = state; Roles = roles } effects)
+        let rec program (context: Context) work =
+            EffectProgram(fun roles state -> evaluateNext { context with State = state; Roles = roles } work)
 
-        and evaluateNext context effects =
-            match effects with
-            | [] -> Ok { Operations = []; Continue = fun _ -> None }
-            | Sequence children :: rest -> evaluateNext context (children @ rest)
-            | When(test, effect) :: rest ->
-                condition context test |> Result.bind (fun passes ->
-                    evaluateNext context (if passes then effect :: rest else rest))
-            | ForTargets(target, command) :: rest ->
-                select context target
-                |> Result.bind (fun units ->
-                    traverse (fun unit -> operation context unit command) units
-                    |> Result.map (fun operations ->
-                        { Operations = operations
-                          Continue = fun events ->
-                              match rest with
-                              | [] -> None
-                              | _ ->
-                                  let next =
-                                      { context with
-                                          PreviousTargets = List.map (fun (unit: BattleUnit) -> unit.Id) units
-                                          PreviousEvents = events
-                                          ActionEvents = context.ActionEvents @ events }
-                                  Some(program next rest) }))
+        and evaluateNext context work =
+            let batch random traces operations continuation =
+                { Operations = operations; Random = random; Traces = traces; Continue = continuation }
+
+            let keepContext remaining _ =
+                match remaining with [] -> None | _ -> Some(program context remaining)
+
+            match work with
+            | [] -> Ok(batch context.State.Random [] [] (fun _ -> None))
+            | (effect, targetId) :: rest ->
+                let current = { context with CurrentTarget = targetId |> Option.bind (fun id -> Map.tryFind id context.State.Units) }
+                match effect with
+                | Sequence children -> evaluateNext current ((List.map (fun child -> child, targetId) children) @ rest)
+                | When(test, effect) ->
+                    condition current test |> Result.bind (fun passes ->
+                        evaluateNext current (if passes then (effect, targetId) :: rest else rest))
+                | Chance(probability, success, failure) ->
+                    evaluate current probability
+                    |> Result.bind (fun probability ->
+                        BattleRandom.roll probability current.State.Random |> Result.mapError RandomEvaluationFailed)
+                    |> Result.map (fun (decision, updated) ->
+                        let target = targetId |> Option.orElseWith (fun () -> current.Roles.TriggerEvent |> Option.bind _.TargetId)
+                        let entry = trace current target current.State.Random.DrawCount updated.DrawCount (ChanceDecided(EffectChance, decision))
+                        let branch = if decision.Succeeded then success else failure
+                        batch updated [ entry ] [] (keepContext ((branch, targetId) :: rest)))
+                | ForEachTarget(target, effect) ->
+                    selectForExecution current target
+                    |> Result.map (fun selection ->
+                        let branches = selection.TargetIds |> List.map (fun id -> effect, Some id)
+                        batch selection.Random selection.Traces [] (keepContext (branches @ rest)))
+                | ForTargets(target, command) ->
+                    selectForExecution current target
+                    |> Result.bind (fun selection ->
+                        selection.TargetIds
+                        |> traverse (fun id -> operation current current.State.Units[id] command)
+                        |> Result.map (fun operations ->
+                            batch selection.Random selection.Traces operations (fun events ->
+                                match rest with
+                                | [] -> None
+                                | _ ->
+                                    let next =
+                                        { current with
+                                            PreviousTargets = selection.TargetIds
+                                            PreviousEvents = events
+                                            ActionEvents = current.ActionEvents @ events }
+                                    Some(program next rest))))
 
         [ fun state events ->
-            let roles = { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None }
-            [ RunEffectProgram(program (initial action state events roles) [ effect ]) ] ]
+            let roles =
+                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None
+                  ActionId = None; TriggerId = None }
+            [ RunEffectProgram(program (initial action state events roles) [ effect, None ]) ] ]

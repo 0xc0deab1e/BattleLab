@@ -21,7 +21,7 @@ module TriggerEvaluator =
         | DamageBlocked _ -> Some OnDamageBlocked
         | DamageShared _ -> Some OnDamageShared
         | ShieldAbsorbed _ -> Some OnShieldAbsorbed
-        | DamageResolved _ | DamageConsequence _ -> None
+        | DamageResolved _ | DamageConsequence _ | RandomDecision _ -> None
         | Healed _ -> Some OnHealed
         | HpChanged _ -> Some OnHpChanged
         | StatusApplied _ -> Some OnStatusApplied
@@ -78,10 +78,12 @@ module TriggerEvaluator =
                           | None -> Ok true
                       condition |> Result.map (fun matches -> if matches then Some planned else None))
               | _ -> Ok None
+          Probability =
+              trigger.Probability |> Option.map (fun value state action roles ->
+                  EffectEvaluator.evaluateValue state action roles value)
           Targets =
               trigger.Targets |> Option.map (fun target state action roles ->
-                  EffectEvaluator.resolveTargetsWithRoles state action roles target
-                  |> Result.map (function [] -> None | ids -> Some ids))
+                  EffectEvaluator.resolveTargetsForExecution state action roles target)
           Effects = effects }
 
     let compileWithStatuses (statuses: StatusDefinition list) (triggers: (string * Trigger) list) =

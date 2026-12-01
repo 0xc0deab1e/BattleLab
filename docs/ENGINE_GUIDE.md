@@ -7,13 +7,14 @@ C#으로 전투 로직을 작성해 본 개발자를 위한 가이드다. [실�
 | 순서 | 파일 | 읽을 지점 |
 | --- | --- | --- |
 | 1 | [Rational.fs](../src/BattleLab.Engine/Rational.fs) | 정규화된 분수와 정확한 비교. 게이지, 시간과 비율에 사용한다. |
-| 2 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
-| 3 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
-| 4 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
-| 5 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
-| 6 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
-| 7 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
-| 8 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
+| 2 | [BattleRandom.fs](../src/BattleLab.Engine/BattleRandom.fs) | SplitMix64의 순수 워드 생성, 편향 없는 범위 표본, 정확한 확률 판정. |
+| 3 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
+| 4 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
+| 5 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
+| 6 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
+| 7 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
+| 8 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
+| 9 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
 
 F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomain.fs`와 `Damage.fs`를 참조할 수 있고 AST는 엔진 뒤에서 어댑터로 연결된다. 파일을 추가하면 디렉터리 이름과 별개로 [fsproj](../src/BattleLab.Engine/BattleLab.Engine.fsproj)의 `Compile` 위치를 정해야 한다. 파일 안의 상호 재귀는 `let rec … and …`로 같은 선언 그룹에 둔다.
 
@@ -27,6 +28,7 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 | `TurnsConsumed` | 전투 전체의 소비 턴 수. 각 객체의 `TurnsConsumed`는 별도다. |
 | `Activations` | 고유 패시브의 소유자·Trigger ID별 전투 누적 횟수 또는 이동 턴 이력. |
 | `NextStatusId` | 독립 상태 인스턴스에 부여할 다음 ID. |
+| `Random` | 다음 난수 워드를 계산할 스트림 상태와 원본 워드 소비 수. |
 | `ExtraTurn` | 다음 행동권 후보가 될 추가 턴 슬롯. |
 
 `BattleUnit.Statuses`에는 상태 정의 ID별 인스턴스 목록이 있다. `StatusInstance`는 정의, 부여자·보유자, 값, 중첩, 잔여 턴, 갱신 턴과 그 인스턴스의 `ActivationUsage` 맵을 보관한다. `ActivationUsage`는 전투당 횟수와 이동 턴 이력을 구분하는 DU다. 비공개 `TurnExecution`은 여기에 임시 사건 목록, 행동당 한도, 유보 게이지, 예약 행동, 사망 원인과 현재 턴 번호를 더한다. 턴 완료 결과에는 다음 턴에 필요한 `BattleState`가 남는다.
@@ -100,7 +102,20 @@ let invocationStatus = definition (StatusPolicy.create "call") [ invoke ]
 | 부분 적용 | `Battle.advanceWithTriggers rules triggers`는 상태 인수만 남은 함수다. `emit rules origin`도 같은 방식으로 사건과 실행 상태를 나중에 받는다. |
 | 상호 재귀와 클로저 | `runOperations`와 `runProgram`은 기본 연산과 DSL 실행을 서로 이어 준다. `EffectBatch.Continue`나 호출 대상 재정의는 결정에 필요한 문맥을 캡처한다. `drain`은 후보 처리 이후 단일 꼬리 재귀로 실행 상태를 넘긴다. |
 
-## 7. 수정 연습
+## 7. 확률 분기와 Trace 읽기
+
+```fsharp
+let poke = ForTargets(Target.create (RoleTarget CurrentTarget), DealDamage(number 3))
+let chance = ForEachTarget(Target.create Enemies, Chance(percent 30m, poke, Sequence []))
+let randomEnemies = { Target.create Enemies with RandomOrder = true; Limit = Some 2 }
+let chooseTwo = ForTargets(randomEnemies, DealDamage(number 1))
+```
+
+`percent 30m`은 입력용 백분율이고 평가 결과는 `3/10`이다. `ForEachTarget`을 빼고 두 분기에서 `Enemies` 전체에 효과를 적용하면 전체에 대해 한 번만 판정한다. `ForEachTarget`은 먼저 목록을 정하고 각 효과를 순서대로 최신 상태에서 평가하며 `CurrentTarget`에 해당 ID를 연결한다. `Trigger.Probability = Some(percent 30m)`은 조건과 발동 한도 검사 이후 후보별로 판정한다. 확률 협공은 성공한 Trigger의 독립 효과에서 `FollowUpSkill`을 예약하는 방식으로 구성할 수 있다.
+
+`--random-demo`에서 `DrawsBefore`와 `DrawsAfter`를 비교한다. 후보 3개를 뽑는 첫 판정에서 Seed 0은 범위 밖 표본을 거부해 워드를 두 개 소비한다. 같은 `ActionDecision`을 공격 또는 대기로 재개하면 각 분기가 다른 소비 수를 갖고, 원본 결정의 난수 상태는 그대로 유지된다. [난수 테스트](../tests/BattleLab.Engine.Tests/BattleRandomTests.fs)
+
+## 8. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |
 | --- | --- | --- | --- |

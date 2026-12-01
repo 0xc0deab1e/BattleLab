@@ -84,7 +84,7 @@ module Battle =
     let private zero = Rational.ofInt 0
     let private pendingActionLimit = 1024
 
-    let initializeWithStats (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>) (participants: BattleParticipant list) =
+    let initializeWithStatsAndSeed seed (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>) (participants: BattleParticipant list) =
         participants
         |> List.map (fun participant -> participant.Combatant)
         |> TurnSimulator.initialize
@@ -119,8 +119,13 @@ module Battle =
                       TurnsConsumed = 0L
                       Activations = Map.empty
                       NextStatusId = 0L
+                      Random = BattleRandom.initialize seed
                       ExtraTurn = None })
 
+    let initializeWithStats attackByUnit defenseByUnit participants =
+        initializeWithStatsAndSeed 0UL attackByUnit defenseByUnit participants
+
+    let initializeWithSeed seed participants = initializeWithStatsAndSeed seed Map.empty Map.empty participants
     let initializeWithAttack attackByUnit participants = initializeWithStats attackByUnit Map.empty participants
     let initialize participants = initializeWithAttack Map.empty participants
 
@@ -200,9 +205,11 @@ module Battle =
         { TurnActorId = Some execution.Turn.ActorId
           OwnerId = owner
           TriggerEvent = triggerEvent
-          Status = status }
+          Status = status
+          ActionId = None
+          TriggerId = None }
 
-    let private reserve (plan: TriggerPlan) (signal: TriggerEvent) execution =
+    let private tryReserve (plan: TriggerPlan) (signal: TriggerEvent) execution =
         let state = execution.State
         let owner = state.Units[plan.OwnerId]
         let key = plan.OwnerId, plan.Id
@@ -213,27 +220,29 @@ module Battle =
             | Some binding ->
                 findStatus state binding |> Option.bind (fun instance -> Map.tryFind plan.Id instance.Activations)
 
-        let record usage =
+        // Return an update to apply only after a successful roll.
+        let record usage current =
             match plan.Status with
-            | None -> Some { execution with State = { state with Activations = Map.add key usage state.Activations } }
+            | None ->
+                { current with State = { current.State with Activations = Map.add key usage current.State.Activations } }
             | Some binding ->
                 let instances =
-                    owner.Statuses[binding.Definition.Id]
+                    current.State.Units[owner.Id].Statuses[binding.Definition.Id]
                     |> List.map (fun instance ->
                         if instance.InstanceId = binding.InstanceId then
                             { instance with Activations = Map.add plan.Id usage instance.Activations }
                         else instance)
-                Some(setStatusGroup owner.Id binding.Definition.Id instances execution)
+                setStatusGroup owner.Id binding.Definition.Id instances current
 
         match plan.Limit with
-        | Unlimited -> Some execution
+        | Unlimited -> Some id
         | PerBattle capacity ->
             let used =
                 match previous with
                 | Some(BattleActivationCount count) -> count
                 | _ -> 0
 
-            if used >= capacity then None else record (BattleActivationCount(used + 1))
+            if used >= capacity then None else Some(record (BattleActivationCount(used + 1)))
         | PerTurns(scope, turns, capacity) ->
             let allyTurns () =
                 state.Units |> Map.values |> Seq.sumBy (fun unit ->
@@ -254,13 +263,14 @@ module Battle =
                 | _ -> []
 
             if List.length recent >= capacity then None
-            else record (TurnActivationHistory(consumed :: recent))
+            else Some(record (TurnActivationHistory(consumed :: recent)))
         | PerAction capacity ->
             signal.Origin |> Option.bind (fun trace ->
                 let actionKey = plan.OwnerId, plan.Id, Option.map _.InstanceId plan.Status, trace.Id
                 let used = Map.tryFind actionKey execution.ActionActivations |> Option.defaultValue 0
                 if used >= capacity then None
-                else Some { execution with ActionActivations = Map.add actionKey (used + 1) execution.ActionActivations })
+                else Some(fun current ->
+                    { current with ActionActivations = Map.add actionKey (used + 1) current.ActionActivations }))
 
     let private activeStatusPlans execution =
         execution.State.Order
@@ -274,6 +284,29 @@ module Battle =
                     |> List.map (fun plan -> { plan with OwnerId = id; Status = Some status })
                 | _ -> [])
             |> Seq.toList)
+
+    let private useRandom random traces execution =
+        let history = traces |> List.fold (fun events trace -> RandomDecision trace :: events) execution.Events
+        { execution with State = { execution.State with Random = random }; Events = history }
+
+    let private triggerChance (plan: TriggerPlan) signal action roles execution =
+        match plan.Probability with
+        | None -> Ok(true, execution)
+        | Some evaluate ->
+            evaluate execution.State action roles
+            |> Result.bind (fun probability ->
+                BattleRandom.roll probability execution.State.Random |> Result.mapError RandomEvaluationFailed)
+            |> Result.map (fun (decision, updated) ->
+                let trace =
+                    { SourceId = plan.OwnerId
+                      TargetId = signal.TargetId
+                      ActionId = signal.Origin |> Option.map _.Id
+                      TriggerId = Some plan.Id
+                      StatusInstanceId = plan.Status |> Option.map _.InstanceId
+                      DrawsBefore = execution.State.Random.DrawCount
+                      DrawsAfter = updated.DrawCount
+                      Outcome = ChanceDecided(TriggerChance, decision) }
+                decision.Succeeded, useRandom updated [ trace ] execution)
 
     let private observeEvent rules origin damage event execution =
         match execution.Failure with
@@ -311,14 +344,21 @@ module Battle =
                    || (ownerAction.Kind = Counter && not (permitsReaction origin event ownerAction)) then
                     current
                 else
-                    match plan.Observe execution.State (effectRoles execution plan.OwnerId (Some signal) plan.Status) with
+                    let roles =
+                        { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
+                    match plan.Observe execution.State roles with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
                     | Ok(Some action) when permitsReaction origin event action ->
-                        match reserve plan signal current with
+                        match tryReserve plan signal current with
                         | None -> current
-                        | Some reserved ->
-                            let reaction = { Action = action; Trigger = Some(plan, signal); Invocation = None }
-                            { reserved with Reactions = reaction :: reserved.Reactions }
+                        | Some consume ->
+                            match triggerChance plan signal action roles current with
+                            | Error error -> { current with Failure = Some(EffectFailed(action, error)) }
+                            | Ok(false, rolled) -> rolled
+                            | Ok(true, rolled) ->
+                                let reserved = consume rolled
+                                let reaction = { Action = action; Trigger = Some(plan, signal); Invocation = None }
+                                { reserved with Reactions = reaction :: reserved.Reactions }
                     | Ok _ -> current) scheduled
 
     let rec private emitWithDamage rules origin damage event execution =
@@ -524,8 +564,8 @@ module Battle =
             match trigger with
             | Some(plan, signal) ->
                 let owner = if PendingAction.usesSkill action then action.ActorId else plan.OwnerId
-                effectRoles execution owner (Some signal) plan.Status
-            | None -> effectRoles execution action.ActorId None None
+                { effectRoles execution owner (Some signal) plan.Status with ActionId = Some trace.Id; TriggerId = Some plan.Id }
+            | None -> { effectRoles execution action.ActorId None None with ActionId = Some trace.Id }
         let started = emit rules origin (ActionStarted action) { execution with NextActionOrdinal = ordinal }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
         let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
@@ -556,7 +596,7 @@ module Battle =
             evaluate roles current.State
             |> Result.mapError (fun error -> EffectFailed(action, error))
             |> Result.bind (fun batch ->
-                runOperations current batch.Operations
+                runOperations (useRandom batch.Random batch.Traces current) batch.Operations
                 |> Result.bind (fun next ->
                     match batch.Continue (newEvents current next) with
                     | Some continuation -> runProgram next continuation
@@ -604,21 +644,31 @@ module Battle =
 
         match Map.tryFind action.ActorId state.Units with
         | Some unit when ownerEligible && canExecute unit ->
+            let applySelection result =
+                result |> Result.map (fun (selection: TargetResolution) ->
+                    let ids = if List.isEmpty selection.TargetIds then None else Some selection.TargetIds
+                    ids, useRandom selection.Random selection.Traces execution)
+            let defaultTargets () = Ok(rules.ResolveTargets state action, execution)
             let resolved =
                 match pending.Trigger with
                 | Some(plan, signal) ->
                     match plan.Targets with
-                    | Some select -> select state action (effectRoles execution plan.OwnerId (Some signal) plan.Status)
-                    | None when PendingAction.usesSkill action -> Ok(rules.ResolveTargets state action)
-                    | None -> Ok(Some [])
+                    | Some select ->
+                        let roles =
+                            { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
+                        applySelection (select state action roles)
+                    | None when PendingAction.usesSkill action -> defaultTargets ()
+                    | None -> Ok(Some [], execution)
                 | None ->
                     match pending.Invocation |> Option.bind _.TargetOverride with
-                    | Some select -> select state |> Result.map (function [] -> None | targets -> Some targets)
-                    | None -> Ok(rules.ResolveTargets state action)
+                    | Some select -> applySelection (select state)
+                    | None -> defaultTargets ()
             resolved
             |> Result.mapError (fun error -> EffectFailed(action, error))
-            |> Result.map (Option.map (fun targets -> { action with Choice = { action.Choice with Targets = targets } }))
-        | _ -> Ok None
+            |> Result.map (fun (targets, updated) ->
+                let prepared = targets |> Option.map (fun ids -> { action with Choice = { action.Choice with Targets = ids } })
+                prepared, updated)
+        | _ -> Ok(None, execution)
 
     let private nextReaction execution =
         let speed (pending: PendingReaction) =
@@ -647,8 +697,8 @@ module Battle =
                 let counted = { current with PendingActionsProcessed = current.PendingActionsProcessed + 1 }
                 match preparePending rules counted pending with
                 | Error error -> Error error
-                | Ok(Some prepared) -> runAction rules counted prepared pending.Trigger
-                | Ok None -> Ok(emit rules None (ActionCancelled pending.Action) counted)
+                | Ok(Some prepared, updated) -> runAction rules updated prepared pending.Trigger
+                | Ok(None, updated) -> Ok(emit rules None (ActionCancelled pending.Action) updated)
 
         let rec run followUps current =
             match current.Failure, followUps, current.FollowUps with

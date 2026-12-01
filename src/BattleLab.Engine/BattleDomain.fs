@@ -164,6 +164,7 @@ type BattleState =
       TurnsConsumed: int64
       Activations: Map<string * string, ActivationUsage>
       NextStatusId: int64
+      Random: RandomState
       ExtraTurn: string option }
 
 type BattleOutcome =
@@ -310,7 +311,24 @@ type DamageConsequence =
     | DamageDeath
     | DamageStatusRemoved of holderId: string * statusId: string * instanceId: int64
 
+type ChanceSource = EffectChance | TriggerChance
+
+type RandomOutcome =
+    | ChanceDecided of ChanceSource * ChanceResult
+    | TargetSelected of candidateCount: int * index: int
+
+type RandomTrace =
+    { SourceId: string
+      TargetId: string option
+      ActionId: ActionId option
+      TriggerId: string option
+      StatusInstanceId: int64 option
+      DrawsBefore: bigint
+      DrawsAfter: bigint
+      Outcome: RandomOutcome }
+
 type BattleEvent =
+    | RandomDecision of RandomTrace
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
     | ActionSkipped of BattleTurn * ActionSkipReason
@@ -351,7 +369,9 @@ type EffectRoles =
     { TurnActorId: string option
       OwnerId: string
       TriggerEvent: TriggerEvent option
-      Status: StatusInstance option }
+      Status: StatusInstance option
+      ActionId: ActionId option
+      TriggerId: string option }
 
 type ActivationTurnScope = OwnerTurns | AllyTurns | EnemyTurns | AllTurns
 
@@ -371,13 +391,20 @@ type EffectEvaluationError =
     | UnknownEffectActor of actorId: string
     | MissingEffectRole of role: string
     | MissingHpChange
+    | RandomEvaluationFailed of RandomError
+    | RandomTargetOutsideExecution
     | InvalidEffectValue of parameter: string * Rational
+
+type TargetResolution =
+    { TargetIds: string list
+      Random: RandomState
+      Traces: RandomTrace list }
 
 type SkillInvocation =
     { PerformerId: string
       SkillId: string
       Eligibility: ReactionEligibility
-      TargetOverride: (BattleState -> Result<string list, EffectEvaluationError>) option }
+      TargetOverride: (BattleState -> Result<TargetResolution, EffectEvaluationError>) option }
 
 type BattleOperation =
     | Damage of targetId: string * amount: int
@@ -404,6 +431,8 @@ and EffectProgram =
 
 and EffectBatch =
     { Operations: BattleOperation list
+      Random: RandomState
+      Traces: RandomTrace list
       Continue: BattleEvent list -> EffectProgram option }
 
 // Each step receives the state and events produced by preceding steps of the same action.
@@ -419,7 +448,8 @@ type internal TriggerPlan =
       RequiresStatus: bool
       OwnerEligible: BattleUnit -> bool
       Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
-      Targets: (BattleState -> PendingAction -> EffectRoles -> Result<string list option, EffectEvaluationError>) option
+      Probability: (BattleState -> PendingAction -> EffectRoles -> Result<Rational, EffectEvaluationError>) option
+      Targets: (BattleState -> PendingAction -> EffectRoles -> Result<TargetResolution, EffectEvaluationError>) option
       Effects: (PendingAction -> EffectStep list) option }
 
 type internal CompiledStatus =

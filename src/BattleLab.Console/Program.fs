@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo or --damage-demo to run an engine example."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo or --random-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -386,12 +386,91 @@ let private runDamageDemo () =
         run "Area attack: Draykan hit first" [ grant "dray" "guard" 0 ] (area [ "dray"; "a"; "b"; "c" ])
     if protective && shareFirst && directFirst then 0 else 1
 
+let private runRandomDemo () =
+    let n = EffectAst.number
+    let target = EffectAst.Target.create
+    let apply source operation = EffectAst.ForTargets(target source, operation)
+    let strike = { SkillId = "attack"; Targets = [ "e1" ] }
+    let hold = { SkillId = "hold"; Targets = [] }
+    let randomEnemy = { target EffectAst.Enemies with RandomOrder = true; Limit = Some 1 }
+    let attack =
+        EffectAst.Sequence
+            [ EffectAst.ForTargets(randomEnemy, EffectAst.DealDamage(n 5))
+              apply EffectAst.Chosen (EffectAst.DealDamage(n 5)) ]
+    let counter =
+        { EffectAst.Trigger.useSkill "counter-roll" EffectAst.OnAttackHit "counter" KeepCooldown with
+            Kind = Counter
+            Source = EffectAst.Enemy
+            Target = EffectAst.Owner
+            Probability = Some(EffectAst.percent 50m)
+            Limit = PerBattle 1 }
+    let triggers = TriggerEvaluator.compile [ "e1", counter; "e2", counter; "e3", counter ]
+    let rules =
+        { Choices = fun _ _ -> [ strike; hold ]
+          Effects = fun action ->
+              let payload =
+                  match action.Choice.SkillId with
+                  | "attack" -> attack
+                  | "counter" -> apply EffectAst.Chosen (EffectAst.DealDamage(n 4))
+                  | _ -> EffectAst.Sequence []
+              EffectEvaluator.steps action payload
+          ResolveTargets = fun _ _ -> Some [ "a" ]
+          OnEvent = fun _ _ _ -> [] }
+    let participant id team gauge =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 100 }
+    let start seed =
+        Battle.initializeWithSeed seed
+            [ participant "a" "red" 100m; participant "e1" "blue" 0m
+              participant "e2" "blue" 0m; participant "e3" "blue" 0m ]
+        |> Result.bind (Battle.advanceWithTriggers rules triggers)
+    let report seed (state: BattleState) events =
+        printfn "Seed=%d attacker HP=%d draws=%A" seed state.Units["a"].Hp state.Random.DrawCount
+        for event in events do
+            match event with
+            | RandomDecision trace ->
+                match trace.Outcome with
+                | ChanceDecided(kind, roll) ->
+                    printfn "  %A %s target=%A probability=%A/%A sample=%A success=%b draws=%A->%A"
+                        kind trace.SourceId trace.TargetId roll.Probability.Numerator roll.Probability.Denominator
+                        roll.Sample roll.Succeeded trace.DrawsBefore trace.DrawsAfter
+                | TargetSelected(count, index) ->
+                    printfn "  Selected %A from %d candidates at index %d, draws=%A->%A"
+                        trace.TargetId count index trace.DrawsBefore trace.DrawsAfter
+            | SkillUsed trace when trace.Action.Kind = Counter -> printfn "  Counter by %s" trace.Action.ActorId
+            | _ -> ()
+
+    match start 0UL, start 2UL, start 0UL with
+    | Ok(AwaitAction decision), Ok(AwaitAction otherSeed), Ok(AwaitAction sameSeed) ->
+        match Battle.resume strike decision, Battle.resume hold decision, Battle.resume strike otherSeed with
+        | Ok(TurnCompleted(first, events, outcome)), Ok(TurnCompleted(branch, _, _)),
+          Ok(TurnCompleted(other, otherEvents, _)) ->
+            let replays saved =
+                match Battle.resume strike saved with
+                | Ok(TurnCompleted(state, history, result)) -> (state, history, result) = (first, events, outcome)
+                | _ -> false
+            let same = replays sameSeed
+            let isolated = replays decision
+            report 0UL first events
+            report 2UL other otherEvents
+            printfn "Same seed and choice replay: %b" same
+            printfn "Same decision replay after branching: %b" isolated
+            printfn "Branch draw counts (attack, hold, original): %A, %A, %A"
+                first.Random.DrawCount branch.Random.DrawCount decision.State.Random.DrawCount
+            if same && isolated then 0 else 1
+        | errors ->
+            eprintfn "Unexpected random demo result: %A" errors
+            1
+    | errors ->
+        eprintfn "Unexpected random demo start: %A" errors
+        1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()
+    | [ "--random-demo" ] -> runRandomDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

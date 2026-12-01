@@ -23,6 +23,7 @@ module EffectAst =
           Life: LifeFilter
           Filters: Condition list
           RankBy: (Stat * Rank) option
+          RandomOrder: bool
           Limit: int option }
 
     and UnitReference =
@@ -81,6 +82,7 @@ module EffectAst =
               Life = LivingOnly
               Filters = []
               RankBy = None
+              RandomOrder = false
               Limit = None }
 
     type Operation =
@@ -107,6 +109,8 @@ module EffectAst =
         | ForTargets of Target * Operation
         | When of Condition * Effect
         | Sequence of Effect list
+        | Chance of probability: Value * success: Effect * failure: Effect
+        | ForEachTarget of Target * Effect
 
     type EventKind =
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
@@ -128,6 +132,7 @@ module EffectAst =
           Source: EventSubject
           Target: EventSubject
           Condition: Condition option
+          Probability: Value option
           Limit: ActivationLimit
           Kind: ActionKind
           Performer: UnitReference
@@ -146,6 +151,7 @@ module EffectAst =
               Source = AnySubject
               Target = AnySubject
               Condition = None
+              Probability = None
               Limit = Unlimited
               Kind = Reaction
               Performer = EffectOwner
@@ -168,3 +174,4 @@ module EffectAst =
         let perTurns turns activations = PerTurns(OwnerTurns, turns, activations)
 
     let number value = Number(Rational.ofInt value)
+    let percent value = Divide(Number(Rational.ofDecimal value), number 100)
