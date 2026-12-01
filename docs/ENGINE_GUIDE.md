@@ -205,6 +205,8 @@ let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-f
 
 조건 래퍼 없이 `HasLivingOtherAlly`를 쓰면 매번 최신 전투 상태를 읽는다. 예제의 상태를 다시 부여하면 라이브 조건을 다시 확인한다. `extendField`는 남은 턴만 늘려 기존 결과와 발동 이력을 유지한다. `--modifier-demo`에서 부여, 아군 사망, 재부여에 따른 속도 변화를 확인할 수 있다.
 
+문자열에서 기존 AST를 생성하는 예제와 `modifier_refresh`, `extend_status`의 사용법은 [DSL 가이드](DSL_GUIDE.md)에 있다.
+
 ## 11. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |

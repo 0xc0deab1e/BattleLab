@@ -1,0 +1,38 @@
+module BattleLab.Content.Tests
+
+open BattleLab.Content
+open BattleLab.Engine
+open BattleLab.Engine.EffectAst
+open NUnit.Framework
+
+let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expected))
+let ok = function Ok x -> x | Error e -> failwithf "%A" e
+
+[<Test>]
+let ``configuration applies cumulative ordered patches independently per instance`` () =
+    let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
+    let baseSkill = { Id = "cast"; Cooldown = 5; Effects = ["hit",hit 10; "old",hit 1]; Triggers = [] }
+    let definition =
+        { Id = "unit"; Defaults = None
+          Skills =
+            Map [ "cast",{ Base = baseSkill; Levels = [[SetSkillCooldown 3; PutEffect("hit",hit 20)];[RemoveEffect "old"]] }
+                  "other",{ Base = { baseSkill with Id = "other" }; Levels = [] } ]
+          Passive = []
+          Unlocks =
+            [ Growth 2,"cast",[PutEffect("growth",hit 3)]
+              Equipment "gem","cast",[PutEffect("gem",hit 4)] ] }
+    let configure id level growth equipment =
+        Content.configure definition
+            { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 }
+              InitialHp = 100; Attack = 10; Defense = 0
+              Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
+              Growth = growth; Equipment = equipment; Levels = Map ["cast",level] }
+    let a = configure "a" 3 2 Set.empty |> ok
+    let b = configure "b" 2 1 (Set.singleton "gem") |> ok
+    eq (3, ["hit",hit 20;"growth",hit 3]) (a.Skills["cast"].Cooldown,a.Skills["cast"].Effects)
+    eq (3, ["hit",hit 20;"old",hit 1;"gem",hit 4]) (b.Skills["cast"].Cooldown,b.Skills["cast"].Effects)
+    eq 5 a.Skills["other"].Cooldown
+    eq "b" b.Input.Participant.Combatant.Id
+    match configure "c" 4 0 Set.empty with
+    | Error _ -> ()
+    | Ok _ -> Assert.Fail "Expected invalid skill level"

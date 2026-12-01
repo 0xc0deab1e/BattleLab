@@ -58,6 +58,10 @@ val step : SimulationContext -> EngineState -> Result<EngineState, SimulationErr
 
 기준 구현은 F# 불변 자료구조와 순수 함수를 우선한다. 가변 배열, Struct, Bitmask 등은 병목을 확인한 뒤 비교하며 별도 최적화 구현이 필요해지면 동치성을 평가할 수 있도록 기준 구현을 보존한다.
 
+## 사용자 정의 콘텐츠
+
+`BattleLab.Console → BattleLab.Dsl → BattleLab.Content → BattleLab.Engine` 방향으로 의존한다. DSL은 FParsec 구문 분석과 의미 검증을 거쳐 전투 정의, 참가자 구성 및 실행 AST를 만든다. Content는 스킬별 강화·성장·장비 변경을 참가자별로 적용하고, 공유 상태 정의는 시나리오 전체에서 같은 ID와 Modifier 순서를 유지한다. 전투 실행은 기존 `Battle.advanceWithTriggers`와 `Battle.resume`을 사용한다. [DSL 가이드](DSL_GUIDE.md)
+
 ## Effect DSL
 
 `EffectAst.Effect`는 전체 실행 범위다. `Sequence`, `When`, `Chance`와 대상 선택을 합성한다. `TargetEffect`는 확정된 한 대상에 바인딩된다. `Execute`, `TargetSequence`, `TargetWhen`, `TargetChance`, `Attempt`를 조합하며 직접 적용 대상을 바꾸는 케이스가 없다. `Value`와 `Condition`은 다른 단위의 스탯과 상태, 사건, 대상 집합을 읽을 수 있다. 향후 외부 DSL 파서도 두 범위를 동일하게 검사해야 한다.

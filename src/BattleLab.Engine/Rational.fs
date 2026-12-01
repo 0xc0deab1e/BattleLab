@@ -21,6 +21,9 @@ module Rational =
         { numerator = numerator / divisor
           denominator = denominator / divisor }
 
+    let tryCreate numerator denominator =
+        if denominator = 0I then None else Some(create numerator denominator)
+
     let internal ofBigInt value =
         { numerator = value
           denominator = 1I }

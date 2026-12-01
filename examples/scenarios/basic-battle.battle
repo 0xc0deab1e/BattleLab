@@ -1,0 +1,6 @@
+(unit caster (skill cast (effect hit (targets chosen (scaled_damage (stat actor attack) 1.2))) (effect recovery (targets self (heal 10)))))
+(unit patient (skill wait))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (speed 100) (max_hp 100) (hp 60) (gauge 100) (attack 20))
+ (fighter b patient blue (speed 80) (max_hp 100))
+ (act a cast b))

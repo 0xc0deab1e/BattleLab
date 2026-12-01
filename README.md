@@ -23,6 +23,16 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 
 기본 예제는 A·B·C의 행동 8회를 계산한다. `--actor ID:NAME:SPEED:GAUGE`를 반복하면 입력한 객체와 순서를 사용한다. 숫자에 소수점이 필요하면 점(`.`)을 사용한다. 숫자는 .NET `decimal`로 정확히 표현할 수 있어야 하며 필드 구분자는 콜론(`:`)이다. `--turns 0`은 유효한 입력을 검증하고 빈 행동 순서를 출력한다. `--help`로 인수를 확인할 수 있다.
 
+## 외부 DSL 시나리오
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basic-battle.battle
+dotnet test tests/BattleLab.Content.Tests/BattleLab.Content.Tests.fsproj
+dotnet test tests/BattleLab.Dsl.Tests/BattleLab.Dsl.Tests.fsproj
+```
+
+시나리오 작성과 오류 메시지는 [DSL 가이드](docs/DSL_GUIDE.md)를 참고한다.
+
 ## 문서
 
 | 문서 | 담당 내용 |

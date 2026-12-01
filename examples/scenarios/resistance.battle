@@ -1,0 +1,8 @@
+(status marked (category debuff) (duration owner_turn_end 2))
+(unit caster (skill cast (effect wave (chance 100% (each enemies (attempt marked 80% normal check (apply marked))) (sequence)))))
+(unit patient (skill wait))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (speed 100) (max_hp 100) (hp 60) (gauge 100) (attack 20))
+ (fighter b patient blue (speed 80) (max_hp 100) (resilience 100))
+ (fighter c patient blue (speed 60) (max_hp 100) (immunity debuff))
+ (act a cast b c))

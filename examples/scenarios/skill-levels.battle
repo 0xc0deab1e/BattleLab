@@ -1,0 +1,12 @@
+(unit caster
+ (skill cast (cooldown 3)
+  (effect hit (targets chosen (damage 10)))
+  (effect ward (targets self (heal 10)))
+  (level 2 (cooldown 2) (effect hit (targets chosen (damage 20))) (disable ward)))
+ (unlock (growth 2) cast (effect training (targets self (gauge 7%p))))
+ (unlock (equipment charm) cast (effect gear (targets self (heal 15)))))
+(unit patient (skill wait))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (speed 100) (max_hp 100) (hp 60) (gauge 100) (attack 20) (levels (cast 2)) (growth 2) (equipment charm))
+ (fighter b patient blue (speed 80) (max_hp 100))
+ (act a cast b))

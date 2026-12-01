@@ -16,6 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
+    + "       BattleLab.Console --scenario FILE\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -630,9 +631,29 @@ let private runModifierDemo () =
         eprintfn "Unexpected modifier demo result: %A" unexpected
         1
 
+let private runScenario path =
+    try
+        let source = System.IO.File.ReadAllText path
+        match BattleLab.Dsl.Dsl.load path source with
+        | Error error ->
+            eprintfn "%s:%d:%d %s: %s" error.File error.Line error.Column error.Stage error.Message
+            2
+        | Ok scenario ->
+            match BattleLab.Content.Scenario.run scenario with
+            | Error message -> eprintfn "Scenario error: %s" message; 1
+            | Ok result ->
+                for battleEvent in result.Events do printfn "%A" battleEvent
+                for id in result.State.Order do printfn "%s HP=%d" id result.State.Units[id].Hp
+                printfn "Outcome: %A" result.Outcome
+                0
+    with
+    | :? System.IO.IOException as error -> eprintfn "%s" error.Message; 2
+    | :? System.UnauthorizedAccessException as error -> eprintfn "%s" error.Message; 2
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
+    | [ "--scenario"; path ] -> runScenario path
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()

@@ -1,0 +1,9 @@
+(unit caster
+ (skill cast (effect hit (targets chosen (damage 10))))
+ (skill echo (effect follow (targets chosen (damage 5))))
+ (passive (trigger echo_after_hit attack_hit owner 1 (targets self (invoke echo (limit enemies 1))))))
+(unit patient (skill wait))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (speed 100) (max_hp 100) (hp 60) (gauge 100) (attack 20))
+ (fighter b patient blue (speed 80) (max_hp 100))
+ (act a cast b))
