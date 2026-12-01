@@ -146,13 +146,19 @@ module EffectAst =
               IgnoreImmunity = false
               DebuffImmunityApplies = None }
 
+    type TargetEffect =
+        | Execute of Operation
+        | TargetSequence of TargetEffect list
+        | TargetWhen of Condition * TargetEffect
+        | TargetChance of probability: Value * success: TargetEffect * failure: TargetEffect
+        | Attempt of ApplicationPolicy * TargetEffect
+
     type Effect =
         | ForTargets of Target * Operation
         | When of Condition * Effect
         | Sequence of Effect list
         | Chance of probability: Value * success: Effect * failure: Effect
-        | ForEachTarget of Target * Effect
-        | Attempt of ApplicationPolicy * Effect
+        | ForEachTarget of Target * TargetEffect
 
     type EventKind =
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped

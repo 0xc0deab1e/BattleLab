@@ -14,7 +14,7 @@ C#으로 전투 로직을 작성해 본 개발자를 위한 가이드다. [실�
 | 6 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
 | 7 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
 | 8 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
-| 9 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
+| 9 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | 전체 `Effect`와 단일 대상 `TargetEffect`, 대상·조건·Trigger의 선언 문법. |
 | 10 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
 | 11 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
 
@@ -107,13 +107,15 @@ let invocationStatus = definition (StatusPolicy.create "call") [ invoke ]
 ## 7. 확률 분기와 Trace 읽기
 
 ```fsharp
-let poke = ForTargets(Target.create (RoleTarget CurrentTarget), DealDamage(number 3))
-let chance = ForEachTarget(Target.create Enemies, Chance(percent 30m, poke, Sequence []))
+let poke = Execute(DealDamage(number 3))
+let chancePerEnemy =
+    ForEachTarget(Target.create Enemies, TargetChance(percent 30m, poke, TargetSequence []))
+let chanceForAll = Chance(percent 30m, ForEachTarget(Target.create Enemies, poke), Sequence [])
 let randomEnemies = { Target.create Enemies with RandomOrder = true; Limit = Some 2 }
 let chooseTwo = ForTargets(randomEnemies, DealDamage(number 1))
 ```
 
-`percent 30m`은 입력용 백분율이고 평가 결과는 `3/10`이다. `ForEachTarget`을 빼고 두 분기에서 `Enemies` 전체에 효과를 적용하면 전체에 대해 한 번만 판정한다. `ForEachTarget`은 먼저 목록을 정하고 각 효과를 순서대로 최신 상태에서 평가하며 `CurrentTarget`에 해당 ID를 연결한다. `Trigger.Probability = Some(percent 30m)`은 조건과 발동 한도 검사 이후 후보별로 판정한다. 확률 협공은 성공한 Trigger의 독립 효과에서 `FollowUpSkill`을 예약하는 방식으로 구성할 수 있다.
+`percent 30m`은 입력용 백분율이고 평가 결과는 `3/10`이다. `chanceForAll`은 실행 여부를 한 번 정하고 `chancePerEnemy`는 대상마다 실행 여부를 정한다. `ForEachTarget`은 먼저 목록을 정하고 각 대상의 효과를 순서대로 최신 상태에서 평가한다. `CurrentTarget`은 식에서 해당 대상을 읽는 데 쓴다. `Trigger.Probability = Some(percent 30m)`은 조건과 발동 한도 검사 이후 후보별로 판정한다. 확률 협공은 성공한 Trigger의 독립 효과에서 `FollowUpSkill`을 예약하는 방식으로 구성할 수 있다.
 
 `--random-demo`에서 `DrawsBefore`와 `DrawsAfter`를 비교한다. 후보 3개를 뽑는 첫 판정에서 Seed 0은 범위 밖 표본을 거부해 워드를 두 개 소비한다. 같은 `ActionDecision`을 공격 또는 대기로 재개하면 각 분기가 다른 소비 수를 갖고, 원본 결정의 난수 상태는 그대로 유지된다. [난수 테스트](../tests/BattleLab.Engine.Tests/BattleRandomTests.fs)
 
@@ -148,17 +150,33 @@ open BattleLab.Engine
 open BattleLab.Engine.EffectAst
 
 let poisonAttempt =
-    let target = Target.create (RoleTarget CurrentTarget)
     let policy =
         { ApplicationPolicy.create (StatusEffect "poison") with
             Activation = Some (percent 75m)
             ResistanceBonus = Some (number 20) }
     ForEachTarget(
         Target.create Enemies,
-        Attempt(policy, ForTargets(target, ApplyDefined("poison", number 0))))
+        Attempt(policy, Execute(ApplyDefined("poison", number 0))))
 ```
 
-`ResistanceBonus = Some(number 0)`은 보정 없이 저항을 판정한다. 저항을 건너뛰려면 `None`을 사용한다. `IgnoreImmunity = true`는 면역만 건너뛰며, 대상 제한은 그대로 검사한다. 바깥의 `Chance`가 기본 발동률을 이미 판정했다면 내부 정책의 `Activation`을 비워 둔다. 대상별 판정 안에 `Sequence`를 두면 판정을 한 번 공유하고, 효과마다 `Attempt`를 두면 각자 판정한다. 각 연산은 `RoleTarget CurrentTarget`으로 방금 검사한 대상을 이어받을 수 있다.
+`ResistanceBonus = Some(number 0)`은 보정 없이 저항을 판정한다. 저항을 건너뛰려면 `None`을 사용한다. `IgnoreImmunity = true`는 면역만 건너뛰며, 대상 제한은 그대로 검사한다. 바깥의 `Chance`가 기본 발동률을 이미 판정했다면 내부 정책의 `Activation`을 비워 둔다. 대상별 판정 안에 `TargetSequence`를 두면 판정을 한 번 공유하고, 효과마다 `Attempt`를 두면 각자 판정한다. `PassedApplication`은 사전 판정을 통과했다는 진단 기록이다. 상태 부여의 실제 결과는 상태 사건에서 읽는다.
+
+기존 `Attempt(policy, ForTargets(Target.create (RoleTarget CurrentTarget), ApplyDefined("poison", number 0)))`는 위의 `Attempt(policy, Execute(...))`로 바꾼다. 기존의 단일 연산 광역 공격은 `ForTargets(target, operation)`을 그대로 사용한다. `ForTargets`가 대상별 수치를 한 스냅샷에서 읽는 동안 `ForEachTarget`은 대상별로 적용을 마치고 다음 대상의 수치를 읽는다. 복합 시퀀스, 조건, 확률과 적용 판정은 `ForEachTarget`에서 쓴다.
+
+다음 두 예제는 F# 컴파일러가 거부한다. `Attempt`의 본문과 `TargetSequence`의 각 항목은 모두 `TargetEffect`여야 한다.
+
+```fsharp
+let wrongAttempt =
+    let policy = ApplicationPolicy.create (StatusEffect "poison")
+    Attempt(policy, ForTargets(Target.create Enemies, ApplyDefined("poison", number 0)))
+```
+
+```fsharp
+let wrongSequence =
+    TargetSequence [ ForEachTarget(Target.create Enemies, Execute(DealDamage(number 1))) ]
+```
+
+전체 `When`을 통과한 광역 회복은 시전자가 먼저 회복되어도 남은 대상까지 진행한다. 각 대상에서 현재 상태를 다시 확인하려면 `TargetWhen`을 사용한다. 단일 대상의 `Value`와 `Condition`은 `StatOf(CurrentTarget, Hp)`, `StatOf(ActionActor, Attack)`, `TargetCount(Target.create Enemies)`처럼 대상 외의 정보도 읽을 수 있다. `Execute`의 직접 변경은 현재 대상에 적용된다. `InvokeSkill`과 `FollowUpSkill`은 새 행동을 예약하고, 그 행동의 효과와 적용 판정은 자신의 대상에서 실행된다.
 
 고정값과 비율 보정은 `EffectivenessStat` 및 `ResilienceStat` Modifier에 선언한다. `StatOf(ActionActor, Effectiveness)`를 `DealScaledDamage`의 `Scaling`에 사용할 수 있다. 피해에만 적용할 관통·치명·피해 증가는 `DealScaledDamageWith(scaledSkill, [ BonusPenetration(percent 30m) ])`처럼 식으로 넘긴다. 같은 스탯의 보정을 더한 뒤 관통과 치명 확률을 각각 0~100%로 제한한다.
 

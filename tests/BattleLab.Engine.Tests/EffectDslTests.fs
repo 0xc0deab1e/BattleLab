@@ -290,3 +290,43 @@ let ``DSL and function steps share action events without sharing previous effect
 
     let next, _, _ = duel () |> start battleRules |> finish cast
     equal (Rational.ofInt 79) next.Units["b"].Gauge
+
+[<Test>]
+let ``a whole condition stays true for the cast while a target condition reads each latest state`` () =
+    let initial =
+        initialize [ participant "a" "red" 100m 10; participant "ally" "red" 0m 7; participant "b" "blue" 0m 5 ]
+        |> unwrap
+    let state =
+        { initial with
+            Units = initial.Units |> Map.map (fun id unit -> { unit with Hp = if id = "b" then 100 else 40 }) }
+    let low = Compare(HpRatio ActionActor, LessOrEqual, percent 50m)
+    let heal = Execute(RestoreHp(number 20))
+    let whole = When(low, ForEachTarget(targets Allies, heal))
+    let scoped = ForEachTarget(targets Allies, TargetWhen(low, heal))
+    let byTarget =
+        ForEachTarget(targets Allies, TargetWhen(Compare(StatOf(CurrentTarget, Attack), Less, number 10), heal))
+    let play effect =
+        let after, events, _ = state |> start (rules effect) |> finish cast
+        let healed = events |> List.choose (function Healed change -> Some change.TargetId | _ -> None)
+        (after.Units["a"].Hp, after.Units["ally"].Hp), healed
+    equal ((60, 60), [ "a"; "ally" ]) (play whole)
+    equal ((60, 40), [ "a" ]) (play scoped)
+    equal ((40, 60), [ "ally" ]) (play byTarget)
+
+[<Test>]
+let ``snapshot attacks read pre-batch HP while target execution reads earlier damage before death settlement`` () =
+    let state =
+        initialize [ participant "a" "red" 100m 10; participant "b" "blue" 0m 9; participant "c" "blue" 0m 5 ]
+        |> unwrap
+    let firstOpponent = { targets Enemies with Limit = Some 1 }
+    let amount = DealDamage(StatOf(Single firstOpponent, Hp))
+    let play effect = state |> start (rules effect) |> finish cast
+    let snapshot, snapshotEvents, _ = play (ForTargets(targets Enemies, amount))
+    let sequential, sequentialEvents, _ = play (ForEachTarget(targets Enemies, Execute amount))
+    equal [ "b", 100, 100; "c", 100, 100 ] (damageEvents snapshotEvents)
+    equal [ "b", 100, 100; "c", 0, 0 ] (damageEvents sequentialEvents)
+    let boundaries =
+        List.choose (function ActionFinished _ -> Some "finished" | Died id -> Some id | _ -> None)
+    equal [ "finished"; "b"; "c" ] (boundaries snapshotEvents)
+    equal [ "finished"; "b" ] (boundaries sequentialEvents)
+    equal (true, false, 100) (snapshot.Units["c"].IsDead, sequential.Units["c"].IsDead, sequential.Units["c"].Hp)

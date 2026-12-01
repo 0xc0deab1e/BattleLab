@@ -115,8 +115,8 @@ let ``effect chance branches and reads the latest HP for a subsequent probabilit
 let ``one whole roll differs from distinct target rolls`` () =
     let attack source value = apply source (DealDamage(number value))
     let whole = Chance(percent 50m, attack Chosen 10, attack Chosen 2)
-    let current = RoleTarget CurrentTarget
-    let each = ForEachTarget(target Chosen, Chance(percent 50m, attack current 10, attack current 2))
+    let hit amount = Execute(DealDamage(number amount))
+    let each = ForEachTarget(target Chosen, TargetChance(percent 50m, hit 10, hit 2))
     let all, wholeEvents = run 0UL whole
     let split, eachEvents = run 0UL each
     eq (98,98) (hp "e1" all,hp "e2" all)

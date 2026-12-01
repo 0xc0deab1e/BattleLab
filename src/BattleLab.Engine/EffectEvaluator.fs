@@ -380,9 +380,10 @@ module EffectEvaluator =
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; Targets = [] }))
         | InvokeSkill(skillId, targets, eligibility) ->
             let targetOverride =
-                targets |> Option.map (fun target ->
+                targets |> Option.map (fun selector ->
                     fun state ->
-                        selectForExecution { current with State = state } target)
+                        let refreshed = Map.tryFind target.Id state.Units
+                        selectForExecution { current with State = state; CurrentTarget = refreshed } selector)
             Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride })
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
@@ -496,6 +497,10 @@ module EffectEvaluator =
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
                 else activate ())
 
+    type private Work =
+        | Whole of Effect
+        | OnTarget of targetId: string * TargetEffect
+
     /// Adapt a data-only skill to the engine's existing action callback.
     let steps action effect : EffectStep list =
         let rec program (context: Context) work =
@@ -505,59 +510,71 @@ module EffectEvaluator =
             let batch random traces operations continuation =
                 { Operations = operations; Random = random; Traces = traces; ApplicationCheck = None; Continue = continuation }
 
-            let keepContext remaining _ =
-                match remaining with [] -> None | _ -> Some(program context remaining)
+            let continueWith current remaining =
+                match remaining with [] -> None | _ -> Some(program current remaining)
+
+            let branch current target probability success failure rest =
+                evaluate current probability
+                |> Result.bind (fun rate ->
+                    BattleRandom.roll rate current.State.Random |> Result.mapError RandomEvaluationFailed)
+                |> Result.map (fun (decision, updated) ->
+                    let entry = trace current target current.State.Random.DrawCount updated.DrawCount (ChanceDecided(EffectChance, decision))
+                    let next = if decision.Succeeded then success else failure
+                    batch updated [ entry ] [] (fun _ -> continueWith current (next :: rest)))
+
+            let execute current ids command random traces rest =
+                ids
+                |> traverse (fun id -> operation current current.State.Units[id] command)
+                |> Result.map (fun operations ->
+                    batch random traces operations (fun events ->
+                        let next =
+                            { current with
+                                PreviousTargets = ids
+                                PreviousEvents = events
+                                ActionEvents = current.ActionEvents @ events }
+                        continueWith next rest))
+
+            let runWhen current test next rest =
+                condition current test |> Result.bind (fun passes ->
+                    evaluateNext runtime current (if passes then next :: rest else rest))
 
             match work with
             | [] -> Ok(batch context.State.Random [] [] (fun _ -> None))
-            | (effect, targetId) :: rest ->
-                let current = { context with CurrentTarget = targetId |> Option.bind (fun id -> Map.tryFind id context.State.Units) }
+            | Whole effect :: rest ->
+                let current = { context with CurrentTarget = None }
                 match effect with
-                | Sequence children -> evaluateNext runtime current ((List.map (fun child -> child, targetId) children) @ rest)
-                | When(test, effect) ->
-                    condition current test |> Result.bind (fun passes ->
-                        evaluateNext runtime current (if passes then (effect, targetId) :: rest else rest))
+                | Sequence children -> evaluateNext runtime current (List.map Whole children @ rest)
+                | When(test, effect) -> runWhen current test (Whole effect) rest
                 | Chance(probability, success, failure) ->
-                    evaluate current probability
-                    |> Result.bind (fun probability ->
-                        BattleRandom.roll probability current.State.Random |> Result.mapError RandomEvaluationFailed)
-                    |> Result.map (fun (decision, updated) ->
-                        let target = targetId |> Option.orElseWith (fun () -> current.Roles.TriggerEvent |> Option.bind _.TargetId)
-                        let entry = trace current target current.State.Random.DrawCount updated.DrawCount (ChanceDecided(EffectChance, decision))
-                        let branch = if decision.Succeeded then success else failure
-                        batch updated [ entry ] [] (keepContext ((branch, targetId) :: rest)))
-                | Attempt(policy, effect) ->
-                    match current.CurrentTarget with
-                    | None -> Error MissingEffectTarget
-                    | Some target ->
-                        checkApplication runtime current target policy
-                        |> Result.map (fun (report, random, traces) ->
-                            let remaining = if report.Result = PassedApplication then (effect, targetId) :: rest else rest
-                            { batch random traces [] (keepContext remaining) with ApplicationCheck = Some report })
+                    let target = current.Roles.TriggerEvent |> Option.bind _.TargetId
+                    branch current target probability (Whole success) (Whole failure) rest
                 | ForEachTarget(target, effect) ->
                     selectForExecution current target
                     |> Result.map (fun selection ->
-                        let branches = selection.TargetIds |> List.map (fun id -> effect, Some id)
-                        batch selection.Random selection.Traces [] (keepContext (branches @ rest)))
+                        let branches = selection.TargetIds |> List.map (fun id -> OnTarget(id, effect))
+                        batch selection.Random selection.Traces [] (fun _ -> continueWith current (branches @ rest)))
                 | ForTargets(target, command) ->
                     selectForExecution current target
                     |> Result.bind (fun selection ->
-                        selection.TargetIds
-                        |> traverse (fun id -> operation current current.State.Units[id] command)
-                        |> Result.map (fun operations ->
-                            batch selection.Random selection.Traces operations (fun events ->
-                                match rest with
-                                | [] -> None
-                                | _ ->
-                                    let next =
-                                        { current with
-                                            PreviousTargets = selection.TargetIds
-                                            PreviousEvents = events
-                                            ActionEvents = current.ActionEvents @ events }
-                                    Some(program next rest))))
+                        execute current selection.TargetIds command selection.Random selection.Traces rest)
+            | OnTarget(id, effect) :: rest ->
+                let target = context.State.Units[id]
+                let current = { context with CurrentTarget = Some target }
+                let onTarget next = OnTarget(id, next)
+                match effect with
+                | Execute command -> execute current [ id ] command current.State.Random [] rest
+                | TargetSequence children -> evaluateNext runtime current (List.map onTarget children @ rest)
+                | TargetWhen(test, effect) -> runWhen current test (onTarget effect) rest
+                | TargetChance(probability, success, failure) ->
+                    branch current (Some id) probability (onTarget success) (onTarget failure) rest
+                | Attempt(policy, effect) ->
+                    checkApplication runtime current target policy
+                    |> Result.map (fun (report, random, traces) ->
+                        let remaining = if report.Result = PassedApplication then onTarget effect :: rest else rest
+                        { batch random traces [] (fun _ -> continueWith current remaining) with ApplicationCheck = Some report })
 
         [ fun state events ->
             let roles =
                 { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None
                   ActionId = None; TriggerId = None }
-            [ RunEffectProgram(program (initial action state events roles) [ effect, None ]) ] ]
+            [ RunEffectProgram(program (initial action state events roles) [ Whole effect ]) ] ]

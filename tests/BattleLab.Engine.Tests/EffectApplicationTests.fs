@@ -9,7 +9,6 @@ let private ok = function Ok value -> value | Error error -> failwithf "Expected
 let private r = Rational.ofInt
 let private rd = Rational.ofDecimal
 let private apply target command = ForTargets(Target.create target, command)
-let private current = RoleTarget CurrentTarget
 let private onChosen policy effect = ForEachTarget(Target.create Chosen, Attempt(policy, effect))
 let private define policy = { Policy = policy; Triggers = [] }
 let private poison = define { StatusPolicy.create "poison" with Category = Debuff; StackPolicy = AddStacks 3 }
@@ -19,8 +18,9 @@ let private ward =
     define { StatusPolicy.create "ward" with Category = Buff; Immunities = Set.singleton DebuffImmunity }
 let private timedWard = define { ward.Policy with Duration = OwnerTurnStart 1 }
 let private grant target id = apply target (ApplyDefined(id, number 0))
+let private grantHere id = Execute(ApplyDefined(id, number 0))
 let private normal kind = { ApplicationPolicy.create kind with ResistanceBonus = Some(number 0) }
-let private guarded id = onChosen (normal (StatusEffect id)) (grant current id)
+let private guarded id = onChosen (normal (StatusEffect id)) (grantHere id)
 let private choices = [ { SkillId = "cast"; Targets = [ "b"; "c" ] }; { SkillId = "wait"; Targets = [] } ]
 
 let private rules effect =
@@ -73,7 +73,7 @@ let ``resistance fits the published guide points`` effectiveness resilience expe
 let ``activation failure does not roll resistance and activation success can still be resisted`` () =
     let policy = { normal (StatusEffect "poison") with Activation = Some(percent 50m) }
     let original = fresh 0UL [ "b", profile 100; "c", profile 100 ]
-    let after, events = original |> run [ poison ] (onChosen policy (grant current "poison"))
+    let after, events = original |> run [ poison ] (onChosen policy (grantHere "poison"))
     let all = reports events
     eq [ "b", ActivationFailed; "c", ResistedApplication ] (outcomes events)
     eq [ None; Some(rd 0.5m) ] (all |> List.map _.ResistancePassRate)
@@ -86,7 +86,7 @@ let ``activation failure does not roll resistance and activation success can sti
 [<Test>]
 let ``bypasses are independent and immunity stops real rolls`` () =
     let immune = { profile 100 with InnateImmunities = Set.singleton DebuffImmunity }
-    let spell policy = onChosen policy (grant current "poison")
+    let spell policy = onChosen policy (grantHere "poison")
     let execute policy =
         fresh 0UL [ "b", immune; "c", immune ] |> run [ poison ] (spell policy)
     let policy = normal (StatusEffect "poison")
@@ -107,7 +107,7 @@ let ``specific status immunity and boss restrictions are separate`` () =
             Restrictions = Set.singleton (StatusEffect "frost") }
     let frostEvenIfImmune = { ApplicationPolicy.create (StatusEffect "frost") with IgnoreImmunity = true }
     let spell =
-        Sequence [ guarded "poison"; onChosen frostEvenIfImmune (grant current "frost"); guarded "mark" ]
+        Sequence [ guarded "poison"; onChosen frostEvenIfImmune (grantHere "frost"); guarded "mark" ]
     let after, events = fresh 0UL [ "b", boss ] |> run [ poison; frost; mark ] spell
     eq [ "b", ImmuneApplication; "c", PassedApplication
          "b", RestrictedApplication TargetRestriction; "c", PassedApplication
@@ -117,7 +117,7 @@ let ``specific status immunity and boss restrictions are separate`` () =
 
 [<Test>]
 let ``ward uses the holder and a successful removal is visible to the next attempt`` () =
-    let dispel = onChosen (ApplicationPolicy.create BuffDispel) (apply current (ClearStatus "ward"))
+    let dispel = onChosen (ApplicationPolicy.create BuffDispel) (Execute(ClearStatus "ward"))
     let spell = Sequence [ grant Chosen "ward"; guarded "poison"; dispel; guarded "poison" ]
     let after, events = fresh 0UL [] |> run [ ward; poison ] spell
     eq [ "b", ImmuneApplication; "c", ImmuneApplication
@@ -154,10 +154,10 @@ let ``buff and dispel default to no resistance and dispellability stays independ
     let sealedBuff = define { StatusPolicy.create "sealed" with Category = Buff; Dispellable = false }
     let immune = { profile 900 with InnateImmunities = Set.singleton DebuffImmunity }
     let spell =
-        Sequence [ onChosen (ApplicationPolicy.create (StatusEffect "ward")) (grant current "ward")
-                   onChosen (ApplicationPolicy.create (StatusEffect "sealed")) (grant current "sealed")
+        Sequence [ onChosen (ApplicationPolicy.create (StatusEffect "ward")) (grantHere "ward")
+                   onChosen (ApplicationPolicy.create (StatusEffect "sealed")) (grantHere "sealed")
                    onChosen (ApplicationPolicy.create BuffDispel)
-                       (Sequence [ apply current (ClearStatus "sealed"); apply current (ClearStatus "ward") ]) ]
+                       (TargetSequence [ Execute(ClearStatus "sealed"); Execute(ClearStatus "ward") ]) ]
     let after, events = fresh 0UL [ "b", immune; "c", immune ] |> run [ ward; sealedBuff ] spell
     eq (true, false) (has "b" "sealed" after, has "b" "ward" after)
     eq (List.replicate 6 PassedApplication) (reports events |> List.map _.Result)
@@ -167,7 +167,7 @@ let ``buff and dispel default to no resistance and dispellability stays independ
 let ``gauge reduction respects resistance and explicitly typed immunity`` () =
     let c = { profile 0 with InnateImmunities = Set.singleton (ImmuneToEffect GaugeReduction) }
     let b = { profile 100 with InnateImmunities = Set.singleton DebuffImmunity }
-    let spell = onChosen (normal GaugeReduction) (apply current (ChangeGauge(number -20)))
+    let spell = onChosen (normal GaugeReduction) (Execute(ChangeGauge(number -20)))
     let runSeed seed = fresh seed [ "b", b; "c", c ] |> run [] spell
     let failed, events = runSeed 0UL
     eq [ "b", ResistedApplication; "c", ImmuneApplication ] (outcomes events)
@@ -178,7 +178,7 @@ let ``gauge reduction respects resistance and explicitly typed immunity`` () =
 
 [<Test>]
 let ``cooldown increase is guarded and augments the current value`` () =
-    let applyIncrease = onChosen (normal CooldownIncrease) (apply current (RaiseCooldown("skill", number 2)))
+    let applyIncrease = onChosen (normal CooldownIncrease) (Execute(RaiseCooldown("skill", number 2)))
     let spell = Sequence [ apply Chosen (AssignCooldown("skill", number 3)); applyIncrease ]
     let after, events = fresh 0UL [ "b", profile 100; "c", profile 100 ] |> run [] spell
     eq [ "b", ResistedApplication; "c", PassedApplication ] (outcomes events)
@@ -193,8 +193,8 @@ let ``unique weakness and per-skill target requirements are explicit`` () =
             Activation = Some(Divide(number 1, number 0))
             Requirement = Some(Compare(number 1, Equal, number 0)) }
     let spell =
-        Sequence [ onChosen restricted (grant current "mark")
-                   onChosen asWeakness (grant current "mark") ]
+        Sequence [ onChosen restricted (grantHere "mark")
+                   onChosen asWeakness (grantHere "mark") ]
     let after, events = fresh 0UL [ "b", immune; "c", immune ] |> run [ mark ] spell
     eq [ "b", RestrictedApplication FailedRequirement; "c", RestrictedApplication FailedRequirement
          "b", ImmuneApplication; "c", ImmuneApplication ] (outcomes events)
@@ -202,7 +202,7 @@ let ``unique weakness and per-skill target requirements are explicit`` () =
 
 [<Test>]
 let ``an area attempt is per target but can share one result across several effects and resume independently`` () =
-    let payload = Sequence [ grant current "poison"; apply current (ChangeGauge(number -10)) ]
+    let payload = TargetSequence [ grantHere "poison"; Execute(ChangeGauge(number -10)) ]
     let spell = ForEachTarget(Target.create Enemies, Attempt(normal (StatusEffect "poison"), payload))
     let decision = fresh 0UL [ "b", profile 100; "c", profile 100 ] |> beginTurn (rules spell) [ poison ] []
     let after, events = finish choices.Head decision
@@ -232,7 +232,7 @@ let ``external Chance can supply activation and diagnostic rolls do not emit gam
 let ``application check records trigger and its action without affecting direct grants`` () =
     let immune = { profile 0 with InnateImmunities = Set.singleton DebuffImmunity }
     let react =
-        { Trigger.create "proc" OnSkillUsed (ForEachTarget(Target.create Enemies, Attempt(normal (StatusEffect "poison"), grant current "poison"))) with
+        { Trigger.create "proc" OnSkillUsed (ForEachTarget(Target.create Enemies, Attempt(normal (StatusEffect "poison"), grantHere "poison"))) with
             Source = Owner }
     let spell = grant Chosen "poison"
     let after, events =
@@ -258,7 +258,7 @@ let ``status modifiers and temporary effectiveness are visible to checks and dam
     let policy = { normal (StatusEffect "poison") with ResistanceBonus = Some(number 25) }
     let damage =
         DealScaledDamage { Scaling = StatOf(ActionActor, Effectiveness); Multiplier = number 1; BaseBonus = None; Critical = NeverCritical }
-    let spell = Sequence [ grant Self "focus"; grant Chosen "suppress"; onChosen policy (grant current "poison"); apply Chosen damage ]
+    let spell = Sequence [ grant Self "focus"; grant Chosen "suppress"; onChosen policy (grantHere "poison"); apply Chosen damage ]
     let after, events =
         fresh 0UL [ "a", { profile 0 with Effectiveness = r 50 }; "b", profile 280; "c", profile 280 ]
         |> run [ focus; suppress; poison ] spell
@@ -280,3 +280,54 @@ let ``skill bonuses apply only to that damage and clamp combined penetration and
     eq (rd 0.2m, r 1600) (rows[2].EffectivePenetration, rows[2].EffectiveDefense)
     eq (rd 0.2m, rd 0.2m, rd 1.5m) (after.Units["a"].DamageStats.Penetration, after.Units["a"].DamageStats.CriticalRate, after.Units["a"].DamageStats.CriticalDamage)
     eq [ 0I; 0I ] (rolls events |> List.take 2 |> List.map _.DrawsAfter)
+
+[<Test>]
+let ``whole activation rolls once before individual resistance and keeps the checked targets`` () =
+    let spell = Chance(percent 50m, guarded "poison", Sequence [])
+    let original = fresh 6UL [ "b", profile 100; "c", profile 100 ]
+    let after, events = original |> run [ poison ] spell
+    let checks = reports events
+    eq [ "b", ResistedApplication; "c", PassedApplication ] (outcomes events)
+    eq (false, true, 3I) (has "b" "poison" after, has "c" "poison" after, after.Random.DrawCount)
+    eq [ (None, EffectChance); (Some "b", ApplicationResistanceChance checks[0].Id); (Some "c", ApplicationResistanceChance checks[1].Id) ]
+        (rolls events |> List.map (fun entry ->
+            match entry.Outcome with
+            | ChanceDecided(kind, _) -> entry.TargetId, kind
+            | _ -> failwith "Expected chance"))
+
+[<Test>]
+let ``target operation may read another unit without writing to it`` () =
+    let immune = { profile 450 with InnateImmunities = Set.singleton DebuffImmunity }
+    let other = Single { Target.create Enemies with RankBy = Some(Resilience, Highest); Limit = Some 1 }
+    let spell = onChosen (normal (StatusEffect "poison")) (Execute(ApplyDefined("poison", StatOf(other, Resilience))))
+    let after, events = fresh 0UL [ "c", immune ] |> run [ poison ] spell
+    eq [ "b", PassedApplication; "c", ImmuneApplication ] (outcomes events)
+    eq (r 450, false, 0I) (after.Units["b"].Statuses["poison"].Head.Value, has "c" "poison" after, after.Random.DrawCount)
+
+[<Test>]
+let ``follow-up and invoked skills pick their targets and independently check application`` () =
+    let first = { Target.create Chosen with Limit = Some 1 }
+    let highestResilience = { Target.create Enemies with RankBy = Some(Resilience, Highest); Limit = Some 1 }
+    let spell =
+        ForEachTarget(first,
+            Attempt(normal (StatusEffect "poison"),
+                TargetSequence
+                    [ grantHere "poison"
+                      Execute(FollowUpSkill("follow", highestResilience))
+                      Execute(InvokeSkill("invoke", Some highestResilience, ReactionEligibility.standard)) ]))
+    let battleRules =
+        { rules spell with
+            Effects = fun action ->
+                let effect = if action.Choice.SkillId = "cast" then spell else guarded "poison"
+                EffectEvaluator.steps action effect }
+    let immune = { profile 300 with InnateImmunities = Set.singleton DebuffImmunity }
+    let after, events =
+        fresh 0UL [ "c", immune ] |> beginTurn battleRules [ poison ] [] |> finish choices.Head
+    let casts =
+        events |> List.choose (function SkillUsed trace -> Some(trace.Id, trace.Action) | _ -> None)
+    let checks = reports events
+    eq [ Selected, "a", [ "b"; "c" ]; FollowUp, "b", [ "c" ]; Invoked, "b", [ "c" ] ]
+        (casts |> List.map (fun (_, action) -> action.Kind, action.ActorId, action.Choice.Targets))
+    eq [ "b", PassedApplication; "c", ImmuneApplication; "c", ImmuneApplication ] (outcomes events)
+    eq (casts |> List.map (fst >> Some)) (checks |> List.map (fun check -> check.Id.CauseAction))
+    eq (true, false, 0I) (has "b" "poison" after, has "c" "poison" after, after.Random.DrawCount)

@@ -541,9 +541,7 @@ let private runApplicationDemo () =
                 ResistanceBonus = if ignoresResistance then None else Some(EffectAst.number 0)
                 IgnoreImmunity = ignoresImmunity }
         let payload =
-            EffectAst.ForTargets(
-                EffectAst.Target.create (EffectAst.RoleTarget EffectAst.CurrentTarget),
-                EffectAst.ApplyDefined("mark", EffectAst.number 0))
+            EffectAst.Execute(EffectAst.ApplyDefined("mark", EffectAst.number 0))
         let effect = EffectAst.ForEachTarget(EffectAst.Target.create EffectAst.Chosen, EffectAst.Attempt(policy, payload))
         let rules =
             { Choices = fun _ _ -> [ choice ]

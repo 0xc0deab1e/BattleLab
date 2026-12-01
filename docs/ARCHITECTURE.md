@@ -60,11 +60,15 @@ val step : SimulationContext -> EngineState -> Result<EngineState, SimulationErr
 
 ## Effect DSL
 
-`EffectAst`는 대상, 값, 조건과 효과를 F# 데이터로 표현한다. `EffectEvaluator.steps`는 AST를 `BattleRules.Effects`에 연결한다. 엔진은 기본 효과마다 평가기에 최신 상태를 전달하고, 평가기는 `BattleOperation` 목록을 만든다. 같은 기본 효과의 대상별 값은 하나의 상태 스냅샷에서 계산한다. 연산을 적용하면 해당 효과의 사건이 다음 평가에 전달된다. 피해 정산과 반응 처리는 기존 행동 경계를 따른다.
+`EffectAst.Effect`는 전체 실행 범위다. `Sequence`, `When`, `Chance`와 대상 선택을 합성한다. `TargetEffect`는 확정된 한 대상에 바인딩된다. `Execute`, `TargetSequence`, `TargetWhen`, `TargetChance`, `Attempt`를 조합하며 직접 적용 대상을 바꾸는 케이스가 없다. `Value`와 `Condition`은 다른 단위의 스탯과 상태, 사건, 대상 집합을 읽을 수 있다. 향후 외부 DSL 파서도 두 범위를 동일하게 검사해야 한다.
+
+`ForTargets`는 단일 `Operation`만 받는다. 먼저 대상을 고르고, 같은 상태 스냅샷에서 모든 대상의 연산을 평가한 뒤 선택 순서대로 적용한다. 대상 선택 난수는 연산 적용 전에 기록하고, 피해 연산의 치명타 등은 기존대로 적용 순서에 따라 판정한다. 이 배치는 복합 `TargetEffect`를 받지 않으므로 순차 판정이나 상태 변경의 중간 가시성을 따로 정의할 필요가 없다.
+
+`ForEachTarget`은 대상 목록을 한 번 정하고 하나의 `TargetEffect`를 각 대상에 재사용한다. 한 대상의 조건·확률·적용 판정과 후속 연산을 선언 순서대로 끝낸 뒤 다음 대상으로 넘어간다. 각 단계는 앞 단계의 전투 상태를 읽고, 난수는 실행 순서로 소비한다. `When`과 `Chance`가 대상 반복을 감싸면 해당 조건·확률은 한 번만 평가한다. `TargetWhen`과 `TargetChance`는 그 시점의 대상과 상태로 평가한다. 피해 정산과 반응 처리는 두 경로 모두 기존 행동 경계를 따른다.
 
 `Target.create`는 기본 생존 정책을 AST에 `LivingOnly`로 기록한다. 생존은 `IsDead` 기준이다. 팀별 대상 집합은 입력 순서를 사용하고, 선택 및 타격에서 가져온 대상은 최초 등장 순서와 고유 ID를 유지한다. 순위 동률은 집합의 기존 순서로 결정한다. 빈 집합에 대한 효과는 값을 평가하지 않고 연산을 생략한다. 단일 객체를 요구한 식에는 정확히 한 대상이 필요하다. `EffectEvaluator.resolveTargets`는 예약 행동의 대상 유효성 검사에도 쓸 수 있으며, 빈 집합을 취소로 처리할지는 `BattleRules.ResolveTargets`가 결정한다. 기본 공격력 입력이 필요한 시나리오는 `Battle.initializeWithAttack`을 사용한다.
 
-`PreviousTargets`와 `PreviousEffect`는 직전에 실행한 기본 효과의 대상과 사건을 가리킨다. 빈 대상에 실행한 기본 효과는 빈 결과를 남기고, 조건이 거짓이라 생략한 효과는 이전 결과를 유지한다. `CurrentAction`은 현재 행동에 이미 적용된 효과들의 사건을 참조한다. 예약 행동은 자기 실행 문맥으로 시작한다. 타격 횟수, 고유 피격 대상 수, 전체 피해량과 HP 감소량은 개별 식으로 읽는다.
+`PreviousTargets`와 `PreviousEffect`는 직전 `ForTargets` 배치 또는 단일 `Execute`가 남긴 대상과 사건을 가리킨다. 빈 대상에 실행한 기본 효과는 빈 결과를 남기고, 조건이 거짓이라 생략한 효과는 이전 결과를 유지한다. `CurrentAction`은 현재 행동에 이미 적용된 효과들의 사건을 참조한다. 예약 행동은 자기 실행 문맥으로 시작한다. 타격 횟수, 고유 피격 대상 수, 전체 피해량과 HP 감소량은 개별 식으로 읽는다.
 
 ```fsharp
 open BattleLab.Engine.EffectAst
@@ -106,7 +110,9 @@ let lunarDemo =
 
 `BattleUnit.Application`은 효과 적중·저항의 기본 스탯과 고유 면역, 적용 제한을 보관한다. 수치는 기존 `EffectiveStats`를 통해 상태 Modifier와 합성한다. 일시적 면역은 대상이 현재 보유한 상태의 `StatusPolicy.Immunities`에서 읽는다.
 
-`ForEachTarget`과 `Attempt`를 합성하면 각 대상의 최신 상태에서 적용 판정을 실행할 수 있다. `EffectEvaluator`는 `ApplicationPolicy`를 해석하고 `EffectResistance.passRate`에 판정에 사용할 두 스탯을 넘긴다. `EffectBatch`는 새 난수 상태와 진단 기록을 전달하고, 판정을 통과한 경우에만 후속 효과를 예약한다. `EffectApplicationChecked`와 해당 `RandomDecision`은 같은 `ApplicationId`를 공유하며 전투 구독 경로를 거치지 않는다. 실제 상태 변화는 기존 상태 사건으로 발행된다. [판정 순서와 근거](game/STATUS_APPLICATION.md)
+`Attempt`는 `TargetEffect`에만 있어 확정된 대상에서 적용 판정을 실행한다. 통과 시 연결된 `TargetEffect`도 같은 대상에 바인딩된다. `EffectEvaluator`는 `ApplicationPolicy`를 해석하고 `EffectResistance.passRate`에 판정에 사용할 두 스탯을 넘긴다. `EffectBatch`는 새 난수 상태와 진단 기록을 전달하고, 판정을 통과한 경우에만 후속 효과를 예약한다. `EffectApplicationChecked`와 해당 `RandomDecision`은 같은 `ApplicationId`를 공유하며 전투 구독 경로를 거치지 않는다. 실제 상태 변화는 기존 상태 사건으로 발행된다. [판정 순서와 근거](game/STATUS_APPLICATION.md)
+
+`ExtraTurn`의 수혜자와 후속 스킬의 수행자는 현재 대상이다. `FollowUpSkill`과 `InvokeSkill`의 대상 지정은 별도 예약 행동의 입력이다. 협공 후보는 기존대로 예약 시 고르고, 호출 스킬의 대상 재정의는 기존 실행 자격 검사 뒤 평가한다. 예약 행동은 독립적인 효과 실행 문맥에서 시작해 자기 정의에 있는 판정을 수행한다.
 
 ### 피해 요청과 Interceptor
 
@@ -140,7 +146,7 @@ AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스
 
 `BattleRandom.roll`은 정확한 `Rational`의 분모 d에 대해 `[0, d)`의 균등 정수를 뽑고 분자보다 작은지 비교한다. `nextBelow`는 범위의 비트 길이만큼 워드를 읽고 범위 밖 표본을 거부한다. 64비트를 넘는 분모도 처리한다. 확률 0과 1은 표본 없이 결과를 반환한다. Trace의 소비 전·후 카운터에는 거부된 워드도 포함된다.
 
-`EffectBatch`는 연산·후속 평가와 함께 다음 난수 상태와 Trace를 전달한다. `runProgram`이 그 상태를 반영하고 연산을 적용한 뒤 최신 상태로 후속 AST를 평가한다. `Chance`는 효과 하나의 분기를 선택하고 `ForEachTarget`으로 합성하면 대상별로 실행한다. `RandomOrder`는 기존 필터·순위로 정렬한 후보에서 제한 수만큼 중복 없이 뽑는다. 전체 집합이 확정되면 기존 순서를 유지한다. 순수 조건·값·`resolveTargets`에서 무작위 대상을 사용하면 명시적 오류를 반환한다. Trigger와 `InvokeSkill`의 대상 재정의는 실행 자격을 확인한 뒤 추출한다.
+`EffectBatch`는 연산·후속 평가와 함께 다음 난수 상태와 Trace를 전달한다. `runProgram`이 그 상태를 반영하고 연산을 적용한 뒤 최신 상태로 후속 AST를 평가한다. `Chance`는 전체 분기를 한 번 선택하고, `ForEachTarget` 내의 `TargetChance`는 대상별로 분기를 선택한다. `RandomOrder`는 기존 필터·순위로 정렬한 후보에서 제한 수만큼 중복 없이 뽑는다. 전체 집합이 확정되면 기존 순서를 유지한다. 순수 조건·값·`resolveTargets`에서 무작위 대상을 사용하면 명시적 오류를 반환한다. Trigger와 `InvokeSkill`의 대상 재정의는 실행 자격을 확인한 뒤 추출한다.
 
 Trigger의 `Probability`는 발동 자격과 조건을 확인하고 남은 한도가 있을 때 평가한다. 성공한 후보만 예약과 발동 횟수를 소비하며 실행 시 확률을 다시 판정하지 않는다. `RandomDecision`은 원인 행동·Trigger와 상태 인스턴스, 주체·대상, 확률/표본 또는 추출 인덱스와 소비 범위를 전투 이력에 기록한다. `Battle.useRandom`에서 이력에 직접 추가해 일반 사건 구독과 `OnEvent` 호출 경로를 거치지 않는다.
 
