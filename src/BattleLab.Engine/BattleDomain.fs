@@ -19,6 +19,8 @@ type ActivationUsage =
 type StatusCategory = Buff | Debuff | Unique
 type StatusEndEvent = HolderDied | SourceDied | HolderRevived
 type Duration = OwnerTurnStart of int | OwnerTurnEnd of int | UntilEvent of StatusEndEvent | Permanent
+type DurationTickPolicy = TickOnBoundary | SkipHolderGrantTurn
+
 type StackPolicy = Replace | RefreshDuration | AddStacks of maximum: int | Independent
 
 type ModifierStat = AttackStat | DefenseStat | SpeedStat
@@ -79,6 +81,7 @@ type StatusPolicy =
       BlocksAction: bool
       TurnStartDamage: int
       Duration: Duration
+      DurationTick: DurationTickPolicy
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       Interceptors: DamageInterceptor list
@@ -92,6 +95,7 @@ module StatusPolicy =
           BlocksAction = false
           TurnStartDamage = 0
           Duration = Permanent
+          DurationTick = TickOnBoundary
           StackPolicy = Replace
           Modifiers = []
           Interceptors = []
@@ -103,6 +107,7 @@ type StatusInstance =
       SourceId: string
       HolderId: string
       RemainingTurns: int option
+      LastGrantedOnHolderTurn: int64 option
       Stacks: int
       Value: Rational
       Activations: Map<string, ActivationUsage> }
@@ -119,6 +124,7 @@ module StatusInstance =
           SourceId = source
           HolderId = holder
           RemainingTurns = duration definition.Duration
+          LastGrantedOnHolderTurn = None
           Stacks = 1
           Value = value
           Activations = Map.empty }
@@ -179,6 +185,7 @@ type ActionChoice =
 
 type ActionKind =
     | Selected
+    | Invoked
     | FollowUp
     | Counter
     | Reaction
@@ -188,6 +195,13 @@ type PendingAction =
     { ActorId: string
       Kind: ActionKind
       Choice: ActionChoice }
+
+[<RequireQualifiedAccess>]
+module PendingAction =
+    let usesSkill action =
+        match action.Kind with
+        | Selected | Invoked | FollowUp | Counter -> true
+        | Reaction | DeathReaction -> false
 
 type ActionId =
     { TurnNumber: int64
@@ -257,17 +271,25 @@ type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
 
 type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted
 
+type DamageConsequence =
+    | DamageHpChanged of HpChange
+    | DamageDeath
+    | DamageStatusRemoved of holderId: string * statusId: string * instanceId: int64
+
 type BattleEvent =
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
     | ActionSkipped of BattleTurn * ActionSkipReason
     | ActionStarted of PendingAction
+    | SkillUsed of ActionTrace
+    | EffectActivated of ActionTrace
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
     | Hit of targetId: string * damage: int * hpLost: int
     | AttackHit of DamageInfo
     | DamageApplied of DamageInfo
     | DamageResolved of DamageResult
+    | DamageConsequence of DamageContext * DamageConsequence
     | DamageBlocked of DamageResult
     | DamageShared of DamageResult
     | ShieldAbsorbed of DamageContext * ShieldAbsorption
@@ -288,7 +310,8 @@ type TriggerEvent =
     { Event: BattleEvent
       SourceId: string option
       TargetId: string option
-      Origin: ActionTrace option }
+      Origin: ActionTrace option
+      Damage: DamageContext option }
 
 type EffectRoles =
     { TurnActorId: string option
@@ -319,6 +342,12 @@ type EffectEvaluationError =
     | MissingHpChange
     | InvalidEffectValue of parameter: string * Rational
 
+type SkillInvocation =
+    { PerformerId: string
+      SkillId: string
+      Eligibility: ReactionEligibility
+      TargetOverride: (BattleState -> Result<string list, EffectEvaluationError>) option }
+
 type BattleOperation =
     | Damage of targetId: string * amount: int
     | Strike of targetId: string * amount: int * critical: bool
@@ -336,6 +365,7 @@ type BattleOperation =
     | ReduceCooldown of targetId: string * skillId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | QueueFollowUp of actorId: string * ActionChoice
+    | QueueSkill of SkillInvocation
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =

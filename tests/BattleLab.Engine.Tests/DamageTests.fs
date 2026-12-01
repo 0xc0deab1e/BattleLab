@@ -246,3 +246,100 @@ let ``replacement never rebinds an existing reservation to the new status ID ins
     eq (r 50) (value "a" "shield" after)
     eq (r (if requiresStatus then 0 else 10)) after.Units["a"].Gauge
     eq requiresStatus (events |> List.exists (function ActionCancelled action -> action.Choice.SkillId = "read" | _ -> false))
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let ``sharing shield deltas preserve the reservation ledger of the same instance`` rolling =
+    let limit = if rolling then Activation.perTurns 2 1 else PerBattle 1
+    let reaction =
+        { Trigger.create "guard-crit" OnAttackHit (apply Self (ChangeGauge(number 1))) with
+            Source = Enemy; Condition = Some EventWasCritical
+            Limit = limit; RequiresStatus = false; Eligibility = passive }
+    let guard =
+        { shield with
+            Policy = { shield.Policy with Interceptors = shield.Policy.Interceptors @ (share "share" 0.5m 0).Policy.Interceptors }
+            Triggers = [ reaction ] }
+    let triggers = TriggerEvaluator.compileWithStatuses [ guard ] []
+    let seed, _ = turn "e" "setup" [ grant "d" "shield" 150 ] triggers (fresh ())
+    let attack amount = Strike("a",amount,true)
+    let cast = turn "e" "cast" [ attack 100; attack 100 ] triggers
+    let fired events = events |> List.filter (function EffectActivated trace -> trace.Action.Choice.SkillId = "guard-crit" | _ -> false)
+    let after, events = cast seed
+    eq 1 (fired events).Length
+    eq (after, events) (cast seed)
+    let active = after.Units["d"].Statuses["shield"].Head
+    eq (r 50) active.Value
+    eq (Some(if rolling then TurnActivationHistory [ 0L ] else BattleActivationCount 1)) (Map.tryFind "guard-crit" active.Activations)
+    eq Map.empty seed.Units["d"].Statuses["shield"].Head.Activations
+
+    let depleted, follow = turn "e" "follow" [ attack 100 ] triggers after
+    eq [] (fired follow)
+    let removed = follow |> List.choose (function StatusRemoved("d","shield",status,Depleted) -> Some status | _ -> None)
+    eq [ active.Activations ] (removed |> List.map _.Activations)
+    eq false (Map.containsKey "shield" depleted.Units["d"].Statuses)
+    let _, oneTurnDepleted = turn "e" "triple" [ attack 100; attack 100; attack 100 ] triggers seed
+    eq 1 (fired oneTurnDepleted).Length
+
+[<Test>]
+let ``periodic damage carries its applier through HP death and depletion events`` () =
+    let check id event =
+        { Trigger.create id event
+            (When(And(Compare(StatOf(EventSource, MaxHp), Equal, number 1000),
+                       Compare(StatOf(TurnActor, MaxHp), Equal, number 100)),
+                apply (RoleTarget EventSource) (ChangeGauge(number 1)))) with
+            Source = Enemy; Eligibility = passive }
+    let triggers =
+        TriggerEvaluator.compileWithStatuses [ shield ]
+            [ "a", check "hp" OnHpChanged; "a", check "death" OnDeath; "a", check "depleted" OnStatusRemoved ]
+    let initial, _ =
+        turn "e" "apply" [ grant "d" "shield" 10
+                           ApplyStatus("d","dot",{ RemainingTurns = 1; BlocksAction = false; TurnStartDamage = 200 }) ]
+            triggers (fresh ())
+    let after, events = turn "d" "unused" [] triggers initial
+    eq (r 3) after.Units["e"].Gauge
+    eq (r 0) after.Units["d"].Gauge
+    let dot = (results events).Head.Context
+    eq ("e", "d", None) (dot.SourceId, dot.TargetId, dot.Origin)
+    eq [ "shield"; "hp"; "death" ] (events |> List.choose (function
+        | DamageConsequence(context, kind) ->
+            eq dot context
+            match kind with DamageStatusRemoved(_, "shield", _) -> Some "shield" | DamageHpChanged _ -> Some "hp" | DamageDeath -> Some "death" | _ -> None
+        | _ -> None))
+
+[<Test>]
+let ``the first lethal hit keeps its actor and action after a different follow-up overkills`` () =
+    let effects (action: PendingAction) =
+        [ fun _ _ ->
+            if action.Kind = FollowUp then [ Strike("d",70,false) ]
+            else [ Strike("d",150,false); QueueFollowUp("b", { SkillId = "assist"; Targets = [ "d" ] }) ] ]
+    let triggers = TriggerEvaluator.compile []
+    let _, events = fresh () |> arm "e" |> complete (rule "lethal" effects) triggers
+    let first, overkill = (results events)[0], (results events)[1]
+    eq ("e", "b", 0, 70) (first.Context.SourceId,overkill.Context.SourceId,overkill.HpLost,overkill.Overkill)
+    eq [ first.Context; first.Context ] (events |> List.choose (function
+        | DamageConsequence(context, DamageHpChanged _) | DamageConsequence(context, DamageDeath) -> Some context
+        | _ -> None))
+    eq [ "first"; "overkill"; "death" ] (events |> List.choose (function
+        | DamageResolved result -> Some(if result.HpLost > 0 then "first" else "overkill")
+        | Died "d" -> Some "death"
+        | _ -> None))
+
+[<Test>]
+let ``shield values are truncated on grant and empty or negative grants leave existing status intact`` () =
+    let ordinary = define "ordinary" []
+    let triggers = TriggerEvaluator.compileWithStatuses [ shield; ordinary ] []
+    let grantValue holder id amount = ApplyDefinedStatus(holder, id, "e", Rational.ofDecimal amount)
+    let state, events =
+        turn "e" "shield"
+            [ grantValue "a" "shield" 100.5m
+              grantValue "b" "shield" 0.5m
+              grantValue "c" "shield" 0m
+              grantValue "d" "shield" -25m
+              grantValue "a" "shield" 0.5m
+              grantValue "a" "ordinary" 0.5m ] triggers (fresh ())
+    eq (r 100, Rational.ofDecimal 0.5m) (value "a" "shield" state, value "a" "ordinary" state)
+    for id in ["b";"c";"d"] do eq false (Map.containsKey "shield" state.Units[id].Statuses)
+    eq [ "a" ] (events |> List.choose (function StatusApplied(id,"shield",_) -> Some id | _ -> None))
+    eq [] (events |> List.choose (function StatusReplaced(id,"shield",_,_) -> Some id | _ -> None))
+    let after, _ = turn "e" "poke" [ Strike("a",40,false) ] triggers state
+    eq (r 60) (value "a" "shield" after)

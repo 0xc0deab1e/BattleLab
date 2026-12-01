@@ -102,6 +102,7 @@ module EffectAst =
         | ClearCooldown of skillId: string
         | FollowUpSkill of skillId: string * targets: Target
         | FollowUpUsingSkill of skillId: string
+        | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
 
     type Effect =
         | ForTargets of Target * Operation
@@ -111,6 +112,7 @@ module EffectAst =
     type EventKind =
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled
+        | OnSkillUsed | OnEffectActivated
         | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
         | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusStacksChanged | OnStatusRemoved
         | OnDeath | OnRevival

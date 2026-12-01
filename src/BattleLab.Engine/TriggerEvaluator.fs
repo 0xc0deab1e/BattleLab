@@ -12,6 +12,8 @@ module TriggerEvaluator =
         | TurnEnded _ -> Some OnTurnEnded
         | ActionSkipped _ -> Some OnActionSkipped
         | ActionStarted _ -> Some OnActionStarted
+        | SkillUsed _ -> Some OnSkillUsed
+        | EffectActivated _ -> Some OnEffectActivated
         | ActionFinished _ -> Some OnActionFinished
         | ActionCancelled _ -> Some OnActionCancelled
         | AttackHit _ -> Some OnAttackHit
@@ -19,7 +21,7 @@ module TriggerEvaluator =
         | DamageBlocked _ -> Some OnDamageBlocked
         | DamageShared _ -> Some OnDamageShared
         | ShieldAbsorbed _ -> Some OnShieldAbsorbed
-        | DamageResolved _ -> None
+        | DamageResolved _ | DamageConsequence _ -> None
         | Healed _ -> Some OnHealed
         | HpChanged _ -> Some OnHpChanged
         | StatusApplied _ -> Some OnStatusApplied

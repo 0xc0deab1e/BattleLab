@@ -6,7 +6,8 @@ type private GaugeChange =
 
 type private PendingReaction =
     { Action: PendingAction
-      Trigger: (TriggerPlan * TriggerEvent) option }
+      Trigger: (TriggerPlan * TriggerEvent) option
+      Invocation: SkillInvocation option }
 
 type private TurnExecution =
     { State: BattleState
@@ -21,7 +22,7 @@ type private TurnExecution =
       ActionActivations: Map<string * string * int64 option * ActionId, int>
       Failure: BattleError option
       IsSettled: bool
-      PendingDeaths: (string * ActionTrace option) list
+      PendingDeaths: DamageContext list
       FollowUps: PendingAction list
       Reactions: PendingReaction list
       PendingActionsProcessed: int }
@@ -169,10 +170,11 @@ module Battle =
             | _ -> false
         | _ -> false
 
-    let private describeEvent (turn: BattleTurn) (origin: ActionTrace option) event =
+    let private describeEvent (turn: BattleTurn) (origin: ActionTrace option) (damage: DamageContext option) event =
         let source =
             match event with
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
+            | SkillUsed trace | EffectActivated trace -> trace.Action.ActorId
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
@@ -189,7 +191,8 @@ module Battle =
             | HpChanged change | Healed change -> Some change.TargetId
             | _ -> None
 
-        { Event = event; SourceId = Some source; TargetId = target; Origin = origin }
+        let sourceId = damage |> Option.map _.SourceId |> Option.defaultValue source
+        { Event = event; SourceId = Some sourceId; TargetId = target; Origin = origin; Damage = damage }
 
     let private effectRoles execution owner triggerEvent status =
         { TurnActorId = Some execution.Turn.ActorId
@@ -270,12 +273,24 @@ module Battle =
                 | _ -> [])
             |> Seq.toList)
 
-    let private observeEvent rules origin event execution =
+    let private observeEvent rules origin damage event execution =
         match execution.Failure with
         | Some _ -> execution
         | None ->
-            let signal = describeEvent execution.Turn origin event
-            let logged = { execution with Events = event :: execution.Events }
+            let signal = describeEvent execution.Turn origin damage event
+            let consequence =
+                match event with
+                | HpChanged change -> Some(DamageHpChanged change)
+                | Died _ -> Some DamageDeath
+                | StatusRemoved(holder, id, status, _) -> Some(DamageStatusRemoved(holder, id, status.InstanceId))
+                | _ -> None
+
+            let history =
+                match damage, consequence with
+                | Some context, Some detail -> DamageConsequence(context, detail) :: execution.Events
+                | _ -> execution.Events
+
+            let logged = { execution with Events = event :: history }
             let legacyOrigin =
                 match event with
                 | ActionCancelled action -> Some action
@@ -284,7 +299,7 @@ module Battle =
                 rules.OnEvent execution.State legacyOrigin event
                 |> List.filter (permitsReaction origin event)
                 |> List.fold (fun current action ->
-                    { current with Reactions = { Action = action; Trigger = None } :: current.Reactions }) logged
+                    { current with Reactions = { Action = action; Trigger = None; Invocation = None } :: current.Reactions }) logged
 
             execution.Triggers @ activeStatusPlans execution
             |> List.fold (fun current plan ->
@@ -300,12 +315,12 @@ module Battle =
                         match reserve plan signal current with
                         | None -> current
                         | Some reserved ->
-                            let reaction = { Action = action; Trigger = Some(plan, signal) }
+                            let reaction = { Action = action; Trigger = Some(plan, signal); Invocation = None }
                             { reserved with Reactions = reaction :: reserved.Reactions }
                     | Ok _ -> current) scheduled
 
-    let rec private emit rules origin event execution =
-        let observed = observeEvent rules origin event execution
+    let rec private emitWithDamage rules origin damage event execution =
+        let observed = observeEvent rules origin damage event execution
 
         let ends (status: StatusInstance) =
             match status.Definition.Duration, event with
@@ -321,18 +336,21 @@ module Battle =
             |> List.fold (fun current status ->
                 current
                 |> deleteStatus status
-                |> emit rules origin (StatusRemoved(status.HolderId, status.Definition.Id, status, EndCondition))) observed
+                |> emitWithDamage rules origin damage (StatusRemoved(status.HolderId, status.Definition.Id, status, EndCondition))) observed
         | _ -> observed
 
+    let private emit rules origin = emitWithDamage rules origin None
+
     let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
-        match Map.tryFind holder execution.State.Units with
-        | None -> execution
-        | Some unit ->
+        match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
+        | Some unit, Some value ->
             let id = definition.Id
+            let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
             let fresh previous event =
                 let next = execution.State.NextStatusId
-                let instance = StatusInstance.create next source holder definition value
+                let instance =
+                    { StatusInstance.create next source holder definition value with LastGrantedOnHolderTurn = grantTurn }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
                 allocated
                 |> setStatusGroup holder id (previous @ [ instance ])
@@ -348,11 +366,15 @@ module Battle =
                     | AddStacks maximum when prior.Stacks < maximum -> prior.Stacks + 1
                     | _ -> prior.Stacks
                 let refreshed =
-                    { prior with Stacks = stacks; RemainingTurns = StatusInstance.duration definition.Duration }
+                    { prior with
+                        Stacks = stacks
+                        RemainingTurns = StatusInstance.duration definition.Duration
+                        LastGrantedOnHolderTurn = grantTurn }
                 let event =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
                     else StatusRefreshed(holder, id, prior, refreshed)
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
+        | _ -> execution
 
     let private setCooldown skillId turns unit =
         let cooldowns =
@@ -369,9 +391,15 @@ module Battle =
         let publish current (resolved: DamageResolution) =
             let result = resolved.Result
             let target = result.Context.TargetId
-            let units = Map.add target resolved.Unit current.State.Units
+            let latest = current.State.Units[target]
+            let shields =
+                resolved.Shields |> List.map (fun shield ->
+                    match StatusInstance.tryFind shield.Instance latest.Statuses with
+                    | Some instance -> { shield with Instance = { instance with Value = shield.Instance.Value } }
+                    | None -> shield)
+            let units = Map.add target (Damage.applyChanges resolved latest) current.State.Units
             let deaths =
-                if result.HpBefore > 0 && result.HpAfter = 0 then (target, origin) :: current.PendingDeaths
+                if result.HpBefore > 0 && result.HpAfter = 0 then result.Context :: current.PendingDeaths
                 else current.PendingDeaths
             let committed =
                 { current with
@@ -385,13 +413,13 @@ module Battle =
                 | _, flags when flags.Kind = PeriodicDamage -> TurnDamage sourceId
                 | trace, flags -> EffectDamage(trace, flags.Kind)
             let info = { Source = damageSource; TargetId = target; Damage = result.HpAttempted; HpLost = result.HpLost; Result = result }
-            let emitDamage = emit rules origin
+            let emitDamage = emitWithDamage rules origin (Some result.Context)
             let logged = emitDamage (DamageResolved result) committed
             let hit = if result.Context.Profile.IsAttackHit then emitDamage (AttackHit info) logged else logged
             let blocked = if result.Blocked > 0 then emitDamage (DamageBlocked result) hit else hit
             let shared = if result.Shared > 0 then emitDamage (DamageShared result) blocked else blocked
             let shielded =
-                resolved.Shields |> List.fold (fun next shield ->
+                shields |> List.fold (fun next shield ->
                     let observed = emitDamage (ShieldAbsorbed(result.Context, shield)) next
                     if shield.Remaining = zero then
                         let exhausted = { shield.Instance with Value = zero }
@@ -400,7 +428,7 @@ module Battle =
             let damaged = if result.HpAttempted > 0 then emitDamage (DamageApplied info) shielded else shielded
             let changed =
                 if result.HpLost > 0 then
-                    emitDamage (HpChanged { TargetId = target; Before = result.HpBefore; After = result.HpAfter; MaxHp = resolved.Unit.MaxHp }) damaged
+                    emitDamage (HpChanged { TargetId = target; Before = result.HpBefore; After = result.HpAfter; MaxHp = latest.MaxHp }) damaged
                 else damaged
             if result.Context.Transfer.IsNone then emitDamage (Hit(target, result.Context.Requested, result.HpLost)) changed
             else changed
@@ -478,16 +506,22 @@ module Battle =
         | QueueFollowUp(id, choice) ->
             let action = { ActorId = id; Choice = choice; Kind = FollowUp }
             { execution with FollowUps = action :: execution.FollowUps }
+        | QueueSkill invocation ->
+            let action = { ActorId = invocation.PerformerId; Kind = Invoked; Choice = { SkillId = invocation.SkillId; Targets = [] } }
+            let pending = { Action = action; Trigger = None; Invocation = Some invocation }
+            { execution with Reactions = pending :: execution.Reactions }
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
     let private runAction (rules: BattleRules) execution action (trigger: (TriggerPlan * TriggerEvent) option) =
         let ordinal = execution.NextActionOrdinal + 1
-        let origin: ActionTrace option = Some { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action }
+        let trace: ActionTrace = { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action }
+        let origin = Some trace
         let roles =
             match trigger with
             | Some(plan, signal) -> effectRoles execution plan.OwnerId (Some signal) plan.Status
             | None -> effectRoles execution action.ActorId None None
         let started = emit rules origin (ActionStarted action) { execution with NextActionOrdinal = ordinal }
+        let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
         let effects =
             match trigger with
             | Some(plan, _) -> plan.Effects
@@ -521,7 +555,7 @@ module Battle =
         effects action
         |> List.fold (fun result effect ->
             result |> Result.bind (fun current ->
-                runOperations current (effect current.State (newEvents started current)))) (Ok started)
+                runOperations current (effect current.State (newEvents started current)))) (Ok(emit rules origin activation started))
         |> Result.map (emit rules origin (ActionFinished action))
 
     let private settleDamage rules execution =
@@ -529,11 +563,12 @@ module Battle =
         // Every observer of the batch sees all its deaths already confirmed.
         let settled =
             deaths
-            |> List.fold (fun current (id, _) ->
-                updateUnit id (fun unit -> { unit with IsDead = true }) current)
+            |> List.fold (fun current (context: DamageContext) ->
+                updateUnit context.TargetId (fun unit -> { unit with IsDead = true }) current)
                 { execution with PendingDeaths = [] }
 
-        deaths |> List.fold (fun current (id, origin) -> emit rules origin (Died id) current) settled
+        deaths |> List.fold (fun current context ->
+            emitWithDamage rules context.Origin (Some context) (Died context.TargetId) current) settled
 
     let private preparePending rules execution (pending: PendingReaction) =
         let state = execution.State
@@ -543,7 +578,9 @@ module Battle =
             | Some(plan, _) ->
                 let active = not plan.RequiresStatus || Option.forall (findStatus state >> Option.isSome) plan.Status
                 (active && plan.OwnerEligible state.Units[plan.OwnerId]), plan.Eligibility
-            | None -> true, { RequiresAction = true; RequiresCooldown = true }
+            | None ->
+                let defaults = { RequiresAction = true; RequiresCooldown = true }
+                true, (pending.Invocation |> Option.map _.Eligibility |> Option.defaultValue defaults)
 
         let canExecute unit =
             let eligible =
@@ -557,7 +594,10 @@ module Battle =
             let resolved =
                 match pending.Trigger with
                 | Some(plan, signal) -> plan.Targets state action (effectRoles execution plan.OwnerId (Some signal) plan.Status)
-                | None -> Ok(rules.ResolveTargets state action)
+                | None ->
+                    match pending.Invocation |> Option.bind _.TargetOverride with
+                    | Some select -> select state |> Result.map (function [] -> None | targets -> Some targets)
+                    | None -> Ok(rules.ResolveTargets state action)
             resolved
             |> Result.mapError (fun error -> EffectFailed(action, error))
             |> Result.map (Option.map (fun targets -> { action with Choice = { action.Choice with Targets = targets } }))
@@ -597,7 +637,7 @@ module Battle =
             match current.Failure, followUps, current.FollowUps with
             | Some error, _, _ -> Error error
             | None, action :: rest, _ ->
-                match execute current { Action = action; Trigger = None } with
+                match execute current { Action = action; Trigger = None; Invocation = None } with
                 | Ok next -> run rest next
                 | Error error -> Error error
             | None, [], _ :: _ -> run (List.rev current.FollowUps) { current with FollowUps = [] }
@@ -631,6 +671,8 @@ module Battle =
             (instances, ([], []))
             ||> List.foldBack (fun status (kept, expired) ->
                 match atStart, status.Definition.Duration, status.RemainingTurns with
+                | _ when status.Definition.DurationTick = SkipHolderGrantTurn
+                         && status.LastGrantedOnHolderTurn = Some execution.Number -> status :: kept, expired
                 | (true, OwnerTurnStart _, Some turns) | (false, OwnerTurnEnd _, Some turns) ->
                     if turns <= 1 then kept, status :: expired
                     else { status with RemainingTurns = Some(turns - 1) } :: kept, expired
@@ -757,7 +799,7 @@ module Battle =
                 | Unlimited -> true
                 | PerTurns(_, turns, count) -> turns > 0 && count > 0
                 | PerAction count | PerBattle count -> count > 0
-            validLimit && not (System.String.IsNullOrWhiteSpace plan.Id) && plan.Kind <> Selected && plan.Kind <> FollowUp
+            validLimit && not (System.String.IsNullOrWhiteSpace plan.Id) && plan.Kind <> Selected && plan.Kind <> FollowUp && plan.Kind <> Invoked
 
         let rec validate keys plans =
             match plans with

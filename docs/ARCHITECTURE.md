@@ -86,17 +86,23 @@ let lunarDemo =
 
 `BattleState`는 소유자와 Trigger ID별로 전투 누적 횟수 또는 턴별 예약 이력을 불변 상태로 보관한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관한다. 예약 시점에 횟수가 증가하므로 광역 대상별 사건이 같은 한도를 동시에 점유할 수 없다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
 
+### 스킬 호출과 사건
+
+선택은 턴 실행의 진입점이며, 호출은 기존 반응 큐에 `Invoked` 후보를 추가한다. `InvokeSkill`은 실행자, 스킬 ID, 선택적 대상 재정의, 행동·쿨타임 검사 정책을 전달한다. 실행 직전에는 최신 상태에서 재정의를 평가하거나 `BattleRules.ResolveTargets`로 스킬의 기본 대상을 정한다. 선택과 호출은 같은 `BattleRules.Effects`를 사용한다. 호출 후보는 턴을 소비하거나 추가 턴 슬롯을 만들지 않으며 기존 실행 한도를 공유한다.
+
+`ActionStarted`와 `ActionFinished`는 공통 실행 경계다. 선택·호출·협공·반격은 `SkillUsed`, 패시브와 사망 반응은 `EffectActivated`를 시작 직후 발행한다. 선언적 Trigger는 `OnSkillUsed`와 `OnEffectActivated`로 구독할 수 있다.
+
 ### 상태 효과와 유효 스탯
 
 `EffectAst.StatusDefinition`은 분류, 행동 제한, 만료, 중첩, 해제, Modifier를 정의하는 `StatusPolicy`와 Trigger AST를 묶는다. `TriggerEvaluator.compileWithStatuses`는 정의별 Trigger를 한 번 컴파일한다. `StatusInstance`는 정의 정책을 참조하고 인스턴스 ID, 부여자, 보유자, 잔여 턴, 중첩, 값 및 발동 이력을 갖는다. 사건마다 현재 부여된 인스턴스의 계획을 연결하고, 개별 소유자의 생존 조건은 Trigger 자격에서 검사한다.
 
 `EffectiveStats.value`는 활성 Modifier로 공격력·방어력·속도를 계산한다. `StatOf`와 대상 순위, 행동권 획득 및 반응 우선순위가 같은 계산을 사용한다. `BaseStatOf`는 기본 스탯을 읽고 HP와 게이지는 전투 상태에서 읽는다. Modifier 조건은 생존 아군 같은 상태 사실을 읽는 타입으로 제한한다. 다른 유효 스탯에 의존하는 Modifier를 표현할 수 없어 순환을 방지한다.
 
-상태 기반 턴·전투 한도는 인스턴스에 보관한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`와 `StatusStacks`는 같은 인스턴스 ID에서 최신 값을 읽고, 실행 중 제거됐다면 그 행동의 제거 사건을 참조한다. 상태 유지가 필요 없는 후보의 인스턴스가 실행 전에 사라졌다면 등록 스냅샷을 사용한다. `StatusValueAtEvent`, `StatusStacksAtEvent`, `StatusSource`로 등록 시 정보를 읽을 수 있다.
+상태 기반 턴·전투 한도는 인스턴스에 보관한다. `DurationTick`을 `SkipHolderGrantTurn`으로 설정하면 부여·갱신 시 보관한 보유자 턴 번호를 `tickDuration`에서 검사한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`와 `StatusStacks`는 같은 인스턴스 ID에서 최신 값을 읽고, 실행 중 제거됐다면 그 행동의 제거 사건을 참조한다. 상태 유지가 필요 없는 후보의 인스턴스가 실행 전에 사라졌다면 등록 스냅샷을 사용한다. `StatusValueAtEvent`, `StatusStacksAtEvent`, `StatusSource`로 등록 시 정보를 읽을 수 있다.
 
 ### 피해 요청과 Interceptor
 
-`BattleDomain.fs`는 공통 타입, `DamageContext`, `DamageResult` 및 상태 정책의 `DamageInterceptor`를 정의한다. 피해 문맥은 피해 ID, 원인 행동과 스킬, 가해자·대상, 최초·처리량, 피해 종류, 적중·치명타·치명 가능 플래그, 분담 부모를 갖는다. `Damage.fs`의 `Damage.resolve`가 상태 스냅샷과 요청을 받아 HP·실드 변경과 결과를 계산한다. `Battle.applyDamage`가 순서대로 변경을 반영하고 사건을 발행해 Trigger를 예약하며, 사망은 기존 정산 경계에서 처리한다.
+`BattleDomain.fs`는 공통 타입, `DamageContext`, `DamageResult` 및 상태 정책의 `DamageInterceptor`를 정의한다. 피해 문맥은 피해 ID, 원인 행동과 스킬, 가해자·대상, 최초·처리량, 피해 종류, 적중·치명타·치명 가능 플래그, 분담 부모를 갖는다. `Damage.fs`의 `Damage.resolve`가 상태 스냅샷과 요청을 받아 HP·실드 변경과 결과를 계산한다. `Battle.applyDamage`는 원래 대상의 결과와 사건을 먼저 반영하고, 이어 분담자의 최신 단위에 HP와 실드 변경만 적용한다. 실드 갱신은 인스턴스 ID로 찾아 발동 이력을 보존한다. 피해에서 파생된 사건은 `TriggerEvent.Damage`로 가해자를 전달하며, 공개 이력에서는 `DamageConsequence`가 HP 변화·제거·사망의 문맥을 연결한다. 사망은 최초 치명 피해를 보관한 뒤 기존 정산 경계에서 확정한다.
 
 Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으로 후보를 고르고 연산 종류가 처리 단계를 정한다. 방어 단계와 이벤트 정책은 [피해 처리 가설](game/GAME_RULES.md)에 기록한다. 현재 Interceptor 자체에는 별도 발동 한도가 없으며, 사건에 반응하는 Trigger는 기존 `ActivationLimit`을 사용한다.
 

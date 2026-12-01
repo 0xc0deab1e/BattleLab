@@ -1,0 +1,112 @@
+# BattleLab 엔진 읽기와 수정하기
+
+C#으로 전투 로직을 작성해 본 개발자를 위한 가이드다. [실행 명령](../README.md)을 따라 `--status-demo`와 `--damage-demo`를 먼저 실행한다. 이후 아래 흐름에서 실험할 지점을 고르고 해당 NUnit 테스트를 실행한다. 규칙의 관측 상태는 [게임 규칙](game/GAME_RULES.md), 모듈의 설계 방향은 [아키텍처](ARCHITECTURE.md)에 있다.
+
+## 1. 소스와 컴파일 순서
+
+| 순서 | 파일 | 읽을 지점 |
+| --- | --- | --- |
+| 1 | [Rational.fs](../src/BattleLab.Engine/Rational.fs) | 정규화된 분수와 정확한 비교. 게이지, 시간과 비율에 사용한다. |
+| 2 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
+| 3 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
+| 4 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
+| 5 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
+| 6 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | `Effect`, `Target`, `Condition`, `Trigger`의 선언 문법. |
+| 7 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
+| 8 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
+
+F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomain.fs`와 `Damage.fs`를 참조할 수 있고 AST는 엔진 뒤에서 어댑터로 연결된다. 파일을 추가하면 디렉터리 이름과 별개로 [fsproj](../src/BattleLab.Engine/BattleLab.Engine.fsproj)의 `Compile` 위치를 정해야 한다. 파일 안의 상호 재귀는 `let rec … and …`로 같은 선언 그룹에 둔다.
+
+## 2. 저장되는 전투 상태
+
+| `BattleState` 필드 | 역할 |
+| --- | --- |
+| `Units` | ID별 `BattleUnit`. 팀·기본 스탯·HP·게이지·생존·쿨타임·보유 상태·소비 턴을 담는다. |
+| `Order` | 입력 순서. 대상 탐색과 동률 처리에서 재현 가능한 순서를 제공한다. |
+| `Time` | 현재 시뮬레이션 시각. 분수로 유지한다. |
+| `TurnsConsumed` | 전투 전체의 소비 턴 수. 각 객체의 `TurnsConsumed`는 별도다. |
+| `Activations` | 고유 패시브의 소유자·Trigger ID별 전투 누적 횟수 또는 이동 턴 이력. |
+| `NextStatusId` | 독립 상태 인스턴스에 부여할 다음 ID. |
+| `ExtraTurn` | 다음 행동권 후보가 될 추가 턴 슬롯. |
+
+`BattleUnit.Statuses`에는 상태 정의 ID별 인스턴스 목록이 있다. `StatusInstance`는 정의, 부여자·보유자, 값, 중첩, 잔여 턴, 갱신 턴과 그 인스턴스의 `ActivationUsage` 맵을 보관한다. `ActivationUsage`는 전투당 횟수와 이동 턴 이력을 구분하는 DU다. 비공개 `TurnExecution`은 여기에 임시 사건 목록, 행동당 한도, 유보 게이지, 예약 행동, 사망 원인과 현재 턴 번호를 더한다. 턴 완료 결과에는 다음 턴에 필요한 `BattleState`가 남는다.
+
+`updateUnit`은 해당 ID의 단위 Record를 갱신한 뒤 새 `Map`과 새 상태를 만든다. `Damage.applyChanges`도 같은 방식으로 최신 단위를 받아 필요한 필드만 갱신한다. `ActionDecision`에서 S1을 선택한 결과를 얻은 뒤 같은 결정에서 S2를 선택하면 시작 상태를 공유하는 독립 분기가 된다. [불변 분기를 검증하는 피해 테스트](../tests/BattleLab.Engine.Tests/DamageTests.fs)
+
+## 3. 한 턴 추적하기
+
+1. `Battle.advance` 또는 `advanceWithTriggers`가 `advanceCore`로 들어간다. `acquire`는 추가 턴 슬롯과 유효 속도를 확인해 턴 주체를 고른다.
+2. 획득 사건의 반응을 처리하고 시작 시 만료되는 상태를 정리한다. `TurnStarted`와 지속 피해를 처리한 뒤 행동 가능 여부와 스킬 쿨타임을 검사한다.
+3. 선택이 필요하면 `AwaitAction decision`을 반환한다. `Battle.resume choice decision`이 유효한 선택을 받아 `runAction`을 실행한다. 행동 불가 턴은 선택 단계 없이 소비 정산으로 간다.
+4. `runAction`은 `ActionStarted` 뒤 `SkillUsed` 또는 `EffectActivated`를 발행하고 효과 연산을 적용한다. `drain`은 협공을 처리하고 `settleDamage`에서 사망을 확정한 뒤 현재 경계의 반응과 호출 스킬을 처리한다.
+5. `consumeTurn`은 정산 전 반응, 게이지 초기화와 유보값 반영, 소비 카운터 및 종료 만료, `TurnConsumed`, `TurnEnded`, 지연 반응을 차례로 처리한다. 종료 반응에서 생긴 게이지 변경을 마지막에 반영하고 `TurnCompleted`와 승패를 반환한다.
+
+## 4. Effect, Trigger, 피해 경로
+
+**Effect.** `Sequence [ ForTargets(Target.create Chosen, DealDamage(number 10)); ForTargets(Target.create Self, ChangeGauge(number 15)) ]`를 스킬 효과에 넣어 본다. `EffectEvaluator.steps`에서 `evaluateNext`가 첫 효과의 대상을 `select`로 고르고 `operation`이 피해 값을 평가해 `Strike`를 만든다. `Battle.runAction`의 `runOperations`가 `apply`와 `applyDamage`를 호출한다. `EffectBatch.Continue`가 직전 사건을 넘겨 다음 효과를 최신 상태에서 평가한다. `ModifyGauge`는 유보 변경을 기록하며 `flushGauge`에서 실제 게이지에 반영한다.
+
+**Trigger.** `Trigger.create "on-hit" OnAttackHit effect`에 `Source = OtherAlly`와 `Limit = PerBattle 1`을 붙인다. `TriggerEvaluator.plan`이 이 데이터를 관측 함수로 만들고 `Battle.observeEvent`가 발동 자격·사건·조건을 검사한다. `reserve`는 횟수를 기록하고 후보를 등록한다. `preparePending`에서 현재 인스턴스, 생존·행동·쿨타임과 대상을 재검사한다. `runAction`에서 패시브의 `EffectActivated`와 호출된 실제 스킬의 `SkillUsed`를 구분한다. 예약한 후보가 취소돼도 그 예약은 소비된 이력에 남는다.
+
+**피해.** 공격 피해 100 중 50%를 아군이 분담하고 원래 대상에 실드 30이 있다면, 먼저 50을 분담하고 원래 대상은 실드 30을 써서 HP 피해 20을 받는다. `DamageContext`가 가해자·대상·행동·요청·플래그를 넘긴다. `Damage.resolve`가 분담 부모를 추적하는 별도 결과를 반환한다. `applyDamage`는 원본 변경을 반영한 뒤 사건을 발행하고, 이어서 분담자의 최신 상태에 피해 변경분을 적용한다. `DamageConsequence`는 피해로 생긴 HP 변화·상태 제거·사망에 붙는 Trace다. 사망 대기열은 최초로 HP를 0으로 만든 피해를 보관한다. 분담 피해도 자신의 실드와 하한을 적용할 수 있다.
+
+## 5. 상태 효과를 직접 선언하기
+
+아래 예제는 `open BattleLab.Engine`과 `open BattleLab.Engine.EffectAst`를 사용한다. 예제의 `definition`은 정책과 Trigger를 묶는 지역 함수다.
+
+```fsharp
+let definition (policy: StatusPolicy) triggers : StatusDefinition =
+    { Policy = policy; Triggers = triggers }
+
+let attackRate = { Stat = AttackStat; Amount = Rate(Rational.ofDecimal 0.2m); Condition = Always }
+let boost = definition { StatusPolicy.create "boost" with Modifiers = [ attackRate ] } []
+let stun =
+    definition { StatusPolicy.create "stun" with BlocksAction = true; Duration = OwnerTurnEnd 2 } []
+let stacking =
+    definition { StatusPolicy.create "stack" with StackPolicy = AddStacks 5; Modifiers = [ attackRate ] } []
+
+let onHit =
+    { Trigger.create "ally-hit" OnAttackHit
+        (ForTargets(Target.create Self, ChangeGauge(number 5))) with
+        Source = OtherAlly
+        Eligibility = { RequiresAction = false; RequiresCooldown = false } }
+
+let shield =
+    definition
+        { StatusPolicy.create "shield" with
+            Interceptors = [ DamageInterceptor.incoming AbsorbWithStatusValue ] } []
+
+let highest = { Target.create Enemies with RankBy = Some(Attack, Highest); Limit = Some 1 }
+let invoke =
+    { Trigger.create "call-s1" OnTurnEnded
+        (ForTargets(Target.create Self, InvokeSkill("s1", Some highest, onHit.Eligibility))) with
+        Source = OtherAlly
+        Eligibility = onHit.Eligibility }
+
+let invocationStatus = definition (StatusPolicy.create "call") [ invoke ]
+```
+
+정의들은 `TriggerEvaluator.compileWithStatuses`의 첫 번째 인수로 넘긴다. 고유 패시브로 붙일 때는 두 번째 인수에 `"owner", onHit`를 넣고, 상태에 종속시키려면 해당 상태의 `Triggers`에 둔다. `ApplyDefined("shield", number 300)`를 `ForTargets` 안에서 사용하면 초기 실드 값 300을 전달한다. 호출할 S1 효과는 직접 선택과 같은 `BattleRules.Effects`에서 제공한다. `InvokeSkill`의 대상 재정의를 생략하면 `BattleRules.ResolveTargets`가 실행 시 선택한다.
+
+## 6. C# 경험을 실제 코드에 연결하기
+
+| F# 관용구 | 읽는 방법 |
+| --- | --- |
+| Record와 Record update | `{ unit with Hp = nextHp }`는 기존 필드를 복사하고 지정 필드가 다른 값을 만든다. C# record의 `with`를 떠올리되 이 엔진의 필드는 기본 불변이다. |
+| Discriminated Union과 패턴 매칭 | `BattleProgress`처럼 케이스마다 서로 다른 데이터를 담는다. `match`는 값을 분해하면서 누락된 케이스를 컴파일러가 검토할 수 있게 한다. |
+| `Option`과 `Result` | `Map.tryFind`는 `Some` 또는 `None`을 반환한다. `Battle.resume`의 `Error`는 별도의 실패 값을 전달한다. 예외와 nullable 참조의 역할 일부를 명시적인 타입으로 표현한다. |
+| `List`와 `Map` | `events :: history`는 앞에 추가한 새 리스트다. `Map.add`는 기존 맵을 바꾸지 않는다. 사건 기록은 마지막에 `List.rev`로 정상 순서가 된다. |
+| `List.fold` | `Damage.applyChanges`는 흡수분 하나마다 이전 단위를 다음 단위로 바꾼다. C#의 `Aggregate`와 함께 떠올리면 누산 인수를 찾기 쉽다. |
+| 파이프와 함수 합성 | `state |> update`는 결과를 다음 함수에 넘기고 `findStatus state >> Option.isSome`은 나중에 호출할 함수를 만든다. |
+| 부분 적용 | `Battle.advanceWithTriggers rules triggers`는 상태 인수만 남은 함수다. `emit rules origin`도 같은 방식으로 사건과 실행 상태를 나중에 받는다. |
+| 상호 재귀와 클로저 | `runOperations`와 `runProgram`은 기본 연산과 DSL 실행을 서로 이어 준다. `EffectBatch.Continue`나 호출 대상 재정의는 결정에 필요한 문맥을 캡처한다. `drain`은 후보 처리 이후 단일 꼬리 재귀로 실행 상태를 넘긴다. |
+
+## 7. 수정 연습
+
+| 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |
+| --- | --- | --- | --- |
+| 1. 공격력 버프 비율을 20%에서 25%로 바꾸는 별도 테스트 | [StatusTests.fs](../tests/BattleLab.Engine.Tests/StatusTests.fs), `EffectiveStats.value` | 기본 공격력 100이 유지되고 유효 공격력은 125 | 단일 상태 정의부터 만든다. 같은 단위의 기본값과 유효값을 각각 단언한다. |
+| 2. 실드 80이 피해 30을 받은 뒤 제거 조건을 확인 | [DamageTests.fs](../tests/BattleLab.Engine.Tests/DamageTests.fs), `Damage.applyChanges` | 첫 피해 뒤 실드 50, 후속 50 피해에서 `Depleted` 1회 | 첫 결과의 상태를 다음 턴에 넘긴다. HP, 잔량, 제거 사건을 따로 본다. |
+| 3. 같은 발동 범위의 아군 적중 두 번에서 한 번만 패시브 예약 | [TriggerTests.fs](../tests/BattleLab.Engine.Tests/TriggerTests.fs), `observeEvent`와 `reserve` | 두 `AttackHit`와 하나의 패시브 실행 | Trigger에 행동당 한도를 준다. 원인 행동 ID를 확인한 뒤 다음 행동에서 다시 발동하는지 본다. |
+| 4. 호출 스킬의 기본 대상과 대체 대상을 비교 | [SkillInvocationTests.fs](../tests/BattleLab.Engine.Tests/SkillInvocationTests.fs), `preparePending` | 기본 대상과 대체 대상이 다르고 호출자의 소비 턴 수는 그대로 | `ResolveTargets`의 기본값을 고정한다. 두 호출의 `SkillUsed`에서 대상과 `Kind`를 비교한다. |
+| 5. 종료 만료 상태의 갱신과 추가 턴을 한 테스트로 연결 | [SkillInvocationTests.fs](../tests/BattleLab.Engine.Tests/SkillInvocationTests.fs), `applyStatus`와 `tickDuration` | 갱신 턴에는 보존되고 다음 추가 턴 정산에는 만료 | 같은 `ActionDecision`을 두 번 재개한다. 먼저 갱신된 인스턴스 ID와 턴 표지를 확인하고 이후 `Expired` 순서를 검사한다. |
+| 6. 분담자가 실드를 소진하는 순간과 그 직전의 발동 이력을 비교 | [DamageTests.fs](../tests/BattleLab.Engine.Tests/DamageTests.fs), `applyDamage` | 원본 `AttackHit`으로 한 번 예약되고 소진 사건에도 그 이력이 보존된다 | 상태 하나에 분담과 흡수를 함께 붙인다. 마지막 공격의 제거 사건을 읽고 초기 상태로 다시 실행해 결과를 비교한다. |

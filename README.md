@@ -29,6 +29,7 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 | --- | --- |
 | [프로젝트 명세](docs/project_spec.md) | 목표, 기능 범위, 기술 결정, 참고 자료, 미결정 사항 |
 | [아키텍처](docs/ARCHITECTURE.md) | 데이터 흐름, 계산 엔진, 실행 및 저장 경계 |
+| [엔진 가이드](docs/ENGINE_GUIDE.md) | F# 코드 읽기, 전투 실행 추적과 수정 연습 |
 | [턴 진행 가설](docs/game/GAME_RULES.md) | 현재 엔진의 계산 규칙과 확인이 필요한 사항 |
 | [Roadmap](docs/ROADMAP.md) | 첫 실사용 기능, 기능 확장, 기술 실험 후보 |
 | [AGENTS.md](AGENTS.md) | 저장소에서 AI가 변경을 수행하고 검증하는 방식 |
@@ -37,7 +38,7 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 
 ```powershell
 dotnet run --project src/BattleLab.Console -- --battle-demo
-# 만다라 상태의 유효 속도, 반응 대상 및 다음 행동자
+# 만다라 S1 호출, S2 갱신 및 지속시간 분기
 dotnet run --project src/BattleLab.Console -- --status-demo
 # 실드·불사와 광역 피해 분담 순서
 dotnet run --project src/BattleLab.Console -- --damage-demo

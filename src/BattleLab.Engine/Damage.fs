@@ -2,7 +2,6 @@ namespace BattleLab.Engine
 
 type internal DamageResolution =
     { Result: DamageResult
-      Unit: BattleUnit
       Shields: ShieldAbsorption list }
 
 [<RequireQualifiedAccess>]
@@ -57,6 +56,12 @@ module internal Damage =
         |> List.sortBy (fun (order, instance, index, rule) -> -(int64 rule.Priority), order, instance.InstanceId, index)
         |> List.map (fun (_, instance, _, rule) -> instance, rule)
 
+    let normalizeStatusValue (definition: StatusPolicy) (value: Rational) =
+        if definition.Interceptors |> List.exists (fun rule -> rule.Intervention = AbsorbWithStatusValue) then
+            let capacity = value.Numerator / value.Denominator
+            if capacity > 0I then Some(Rational.ofBigInt capacity) else None
+        else Some value
+
     let private changeShield (unit: BattleUnit) (instance: StatusInstance) remaining =
         let key = instance.Definition.Id
         let instances =
@@ -67,6 +72,14 @@ module internal Damage =
                 else Some { active with Value = remaining })
         let statuses = if List.isEmpty instances then Map.remove key unit.Statuses else Map.add key instances unit.Statuses
         { unit with Statuses = statuses }
+
+    let applyChanges (resolved: DamageResolution) (latest: BattleUnit) =
+        let shielded =
+            resolved.Shields |> List.fold (fun unit shield ->
+                match StatusInstance.tryFind shield.Instance unit.Statuses with
+                | Some active -> changeShield unit active shield.Remaining
+                | None -> unit) latest
+        { shielded with Hp = resolved.Result.HpAfter }
 
     let private resolveOne (state: BattleState) (target: BattleUnit) (context: DamageContext) =
         let rules = rulesFor state target
@@ -93,7 +106,7 @@ module internal Damage =
                         if owner.Hp > 0 && amount > 0 then Some(owner.Id, amount) else None
                     | _ -> None)
         let shared = share |> Option.map snd |> Option.defaultValue 0
-        let hpAttempted, withShields, absorbed =
+        let hpAttempted, _, absorbed =
             rules
             |> List.fold (fun (amount, unit, absorptions) (binding, rule) ->
                 match rule.Intervention with
@@ -132,7 +145,7 @@ module internal Damage =
               Overkill = if floor = 0 then excess else 0
               HpBefore = target.Hp
               HpAfter = hp }
-        { Result = result; Unit = { withShields with Hp = hp }; Shields = List.rev absorbed }
+        { Result = result; Shields = List.rev absorbed }
 
     /// One root and at most one transfer. A transferred hit can be blocked or absorbed, but cannot transfer again.
     let resolve (state: BattleState) (context: DamageContext) =
@@ -150,7 +163,7 @@ module internal Damage =
                         Requested = amount
                         CurrentAmount = amount
                         Transfer = Some { ParentId = context.Id; FromTargetId = target.Id } }
-                let changed = { state with Units = Map.add target.Id main.Unit state.Units }
+                let changed = { state with Units = Map.add target.Id (applyChanges main target) state.Units }
                 [ main; resolveOne changed changed.Units[receiver] child ]
             | None -> [ main ]
         | _ -> []

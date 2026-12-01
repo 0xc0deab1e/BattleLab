@@ -214,7 +214,7 @@ module EffectEvaluator =
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
-        | SkillIs skillId -> Ok(context.Action.Choice.SkillId = skillId)
+        | SkillIs skillId -> Ok(PendingAction.usesSkill context.Action && context.Action.Choice.SkillId = skillId)
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
@@ -235,7 +235,7 @@ module EffectEvaluator =
         | EventSkillIs skillId ->
             context.Roles.TriggerEvent
             |> Option.bind _.Origin
-            |> Option.exists (fun trace -> trace.Action.Choice.SkillId = skillId)
+            |> Option.exists (fun trace -> PendingAction.usesSkill trace.Action && trace.Action.Choice.SkillId = skillId)
             |> Ok
         | Compare(left, comparison, right) ->
             evaluatePair context left right |> Result.map (fun (x, y) -> compareValues comparison x y)
@@ -289,6 +289,13 @@ module EffectEvaluator =
                 QueueFollowUp(target.Id, { SkillId = skillId; Targets = List.map (fun (unit: BattleUnit) -> unit.Id) units }))
         | FollowUpUsingSkill skillId ->
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; Targets = [] }))
+        | InvokeSkill(skillId, targets, eligibility) ->
+            let targetOverride =
+                targets |> Option.map (fun target ->
+                    fun state ->
+                        select { current with State = state } target
+                        |> Result.map (List.map (fun unit -> unit.Id)))
+            Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride })
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
     let internal resolveTargetsWithRoles state action roles target =

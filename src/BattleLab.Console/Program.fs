@@ -189,62 +189,117 @@ let private runStatusDemo () =
     let n = EffectAst.number
     let target = EffectAst.Target.create
     let apply source operation = EffectAst.ForTargets(target source, operation)
-    let skill = { SkillId = "grant-mandala"; Targets = [ "mandala" ] }
-    let enemy = { target EffectAst.Enemies with RankBy = Some(EffectAst.Attack, EffectAst.Highest); Limit = Some 1 }
+    let skill1 = { SkillId = "s1"; Targets = [ "enemy-low" ] }
+    let skill2 = { SkillId = "s2"; Targets = [] }
+    let pass = { SkillId = "pass"; Targets = [] }
+    let highest = { target EffectAst.Enemies with RankBy = Some(EffectAst.Attack, EffectAst.Highest); Limit = Some 1 }
+    let passive = { RequiresAction = false; RequiresCooldown = false }
 
     let reaction =
-        { EffectAst.Trigger.create "mandala-strike" EffectAst.OnTurnEnded
-            (EffectAst.Sequence
-                [ apply EffectAst.Chosen (EffectAst.DealDamage(n 10))
-                  apply EffectAst.Self (EffectAst.ChangeGauge(n 15)) ]) with
+        { EffectAst.Trigger.create "mandala" EffectAst.OnTurnEnded
+            (apply EffectAst.Self (EffectAst.InvokeSkill("s1", Some highest, passive))) with
             Source = EffectAst.OtherAlly
-            Targets = Some enemy
-            Eligibility = { RequiresAction = false; RequiresCooldown = false } }
+            Eligibility = passive }
 
     let mandala: EffectAst.StatusDefinition =
         { Policy =
             { StatusPolicy.create "mandala" with
+                Duration = OwnerTurnEnd 1
+                DurationTick = SkipHolderGrantTurn
+                StackPolicy = RefreshDuration
                 Modifiers =
                     [ { Stat = SpeedStat; Amount = Rate(Rational.ofDecimal -0.9m); Condition = HasLivingOtherAlly } ] }
           Triggers = [ reaction ] }
 
-    let triggers = TriggerEvaluator.compileWithStatuses [ mandala ] []
+    let immortal: EffectAst.StatusDefinition =
+        { Policy =
+            { StatusPolicy.create "immortal" with
+                Duration = OwnerTurnStart 1
+                Interceptors = [ DamageInterceptor.incoming (RetainHp 1) ] }
+          Triggers = [] }
+
+    let effects =
+        Map [
+            "s1",
+            EffectAst.Sequence [
+                apply EffectAst.Chosen (EffectAst.DealDamage(n 10))
+                EffectAst.When(EffectAst.HasStatus(EffectAst.EffectOwner, "mandala"),
+                    apply EffectAst.Self (EffectAst.ChangeGauge(n 15))) ]
+            "s2",
+            EffectAst.Sequence [
+                apply EffectAst.Self (EffectAst.ApplyDefined("mandala", n 0))
+                apply EffectAst.Self (EffectAst.ApplyDefined("immortal", n 0)) ] ]
+
+    let triggers = TriggerEvaluator.compileWithStatuses [ mandala; immortal ] []
     let rules =
-        { Choices = fun _ _ -> [ skill ]
-          Effects = fun action -> EffectEvaluator.steps action (apply EffectAst.Chosen (EffectAst.ApplyDefined("mandala", n 0)))
-          ResolveTargets = fun _ action -> Some action.Choice.Targets
+        { Choices = fun _ id -> if id = "samjang" then [ skill1; skill2 ] else [ pass ]
+          Effects = fun action ->
+              Map.tryFind action.Choice.SkillId effects
+              |> Option.map (EffectEvaluator.steps action)
+              |> Option.defaultValue []
+          ResolveTargets = fun _ action ->
+              if action.Choice.SkillId = "s1" then Some skill1.Targets else Some action.Choice.Targets
           OnEvent = fun _ _ _ -> [] }
 
-    let participant id team initial =
-        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = initial }
+    let participant id team =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }
           Team = team
           MaxHp = 100 }
 
+    let ready actor (state: BattleState) =
+        let units = state.Units |> Map.map (fun id unit ->
+            { unit with Gauge = Rational.ofInt (if id = actor then 100 else 0) })
+        { state with Units = units }
+
+    let has id (state: BattleState) = Map.containsKey id state.Units["samjang"].Statuses
+
+    let turn label actor choice state =
+        Battle.advanceWithTriggers rules triggers (ready actor state)
+        |> Result.bind (function
+            | AwaitAction decision ->
+                printfn "\n%s: start mandala=%b immortal=%b" label
+                    (has "mandala" decision.State) (has "immortal" decision.State)
+                Battle.resume choice decision
+            | progress -> Ok progress)
+        |> Result.map (function
+            | TurnCompleted(next, events, outcome) ->
+                for event in events do
+                    match event with
+                    | SkillUsed trace ->
+                        let action = trace.Action
+                        printfn "  SkillUsed %s %s %A targets=%s" action.ActorId action.Choice.SkillId action.Kind
+                            (String.concat ", " action.Choice.Targets)
+                    | EffectActivated trace -> printfn "  EffectActivated %s" trace.Action.Choice.SkillId
+                    | StatusRemoved(_, id, _, Expired) -> printfn "  Expired %s" id
+                    | _ -> ()
+                let holder = next.Units["samjang"]
+                printfn "  end mandala=%b speed=%s gauge=%s own-turns=%d" (has "mandala" next)
+                    (formatFixed 2 (EffectiveStats.value next holder SpeedStat)) (formatFixed 2 holder.Gauge) holder.TurnsConsumed
+                TurnCompleted(next, events, outcome)
+            | other -> other)
+
+    let continueWith next = function
+        | TurnCompleted(state, _, _) -> next state
+        | progress -> Ok progress
+
     let result =
         Battle.initializeWithAttack (Map [ "enemy-high", 30; "enemy-low", 10 ])
-            [ participant "ally" "red" 100m; participant "mandala" "red" 80m
-              participant "enemy-high" "blue" 0m; participant "enemy-low" "blue" 0m ]
-        |> Result.bind (Battle.advanceWithTriggers rules triggers)
-        |> Result.bind (function AwaitAction decision -> Battle.resume skill decision | progress -> Ok progress)
+            [ participant "samjang" "red"; participant "ally" "red"
+              participant "enemy-high" "blue"; participant "enemy-low" "blue" ]
+        |> Result.bind (turn "Enter with S2" "samjang" skill2)
+        |> Result.bind (continueWith (turn "Ally turn invokes S1" "ally" pass))
 
     match result with
-    | Ok(TurnCompleted(state, events, _)) ->
-        let holder = state.Units["mandala"]
-        printfn "Mandala speed (base -> effective): %s -> %s"
-            (formatFixed 2 holder.Speed) (formatFixed 2 (EffectiveStats.value state holder SpeedStat))
-        for event in events do
-            match event with
-            | StatusApplied(id, "mandala", _) -> printfn "Mandala applied to %s" id
-            | ActionStarted action when action.Choice.SkillId = "mandala-strike" ->
-                printfn "Mandala trigger executed against %s" (String.concat ", " action.Choice.Targets)
-            | _ -> ()
-        printfn "Mandala gauge: %s%%" (formatFixed 2 holder.Gauge)
-        match Battle.advanceWithTriggers rules triggers state with
-        | Ok(AwaitAction next) ->
-            printfn "Next actor: %s (time %s)" next.Turn.ActorId (formatFixed 4 next.State.Time)
-            0
+    | Ok(TurnCompleted(shared, _, _)) ->
+        let selected =
+            turn "Select S1 on next owner turn" "samjang" skill1 shared
+            |> Result.bind (continueWith (turn "Ally turn after expiration" "ally" pass))
+        let refreshed = turn "Branch: refresh with S2" "samjang" skill2 shared
+        match selected, refreshed with
+        | Ok(TurnCompleted(ended, _, _)), Ok(TurnCompleted(renewed, _, _))
+            when not (has "mandala" ended) && has "mandala" renewed -> 0
         | unexpected ->
-            eprintfn "Unexpected next turn: %A" unexpected
+            eprintfn "Unexpected status demo result: %A" unexpected
             1
     | unexpected ->
         eprintfn "Unexpected status demo result: %A" unexpected
