@@ -41,16 +41,31 @@ module EffectEvaluator =
                 | Ok value -> loop (value :: accumulated) tail
         loop [] items
 
+    let private eventsIn context = function
+        | PreviousEffect -> context.PreviousEvents
+        | CurrentAction -> context.ActionEvents
+
     let private hits context scope =
-        let events =
-            match scope with
-            | PreviousEffect -> context.PreviousEvents
-            | CurrentAction -> context.ActionEvents
+        eventsIn context scope |> List.choose (function AttackHit info -> Some info.TargetId | _ -> None)
 
-        events |> List.choose (function Hit(id, damage, hpLost) -> Some(id, damage, hpLost) | _ -> None)
+    let private damage context scope =
+        eventsIn context scope |> List.choose (function DamageResolved result -> Some result | _ -> None)
 
-    let private hitTargets context scope =
-        hits context scope |> List.map (fun (id, _, _) -> id) |> List.distinct
+    let private hitTargets context scope = hits context scope |> List.distinct
+
+    let private currentStatus context =
+        context.Roles.Status
+        |> Option.map (fun snapshot ->
+            Map.tryFind snapshot.HolderId context.State.Units
+            |> Option.bind (fun holder -> StatusInstance.tryFind snapshot holder.Statuses)
+            |> Option.orElseWith (fun () ->
+                context.ActionEvents
+                |> List.rev
+                |> List.tryPick (function
+                    | StatusRemoved(_, _, status, _) | StatusReplaced(_, _, status, _)
+                        when status.InstanceId = snapshot.InstanceId -> Some status
+                    | _ -> None))
+            |> Option.defaultValue snapshot)
 
     let internal matchesLife life (unit: BattleUnit) =
         match life with
@@ -160,9 +175,16 @@ module EffectEvaluator =
         | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat context.State key)
         | BaseStatOf(reference, key) ->
             resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.baseValue unit key)
-        | StatusValue | StatusStacks ->
-            match context.Roles.Status with
-            | Some status -> Ok(if value = StatusValue then status.Value else Rational.ofInt status.Stacks)
+        | StatusValue | StatusStacks | StatusValueAtEvent | StatusStacksAtEvent ->
+            let instance =
+                match value with
+                | StatusValueAtEvent | StatusStacksAtEvent -> context.Roles.Status
+                | _ -> currentStatus context
+            match instance with
+            | Some status ->
+                match value with
+                | StatusStacks | StatusStacksAtEvent -> Ok(Rational.ofInt status.Stacks)
+                | _ -> Ok status.Value
             | None -> Error(MissingEffectRole "Status")
         | HpRatio reference ->
             resolveUnit context reference
@@ -171,9 +193,9 @@ module EffectEvaluator =
         | DistinctHitCount scope -> hitTargets context scope |> List.length |> Rational.ofInt |> Ok
         | HitCount scope -> hits context scope |> List.length |> Rational.ofInt |> Ok
         | TotalDamage scope ->
-            hits context scope |> List.sumBy (fun (_, damage, _) -> bigint damage) |> Rational.ofBigInt |> Ok
+            damage context scope |> List.sumBy (fun result -> bigint result.HpAttempted) |> Rational.ofBigInt |> Ok
         | TotalHpLost scope ->
-            hits context scope |> List.sumBy (fun (_, _, hpLost) -> bigint hpLost) |> Rational.ofBigInt |> Ok
+            damage context scope |> List.sumBy (fun result -> bigint result.HpLost) |> Rational.ofBigInt |> Ok
         | EventHpBefore -> eventHp (_.Before >> Rational.ofInt)
         | EventHpAfter -> eventHp (_.After >> Rational.ofInt)
         | EventHpBeforeRatio -> eventHp (hpRatio _.Before)
@@ -195,8 +217,7 @@ module EffectEvaluator =
         | SkillIs skillId -> Ok(context.Action.Choice.SkillId = skillId)
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
-            | Some(AttackHit { Source = AttackDamage(_, critical) }
-                 | DamageApplied { Source = AttackDamage(_, critical) }) -> Ok critical
+            | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
             | _ -> Ok false
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
@@ -239,8 +260,9 @@ module EffectEvaluator =
             integer current parameter minimum value |> Result.map build
 
         match effect with
-        | DealDamage value -> integerValue "damage" 0 value (fun amount -> Damage(target.Id, amount))
+        | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
+        | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
         | ChangeGauge value -> evaluate current value |> Result.map (fun delta -> ModifyGauge(target.Id, delta))

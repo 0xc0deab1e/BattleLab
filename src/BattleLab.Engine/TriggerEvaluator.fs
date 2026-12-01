@@ -16,6 +16,10 @@ module TriggerEvaluator =
         | ActionCancelled _ -> Some OnActionCancelled
         | AttackHit _ -> Some OnAttackHit
         | DamageApplied _ -> Some OnDamageApplied
+        | DamageBlocked _ -> Some OnDamageBlocked
+        | DamageShared _ -> Some OnDamageShared
+        | ShieldAbsorbed _ -> Some OnShieldAbsorbed
+        | DamageResolved _ -> None
         | Healed _ -> Some OnHealed
         | HpChanged _ -> Some OnHpChanged
         | StatusApplied _ -> Some OnStatusApplied

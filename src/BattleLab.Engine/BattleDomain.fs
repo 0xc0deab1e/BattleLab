@@ -1,0 +1,388 @@
+namespace BattleLab.Engine
+
+type TeamId = string
+
+type BattleStatus =
+    { RemainingTurns: int
+      BlocksAction: bool
+      TurnStartDamage: int }
+
+type BattleParticipant =
+    { Combatant: Combatant
+      Team: TeamId
+      MaxHp: int }
+
+type ActivationUsage =
+    | BattleActivationCount of int
+    | TurnActivationHistory of int64 list
+
+type StatusCategory = Buff | Debuff | Unique
+type StatusEndEvent = HolderDied | SourceDied | HolderRevived
+type Duration = OwnerTurnStart of int | OwnerTurnEnd of int | UntilEvent of StatusEndEvent | Permanent
+type StackPolicy = Replace | RefreshDuration | AddStacks of maximum: int | Independent
+
+type ModifierStat = AttackStat | DefenseStat | SpeedStat
+type ModifierAmount = Flat of Rational | Rate of Rational
+type ModifierCondition = Always | HasLivingOtherAlly
+
+type Modifier =
+    { Stat: ModifierStat
+      Amount: ModifierAmount
+      Condition: ModifierCondition }
+
+type DamageKind = AttackDamageKind | PeriodicDamage | AdditionalDamage | SharedDamage
+
+type DamageProfile =
+    { Kind: DamageKind
+      IsAttackHit: bool
+      IsCritical: bool
+      CanKill: bool }
+
+[<RequireQualifiedAccess>]
+module DamageProfile =
+    let attack critical = { Kind = AttackDamageKind; IsAttackHit = true; IsCritical = critical; CanKill = true }
+    let additional = { Kind = AdditionalDamage; IsAttackHit = false; IsCritical = false; CanKill = true }
+    let periodic = { additional with Kind = PeriodicDamage }
+
+type DamageScope = Incoming | OtherAllyIncoming
+
+type DamageCondition =
+    | AnyDamage
+    | DamageKindIs of DamageKind
+    | DamageIsAttackHit of bool
+    | DamageIsCritical of bool
+    | DamageAtLeast of int
+    | AllDamageConditions of DamageCondition list
+
+type DamageIntervention =
+    | AddDamage of int
+    | ScaleDamage of Rational
+    | BlockDamage
+    | ShareDamage of Rational
+    | AbsorbWithStatusValue
+    | RetainHp of minimum: int
+
+type DamageInterceptor =
+    { Scope: DamageScope
+      Condition: DamageCondition
+      Priority: int
+      Intervention: DamageIntervention }
+
+[<RequireQualifiedAccess>]
+module DamageInterceptor =
+    let incoming intervention =
+        { Scope = Incoming; Condition = AnyDamage; Priority = 0; Intervention = intervention }
+
+type StatusPolicy =
+    { Id: string
+      Category: StatusCategory
+      BlocksAction: bool
+      TurnStartDamage: int
+      Duration: Duration
+      StackPolicy: StackPolicy
+      Modifiers: Modifier list
+      Interceptors: DamageInterceptor list
+      Dispellable: bool }
+
+[<RequireQualifiedAccess>]
+module StatusPolicy =
+    let create id =
+        { Id = id
+          Category = Unique
+          BlocksAction = false
+          TurnStartDamage = 0
+          Duration = Permanent
+          StackPolicy = Replace
+          Modifiers = []
+          Interceptors = []
+          Dispellable = true }
+
+type StatusInstance =
+    { InstanceId: int64
+      Definition: StatusPolicy
+      SourceId: string
+      HolderId: string
+      RemainingTurns: int option
+      Stacks: int
+      Value: Rational
+      Activations: Map<string, ActivationUsage> }
+
+[<RequireQualifiedAccess>]
+module StatusInstance =
+    let internal duration = function
+        | OwnerTurnStart turns | OwnerTurnEnd turns -> Some turns
+        | UntilEvent _ | Permanent -> None
+
+    let create instanceId source holder definition value =
+        { InstanceId = instanceId
+          Definition = definition
+          SourceId = source
+          HolderId = holder
+          RemainingTurns = duration definition.Duration
+          Stacks = 1
+          Value = value
+          Activations = Map.empty }
+
+    let legacy instanceId source holder statusId (status: BattleStatus) =
+        let definition =
+            { StatusPolicy.create statusId with
+                BlocksAction = status.BlocksAction
+                TurnStartDamage = status.TurnStartDamage
+                Duration = OwnerTurnEnd status.RemainingTurns }
+        create instanceId source holder definition (Rational.ofInt 0)
+
+    let internal tryFind (binding: StatusInstance) statuses =
+        Map.tryFind binding.Definition.Id statuses
+        |> Option.bind (List.tryFind (fun instance -> instance.InstanceId = binding.InstanceId))
+
+    let all statuses = statuses |> Map.values |> Seq.collect id
+
+type BattleUnit =
+    { Id: string
+      Team: TeamId
+      Hp: int
+      MaxHp: int
+      Attack: int
+      Defense: int
+      IsDead: bool
+      Speed: Rational
+      Gauge: Rational
+      Cooldowns: Map<string, int>
+      Statuses: Map<string, StatusInstance list>
+      TurnsConsumed: int64 }
+
+type BattleState =
+    { Units: Map<string, BattleUnit>
+      Order: string list
+      Time: Rational
+      TurnsConsumed: int64
+      Activations: Map<string * string, ActivationUsage>
+      NextStatusId: int64
+      ExtraTurn: string option }
+
+type BattleOutcome =
+    | Ongoing
+    | Victory of TeamId
+    | Draw
+
+type TurnSource =
+    | Normal
+    | Extra
+
+type BattleTurn =
+    { ActorId: string
+      Source: TurnSource }
+
+type ActionChoice =
+    { SkillId: string
+      Targets: string list }
+
+type ActionKind =
+    | Selected
+    | FollowUp
+    | Counter
+    | Reaction
+    | DeathReaction
+
+type PendingAction =
+    { ActorId: string
+      Kind: ActionKind
+      Choice: ActionChoice }
+
+type ActionId =
+    { TurnNumber: int64
+      Ordinal: int }
+
+type ActionTrace =
+    { Id: ActionId
+      Action: PendingAction }
+
+type DamageId =
+    { TurnNumber: int64
+      Index: int64 }
+
+type DamageTransfer =
+    { ParentId: DamageId
+      FromTargetId: string }
+
+type DamageContext =
+    { Id: DamageId
+      SourceId: string
+      TargetId: string
+      Origin: ActionTrace option
+      Profile: DamageProfile
+      Requested: int
+      CurrentAmount: int
+      Transfer: DamageTransfer option }
+
+type ShieldAbsorption =
+    { Instance: StatusInstance
+      Amount: int
+      Remaining: Rational }
+
+type DamageResult =
+    { Context: DamageContext
+      Modified: int
+      Blocked: int
+      Shared: int
+      SharedWith: string option
+      Absorbed: int
+      HpAttempted: int
+      HpFloor: int
+      Limited: int
+      HpLost: int
+      Overkill: int
+      HpBefore: int
+      HpAfter: int }
+
+type DamageSource =
+    | AttackDamage of ActionTrace * critical: bool
+    | TurnDamage of actorId: string
+    | EffectDamage of ActionTrace option * DamageKind
+
+type DamageInfo =
+    { Source: DamageSource
+      TargetId: string
+      Damage: int
+      HpLost: int
+      Result: DamageResult }
+
+type HpChange =
+    { TargetId: string
+      Before: int
+      After: int
+      MaxHp: int }
+
+type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
+
+type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted
+
+type BattleEvent =
+    | TurnAcquired of BattleTurn
+    | TurnStarted of BattleTurn
+    | ActionSkipped of BattleTurn * ActionSkipReason
+    | ActionStarted of PendingAction
+    | ActionCancelled of PendingAction
+    | ActionFinished of PendingAction
+    | Hit of targetId: string * damage: int * hpLost: int
+    | AttackHit of DamageInfo
+    | DamageApplied of DamageInfo
+    | DamageResolved of DamageResult
+    | DamageBlocked of DamageResult
+    | DamageShared of DamageResult
+    | ShieldAbsorbed of DamageContext * ShieldAbsorption
+    | Healed of HpChange
+    | HpChanged of HpChange
+    | StatusApplied of targetId: string * statusId: string * StatusInstance
+    | StatusReplaced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
+    | StatusRefreshed of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
+    | StatusStacksChanged of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
+    | StatusRemoved of targetId: string * statusId: string * StatusInstance * StatusRemoval
+    | Died of targetId: string
+    | Revived of targetId: string
+    | TurnEnding of BattleTurn
+    | TurnConsumed of BattleTurn
+    | TurnEnded of BattleTurn
+
+type TriggerEvent =
+    { Event: BattleEvent
+      SourceId: string option
+      TargetId: string option
+      Origin: ActionTrace option }
+
+type EffectRoles =
+    { TurnActorId: string option
+      OwnerId: string
+      TriggerEvent: TriggerEvent option
+      Status: StatusInstance option }
+
+type ActivationTurnScope = OwnerTurns | AllyTurns | EnemyTurns | AllTurns
+
+type ActivationLimit =
+    | Unlimited
+    | PerTurns of ActivationTurnScope * turns: int * activations: int
+    | PerAction of activations: int
+    | PerBattle of activations: int
+
+type TriggerBoundary = AfterAction | AfterTurnSettlement
+
+type ReactionEligibility =
+    { RequiresAction: bool
+      RequiresCooldown: bool }
+
+type EffectEvaluationError =
+    | DivisionByZero
+    | ExpectedSingleTarget of count: int
+    | MissingEffectTarget
+    | UnknownEffectActor of actorId: string
+    | MissingEffectRole of role: string
+    | MissingHpChange
+    | InvalidEffectValue of parameter: string * Rational
+
+type BattleOperation =
+    | Damage of targetId: string * amount: int
+    | Strike of targetId: string * amount: int * critical: bool
+    | InflictDamage of targetId: string * amount: int * DamageProfile
+    | Heal of targetId: string * amount: int
+    | Revive of targetId: string * hp: int
+    | ModifyGauge of targetId: string * delta: Rational
+    | SetGauge of targetId: string * value: Rational
+    | GrantExtraTurn of targetId: string
+    | ApplyStatus of targetId: string * statusId: string * BattleStatus
+    | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
+    | RemoveStatus of targetId: string * statusId: string
+    | ForceRemoveStatus of targetId: string * statusId: string
+    | SetCooldown of targetId: string * skillId: string * turns: int
+    | ReduceCooldown of targetId: string * skillId: string * turns: int
+    | ResetCooldown of targetId: string * skillId: string
+    | QueueFollowUp of actorId: string * ActionChoice
+    | RunEffectProgram of EffectProgram
+
+and EffectProgram =
+    internal | EffectProgram of (EffectRoles -> BattleState -> Result<EffectBatch, EffectEvaluationError>)
+
+and EffectBatch =
+    { Operations: BattleOperation list
+      Continue: BattleEvent list -> EffectProgram option }
+
+// Each step receives the state and events produced by preceding steps of the same action.
+type EffectStep = BattleState -> BattleEvent list -> BattleOperation list
+
+type internal TriggerPlan =
+    { OwnerId: string
+      Id: string
+      Choice: ActionChoice
+      Kind: ActionKind
+      Limit: ActivationLimit
+      Boundary: TriggerBoundary
+      Status: StatusInstance option
+      RequiresStatus: bool
+      OwnerEligible: BattleUnit -> bool
+      Eligibility: ReactionEligibility
+      Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
+      Targets: BattleState -> PendingAction -> EffectRoles -> Result<string list option, EffectEvaluationError>
+      Effects: PendingAction -> EffectStep list }
+
+type internal CompiledStatus =
+    { Policy: StatusPolicy
+      Triggers: TriggerPlan list }
+
+type BattleTriggers = internal BattleTriggers of TriggerPlan list * CompiledStatus list
+
+type BattleRules =
+    { Choices: BattleState -> string -> ActionChoice list
+      Effects: PendingAction -> EffectStep list
+      // Keep or replace reserved targets, or return None to cancel the action.
+      ResolveTargets: BattleState -> PendingAction -> string list option
+      OnEvent: BattleState -> PendingAction option -> BattleEvent -> PendingAction list }
+
+type BattleError =
+    | ScheduleError of SimulationError
+    | InvalidTeam of actorId: string
+    | InvalidMaxHp of actorId: string
+    | InvalidChoice of ActionChoice
+    | PendingActionLimitExceeded of BattleTurn * limit: int
+    | EffectFailed of PendingAction * EffectEvaluationError
+    | InvalidTrigger of ownerId: string * triggerId: string
+    | InvalidStatusDefinition of statusId: string
+    | UnknownStatusDefinition of statusId: string

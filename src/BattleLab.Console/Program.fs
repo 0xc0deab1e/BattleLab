@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo or --status-demo to run an engine example."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo or --damage-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -250,11 +250,93 @@ let private runStatusDemo () =
         eprintfn "Unexpected status demo result: %A" unexpected
         1
 
+let private runDamageDemo () =
+    let status id interceptors: EffectAst.StatusDefinition =
+        { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = [] }
+
+    let shield = status "shield" [ DamageInterceptor.incoming AbsorbWithStatusValue ]
+    let immortal = status "immortal" [ DamageInterceptor.incoming (RetainHp 1) ]
+    let guard =
+        status "guard"
+            [ { DamageInterceptor.incoming (ShareDamage(Rational.ofDecimal 0.5m)) with Scope = OtherAllyIncoming } ]
+    let healing =
+        { EffectAst.Trigger.create "recovery" EffectAst.OnDeath
+            (EffectAst.ForTargets(EffectAst.Target.create EffectAst.Allies, EffectAst.RestoreHp(EffectAst.number 20))) with
+            Target = EffectAst.OtherAlly
+            Eligibility = { RequiresAction = false; RequiresCooldown = false }
+            Limit = PerBattle 1 }
+    let triggers = TriggerEvaluator.compileWithStatuses [ shield; immortal; guard ] [ "a", healing ]
+    let participant id team hp =
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }
+          Team = team; MaxHp = hp }
+    let initial () =
+        Battle.initialize
+            [ participant "enemy" "blue" 1000; participant "a" "red" 1000; participant "b" "red" 1000
+              participant "c" "red" 1000; participant "dray" "red" 100 ]
+
+    let takeTurn skill operations (state: BattleState) =
+        let choice = { SkillId = skill; Targets = [] }
+        let units = state.Units |> Map.map (fun id unit ->
+            { unit with Gauge = Rational.ofInt (if id = "enemy" then 100 else 0) })
+        let rules =
+            { Choices = fun _ _ -> [ choice ]
+              Effects = fun _ -> [ fun _ _ -> operations ]
+              ResolveTargets = fun _ action -> Some action.Choice.Targets
+              OnEvent = fun _ _ _ -> [] }
+        Battle.advanceWithTriggers rules triggers { state with Units = units }
+        |> Result.bind (function
+            | AwaitAction decision -> Battle.resume choice decision
+            | progress -> Ok progress)
+
+    let run label setup damage =
+        printfn "\n%s" label
+        let result =
+            initial ()
+            |> Result.bind (takeTurn "setup" setup)
+            |> Result.bind (function
+                | TurnCompleted(state, _, _) -> takeTurn "attack" damage state
+                | progress -> Ok progress)
+        match result with
+        | Ok(TurnCompleted(state, events, _)) ->
+            let mutable hits = 0
+            for event in events do
+                match event with
+                | DamageResolved row ->
+                    let context = row.Context
+                    let parent = context.Transfer |> Option.map (fun transfer -> string transfer.ParentId.Index) |> Option.defaultValue "-"
+                    printfn "#%d %s %A parent=%s request=%d shared=%d absorbed=%d limited=%d overkill=%d HP=%d->%d"
+                        context.Id.Index context.TargetId context.Profile.Kind parent context.Requested
+                        row.Shared row.Absorbed row.Limited row.Overkill row.HpBefore row.HpAfter
+                | AttackHit _ -> hits <- hits + 1
+                | ShieldAbsorbed(_, absorption) ->
+                    printfn "  shield absorbed=%d remaining=%s" absorption.Amount (formatFixed 2 absorption.Remaining)
+                | StatusRemoved(id, status, _, Depleted) -> printfn "  depleted %s on %s" status id
+                | Died id -> printfn "  death settled: %s" id
+                | Healed change -> printfn "  heal %s: %d->%d" change.TargetId change.Before change.After
+                | _ -> ()
+            printfn "Attack hits: %d; Draykan final HP: %d" hits state.Units["dray"].Hp
+            true
+        | unexpected ->
+            eprintfn "Unexpected damage demo result: %A" unexpected
+            false
+
+    let grant holder id amount = ApplyDefinedStatus(holder, id, holder, Rational.ofInt amount)
+    let area targets = targets |> List.map (fun id -> Strike(id, (if id = "dray" then 200 else 300), true))
+    let protective =
+        run "Shield and immortality" [ grant "a" "shield" 500; grant "dray" "immortal" 0 ]
+            [ Strike("a", 700, false); Strike("dray", 150, false) ]
+    let shareFirst =
+        run "Area attack: Draykan hit last" [ grant "dray" "guard" 0 ] (area [ "a"; "b"; "c"; "dray" ])
+    let directFirst =
+        run "Area attack: Draykan hit first" [ grant "dray" "guard" 0 ] (area [ "dray"; "a"; "b"; "c" ])
+    if protective && shareFirst && directFirst then 0 else 1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
+    | [ "--damage-demo" ] -> runDamageDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

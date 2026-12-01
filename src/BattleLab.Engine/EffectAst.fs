@@ -43,6 +43,8 @@ module EffectAst =
         | BaseStatOf of UnitReference * ModifierStat
         | StatusValue
         | StatusStacks
+        | StatusValueAtEvent
+        | StatusStacksAtEvent
         | HpRatio of UnitReference
         | TargetCount of Target
         | DistinctHitCount of HitScope
@@ -85,6 +87,7 @@ module EffectAst =
     type Operation =
         | DealDamage of Value
         | DealCriticalDamage of Value
+        | DealDamageWith of DamageProfile * Value
         | RestoreHp of Value
         | Resurrect of Value
         | ChangeGauge of Value
@@ -108,7 +111,7 @@ module EffectAst =
     type EventKind =
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled
-        | OnAttackHit | OnDamageApplied | OnHealed | OnHpChanged
+        | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
         | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusStacksChanged | OnStatusRemoved
         | OnDeath | OnRevival
 

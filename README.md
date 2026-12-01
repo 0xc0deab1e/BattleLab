@@ -39,6 +39,8 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 dotnet run --project src/BattleLab.Console -- --battle-demo
 # 만다라 상태의 유효 속도, 반응 대상 및 다음 행동자
 dotnet run --project src/BattleLab.Console -- --status-demo
+# 실드·불사와 광역 피해 분담 순서
+dotnet run --project src/BattleLab.Console -- --damage-demo
 ```
 
 내부 Effect DSL로 구성한 테스트용 광역 효과가 적 네 명에게 치명타를 적중시킨다. 선언적 Trigger로 정의한 드레이칸의 패시브는 자신의 턴당 한 번만 발동하며 게이지를 7% 올린다. 턴이 끝나면 아군 루나의 게이지는 100%, 적 루나는 114%가 된다. 다음 행동자는 적 루나이며 시뮬레이션 시각은 그대로다. 전투 실행 흐름과 가정은 [아키텍처](docs/ARCHITECTURE.md)와 [턴 진행 가설](docs/game/GAME_RULES.md)에 기록한다.

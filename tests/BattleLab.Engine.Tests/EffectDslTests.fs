@@ -273,7 +273,7 @@ let ``DSL and function steps share action events without sharing previous effect
               apply Enemies (DealDamage(number 3))
               When(Not(SkillIs "cast"), apply OtherAllies ExtraTurn)
               When(And(Compare(HitCount PreviousEffect, Equal, number 1),
-                       Compare(HitCount CurrentAction, Equal, number 2)),
+                       Compare(HitCount CurrentAction, Equal, number 1)),
                    apply PreviousTargets
                        (ChangeGauge(Add(TotalDamage CurrentAction, StatOf(Single(targets Self), Attack))))) ]
     let battleRules =

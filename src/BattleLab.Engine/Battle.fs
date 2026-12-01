@@ -1,298 +1,5 @@
 namespace BattleLab.Engine
 
-type TeamId = string
-
-type BattleStatus =
-    { RemainingTurns: int
-      BlocksAction: bool
-      TurnStartDamage: int }
-
-type BattleParticipant =
-    { Combatant: Combatant
-      Team: TeamId
-      MaxHp: int }
-
-type ActivationUsage =
-    | BattleActivationCount of int
-    | TurnActivationHistory of int64 list
-
-type StatusCategory = Buff | Debuff | Unique
-type StatusEndEvent = HolderDied | SourceDied | HolderRevived
-type Duration = OwnerTurnStart of int | OwnerTurnEnd of int | UntilEvent of StatusEndEvent | Permanent
-type StackPolicy = Replace | RefreshDuration | AddStacks of maximum: int | Independent
-
-type ModifierStat = AttackStat | DefenseStat | SpeedStat
-type ModifierAmount = Flat of Rational | Rate of Rational
-type ModifierCondition = Always | HasLivingOtherAlly
-
-type Modifier =
-    { Stat: ModifierStat
-      Amount: ModifierAmount
-      Condition: ModifierCondition }
-
-type StatusPolicy =
-    { Id: string
-      Category: StatusCategory
-      BlocksAction: bool
-      TurnStartDamage: int
-      Duration: Duration
-      StackPolicy: StackPolicy
-      Modifiers: Modifier list
-      Dispellable: bool }
-
-[<RequireQualifiedAccess>]
-module StatusPolicy =
-    let create id =
-        { Id = id
-          Category = Unique
-          BlocksAction = false
-          TurnStartDamage = 0
-          Duration = Permanent
-          StackPolicy = Replace
-          Modifiers = []
-          Dispellable = true }
-
-type StatusInstance =
-    { InstanceId: int64
-      Definition: StatusPolicy
-      SourceId: string
-      HolderId: string
-      RemainingTurns: int option
-      Stacks: int
-      Value: Rational
-      Activations: Map<string, ActivationUsage> }
-
-[<RequireQualifiedAccess>]
-module StatusInstance =
-    let internal duration = function
-        | OwnerTurnStart turns | OwnerTurnEnd turns -> Some turns
-        | UntilEvent _ | Permanent -> None
-
-    let create instanceId source holder definition value =
-        { InstanceId = instanceId
-          Definition = definition
-          SourceId = source
-          HolderId = holder
-          RemainingTurns = duration definition.Duration
-          Stacks = 1
-          Value = value
-          Activations = Map.empty }
-
-    let legacy instanceId source holder statusId (status: BattleStatus) =
-        let definition =
-            { StatusPolicy.create statusId with
-                BlocksAction = status.BlocksAction
-                TurnStartDamage = status.TurnStartDamage
-                Duration = OwnerTurnEnd status.RemainingTurns }
-        create instanceId source holder definition (Rational.ofInt 0)
-
-    let all statuses = statuses |> Map.values |> Seq.collect id
-
-type BattleUnit =
-    { Id: string
-      Team: TeamId
-      Hp: int
-      MaxHp: int
-      Attack: int
-      Defense: int
-      IsDead: bool
-      Speed: Rational
-      Gauge: Rational
-      Cooldowns: Map<string, int>
-      Statuses: Map<string, StatusInstance list>
-      TurnsConsumed: int64 }
-
-type BattleState =
-    { Units: Map<string, BattleUnit>
-      Order: string list
-      Time: Rational
-      TurnsConsumed: int64
-      Activations: Map<string * string, ActivationUsage>
-      NextStatusId: int64
-      ExtraTurn: string option }
-
-type BattleOutcome =
-    | Ongoing
-    | Victory of TeamId
-    | Draw
-
-type TurnSource =
-    | Normal
-    | Extra
-
-type BattleTurn =
-    { ActorId: string
-      Source: TurnSource }
-
-type ActionChoice =
-    { SkillId: string
-      Targets: string list }
-
-type ActionKind =
-    | Selected
-    | FollowUp
-    | Counter
-    | Reaction
-    | DeathReaction
-
-type PendingAction =
-    { ActorId: string
-      Kind: ActionKind
-      Choice: ActionChoice }
-
-type ActionId =
-    { TurnNumber: int64
-      Ordinal: int }
-
-type ActionTrace =
-    { Id: ActionId
-      Action: PendingAction }
-
-type DamageSource =
-    | AttackDamage of ActionTrace * critical: bool
-    | TurnDamage of actorId: string
-
-type DamageInfo =
-    { Source: DamageSource
-      TargetId: string
-      Damage: int
-      HpLost: int }
-
-type HpChange =
-    { TargetId: string
-      Before: int
-      After: int
-      MaxHp: int }
-
-type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
-
-type StatusRemoval = Expired | EndCondition | Dispelled | Forced
-
-type BattleEvent =
-    | TurnAcquired of BattleTurn
-    | TurnStarted of BattleTurn
-    | ActionSkipped of BattleTurn * ActionSkipReason
-    | ActionStarted of PendingAction
-    | ActionCancelled of PendingAction
-    | ActionFinished of PendingAction
-    | Hit of targetId: string * damage: int * hpLost: int
-    | AttackHit of DamageInfo
-    | DamageApplied of DamageInfo
-    | Healed of HpChange
-    | HpChanged of HpChange
-    | StatusApplied of targetId: string * statusId: string * StatusInstance
-    | StatusReplaced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
-    | StatusRefreshed of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
-    | StatusStacksChanged of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
-    | StatusRemoved of targetId: string * statusId: string * StatusInstance * StatusRemoval
-    | Died of targetId: string
-    | Revived of targetId: string
-    | TurnEnding of BattleTurn
-    | TurnConsumed of BattleTurn
-    | TurnEnded of BattleTurn
-
-type TriggerEvent =
-    { Event: BattleEvent
-      SourceId: string option
-      TargetId: string option
-      Origin: ActionTrace option }
-
-type EffectRoles =
-    { TurnActorId: string option
-      OwnerId: string
-      TriggerEvent: TriggerEvent option
-      Status: StatusInstance option }
-
-type ActivationTurnScope = OwnerTurns | AllyTurns | EnemyTurns | AllTurns
-
-type ActivationLimit =
-    | Unlimited
-    | PerTurns of ActivationTurnScope * turns: int * activations: int
-    | PerAction of activations: int
-    | PerBattle of activations: int
-
-type TriggerBoundary = AfterAction | AfterTurnSettlement
-
-type ReactionEligibility =
-    { RequiresAction: bool
-      RequiresCooldown: bool }
-
-type EffectEvaluationError =
-    | DivisionByZero
-    | ExpectedSingleTarget of count: int
-    | MissingEffectTarget
-    | UnknownEffectActor of actorId: string
-    | MissingEffectRole of role: string
-    | MissingHpChange
-    | InvalidEffectValue of parameter: string * Rational
-
-type BattleOperation =
-    | Damage of targetId: string * amount: int
-    | Strike of targetId: string * amount: int * critical: bool
-    | Heal of targetId: string * amount: int
-    | Revive of targetId: string * hp: int
-    | ModifyGauge of targetId: string * delta: Rational
-    | SetGauge of targetId: string * value: Rational
-    | GrantExtraTurn of targetId: string
-    | ApplyStatus of targetId: string * statusId: string * BattleStatus
-    | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
-    | RemoveStatus of targetId: string * statusId: string
-    | ForceRemoveStatus of targetId: string * statusId: string
-    | SetCooldown of targetId: string * skillId: string * turns: int
-    | ReduceCooldown of targetId: string * skillId: string * turns: int
-    | ResetCooldown of targetId: string * skillId: string
-    | QueueFollowUp of actorId: string * ActionChoice
-    | RunEffectProgram of EffectProgram
-
-and EffectProgram =
-    internal | EffectProgram of (EffectRoles -> BattleState -> Result<EffectBatch, EffectEvaluationError>)
-
-and EffectBatch =
-    { Operations: BattleOperation list
-      Continue: BattleEvent list -> EffectProgram option }
-
-// Each step receives the state and events produced by preceding steps of the same action.
-type EffectStep = BattleState -> BattleEvent list -> BattleOperation list
-
-type internal TriggerPlan =
-    { OwnerId: string
-      Id: string
-      Choice: ActionChoice
-      Kind: ActionKind
-      Limit: ActivationLimit
-      Boundary: TriggerBoundary
-      Status: StatusInstance option
-      RequiresStatus: bool
-      OwnerEligible: BattleUnit -> bool
-      Eligibility: ReactionEligibility
-      Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
-      Targets: BattleState -> PendingAction -> EffectRoles -> Result<string list option, EffectEvaluationError>
-      Effects: PendingAction -> EffectStep list }
-
-type internal CompiledStatus =
-    { Policy: StatusPolicy
-      Triggers: TriggerPlan list }
-
-type BattleTriggers = internal BattleTriggers of TriggerPlan list * CompiledStatus list
-
-type BattleRules =
-    { Choices: BattleState -> string -> ActionChoice list
-      Effects: PendingAction -> EffectStep list
-      // Keep or replace reserved targets, or return None to cancel the action.
-      ResolveTargets: BattleState -> PendingAction -> string list option
-      OnEvent: BattleState -> PendingAction option -> BattleEvent -> PendingAction list }
-
-type BattleError =
-    | ScheduleError of SimulationError
-    | InvalidTeam of actorId: string
-    | InvalidMaxHp of actorId: string
-    | InvalidChoice of ActionChoice
-    | PendingActionLimitExceeded of BattleTurn * limit: int
-    | EffectFailed of PendingAction * EffectEvaluationError
-    | InvalidTrigger of ownerId: string * triggerId: string
-    | InvalidStatusDefinition of statusId: string
-    | UnknownStatusDefinition of statusId: string
-
 type private GaugeChange =
     | AddGauge of Rational
     | ReplaceGauge of Rational
@@ -308,6 +15,7 @@ type private TurnExecution =
       GaugeChanges: Map<string, GaugeChange>
       Number: int64
       NextActionOrdinal: int
+      NextDamageOrdinal: int64
       Triggers: TriggerPlan list
       StatusDefinitions: Map<string, CompiledStatus>
       ActionActivations: Map<string * string * int64 option * ActionId, int>
@@ -435,8 +143,7 @@ module Battle =
 
     let private findStatus (state: BattleState) (status: StatusInstance) =
         Map.tryFind status.HolderId state.Units
-        |> Option.bind (fun unit -> Map.tryFind status.Definition.Id unit.Statuses)
-        |> Option.bind (List.tryFind (fun instance -> instance.InstanceId = status.InstanceId))
+        |> Option.bind (fun unit -> StatusInstance.tryFind status unit.Statuses)
 
     let private setStatusGroup holder id instances execution =
         updateUnit holder (fun unit ->
@@ -466,6 +173,9 @@ module Battle =
         let source =
             match event with
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
+            | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
+            | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
+            | ShieldAbsorbed(context, _) -> context.SourceId
             | _ -> origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue turn.ActorId
 
         let target =
@@ -474,6 +184,8 @@ module Battle =
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusStacksChanged(id, _, _, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
+            | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
+            | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
             | HpChanged change | Healed change -> Some change.TargetId
             | _ -> None
 
@@ -648,37 +360,59 @@ module Battle =
 
         { unit with Cooldowns = cooldowns }
 
-    let private apply rules origin execution operation =
-        match operation with
-        | Damage(id, amount) | Strike(id, amount, _) ->
-            match Map.tryFind id execution.State.Units with
-            | Some unit when alive unit && amount >= 0 ->
-                let hpLost = min amount unit.Hp
-                let hp = unit.Hp - hpLost
-                let pending =
-                    if hp = 0 && unit.Hp > 0 then
-                        { execution with PendingDeaths = (id, origin) :: execution.PendingDeaths }
-                    else execution
+    let private applyDamage rules (origin: ActionTrace option) sourceId execution id amount profile =
+        let context =
+            { Id = { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
+              SourceId = sourceId; TargetId = id; Origin = origin; Profile = profile
+              Requested = amount; CurrentAmount = amount; Transfer = None }
 
-                let critical = match operation with Strike(_, _, value) -> value | _ -> false
-                let source =
-                    match origin with
-                    | Some trace -> AttackDamage(trace, critical)
-                    | None -> TurnDamage execution.Turn.ActorId
-                let info = { Source = source; TargetId = id; Damage = amount; HpLost = hpLost }
-                let hit = pending |> updateUnit id (fun target -> { target with Hp = hp })
-                let attacked =
-                    match origin with
-                    | Some _ -> emit rules origin (AttackHit info) hit
-                    | None -> hit
-                let damaged =
-                    if amount > 0 then emit rules origin (DamageApplied info) attacked else attacked
-                let changed =
-                    if hpLost > 0 then
-                        emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = hp; MaxHp = unit.MaxHp }) damaged
-                    else damaged
-                emit rules origin (Hit(id, amount, hpLost)) changed
-            | _ -> execution
+        let publish current (resolved: DamageResolution) =
+            let result = resolved.Result
+            let target = result.Context.TargetId
+            let units = Map.add target resolved.Unit current.State.Units
+            let deaths =
+                if result.HpBefore > 0 && result.HpAfter = 0 then (target, origin) :: current.PendingDeaths
+                else current.PendingDeaths
+            let committed =
+                { current with
+                    State = { current.State with Units = units }
+                    NextDamageOrdinal = result.Context.Id.Index
+                    PendingDeaths = deaths }
+
+            let damageSource =
+                match result.Context.Origin, result.Context.Profile with
+                | Some trace, flags when flags.IsAttackHit -> AttackDamage(trace, flags.IsCritical)
+                | _, flags when flags.Kind = PeriodicDamage -> TurnDamage sourceId
+                | trace, flags -> EffectDamage(trace, flags.Kind)
+            let info = { Source = damageSource; TargetId = target; Damage = result.HpAttempted; HpLost = result.HpLost; Result = result }
+            let emitDamage = emit rules origin
+            let logged = emitDamage (DamageResolved result) committed
+            let hit = if result.Context.Profile.IsAttackHit then emitDamage (AttackHit info) logged else logged
+            let blocked = if result.Blocked > 0 then emitDamage (DamageBlocked result) hit else hit
+            let shared = if result.Shared > 0 then emitDamage (DamageShared result) blocked else blocked
+            let shielded =
+                resolved.Shields |> List.fold (fun next shield ->
+                    let observed = emitDamage (ShieldAbsorbed(result.Context, shield)) next
+                    if shield.Remaining = zero then
+                        let exhausted = { shield.Instance with Value = zero }
+                        emitDamage (StatusRemoved(target, exhausted.Definition.Id, exhausted, Depleted)) observed
+                    else observed) shared
+            let damaged = if result.HpAttempted > 0 then emitDamage (DamageApplied info) shielded else shielded
+            let changed =
+                if result.HpLost > 0 then
+                    emitDamage (HpChanged { TargetId = target; Before = result.HpBefore; After = result.HpAfter; MaxHp = resolved.Unit.MaxHp }) damaged
+                else damaged
+            if result.Context.Transfer.IsNone then emitDamage (Hit(target, result.Context.Requested, result.HpLost)) changed
+            else changed
+
+        Damage.resolve execution.State context |> List.fold publish execution
+
+    let private apply rules (origin: ActionTrace option) execution operation =
+        let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
+        match operation with
+        | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
+        | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
+        | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp ->
@@ -716,7 +450,6 @@ module Battle =
                 { execution with State = { execution.State with ExtraTurn = Some id } }
             | _ -> execution
         | ApplyStatus(id, statusId, status) when status.RemainingTurns > 0 && status.TurnStartDamage >= 0 ->
-            let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
             let definition = (StatusInstance.legacy 0L source id statusId status).Definition
             applyStatus rules origin id source definition zero execution
         | ApplyStatus _ -> execution
@@ -749,7 +482,7 @@ module Battle =
 
     let private runAction (rules: BattleRules) execution action (trigger: (TriggerPlan * TriggerEvent) option) =
         let ordinal = execution.NextActionOrdinal + 1
-        let origin = Some { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action }
+        let origin: ActionTrace option = Some { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action }
         let roles =
             match trigger with
             | Some(plan, signal) -> effectRoles execution plan.OwnerId (Some signal) plan.Status
@@ -850,35 +583,34 @@ module Battle =
                 | _ -> Some(index, candidate)) None
 
     let private drain rules execution =
-        let rec run followUps current =
-            match current.Failure, followUps, current.FollowUps with
-            | Some error, _, _ -> Error error
-            | None, action :: rest, _ -> execute rest current { Action = action; Trigger = None }
-            | None, [], _ :: _ -> run (List.rev current.FollowUps) { current with FollowUps = [] }
-            | None, [], [] ->
-                let settled = settleDamage rules current
-
-                match settled.Failure, nextReaction settled with
-                | Some error, _ -> Error error
-                | None, Some(index, pending) ->
-                    execute [] { settled with Reactions = List.removeAt index settled.Reactions } pending
-                | None, None -> Ok settled
-
-        and execute followUps current pending =
+        let execute current pending =
             if current.PendingActionsProcessed >= pendingActionLimit then
                 Error(PendingActionLimitExceeded(current.Turn, pendingActionLimit))
             else
                 let counted = { current with PendingActionsProcessed = current.PendingActionsProcessed + 1 }
-
-                let next =
-                    match preparePending rules counted pending with
-                    | Error error -> Error error
-                    | Ok(Some prepared) -> runAction rules counted prepared pending.Trigger
-                    | Ok None -> Ok(emit rules None (ActionCancelled pending.Action) counted)
-
-                match next with
-                | Ok execution -> run followUps execution
+                match preparePending rules counted pending with
                 | Error error -> Error error
+                | Ok(Some prepared) -> runAction rules counted prepared pending.Trigger
+                | Ok None -> Ok(emit rules None (ActionCancelled pending.Action) counted)
+
+        let rec run followUps current =
+            match current.Failure, followUps, current.FollowUps with
+            | Some error, _, _ -> Error error
+            | None, action :: rest, _ ->
+                match execute current { Action = action; Trigger = None } with
+                | Ok next -> run rest next
+                | Error error -> Error error
+            | None, [], _ :: _ -> run (List.rev current.FollowUps) { current with FollowUps = [] }
+            | None, [], [] ->
+                let settled = settleDamage rules current
+                match settled.Failure, nextReaction settled with
+                | Some error, _ -> Error error
+                | None, Some(index, pending) ->
+                    let available = { settled with Reactions = List.removeAt index settled.Reactions }
+                    match execute available pending with
+                    | Ok next -> run [] next
+                    | Error error -> Error error
+                | None, None -> Ok settled
 
         run [] execution
 
@@ -970,6 +702,7 @@ module Battle =
                       GaugeChanges = Map.empty
                       Number = acquired.TurnsConsumed + 1L
                       NextActionOrdinal = 0
+                      NextDamageOrdinal = 0L
                       Triggers = triggers
                       StatusDefinitions = statusDefinitions
                       ActionActivations = Map.empty
@@ -990,7 +723,7 @@ module Battle =
                     |> StatusInstance.all
                     |> Seq.fold (fun current status ->
                         if status.Definition.TurnStartDamage > 0 then
-                            apply rules None current (Damage(turn.ActorId, status.Definition.TurnStartDamage))
+                            applyDamage rules None status.SourceId current turn.ActorId status.Definition.TurnStartDamage DamageProfile.periodic
                         else current) started
                     |> drain rules)
                 |> Result.bind (fun started ->
@@ -1048,6 +781,7 @@ module Battle =
                 let triggerIds = definition.Triggers |> List.map _.Id
                 if System.String.IsNullOrWhiteSpace policy.Id || Map.containsKey policy.Id registry
                    || policy.TurnStartDamage < 0 || not validDuration || not validStack
+                   || not (List.forall Damage.valid policy.Interceptors)
                    || not (List.forall validTrigger definition.Triggers)
                    || List.length triggerIds <> Set.count (Set.ofList triggerIds) then
                     Error(InvalidStatusDefinition policy.Id)

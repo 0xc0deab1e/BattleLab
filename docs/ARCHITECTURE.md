@@ -10,7 +10,7 @@
 
 `Battle.advance`는 턴을 시작한 뒤 `AwaitAction`, `TurnCompleted` 또는 `BattleEnded`를 반환한다. `Battle.resume`은 선택이 목록에 있는지 검사하고, 선택한 스킬의 순서 있는 효과, 후속 행동과 반응, 턴 종료를 실행한다. 같은 `ActionDecision`을 여러 번 재개해 분기할 수 있다. `BattleRules`는 선택지, 스킬 효과 단계, 사건에 따른 반응 후보와 예약 행동의 대상 결정을 순수 함수로 공급한다. 연쇄가 턴당 처리 한도를 넘으면 전이가 오류로 종료된다.
 
-전체 피해량과 HP 감소량은 `Hit`에서 각각 참조한다. HP 변경은 즉시 보이지만 사망 확정과 `Died` 발행은 피해 정산 경계에, 유보 게이지의 반영은 턴 정산과 최종 정산에 속한다. 예약된 행동자의 자격과 스킬별 대상 유효성은 별개로 평가한다. 피해 정산은 반응과 후속 행동에 따라 한 턴 안에서도 반복될 수 있다.
+`DamageResult`는 최초 요청, HP 적용 시도량, 실제 HP 감소량과 오버킬을 구분한다. HP 변경은 즉시 보이지만 사망 확정과 `Died` 발행은 피해 정산 경계에, 유보 게이지의 반영은 턴 정산과 최종 정산에 속한다. 예약된 행동자의 자격과 스킬별 대상 유효성은 별개로 평가한다. 피해 정산은 반응과 후속 행동에 따라 한 턴 안에서도 반복될 수 있다.
 
 ## 데이터 흐름과 의존성
 
@@ -80,7 +80,7 @@ let lunarDemo =
 
 ### Trigger와 발동 제한
 
-`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건을 발행할 때 먼저 소유자의 `OwnerLife` 자격을 검사하고, 통과하면 사건의 종류, 주체·대상의 팀 관계와 조건을 평가해 예약한다. 등록한 후보는 원인 사건을 보존한다. 실행 직전에는 소유자의 생존 자격과 별도로 `ReactionEligibility`에 따른 행동자의 자격 및 최신 대상을 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 이전 `Hit`은 기존 콜백과 수치 집계를 위해 유지하며 선언적 적중 Trigger는 `AttackHit`을 사용한다. 피해 출처에는 행동 ID와 치명타 표기 또는 턴 지속 피해 구분이 들어간다.
+`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건을 발행할 때 먼저 소유자의 `OwnerLife` 자격을 검사하고, 통과하면 사건의 종류, 주체·대상의 팀 관계와 조건을 평가해 예약한다. 등록한 후보는 원인 사건을 보존한다. 실행 직전에는 소유자의 생존 자격과 별도로 `ReactionEligibility`에 따른 행동자의 자격 및 최신 대상을 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 기존 `Hit`은 Legacy 콜백에 원본 피해 요청을 전달한다. 선언적 적중 Trigger와 DSL 적중 집계는 `AttackHit`을 사용한다.
 
 `Self`와 팀 기반 대상은 `EffectOwner` 기준이다. `Actor`는 `ActionActor`의 기존 이름이다. `TurnActor`, `EventSource`, `EventTarget`, `CurrentTarget`은 각각 턴 주체, 원인 사건 주체와 대상, 현재 평가 대상이다. `Performer`는 발동 시점에 행동자를 결정하며 기본값은 소유자다. `FollowUpSkill`의 대상은 부모 효과가 지정한다. `FollowUpUsingSkill`은 협공자의 스킬과 실행 시점 상태를 사용하도록 대상 선택을 `BattleRules.ResolveTargets`에 맡긴다. 협공 스킬의 실제 실행은 협공자 기준의 새 문맥을 사용한다.
 
@@ -92,9 +92,15 @@ let lunarDemo =
 
 `EffectiveStats.value`는 활성 Modifier로 공격력·방어력·속도를 계산한다. `StatOf`와 대상 순위, 행동권 획득 및 반응 우선순위가 같은 계산을 사용한다. `BaseStatOf`는 기본 스탯을 읽고 HP와 게이지는 전투 상태에서 읽는다. Modifier 조건은 생존 아군 같은 상태 사실을 읽는 타입으로 제한한다. 다른 유효 스탯에 의존하는 Modifier를 표현할 수 없어 순환을 방지한다.
 
-상태 기반 턴·전투 한도는 인스턴스에 보관한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`, `StatusStacks`, `StatusSource`는 예약 시 상태 문맥을 사용한다.
+상태 기반 턴·전투 한도는 인스턴스에 보관한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`와 `StatusStacks`는 같은 인스턴스 ID에서 최신 값을 읽고, 실행 중 제거됐다면 그 행동의 제거 사건을 참조한다. 상태 유지가 필요 없는 후보의 인스턴스가 실행 전에 사라졌다면 등록 스냅샷을 사용한다. `StatusValueAtEvent`, `StatusStacksAtEvent`, `StatusSource`로 등록 시 정보를 읽을 수 있다.
 
-향후 `Interceptor`는 `Battle.apply`의 `Damage`·`Strike` 분기에서 HP와 사망 대기열을 변경하기 전에 개입할 수 있다. 실드의 `StatusInstance.Value`와 불사의 활성 인스턴스를 그 시점에 조회할 수 있다. 적용 후 Trigger, 일반 피해와 공격 적중의 구분, 스킬 사용 사건, 피해 분담은 각 의미에 맞춰 별도로 설계한다. `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다. 외부 문법, 파서, JSON 표현과 실행용 IR은 후속 범위다.
+### 피해 요청과 Interceptor
+
+`BattleDomain.fs`는 공통 타입, `DamageContext`, `DamageResult` 및 상태 정책의 `DamageInterceptor`를 정의한다. 피해 문맥은 피해 ID, 원인 행동과 스킬, 가해자·대상, 최초·처리량, 피해 종류, 적중·치명타·치명 가능 플래그, 분담 부모를 갖는다. `Damage.fs`의 `Damage.resolve`가 상태 스냅샷과 요청을 받아 HP·실드 변경과 결과를 계산한다. `Battle.applyDamage`가 순서대로 변경을 반영하고 사건을 발행해 Trigger를 예약하며, 사망은 기존 정산 경계에서 처리한다.
+
+Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으로 후보를 고르고 연산 종류가 처리 단계를 정한다. 방어 단계와 이벤트 정책은 [피해 처리 가설](game/GAME_RULES.md)에 기록한다. 현재 Interceptor 자체에는 별도 발동 한도가 없으며, 사건에 반응하는 Trigger는 기존 `ActivationLimit`을 사용한다.
+
+스탯 기반 피해 공식과 치명타 판정은 `DamageContext` 생성 전에 요청값과 플래그를 만드는 지점에 연결할 수 있다. AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스킬 선택·행동 확정 또는 적중·피해 사건에 맞춰 적용할 수 있다. RNG 상태와 확률 판정은 이후 전투 문맥에서 명시적으로 전달하는 후보이며, `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다.
 
 ## 애플리케이션과 실행 경계
 
