@@ -37,6 +37,8 @@ module TriggerEvaluator =
     let private plan (owner, trigger: Trigger) =
         let choice = { SkillId = trigger.SkillId; Targets = [] }
         let action = { ActorId = owner; Kind = trigger.Kind; Choice = choice }
+        let defaultOwnerLife = if trigger.Kind = DeathReaction then DeadOnly else LivingOnly
+        let ownerLife = defaultArg trigger.OwnerLife defaultOwnerLife
 
         { OwnerId = owner
           Id = trigger.Id
@@ -44,6 +46,7 @@ module TriggerEvaluator =
           Kind = trigger.Kind
           Limit = trigger.Limit
           Boundary = trigger.Boundary
+          OwnerEligible = EffectEvaluator.matchesLife ownerLife
           Eligibility = trigger.Eligibility
           Observe = fun state roles ->
               match roles.TriggerEvent with

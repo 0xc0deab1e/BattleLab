@@ -25,12 +25,16 @@ type BattleUnit =
       Statuses: Map<string, BattleStatus>
       TurnsConsumed: int64 }
 
+type ActivationUsage =
+    | BattleActivationCount of int
+    | TurnActivationHistory of int64 list
+
 type BattleState =
     { Units: Map<string, BattleUnit>
       Order: string list
       Time: Rational
       TurnsConsumed: int64
-      Activations: Map<string * string, int64 * int>
+      Activations: Map<string * string, ActivationUsage>
       ExtraTurn: string option }
 
 type BattleOutcome =
@@ -175,6 +179,7 @@ type internal TriggerPlan =
       Kind: ActionKind
       Limit: ActivationLimit
       Boundary: TriggerBoundary
+      OwnerEligible: BattleUnit -> bool
       Eligibility: ReactionEligibility
       Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
       Targets: BattleState -> PendingAction -> EffectRoles -> Result<string list option, EffectEvaluationError>
@@ -337,18 +342,18 @@ module Battle =
         let owner = state.Units[plan.OwnerId]
         let key = plan.OwnerId, plan.Id
 
-        let persistent window capacity =
-            let used =
-                match Map.tryFind key state.Activations with
-                | Some(previousWindow, count) when previousWindow = window -> count
-                | _ -> 0
-            if used >= capacity then None
-            else
-                Some { execution with State = { state with Activations = Map.add key (window, used + 1) state.Activations } }
+        let record usage =
+            Some { execution with State = { state with Activations = Map.add key usage state.Activations } }
 
         match plan.Limit with
         | Unlimited -> Some execution
-        | PerBattle capacity -> persistent 0L capacity
+        | PerBattle capacity ->
+            let used =
+                match Map.tryFind key state.Activations with
+                | Some(BattleActivationCount count) -> count
+                | _ -> 0
+
+            if used >= capacity then None else record (BattleActivationCount(used + 1))
         | PerTurns(scope, turns, capacity) ->
             let allyTurns () =
                 state.Units |> Map.values |> Seq.sumBy (fun unit ->
@@ -361,7 +366,15 @@ module Battle =
                 | EnemyTurns -> state.TurnsConsumed - allyTurns ()
                 | AllTurns -> state.TurnsConsumed
 
-            persistent (consumed / int64 turns) capacity
+            let recent =
+                match Map.tryFind key state.Activations with
+                | Some(TurnActivationHistory history) ->
+                    // Newest first. An activation expires exactly N consumed turns later.
+                    history |> List.takeWhile (fun activatedAt -> consumed - activatedAt < int64 turns)
+                | _ -> []
+
+            if List.length recent >= capacity then None
+            else record (TurnActivationHistory(consumed :: recent))
         | PerAction capacity ->
             signal.Origin |> Option.bind (fun trace ->
                 let actionKey = plan.OwnerId, plan.Id, trace.Id
@@ -388,7 +401,10 @@ module Battle =
             execution.Triggers
             |> List.fold (fun current plan ->
                 let ownerAction = { ActorId = plan.OwnerId; Kind = plan.Kind; Choice = plan.Choice }
-                if Option.isSome current.Failure || (plan.Kind = Counter && not (permitsReaction origin event ownerAction)) then current
+                if Option.isSome current.Failure
+                   || not (plan.OwnerEligible execution.State.Units[plan.OwnerId])
+                   || (plan.Kind = Counter && not (permitsReaction origin event ownerAction)) then
+                    current
                 else
                     match plan.Observe execution.State (effectRoles execution plan.OwnerId (Some signal)) with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
@@ -558,10 +574,10 @@ module Battle =
     let private preparePending rules execution (pending: PendingReaction) =
         let state = execution.State
         let action = pending.Action
-        let eligibility =
+        let ownerEligible, eligibility =
             match pending.Trigger with
-            | Some(plan, _) -> plan.Eligibility
-            | None -> { RequiresAction = true; RequiresCooldown = true }
+            | Some(plan, _) -> plan.OwnerEligible state.Units[plan.OwnerId], plan.Eligibility
+            | None -> true, { RequiresAction = true; RequiresCooldown = true }
 
         let canExecute unit =
             let eligible =
@@ -571,7 +587,7 @@ module Battle =
             eligible && (not eligibility.RequiresCooldown || readySkill action.Choice.SkillId unit)
 
         match Map.tryFind action.ActorId state.Units with
-        | Some unit when canExecute unit ->
+        | Some unit when ownerEligible && canExecute unit ->
             let resolved =
                 match pending.Trigger with
                 | Some(plan, signal) -> plan.Targets state action (effectRoles execution plan.OwnerId (Some signal))

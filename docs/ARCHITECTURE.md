@@ -80,13 +80,13 @@ let lunarDemo =
 
 ### Trigger와 발동 제한
 
-`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건의 종류, 주체·대상의 팀 관계와 조건은 발행 시점에 평가한다. 등록한 후보는 원인 사건을 보존하며, 실행할 때 행동자의 자격과 최신 대상만 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 이전 `Hit`은 기존 콜백과 수치 집계를 위해 유지하며 선언적 적중 Trigger는 `AttackHit`을 사용한다. 피해 출처에는 행동 ID와 치명타 표기 또는 턴 지속 피해 구분이 들어간다.
+`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건을 발행할 때 먼저 소유자의 `OwnerLife` 자격을 검사하고, 통과하면 사건의 종류, 주체·대상의 팀 관계와 조건을 평가해 예약한다. 등록한 후보는 원인 사건을 보존한다. 실행 직전에는 소유자의 생존 자격과 별도로 `ReactionEligibility`에 따른 행동자의 자격 및 최신 대상을 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 이전 `Hit`은 기존 콜백과 수치 집계를 위해 유지하며 선언적 적중 Trigger는 `AttackHit`을 사용한다. 피해 출처에는 행동 ID와 치명타 표기 또는 턴 지속 피해 구분이 들어간다.
 
 `Self`와 팀 기반 대상은 `EffectOwner` 기준이다. `Actor`는 `ActionActor`의 기존 이름이다. `TurnActor`, `EventSource`, `EventTarget`, `CurrentTarget`은 각각 턴 주체, 원인 사건 주체와 대상, 현재 평가 대상이다. `Performer`는 발동 시점에 행동자를 결정하며 기본값은 소유자다. `FollowUpSkill`의 대상은 부모 효과가 지정한다. `FollowUpUsingSkill`은 협공자의 스킬과 실행 시점 상태를 사용하도록 대상 선택을 `BattleRules.ResolveTargets`에 맡긴다. 협공 스킬의 실제 실행은 협공자 기준의 새 문맥을 사용한다.
 
-턴·전투 한도는 `BattleState`에서 소유자와 Trigger ID별로 관리한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관한다. 예약 시점에 횟수가 증가하므로 광역 대상별 사건이 같은 한도를 동시에 점유할 수 없다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
+`BattleState`는 소유자와 Trigger ID별로 전투 누적 횟수 또는 턴별 예약 이력을 불변 상태로 보관한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관한다. 예약 시점에 횟수가 증가하므로 광역 대상별 사건이 같은 한도를 동시에 점유할 수 없다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
 
-`Modifier`를 추가하면 순위와 행동권 판단에서 기본 스탯과 유효 스탯을 구분해야 한다. `Duration`과 `StackPolicy`는 상태 부여·제거 사건과 턴 정산에 맞춰 만료 경계와 재부여 규칙을 정의한다. `Interceptor`는 피해 적용 전에 개입하며, 적용 후 사건을 관측하는 Trigger와 별도의 실행 경계를 갖는다. 피해 분담, 외부 문법, 파서, JSON 표현과 실행용 IR은 후속 범위다.
+`Modifier`를 추가하면 순위와 행동권 판단에서 기본 스탯과 유효 스탯을 구분해야 한다. `Duration`과 `StackPolicy`는 상태 부여·제거 사건과 턴 정산에 맞춰 만료 경계와 재부여 규칙을 정의한다. `Interceptor`는 피해 적용 전에 개입하며, 적용 후 사건을 관측하는 Trigger와 별도의 실행 경계를 갖는다. 턴 시작·종료 사건 사이의 독립 실행 경계는 `Duration`에서, 일반 피해와 공격 적중의 구분은 `Interceptor`에서, 패시브 발동과 스킬 사용 사건의 구분은 실제 스킬 정의에서 검토한다. 피해 분담, 외부 문법, 파서, JSON 표현과 실행용 IR은 후속 범위다.
 
 ## 애플리케이션과 실행 경계
 

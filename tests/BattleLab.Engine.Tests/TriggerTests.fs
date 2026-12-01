@@ -40,6 +40,19 @@ let private fired id events = started events |> List.filter (fun action -> actio
 let private hitInfo events = events |> List.choose (function AttackHit info -> Some info | _ -> None)
 let private trance turns = { RemainingTurns = turns; BlocksAction = true; TurnStartDamage = 0 }
 
+let private ready actor (state: BattleState) =
+    let units = state.Units |> Map.map (fun id unit -> { unit with Gauge = gauge (if id = actor then 100 else 0) })
+    { state with Units = units }
+
+let private turnWith actor selected battleRules triggers state =
+    state |> ready actor |> start battleRules triggers |> choose selected
+
+let private onCast id limit =
+    { Trigger.create id OnActionStarted (Sequence []) with
+        Condition = Some(EventSkillIs "cast")
+        Limit = limit
+        Eligibility = passive }
+
 [<Test>]
 let ``ally critical hits reserve Draykan once across an area attack and follow-up until own consumption`` () =
     let resupply = choice "resupply" [ "luna" ]
@@ -171,7 +184,7 @@ let ``state application triggers reserve before settlement and heal only survivo
     let recovery = events |> List.filter (function Died _ | Healed _ -> true | _ -> false)
     equal [ Died "c"; Healed { TargetId = "b"; Before = 60; After = 80; MaxHp = 100 } ] recovery
     equal true (events |> List.exists (function ActionCancelled action -> action.Choice.SkillId = "counter" | _ -> false))
-    equal (Some(0L, 1)) (Map.tryFind ("b", "counter") state.Activations)
+    equal (Some(BattleActivationCount 1)) (Map.tryFind ("b", "counter") state.Activations)
     equal 1 (fired "heal" events).Length
     equal 80 state.Units["b"].Hp
     equal 0 state.Units["c"].Hp
@@ -213,7 +226,7 @@ let ``a declared death reaction can revive the owner and sees the original attac
     equal Ongoing outcome
 
 [<Test>]
-let ``turn and battle limits retain separate immutable windows for each owner`` () =
+let ``turn histories and battle counts are isolated by owner and branch`` () =
     let trigger id limit =
         { Trigger.create id OnAttackHit (Sequence []) with Limit = limit; Eligibility = passive }
     let shared = trigger "shared" (PerBattle 1)
@@ -236,11 +249,7 @@ let ``turn and battle limits retain separate immutable windows for each owner`` 
             [ participant "p" "red" 100m 0m; participant "a" "red" 100m 0m
               participant "e" "blue" 100m 0m; participant "q" "blue" 100m 0m ]
         |> unwrap
-    let ready actor (state: BattleState) =
-        let units = state.Units |> Map.map (fun id unit ->
-            { unit with Gauge = gauge (if id = actor then 100 else 0) })
-        { state with Units = units }
-    let tick actor state = state |> ready actor |> start battleRules triggerSet |> choose cast
+    let tick actor = turnWith actor cast battleRules triggerSet
     let first, e1, _ = tick "a" initial
     let second, e2, _ = tick "a" first
     let third, e3, _ = tick "e" second
@@ -253,8 +262,8 @@ let ``turn and battle limits retain separate immutable windows for each owner`` 
     equal [ 1; 1; 1; 1 ] (List.map (count "all") [ e1; e2; e3; e4 ])
     equal [ 2; 2; 2; 2 ] (List.map (count "act") [ e1; e2; e3; e4 ])
     equal [ "p"; "q" ] (fired "shared" e1 |> List.map _.ActorId)
-    equal (Some(0L, 1)) (Map.tryFind ("p", "shared") fourth.Activations)
-    equal (Some(0L, 1)) (Map.tryFind ("q", "shared") fourth.Activations)
+    equal (Some(BattleActivationCount 1)) (Map.tryFind ("p", "shared") fourth.Activations)
+    equal (Some(BattleActivationCount 1)) (Map.tryFind ("q", "shared") fourth.Activations)
 
     let skippedState =
         { fourth with ExtraTurn = Some "p"
@@ -267,8 +276,8 @@ let ``turn and battle limits retain separate immutable windows for each owner`` 
     let afterHit, e5, _ = choose cast fork
     let afterPass, _, _ = choose (choice "pass" []) fork
     equal 1 (count "own" e5)
-    equal (Some(1L, 1)) (Map.tryFind ("p", "own") afterHit.Activations)
-    equal (Some(0L, 1)) (Map.tryFind ("p", "own") afterPass.Activations)
+    equal (Some(TurnActivationHistory [ 1L ])) (Map.tryFind ("p", "own") afterHit.Activations)
+    equal (Some(TurnActivationHistory [ 0L ])) (Map.tryFind ("p", "own") afterPass.Activations)
 
 [<Test>]
 let ``new reactions compete by speed and equal speeds retain registration order`` () =
@@ -355,3 +364,184 @@ let ``declared reaction loops still return the shared pending-action limit error
         equal decision.Turn turn
         equal 1024 limit
     | result -> failwithf "Expected the pending-action limit error, got %A" result
+
+[<Test>]
+let ``three owner turns expire at the activation count plus three`` () =
+    let pass = choice "pass" []
+    let triggerSet = TriggerEvaluator.compile [ "p", onCast "limit" (Activation.perTurns 3 1) ]
+    let battleRules = { rules (Sequence []) with Choices = fun _ _ -> [ cast; pass ] }
+    let tick selected = turnWith "p" selected battleRules triggerSet
+    let initial = Battle.initialize [ participant "p" "red" 100m 0m; participant "e" "blue" 100m 0m ] |> unwrap
+    let first, _, _ = tick pass initial
+    let atTwo, _, _ = tick pass first
+    let afterTwo, events2, _ = tick cast atTwo
+    let afterThree, events3, _ = tick cast afterTwo
+    let afterFour, events4, _ = tick cast afterThree
+    let afterFive, events5, _ = tick cast afterFour
+
+    equal 2L atTwo.Units["p"].TurnsConsumed
+    equal [ 1; 0; 0; 1 ] ([ events2; events3; events4; events5 ] |> List.map (fired "limit" >> List.length))
+    equal (Some(TurnActivationHistory [ 2L ])) (Map.tryFind ("p", "limit") afterFour.Activations)
+    equal (Some(TurnActivationHistory [ 5L ])) (Map.tryFind ("p", "limit") afterFive.Activations)
+
+[<Test>]
+let ``two uses in a three-turn window expire independently`` () =
+    let pass = choice "pass" []
+    let double = choice "double" []
+    let pulse = apply Enemies (DealDamage(n 0))
+    let trigger =
+        { Trigger.create "limit" OnAttackHit (Sequence []) with
+            Source = Owner; Limit = Activation.perTurns 3 2; Eligibility = passive }
+    let triggerSet = TriggerEvaluator.compile [ "p", trigger ]
+    let battleRules =
+        { rules pulse with
+            Choices = fun _ _ -> [ cast; double; pass ]
+            Effects = fun action ->
+                let effect =
+                    if action.Choice = double then Sequence [ pulse; pulse ]
+                    elif action.Choice = cast then pulse
+                    else Sequence []
+                EffectEvaluator.steps action effect }
+    let initial = Battle.initialize [ participant "p" "red" 100m 0m; participant "e" "blue" 100m 0m ] |> unwrap
+    let tick selected = turnWith "p" selected battleRules triggerSet
+    let first, _, _ = tick pass initial
+    let atTwo, events1, _ = tick cast first
+    let atThree, events2, _ = tick cast atTwo
+    let atFour, events3, _ = tick cast atThree
+    let atFive, events4, _ = tick double atFour
+    let atSix, events5, _ = tick cast atFive
+
+    equal [ 1; 1; 0; 1; 1 ] ([ events1; events2; events3; events4; events5 ] |> List.map (fired "limit" >> List.length))
+    equal 2 (hitInfo events4).Length
+    equal (Some(TurnActivationHistory [ 4L; 2L ])) (Map.tryFind ("p", "limit") atFive.Activations)
+    equal (Some(TurnActivationHistory [ 5L; 4L ])) (Map.tryFind ("p", "limit") atSix.Activations)
+
+[<TestCase(true)>]
+[<TestCase(false)>]
+let ``rolling ally and enemy limits age only on the selected side's turns`` allyScope =
+    let pass = choice "pass" []
+    let scope, counted, other = if allyScope then AllyTurns, "a", "e" else EnemyTurns, "e", "a"
+    let triggerSet = TriggerEvaluator.compile [ "p", onCast "limit" (PerTurns(scope, 3, 1)) ]
+    let battleRules = { rules (Sequence []) with Choices = fun _ _ -> [ cast; pass ] }
+    let tick actor selected = turnWith actor selected battleRules triggerSet
+    let initial =
+        Battle.initialize
+            [ participant "p" "red" 100m 0m; participant "a" "red" 100m 0m; participant "e" "blue" 100m 0m ]
+        |> unwrap
+    let first, _, _ = tick counted pass initial
+    let second, _, _ = tick counted pass first
+    let third, events2, _ = tick counted cast second
+    let fourth, uncounted, _ = tick other cast third
+    let fifth, events3, _ = tick counted cast fourth
+    let sixth, events4, _ = tick counted cast fifth
+    let seventh, events5, _ = tick other cast sixth
+
+    equal [ 1; 0; 0; 0; 1 ]
+        ([ events2; uncounted; events3; events4; events5 ] |> List.map (fired "limit" >> List.length))
+    equal (Some(TurnActivationHistory [ 5L ])) (Map.tryFind ("p", "limit") seventh.Activations)
+
+[<Test>]
+let ``a dead owner skips the condition and reserves only with an eligible owner life policy`` () =
+    let delegated = { onCast "delegate" (PerBattle 1) with Performer = EventSource }
+    let defaultLife =
+        { delegated with Condition = Some(Compare(Divide(n 1, n 0), Equal, n 0)) }
+    let deadOnly = { delegated with Id = "dead"; SkillId = "dead"; OwnerLife = Some DeadOnly }
+    let eitherLife = { delegated with Id = "either"; SkillId = "either"; OwnerLife = Some AnyLifeState }
+    let initial =
+        Battle.initialize
+            [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "e" "blue" 100m 0m ]
+        |> unwrap
+    let dead = { initial.Units["owner"] with Hp = 0; IsDead = true }
+    let state = { initial with Units = Map.add dead.Id dead initial.Units }
+    let triggerSet = TriggerEvaluator.compile [ "owner", defaultLife; "owner", deadOnly; "owner", eitherLife ]
+    let after, events, _ = turnWith "a" cast (rules (Sequence [])) triggerSet state
+
+    equal [] (fired "delegate" events)
+    equal None (Map.tryFind ("owner", "delegate") after.Activations)
+    equal [ "a" ] (fired "dead" events |> List.map _.ActorId)
+    equal [ "a" ] (fired "either" events |> List.map _.ActorId)
+    equal (Some(BattleActivationCount 1)) (Map.tryFind ("owner", "dead") after.Activations)
+    equal (Some(BattleActivationCount 1)) (Map.tryFind ("owner", "either") after.Activations)
+
+[<TestCase("owner", false)>]
+[<TestCase("performer", false)>]
+[<TestCase("owner", true)>]
+let ``a delegated reservation rechecks owner policy and performer life at execution`` casualty eitherLife =
+    let trigger =
+        { Trigger.create "delegate" OnAttackHit (Sequence []) with
+            Condition = Some(EventSkillIs "cast")
+            Target = OtherAlly
+            Performer = EventTarget
+            OwnerLife = if eitherLife then Some AnyLifeState else None
+            Limit = PerBattle 1 }
+    let battleRules =
+        { rules (Sequence []) with
+            Effects = fun _ -> [ fun _ _ -> [ Strike("performer", 1, false); Damage(casualty, 100) ] ] }
+    let initial =
+        Battle.initialize
+            [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m
+              participant "performer" "red" 100m 0m; participant "e" "blue" 100m 0m ]
+        |> unwrap
+    let triggerSet = TriggerEvaluator.compile [ "owner", trigger ]
+    let after, events, _ = turnWith "a" cast battleRules triggerSet initial
+    let reserved = { ActorId = "performer"; Kind = Reaction; Choice = choice "delegate" [] }
+
+    let expectedEvents =
+        if eitherLife then [ Died casualty ]
+        else [ Died casualty; ActionCancelled reserved ]
+    equal expectedEvents (events |> List.filter (function Died _ | ActionCancelled _ -> true | _ -> false))
+    equal (if eitherLife then [ reserved ] else []) (fired "delegate" events)
+    equal (Some(BattleActivationCount 1)) (Map.tryFind ("owner", "delegate") after.Activations)
+
+[<Test>]
+let ``a blocked owner may trigger a passive and delegate an action to a ready ally`` () =
+    let self = onCast "self-passive" (PerBattle 1)
+    let delegated =
+        { onCast "delegate" (PerBattle 1) with
+            Performer = EventSource
+            Eligibility = { RequiresAction = true; RequiresCooldown = true } }
+    let initial =
+        Battle.initialize
+            [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "e" "blue" 100m 0m ]
+        |> unwrap
+    let blocked = { initial.Units["owner"] with Statuses = Map [ "stun", trance 1 ] }
+    let state = { initial with Units = Map.add blocked.Id blocked initial.Units }
+    let triggerSet = TriggerEvaluator.compile [ "owner", self; "owner", delegated ]
+    let _, events, _ = turnWith "a" cast (rules (Sequence [])) triggerSet state
+
+    equal [ "owner" ] (fired "self-passive" events |> List.map _.ActorId)
+    equal [ "a" ] (fired "delegate" events |> List.map _.ActorId)
+
+[<Test>]
+let ``revival preserves the owner's reserved turn limit until enough owner turns are consumed`` () =
+    let kill = choice "kill" []
+    let revive = choice "revive" []
+    let pass = choice "pass" []
+    let triggerSet = TriggerEvaluator.compile [ "p", onCast "limit" (Activation.perTurns 3 1) ]
+    let battleRules =
+        { rules (Sequence []) with
+            Choices = fun _ _ -> [ cast; kill; revive; pass ]
+            Effects = fun action ->
+                if action.Choice = kill then [ fun _ _ -> [ Damage("p", 100) ] ]
+                elif action.Choice = revive then [ fun _ _ -> [ Revive("p", 50) ] ]
+                else [] }
+    let initial =
+        Battle.initialize
+            [ participant "p" "red" 100m 0m; participant "a" "red" 100m 0m; participant "e" "blue" 100m 0m ]
+        |> unwrap
+    let tick actor selected = turnWith actor selected battleRules triggerSet
+    let activated, beforeDeath, _ = tick "a" cast initial
+    let dead, _, _ = tick "e" kill activated
+    let stillDead, whileDead, _ = tick "a" cast dead
+    let restored, revival, _ = tick "a" revive stillDead
+    let limited, afterRevival, _ = tick "a" cast restored
+    let afterOne, _, _ = tick "p" pass limited
+    let afterTwo, _, _ = tick "p" pass afterOne
+    let afterThree, _, _ = tick "p" pass afterTwo
+    let available, afterExpiry, _ = tick "a" cast afterThree
+
+    equal true (List.contains (Revived "p") revival)
+    equal [ 1; 0; 0; 1 ]
+        ([ beforeDeath; whileDead; afterRevival; afterExpiry ] |> List.map (fired "limit" >> List.length))
+    equal (Some(TurnActivationHistory [ 0L ])) (Map.tryFind ("p", "limit") limited.Activations)
+    equal (Some(TurnActivationHistory [ 3L ])) (Map.tryFind ("p", "limit") available.Activations)

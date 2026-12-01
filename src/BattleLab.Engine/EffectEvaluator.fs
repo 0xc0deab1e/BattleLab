@@ -51,7 +51,7 @@ module EffectEvaluator =
     let private hitTargets context scope =
         hits context scope |> List.map (fun (id, _, _) -> id) |> List.distinct
 
-    let private matchesLife life (unit: BattleUnit) =
+    let internal matchesLife life (unit: BattleUnit) =
         match life with
         | LivingOnly -> not unit.IsDead
         | DeadOnly -> unit.IsDead

@@ -118,6 +118,7 @@ module EffectAst =
           SkillId: string
           Performer: UnitReference
           Boundary: TriggerBoundary
+          OwnerLife: LifeFilter option
           Eligibility: ReactionEligibility
           Targets: Target option
           Effect: Effect }
@@ -135,6 +136,7 @@ module EffectAst =
               SkillId = id
               Performer = EffectOwner
               Boundary = AfterAction
+              OwnerLife = None
               Eligibility = { RequiresAction = true; RequiresCooldown = true }
               Targets = None
               Effect = effect }
