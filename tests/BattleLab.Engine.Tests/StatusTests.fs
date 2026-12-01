@@ -327,3 +327,103 @@ let ``Mandala uses live ally facts and effective enemy attack through skipped tu
     let reapplied, events = turn "a" "reapply" [ grant "m" "mandala" "a" 0 ] triggers cleared
     eq (r 10) (stat SpeedStat "m" reapplied)
     eq [ "reapply", "a"; "strike", "m" ] (actions events)
+
+let private snapshotSlow id refresh stacking =
+    definition id (fun p ->
+        { p with
+            Duration = OwnerTurnEnd 2
+            DurationTick = SkipHolderGrantTurn
+            StackPolicy = stacking
+            ModifierRefresh = refresh
+            Modifiers =
+                [ { Stat = SpeedStat
+                    Amount = Rate(Rational.ofDecimal -0.9m)
+                    Condition = OnApplication HasLivingOtherAlly } ] })
+
+let private snapshotBattle () =
+    Battle.initialize
+        [ participant "a" "red" 200m; participant "b" "red" 25m; participant "e" "blue" 200m ]
+    |> ok
+
+[<Test>]
+let ``captured modifier uses current ally facts at application and opted-in reapplication`` () =
+    let slow = snapshotSlow "snapshot" RecheckApplicationConditions RefreshDuration
+    let boost =
+        definition "boost" (fun p ->
+            { p with Modifiers = [ { Stat = SpeedStat; Amount = Flat(r 100); Condition = Always } ] })
+    let tracked =
+        { Trigger.create "tracked" OnTurnEnded (Sequence []) with Source = Enemy; Limit = PerBattle 1 }
+    let triggers = TriggerEvaluator.compileWithStatuses [ { slow with Triggers = [ tracked ] }; boost ] []
+    let run label operations state = turn "e" label operations triggers state
+    let speed = stat SpeedStat "a"
+    let initial = snapshotBattle ()
+    let slowed, _ = run "grant" [ grant "a" "snapshot" "a" 8; grant "e" "snapshot" "e" 0 ] initial
+    eq (r 200, r 20, r 200) (speed initial, speed slowed, stat SpeedStat "e" slowed)
+    let lone, _ = run "kill" [ Damage("b", 100) ] slowed
+    eq (true, r 20) (lone.Units["b"].IsDead, speed lone)
+
+    let prior = instance "a" "snapshot" lone
+    eq false (Map.isEmpty prior.Activations)
+    let extension = apply Chosen (ExtendDefinedStatus("snapshot", number 3))
+    let extensionRules =
+        { script "extend" [] with
+            Choices = fun _ _ -> [ { SkillId = "extend"; Targets = [ "a" ] } ]
+            Effects = fun action -> EffectEvaluator.steps action extension }
+    let extended, events = lone |> ready (Set.singleton "e") |> step extensionRules triggers |> complete
+    let lengthened = instance "a" "snapshot" extended
+    eq { prior with RemainingTurns = Some 5 } lengthened
+    eq (r 20) (speed extended)
+    eq [ StatusDurationExtended("a", "snapshot", prior, lengthened) ]
+        (events |> List.filter (function StatusDurationExtended _ | StatusRefreshed _ -> true | _ -> false))
+
+    let faster, _ = run "boost" [ grant "a" "boost" "e" 0 ] extended
+    let steady, _ = run "clear boost" [ RemoveStatus("a", "boost") ] faster
+    eq (r 30, r 20) (speed faster, speed steady)
+    let regranted, _ = run "regrant" [ grant "a" "snapshot" "e" 99 ] steady
+    let renewed = instance "a" "snapshot" regranted
+    eq { prior with RemainingTurns = Some 2; ActiveApplicationModifiers = Set.empty } renewed
+    eq (r 200) (speed regranted)
+
+    // A revival changing only a later application is a model hypothesis.
+    let revived, _ = run "revive" [ Revive("b", 100) ] regranted
+    let slowedAgain, _ = run "regrant" [ grant "a" "snapshot" "e" 0 ] revived
+    let cleared, _ = run "clear" [ RemoveStatus("a", "snapshot") ] slowedAgain
+    eq (r 200, r 20, r 200) (speed revived, speed slowedAgain, speed cleared)
+
+[<Test>]
+let ``ordinary duration refresh and stacking preserve captured conditions`` () =
+    let keep = snapshotSlow "keep" KeepApplicationConditions RefreshDuration
+    let stacks = snapshotSlow "stacks" KeepApplicationConditions (AddStacks 2)
+    let triggers = TriggerEvaluator.compileWithStatuses [ keep; stacks ] []
+    let run label operations state = turn "e" label operations triggers state
+    let armed, _ = snapshotBattle () |> run "setup" [ grant "a" "keep" "e" 0; grant "a" "stacks" "e" 0 ]
+    let alone, _ = run "kill" [ Damage("b", 100) ] armed
+    let renewed, _ = run "again" [ grant "a" "keep" "e" 0; grant "a" "stacks" "e" 0 ] alone
+    for id in [ "keep"; "stacks" ] do
+        eq (instance "a" id alone).ActiveApplicationModifiers (instance "a" id renewed).ActiveApplicationModifiers
+    eq 2 (instance "a" "stacks" renewed).Stacks
+
+[<Test>]
+let ``captured conditions are independent across immutable resumes`` () =
+    let slow = snapshotSlow "snapshot" RecheckApplicationConditions RefreshDuration
+    let triggers = TriggerEvaluator.compileWithStatuses [ slow ] []
+    let seeded, _ =
+        snapshotBattle ()
+        |> turn "e" "setup" [ grant "a" "snapshot" "e" 0; Damage("b", 100) ] triggers
+    let options = [ choice "alone"; choice "revived" ]
+    let rules =
+        { script "unused" [] with
+            Choices = fun _ _ -> options
+            Effects = fun action ->
+                [ fun _ _ ->
+                    [ if action.Choice.SkillId = "revived" then Revive("b", 100)
+                      grant "a" "snapshot" "e" 0 ] ] }
+    let decision =
+        match seeded |> ready (Set.singleton "e") |> Battle.advanceWithTriggers rules triggers |> ok with
+        | AwaitAction decision -> decision
+        | other -> failwithf "Expected decision, got %A" other
+    let run option = Battle.resume option decision |> ok |> complete
+    let alone = run options[0]
+    let revived = run options[1]
+    eq (r 200, r 20, r 20) (stat SpeedStat "a" (fst alone), stat SpeedStat "a" (fst revived), stat SpeedStat "a" decision.State)
+    eq alone (run options[0])

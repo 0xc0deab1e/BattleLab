@@ -104,6 +104,10 @@ let lunarDemo =
 
 `EffectiveStats.value`는 활성 Modifier로 공격력·방어력·속도와 치명 확률·치명 피해·관통력·피해 증감 스탯을 계산한다. 상태가 속성을 덮어쓸 때는 가장 최근에 생성된 활성 인스턴스의 `ElementOverride`를 사용한다. `StatOf`와 대상 순위, 행동권 획득 및 반응 우선순위가 같은 계산을 사용한다. `BaseStatOf`는 기본 스탯을 읽고 HP와 게이지는 전투 상태에서 읽는다. Modifier 조건은 생존 아군 같은 상태 사실을 읽는 타입으로 제한한다. 다른 유효 스탯에 의존하는 Modifier를 표현할 수 없어 순환을 방지한다.
 
+Modifier 조건은 기본적으로 유효 스탯을 읽을 때 평가한다. `OnApplication`으로 감싼 조건은 부여 시점에 평가하고, 참인 Modifier의 위치를 `StatusInstance.ActiveApplicationModifiers`에 보관한다. 각 인스턴스는 자기 보유자의 조건 결과를 가지며, 전투를 분기해도 결과를 공유 변경하지 않는다. 유효 스탯은 계속 계산하므로 다른 Modifier를 얻거나 잃으면 즉시 반영된다.
+
+`RefreshDuration`의 기본 정책은 저장된 조건 결과를 유지한다. `ModifierRefresh = RecheckApplicationConditions`를 지정한 상태는 재부여 시 조건을 다시 평가하며 기존 인스턴스 ID, 값, 부여자와 발동 이력을 보존한다. `AddStacks`는 기존 조건을 보존한다. `ExtendDefinedStatus`는 유한 턴 상태의 남은 턴만 늘리고 `StatusDurationExtended`를 발행한다.
+
 상태 기반 턴·전투 한도는 인스턴스에 보관한다. `DurationTick`을 `SkipHolderGrantTurn`으로 설정하면 부여·갱신 시 보관한 보유자 턴 번호를 `tickDuration`에서 검사한다. 행동당 한도는 기존 실행 문맥의 키에 인스턴스 ID를 추가한다. 예약 후보는 인스턴스의 사건 스냅샷을 보존한다. `RequiresStatus`가 참이면 실행 직전에 같은 인스턴스가 유지되어야 하며 교체는 새 인스턴스로 취급한다. `StatusValue`와 `StatusStacks`는 같은 인스턴스 ID에서 최신 값을 읽고, 실행 중 제거됐다면 그 행동의 제거 사건을 참조한다. 상태 유지가 필요 없는 후보의 인스턴스가 실행 전에 사라졌다면 등록 스냅샷을 사용한다. `StatusValueAtEvent`, `StatusStacksAtEvent`, `StatusSource`로 등록 시 정보를 읽을 수 있다.
 
 ### 효과 적용 판정

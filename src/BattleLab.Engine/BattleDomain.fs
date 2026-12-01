@@ -56,7 +56,8 @@ type ModifierStat =
     | FinalDamageIncreaseStat | FinalDamageReductionStat
     | EffectivenessStat | ResilienceStat
 type ModifierAmount = Flat of Rational | Rate of Rational
-type ModifierCondition = Always | HasLivingOtherAlly
+type ModifierCondition = Always | HasLivingOtherAlly | OnApplication of ModifierCondition
+type ModifierRefreshPolicy = KeepApplicationConditions | RecheckApplicationConditions
 
 type Modifier =
     { Stat: ModifierStat
@@ -118,6 +119,7 @@ type StatusPolicy =
       DurationTick: DurationTickPolicy
       StackPolicy: StackPolicy
       Modifiers: Modifier list
+      ModifierRefresh: ModifierRefreshPolicy
       ElementOverride: Element option
       Immunities: Set<ImmunityRule>
       Interceptors: DamageInterceptor list
@@ -134,6 +136,7 @@ module StatusPolicy =
           DurationTick = TickOnBoundary
           StackPolicy = Replace
           Modifiers = []
+          ModifierRefresh = KeepApplicationConditions
           ElementOverride = None
           Immunities = Set.empty
           Interceptors = []
@@ -146,6 +149,7 @@ type StatusInstance =
       HolderId: string
       RemainingTurns: int option
       LastGrantedOnHolderTurn: int64 option
+      ActiveApplicationModifiers: Set<int>
       Stacks: int
       Value: Rational
       Activations: Map<string, ActivationUsage> }
@@ -163,6 +167,7 @@ module StatusInstance =
           HolderId = holder
           RemainingTurns = duration definition.Duration
           LastGrantedOnHolderTurn = None
+          ActiveApplicationModifiers = Set.empty
           Stacks = 1
           Value = value
           Activations = Map.empty }
@@ -431,6 +436,7 @@ type BattleEvent =
     | StatusApplied of targetId: string * statusId: string * StatusInstance
     | StatusReplaced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRefreshed of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
+    | StatusDurationExtended of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusStacksChanged of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRemoved of targetId: string * statusId: string * StatusInstance * StatusRemoval
     | Died of targetId: string
@@ -499,6 +505,7 @@ type BattleOperation =
     | GrantExtraTurn of targetId: string
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
+    | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int

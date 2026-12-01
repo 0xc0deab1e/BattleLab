@@ -61,22 +61,37 @@ module EffectiveStats =
         | EffectivenessStat -> unit.Application.Effectiveness
         | ResilienceStat -> unit.Application.Resilience
 
+    let rec private condition (state: BattleState) (unit: BattleUnit) = function
+        | Always -> true
+        | HasLivingOtherAlly ->
+            state.Units |> Map.exists (fun id ally -> id <> unit.Id && ally.Team = unit.Team && not ally.IsDead)
+        | OnApplication predicate -> condition state unit predicate
+
+    let internal captureApplicationModifiers state unit (definition: StatusPolicy) =
+        definition.Modifiers
+        |> List.indexed
+        |> List.choose (fun (index, modifier) ->
+            match modifier.Condition with
+            | OnApplication predicate when condition state unit predicate -> Some index
+            | _ -> None)
+        |> Set.ofList
+
     let value (state: BattleState) (unit: BattleUnit) stat =
         let zero = Rational.ofInt 0
         let one = Rational.ofInt 1
         let baseStat = baseValue unit stat
-        let condition = function
-            | Always -> true
-            | HasLivingOtherAlly ->
-                state.Units |> Map.exists (fun id ally -> id <> unit.Id && ally.Team = unit.Team && not ally.IsDead)
+        let applies (instance: StatusInstance) index = function
+            | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
+            | predicate -> condition state unit predicate
 
         let flat, rate =
             unit.Statuses
             |> StatusInstance.all
             |> Seq.fold (fun sums instance ->
                 instance.Definition.Modifiers
-                |> List.fold (fun (flat, rate) modifier ->
-                    if modifier.Stat <> stat || not (condition modifier.Condition) then flat, rate
+                |> List.indexed
+                |> List.fold (fun (flat, rate) (index, modifier) ->
+                    if modifier.Stat <> stat || not (applies instance index modifier.Condition) then flat, rate
                     else
                         let scaled amount = Rational.multiply (Rational.ofInt instance.Stacks) amount
                         match modifier.Amount with
@@ -218,7 +233,8 @@ module Battle =
             match event with
             | Hit(id, _, _) | Died id | Revived id
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
-            | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusStacksChanged(id, _, _, _) -> Some id
+            | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
+            | StatusStacksChanged(id, _, _, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
@@ -416,10 +432,13 @@ module Battle =
             let id = definition.Id
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
+            let captured () = EffectiveStats.captureApplicationModifiers execution.State unit definition
             let fresh previous event =
                 let next = execution.State.NextStatusId
                 let instance =
-                    { StatusInstance.create next source holder definition value with LastGrantedOnHolderTurn = grantTurn }
+                    { StatusInstance.create next source holder definition value with
+                        LastGrantedOnHolderTurn = grantTurn
+                        ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
                 allocated
                 |> setStatusGroup holder id (previous @ [ instance ])
@@ -434,8 +453,14 @@ module Battle =
                     match definition.StackPolicy with
                     | AddStacks maximum when prior.Stacks < maximum -> prior.Stacks + 1
                     | _ -> prior.Stacks
+                let activeModifiers =
+                    match definition.StackPolicy, definition.ModifierRefresh with
+                    | RefreshDuration, RecheckApplicationConditions ->
+                        EffectiveStats.captureApplicationModifiers execution.State unit prior.Definition
+                    | _ -> prior.ActiveApplicationModifiers
                 let refreshed =
                     { prior with
+                        ActiveApplicationModifiers = activeModifiers
                         Stacks = stacks
                         RemainingTurns = StatusInstance.duration definition.Duration
                         LastGrantedOnHolderTurn = grantTurn }
@@ -443,6 +468,28 @@ module Battle =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
                     else StatusRefreshed(holder, id, prior, refreshed)
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
+        | _ -> execution
+
+    let private extendStatusDuration rules origin holder id turns execution =
+        match execution.State.Units |> Map.tryFind holder |> Option.bind (fun unit -> Map.tryFind id unit.Statuses) with
+        | Some instances when turns > 0 ->
+            let apply current binding =
+                let statuses = current.State.Units[holder].Statuses
+                match StatusInstance.tryFind binding statuses with
+                | Some prior ->
+                    match prior.RemainingTurns with
+                    | Some remaining when remaining < System.Int32.MaxValue ->
+                        let duration = remaining + min turns (System.Int32.MaxValue - remaining)
+                        let extended = { prior with RemainingTurns = Some duration }
+                        let group =
+                            statuses[id] |> List.map (fun instance ->
+                                if instance.InstanceId = prior.InstanceId then extended else instance)
+                        current
+                        |> setStatusGroup holder id group
+                        |> emit rules origin (StatusDurationExtended(holder, id, prior, extended))
+                    | _ -> current
+                | None -> current
+            List.fold apply execution instances
         | _ -> execution
 
     let private setCooldown skillId turns unit =
@@ -592,6 +639,7 @@ module Battle =
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition -> applyStatus rules origin id source definition.Policy value execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
         | RemoveStatus(id, statusId) | ForceRemoveStatus(id, statusId) ->
             let reason = match operation with ForceRemoveStatus _ -> Forced | _ -> Dispelled
             let instances =

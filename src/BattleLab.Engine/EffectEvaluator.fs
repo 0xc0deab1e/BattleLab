@@ -238,6 +238,7 @@ module EffectEvaluator =
             | Some(StatusRemoved(_, actual, _, _))
             | Some(StatusReplaced(_, actual, _, _))
             | Some(StatusRefreshed(_, actual, _, _))
+            | Some(StatusDurationExtended(_, actual, _, _))
             | Some(StatusStacksChanged(_, actual, _, _)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
@@ -363,6 +364,8 @@ module EffectEvaluator =
                         { RemainingTurns = duration; BlocksAction = blocksAction; TurnStartDamage = amount })))
         | ApplyDefined(id, value) ->
             evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
+        | ExtendDefinedStatus(id, turns) ->
+            integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ClearStatus id -> Ok(RemoveStatus(target.Id, id))
         | ForceClearStatus id -> Ok(ForceRemoveStatus(target.Id, id))
         | AssignCooldown(id, turns) ->

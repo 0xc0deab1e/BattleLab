@@ -116,6 +116,7 @@ module EffectAst =
         | ExtraTurn
         | AddStatus of statusId: string * turns: Value * blocksAction: bool * turnStartDamage: Value
         | ApplyDefined of statusId: string * value: Value
+        | ExtendDefinedStatus of statusId: string * turns: Value
         | ClearStatus of statusId: string
         | ForceClearStatus of statusId: string
         | AssignCooldown of skillId: string * turns: Value
@@ -165,7 +166,7 @@ module EffectAst =
         | OnActionStarted | OnActionFinished | OnActionCancelled
         | OnSkillUsed | OnEffectActivated
         | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
-        | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusStacksChanged | OnStatusRemoved
+        | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusDurationExtended | OnStatusStacksChanged | OnStatusRemoved
         | OnDeath | OnRevival
 
     type EventSubject = AnySubject | Owner | Ally | OtherAlly | Enemy

@@ -182,7 +182,30 @@ let wrongSequence =
 
 `--application-demo`에서 다섯 정책을 같은 Seed로 비교한다. `EffectApplicationChecked`의 `Id`와 `RandomDecision`의 판정 종류에 있는 ID를 대조해 어떤 단계에서 워드를 소비했는지 확인할 수 있다. [상태 적용 가설](game/STATUS_APPLICATION.md)
 
-## 10. 수정 연습
+## 10. 상태 부여 시점의 조건을 보존하기
+
+아래 합성 상태는 생존 아군이 있었는지 부여할 때 확인한다. 아군이 이후 사망하거나 부활해도 해당 인스턴스의 결과를 유지한다.
+
+```fsharp
+open BattleLab.Engine
+open BattleLab.Engine.EffectAst
+
+let snapshotField =
+    { StatusPolicy.create "snapshot-field" with
+        Duration = OwnerTurnEnd 2
+        StackPolicy = RefreshDuration
+        ModifierRefresh = RecheckApplicationConditions
+        Modifiers =
+            [ { Stat = SpeedStat
+                Amount = Rate(Rational.ofDecimal -0.9m)
+                Condition = OnApplication HasLivingOtherAlly } ] }
+
+let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-field", number 1))
+```
+
+조건 래퍼 없이 `HasLivingOtherAlly`를 쓰면 매번 최신 전투 상태를 읽는다. 예제의 상태를 다시 부여하면 라이브 조건을 다시 확인한다. `extendField`는 남은 턴만 늘려 기존 결과와 발동 이력을 유지한다. `--modifier-demo`에서 부여, 아군 사망, 재부여에 따른 속도 변화를 확인할 수 있다.
+
+## 11. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |
 | --- | --- | --- | --- |

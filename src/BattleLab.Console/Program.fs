@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo or --application-demo to run an engine example."
+    + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
     match Decimal.TryParse(input, decimalStyle, culture) with
@@ -578,6 +578,58 @@ let private runApplicationDemo () =
 
     if List.forall id results then 0 else 1
 
+let private runModifierDemo () =
+    let participant id team speed =
+        { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = 0m }
+          Team = team
+          MaxHp = 100 }
+    let field: EffectAst.StatusDefinition =
+        { Policy =
+            { StatusPolicy.create "demo-field" with
+                Duration = OwnerTurnEnd 2
+                StackPolicy = RefreshDuration
+                ModifierRefresh = RecheckApplicationConditions
+                Modifiers =
+                    [ { Stat = SpeedStat
+                        Amount = Rate(Rational.ofDecimal -0.9m)
+                        Condition = OnApplication HasLivingOtherAlly } ] }
+          Triggers = [] }
+    let triggers = TriggerEvaluator.compileWithStatuses [ field ] []
+    let r = Rational.ofInt
+    let grant = ApplyDefinedStatus("holder", field.Policy.Id, "holder", r 0)
+    let choice = { SkillId = "setup"; Targets = [] }
+    let stage label commands (state: BattleState) =
+        let rules =
+            { Choices = fun _ _ -> [ choice ]
+              Effects = fun _ -> [ fun _ _ -> commands ]
+              ResolveTargets = fun _ action -> Some action.Choice.Targets
+              OnEvent = fun _ _ _ -> [] }
+        let units = state.Units |> Map.map (fun id unit -> { unit with Gauge = if id = "driver" then r 100 else r 0 })
+        { state with Units = units }
+        |> Battle.advanceWithTriggers rules triggers
+        |> Result.bind (function AwaitAction decision -> Battle.resume choice decision | progress -> Ok progress)
+        |> Result.map (function
+            | TurnCompleted(after, _, _) ->
+                let speed = EffectiveStats.value after after.Units["holder"] SpeedStat
+                printfn "%s: speed=%s" label (formatFixed 0 speed)
+                after, speed
+            | unexpected -> failwithf "Unexpected modifier demo progress: %A" unexpected)
+
+    let result =
+        Battle.initialize [ participant "holder" "red" 200m; participant "ally" "red" 25m; participant "driver" "blue" 100m ]
+        |> Result.bind (stage "Applied with an ally" [ grant ])
+        |> Result.bind (fun (state, applied) ->
+            stage "After ally death" [ Damage("ally", 100) ] state
+            |> Result.map (fun (next, retained) -> next, applied, retained))
+        |> Result.bind (fun (state, applied, retained) ->
+            stage "Reapplied while alone" [ grant ] state
+            |> Result.map (fun (_, reapplied) -> applied, retained, reapplied))
+    match result with
+    | Ok speeds when speeds = (r 20, r 20, r 200) -> 0
+    | unexpected ->
+        eprintfn "Unexpected modifier demo result: %A" unexpected
+        1
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
@@ -587,6 +639,7 @@ let main args =
     | [ "--random-demo" ] -> runRandomDemo ()
     | [ "--formula-demo" ] -> runFormulaDemo ()
     | [ "--application-demo" ] -> runApplicationDemo ()
+    | [ "--modifier-demo" ] -> runModifierDemo ()
     | [ "--help" ] | [ "-h" ] ->
         printfn "%s" usage
         0

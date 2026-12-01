@@ -27,6 +27,7 @@ module TriggerEvaluator =
         | StatusApplied _ -> Some OnStatusApplied
         | StatusReplaced _ -> Some OnStatusReplaced
         | StatusRefreshed _ -> Some OnStatusRefreshed
+        | StatusDurationExtended _ -> Some OnStatusDurationExtended
         | StatusStacksChanged _ -> Some OnStatusStacksChanged
         | StatusRemoved _ -> Some OnStatusRemoved
         | Died _ -> Some OnDeath
