@@ -56,7 +56,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 ## 행동 선택과 콘텐츠 결합
 
-`(input_targets SELECTOR COUNT)`를 스킬에 선언하면 선택 대상의 개수와 유효 대상을 확인한다. 선택자는 결정 시점의 전투 상태에서 평가한다. 대상이 필요 없는 스킬은 `(input_targets allies 0)`처럼 개수를 0으로 선언할 수 있다. 생략 시 기존 파일을 위해 살아 있는 고유 ID를 입력으로 받는다. 대상 입력 계약과 효과의 `targets`·`each`는 별도로 사용한다. 쿨타임 때문에 선택지에 없는 스킬을 지정하면 스킬 오류를 반환한다.
+`(input_targets SELECTOR COUNT)`를 스킬에 선언하면 선택 대상의 개수와 유효 대상을 확인한다. 선택자는 결정 시점의 전투 상태에서 평가한다. 대상이 필요 없는 스킬은 `(input_targets none)`을 사용한다. `(input_targets unrestricted)`와 생략은 기존 제한 없는 정책이다. 강화 및 `unlock`에서도 같은 폼으로 정책을 바꿀 수 있다. 생략 시 기존 파일을 위해 살아 있는 고유 ID를 입력으로 받는다. 대상 입력 계약과 효과의 `targets`·`each`는 별도로 사용한다. 쿨타임 때문에 선택지에 없는 스킬을 지정하면 스킬 오류를 반환한다.
 
 `disable`과 `disable_trigger`는 적용되는 구성 단계에서 존재하는 ID를 요구한다. 교체는 기존 위치를 유지한다. 제거 후 같은 ID를 다시 추가하면 목록의 끝에 들어간다. 기본 효과·Trigger ID의 중복과 구성 완료 후 Trigger ID 충돌을 검사한다.
 
@@ -76,7 +76,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`. `scaled_damage` 뒤에 `(critical roll\|never\|always)`, `(base_bonus VALUE)`, `(penetration VALUE)`, `(critical_rate VALUE)`, `(critical_damage VALUE)`, `(damage_increase VALUE)`, `(final_damage_increase VALUE)`를 붙일 수 있다. |
 | 쿨타임 | 지원. `set_cooldown`, `raise_cooldown`, `lower_cooldown`은 스킬 ID와 턴 값을, `clear_cooldown`은 ID를 받는다. 선언 위치의 유닛 정의에서 스킬 ID를 검사한다. |
 | 적용 판정 | 부분 지원. 상태 ID 또는 `(status ID)`, `gauge_reduction`, `cooldown_increase`, `buff_dispel`을 판정 종류로 사용한다. `(bonus VALUE)`로 저항 보정, 본문 앞에 `(life living\|dead\|any)`와 `(when CONDITION)`을 지정할 수 있다. 강화 효과 강탈은 미지원이다. |
-| 예약 행동 | 부분 지원. `(invoke ID SELECTOR)`, `(follow_up ID SELECTOR)`, Trigger의 `(use_skill ID keep\|effect\|(set N))`. 호출된 행동은 자기 문맥에서 실행한다. 협공 예약은 결정적 선택자만 허용한다. 동적 수행자에 스킬이 없으면 대상 해석에서 취소하거나, 대상 재정의가 적용된 호출은 실행 오류로 보고한다. |
+| 예약 행동 | 부분 지원. `(invoke ID SELECTOR)`, `(follow_up ID SELECTOR)`, Trigger의 `(use_skill ID keep\|effect\|(set N))`. 호출된 행동은 자기 문맥에서 실행한다. 협공 예약은 결정적 선택자만 허용한다. 동적 수행자가 스킬을 보유하지 않으면 실행 전에 오류를 반환한다. 별도 대상을 고르는 호출도 기본 입력 계약을 적용한다. 특수 효과로 계약을 바꾸려면 `(invoke SKILL SELECTOR replace_contract)` 또는 Trigger의 `(targets SELECTOR) (target_contract replace)`를 명시한다. 대상 입력이 없는 스킬은 `(invoke SKILL)`로 호출할 수 있다. |
 | Trigger | 지원. Engine 사건 이름을 snake_case로 쓴다. 한도는 기존 정수, `unlimited`, `(per_battle N)`, `(per_action N)`, `(per_turns owner\|ally\|enemy\|all TURNS N)`이다. 효과 앞에 `target`, `targets`, `when`, `probability`, `owner_life`, `requires_status`, `eligibility LIFE ACTION COOLDOWN`, `kind reaction\|counter\|death_reaction`, `performer`, `boundary after_action\|after_turn_settlement`를 지정한다. |
 | 값과 대상 | 부분 지원. `(life SELECTOR dead)`, `(where SELECTOR CONDITION)`, `(lowest SELECTOR STAT)`, `(role event_source)`, `(single SELECTOR)`, `(hits previous\|action)`, `target_count`, `base_stat`, `hp_ratio`, `hits`, `distinct_hits`, `total_damage`, `total_hp_lost`, `if`, 상태·사건 값과 `owner`, `event_source`, `event_target`, `status_source` 참조를 지원한다. 순수 계산에서는 무작위 선택을 거부한다. |
 

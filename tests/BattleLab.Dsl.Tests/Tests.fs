@@ -140,23 +140,28 @@ let ``action plans do not manufacture or suppress skill availability`` () =
  (fighter a agent red (gauge 100))
  (fighter b agent blue (gauge 20)))"""
     let scenario = load source |> ok
-    let initial, rules, triggers, validate = Scenario.prepare scenario |> ok
-    let choices state =
-        match Battle.advanceWithTriggers rules triggers state |> ok with
-        | AwaitAction decision -> decision
+    let simulation = Scenario.prepare scenario |> ok
+    let decision =
+        match Scenario.advance simulation |> ok with
+        | InputRequired decision -> decision
         | _ -> failwith "Expected a decision"
-    let decision = choices initial
-    eq ["attack";"idle"] (decision.Choices |> List.map _.SkillId)
+    eq ["attack";"idle"] (decision.Options |> List.map _.SkillId)
     let attack = { SkillId = "attack"; Targets = ["b"] }
     let idle = { SkillId = "idle"; Targets = [] }
     let hp choice =
-        match Battle.resumeWithTargets validate choice decision |> ok with
-        | TurnCompleted(state,_,_) -> state.Units["b"].Hp
+        match Scenario.submit choice decision |> ok with
+        | TurnAdvanced(simulation,_) -> simulation.State.Units["b"].Hp
         | _ -> failwith "Expected a completed turn"
     eq (90,100) (hp attack,hp idle)
-    let cooled =
-        { initial with Units = Map.add "a" { initial.Units["a"] with Cooldowns = Map ["attack",2] } initial.Units }
-    eq ["idle"] ((choices cooled).Choices |> List.map _.SkillId)
+    for targets in [ []; ["a"]; ["missing"]; ["b";"b"] ] do
+        let invalid = { attack with Targets = targets }
+        let expected = Error(InvalidActionTargets("a",invalid))
+        match Battle.resume invalid decision.Action, Scenario.submit invalid decision with
+        | Error direct, Error wrapped ->
+            eq expected (Error direct)
+            eq direct wrapped
+        | _ -> Assert.Fail "Expected rejection before execution"
+    eq (90,100) (hp attack,hp idle)
     let check actions message =
         match Scenario.run { scenario with Actions = actions } with
         | Error error -> Assert.That(error, Does.Contain message)
@@ -288,3 +293,125 @@ let ``blocked turns retain the existing engine skip event`` () =
  (act a cast))"""
     let result = load source |> ok |> Scenario.run |> ok
     Assert.That(result.Events |> List.exists (function ActionSkipped(_,ActionBlocked) -> true | _ -> false), Is.True)
+
+
+[<TestCase("", false)>]
+[<TestCase(" replace_contract", true)>]
+let ``reserved target selection preserves the input contract unless explicitly replaced`` mode replaced =
+    let source = """(unit caster (stats (speed 100) (max_hp 100))
+ (skill cast (input_targets none)
+  (effect fire (targets self (invoke shot (limit other_allies 1)MODE))))
+ (skill shot (input_targets enemies 1) (effect hit (targets chosen (damage 5)))))
+(unit helper (stats (speed 80) (max_hp 100)) (skill wait))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (gauge 100))
+ (fighter b helper red)
+ (fighter c helper blue)
+ (act a cast))"""
+    let scenario = load (source.Replace("MODE",mode)) |> ok
+    let result = Scenario.run scenario |> ok
+    eq (if replaced then 95 else 100) result.State.Units["b"].Hp
+    eq replaced (result.Events |> List.exists (function SkillUsed row -> row.Action.Choice.SkillId = "shot" | _ -> false))
+    eq (not replaced) (result.Events |> List.exists (function ActionCancelled action -> action.Choice.SkillId = "shot" | _ -> false))
+
+[<Test>]
+let ``reserved no-input skill runs while an empty explicit selector cancels`` () =
+    let source = """(unit caster (stats (speed 100) (max_hp 100))
+ (skill cast (input_targets none)
+  (effect call (sequence (targets self (invoke heal))
+                         (targets self (invoke empty (life enemies dead))))))
+ (skill heal (input_targets none) (effect heal (targets self (heal 5))))
+ (skill empty (input_targets none) (effect unsafe (targets self (heal 95)))))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (hp 40) (gauge 100))
+ (fighter b caster blue)
+ (act a cast))"""
+    let result = load source |> ok |> Scenario.run |> ok
+    eq 45 result.State.Units["a"].Hp
+    eq ["cast";"heal"] (result.Events |> List.choose (function SkillUsed row -> Some row.Action.Choice.SkillId | _ -> None))
+    eq ["empty"] (result.Events |> List.choose (function ActionCancelled action -> Some action.Choice.SkillId | _ -> None))
+
+[<Test>]
+let ``missing reserved skill is rejected when a prepared decision is submitted`` () =
+    let source = """(unit caster (stats (speed 100) (max_hp 100))
+ (skill cast (input_targets none) (effect call (targets other_allies (invoke missing enemies))))
+ (skill hold (input_targets none)))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (gauge 100)) (fighter b caster red) (fighter c caster blue)
+ (act a cast))"""
+    let scenario = load source |> ok
+    let initial = Scenario.prepare scenario |> ok
+    match Scenario.advance initial |> ok with
+    | InputRequired decision ->
+        let before = decision.Action.State
+        match Scenario.submit (snd scenario.Actions.Head) decision with
+        | Error e -> eq (UnknownSkill("b","missing")) e
+        | Ok _ -> Assert.Fail "Expected reserved-skill error"
+        eq before decision.Action.State
+        let hold = { SkillId = "hold"; Targets = [] }
+        match Scenario.submit hold decision |> ok with
+        | TurnAdvanced(_,events) ->
+            eq ["hold"] (events |> List.choose (function SkillUsed row -> Some row.Action.Choice.SkillId | _ -> None))
+        | _ -> Assert.Fail "Expected an independent completed turn"
+    | _ -> Assert.Fail "Expected an input wait"
+
+[<Test>]
+let ``relay fixture agrees across batch and step execution and branches independently`` () =
+    let path file = System.IO.Path.Combine(__SOURCE_DIRECTORY__,"../../examples",file)
+    let scenario =
+        ["content/relay.battle";"scenarios/relay.battle"]
+        |> List.map (fun file -> file,System.IO.File.ReadAllText(path file))
+        |> Dsl.loadMany |> ok
+    let decision simulation =
+        match Scenario.advance simulation |> ok with
+        | InputRequired pending -> pending
+        | _ -> failwith "Expected input"
+    let submit choice pending =
+        match Scenario.submit choice pending |> ok with
+        | TurnAdvanced(next,events) -> next,events
+        | _ -> failwith "Expected completed turn"
+    let initial = Scenario.prepare scenario |> ok
+    let first,e1 = initial |> decision |> submit (snd scenario.Actions[0])
+    let second,e2 = first |> decision |> submit (snd scenario.Actions[1])
+    let branch = decision second
+    let reset,e3 = branch |> submit (snd scenario.Actions[2])
+    let hold,_ = branch |> submit { SkillId = "hold"; Targets = [] }
+    let replayed,history = branch |> submit (snd scenario.Actions[2])
+    eq reset.State replayed.State
+    eq e3 history
+    eq (Some 2) (Map.tryFind "blitz" branch.Action.State.Units["c"].Cooldowns)
+    eq (None,Some 1) (Map.tryFind "blitz" reset.State.Units["c"].Cooldowns,Map.tryFind "blitz" hold.State.Units["c"].Cooldowns)
+    eq reset.State.Random hold.State.Random
+    let fourth,e4 = reset |> decision |> submit (snd scenario.Actions[3])
+    let final,e5 = fourth |> decision |> submit (snd scenario.Actions[4])
+    let batch = Scenario.run scenario |> ok
+    eq (batch.State,batch.Events) (final.State,e1@e2@e3@e4@e5)
+    eq (1,30) (final.State.Units["c"].Hp,final.State.Units["d"].Hp)
+    Assert.That(batch.Events |> List.exists (function Died "d" -> true | _ -> false), Is.True)
+    Assert.That(batch.Events |> List.exists (function Revived "d" -> true | _ -> false), Is.True)
+    match Scenario.advance final |> ok, Scenario.prepare { scenario with Units = [scenario.Units.Head]; MaxTurns = 0 } |> ok |> Scenario.advance |> ok with
+    | TurnLimitReached _, SimulationEnded(_,Victory "blue") -> ()
+    | _ -> Assert.Fail "Expected different limit and battle outcomes"
+
+
+[<Test>]
+let ``advance until input collects automatic skips before the next decision`` () =
+    let source = """(status lock (blocks_action true))
+(unit agent (stats (speed 100) (max_hp 100))
+ (skill cast (input_targets none)
+  (effect hold (sequence (targets self (apply lock)) (targets self (gauge 100))))))
+(scenario (seed 0) (max_turns 3)
+ (fighter a agent red (gauge 100)) (fighter b agent blue (gauge 90))
+ (act a cast))"""
+    let simulation = load source |> ok |> Scenario.prepare |> ok
+    match Scenario.advance simulation |> ok with
+    | InputRequired first ->
+        match Scenario.submit { SkillId = "cast"; Targets = [] } first |> ok with
+        | TurnAdvanced(next,_) ->
+            match Scenario.advanceUntilInput next |> ok with
+            | InputRequired later,events ->
+                eq "b" later.Action.Turn.ActorId
+                Assert.That(events |> List.exists (function ActionSkipped(_,ActionBlocked) -> true | _ -> false), Is.True)
+            | _ -> Assert.Fail "Expected input after a skipped turn"
+        | _ -> Assert.Fail "Expected turn completion"
+    | _ -> Assert.Fail "Expected a decision"

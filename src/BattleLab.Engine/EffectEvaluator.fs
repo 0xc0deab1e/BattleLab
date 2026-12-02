@@ -1,4 +1,4 @@
-﻿namespace BattleLab.Engine
+namespace BattleLab.Engine
 
 open EffectAst
 
@@ -345,6 +345,14 @@ module EffectEvaluator =
         let integerValue parameter minimum value build =
             integer current parameter minimum value |> Result.map build
 
+        let invoke skillId targets eligibility contract =
+            let targetOverride =
+                targets |> Option.map (fun selector ->
+                    fun state ->
+                        let refreshed = Map.tryFind target.Id state.Units
+                        selectForExecution { current with State = state; CurrentTarget = refreshed } selector)
+            Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride; TargetContract = contract })
+
         match effect with
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
@@ -381,13 +389,8 @@ module EffectEvaluator =
                 QueueFollowUp(target.Id, { SkillId = skillId; Targets = List.map (fun (unit: BattleUnit) -> unit.Id) units }))
         | FollowUpUsingSkill skillId ->
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; Targets = [] }))
-        | InvokeSkill(skillId, targets, eligibility) ->
-            let targetOverride =
-                targets |> Option.map (fun selector ->
-                    fun state ->
-                        let refreshed = Map.tryFind target.Id state.Units
-                        selectForExecution { current with State = state; CurrentTarget = refreshed } selector)
-            Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride })
+        | InvokeSkill(id, targets, eligibility) -> invoke id targets eligibility PreserveInputContract
+        | InvokeSkillWithContract(id, selector, eligibility, contract) -> invoke id (Some selector) eligibility contract
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
     let internal resolveTargetsWithRoles state action roles target =

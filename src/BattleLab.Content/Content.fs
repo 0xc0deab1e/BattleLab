@@ -3,15 +3,18 @@ namespace BattleLab.Content
 open BattleLab.Engine
 open BattleLab.Engine.EffectAst
 
+type InputTargetPolicy = NoInput | SelectTargets of Target * int | Unrestricted
+
 type Skill =
     { Id: string
       Cooldown: int
-      InputTargets: (Target * int) option
+      InputTargets: InputTargetPolicy
       Effects: (string * Effect) list
       Triggers: Trigger list }
 
 type SkillChange =
     | SetSkillCooldown of int
+    | SetInputTargets of InputTargetPolicy
     | PutEffect of string * Effect
     | RemoveEffect of string
     | PutTrigger of Trigger
@@ -53,6 +56,7 @@ module Content =
 
     let private change (skill: Skill) = function
         | SetSkillCooldown n -> { skill with Cooldown = n }
+        | SetInputTargets policy -> { skill with InputTargets = policy }
         | PutEffect(id, effect) -> { skill with Effects = put id effect skill.Effects }
         | RemoveEffect id -> { skill with Effects = List.filter (fst >> (<>) id) skill.Effects }
         | PutTrigger trigger ->
@@ -108,6 +112,38 @@ type Scenario =
 
 type ScenarioResult = { State: BattleState; Events: BattleEvent list; Outcome: BattleOutcome }
 
+
+type SkillOption =
+    { SkillId: string
+      Policy: InputTargetPolicy
+      EligibleTargets: string list }
+
+type Simulation =
+    private
+        { Current: BattleState
+          Rules: BattleRules
+          Triggers: BattleTriggers
+          Contract: ActionContract
+          Describe: ActionDecision -> SkillOption list
+          MaxTurns: int
+          Turns: int
+          Outcome: BattleOutcome }
+    member simulation.State = simulation.Current
+    member simulation.TurnsCompleted = simulation.Turns
+    member simulation.TurnLimit = simulation.MaxTurns
+    member simulation.Result = simulation.Outcome
+
+type SimulationDecision =
+    private { Simulation: Simulation; Engine: ActionDecision }
+    member decision.Action = decision.Engine
+    member decision.Options = decision.Simulation.Describe decision.Engine
+
+type SimulationStep =
+    | InputRequired of SimulationDecision
+    | TurnAdvanced of Simulation * BattleEvent list
+    | SimulationEnded of Simulation * BattleOutcome
+    | TurnLimitReached of Simulation
+
 [<RequireQualifiedAccess>]
 module Scenario =
     let prepare (scenario: Scenario) =
@@ -127,8 +163,9 @@ module Scenario =
             distinct &&
                 match getSkill actor choice.SkillId with
                 | None -> false
-                | Some { InputTargets = None } -> List.forall (living state) choice.Targets
-                | Some { InputTargets = Some(selector, count) } ->
+                | Some { InputTargets = NoInput } -> choice.Targets.IsEmpty
+                | Some { InputTargets = Unrestricted } -> List.forall (living state) choice.Targets
+                | Some { InputTargets = SelectTargets(selector, count) } ->
                     let allowed = eligibleTargets state actor choice selector |> Set.ofList
                     choice.Targets.Length = count && List.forall (fun id -> Set.contains id allowed) choice.Targets
         let rules =
@@ -136,63 +173,97 @@ module Scenario =
                 units[actor].Skills |> Map.toList |> List.choose (fun (id, skill) ->
                     let choice = { SkillId = id; Targets = [] }
                     match skill.InputTargets with
-                    | Some(selector, count) when (eligibleTargets state actor choice selector).Length < count -> None
+                    | SelectTargets(selector, count) when (eligibleTargets state actor choice selector).Length < count -> None
                     | _ -> Some choice)
-              ResolveTargets = fun state action ->
-                if validate state action.ActorId action.Choice then Some action.Choice.Targets else None
+              ResolveTargets = fun _ action -> Some action.Choice.Targets
               Effects = fun action ->
-                match getSkill action.ActorId action.Choice.SkillId with
-                | None -> []
-                | Some skill ->
-                    let effects =
-                        Sequence ((skill.Effects |> List.map snd) @
-                            [ ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown)) ])
-                    EffectEvaluator.steps action effects
+                let skill = units[action.ActorId].Skills[action.Choice.SkillId]
+                let effects =
+                    Sequence ((skill.Effects |> List.map snd) @
+                        [ ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown)) ])
+                EffectEvaluator.steps action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
             Battle.initializeWithApplicationStats scenario.Seed (byUnit _.Attack) (byUnit _.Defense)
                 (byUnit _.Damage) (byUnit _.Application) (List.map _.Participant inputs)
             |> Result.mapError (sprintf "%A")
-            |> Result.map (fun state ->
+            |> Result.bind (fun state ->
                 let hp = byUnit _.InitialHp
-                { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id] }) })
-        initial |> Result.map (fun state -> state, rules, triggers, validate)
+                if scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
+                elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
+                    Error "Initial HP is outside 1..MaxHp"
+                else
+                    Battle.validateTriggers triggers state
+                    |> Result.mapError (sprintf "%A")
+                    |> Result.map (fun () ->
+                        { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id] }) }))
+
+        let contract =
+            { HasSkill = fun actor id -> (getSkill actor id).IsSome
+              ValidateTargets = validate }
+        let describe (decision: ActionDecision) =
+            let actor = decision.Turn.ActorId
+            decision.SkillIds |> List.map (fun id ->
+                let policy = units[actor].Skills[id].InputTargets
+                let candidates =
+                    match policy with
+                    | NoInput -> []
+                    | Unrestricted -> decision.State.Order |> List.filter (living decision.State)
+                    | SelectTargets(selector,_) ->
+                        eligibleTargets decision.State actor { SkillId = id; Targets = [] } selector
+                { SkillId = id; Policy = policy; EligibleTargets = candidates })
+        initial |> Result.map (fun state ->
+            { Current = state; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
+              MaxTurns = scenario.MaxTurns; Turns = 0
+              Outcome = Battle.outcome state })
+
+    let private progress simulation = function
+        | AwaitAction decision -> InputRequired { Simulation = simulation; Engine = decision }
+        | TurnCompleted(state, events, outcome) ->
+            TurnAdvanced({ simulation with Current = state; Turns = simulation.Turns + 1; Outcome = outcome },events)
+        | BattleEnded outcome -> SimulationEnded(simulation,outcome)
+
+    let advance simulation =
+        match simulation.Outcome with
+        | Ongoing when simulation.Turns >= simulation.MaxTurns -> Ok(TurnLimitReached simulation)
+        | Ongoing ->
+            Battle.advanceWithContract simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+            |> Result.map (progress simulation)
+        | outcome -> Ok(SimulationEnded(simulation,outcome))
+
+    let advanceUntilInput simulation =
+        let rec loop history current =
+            advance current |> Result.bind (function
+                | TurnAdvanced(next, events) -> loop (events :: history) next
+                | step -> Ok(step, List.rev history |> List.concat))
+        loop [] simulation
+
+    let submit choice decision =
+        Battle.resume choice decision.Engine |> Result.map (progress decision.Simulation)
 
     let run (scenario: Scenario) =
-        let execute state rules triggers validate =
-          let rec loop turns (actions: (string * ActionChoice) list) state history outcome =
-            let complete state history outcome =
+        let describeError = function
+            | UnknownSkill(actor, skill) -> $"Unknown runtime skill {actor}/{skill}"
+            | UnavailableSkill(actor, skill) -> $"Unavailable skill {actor}/{skill}"
+            | InvalidActionTargets(actor, choice) -> $"Invalid targets for {actor}/{choice.SkillId}"
+            | error -> sprintf "%A" error
+        let rec consume (actions: (string * ActionChoice) list) history step =
+            let finish reason (simulation: Simulation) outcome =
                 match actions with
-                | [] -> Ok { State = state; Events = List.rev history |> List.concat; Outcome = outcome }
-                | (actor, choice) :: _ -> Error $"Unconsumed action {actor}/{choice.SkillId}"
-            if turns = scenario.MaxTurns then complete state history outcome
-            else
-                Battle.advanceWithTriggers rules triggers state
-                |> Result.mapError (sprintf "%A")
-                |> Result.bind (fun progress ->
-                    let next remaining = function
-                        | TurnCompleted(updated, events, result) ->
-                            let missing =
-                                events |> List.tryPick (function
-                                    | SkillUsed trace ->
-                                        let action = trace.Action
-                                        let unit = scenario.Units |> List.find (fun unit -> unit.Input.Participant.Combatant.Id = action.ActorId)
-                                        if Map.containsKey action.Choice.SkillId unit.Skills then None
-                                        else Some $"Unknown runtime skill {action.ActorId}/{action.Choice.SkillId}"
-                                    | _ -> None)
-                            match missing with
-                            | Some error -> Error error
-                            | None -> loop (turns + 1) remaining updated (events :: history) result
-                        | BattleEnded result -> complete state history result
-                        | AwaitAction _ -> Error "Unexpected second decision"
-                    match progress, actions with
-                    | AwaitAction decision, (actor, choice) :: rest when decision.Turn.ActorId = actor ->
-                        if not (List.exists (fun (option: ActionChoice) -> option.SkillId = choice.SkillId) decision.Choices) then
-                            Error $"Unavailable skill {actor}/{choice.SkillId}"
-                        elif not (validate decision.State actor choice) then Error $"Invalid targets for {actor}/{choice.SkillId}"
-                        else Battle.resumeWithTargets validate choice decision |> Result.mapError (sprintf "%A") |> Result.bind (next rest)
-                    | AwaitAction decision, (actor, _) :: _ -> Error $"Action order mismatch: expected {decision.Turn.ActorId}, received {actor}"
-                    | AwaitAction decision, _ -> Error $"Missing action for {decision.Turn.ActorId}"
-                    | other, _ -> next actions other)
-          loop 0 scenario.Actions state [] Ongoing
-        prepare scenario |> Result.bind (fun (state, rules, triggers, validate) -> execute state rules triggers validate)
+                | [] -> Ok { State = simulation.State; Events = List.rev history |> List.concat; Outcome = outcome }
+                | (actor,choice) :: _ -> Error $"Unconsumed action {actor}/{choice.SkillId} after {reason}"
+            match step with
+            | SimulationEnded(simulation,outcome) -> finish "battle ended" simulation outcome
+            | TurnLimitReached simulation -> finish "turn limit" simulation simulation.Outcome
+            | TurnAdvanced(simulation,events) ->
+                advance simulation |> Result.mapError describeError |> Result.bind (consume actions (events::history))
+            | InputRequired decision ->
+                let actor = decision.Action.Turn.ActorId
+                match actions with
+                | (expected,choice) :: rest when expected = actor ->
+                    submit choice decision |> Result.mapError describeError |> Result.bind (consume rest history)
+                | (expected,_) :: _ -> Error $"Action order mismatch: expected {actor}, received {expected}"
+                | [] -> Error $"Missing action for {actor}"
+        prepare scenario
+        |> Result.bind (advance >> Result.mapError describeError)
+        |> Result.bind (consume scenario.Actions [])

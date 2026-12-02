@@ -1,4 +1,4 @@
-﻿namespace BattleLab.Engine
+namespace BattleLab.Engine
 
 open EffectAst
 
@@ -62,6 +62,7 @@ module TriggerEvaluator =
           Boundary = trigger.Boundary
           Status = None
           RequiresStatus = trigger.RequiresStatus
+          TargetContract = trigger.TargetContract
           OwnerEligible = LifeFilter.matches ownerLife
           Observe = fun state roles ->
               let owner = roles.OwnerId

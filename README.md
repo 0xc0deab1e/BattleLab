@@ -32,7 +32,7 @@ dotnet test tests/BattleLab.Content.Tests/BattleLab.Content.Tests.fsproj
 dotnet test tests/BattleLab.Dsl.Tests/BattleLab.Dsl.Tests.fsproj
 ```
 
-시나리오 작성과 오류 메시지는 [DSL 가이드](docs/DSL_GUIDE.md)를 참고한다.
+시나리오 작성과 오류 메시지는 [DSL 가이드](docs/DSL_GUIDE.md)를 참고한다. 복합 4대4 예제는 `--scenario examples/scenarios/relay.battle examples/content/relay.battle`로 실행할 수 있다. 수동 선택과 분기는 [시뮬레이션 가이드](docs/SIMULATION_GUIDE.md)에 설명되어 있다.
 
 ## 문서
 

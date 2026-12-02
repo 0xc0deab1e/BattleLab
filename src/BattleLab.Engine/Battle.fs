@@ -20,6 +20,7 @@ type private TurnExecution =
       NextApplicationOrdinal: int64
       Triggers: TriggerPlan list
       StatusDefinitions: Map<string, CompiledStatus>
+      ActionContract: ActionContract option
       ActionActivations: Map<string * string * int64 option * ActionId, int>
       Failure: BattleError option
       IsSettled: bool
@@ -38,6 +39,7 @@ type ActionDecision =
     member decision.Turn = decision.Execution.Turn
     member decision.Events = List.rev decision.Execution.Events
     member decision.Choices = decision.Options
+    member decision.SkillIds = decision.Options |> List.map _.SkillId |> List.distinct
 
 type BattleProgress =
     | AwaitAction of ActionDecision
@@ -181,7 +183,7 @@ module Battle =
     let private readySkill skillId unit =
         (Map.tryFind skillId unit.Cooldowns |> Option.defaultValue 0) = 0
 
-    let private outcome state =
+    let outcome state =
         match state.Units |> Map.values |> Seq.filter alive |> Seq.map _.Team |> Seq.distinct |> Seq.toList with
         | [] -> Draw
         | [ team ] -> Victory team
@@ -776,30 +778,46 @@ module Battle =
 
         match Map.tryFind action.ActorId state.Units with
         | Some unit when ownerEligible && canExecute unit ->
-            let applySelection result =
-                result |> Result.map (fun (selection: TargetResolution) ->
-                    let ids = if List.isEmpty selection.TargetIds then None else Some selection.TargetIds
-                    ids, useRandom selection.Random selection.Traces execution)
-            let defaultTargets () = Ok(rules.ResolveTargets state action, execution)
-            let resolved =
-                match pending.Trigger with
-                | Some(plan, signal) ->
-                    match plan.Targets with
-                    | Some select ->
-                        let roles =
-                            { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
-                        applySelection (select state action roles)
-                    | None when PendingAction.usesSkill action -> defaultTargets ()
-                    | None -> Ok(Some [], execution)
-                | None ->
-                    match pending.Invocation |> Option.bind _.TargetOverride with
-                    | Some select -> applySelection (select state)
-                    | None -> defaultTargets ()
-            resolved
-            |> Result.mapError (fun error -> EffectFailed(action, error))
-            |> Result.map (fun (targets, updated) ->
-                let prepared = targets |> Option.map (fun ids -> { action with Choice = { action.Choice with Targets = ids } })
-                prepared, updated)
+            let skill = PendingAction.usesSkill action
+            let contract = execution.ActionContract
+            let exists = contract |> Option.forall (fun c -> c.HasSkill action.ActorId action.Choice.SkillId)
+            let mode =
+                match pending.Trigger, pending.Invocation with
+                | Some(plan,_), _ when plan.Targets.IsSome -> plan.TargetContract
+                | _, Some invocation when invocation.TargetOverride.IsSome -> invocation.TargetContract
+                | _ -> PreserveInputContract
+            let valid ids =
+                let basic = List.distinct ids = ids && List.forall (fun id -> Map.containsKey id state.Units) ids
+                contract |> Option.forall (fun c ->
+                    basic &&
+                    (not skill || mode = ReplaceInputContract ||
+                     c.ValidateTargets state action.ActorId { action.Choice with Targets = ids }))
+            if skill && not exists then Error(UnknownSkill(action.ActorId, action.Choice.SkillId))
+            else
+                let applySelection result =
+                    result |> Result.map (fun (selection: TargetResolution) ->
+                        let ids = if List.isEmpty selection.TargetIds then None else Some selection.TargetIds
+                        ids, useRandom selection.Random selection.Traces execution)
+                let defaultTargets () = Ok(rules.ResolveTargets state action, execution)
+                let resolved =
+                    match pending.Trigger with
+                    | Some(plan, signal) ->
+                        match plan.Targets with
+                        | Some select ->
+                            let roles =
+                                { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
+                            applySelection (select state action roles)
+                        | None when PendingAction.usesSkill action -> defaultTargets ()
+                        | None -> Ok(Some [], execution)
+                    | None ->
+                        match pending.Invocation |> Option.bind _.TargetOverride with
+                        | Some select -> applySelection (select state)
+                        | None -> defaultTargets ()
+                resolved
+                |> Result.mapError (fun error -> EffectFailed(action, error))
+                |> Result.map (fun (targets, updated) ->
+                    let prepared = targets |> Option.filter valid |> Option.map (fun ids -> { action with Choice = { action.Choice with Targets = ids } })
+                    prepared, updated)
         | _ -> Ok(None, execution)
 
     let private nextReaction execution =
@@ -931,7 +949,7 @@ module Battle =
                 { next with Units = units; Time = Rational.add next.Time elapsed })
             |> function Some acquired -> Ok acquired | None -> Error(ScheduleError NoReadyActor)
 
-    let private advanceCore rules triggers statusDefinitions state =
+    let private advanceCore contract rules triggers statusDefinitions state =
         match outcome state with
         | Ongoing ->
             acquire state
@@ -947,6 +965,7 @@ module Battle =
                       NextApplicationOrdinal = 1L
                       Triggers = triggers
                       StatusDefinitions = statusDefinitions
+                      ActionContract = contract
                       ActionActivations = Map.empty
                       Failure = None
                       IsSettled = false
@@ -990,9 +1009,9 @@ module Battle =
                     | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = choices })))
         | result -> Ok(BattleEnded result)
 
-    let advance rules state = advanceCore rules [] Map.empty state
+    let advance rules state = advanceCore None rules [] Map.empty state
 
-    let advanceWithTriggers rules (BattleTriggers(triggers, definitions)) state =
+    let private registeredDefinitions (BattleTriggers(triggers, definitions)) state =
         let validTrigger plan =
             let validLimit =
                 match plan.Limit with
@@ -1039,23 +1058,32 @@ module Battle =
 
         validate Set.empty triggers
         |> Result.bind (fun () -> collect Map.empty definitions)
-        |> Result.bind (fun registry -> advanceCore rules triggers registry state)
 
-    let private resumeChecked accepts choice decision =
-        if accepts decision.Options then
-            let action = PendingAction.create decision.Turn.ActorId Selected choice (UseSkill FromSkillEffect)
+    let validateTriggers triggers state =
+        registeredDefinitions triggers state |> Result.map ignore
 
+    let private advanceRegistered contract rules (BattleTriggers(triggers, _) as definitions) state =
+        registeredDefinitions definitions state
+        |> Result.bind (fun registry -> advanceCore contract rules triggers registry state)
+
+    let advanceWithTriggers rules triggers state = advanceRegistered None rules triggers state
+
+    let advanceWithContract contract rules triggers state =
+        advanceRegistered (Some contract) rules triggers state
+
+    let resume (choice: ActionChoice) (decision: ActionDecision) =
+        let actor = decision.Turn.ActorId
+        let checkedChoice =
+            match decision.Execution.ActionContract with
+            | Some contract ->
+                if not (contract.HasSkill actor choice.SkillId) then Error(UnknownSkill(actor, choice.SkillId))
+                elif not (List.contains choice.SkillId decision.SkillIds) then Error(UnavailableSkill(actor, choice.SkillId))
+                elif not (contract.ValidateTargets decision.State actor choice) then Error(InvalidActionTargets(actor, choice))
+                else Ok choice
+            | None when List.contains choice decision.Options -> Ok choice
+            | None -> Error(InvalidChoice choice)
+        checkedChoice |> Result.bind (fun choice ->
+            let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
             runAction decision.Rules decision.Execution action None
             |> Result.bind (drain decision.Rules)
-            |> Result.bind (consumeTurn decision.Rules)
-        else
-            Error(InvalidChoice choice)
-
-    let resume choice decision =
-        resumeChecked (List.contains choice) choice decision
-
-    let resumeWithTargets validate (choice: ActionChoice) (decision: ActionDecision) =
-        let accepts options =
-            List.exists (fun (option: ActionChoice) -> option.SkillId = choice.SkillId) options
-            && validate decision.State decision.Turn.ActorId choice
-        resumeChecked accepts choice decision
+            |> Result.bind (consumeTurn decision.Rules))

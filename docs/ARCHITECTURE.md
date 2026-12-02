@@ -64,6 +64,8 @@ val step : SimulationContext -> EngineState -> Result<EngineState, SimulationErr
 
 콘텐츠 규칙이 가능한 스킬을 제공하면 엔진이 생존·행동 불가·쿨타임을 검사한다. `act`는 그 결과로 생긴 결정에만 사용한다. 콘텐츠의 입력 대상 규칙은 효과 내부 선택자와 별도로 선언한다. 외부 문서는 호출자가 전달한 이름과 원문으로 결합하며, DSL 라이브러리에는 파일 읽기 정책이 없다. 상태 정의의 동일성과 계열 모델 검토는 [DSL 가이드](DSL_GUIDE.md#상태-정의와-동일성)를 참고한다.
 
+콘텐츠 전투의 `ActionContract`는 턴 실행과 `ActionDecision`에 저장된다. 엔진은 수동 입력을 스킬 보유·가용성·대상 계약 순으로 검사한다. 예약 행동은 별도의 실행 자격을 적용한 뒤 스킬 존재를 확인하고, 대상 선정 결과를 기존 계약 또는 명시적으로 교체된 계약으로 검증한다. [단계별 실행 가이드](SIMULATION_GUIDE.md)
+
 ## Effect DSL
 
 `EffectAst.Effect`는 전체 실행 범위다. `Sequence`, `When`, `Chance`와 대상 선택을 합성한다. `TargetEffect`는 확정된 한 대상에 바인딩된다. `Execute`, `TargetSequence`, `TargetWhen`, `TargetChance`, `Attempt`를 조합하며 직접 적용 대상을 바꾸는 케이스가 없다. `Value`와 `Condition`은 다른 단위의 스탯과 상태, 사건, 대상 집합을 읽을 수 있다. 향후 외부 DSL 파서도 두 범위를 동일하게 검사해야 한다.

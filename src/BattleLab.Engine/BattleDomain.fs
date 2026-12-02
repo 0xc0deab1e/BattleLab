@@ -487,11 +487,14 @@ type TargetResolution =
       Random: RandomState
       Traces: RandomTrace list }
 
+type TargetContractMode = PreserveInputContract | ReplaceInputContract
+
 type SkillInvocation =
     { PerformerId: string
       SkillId: string
       Eligibility: ReactionEligibility
-      TargetOverride: (BattleState -> Result<TargetResolution, EffectEvaluationError>) option }
+      TargetOverride: (BattleState -> Result<TargetResolution, EffectEvaluationError>) option
+      TargetContract: TargetContractMode }
 
 type BattleOperation =
     | Damage of targetId: string * amount: int
@@ -543,6 +546,7 @@ type internal TriggerPlan =
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool
+      TargetContract: TargetContractMode
       OwnerEligible: BattleUnit -> bool
       Observe: BattleState -> EffectRoles -> Result<PendingAction option, EffectEvaluationError>
       Probability: (BattleState -> PendingAction -> EffectRoles -> Result<Rational, EffectEvaluationError>) option
@@ -562,11 +566,18 @@ type BattleRules =
       ResolveTargets: BattleState -> PendingAction -> string list option
       OnEvent: BattleState -> PendingAction option -> BattleEvent -> PendingAction list }
 
+type ActionContract =
+    { HasSkill: string -> string -> bool
+      ValidateTargets: BattleState -> string -> ActionChoice -> bool }
+
 type BattleError =
     | ScheduleError of SimulationError
     | InvalidTeam of actorId: string
     | InvalidMaxHp of actorId: string
     | InvalidChoice of ActionChoice
+    | UnknownSkill of actorId: string * skillId: string
+    | UnavailableSkill of actorId: string * skillId: string
+    | InvalidActionTargets of actorId: string * ActionChoice
     | PendingActionLimitExceeded of BattleTurn * limit: int
     | EffectFailed of PendingAction * EffectEvaluationError
     | CriticalRollFailed of RandomError

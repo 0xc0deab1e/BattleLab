@@ -298,3 +298,31 @@ let ``a death reaction can use a skill with explicit dead-performer eligibility`
     eq [] (events |> List.choose (function EffectActivated trace -> Some trace.Action.Choice.SkillId | _ -> None))
     eq (20, false, 3, 0L) (state.Units["ally"].Hp, state.Units["ally"].IsDead,
         state.Units["ally"].Cooldowns["rise"], state.Units["ally"].TurnsConsumed)
+
+
+[<Test>]
+let ``strict reservations check ownership before emitting skill events`` () =
+    let unknown = "missing"
+    let selected = choice "cast" []
+    let observed = System.Collections.Generic.List<string>()
+    let rules =
+        { Choices = fun _ _ -> [selected]
+          Effects = fun action ->
+              EffectEvaluator.steps action (apply OtherAllies (InvokeSkill(unknown, Some(Target.create Enemies), strict)))
+          ResolveTargets = fun _ action -> Some action.Choice.Targets
+          OnEvent = fun _ _ event ->
+              match event with
+              | SkillUsed trace -> observed.Add("used:" + trace.Action.Choice.SkillId)
+              | ActionStarted action -> observed.Add("started:" + action.Choice.SkillId)
+              | _ -> ()
+              [] }
+    let contract =
+        { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
+          ValidateTargets = fun _ _ action -> action.Targets.IsEmpty }
+    match Battle.advanceWithContract contract rules (TriggerEvaluator.compile []) (initial () |> ready "m") |> ok with
+    | AwaitAction decision ->
+        match Battle.resume selected decision with
+        | Error error -> eq (UnknownSkill("ally",unknown)) error
+        | Ok _ -> Assert.Fail "Expected unknown skill"
+        eq ["started:cast";"used:cast"] (List.ofSeq observed)
+    | _ -> Assert.Fail "Expected a decision"

@@ -1,4 +1,4 @@
-﻿namespace BattleLab.Engine
+namespace BattleLab.Engine
 
 /// Data-only syntax. Target.create materializes the default targeting policy.
 module EffectAst =
@@ -126,6 +126,7 @@ module EffectAst =
         | FollowUpSkill of skillId: string * targets: Target
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
+        | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
 
     type ApplicationPolicy =
         { Kind: ApplicationKind
@@ -188,6 +189,7 @@ module EffectAst =
           Boundary: TriggerBoundary
           OwnerLife: LifeFilter option
           RequiresStatus: bool
+          TargetContract: TargetContractMode
           Eligibility: ReactionEligibility
           Targets: Target option
           Payload: TriggerPayload }
@@ -207,6 +209,7 @@ module EffectAst =
               Boundary = AfterAction
               OwnerLife = None
               RequiresStatus = true
+              TargetContract = PreserveInputContract
               Eligibility = ReactionEligibility.standard
               Targets = None
               Payload = payload }

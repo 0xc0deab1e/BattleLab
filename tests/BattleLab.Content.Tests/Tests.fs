@@ -11,7 +11,7 @@ let ok = function Ok x -> x | Error e -> failwithf "%A" e
 [<Test>]
 let ``configuration applies cumulative ordered patches independently per instance`` () =
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
-    let baseSkill = { Id = "cast"; Cooldown = 5; InputTargets = None; Effects = ["hit",hit 10; "old",hit 1]; Triggers = [] }
+    let baseSkill = { Id = "cast"; Cooldown = 5; InputTargets = Unrestricted; Effects = ["hit",hit 10; "old",hit 1]; Triggers = [] }
     let definition =
         { Id = "unit"; Defaults = None
           Skills =
@@ -41,7 +41,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
 [<TestCase("(effect)", true)>]
 [<TestCase("(trigger)", false)>]
 let ``configuration rejects absent patch removal`` label effect =
-    let skill = { Id = "cast"; Cooldown = 0; InputTargets = None; Effects = []; Triggers = [] }
+    let skill = { Id = "cast"; Cooldown = 0; InputTargets = Unrestricted; Effects = []; Triggers = [] }
     let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
     let definition =
         { Id = "unit"; Defaults = None; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]

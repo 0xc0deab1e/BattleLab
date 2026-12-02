@@ -282,13 +282,19 @@ module Dsl =
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
-        | "invoke", [ id; selector ] ->
+        | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
-            InvokeSkill(skill, Some(target statuses selector), ReactionEligibility.standard)
+            match args with
+            | [] -> InvokeSkill(skill, None, ReactionEligibility.standard)
+            | [selector] -> InvokeSkill(skill, Some(target statuses selector), ReactionEligibility.standard)
+            | [selector; Atom(_, "replace_contract")] ->
+                InvokeSkillWithContract(skill, target statuses selector, ReactionEligibility.standard, ReplaceInputContract)
+            | _ -> fail n "Expected invoke ID [SELECTOR [replace_contract]]"
         | "follow_up", [id; selector] ->
             let selected = target statuses selector
             if selected.RandomOrder then fail selector "Follow-up uses a deterministic selector"
-            FollowUpSkill(atom id, selected)
+            let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
+            FollowUpSkill(skill, selected)
         | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
         | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
         | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
@@ -436,8 +442,9 @@ module Dsl =
                 | "death" -> OnDeath
                 | "revival" -> OnRevival
                 | _ -> fail event "Unsupported trigger event"
-            let options = byName ["when";"probability";"target";"targets";"owner_life";"requires_status";"eligibility";"kind";"performer";"boundary"] (List.take (rest.Length-1) rest)
+            let options = byName ["when";"probability";"target";"targets";"owner_life";"requires_status";"eligibility";"kind";"performer";"boundary";"target_contract"] (List.take (rest.Length-1) rest)
             let body = List.last rest
+            let performer = arg n "performer" options |> Option.map (role false) |> Option.defaultValue EffectOwner
             let plan =
                 match parts body with
                 | "use_skill", [key; policy] ->
@@ -450,7 +457,8 @@ module Dsl =
                             | "set", [turns] -> SetCooldownOnUse(natural turns)
                             | _ -> fail node "Invalid cooldown policy"
                     // A status trigger resolves the performing unit's skill at execution.
-                    let skill = if Set.isEmpty skills then atom key else reference skills key
+                    let skill =
+                        if Set.isEmpty skills || performer <> EffectOwner then atom key else reference skills key
                     Trigger.useSkill (atom id) eventKind skill cooldown
                 | _ -> Trigger.create (atom id) eventKind (whole statuses skills body)
             let read key convert fallback =
@@ -461,14 +469,20 @@ module Dsl =
                 | Some [filter; action; cooldown] ->
                     { Life = life filter; RequiresAction = boolean action; RequiresCooldown = boolean cooldown }
                 | _ -> fail n "Expected eligibility LIFE ACTION COOLDOWN"
+            let contract =
+                match arg n "target_contract" options |> Option.map atom with
+                | None | Some "preserve" -> PreserveInputContract
+                | Some "replace" when Map.containsKey "targets" options -> ReplaceInputContract
+                | _ -> fail n "Replacement requires an explicit targets selector"
             { plan with
+                TargetContract = contract
                 Source = subject source; Limit = limit bound
                 Target = read "target" subject plan.Target
                 Targets = arg n "targets" options |> Option.map (target statuses)
                 Condition = arg n "when" options |> Option.map (condition statuses false)
                 Probability = arg n "probability" options |> Option.map (probability statuses false)
                 OwnerLife = arg n "owner_life" options |> Option.map life
-                Performer = read "performer" (role false) plan.Performer
+                Performer = performer
                 RequiresStatus = read "requires_status" boolean plan.RequiresStatus
                 Eligibility = eligibility
                 Kind = read "kind" (fun node ->
@@ -642,9 +656,22 @@ module Dsl =
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
         let skills = declarations |> Map.keys |> Set.ofSeq
+        let inputPolicy item =
+            match snd(parts item) with
+            | [Atom(_, "none")] -> NoInput
+            | [Atom(_, "unrestricted")] -> Unrestricted
+            | [selector; count] ->
+                let selected = target statuses selector
+                let selectable =
+                    match selected.Source with Self | Allies | OtherAllies | Enemies -> true | _ -> false
+                if selected.RandomOrder || not selectable then
+                    fail selector "Input targets require a deterministic team or self selector"
+                SelectTargets(selected,natural count)
+            | _ -> fail item "Expected none, unrestricted, or a selector and count"
         let change item =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)
+            | "input_targets", _ -> SetInputTargets(inputPolicy item)
             | "effect", [key;body] -> PutEffect(atom key,whole statuses skills body)
             | "disable", [key] -> RemoveEffect(atom key)
             | "trigger", _ -> PutTrigger(trigger statuses skills item)
@@ -664,18 +691,13 @@ module Dsl =
                         if supplied <> levels.Length + 2 then fail ordinal "Levels must be contiguous starting at 2"
                         levels <- levels @ [List.map change changes]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
-                    | "input_targets",[selector; count] when inputTargets.IsNone ->
-                        let selected = target statuses selector
-                        let selectable =
-                            match selected.Source with Self | Allies | OtherAllies | Enemies -> true | _ -> false
-                        if selected.RandomOrder || not selectable then
-                            fail selector "Input targets require a deterministic team or self selector"
-                        inputTargets <- Some(selected,natural count)
+                    | "input_targets",_ when inputTargets.IsNone ->
+                        inputTargets <- Some(inputPolicy item)
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
                     | "trigger", _ -> triggers <- triggers @ [trigger statuses skills item]
                     | _ -> fail item "Invalid or duplicate base skill field"
                 unique "effect" effects |> ignore
-                { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0; InputTargets = inputTargets
+                { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0; InputTargets = inputTargets |> Option.defaultValue Unrestricted
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers }
                   Levels = levels })
         let passives, unlocks =
