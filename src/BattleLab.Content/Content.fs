@@ -154,27 +154,23 @@ module Scenario =
             scenario.Units |> List.collect (fun unit -> unit.Triggers |> List.map (fun trigger -> unit.Input.Participant.Combatant.Id, trigger))
             |> TriggerEvaluator.compileWithStatuses scenario.Statuses
         let getSkill actor id = Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind id unit.Skills)
-        let eligibleTargets state actor choice selector =
-            let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
-            EffectEvaluator.resolveTargets state action selector |> Result.toOption |> Option.defaultValue []
-        let living (state: BattleState) id = Map.tryFind id state.Units |> Option.exists (fun unit -> not unit.IsDead)
-        let validate state actor (choice: ActionChoice) =
-            let distinct = List.distinct choice.Targets = choice.Targets
-            distinct &&
-                match getSkill actor choice.SkillId with
-                | None -> false
-                | Some { InputTargets = NoInput } -> choice.Targets.IsEmpty
-                | Some { InputTargets = Unrestricted } -> List.forall (living state) choice.Targets
-                | Some { InputTargets = SelectTargets(selector, count) } ->
-                    let allowed = eligibleTargets state actor choice selector |> Set.ofList
-                    choice.Targets.Length = count && List.forall (fun id -> Set.contains id allowed) choice.Targets
-        let rules =
-            { Choices = fun state actor ->
-                units[actor].Skills |> Map.toList |> List.choose (fun (id, skill) ->
-                    let choice = { SkillId = id; Targets = [] }
+        let inputTargets (state: BattleState) actor id =
+            match units[actor].Skills[id].InputTargets with
+            | NoInput -> Ok(Some 0, [])
+            | Unrestricted -> Ok(None, state.Order |> List.filter (fun key -> not state.Units[key].IsDead))
+            | SelectTargets(selector, count) ->
+                let choice = { SkillId = id; Targets = [] }
+                let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
+                EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
+        let invalidInputPolicy =
+            scenario.Units |> List.exists (fun unit ->
+                unit.Skills |> Map.exists (fun _ skill ->
                     match skill.InputTargets with
-                    | SelectTargets(selector, count) when (eligibleTargets state actor choice selector).Length < count -> None
-                    | _ -> Some choice)
+                    | SelectTargets(selector, count) -> count < 0 || not (Target.isInputSelector selector)
+                    | _ -> false))
+        let rules =
+            { Choices = fun _ actor ->
+                units[actor].Skills |> Map.toList |> List.map (fun (id,_) -> { SkillId = id; Targets = [] })
               ResolveTargets = fun _ action -> Some action.Choice.Targets
               Effects = fun action ->
                 let skill = units[action.ActorId].Skills[action.Choice.SkillId]
@@ -189,7 +185,8 @@ module Scenario =
             |> Result.mapError (sprintf "%A")
             |> Result.bind (fun state ->
                 let hp = byUnit _.InitialHp
-                if scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
+                if invalidInputPolicy then Error "Invalid input target policy: requires a pre-action deterministic selector"
+                elif scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
                     Error "Initial HP is outside 1..MaxHp"
                 else
@@ -200,17 +197,12 @@ module Scenario =
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
-              ValidateTargets = validate }
+              InputTargets = inputTargets }
         let describe (decision: ActionDecision) =
             let actor = decision.Turn.ActorId
             decision.SkillIds |> List.map (fun id ->
                 let policy = units[actor].Skills[id].InputTargets
-                let candidates =
-                    match policy with
-                    | NoInput -> []
-                    | Unrestricted -> decision.State.Order |> List.filter (living decision.State)
-                    | SelectTargets(selector,_) ->
-                        eligibleTargets decision.State actor { SkillId = id; Targets = [] } selector
+                let _, candidates = decision.TargetCandidates id |> Option.get
                 { SkillId = id; Policy = policy; EligibleTargets = candidates })
         initial |> Result.map (fun state ->
             { Current = state; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe

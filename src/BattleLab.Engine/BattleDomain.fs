@@ -568,7 +568,7 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
-      ValidateTargets: BattleState -> string -> ActionChoice -> bool }
+      InputTargets: BattleState -> string -> string -> Result<int option * string list, EffectEvaluationError> }
 
 type BattleError =
     | ScheduleError of SimulationError
@@ -578,6 +578,7 @@ type BattleError =
     | UnknownSkill of actorId: string * skillId: string
     | UnavailableSkill of actorId: string * skillId: string
     | InvalidActionTargets of actorId: string * ActionChoice
+    | InputTargetEvaluationFailed of actorId: string * skillId: string * EffectEvaluationError
     | PendingActionLimitExceeded of BattleTurn * limit: int
     | EffectFailed of PendingAction * EffectEvaluationError
     | CriticalRollFailed of RandomError

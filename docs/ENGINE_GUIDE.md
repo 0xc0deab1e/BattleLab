@@ -209,6 +209,8 @@ let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-f
 
 `Scenario.prepare`는 규칙과 초기 상태가 결속된 실행 값을 만든다. `Scenario.advance`가 반환하는 결정에 `Scenario.submit`으로 행동을 제출한다. 원본 `ActionDecision`에 `Battle.resume`을 사용해도 동일한 규칙이 적용된다. [단계별 실행 가이드](SIMULATION_GUIDE.md)
 
+입력 대상 후보는 `ActionDecision.TargetCandidates`로 읽을 수 있다. 후보가 부족하면 스킬을 제외하고, 조건 계산이 실패하면 `InputTargetEvaluationFailed`로 보고한다. 결정에서 후보를 다시 계산하지 않으므로 표시와 제출이 같은 기준을 쓴다. [속성 기반 테스트](PROPERTY_TESTING.md)
+
 ## 11. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |

@@ -34,6 +34,15 @@ dotnet test tests/BattleLab.Dsl.Tests/BattleLab.Dsl.Tests.fsproj
 
 시나리오 작성과 오류 메시지는 [DSL 가이드](docs/DSL_GUIDE.md)를 참고한다. 복합 4대4 예제는 `--scenario examples/scenarios/relay.battle examples/content/relay.battle`로 실행할 수 있다. 수동 선택과 분기는 [시뮬레이션 가이드](docs/SIMULATION_GUIDE.md)에 설명되어 있다.
 
+## 검증과 성능 측정
+
+```powershell
+dotnet test tests/BattleLab.PropertyTests/BattleLab.PropertyTests.fsproj
+dotnet run -c Release --project benchmarks/BattleLab.Benchmarks -- --list flat
+```
+
+[전체 테스트와 실패 재현](docs/PROPERTY_TESTING.md) · [벤치마크 명령과 초기 결과](docs/BENCHMARKS.md)
+
 ## 문서
 
 | 문서 | 담당 내용 |

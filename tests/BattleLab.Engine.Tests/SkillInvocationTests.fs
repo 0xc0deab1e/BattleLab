@@ -318,7 +318,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
               [] }
     let contract =
         { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
-          ValidateTargets = fun _ _ action -> action.Targets.IsEmpty }
+          InputTargets = fun _ _ _ -> Ok(Some 0, []) }
     match Battle.advanceWithContract contract rules (TriggerEvaluator.compile []) (initial () |> ready "m") |> ok with
     | AwaitAction decision ->
         match Battle.resume selected decision with

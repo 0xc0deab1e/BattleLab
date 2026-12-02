@@ -662,10 +662,8 @@ module Dsl =
             | [Atom(_, "unrestricted")] -> Unrestricted
             | [selector; count] ->
                 let selected = target statuses selector
-                let selectable =
-                    match selected.Source with Self | Allies | OtherAllies | Enemies -> true | _ -> false
-                if selected.RandomOrder || not selectable then
-                    fail selector "Input targets require a deterministic team or self selector"
+                if not (Target.isInputSelector selected) then
+                    fail selector "Input targets require a deterministic pre-action selector without chosen targets or event context"
                 SelectTargets(selected,natural count)
             | _ -> fail item "Expected none, unrestricted, or a selector and count"
         let change item =

@@ -90,6 +90,37 @@ module EffectAst =
               RandomOrder = false
               Limit = None }
 
+        let rec private validTarget scoped target =
+            not target.RandomOrder
+            && (match target.Source with
+                | Self | Allies | OtherAllies | Enemies -> true
+                | RoleTarget role -> validRole scoped role
+                | _ -> false)
+            && List.forall (validCondition true) target.Filters
+        and private validRole scoped = function
+            | Actor | ActionActor | EffectOwner -> true
+            | CurrentTarget -> scoped
+            | Single target -> validTarget scoped target
+            | _ -> false
+        and private validValue scoped = function
+            | Number _ -> true
+            | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
+            | TargetCount target -> validTarget scoped target
+            | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->
+                validValue scoped a && validValue scoped b
+            | IfValue(test,a,b) ->
+                validCondition scoped test && validValue scoped a && validValue scoped b
+            | _ -> false
+        and private validCondition scoped = function
+            | IsAlive role | HasStatus(role,_) -> validRole scoped role
+            | Compare(a,_,b) -> validValue scoped a && validValue scoped b
+            | IsEmpty target -> validTarget scoped target
+            | And(a,b) | Or(a,b) -> validCondition scoped a && validCondition scoped b
+            | Not test -> validCondition scoped test
+            | _ -> false
+
+        let isInputSelector target = validTarget false target
+
     type SkillDamage =
         { Scaling: Value
           Multiplier: Value

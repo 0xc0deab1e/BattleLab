@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.fs" />
+    <ProjectReference Include="../../src/BattleLab.Dsl/BattleLab.Dsl.fsproj" />
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <None Include="../../examples/content/relay.battle" Link="relay-content.battle" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../examples/scenarios/relay.battle" Link="relay-scenario.battle" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="BattleLab.PropertyTests" />
     <Compile Include="Rational.fs" />
     <Compile Include="DamageFormula.fs" />
     <Compile Include="EffectResistance.fs" />

@@ -33,13 +33,15 @@ type ActionDecision =
     private
         { Execution: TurnExecution
           Rules: BattleRules
-          Options: ActionChoice list }
+          Options: ActionChoice list
+          Candidates: Map<string, int option * string list> }
 
     member decision.State = decision.Execution.State
     member decision.Turn = decision.Execution.Turn
     member decision.Events = List.rev decision.Execution.Events
     member decision.Choices = decision.Options
     member decision.SkillIds = decision.Options |> List.map _.SkillId |> List.distinct
+    member decision.TargetCandidates skillId = Map.tryFind skillId decision.Candidates
 
 type BattleProgress =
     | AwaitAction of ActionDecision
@@ -760,6 +762,15 @@ module Battle =
         deaths |> List.fold (fun current context ->
             emitWithDamage rules context.Origin (Some context) (Died context.TargetId) current) settled
 
+    let private targetsMatch (count, candidates) ids =
+        List.distinct ids = ids
+        && Option.forall ((=) (List.length ids)) count
+        && List.forall (fun id -> List.contains id candidates) ids
+
+    let private inputTargets contract state actor skill =
+        contract.InputTargets state actor skill
+        |> Result.mapError (fun error -> InputTargetEvaluationFailed(actor, skill, error))
+
     let private preparePending rules execution (pending: PendingReaction) =
         let state = execution.State
         let action = pending.Action
@@ -788,10 +799,11 @@ module Battle =
                 | _ -> PreserveInputContract
             let valid ids =
                 let basic = List.distinct ids = ids && List.forall (fun id -> Map.containsKey id state.Units) ids
-                contract |> Option.forall (fun c ->
-                    basic &&
-                    (not skill || mode = ReplaceInputContract ||
-                     c.ValidateTargets state action.ActorId { action.Choice with Targets = ids }))
+                match contract with
+                | None -> Ok true
+                | Some c when basic && skill && mode = PreserveInputContract ->
+                    inputTargets c state action.ActorId action.Choice.SkillId |> Result.map (fun policy -> targetsMatch policy ids)
+                | Some _ -> Ok basic
             if skill && not exists then Error(UnknownSkill(action.ActorId, action.Choice.SkillId))
             else
                 let applySelection result =
@@ -815,9 +827,13 @@ module Battle =
                         | None -> defaultTargets ()
                 resolved
                 |> Result.mapError (fun error -> EffectFailed(action, error))
-                |> Result.map (fun (targets, updated) ->
-                    let prepared = targets |> Option.filter valid |> Option.map (fun ids -> { action with Choice = { action.Choice with Targets = ids } })
-                    prepared, updated)
+                |> Result.bind (fun (targets, updated) ->
+                    match targets with
+                    | None -> Ok(None, updated)
+                    | Some ids ->
+                        valid ids |> Result.map (fun accepted ->
+                            let prepared = if accepted then Some { action with Choice = { action.Choice with Targets = ids } } else None
+                            prepared, updated))
         | _ -> Ok(None, execution)
 
     let private nextReaction execution =
@@ -996,17 +1012,31 @@ module Battle =
                             |> List.filter (fun choice -> readySkill choice.SkillId actor)
                         else []
 
-                    match choices with
-                    | [] ->
-                        let reason =
-                            if actor.IsDead then DeadActor
-                            elif not (canAct actor) then ActionBlocked
-                            else NoAvailableSkill
-                        started
-                        |> emit rules None (ActionSkipped(turn, reason))
-                        |> drain rules
-                        |> Result.bind (consumeTurn rules)
-                    | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = choices })))
+                    let evaluated =
+                        match contract with
+                        | None -> Ok(choices, Map.empty)
+                        | Some c ->
+                            choices |> List.fold (fun result (choice: ActionChoice) ->
+                                result |> Result.bind (fun (available, candidates) ->
+                                    if not (c.HasSkill actor.Id choice.SkillId) then Ok(available, candidates)
+                                    else
+                                        inputTargets c started.State actor.Id choice.SkillId
+                                        |> Result.map (fun (count, ids) ->
+                                            if Option.exists (fun n -> n > List.length ids) count then available, candidates
+                                            else choice :: available, Map.add choice.SkillId (count, ids) candidates))) (Ok([], Map.empty))
+                            |> Result.map (fun (options,candidates) -> List.rev options,candidates)
+                    evaluated |> Result.bind (fun (options, candidates) ->
+                        match options with
+                        | [] ->
+                            let reason =
+                                if actor.IsDead then DeadActor
+                                elif not (canAct actor) then ActionBlocked
+                                else NoAvailableSkill
+                            started
+                            |> emit rules None (ActionSkipped(turn, reason))
+                            |> drain rules
+                            |> Result.bind (consumeTurn rules)
+                        | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = options; Candidates = candidates }))))
         | result -> Ok(BattleEnded result)
 
     let advance rules state = advanceCore None rules [] Map.empty state
@@ -1078,7 +1108,7 @@ module Battle =
             | Some contract ->
                 if not (contract.HasSkill actor choice.SkillId) then Error(UnknownSkill(actor, choice.SkillId))
                 elif not (List.contains choice.SkillId decision.SkillIds) then Error(UnavailableSkill(actor, choice.SkillId))
-                elif not (contract.ValidateTargets decision.State actor choice) then Error(InvalidActionTargets(actor, choice))
+                elif not (targetsMatch decision.Candidates[choice.SkillId] choice.Targets) then Error(InvalidActionTargets(actor, choice))
                 else Ok choice
             | None when List.contains choice decision.Options -> Ok choice
             | None -> Error(InvalidChoice choice)

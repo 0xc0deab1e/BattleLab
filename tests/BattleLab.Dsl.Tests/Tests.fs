@@ -415,3 +415,27 @@ let ``advance until input collects automatic skips before the next decision`` ()
             | _ -> Assert.Fail "Expected input after a skipped turn"
         | _ -> Assert.Fail "Expected turn completion"
     | _ -> Assert.Fail "Expected a decision"
+
+
+[<TestCase("(where enemies (> (/ 1 (- (stat target hp) 100)) 0))", false)>]
+[<TestCase("(where enemies (> (stat target hp) 100))", true)>]
+let ``input target evaluation distinguishes an empty result from a failed predicate`` selector empty =
+    let source = """(unit unit (stats (speed 100) (max_hp 100)) (skill cast (input_targets SELECTOR 1)))
+(scenario (seed 0) (max_turns 1) (fighter a unit red (gauge 100)) (fighter b unit blue))"""
+    let prepared = load (source.Replace("SELECTOR",selector)) |> ok |> Scenario.prepare |> ok
+    match Scenario.advance prepared, empty with
+    | Error(InputTargetEvaluationFailed("a","cast",DivisionByZero)), false -> ()
+    | Ok(TurnAdvanced(_,events)), true ->
+        Assert.That(events |> List.exists (function ActionSkipped(_,NoAvailableSkill) -> true | _ -> false), Is.True)
+    | _ -> Assert.Fail "Unexpected target policy result"
+
+[<TestCase("(where enemies (> (target_count chosen) 0))")>]
+[<TestCase("(where enemies (> (stat event_source attack) 0))")>]
+[<TestCase("(where enemies (empty (random enemies 1)))")>]
+[<TestCase("(where enemies (> (if (event_critical) 1 0) 0))")>]
+let ``nested input selectors reject missing execution context and user dependent expressions`` selector =
+    let source = """(unit unit (stats (speed 100) (max_hp 100)) (skill cast (input_targets SELECTOR 1)))
+(scenario (seed 0) (max_turns 1) (fighter a unit red) (fighter b unit blue))"""
+    match load (source.Replace("SELECTOR",selector)) with
+    | Error e -> eq "semantic" e.Stage
+    | _ -> Assert.Fail "Expected a pre-action selector error"
