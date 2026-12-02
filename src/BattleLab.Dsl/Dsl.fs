@@ -7,6 +7,11 @@ open BattleLab.Engine
 open BattleLab.Engine.EffectAst
 open BattleLab.Content
 
+type Catalog =
+    { Units: (UnitDefinition * Position) list
+      Statuses: (StatusDefinition * Position) list
+      Documents: (string * string) list }
+
 [<RequireQualifiedAccess>]
 module Dsl =
     exception private Semantic of position: Position * code: string * message: string
@@ -724,7 +729,7 @@ module Dsl =
             | _ -> fail n "Duplicate base stats"
         { Id = id; Defaults = defaults; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
-    let private compile nodes =
+    let private topLevel nodes =
         let pick name =
             nodes |> List.choose (fun n ->
                 let kind,args = parts n
@@ -735,15 +740,26 @@ module Dsl =
             |> unique name
         nodes |> List.iter (fun n ->
             if not (List.contains (fst(parts n)) ["status";"unit";"scenario"]) then fail n "Unsupported top-level form")
+        pick, named
+
+    let private definitions named =
+        let statusRows = named "status"
+        let knownStatuses = statusRows |> Map.keys |> Set.ofSeq
+        let statuses = statusRows |> Map.toList |> List.map (fun (id,(n,args)) -> status knownStatuses n id args, pos n)
+        let units = named "unit" |> Map.map (fun id (n,args) -> definition knownStatuses n id args, pos n)
+        units, statuses
+
+    let private compile nodes =
+        let pick, named = topLevel nodes
         let scenarios = pick "scenario"
         match scenarios with
         | [] -> Result.Error "Missing scenario"
         | (_,_)::(n,_)::_ -> fail n "Duplicate scenario"
         | [loc, children] ->
-            let statusRows = named "status"
-            let knownStatuses = statusRows |> Map.keys |> Set.ofSeq
-            let statuses = statusRows |> Map.toList |> List.map (fun (id,(n,args)) -> status knownStatuses n id args)
-            let definitions = named "unit" |> Map.map (fun id (n,args) -> definition knownStatuses n id args)
+            let unitRows, statusRows = definitions named
+            let definitions = unitRows |> Map.map (fun _ -> fst)
+            let statuses = statusRows |> List.map fst
+            let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act"]))
             let opts = byName ["seed";"max_turns"] plain
             let seedArg = required loc "seed" opts
@@ -838,17 +854,41 @@ module Dsl =
                     | _ -> None)
             Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u); Statuses = statuses; Actions = actions }
 
-    let loadMany documents =
-        let parsed =
-            documents |> List.fold (fun result (file, source) ->
-                result |> Result.bind (fun groups -> Syntax.parse file source |> Result.map (fun nodes -> nodes :: groups))) (Result.Ok [])
-        parsed |> Result.bind (fun groups ->
-            try
-                groups |> List.rev |> List.concat |> compile
-                |> Result.mapError (fun message ->
-                    { File = documents |> List.tryHead |> Option.map fst |> Option.defaultValue ""; Line = 1L; Column = 1L
-                      Stage = "semantic"; Code = "dsl_semantic"; Message = message })
+    let private parseDocuments documents =
+        documents |> List.fold (fun result (file, source) ->
+            result |> Result.bind (fun groups ->
+                Syntax.parse file source |> Result.map (fun nodes -> (file,source,nodes) :: groups))) (Result.Ok [])
+        |> Result.map List.rev
+
+    let private compileDocuments documents compile =
+        parseDocuments documents |> Result.bind (fun groups ->
+            try compile groups
             with Semantic(position,code,message) ->
-                Result.Error { File = position.StreamName; Line = position.Line; Column = position.Column; Stage = "semantic"; Code = code; Message = message })
+                Result.Error { File = position.StreamName; Line = position.Line; Column = position.Column
+                               Stage = "semantic"; Code = code; Message = message })
+
+    let loadCatalog documents =
+        compileDocuments documents (fun groups ->
+            let _,named = groups |> List.collect (fun (_,_,nodes) -> nodes) |> topLevel
+            let units,statuses = definitions named
+            let content =
+                groups |> List.choose (fun (file,source,nodes) ->
+                    if nodes |> List.exists (fun n -> fst(parts n) <> "scenario") then
+                        let chars = source.ToCharArray()
+                        List.zip nodes (List.skip (min 1 nodes.Length) nodes |> List.map (pos >> _.Index >> int) |> fun offsets -> offsets @ [source.Length])
+                        |> List.iter (fun (node, finish) ->
+                            if fst(parts node) = "scenario" then
+                                for i in int (pos node).Index .. finish - 1 do
+                                    if chars[i] <> '\n' && chars[i] <> '\r' then chars[i] <- ' ')
+                        Some(file, String(chars))
+                    else None)
+            Result.Ok { Units = units |> Map.toList |> List.map snd; Statuses = statuses; Documents = content })
+
+    let loadMany documents =
+        compileDocuments documents (fun groups ->
+            groups |> List.collect (fun (_,_,nodes) -> nodes) |> compile
+            |> Result.mapError (fun message ->
+                { File = documents |> List.tryHead |> Option.map fst |> Option.defaultValue ""; Line = 1L; Column = 1L
+                  Stage = "semantic"; Code = "dsl_semantic"; Message = message }))
 
     let load file source = loadMany [file, source]

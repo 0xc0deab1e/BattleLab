@@ -1,14 +1,23 @@
 import { z } from 'zod';
 import { documentSchema, eventSchema, outcomeSchema, stateSchema, type Rational } from '../contracts/protocol';
 
+export const submittedSchema = z.object({ actor: z.string(), turn: z.string(), skill: z.string(), targets: z.array(z.string()) });
+export const provenanceSchema = z.object({
+    protocol: z.literal(1), mode: z.enum(['batch', 'step']), seed: z.string(), limit: z.int(),
+    documents: z.array(documentSchema).optional(), actions: z.array(submittedSchema).optional()
+});
+export type Provenance = z.infer<typeof provenanceSchema>;
+
 export const snapshotSchema = z.object({
+    provenance: provenanceSchema.optional(),
     state: stateSchema, outcome: outcomeSchema.optional(),
     kind: z.enum(['prepared', 'input_required', 'turn_advanced', 'turn_limit', 'simulation_ended']),
     events: z.array(eventSchema), preview: z.array(eventSchema),
     eventOffset: z.int().nonnegative().optional(), turnOffset: z.int().nonnegative().optional()
 });
 export const branchSchema = z.object({
-    id: z.string(), name: z.string(), skill: z.string(), targets: z.array(z.string()), snapshot: snapshotSchema
+    id: z.string(), name: z.string(), skill: z.string(), targets: z.array(z.string()), snapshot: snapshotSchema,
+    origin: z.object({ group: z.string(), actor: z.string(), turn: z.string(), start: z.int().nonnegative() }).optional()
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export type BranchSnapshot = z.infer<typeof branchSchema>;
@@ -60,17 +69,31 @@ export function save(storage: Storage | undefined, data: Saved) {
     if (!storage) return '';
     const summary = { ...data, last: trim(data.last, 120),
         branches: data.branches.map(branch => ({ ...branch, snapshot: trim(branch.snapshot, 50)! })) };
-    try {
-        const raw = JSON.stringify(summary);
+    const persist = (data: Saved) => {
+        const raw = JSON.stringify(data);
         if (raw.length > 1_200_000) throw new Error('oversized');
         storage.setItem(key, raw);
+    };
+    try {
+        persist(summary);
         return '';
     } catch {
+        const withoutInput = (snapshot: Snapshot | null) => snapshot && {
+            ...snapshot, provenance: snapshot.provenance && {
+                ...snapshot.provenance, documents: undefined, actions: undefined
+            }
+        };
         try {
-            const draft = JSON.stringify({ ...data, last: null, branches: [] });
+            persist({ ...summary, last: withoutInput(summary.last),
+                branches: summary.branches.map(branch => ({ ...branch, snapshot: withoutInput(branch.snapshot)! })) });
+            return '저장 공간이 부족해 결과의 실행 원본과 제출 행동을 보관하지 못했습니다.';
+        } catch {
+            try {
+                const draft = JSON.stringify({ ...data, last: null, branches: [] });
             if (draft.length > 1_200_000) throw new Error('oversized');
             storage.setItem(key, draft);
-            return '저장 공간이 부족해 편집 문서와 설정만 보관했습니다.';
-        } catch { return '이 탭에 작업을 저장할 수 없습니다.'; }
+                return '저장 공간이 부족해 편집 문서와 설정만 보관했습니다.';
+            } catch { return '이 탭에 작업을 저장할 수 없습니다.'; }
+        }
     }
 }

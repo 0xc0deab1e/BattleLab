@@ -94,6 +94,79 @@ try {
         outcomes[name] = { outcome: frame.outcome.kind, events: frame.events.length };
     }
     console.log('Seven Native/WASM batch comparisons passed');
+    const bothData = async request => {
+        const browserData = data((await wasm(request)).response);
+        assert.deepEqual(browserData, data(await native(request)));
+        return browserData;
+    };
+    const content = relay.filter(doc => doc.file.startsWith('content/'));
+    const relayCatalog = await bothData({ op: 'catalog', documents: content });
+    const striker = relayCatalog.units.find(unit => unit.id === 'striker');
+    assert.deepEqual(striker.location.file, 'content/relay.battle');
+    assert.equal(striker.skills.find(skill => skill.id === 'blitz').maxLevel, 2);
+    assert(striker.unlocks.some(change => change.kind === 'equipment' && change.value === 'relay'));
+    const definitions = [
+        { file: 'unit.battle', source: '(unit fighter (stats (speed 100.25) (max_hp 100)) (skill hit (input_targets none) (effect a (targets self (apply mark))) (effect b (targets self (apply forever)))))' },
+        { file: 'status.battle', source: '(status mark (duration until source_died)) (status forever (duration permanent))' }
+    ];
+    const catalog = await bothData({ op: 'catalog', documents: [
+        ...definitions, { file: 'mixed.battle', source: '(scenario (seed 2) (max_turns 3))\n(unit helper (skill pass))' }
+    ] });
+    assert.equal(catalog.units.find(unit => unit.id === 'helper').location.line, '2');
+    assert(!catalog.documents.find(doc => doc.file === 'mixed.battle').source.includes('(scenario'));
+    for (const documents of [[definitions[0]], [...definitions, { ...definitions[0], file: 'duplicate.battle' }]]) {
+        const request = { op: 'catalog', documents };
+        const reply = (await wasm(request)).response;
+        assert.equal(reply.error.code, 'dsl_semantic');
+        assert.deepEqual(reply.error, (await native(request)).error);
+    }
+    const generated = await page.evaluate(async catalog => {
+        const { generateScenario, emptyDraft, emptyParticipant } = await import('/src/scenario-builder/draft.ts');
+        const a = emptyParticipant('a','fighter','blue');
+        const b = { ...emptyParticipant('b','fighter','red'), stats: { speed: '100.24999999999999999', gauge: '101.125' } };
+        const draft = { ...emptyDraft, seed: '18446744073709551615', limit: '1', participants: [a,b],
+            actions: [{ actor: 'b', skill: 'hit', targets: '' }] };
+        const output = generateScenario(draft, catalog, ['scenario-builder.battle']);
+        if (JSON.stringify(output) !== JSON.stringify(generateScenario(draft, catalog, ['scenario-builder.battle']))) throw new Error('Nondeterministic DSL');
+        for (const id of ['a) (act evil', 'b;evil', 'a']) {
+            let rejected = false;
+            try { generateScenario({ ...draft, participants: [a,{ ...b, id }] }, catalog); } catch { rejected = true; }
+            if (!rejected) throw new Error('Invalid ID accepted: ' + id);
+        }
+        return output;
+    }, catalog);
+    assert.equal(generated.file, 'scenario-builder-2.battle');
+    assert.match(generated.source, /100\.24999999999999999/);
+    const builderDocs = [...catalog.documents, generated];
+    await bothData({ op: 'validate', documents: builderDocs });
+    const built = await bothData({ op: 'batch', documents: builderDocs });
+    const authored = await bothData({ op: 'batch', documents: [...catalog.documents, {
+        file: 'authored.battle', source: '(scenario (seed 18446744073709551615) (max_turns 1) (fighter a fighter blue) (fighter b fighter red (speed 100.24999999999999999) (gauge 101.125)) (act b hit))'
+    }] });
+    assert.deepEqual(built, authored);
+    assert.deepEqual(built.state.units.map(unit => unit.id), ['a','b']);
+    assert.deepEqual(built.state.units[0].baseStats.speed, { numerator: '401', denominator: '4' });
+    const statuses = built.state.units[1].statuses;
+    assert.equal(statuses.find(status => status.id === 'mark').duration.event, 'SourceDied');
+    assert.equal(statuses.find(status => status.id === 'forever').duration.kind, 'permanent');
+    const participants = ['x','y'].map(id => ({ id, team: id, speed: '100', gauge: '105' }));
+    const order = await bothData({ op: 'analyze_turn_order', participants, actionCount: 4 });
+    assert.deepEqual(order.turns.map(turn => turn.actorId), ['x','y','x','y']);
+    assert.deepEqual(order.turns.map(turn => turn.time.numerator), ['0','0','1','1']);
+    assert.equal(order.turns[0].before[0].gauge.numerator, '105');
+    assert.equal(order.turns[0].after[0].gauge.numerator, '0');
+    assert.equal(order.participants[0].actions, 2);
+    assert.equal(order.participants[0].nextIn.numerator, '1');
+    const maximum = await bothData({ op: 'analyze_turn_order', participants, actionCount: 250 });
+    assert.equal(maximum.turns.length, 250);
+    for (const [request, code] of [
+        [{ op: 'analyze_turn_order', participants, actionCount: 251 }, 'analysis_limit'],
+        [{ op: 'analyze_turn_order', participants: [{ ...participants[0], speed: '1e2' }], actionCount: 3 }, 'invalid_number']
+    ]) {
+        assert.equal((await wasm(request)).response.error.code, code);
+        assert.equal((await native(request)).error.code, code);
+    }
+    console.log('Catalog, DSL generation, duration and turn analysis agree between Native and WASM');
     const terminal = fixtures['basic-battle.battle'].map(doc =>
         ({ ...doc, source: doc.source.replace('(speed 80) (max_hp 100)', '(speed 80) (max_hp 100) (hp 1)') }));
     const finishing = { op: 'batch', documents: terminal };

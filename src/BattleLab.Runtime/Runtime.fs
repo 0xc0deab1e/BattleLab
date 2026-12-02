@@ -81,7 +81,7 @@ type RuntimeSession() =
         { Definitions = scenario.Units |> List.map (fun u -> u.Input.Participant.Combatant.Id,u.DefinitionId) |> Map.ofList
           Seed = scenario.Seed; Limit = scenario.MaxTurns }
 
-    let load (request: JsonObject) =
+    let documents (request: JsonObject) =
         let documents = items "documents" request
         if documents.IsEmpty || documents.Length > 32 then fail "document_limit" "Supply 1–32 documents."
         let sources =
@@ -100,15 +100,74 @@ type RuntimeSession() =
                     depth <- depth + 1
                     if depth > 128 then fail "document_limit" "DSL nesting exceeds 128 levels."
                 elif not comment && c = ')' then depth <- max (depth - 1) 0
-        match Dsl.loadMany sources with
+        sources
+
+    let compile result =
+        match result with
         | Error d ->
             let location =
                 Projection.obj ["file",Projection.str d.File; "line",Projection.str(string d.Line)
                                 "column",Projection.str(string d.Column)]
             raise(RequestError(d.Code,d.Message,location))
-        | Ok scenario when scenario.MaxTurns > maxTurns || scenario.Units.Length > maxUnits ->
+        | Ok output -> output
+
+    let load request =
+        match documents request |> Dsl.loadMany |> compile with
+        | scenario when scenario.MaxTurns > maxTurns || scenario.Units.Length > maxUnits ->
             fail "scenario_limit" "Runtime supports at most 250 turns and 32 units."
-        | Ok scenario -> scenario
+        | scenario -> scenario
+
+    let analyze (request: JsonObject) =
+        let participants = items "participants" request
+        if participants.Length < 1 || participants.Length > 8 then
+            fail "analysis_limit" "Turn analysis requires 1–8 participants."
+        let count =
+            match request["actionCount"] with
+            | :? JsonValue as v ->
+                let mutable count = 0
+                if v.TryGetValue<int>(&count) && count >= 0 && count <= 250 then count
+                else fail "analysis_limit" "Analysis supports 0–250 actions."
+            | _ -> fail "invalid_request" "Expected integer field actionCount."
+        let read key row =
+            let value = text key row
+            let culture = System.Globalization.CultureInfo.InvariantCulture
+            let styles = System.Globalization.NumberStyles.AllowLeadingSign ||| System.Globalization.NumberStyles.AllowDecimalPoint
+            let mutable result = 0m
+            if not (System.Text.RegularExpressions.Regex.IsMatch(value, @"^[+-]?[0-9]+(\.[0-9]{1,28})?$"))
+               || value.Replace(".","").TrimStart('+','-','0').Length > 28
+               || not (Decimal.TryParse(value, styles, culture, &result)) then
+                fail "invalid_number" $"Expected exact decimal for {key}."
+            result
+        let rows =
+            participants |> List.map (fun item ->
+                let row = asObject item
+                let id = text "id" row
+                let actor = { Id = id; Name = id; Speed = read "speed" row; InitialGauge = read "gauge" row }
+                actor, text "team" row)
+        let actors = rows |> List.map fst
+        let turns =
+            match TurnSimulator.simulate count actors with
+            | Ok turns -> turns
+            | Error error -> fail "invalid_analysis" (sprintf "%A" error)
+        let r = Projection.rational
+        let gauges = Projection.array (fun (gauge: GaugeSnapshot) ->
+            Projection.obj ["id",Projection.str gauge.CombatantId; "gauge",r gauge.Gauge])
+        let finalGauge =
+            match List.tryLast turns with
+            | Some turn -> turn.After |> List.map (fun row -> row.CombatantId,row.Gauge) |> Map.ofList
+            | None -> actors |> List.map (fun actor -> actor.Id,Rational.ofDecimal actor.InitialGauge) |> Map.ofList
+        let totals = turns |> List.countBy _.ActorId |> Map.ofList
+        let summary (actor: Combatant, team) =
+            let gauge = finalGauge[actor.Id]
+            let delay = TurnSimulator.nextReadyIn actor.Speed gauge |> Option.get
+            Projection.obj ["id",Projection.str actor.Id; "team",Projection.str team
+                            "actions",Projection.intNode (Map.tryFind actor.Id totals |> Option.defaultValue 0)
+                            "nextIn",r delay; "gauge",r gauge]
+        let turn (turn: Turn) =
+            Projection.obj ["number",Projection.str(string turn.Number); "actorId",Projection.str turn.ActorId
+                            "time",r turn.Time; "elapsed",r turn.Elapsed; "before",gauges turn.Before; "after",gauges turn.After]
+        Projection.obj ["kind",Projection.str "turn_analysis"; "turns",Projection.array turn turns
+                        "participants",Projection.array summary rows]
 
     let battle meta state = Projection.state meta.Definitions meta.Seed meta.Limit state
 
@@ -149,6 +208,8 @@ type RuntimeSession() =
                 let data =
                     match text "op" request with
                     | "ping" -> Projection.obj ["kind",Projection.str "ready"]
+                    | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
+                    | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
                     | "validate" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         Projection.obj ["kind",Projection.str "validated"; "seed",Projection.str(string scenario.Seed)

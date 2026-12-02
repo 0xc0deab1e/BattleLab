@@ -48,11 +48,11 @@ module internal GaugeSchedule =
     let private zero = Rational.ofInt 0
     let private threshold = Rational.ofInt 100
 
-    let private timeUntilReady combatant =
-        if Rational.compare combatant.Gauge threshold >= 0 then
+    let timeUntilReady speed gauge =
+        if Rational.compare gauge threshold >= 0 then
             zero
         else
-            Rational.divideByPositive (Rational.subtract threshold combatant.Gauge) combatant.Speed
+            Rational.divideByPositive (Rational.subtract threshold gauge) speed
 
     let private advanceTime elapsed (combatant: CombatantState) =
         { combatant with
@@ -78,8 +78,8 @@ module internal GaugeSchedule =
             let elapsed =
                 rest
                 |> List.fold (fun earliest combatant ->
-                    let ready = timeUntilReady combatant
-                    if Rational.compare ready earliest < 0 then ready else earliest) (timeUntilReady first)
+                    let ready = timeUntilReady combatant.Speed combatant.Gauge
+                    if Rational.compare ready earliest < 0 then ready else earliest) (timeUntilReady first.Speed first.Gauge)
 
             let before = combatants |> List.map (advanceTime elapsed)
             selectNextActor before |> Option.map (fun actor -> elapsed, before, actor)
@@ -144,6 +144,9 @@ module TurnSimulator =
                   After = snapshots after }
 
             Ok(turn, nextState)
+
+    let nextReadyIn speed gauge =
+        if speed <= 0m then None else Some(GaugeSchedule.timeUntilReady (Rational.ofDecimal speed) gauge)
 
     let simulate count combatants =
         let rec run remaining state turns =

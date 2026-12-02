@@ -439,3 +439,29 @@ let ``nested input selectors reject missing execution context and user dependent
     match load (source.Replace("SELECTOR",selector)) with
     | Error e -> eq "semantic" e.Stage
     | _ -> Assert.Fail "Expected a pre-action selector error"
+
+[<Test>]
+let ``catalog resolves multi-file definitions and keeps their source positions`` () =
+    let status = ";\n(status mark (duration until holder_died))"
+    let unit = "(scenario (seed 1) (max_turns 1))\n(unit actor (stats (speed 10.5) (max_hp 100)) (skill hit (effect mark (targets self (apply mark))) (level 2 (cooldown 1))))\n"
+    let catalog = Dsl.loadCatalog ["status.battle", status; "unit.battle", unit] |> ok
+    let definition, location = catalog.Units |> List.exactlyOne
+    eq "actor" definition.Id
+    eq "unit.battle" location.StreamName
+    eq 2L location.Line
+    eq 1 definition.Skills["hit"].Levels.Length
+    eq (UntilEvent HolderDied) (catalog.Statuses |> List.exactlyOne |> fst |> _.Policy.Duration)
+    let scenario = "(scenario (seed 42) (max_turns 1) (fighter a actor blue) (fighter b actor red) (act a hit))"
+    let result = Dsl.loadMany (catalog.Documents @ ["generated.battle", scenario]) |> ok |> Scenario.run |> ok
+    eq 1L result.State.TurnsConsumed
+
+[<Test>]
+let ``catalog rejects missing references and duplicate definitions`` () =
+    let unit = "(unit actor (skill hit (effect mark (targets self (apply mark)))))"
+    let requireError code result =
+        match result with
+        | Ok _ -> Assert.Fail("Expected catalog error")
+        | Error (error: Diagnostic) -> eq code error.Code
+    Dsl.loadCatalog ["actor.battle",unit] |> requireError "dsl_semantic"
+    Dsl.loadCatalog ["status.battle","(status mark)"; "one.battle",unit; "two.battle",unit]
+    |> requireError "dsl_semantic"

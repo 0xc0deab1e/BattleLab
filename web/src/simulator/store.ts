@@ -1,13 +1,13 @@
 import { createStore } from 'zustand/vanilla';
 import { type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
 import { BattleLabClient, type WorkerState } from '../wasm/client';
-import { type BranchSnapshot, type Snapshot, restore, save } from './model';
+import { type BranchSnapshot, type Provenance, type Snapshot, restore, save } from './model';
 
 type Runtime = Pick<BattleLabClient, 'request' | 'initialize' | 'terminate' | 'status'>;
 type Metrics = Pick<Awaited<ReturnType<Runtime['request']>>, 'roundTripMs' | 'workerInitMs' | 'bytes'>;
 type Input = { id: Handle; choice: Decision };
 type Live = { snapshot: Snapshot; simulation?: Handle; input?: Input };
-type Pin = { input: Input; base: Snapshot };
+type Pin = { input: Input; base: Snapshot; origin: NonNullable<BranchSnapshot['origin']> };
 type Branch = BranchSnapshot & { simulation?: Handle };
 type Fixtures = Record<string, Document[]>;
 type Problem = RuntimeError & { freshLocation?: boolean };
@@ -31,6 +31,7 @@ function frame(data: Data, base?: Snapshot): Live {
     const open = data.kind === 'input_required';
     const running = data.kind === 'prepared' || data.kind === 'turn_advanced';
     const snapshot: Snapshot = {
+        provenance: base?.provenance,
         kind: data.kind, state: data.state, outcome: 'outcome' in data ? data.outcome : undefined,
         events: [...(base?.events ?? []), ...(data.events ?? [])],
         preview: open && 'decisionEvents' in data ? data.decisionEvents : []
@@ -106,17 +107,17 @@ export function makeStore(client: Runtime, storage?: Storage) {
         set({ error: { ...error, freshLocation: 'documents' in request && current().documents === request.documents } });
     }
     function updateLive(live: Live) {
-        const completed = live.snapshot.kind === 'simulation_ended' || live.snapshot.kind === 'turn_limit';
+        const completed = ['simulation_ended', 'turn_limit', 'turn_advanced'].includes(live.snapshot.kind);
         set({ live, retired: null, ...(completed ? { last: live.snapshot } : {}), skill: live.input?.choice.options[0]?.skillId ?? '',
             targets: [], interrupted: false });
         if (completed) persist();
     }
-    function loadWorkspace(fixture: string) {
+    function loadWorkspace(fixture: string, supplied?: Document[]) {
         if (current().pending) return;
-        const docs = current().fixtures[fixture] ?? [emptyDoc];
+        const docs = supplied ?? current().fixtures[fixture] ?? [emptyDoc];
         return perform('작업 공간 전환', async token => {
             const owned = ids(current());
-            set({ documents: docs.map(doc => ({ ...doc })), active: 0, fixture, dirty: false, validation: '',
+            set({ documents: docs.map(doc => ({ ...doc })), active: supplied ? supplied.length - 1 : 0, fixture, dirty: Boolean(supplied), validation: '',
                 validated: null, executed: null, live: null, last: null, retired: null, pin: null, branches: [],
                 skill: '', targets: [], interrupted: false });
             persist();
@@ -175,9 +176,15 @@ export function makeStore(client: Runtime, storage?: Storage) {
             clearRuntime(Boolean(live?.simulation || live?.input || pin || pending));
             set({ worker: client.status, error: null });
         },
-        start(op: 'validate' | 'batch' | 'prepare') {
+        query(request: Extract<Request, { op: 'analyze_turn_order' }> | { op: 'catalog'; documents: Document[] }) {
+            let result: Data | undefined;
+            return perform(request.op === 'catalog' ? '콘텐츠 검증' : '행동 순서 분석', async token => {
+                result = await send(request, token);
+            }).then(() => result);
+        },
+        start(op: 'validate' | 'batch' | 'prepare', inputDocuments?: Document[]) {
             return perform({ validate: 'DSL 검증', batch: '일괄 실행', prepare: '전투 준비' }[op], async token => {
-                const documents = current().documents;
+                const documents = inputDocuments ?? current().documents;
                 if (op === 'validate') set({ validation: '', validated: null });
                 const data = await send({ op, documents }, token);
                 if (!data) return;
@@ -188,7 +195,10 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 const owned = ids(current());
                 if ('simulationId' in data && data.simulationId) owned.add(data.simulationId);
                 set({ executed: documents, branches: [], pin: null });
-                updateLive(frame(data));
+                const live = frame(data);
+                const provenance: Provenance = { protocol: 1, mode: op === 'batch' ? 'batch' : 'step',
+                    seed: live.snapshot.state.seed, limit: live.snapshot.state.turnLimit, documents, actions: [] };
+                updateLive({ ...live, snapshot: { ...live.snapshot, provenance } });
                 persist();
                 await release(owned, token);
             });
@@ -215,7 +225,10 @@ export function makeStore(client: Runtime, storage?: Storage) {
         pinDecision() {
             const { live, pin, pending } = current();
             if (pending || pin || !live?.input) return;
-            set({ pin: { input: live.input, base: live.snapshot }, branches: [] });
+            const { actorId, turn } = live.input.choice;
+            const origin = { group: globalThis.crypto.randomUUID?.() ?? String(Date.now()), actor: actorId, turn,
+                start: live.snapshot.events.length + live.snapshot.preview.length };
+            set({ pin: { input: live.input, base: live.snapshot, origin }, branches: [] });
             persist();
         },
         selectPinned() {
@@ -240,10 +253,15 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 if (!data) return;
                 if ('simulationId' in data && data.simulationId) owned.add(data.simulationId);
                 const result = frame(data, live?.snapshot);
-                if (asBranch) {
+                const provenance = result.snapshot.provenance;
+                if (provenance?.actions) {
+                    result.snapshot.provenance = { ...provenance, actions: [...provenance.actions,
+                        { actor: input.choice.actorId, turn: input.choice.turn, skill, targets }] };
+                }
+                if (asBranch && pin) {
                     const number = ++branchNumber;
                     set({ branches: [...branches, {
-                        id: String(number), name: `분기 ${number}`, skill, targets, snapshot: result.snapshot, simulation: result.simulation
+                        id: String(number), name: `분기 ${number}`, skill, targets, snapshot: result.snapshot, simulation: result.simulation, origin: pin.origin
                     }] });
                     persist();
                 } else updateLive(result);

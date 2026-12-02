@@ -10,6 +10,8 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 
 | 요청 `op` | 추가 필드와 동작 |
 | --- | --- |
+| `catalog` | `documents`의 콘텐츠를 검증하고 정의·원본 위치와 콘텐츠 문서를 조회한다 |
+| `analyze_turn_order` | `participants: [{id, team, speed, gauge}]`, `actionCount`로 단순 행동 순서를 분석한다 |
 | `validate` | `documents: [{file, source}]`의 DSL과 구성을 검사한다 |
 | `batch` | `documents`의 행동 계획 전체를 실행한다 |
 | `prepare` | `documents`로 초기 시뮬레이션을 만들고 `simulationId`를 반환한다 |
@@ -25,3 +27,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정수 문자열 쌍으로 표현한다. 큰 정수인 Seed, 턴 및 난수 카운터와 상태 인스턴스 ID에도 10진 문자열을 사용한다. 제한된 Int32 범위의 HP, 중첩, 쿨타임은 JSON 숫자다. JavaScript에서 정확한 정수 연산에는 `BigInt`를 사용한다.
 
 상태 투영은 유닛·HP·행동 게이지·스탯·쿨타임·상태 효과·시간·Seed·난수 소비 횟수를 담는다. 이벤트는 `{kind, data}`로 종류와 주요 관측 데이터를 투영한다. 내부 RNG 상태, 실행 클로저와 큐, Trigger 카운터, 일부 상세 계산 입력은 엔진 안에 남는다. Native 비교는 동일 투영의 필드와 이벤트 순서를 검사하며 핸들 및 계측 정보는 비교 대상에서 뺀다.
+
+`catalog`와 `analyze_turn_order`는 핸들을 생성하지 않는다. `catalog`는 정의 ID, 출처의 파일·행·열, 기본 스탯, 스킬의 기본 쿨타임과 대상 정책·강화 범위, 성장 및 장비 조건과 상태 정의를 제공한다. 생성 시나리오와 합쳐 사용할 수 있도록 기존 시나리오 선언의 위치를 공백으로 보존한 콘텐츠 문서를 함께 반환한다.
+
+`analyze_turn_order`의 속도와 게이지는 정확 소수 문자열이다. 기존 TurnSimulator의 참가자 제한 1~8개를 사용하고, 요청마다 0~250행동을 분석할 수 있다. 반환되는 시각, 행동 간격, 전후 게이지와 다음 준비 시간은 Rational DTO다. 상태와 상태 관련 사건에는 `duration: {kind, event, tick}`가 추가되며 `remainingTurns`의 의미는 유지된다. `event`는 `until_event`에서 종료 사건을 제공한다.

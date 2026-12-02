@@ -32,10 +32,46 @@ module internal Projection =
              "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
     let private actionTrace (row: ActionTrace) = obj ["actionId",actionId row.Id; "action",action row.Action]
 
+    let duration (definition: StatusPolicy) =
+        let kind, ending =
+            match definition.Duration with
+            | OwnerTurnStart _ -> "owner_turn_start", None
+            | OwnerTurnEnd _ -> "owner_turn_end", None
+            | UntilEvent event -> "until_event", Some(string event)
+            | Permanent -> "permanent", None
+        obj ["kind",str kind; "event",optional str ending; "tick",str (string definition.DurationTick)]
+
+    let catalog (catalog: BattleLab.Dsl.Catalog) =
+        let location (p: FParsec.Position) =
+            obj ["file",str p.StreamName; "line",str(string p.Line); "column",str(string p.Column)]
+        let unit (row: UnitDefinition, p) =
+            let skill (_, (definition: SkillDefinition)) =
+                let policy,count =
+                    match definition.Base.InputTargets with
+                    | NoInput -> "none",Some 0
+                    | Unrestricted -> "unrestricted",None
+                    | SelectTargets(_,count) -> "select",Some count
+                obj ["id",str definition.Base.Id; "cooldown",intNode definition.Base.Cooldown
+                     "maxLevel",intNode (1 + definition.Levels.Length); "policy",str policy; "count",optional intNode count]
+            let unlock (gate,skillId,_) =
+                let kind,value =
+                    match gate with
+                    | Growth level -> "growth", str(string level)
+                    | Equipment id -> "equipment",str id
+                obj ["kind",str kind; "value",value; "skillId",str skillId]
+            obj ["id",str row.Id; "location",location p; "skills",array skill (Map.toList row.Skills)
+                 "defaults",optional (fun (stats: BaseStats) ->
+                    obj ["speed",str(stats.Speed.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                         "maxHp",intNode stats.MaxHp; "attack",intNode stats.Attack; "defense",intNode stats.Defense]) row.Defaults
+                 "unlocks",array unlock row.Unlocks]
+        obj ["kind",str "catalog"; "units",array unit catalog.Units
+             "statuses",array (fun (status: BattleLab.Engine.EffectAst.StatusDefinition,p) -> obj ["id",str status.Policy.Id; "location",location p; "duration",duration status.Policy]) catalog.Statuses
+             "documents",array (fun (file,source) -> obj ["file",str file; "source",str source]) catalog.Documents]
+
     let private status (item: StatusInstance) =
         obj ["id",str item.Definition.Id; "instanceId",str (string item.InstanceId)
              "sourceId",str item.SourceId; "holderId",str item.HolderId; "value",rational item.Value
-             "stacks",intNode item.Stacks; "remainingTurns",optional intNode item.RemainingTurns
+             "duration",duration item.Definition; "stacks",intNode item.Stacks; "remainingTurns",optional intNode item.RemainingTurns
              "activeModifierIndices",array intNode item.ActiveApplicationModifiers]
 
     let private damageContext (row: DamageContext) =

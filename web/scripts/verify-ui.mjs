@@ -113,6 +113,19 @@ try {
     const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')));
     assert.equal(saved.branches[0].simulation, undefined);
     assert.equal(saved.last.events.length, 120);
+    assert.equal(saved.last.provenance.mode, 'step');
+    assert.deepEqual(saved.last.provenance.actions.map(action => action.skill), ['focus','blitz','reset','barrage','mend']);
+    assert.equal(saved.last.provenance.documents[0].file, 'scenarios/relay.battle');
+    assert.equal(saved.branches[0].origin.group, saved.branches[1].origin.group);
+    assert.equal(saved.branches[0].origin.start, saved.branches[1].origin.start);
+    assert.equal(saved.branches[0].snapshot.provenance.actions.at(-1).skill, 'reset');
+    assert.equal(saved.branches[1].snapshot.provenance.actions.at(-1).skill, 'hold');
+    await table.getByText(/공통 결정 3턴/).first().waitFor();
+    for (const branch of saved.branches) {
+        const from = 1 + Math.max(branch.origin.start, branch.snapshot.eventOffset);
+        const to = branch.snapshot.eventOffset + branch.snapshot.events.length;
+        if (from <= to) assert(await table.getByText('조회 범위 #' + from + '~#' + to + ' · ' + (to - from + 1) + '건', { exact: true }).count());
+    }
     assert.equal(saved.last.eventOffset, 12);
     await page.setViewportSize({ width: 390, height: 850 });
     await button('DSL 문서').click();
@@ -129,12 +142,73 @@ try {
     await button('scratch.battle').waitFor();
     await button('현재 문서 제거').click();
     assert.equal(await button('scratch.battle').count(), 0);
-    await page.locator('input[type=file]').setInputFiles({ name: 'imported.battle', mimeType: 'text/plain', buffer: Buffer.from('; imported') });
+    await page.locator('.editor-panel input[type=file]').setInputFiles({ name: 'imported.battle', mimeType: 'text/plain', buffer: Buffer.from('; imported') });
     await button('imported.battle').waitFor();
     assert.match(await editor.textContent(), /; imported/);
     const exported = page.waitForEvent('download');
     await button('현재 문서 내보내기').click();
     assert.equal((await exported).suggestedFilename(), 'imported.battle');
+
+    const builderPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    builderPage.setDefaultTimeout(15000);
+    await builderPage.goto(url);
+    await builderPage.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
+    await builderPage.getByLabel('DSL 예제').selectOption('relay.battle');
+    const findButton = name => builderPage.getByRole('button', { name, exact: true });
+    await findButton('시나리오 빌더').click();
+    await builderPage.getByLabel('콘텐츠 파일').setInputFiles({ name: 'builder-status.battle',
+        mimeType: 'text/plain', buffer: Buffer.from('(status ui_mark (duration until holder_died))') });
+    // Import reads the file asynchronously and updates the shared workspace.
+    await builderPage.getByText('builder-status.battle', { exact: true }).waitFor({ state: 'attached' });
+    await findButton('콘텐츠 검증').click();
+    await builderPage.getByLabel('객체 정의').selectOption('striker');
+    await findButton('원본 정의 열기').click();
+    assert.equal(await builderPage.getByRole('textbox', { name: 'DSL 원문' }).evaluate(node => document.activeElement === node), true);
+    await findButton('시나리오 빌더').click();
+    await findButton('참가 객체 추가').click();
+    const fill = (label, value) => builderPage.getByLabel(label, { exact: true }).fill(value);
+    await fill('속도', '110.00000000000000001');
+    await fill('최대 HP', '100');
+    await fill('초기 행동 게이지', '123.5');
+    await fill('성장 단계', '1');
+    await builderPage.getByLabel('blitz 강화', { exact: true }).selectOption('2');
+    await builderPage.getByLabel('relay 장비 조건', { exact: true }).check();
+    await findButton('객체 복제').click();
+    await builderPage.getByLabel('참가 팀').selectOption('red');
+    const previewText = await builderPage.getByTestId('generated-dsl').textContent();
+    assert.match(previewText, /fighter fighter-1 striker blue/);
+    assert.match(previewText, /fighter fighter-2 striker red/);
+    assert.match(previewText, /\(levels \(blitz 2\)\).*\(equipment relay\)/);
+    assert.match(previewText, /110\.00000000000000001/);
+    await findButton('생성 DSL 검증').click();
+    await builderPage.getByText(/검증 완료 · 2개 객체/).waitFor();
+    await findButton('빌더 전투 준비').click();
+    await findButton('다음 결정').click();
+    await builderPage.getByRole('radio', { name: 'blitz', exact: true }).check();
+    await builderPage.getByRole('checkbox', { name: 'fighter-2', exact: true }).check();
+    await findButton('행동 제출').click();
+    await builderPage.locator('summary').filter({ hasText: '실행 원본 · 단계별' }).first().waitFor();
+    await findButton('다음 결정').waitFor();
+    await builderPage.reload();
+    await builderPage.getByText('조회용 결과', { exact: true }).waitFor();
+    const builderSaved = await builderPage.evaluate(() => ({
+        saved: JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')),
+        draft: JSON.parse(sessionStorage.getItem('battlelab.builder.v1'))
+    }));
+    assert.equal(builderSaved.draft.participants.length, 2);
+    assert.equal(builderSaved.saved.last.provenance.actions[0].skill, 'blitz');
+    assert.match(builderSaved.saved.last.provenance.documents.at(-1).source, /123\.5/);
+    await findButton('행동 순서 분석').click();
+    await findButton('구성 A 분석').click();
+    await builderPage.getByRole('heading', { name: '행동 순서 비교' }).waitFor();
+    await findButton('B로 복제').click();
+    await fill('B 1 속도', '205');
+    await findButton('구성 B 분석').click();
+    await builderPage.locator('.analysis-tables tbody tr[data-changed=true]').first().waitFor();
+    const firstRow = builderPage.locator('.analysis-tables tbody tr').first();
+    assert.match(await firstRow.locator('td').first().textContent(), /^a/);
+    assert.match(await firstRow.locator('td').nth(1).textContent(), /^b/);
+    await builderPage.close();
 
     dev = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
     await dev.listen();

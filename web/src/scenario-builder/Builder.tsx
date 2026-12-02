@@ -1,0 +1,239 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
+import type { Catalog, Document } from '../contracts/protocol';
+import { Badge, Button } from '../shared/ui';
+import { draftSchema, emptyParticipant, generateScenario, openDraft, saveDraft, statFields, type Draft, type Participant } from './draft';
+
+type Props = {
+    documents: Document[]; busy: boolean;
+    validation: string; validated: Document[] | null;
+    catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
+    execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch') => void;
+    openSource: (location: Catalog['units'][number]['location']) => void;
+    importContent: (documents: Document[]) => string;
+    importGenerated: (documents: Document[]) => void;
+};
+export function download(file: string, source: string) {
+    const href = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = href; link.download = file; link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+function checkValue(values: string[], value: string, active: boolean) {
+    return active ? [...values, value] : values.filter(item => item !== value);
+}
+const labels = { none: '대상 입력 없음', select: '대상 선택', unrestricted: '자유 선택' } as const;
+
+export function Builder(props: Props) {
+    const [saved] = useState(openDraft);
+    const [draft, setDraft] = useState(saved.draft);
+    const [warning, setWarning] = useState(saved.warning);
+    const [catalog, setCatalog] = useState<Catalog>();
+    const [from, setFrom] = useState<Document[]>();
+    const [definition, setDefinition] = useState('');
+    const [selected, setSelected] = useState(0);
+    const [teamName, setTeamName] = useState('');
+    const current = draft.participants[selected];
+    const detail = catalog?.units.find(unit => unit.id === definition);
+    const config = catalog?.units.find(unit => unit.id === current?.definition);
+    const stale = from !== props.documents;
+    const projection = useMemo(() => {
+        if (!catalog) return {};
+        try { return { doc: generateScenario(draft, catalog, props.documents.map(doc => doc.file)) }; }
+        catch (error) { return { problem: (error as Error).message }; }
+    }, [draft, catalog, props.documents]);
+    const generated = projection.doc;
+    const executionSet = generated && catalog && !stale && catalog.documents.length < 32 ? [...catalog.documents, generated] : undefined;
+    const isValidated = executionSet && props.validated?.length === executionSet.length && executionSet.every((row, i) =>
+        row.file === props.validated?.[i].file && row.source === props.validated?.[i].source);
+
+    useEffect(() => { const result = saveDraft(draft); if (result) setWarning(result); }, [draft]);
+
+    async function refresh() {
+        const documents = props.documents;
+        const reply = await props.catalogRequest(documents);
+        if (!reply) return;
+        setCatalog(reply);
+        setFrom(documents);
+        if (!reply.units.some(unit => unit.id === definition)) setDefinition(reply.units[0]?.id ?? '');
+    }
+    function patch(next: Partial<Participant>) {
+        setDraft(old => ({ ...old, participants: old.participants.map((p, i) => i === selected ? { ...p, ...next } : p) }));
+    }
+    function add(source?: Participant) {
+        if ((!source && !detail) || draft.participants.length >= 32) return;
+        const used = new Set(draft.participants.map(p => p.id));
+        let n = 1;
+        while (used.has('fighter-' + n)) n++;
+        const id = 'fighter-' + n;
+        setSelected(draft.participants.length);
+        setDraft({ ...draft, participants: [...draft.participants, source ? { ...source, id } : emptyParticipant(id, definition, draft.teams[0])] });
+    }
+    function move(delta: number) {
+        const list = [...draft.participants];
+        const destination = selected + delta;
+        if (!list[destination]) return;
+        [list[selected], list[destination]] = [list[destination], list[selected]];
+        setDraft({ ...draft, participants: list }); setSelected(destination);
+    }
+    function renameTeam(index: number, name: string) {
+        const old = draft.teams[index];
+        setDraft({ ...draft, teams: draft.teams.map((value, i) => index === i ? name : value),
+            participants: draft.participants.map(p => p.team === old ? { ...p, team: name } : p) });
+    }
+    function updateAction(index: number, field: 'actor' | 'skill' | 'targets', value: string) {
+        setDraft({ ...draft, actions: draft.actions.map((action, i) =>
+            index === i ? { ...action, [field]: value, ...(field === 'actor' ? { skill: '' } : {}) } : action) });
+    }
+    const defaultStats = config?.defaults && { speed: config.defaults.speed, max_hp: String(config.defaults.maxHp),
+        attack: String(config.defaults.attack), defense: String(config.defaults.defense) };
+    const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []), ...(current?.equipment ?? [])])];
+    return <div className="builder">
+        {warning && <p className="notice" role="status">{warning}</p>}
+        <div className="builder-grid">
+            <section className="panel">
+                <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
+                <div className="builder-body">
+                    <div className="builder-tools">
+                        <Button size="compact" disabled={props.busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
+                        <label className="builder-file">콘텐츠 불러오기<input aria-label="콘텐츠 파일" type="file" multiple accept=".battle,.txt" onChange={async e => {
+                            const files = Array.from(e.currentTarget.files ?? []);
+                            e.currentTarget.value = '';
+                            if (files.reduce((sum, f) => sum + f.size, 0) > 1_000_000) { setWarning('콘텐츠 파일 합계는 1 MB까지 가져올 수 있습니다.'); return; }
+                            try { setWarning(props.importContent(await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() }))))); }
+                            catch { setWarning('콘텐츠 파일을 읽을 수 없습니다.'); }
+                        }}/></label>
+                    </div>
+                    <p className="muted">현재 DSL 문서에서 콘텐츠를 조회합니다. 예제는 상단에서 선택하세요.</p>
+                    {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
+                    {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
+                        {catalog.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
+                        {detail && <>
+                            <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location)}>원본 정의 열기</Button>
+                            <div className="definition-detail">
+                                <strong>{detail.id}</strong>
+                                <p>{detail.defaults ? `SPD ${detail.defaults.speed} · HP ${detail.defaults.maxHp} · ATK ${detail.defaults.attack} · DEF ${detail.defaults.defense}` : '기본 SPD·최대 HP 없음'}</p>
+                                {detail.skills.map(skill => <div key={skill.id}><code>{skill.id}</code> · 쿨타임 {skill.cooldown} · 최대 Lv {skill.maxLevel} · {labels[skill.policy]}{skill.policy === 'select' ? ' ' + skill.count : ''}</div>)}
+                                {detail.unlocks.map((gate, i) => <div key={i}>{gate.kind === 'growth' ? '성장' : '장비 조건'} <code>{gate.value} → {gate.skillId}</code></div>)}
+                            </div>
+                            <Button size="compact" disabled={draft.participants.length >= 32} onClick={() => add()}><Plus/>참가 객체 추가</Button>
+                        </>}
+                        <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
+                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location)}>{status.id}</Button>)}</details>
+                    </>}
+                </div>
+            </section>
+            <section className="panel">
+                <div className="panel-head"><h2><ListChecks/>참가 순서</h2><Badge>{draft.participants.length} / 32</Badge></div>
+                <div className="builder-body">
+                    <div className="builder-teams">{draft.teams.map((team, i) => <label key={i + ':' + team}>팀 {i + 1}<input defaultValue={team} onBlur={e => {
+                        const value = e.currentTarget.value.trim();
+                        if (value === team) return;
+                        if (!/^[^\s();]+$/u.test(value) || draft.teams.includes(value)) {
+                            e.currentTarget.value = team; setWarning('팀 이름은 중복 없는 DSL 식별자여야 합니다.'); return;
+                        }
+                        setWarning(''); renameTeam(i, value);
+                    }}/></label>)}</div>
+                    <div className="builder-tools"><input placeholder="새 팀" aria-label="새 팀 이름" value={teamName} onChange={e => setTeamName(e.target.value)}/>
+                        <Button size="compact" variant="outline" disabled={!teamName || draft.teams.includes(teamName) || draft.teams.length >= 32} onClick={() => {
+                            setDraft({ ...draft, teams: [...draft.teams, teamName] }); setTeamName('');
+                        }}>팀 추가</Button></div>
+                    <ol className="participant-order">{draft.participants.map((p, i) => <li key={i}>
+                        <button type="button" data-current={selected === i} onClick={() => setSelected(i)}>
+                            <code>{i + 1}</code><span>{p.id} <small>{p.team} · {p.definition}</small></span>
+                            {catalog && !catalog.units.some(unit => unit.id === p.definition) && <Badge tone="danger">정의 누락</Badge>}
+                        </button>
+                    </li>)}</ol>
+                    {current && <div className="builder-tools">
+                        <Button size="icon" variant="outline" aria-label="한 칸 위" disabled={selected === 0} onClick={() => move(-1)}><ArrowUp/></Button>
+                        <Button size="icon" variant="outline" aria-label="한 칸 아래" disabled={selected === draft.participants.length - 1} onClick={() => move(1)}><ArrowDown/></Button>
+                        <Button size="compact" variant="outline" disabled={draft.participants.length >= 32} onClick={() => add(current)}><Copy/>객체 복제</Button>
+                        <Button size="icon" variant="ghost" aria-label="참가 객체 제거" onClick={() => {
+                            setSelected(Math.max(0, selected - 1));
+                            setDraft({ ...draft, participants: draft.participants.filter((_, i) => i !== selected) });
+                        }}><Trash2/></Button>
+                    </div>}
+                </div>
+            </section>
+            <section className="panel">
+                <div className="panel-head"><h2>참가 객체 설정</h2>{current && <Badge>{current.id}</Badge>}</div>
+                <div className="builder-body">{!current ? <p className="muted">참가 객체를 선택하세요.</p> : <>
+                    <div className="builder-fields">
+                        <label>인스턴스 ID<input value={current.id} onChange={e => patch({ id: e.target.value })}/></label>
+                        <label>참가 팀<select value={current.team} onChange={e => patch({ team: e.target.value })}>{draft.teams.map((team,i) => <option key={i}>{team}</option>)}</select></label>
+                        <label>참가 정의<select value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
+                            {!config && <option>{current.definition}</option>}
+                            {catalog?.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
+                        <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
+                            <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
+                    </div>
+                    <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>
+                    <div className="builder-fields">{statFields.map(([key, label]) => {
+                        const inherited = defaultStats?.[key as keyof typeof defaultStats];
+                        return <label key={key}>{label}<input value={current.stats[key] ?? ''} placeholder={inherited ? '기본 ' + inherited : '생략'}
+                            onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/></label>;
+                    })}</div>
+                    <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
+                    <details open><summary>강화·조건</summary>
+                        <div className="builder-fields">{config?.skills.filter(skill => skill.maxLevel > 1).map(skill => <label key={skill.id}>{skill.id} 강화
+                            <select aria-label={skill.id + ' 강화'} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
+                                <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
+                            </select></label>)}</div>
+                        {equipment.map(id => <label className="model-check" key={id}><input type="checkbox" checked={current.equipment.includes(id)}
+                            onChange={e => patch({ equipment: checkValue(current.equipment, id, e.target.checked) })}/>{id} 장비 조건</label>)}
+                        {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>성장 {gate.value} → {gate.skillId}</p>)}
+                    </details>
+                    <details><summary>면역 및 적용 제한</summary>
+                        <label className="model-check"><input type="checkbox" checked={current.immunity.includes('debuff')}
+                            onChange={e => patch({ immunity: checkValue(current.immunity, 'debuff', e.target.checked) })}/>약화 효과 면역</label>
+                        {catalog?.statuses.map(status => <div className="builder-tools" key={status.id}><span>{status.id}</span>
+                            <label className="model-check"><input type="checkbox" checked={current.immunity.includes(status.id)}
+                                onChange={e => patch({ immunity: checkValue(current.immunity, status.id, e.target.checked) })}/>면역</label>
+                            <label className="model-check"><input type="checkbox" checked={current.restrictions.includes(status.id)}
+                                onChange={e => patch({ restrictions: checkValue(current.restrictions, status.id, e.target.checked) })}/>적용 제한</label>
+                        </div>)}
+                    </details>
+                </>}</div>
+            </section>
+        </div>
+        <section className="panel builder-output">
+            <div className="panel-head"><h2>시나리오 설정과 생성 DSL</h2><Badge>{generated?.file ?? '초안'}</Badge></div>
+            <div className="builder-body">
+                <div className="builder-tools"><label>Seed<input value={draft.seed} onChange={e => setDraft({ ...draft, seed: e.target.value })}/></label>
+                    <label>턴 한도<input value={draft.limit} onChange={e => setDraft({ ...draft, limit: e.target.value })}/></label></div>
+                <details><summary>일괄 실행용 행동 계획 {draft.actions.length}개</summary>
+                    {draft.actions.map((action,i) => <div className="builder-tools" key={i}>
+                        <select aria-label={`행동 ${i + 1} 객체`} value={action.actor} onChange={e => updateAction(i, 'actor', e.target.value)}>
+                            <option value="">행동자</option>{draft.participants.map((p,index) => <option key={index}>{p.id}</option>)}</select>
+                        <input aria-label={`행동 ${i + 1} 스킬`} placeholder="스킬 ID" value={action.skill} onChange={e => updateAction(i, 'skill', e.target.value)}/>
+                        <input aria-label={`행동 ${i + 1} 대상`} placeholder="대상 ID (공백 구분)" value={action.targets} onChange={e => updateAction(i, 'targets', e.target.value)}/>
+                        <Button variant="ghost" size="icon" aria-label={`행동 ${i + 1} 제거`} onClick={() => setDraft({ ...draft, actions: draft.actions.filter((_, j) => j !== i) })}><Trash2/></Button>
+                    </div>)}
+                    <Button size="compact" variant="outline" disabled={draft.actions.length === 250}
+                        onClick={() => setDraft({ ...draft, actions: [...draft.actions, { actor: '', skill: '', targets: '' }] })}>행동 추가</Button>
+                </details>
+                {projection.problem && <p className="muted">{projection.problem}</p>}
+                {(catalog?.documents.length ?? 0) >= 32 && <p className="notice">생성 문서를 포함해 전체 문서를 32개 이하로 줄이세요.</p>}
+                {isValidated && <p className="notice" role="status">{props.validation}</p>}
+                {generated && <pre data-testid="generated-dsl">{generated.source}</pre>}
+                <div className="builder-tools">
+                    <Button variant="outline" size="compact" disabled={props.busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate')}>생성 DSL 검증</Button>
+                    <Button size="compact" disabled={props.busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'prepare')}>빌더 전투 준비</Button>
+                    <Button variant="outline" size="compact" disabled={props.busy || !executionSet || !draft.actions.length} onClick={() => executionSet && props.execute(executionSet, 'batch')}>계획 일괄 실행</Button>
+                    <Button variant="outline" size="compact" disabled={!generated || stale} onClick={() => generated && download(generated.file, generated.source)}>DSL 내보내기</Button>
+                    <Button variant="outline" size="compact" disabled={props.busy || !executionSet} onClick={() => executionSet && props.importGenerated(executionSet)}>DSL 편집기로 열기</Button>
+                    <Button variant="ghost" size="compact" onClick={() => download('scenario-draft.json', JSON.stringify(draft, null, 2))}>초안 저장</Button>
+                    <label className="builder-file">초안 열기<input aria-label="초안 파일" type="file" accept=".json" onChange={async e => {
+                        const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
+                        if (!file) return;
+                        try {
+                            if (file.size > 1_000_000) throw new Error('oversized');
+                            setDraft(draftSchema.parse(JSON.parse(await file.text()))); setSelected(0); setWarning('');
+                        } catch { setWarning('지원되는 빌더 초안 파일을 선택하세요.'); }
+                    }}/></label>
+                </div>
+                <p className="muted">빌더 실행은 검증한 콘텐츠와 생성한 DSL을 사용합니다. DSL 편집기로 연 문서는 독립적으로 편집됩니다.</p>
+            </div>
+        </section>
+    </div>;
+}

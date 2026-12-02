@@ -7,13 +7,39 @@ export const documentSchema = z.object({ file: z.string().min(1), source: z.stri
 const handle = z.string().min(1);
 const integers = z.record(z.string(), z.int());
 const stats = z.record(z.string(), rationalSchema);
+const locationSchema = z.object({ file: z.string(), line: natural, column: natural });
+export const durationSchema = z.object({
+    kind: z.enum(['owner_turn_start', 'owner_turn_end', 'until_event', 'permanent']),
+    event: z.enum(['HolderDied', 'SourceDied', 'HolderRevived']).nullable(),
+    tick: z.enum(['TickOnBoundary', 'SkipHolderGrantTurn'])
+});
+const unitDefinition = z.object({
+    id: z.string(), location: locationSchema, defaults: z.object({
+        speed: z.string(), maxHp: z.int(), attack: z.int(), defense: z.int()
+    }).nullable(),
+    skills: z.array(z.object({ id: z.string(), cooldown: z.int(), maxLevel: z.int(),
+        policy: z.enum(['none', 'unrestricted', 'select']), count: z.int().nullable() })),
+    unlocks: z.array(z.object({ kind: z.enum(['growth', 'equipment']), value: z.string(), skillId: z.string() }))
+});
+const catalog = z.object({ kind: z.literal('catalog'), units: z.array(unitDefinition),
+    statuses: z.array(z.object({ id: z.string(), location: locationSchema, duration: durationSchema })),
+    documents: z.array(documentSchema) });
+const gauges = z.array(z.object({ id: z.string(), gauge: rationalSchema }));
+const analysis = z.object({
+    kind: z.literal('turn_analysis'),
+    turns: z.array(z.object({ number: natural, actorId: z.string(), time: rationalSchema, elapsed: rationalSchema, before: gauges, after: gauges })),
+    participants: z.array(z.object({ id: z.string(), team: z.string(), actions: z.int(), nextIn: rationalSchema, gauge: rationalSchema }))
+});
+export type Catalog = z.infer<typeof catalog>;
+export type TurnAnalysis = z.infer<typeof analysis>;
+export type TurnParticipant = { id: string; team: string; speed: string; gauge: string };
 export const stateSchema = z.object({
     units: z.array(z.object({
         id: z.string(), definitionId: z.string(), team: z.string(), hp: z.int(), maxHp: z.int().positive(),
         isDead: z.boolean(), gauge: rationalSchema, turnsConsumed: natural, baseStats: stats, effectiveStats: stats,
         element: z.string(), cooldowns: integers,
         statuses: z.array(z.object({
-            id: z.string(), instanceId: natural, sourceId: z.string(), holderId: z.string(),
+            id: z.string(), instanceId: natural, sourceId: z.string(), holderId: z.string(), duration: durationSchema.optional(),
             value: rationalSchema, stacks: z.int(), remainingTurns: z.int().nullable(), activeModifierIndices: z.array(z.int())
         }))
     })),
@@ -34,6 +60,7 @@ const decision = z.object({
         option.policy === 'none' ? option.count === 0 : option.count !== null))
 });
 const dataSchema = z.discriminatedUnion('kind', [
+    catalog, analysis,
     z.object({ kind: z.enum(['ready', 'released']) }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
     z.object({ kind: z.enum(['decision', 'input_required']), decisionId: handle, state: stateSchema,
@@ -64,7 +91,8 @@ export type Response = z.infer<typeof responseSchema>;
 export type Handle = string;
 export type Request =
     | { op: 'ping' }
-    | { op: 'validate' | 'batch' | 'prepare'; documents: Document[] }
+    | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[] }
+    | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }
     | { op: 'advance'; simulationId: Handle }
     | { op: 'submit'; decisionId: Handle; skillId: string; targets: string[] }
     | { op: 'inspect' | 'release'; id: Handle };

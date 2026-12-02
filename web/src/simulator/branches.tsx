@@ -1,29 +1,23 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useState } from 'react';
 import { ArrowRight, GitBranch, Pencil, PinOff, Trash2 } from 'lucide-react';
 import { Badge, Button } from '../shared/ui';
 import type { Unit } from '../contracts/protocol';
-import { exact, type BranchSnapshot, type Snapshot } from './model';
+import { exact, type BranchSnapshot } from './model';
 import { UnitDetails } from './battlefield';
+import { ExecutionSource } from './provenance';
 
 type Branch = BranchSnapshot & { simulation?: string };
 type Props = {
-    branches: Branch[]; base?: Snapshot; pinActor?: string; busy: boolean;
+    branches: Branch[]; pinActor?: string; busy: boolean;
     openPin: () => void; discard: () => void; select: (id: string) => void;
     rename: (id: string, name: string) => void; remove: (id: string) => void;
 };
 const cooldowns = (unit: Unit) => Object.entries(unit.cooldowns).map(([id, turns]) => `${id} ${turns}턴`).join(', ') || '–';
 const statuses = (unit: Unit) => unit.statuses.map(status => `${status.id} ×${status.stacks}`).join(', ') || '–';
 
-export const Branches = memo(function Branches({ branches, base, pinActor, busy, openPin, discard, select, rename, remove }: Props) {
+export const Branches = memo(function Branches({ branches, pinActor, busy, openPin, discard, select, rename, remove }: Props) {
     const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
-    const prefix = useMemo(() => {
-        if (base) return base.events.length;
-        if (branches.length < 2) return 0;
-        return branches[0].snapshot.events.findIndex((event, i) =>
-            branches.some(branch => JSON.stringify(branch.snapshot.events[i]) !== JSON.stringify(event)));
-    }, [base, branches]);
     const knownUnits = branches[0]?.snapshot.state.units ?? [];
-    const onlyEvents = (branch: Branch) => branch.snapshot.events.slice(prefix < 0 ? Math.min(...branches.map(item => item.snapshot.events.length)) : prefix);
     return <section className="panel branch-panel" aria-label="행동 분기 비교">
         <div className="panel-head"><h2><GitBranch/>행동 분기 비교</h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -65,11 +59,19 @@ export const Branches = memo(function Branches({ branches, base, pinActor, busy,
                                 </>}</td>;
                             })}
                         </tr>)}
-                        <tr><th scope="row">사건 차이</th>{branches.map(branch => {
-                            const events = onlyEvents(branch);
-                            return <td key={branch.id}><details><summary>{events.length}건</summary>
+                        <tr><th scope="row">실행 원본</th>{branches.map(branch => <td key={branch.id}><ExecutionSource snapshot={branch.snapshot}/></td>)}</tr>
+                        <tr><th scope="row">분기 사건</th>{branches.map(branch => {
+                            const offset = branch.snapshot.eventOffset ?? 0;
+                            const end = offset + branch.snapshot.events.length;
+                            const first = Math.max(branch.origin?.start ?? offset, offset);
+                            const events = branch.snapshot.events.slice(first - offset);
+                            return <td key={branch.id}>
+                                {branch.origin ? <p className="muted" title={branch.origin.group}>공통 결정 {branch.origin.turn}턴 · {branch.origin.actor} · 사건 #{branch.origin.start + 1}부터</p> :
+                                    <p className="muted">이전 저장 형식 · 분기 시작 위치 미보존</p>}
+                                {branch.origin && offset > branch.origin.start && <p className="muted">분기 앞부분은 저장 한도로 누락되었습니다.</p>}
+                                <details><summary>{events.length ? `조회 범위 #${first + 1}~#${end} · ${events.length}건` : '보존된 분기 사건 없음'}</summary>
                                 <ol className="branch-events">{events.map((event, index) => <li key={index}>
-                                    <code>{event.kind}</code><span>{String(event.data.targetId ?? event.data.actorId ?? '')}</span>
+                                    <code>#{first + index + 1} {event.kind}</code><span>{String(event.data.targetId ?? event.data.actorId ?? '')}</span>
                                 </li>)}</ol><details><summary>원본 DTO</summary><pre>{JSON.stringify(events, null, 2)}</pre></details>
                             </details></td>;
                         })}</tr>

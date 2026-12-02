@@ -45,8 +45,8 @@ const colors = EditorView.baseTheme({
 });
 
 type Diagnostic = RuntimeError & { location: NonNullable<RuntimeError['location']> };
-export function DslEditor({ source, onEdit, diagnostic, jump }: {
-    source: string; onEdit: (source: string) => void; diagnostic?: Diagnostic; jump: number;
+export function DslEditor({ source, onEdit, diagnostic, jump, navigation }: {
+    source: string; onEdit: (source: string) => void; diagnostic?: Diagnostic; jump: number; navigation?: Diagnostic['location'];
 }) {
     const root = useRef<HTMLDivElement>(null);
     const editor = useRef<EditorView | null>(null);
@@ -79,14 +79,16 @@ export function DslEditor({ source, onEdit, diagnostic, jump }: {
     useEffect(() => {
         const view = editor.current;
         if (!view) return;
-        if (!diagnostic) { view.dispatch(setDiagnostics(view.state, [])); return; }
-        const line = view.state.doc.line(Math.max(1, Math.min(view.state.doc.lines, Number(diagnostic.location.line))));
-        const from = Math.min(line.to, line.from + Math.max(0, Number(diagnostic.location.column) - 1));
-        view.dispatch(setDiagnostics(view.state, [{ from, to: Math.min(line.to, from + 1), severity: 'error', message: diagnostic.message }]));
+        const location = navigation ?? diagnostic?.location;
+        if (!location) { view.dispatch(setDiagnostics(view.state, [])); return; }
+        const line = view.state.doc.line(Math.max(1, Math.min(view.state.doc.lines, Number(location.line))));
+        const from = Math.min(line.to, line.from + Math.max(0, Number(location.column) - 1));
+        view.dispatch(setDiagnostics(view.state, diagnostic && !navigation ?
+            [{ from, to: Math.min(line.to, from + 1), severity: 'error', message: diagnostic.message }] : []));
         if (jump) {
             view.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from, { y: 'center' }) });
             view.focus();
         }
-    }, [diagnostic, jump]);
+    }, [diagnostic, jump, navigation]);
     return <div ref={root} className="dsl-editor" />;
 }

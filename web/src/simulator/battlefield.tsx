@@ -19,7 +19,15 @@ export function UnitDetails({ unit }: { unit: Unit }) {
         <div className="detail-heading">활성 상태</div>
         {unit.statuses.length ? unit.statuses.map(status => <div className="detail-row" key={status.instanceId}>
             <span title={`부여자 ${status.sourceId} · 값 ${exact(status.value)} · #${status.instanceId}`}>{status.id} ×{status.stacks}</span>
-            <code>{status.remainingTurns === null ? '무기한' : status.remainingTurns + '턴'}</code>
+            <code title={status.duration?.tick === 'SkipHolderGrantTurn' ? '부여된 보유자 턴의 경계 건너뜀' :
+                status.duration?.tick === 'TickOnBoundary' ? '지정 경계에서 감소' : undefined}>
+                {status.duration?.kind === 'until_event' ? ({
+                    HolderDied: '보유자 사망까지', SourceDied: '부여자 사망까지', HolderRevived: '보유자 부활까지'
+                }[status.duration.event!]) ?? '종료 사건 미보존' : status.duration?.kind === 'permanent' ? '영속' :
+                    status.remainingTurns === null ? '지속 정책 미보존' :
+                    status.remainingTurns + '턴' + (status.duration?.kind === 'owner_turn_start' ? ' · 턴 시작' :
+                        status.duration?.kind === 'owner_turn_end' ? ' · 턴 종료' : '')}
+            </code>
         </div>) : <p className="muted">활성 상태 없음</p>}
     </div>;
 }

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Button, Badge } from '../shared/ui';
 import { BattleLabClient } from '../wasm/client';
-import { documentSchema, type Document } from '../contracts/protocol';
+import { documentSchema, type Catalog, type Document } from '../contracts/protocol';
 import { z } from 'zod';
 import { makeStore } from './store';
 import { Battlefield } from './battlefield';
@@ -14,6 +14,9 @@ import { DslEditor } from './editor';
 import { Timeline } from './timeline';
 import { decimal, exact } from './model';
 import { Branches } from './branches';
+import { ExecutionSource } from './provenance';
+import { Builder } from '../scenario-builder/Builder';
+import { TurnOrder } from '../turn-analysis/TurnOrder';
 
 function sessionStorageOrNone() {
     try { return window.sessionStorage; } catch { return undefined; }
@@ -45,6 +48,8 @@ export function Simulator() {
     const [notice, setNotice] = useState('');
     const [name, setName] = useState<string>();
     const [jump, setJump] = useState(0);
+    const [view, setView] = useState<'battle' | 'builder' | 'analysis'>('battle');
+    const [navigation, setNavigation] = useState<Catalog['units'][number]['location']>();
     const [smallPane, setSmallPane] = useState<'editor' | 'battle' | 'timeline'>('battle');
     const doc = s.documents[s.active];
     const snapshot = s.live?.snapshot ?? s.retired ?? s.last;
@@ -100,6 +105,7 @@ export function Simulator() {
     const errorAction = s.error?.freshLocation && s.error.location ? s.documents.findIndex(d => d.file === s.error?.location?.file) : -1;
     const goToError = () => {
         if (errorAction < 0) return;
+        setView('battle'); setNavigation(undefined);
         store.setActive(errorAction);
         setSmallPane('editor');
         setJump(jump + 1);
@@ -147,8 +153,44 @@ export function Simulator() {
                 </div>
                 {errorAction >= 0 && <Button variant="outline" size="compact" onClick={goToError}>오류 위치 열기</Button>}
             </div>}
+            <nav className="mode-tabs" aria-label="도구 선택">
+                {([['battle','전투 시뮬레이터'], ['builder','시나리오 빌더'], ['analysis','행동 순서 분석']] as const).map(([key,label]) =>
+                    <Button key={key} variant={view === key ? 'default' : 'outline'} size="compact" aria-pressed={view === key}
+                        onClick={() => setView(key)}>{label}</Button>)}
+            </nav>
             {(notice || s.storageWarning) && <p className="notice" role="status">{notice || s.storageWarning}</p>}
             {s.interrupted && <p className="notice"><strong>Worker 중단</strong> · 표시된 DTO를 조회할 수 있습니다. 새로 진행하려면 전투를 준비하세요.</p>}
+            <div hidden={view !== 'builder'}>
+                <Builder documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
+                    catalogRequest={async documents => {
+                        const result = await store.query({ op: 'catalog', documents });
+                        return result?.kind === 'catalog' ? result : undefined;
+                    }}
+                    execute={(documents, op) => {
+                        if (op !== 'validate') { setView('battle'); setSmallPane('battle'); }
+                        void store.start(op, documents);
+                    }}
+                    importContent={store.addDocuments}
+                    importGenerated={documents => {
+                        if (documents.length > 32) { setNotice('콘텐츠와 시나리오를 합쳐 최대 32개 문서까지 열 수 있습니다.'); return; }
+                        if (s.dirty && !window.confirm('현재 편집 작업을 생성한 DSL로 교체하시겠습니까?')) return;
+                        void store.loadWorkspace('', documents);
+                        setView('battle'); setSmallPane('editor');
+                    }}
+                    openSource={location => {
+                        const index = s.documents.findIndex(doc => doc.file === location.file);
+                        if (index < 0) return;
+                        store.setActive(index);
+                        setNavigation(location); setJump(jump + 1); setView('battle'); setSmallPane('editor');
+                    }}/>
+            </div>
+            <div hidden={view !== 'analysis'}>
+                <TurnOrder busy={busy} request={async (participants, actionCount) => {
+                    const result = await store.query({ op: 'analyze_turn_order', participants, actionCount });
+                    return result?.kind === 'turn_analysis' ? result : undefined;
+                }}/>
+            </div>
+            <div hidden={view !== 'battle'}>
             <nav className="mobile-tabs" aria-label="작업 영역">
                 {([['editor','DSL 문서'], ['battle','전투 현황'], ['timeline','사건 이력']] as const).map(([key, label]) =>
                     <Button key={key} variant={smallPane === key ? 'default' : 'ghost'} size="compact" onClick={() => setSmallPane(key)}>{label}</Button>)}
@@ -158,7 +200,7 @@ export function Simulator() {
                     <div className="panel-head"><h2><FileCode2/>시나리오 문서</h2><Badge>{s.documents.length}개</Badge></div>
                     <div className="document-tabs" aria-label="열린 문서">
                         {s.documents.map((item, i) => <button type="button" key={item.file} data-active={i === s.active} title={item.file}
-                            onClick={() => { setName(undefined); setJump(0); store.setActive(i); }}><FileCode2 size={13}/>{item.file}</button>)}
+                            onClick={() => { setName(undefined); setJump(0); setNavigation(undefined); store.setActive(i); }}><FileCode2 size={13}/>{item.file}</button>)}
                     </div>
                     <div className="doc-actions">
                         <Button variant="ghost" size="icon" aria-label="새 문서" onClick={() => setNotice(store.addDocuments([{ file: 'scenario.battle', source: '' }]))}><Plus/></Button>
@@ -175,8 +217,8 @@ export function Simulator() {
                         <Button size="compact" type="submit">저장</Button><Button size="compact" variant="ghost" onClick={() => setName(undefined)}>취소</Button>
                     </form>}
                     <DslEditor key={doc.file} source={doc.source} onEdit={source => {
-                        setJump(0); store.editSource(s.active, source);
-                    }} diagnostic={diagnostic} jump={jump}/>
+                        setJump(0); setNavigation(undefined); store.editSource(s.active, source);
+                    }} diagnostic={diagnostic} jump={jump} navigation={navigation?.file === doc.file ? navigation : undefined}/>
                     <div className="editor-footer">
                         {s.validation && s.validated === s.documents
                             ? <span className="text-primary" role="status">{s.validation}</span>
@@ -196,6 +238,7 @@ export function Simulator() {
                         <span>Seed <strong>{snapshot?.state.seed ?? '–'}</strong></span>
                     </div>
                     {s.live && s.executed && s.executed !== s.documents && <p className="snapshot-note">현재 전투는 시작 시점의 DSL을 사용합니다.</p>}
+                    {snapshot && <ExecutionSource snapshot={snapshot}/>}
                     <Battlefield state={snapshot?.state} actor={actor} eligible={option?.policy === 'none' || busy ? undefined : option?.eligibleTargets}
                         targets={input ? s.targets : noTargets} onTarget={store.toggleTarget}/>
                     <div className="action-panel">
@@ -229,9 +272,10 @@ export function Simulator() {
                 <aside className="panel timeline-panel" aria-label="사건 이력"><Timeline events={snapshot?.events ?? noEvents} preview={snapshot?.preview ?? noEvents}
                     eventOffset={snapshot?.eventOffset} turnOffset={snapshot?.turnOffset}/></aside>
             </div>
-            <Branches branches={s.branches} pinActor={s.pin?.input.choice.actorId} base={s.pin?.base}
+            <Branches branches={s.branches} pinActor={s.pin?.input.choice.actorId}
                 busy={busy} openPin={store.selectPinned} discard={store.discardPin} select={store.continueBranch}
                 rename={store.renameBranch} remove={store.removeBranch}/>
+            </div>
         </main>
     </div>;
 }

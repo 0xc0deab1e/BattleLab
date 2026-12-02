@@ -36,7 +36,7 @@ dotnet test tests/BattleLab.Dsl.Tests/BattleLab.Dsl.Tests.fsproj
 
 ## 브라우저 실행
 
-[WASM 빌드](docs/WASM_GUIDE.md) 후 [전투 시뮬레이터 UI](docs/UI_GUIDE.md)에서 DSL을 편집하고, 전투 현황과 사건을 탐색하며, 같은 결정의 여러 행동을 비교할 수 있다.
+[WASM 빌드](docs/WASM_GUIDE.md) 후 [전투 시뮬레이터 UI](docs/UI_GUIDE.md)에서 DSL과 실행 결과를 조회할 수 있다. [시나리오 빌더](docs/SCENARIO_BUILDER_GUIDE.md)에서 참가자와 설정을 구성해 전투에 연결하거나, 속도와 초기 게이지만으로 두 구성을 비교할 수 있다.
 
 ## 검증과 성능 측정
 
