@@ -209,3 +209,14 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
 .execution-source { padding: 5px 10px; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .execution-source details { margin-top: 6px; }
 @media (max-width: 840px) { .builder-grid, .analysis-grid { grid-template-columns: 1fr; } }
+
+.library-picker { border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.library-picker > summary { display: flex; align-items: center; gap: 6px; color: var(--primary); }
+.library-picker[open] > summary { margin-bottom: 8px; }
+.library-rows { display: grid; gap: 6px; max-height: 360px; overflow: auto; margin-block: 6px; }
+.library-entry .builder-tools { margin-top: 4px; }
+.library-warning { color: var(--warning); padding: 6px 10px; overflow-wrap: anywhere; }
+.library-selection { padding-top: 5px; border-top: 1px solid var(--border); }
+.source-preview { margin-bottom: 10px; }
+.source-preview pre { margin: 8px; overflow: auto; }
+.source-selected { background: var(--selection); color: var(--foreground); }

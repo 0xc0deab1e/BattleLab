@@ -1,30 +1,20 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { cpus, platform, release } from 'node:os';
 import path from 'node:path';
-import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { nativeRuntime } from './native-runtime.mjs';
+import { verifyLibrary } from './verify-library.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
-const dll = fileURLToPath(new URL('../../src/BattleLab.Console/bin/Debug/net11.0/BattleLab.Console.dll', import.meta.url));
 const publicDir = process.env.BATTLELAB_WEB_PUBLIC ?? path.join(web, 'public');
 const fixtures = JSON.parse(await readFile(path.join(publicDir, 'fixtures.json'), 'utf8'));
 const relay = fixtures['relay.battle'];
-const dotnet = spawn(process.env.BATTLELAB_DOTNET ?? 'dotnet', [dll, '--runtime-jsonl'],
-    { stdio: ['pipe', 'pipe', 'inherit'] });
-const failures = new Promise((_, reject) => dotnet.once('error', reject));
-failures.catch(() => {});
-const lines = createInterface({ input: dotnet.stdout })[Symbol.asyncIterator]();
-async function native(request) {
-    dotnet.stdin.write(JSON.stringify(request) + '\n');
-    const line = await Promise.race([lines.next(), failures]);
-    assert(!line.done, 'Native host closed without a response');
-    return JSON.parse(line.value);
-}
+const runtime = nativeRuntime();
+const native = runtime.request;
 const data = response => {
     assert(response.ok, JSON.stringify(response.error));
     return response.data;
@@ -94,6 +84,7 @@ try {
         outcomes[name] = { outcome: frame.outcome.kind, events: frame.events.length };
     }
     console.log('Seven Native/WASM batch comparisons passed');
+    console.log('Library Native/WASM comparisons', await verifyLibrary(native, async request => (await wasm(request)).response));
     const bothData = async request => {
         const browserData = data((await wasm(request)).response);
         assert.deepEqual(browserData, data(await native(request)));
@@ -294,5 +285,5 @@ try {
 } finally {
     await browser?.close();
     await server?.close();
-    dotnet.kill();
+    runtime.close();
 }

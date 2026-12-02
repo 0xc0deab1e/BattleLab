@@ -1,0 +1,6 @@
+(unit medic
+ (stats (speed 100) (max_hp 120) (defense 15))
+ (skill pulse (input_targets enemies 1) (effect hit (targets chosen (damage 5))))
+ (skill mend (input_targets (life allies dead) 1)
+  (effect revive (targets (life chosen dead) (revive 30))))
+ (passive (trigger aid turn_ended other_ally 1 (targets (highest enemies defense)) (use_skill pulse keep))))

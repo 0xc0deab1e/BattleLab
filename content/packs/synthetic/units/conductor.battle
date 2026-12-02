@@ -1,0 +1,7 @@
+(unit conductor
+ (stats (speed 120) (max_hp 120)) (skill focus (input_targets allies 1)
+ (effect boost (targets chosen (gauge 15%p)))
+ (effect tempo (targets chosen (apply tempo)))
+ (effect shield (targets self (apply shield 20)))
+ (effect share (targets (highest other_allies defense) (apply guard)))
+ (effect anchor (targets chosen (apply anchor)))))

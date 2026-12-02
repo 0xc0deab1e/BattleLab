@@ -1,0 +1,2 @@
+(unit reserve
+ (stats (speed 90) (max_hp 100)) (skill hold (input_targets none)))

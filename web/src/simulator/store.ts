@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla';
+import type { LibraryUse } from '../content-library/library';
 import { type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
 import { BattleLabClient, type WorkerState } from '../wasm/client';
 import { type BranchSnapshot, type Provenance, type Snapshot, restore, save } from './model';
@@ -10,7 +11,7 @@ type Live = { snapshot: Snapshot; simulation?: Handle; input?: Input };
 type Pin = { input: Input; base: Snapshot; origin: NonNullable<BranchSnapshot['origin']> };
 type Branch = BranchSnapshot & { simulation?: Handle };
 type Fixtures = Record<string, Document[]>;
-type Problem = RuntimeError & { freshLocation?: boolean };
+type Problem = RuntimeError & { freshLocation?: boolean; source?: Document };
 type Session = {
     documents: Document[]; active: number; fixtures: Fixtures; fixture: string; dirty: boolean;
     theme: 'light' | 'dark'; storageWarning: string;
@@ -55,6 +56,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
         executed: null, live: null, last: saved.data?.last ?? null, retired: null, pin: null, branches: saved.data?.branches ?? [],
         skill: '', targets: [], interrupted: false
     }));
+    let workspaceLibrary: LibraryUse | undefined;
+    let workspaceBasis: Document[] | undefined;
     const current = store.getState;
     const set = store.setState;
 
@@ -104,7 +107,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
         set({ metrics: { bytes: reply.bytes, roundTripMs: reply.roundTripMs, workerInitMs: reply.workerInitMs } });
         if (reply.response.ok) return reply.response.data;
         const error = reply.response.error;
-        set({ error: { ...error, freshLocation: 'documents' in request && current().documents === request.documents } });
+        set({ error: { ...error, freshLocation: 'documents' in request && current().documents === request.documents,
+            source: 'documents' in request ? request.documents.find(doc => doc.file === error.location?.file) : undefined } });
     }
     function updateLive(live: Live) {
         const completed = ['simulation_ended', 'turn_limit', 'turn_advanced'].includes(live.snapshot.kind);
@@ -112,7 +116,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
             targets: [], interrupted: false });
         if (completed) persist();
     }
-    function loadWorkspace(fixture: string, supplied?: Document[]) {
+    function loadWorkspace(fixture: string, supplied?: Document[], library?: LibraryUse) {
         if (current().pending) return;
         const docs = supplied ?? current().fixtures[fixture] ?? [emptyDoc];
         return perform('작업 공간 전환', async token => {
@@ -120,6 +124,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
             set({ documents: docs.map(doc => ({ ...doc })), active: supplied ? supplied.length - 1 : 0, fixture, dirty: Boolean(supplied), validation: '',
                 validated: null, executed: null, live: null, last: null, retired: null, pin: null, branches: [],
                 skill: '', targets: [], interrupted: false });
+            workspaceLibrary = library;
+            workspaceBasis = current().documents;
             persist();
             await release(owned, token);
         });
@@ -182,7 +188,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 result = await send(request, token);
             }).then(() => result);
         },
-        start(op: 'validate' | 'batch' | 'prepare', inputDocuments?: Document[]) {
+        start(op: 'validate' | 'batch' | 'prepare', inputDocuments?: Document[], library?: LibraryUse) {
             return perform({ validate: 'DSL 검증', batch: '일괄 실행', prepare: '전투 준비' }[op], async token => {
                 const documents = inputDocuments ?? current().documents;
                 if (op === 'validate') set({ validation: '', validated: null });
@@ -196,7 +202,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 if ('simulationId' in data && data.simulationId) owned.add(data.simulationId);
                 set({ executed: documents, branches: [], pin: null });
                 const live = frame(data);
-                const provenance: Provenance = { protocol: 1, mode: op === 'batch' ? 'batch' : 'step',
+                const provenance: Provenance = { library: library ?? (workspaceBasis === documents ? workspaceLibrary : undefined),
+                    protocol: 1, mode: op === 'batch' ? 'batch' : 'step',
                     seed: live.snapshot.state.seed, limit: live.snapshot.state.turnLimit, documents, actions: [] };
                 updateLive({ ...live, snapshot: { ...live.snapshot, provenance } });
                 persist();

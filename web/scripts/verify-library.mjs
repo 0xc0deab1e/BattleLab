@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { loadLibrary, packRoot, readInside, withManifest } from './library-assets.mjs';
+import { nativeRuntime } from './native-runtime.mjs';
+
+function data(response, context) {
+    assert(response.ok, context + ': ' + JSON.stringify(response.error));
+    return response.data;
+}
+
+export async function verifyLibrary(request, compare) {
+    return withManifest(async schema => {
+        const { packs, resolver, files } = await loadLibrary(schema);
+        const documents = roots => resolver.resolve(roots).map(({ pack, entry }) => ({
+            file: schema.documentName(pack, entry.file), source: files.get(schema.assetPath(pack, entry.file)).toString('utf8')
+        }));
+        async function run(payload, context) {
+            const result = data(await request(payload), context);
+            if (compare) assert.deepEqual(data(await compare(payload), context), result);
+            return result;
+        }
+        for (const [ref, record] of resolver.registered) {
+            const catalog = await run({ op: 'catalog', documents: documents([ref]) }, ref);
+            for (const dependency of resolver.resolve([ref])) {
+                const { pack, entry } = dependency;
+                const file = schema.documentName(pack, entry.file);
+                const units = catalog.units.filter(row => row.location.file === file);
+                const statuses = catalog.statuses.filter(row => row.location.file === file);
+                assert.equal(units.length + statuses.length, 1, file);
+                assert.equal((entry.kind === 'unit' ? units : statuses)[0]?.id, entry.id, file);
+            }
+            assert(catalog[record.entry.kind === 'unit' ? 'units' : 'statuses'].some(row => row.id === record.entry.id));
+        }
+
+        let scenarios = 0;
+        const results = new Map();
+        for (const pack of packs) for (const scenario of pack.scenarios) {
+            const file = schema.documentName(pack, scenario.file);
+            const source = files.get(schema.assetPath(pack, scenario.file)).toString('utf8');
+            const base = documents(scenario.definitions);
+            const permuted = documents([...scenario.definitions].reverse());
+            assert.deepEqual(base, permuted, 'Deterministic closure');
+            assert.equal(new Set(base.map(row => row.file)).size, base.length);
+            const payload = { op: 'batch', documents: [...base, { file, source }] };
+            const result = await run(payload, file);
+            const expectedFile = scenario.file.replace(/\.battle$/, '.expected.json');
+            const expected = JSON.parse(await readInside(packRoot, pack.id + '/' + expectedFile));
+            assert.deepEqual({ seed: result.state.seed, turns: result.state.turnsConsumed, outcome: result.outcome,
+                hp: Object.fromEntries(result.state.units.map(unit => [unit.id, unit.hp])),
+                skills: result.events.filter(event => event.kind === 'skill_used').map(event => event.data.action.skillId)
+            }, expected, file);
+            results.set(pack.id + '/' + scenario.id, result);
+            scenarios++;
+        }
+
+        const source = fileURLToPath(new URL('../../examples/', import.meta.url));
+        const relay = await run({ op: 'batch', documents: await Promise.all(['scenarios/relay.battle', 'content/relay.battle']
+            .map(async file => ({ file, source: (await readInside(source, file)).toString('utf8') }))) }, 'original relay');
+        assert.deepEqual(results.get('synthetic/relay'), relay, 'Pack DSL must match original relay');
+        const trained = results.get('synthetic/training').state.units.find(unit => unit.id === 'a');
+        assert.deepEqual(trained.gauge, { numerator: '7', denominator: '1' }, 'Growth condition gauge gain');
+        assert.equal(trained.cooldowns.cast, 1, 'Level 2 cooldown after turn consumption');
+        return { definitions: resolver.registered.size, scenarios };
+    });
+}
+
+async function verifyStructure() {
+    await withManifest(async schema => {
+        const { packs, resolver } = await loadLibrary(schema);
+        const synthetic = packs.find(pack => pack.id === 'synthetic');
+        assert(synthetic.entries.filter(row => row.kind === 'unit').length >= 4);
+        const manifest = overrides => schema.manifestSchema.parse({ schemaVersion: 1, id: 'structure-test', name: 'Test', version: '1.2.3',
+            entries: [], scenarios: [], ...overrides });
+        const sample = synthetic.entries[0];
+        const entry = (id, dependencies = []) => ({ ...sample, id, file: 'units/' + id + '.battle', kind: 'unit', dependencies });
+        assert.throws(() => manifest({ schemaVersion: 2 }));
+        assert.throws(() => manifest({ entries: [{ ...sample, verification: 'Observed', observations: [] }] }));
+        assert.throws(() => manifest({ entries: [{ ...sample, implementation: 'Partial', omissions: [] }] }));
+        for (const file of ['../escape.battle', 'units/../../escape.battle', '/root.battle', 'C:/root.battle',
+            'https://example.test/file.battle', 'units/a%2fb.battle', 'units\\a.battle']) {
+            assert.throws(() => manifest({ entries: [{ ...sample, file }] }), file);
+        }
+        assert.throws(() => schema.registry([synthetic, synthetic]), /중복 패키지/);
+        assert.throws(() => schema.registry([synthetic, manifest({ entries: [entry('reserve')] })]), /중복 정의/);
+        assert.throws(() => schema.registry([manifest({ entries: [entry('x'), entry('x')] })]), /중복 정의/);
+        assert.throws(() => schema.registry([manifest({ entries: [entry('x', ['structure-test/y'])] })]), /누락된 의존성/);
+        assert.throws(() => schema.registry([manifest({ entries: [entry('x', ['structure-test/y']), entry('y', ['structure-test/x'])] })]), /순환 의존성/);
+        assert.throws(() => schema.registry([manifest({ entries: [entry('x'), { ...entry('y'), file: 'units/x.battle' }] })]), /중복 콘텐츠 문서/);
+        assert.throws(() => schema.mergeDocuments([{ file: 'same', source: 'a' }], [{ file: 'same', source: 'b' }]), /문서 충돌/);
+        assert.equal(schema.mergeDocuments([{ file: 'same', source: 'a' }], [{ file: 'same', source: 'a' }]).length, 1);
+        const roots = ['synthetic/conductor', 'synthetic/striker'];
+        const order = resolver.resolve(roots).map(row => row.ref);
+        assert.deepEqual(order, resolver.resolve([...roots].reverse()).map(row => row.ref));
+        assert.equal(order.filter(ref => ref === 'synthetic/tempo').length, 1);
+        const crossPack = manifest({ entries: [entry('x', ['synthetic/tempo'])] });
+        assert.deepEqual(schema.registry([...packs, crossPack]).resolve(['structure-test/x']).map(row => row.ref), ['synthetic/tempo', 'structure-test/x']);
+        await assert.rejects(readInside(packRoot, 'synthetic/units/missing.battle'), error => error.code === 'ENOENT');
+        await assert.rejects(readInside(packRoot, '../../README.md'), /escapes/);
+    });
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+    await verifyStructure();
+    const native = nativeRuntime();
+    try { console.log(JSON.stringify(await verifyLibrary(native.request))); }
+    finally { native.close(); }
+}

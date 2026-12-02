@@ -1,0 +1,4 @@
+(scenario (seed 0) (max_turns 1)
+ (fighter a training-caster red (speed 100) (max_hp 100) (hp 60) (gauge 100) (attack 20) (levels (cast 2)) (growth 2) (equipment charm))
+ (fighter b reserve blue (speed 80) (max_hp 100))
+ (act a cast b))

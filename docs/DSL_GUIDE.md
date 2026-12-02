@@ -91,3 +91,5 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 ## 빌더와 콘텐츠 조회
 
 빌더는 DSL의 단일 `scenario` 문서를 생성하고, 별도 콘텐츠 정의 문서와 함께 기존 검증·실행 경계에 보낸다. 현재 편집기를 바꾸지 않고 실행할 수 있으며 생성 DSL을 직접 열어 편집할 수도 있다. 콘텐츠만 있는 문서도 조회할 수 있다. [시나리오 빌더 가이드](SCENARIO_BUILDER_GUIDE.md)
+
+등록 정의는 [콘텐츠 라이브러리](CONTENT_LIBRARY_GUIDE.md)의 Manifest에 선언한 의존성 문서와 함께 전달된다. 실제 스탯과 효과는 기존 DSL에서 컴파일하며 강화·성장·장비 조건은 기존 콘텐츠 구성 순서를 따른다.

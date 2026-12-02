@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
 import type { Catalog, Document } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
+import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
+import { mergeDocuments } from '../content-library/manifest';
+import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyParticipant, generateScenario, openDraft, saveDraft, statFields, type Draft, type Participant } from './draft';
 
 type Props = {
     documents: Document[]; busy: boolean;
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
-    execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch') => void;
-    openSource: (location: Catalog['units'][number]['location']) => void;
+    execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch', library?: LibraryUse) => void;
+    openSource: (location: Catalog['units'][number]['location'], source?: Document) => void;
     importContent: (documents: Document[]) => string;
-    importGenerated: (documents: Document[]) => void;
+    importGenerated: (documents: Document[], library?: LibraryUse) => void;
 };
 export function download(file: string, source: string) {
     const href = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
@@ -30,13 +33,21 @@ export function Builder(props: Props) {
     const [warning, setWarning] = useState(saved.warning);
     const [catalog, setCatalog] = useState<Catalog>();
     const [from, setFrom] = useState<Document[]>();
+    const [library, setLibrary] = useState<LibraryUse>();
+    const [loadedRoots, setLoadedRoots] = useState('');
+    const [loading, setLoading] = useState(false);
+    const inFlight = useRef(false);
+    const latest = useRef(draft);
+    latest.current = draft;
+    const roots = draft.libraryRoots ?? [];
+    const busy = props.busy || loading;
     const [definition, setDefinition] = useState('');
     const [selected, setSelected] = useState(0);
     const [teamName, setTeamName] = useState('');
     const current = draft.participants[selected];
     const detail = catalog?.units.find(unit => unit.id === definition);
     const config = catalog?.units.find(unit => unit.id === current?.definition);
-    const stale = from !== props.documents;
+    const stale = from !== props.documents || loadedRoots !== JSON.stringify(roots);
     const projection = useMemo(() => {
         if (!catalog) return {};
         try { return { doc: generateScenario(draft, catalog, props.documents.map(doc => doc.file)) }; }
@@ -49,25 +60,44 @@ export function Builder(props: Props) {
 
     useEffect(() => { const result = saveDraft(draft); if (result) setWarning(result); }, [draft]);
 
-    async function refresh() {
+    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false) {
+        if (inFlight.current || props.busy) return;
+        inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
-        const reply = await props.catalogRequest(documents);
-        if (!reply) return;
-        setCatalog(reply);
-        setFrom(documents);
-        if (!reply.units.some(unit => unit.id === definition)) setDefinition(reply.units[0]?.id ?? '');
+        try {
+            const resolved = nextRoots.length ? await resolveLibrary(nextRoots) : undefined;
+            const combined = resolved ? mergeDocuments(documents, resolved.documents) : documents;
+            const reply = await props.catalogRequest(combined);
+            if (!reply) return;
+            if (resolved) checkDefinitions(reply, resolved.entries);
+            const selectedUnit = resolved?.entries.find(item => item.ref === selectedRef && item.entry.kind === 'unit');
+            setCatalog(reply);
+            setFrom(documents);
+            setLoadedRoots(JSON.stringify(nextRoots));
+            setLibrary(resolved && libraryUse(resolved.index, resolved.entries));
+            setDefinition(selectedUnit?.entry.id ?? (reply.units.some(unit => unit.id === definition) ? definition : reply.units[0]?.id ?? ''));
+            if (selectedRef) {
+                const updated = { ...latest.current, libraryRoots: nextRoots };
+                if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id);
+                else setDraft(updated);
+            }
+        } catch (error) { setWarning(error instanceof Error ? error.message : String(error)); }
+        finally { inFlight.current = false; setLoading(false); }
     }
     function patch(next: Partial<Participant>) {
         setDraft(old => ({ ...old, participants: old.participants.map((p, i) => i === selected ? { ...p, ...next } : p) }));
     }
-    function add(source?: Participant) {
-        if ((!source && !detail) || draft.participants.length >= 32) return;
-        const used = new Set(draft.participants.map(p => p.id));
+    function append(base: Draft, definitionId: string, source?: Participant) {
+        if (base.participants.length >= 32) { setDraft(base); setWarning('참가 객체는 최대 32개까지 추가할 수 있습니다.'); return; }
+        const used = new Set(base.participants.map(p => p.id));
         let n = 1;
         while (used.has('fighter-' + n)) n++;
         const id = 'fighter-' + n;
-        setSelected(draft.participants.length);
-        setDraft({ ...draft, participants: [...draft.participants, source ? { ...source, id } : emptyParticipant(id, definition, draft.teams[0])] });
+        setSelected(base.participants.length);
+        setDraft({ ...base, participants: [...base.participants, source ? { ...source, id } : emptyParticipant(id, definitionId, base.teams[0])] });
+    }
+    function add(source?: Participant) {
+        if (source || detail) append(draft, definition, source);
     }
     function move(delta: number) {
         const list = [...draft.participants];
@@ -95,7 +125,7 @@ export function Builder(props: Props) {
                 <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
                 <div className="builder-body">
                     <div className="builder-tools">
-                        <Button size="compact" disabled={props.busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
+                        <Button size="compact" disabled={busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
                         <label className="builder-file">콘텐츠 불러오기<input aria-label="콘텐츠 파일" type="file" multiple accept=".battle,.txt" onChange={async e => {
                             const files = Array.from(e.currentTarget.files ?? []);
                             e.currentTarget.value = '';
@@ -105,21 +135,27 @@ export function Builder(props: Props) {
                         }}/></label>
                     </div>
                     <p className="muted">현재 DSL 문서에서 콘텐츠를 조회합니다. 예제는 상단에서 선택하세요.</p>
+                    <LibraryPicker busy={busy} selected={roots} select={(ref, add) =>
+                        void refresh([...new Set([...roots, ref])], ref, add)} remove={ref => {
+                        const remaining = roots.filter(item => item !== ref);
+                        setDraft({ ...draft, libraryRoots: remaining });
+                        void refresh(remaining);
+                    }}/>
                     {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
                     {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
                         {catalog.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
                         {detail && <>
-                            <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location)}>원본 정의 열기</Button>
+                            <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location, catalog.documents.find(doc => doc.file === detail.location.file))}>원본 정의 열기</Button>
                             <div className="definition-detail">
                                 <strong>{detail.id}</strong>
                                 <p>{detail.defaults ? `SPD ${detail.defaults.speed} · HP ${detail.defaults.maxHp} · ATK ${detail.defaults.attack} · DEF ${detail.defaults.defense}` : '기본 SPD·최대 HP 없음'}</p>
                                 {detail.skills.map(skill => <div key={skill.id}><code>{skill.id}</code> · 쿨타임 {skill.cooldown} · 최대 Lv {skill.maxLevel} · {labels[skill.policy]}{skill.policy === 'select' ? ' ' + skill.count : ''}</div>)}
                                 {detail.unlocks.map((gate, i) => <div key={i}>{gate.kind === 'growth' ? '성장' : '장비 조건'} <code>{gate.value} → {gate.skillId}</code></div>)}
                             </div>
-                            <Button size="compact" disabled={draft.participants.length >= 32} onClick={() => add()}><Plus/>참가 객체 추가</Button>
+                            <Button size="compact" disabled={busy || stale || draft.participants.length >= 32} onClick={() => add()}><Plus/>참가 객체 추가</Button>
                         </>}
                         <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
-                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location)}>{status.id}</Button>)}</details>
+                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
                     </>}
                 </div>
             </section>
@@ -214,14 +250,16 @@ export function Builder(props: Props) {
                 </details>
                 {projection.problem && <p className="muted">{projection.problem}</p>}
                 {(catalog?.documents.length ?? 0) >= 32 && <p className="notice">생성 문서를 포함해 전체 문서를 32개 이하로 줄이세요.</p>}
+                {!stale && library?.entries.some(row => row.implementation !== 'Implemented' || row.limitations.length) &&
+                    <p className="library-warning" role="note">이 시나리오에는 구현 제약이 있는 정의가 포함됩니다. 실행 결과의 콘텐츠 정보를 확인할 수 있습니다.</p>}
                 {isValidated && <p className="notice" role="status">{props.validation}</p>}
                 {generated && <pre data-testid="generated-dsl">{generated.source}</pre>}
                 <div className="builder-tools">
-                    <Button variant="outline" size="compact" disabled={props.busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate')}>생성 DSL 검증</Button>
-                    <Button size="compact" disabled={props.busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'prepare')}>빌더 전투 준비</Button>
-                    <Button variant="outline" size="compact" disabled={props.busy || !executionSet || !draft.actions.length} onClick={() => executionSet && props.execute(executionSet, 'batch')}>계획 일괄 실행</Button>
+                    <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate', library)}>생성 DSL 검증</Button>
+                    <Button size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'prepare', library)}>빌더 전투 준비</Button>
+                    <Button variant="outline" size="compact" disabled={busy || !executionSet || !draft.actions.length} onClick={() => executionSet && props.execute(executionSet, 'batch', library)}>계획 일괄 실행</Button>
                     <Button variant="outline" size="compact" disabled={!generated || stale} onClick={() => generated && download(generated.file, generated.source)}>DSL 내보내기</Button>
-                    <Button variant="outline" size="compact" disabled={props.busy || !executionSet} onClick={() => executionSet && props.importGenerated(executionSet)}>DSL 편집기로 열기</Button>
+                    <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.importGenerated(executionSet, library)}>DSL 편집기로 열기</Button>
                     <Button variant="ghost" size="compact" onClick={() => download('scenario-draft.json', JSON.stringify(draft, null, 2))}>초안 저장</Button>
                     <label className="builder-file">초안 열기<input aria-label="초안 파일" type="file" accept=".json" onChange={async e => {
                         const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';

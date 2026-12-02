@@ -1,0 +1,4 @@
+(scenario (seed 21) (max_turns 1)
+  (fighter a reserve blue (gauge 100))
+  (fighter b reserve red)
+  (act a hold))

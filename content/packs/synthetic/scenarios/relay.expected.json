@@ -1,0 +1,26 @@
+{
+  "seed": "42",
+  "turns": "5",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 84,
+    "b": 8,
+    "c": 1,
+    "d": 30,
+    "r": 93,
+    "x": 100,
+    "y": 95,
+    "z": 0
+  },
+  "skills": [
+    "focus",
+    "pulse",
+    "blitz",
+    "echo",
+    "reset",
+    "barrage",
+    "mend"
+  ]
+}

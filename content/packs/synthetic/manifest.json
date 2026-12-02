@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic",
+  "name": "합성 콘텐츠",
+  "version": "0.1.0",
+  "entries": [
+    {
+      "id": "tempo",
+      "kind": "status",
+      "name": "Tempo",
+      "file": "statuses/tempo.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "shield",
+      "kind": "status",
+      "name": "Shield",
+      "file": "statuses/shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "guard",
+      "kind": "status",
+      "name": "Guard",
+      "file": "statuses/guard.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "anchor",
+      "kind": "status",
+      "name": "Anchor",
+      "file": "statuses/anchor.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "shaken",
+      "kind": "status",
+      "name": "Shaken",
+      "file": "statuses/shaken.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "conductor",
+      "kind": "unit",
+      "name": "Conductor",
+      "file": "units/conductor.battle",
+      "dependencies": [
+        "synthetic/tempo",
+        "synthetic/shield",
+        "synthetic/guard",
+        "synthetic/anchor"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle",
+        "examples/scenarios/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "striker",
+      "kind": "unit",
+      "name": "Striker",
+      "file": "units/striker.battle",
+      "dependencies": [
+        "synthetic/tempo",
+        "synthetic/shaken"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle",
+        "examples/scenarios/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "medic",
+      "kind": "unit",
+      "name": "Medic",
+      "file": "units/medic.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle",
+        "examples/scenarios/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "raider",
+      "kind": "unit",
+      "name": "Raider",
+      "file": "units/raider.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle",
+        "examples/scenarios/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "Relay 예제의 DSL과 초기 기본값",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "reserve",
+      "kind": "unit",
+      "name": "Reserve",
+      "file": "units/reserve.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "examples/content/relay.battle",
+        "examples/scenarios/relay.battle"
+      ],
+      "baseline": "BattleLab relay 합성 예제",
+      "scope": "합성 대기 행동",
+      "evidence": [
+        {
+          "rule": "합성 예제 식별자와 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "대기만 지원합니다. 합성 확장 명세의 턴 종료 회복 효과는 실행에 포함되지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "턴 종료 회복",
+          "specification": "확장 합성 명세의 보유자 턴 종료 회복",
+          "missing": "회복 효과와 검증 수치",
+          "required": "회복량과 발동 조건 확정",
+          "impact": "확장 명세와 비교하면 HP가 낮게 남을 수 있음",
+          "observation": "수치와 발동 경계의 기대 결과를 정한 뒤 합성 회귀 시나리오 추가"
+        }
+      ]
+    },
+    {
+      "id": "training-caster",
+      "kind": "unit",
+      "name": "Training Caster",
+      "localizedNames": {
+        "ko": "훈련 마법사"
+      },
+      "file": "units/training-caster.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "examples/scenarios/skill-levels.battle"
+      ],
+      "baseline": "BattleLab 스킬 강화 합성 예제",
+      "scope": "강화·성장·장비 조건으로 스킬 효과 변경",
+      "evidence": [
+        {
+          "rule": "합성 역할과 스킬 구성",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "relay",
+      "file": "scenarios/relay.battle",
+      "definitions": [
+        "synthetic/conductor",
+        "synthetic/striker",
+        "synthetic/medic",
+        "synthetic/raider",
+        "synthetic/reserve"
+      ],
+      "description": "4대4 상호작용과 공유 상태, 추가 턴, 부활을 검증한다."
+    },
+    {
+      "id": "training",
+      "file": "scenarios/training.battle",
+      "definitions": [
+        "synthetic/training-caster",
+        "synthetic/reserve"
+      ],
+      "description": "스킬 Lv 2, 성장 2, charm 장비 조건의 합성을 검증한다."
+    },
+    {
+      "id": "reserve",
+      "file": "scenarios/reserve.battle",
+      "definitions": [
+        "synthetic/reserve"
+      ],
+      "description": "기본 스탯 상속과 같은 정의의 두 참가자가 등록한 대기 행동을 검증한다."
+    }
+  ]
+}

@@ -32,6 +32,7 @@
 | [ADR-0017](0017-planned-application-stack.md) | 계획된 서버·웹 UI·저장·운영 기술 방향 | Accepted direction — 일부 프론트엔드 기반만 구현, 서버·DB·배포 미구현 | 2026-11-27 (초기 사용자 합의와 명세) |
 | [ADR-0018](0018-ui-runtime-ownership.md) | UI 작업 공간, 실행 핸들 및 표시 데이터의 소유권 | Accepted — 구현됨 | 2026-12-02 (React UI v1) |
 | [ADR-0019](0019-scenario-builder-input-and-provenance.md) | 빌더 초안, DSL 실행 경계와 결과 출처 | Accepted — 구현됨 | 2026-12-02 (시나리오 빌더 및 분석 v1) |
+| [ADR-0020](0020-content-library-registration.md) | 콘텐츠 등록, 의존성, 배포와 구현·검증 상태 | Accepted — 구현됨 | 2026-12-02 (콘텐츠 라이브러리 v1) |
 
 ## 조사 범위 및 제한
 

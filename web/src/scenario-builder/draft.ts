@@ -16,6 +16,7 @@ const participant = z.object({
     immunity: z.array(z.string()), restrictions: z.array(z.string())
 }).strict();
 export const draftSchema = z.object({
+    libraryRoots: z.array(z.string()).max(32).optional(),
     version: z.literal(1), seed: z.string(), limit: z.string(), teams: z.array(z.string()).min(1).max(32),
     participants: z.array(participant).max(32),
     actions: z.array(z.object({ actor: z.string(), skill: z.string(), targets: z.string() }).strict()).max(250)

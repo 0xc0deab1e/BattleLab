@@ -48,6 +48,7 @@ export function Simulator() {
     const [notice, setNotice] = useState('');
     const [name, setName] = useState<string>();
     const [jump, setJump] = useState(0);
+    const [sourcePreview, setSourcePreview] = useState<{ document: Document; line: string; column: string }>();
     const [view, setView] = useState<'battle' | 'builder' | 'analysis'>('battle');
     const [navigation, setNavigation] = useState<Catalog['units'][number]['location']>();
     const [smallPane, setSmallPane] = useState<'editor' | 'battle' | 'timeline'>('battle');
@@ -151,8 +152,20 @@ export function Simulator() {
                     <p>{s.error.message}</p>
                     {s.error.code === 'store_limit' && <p>분기나 고정 결정을 해제하거나 Worker를 다시 시작하세요.</p>}
                 </div>
-                {errorAction >= 0 && <Button variant="outline" size="compact" onClick={goToError}>오류 위치 열기</Button>}
+                {errorAction >= 0 ? <Button variant="outline" size="compact" onClick={goToError}>오류 위치 열기</Button> :
+                    s.error.source && s.error.location && <Button variant="outline" size="compact" onClick={() => {
+                        if (s.error?.source && s.error.location) setSourcePreview({ document: s.error.source, ...s.error.location });
+                    }}>실행 입력 오류 위치 열기</Button>}
             </div>}
+            {sourcePreview && <section className="panel source-preview" aria-label="실행 원본 문서">
+                <div className="panel-head"><h2>{sourcePreview.document.file}:{sourcePreview.line}:{sourcePreview.column}</h2>
+                    <Button size="compact" variant="ghost" onClick={() => setSourcePreview(undefined)}>닫기</Button></div>
+                <pre>{sourcePreview.document.source.split(/\r?\n/).slice(Math.max(0, Number(sourcePreview.line) - 5), Number(sourcePreview.line) + 4)
+                    .map((line, offset) => {
+                        const n = Math.max(0, Number(sourcePreview.line) - 5) + offset + 1;
+                        return <span key={n} className={n === Number(sourcePreview.line) ? 'source-selected' : undefined}>{n} │ {line}{'\n'}</span>;
+                    })}</pre>
+            </section>}
             <nav className="mode-tabs" aria-label="도구 선택">
                 {([['battle','전투 시뮬레이터'], ['builder','시나리오 빌더'], ['analysis','행동 순서 분석']] as const).map(([key,label]) =>
                     <Button key={key} variant={view === key ? 'default' : 'outline'} size="compact" aria-pressed={view === key}
@@ -166,20 +179,23 @@ export function Simulator() {
                         const result = await store.query({ op: 'catalog', documents });
                         return result?.kind === 'catalog' ? result : undefined;
                     }}
-                    execute={(documents, op) => {
+                    execute={(documents, op, library) => {
                         if (op !== 'validate') { setView('battle'); setSmallPane('battle'); }
-                        void store.start(op, documents);
+                        void store.start(op, documents, library);
                     }}
                     importContent={store.addDocuments}
-                    importGenerated={documents => {
+                    importGenerated={(documents, library) => {
                         if (documents.length > 32) { setNotice('콘텐츠와 시나리오를 합쳐 최대 32개 문서까지 열 수 있습니다.'); return; }
                         if (s.dirty && !window.confirm('현재 편집 작업을 생성한 DSL로 교체하시겠습니까?')) return;
-                        void store.loadWorkspace('', documents);
+                        void store.loadWorkspace('', documents, library);
                         setView('battle'); setSmallPane('editor');
                     }}
-                    openSource={location => {
+                    openSource={(location, source) => {
                         const index = s.documents.findIndex(doc => doc.file === location.file);
-                        if (index < 0) return;
+                        if (index < 0) {
+                            if (source) setSourcePreview({ document: source, ...location });
+                            return;
+                        }
                         store.setActive(index);
                         setNavigation(location); setJump(jump + 1); setView('battle'); setSmallPane('editor');
                     }}/>

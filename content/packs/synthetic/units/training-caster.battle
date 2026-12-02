@@ -1,0 +1,8 @@
+(unit training-caster
+ (stats (speed 100) (max_hp 100) (attack 20))
+ (skill cast (cooldown 3)
+  (effect hit (targets chosen (damage 10)))
+  (effect ward (targets self (heal 10)))
+  (level 2 (cooldown 2) (effect hit (targets chosen (damage 20))) (disable ward)))
+ (unlock (growth 2) cast (effect training (targets self (gauge 7%p))))
+ (unlock (equipment charm) cast (effect gear (targets self (heal 15)))))

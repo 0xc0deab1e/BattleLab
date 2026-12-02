@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { libraryUseSchema } from '../content-library/library';
 import { documentSchema, eventSchema, outcomeSchema, stateSchema, type Rational } from '../contracts/protocol';
 
 export const submittedSchema = z.object({ actor: z.string(), turn: z.string(), skill: z.string(), targets: z.array(z.string()) });
 export const provenanceSchema = z.object({
+    library: libraryUseSchema.optional(),
     protocol: z.literal(1), mode: z.enum(['batch', 'step']), seed: z.string(), limit: z.int(),
     documents: z.array(documentSchema).optional(), actions: z.array(submittedSchema).optional()
 });

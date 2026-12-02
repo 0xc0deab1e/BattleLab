@@ -1,6 +1,7 @@
 import { access, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { stageLibrary } from './library-assets.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const publicDir = process.env.BATTLELAB_WEB_PUBLIC ?? path.join(root, 'web/public');
@@ -25,3 +26,4 @@ for (const name of (await readdir(path.join(examples, 'scenarios'))).filter(name
     cases[name] = documents;
 }
 await writeFile(path.join(publicDir, 'fixtures.json'), JSON.stringify(cases));
+await stageLibrary(publicDir, path.join(bundle, '_framework/dotnet.js'));

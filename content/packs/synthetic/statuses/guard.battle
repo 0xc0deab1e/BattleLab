@@ -1,0 +1,1 @@
+(status guard (interceptor other_ally_incoming 5 (share 1/5)))

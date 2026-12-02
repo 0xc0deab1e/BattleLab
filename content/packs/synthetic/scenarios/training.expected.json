@@ -1,0 +1,14 @@
+{
+  "seed": "0",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 75,
+    "b": 80
+  },
+  "skills": [
+    "cast"
+  ]
+}

@@ -54,3 +54,4 @@ appsettings.*.Local.json
 # Staged browser assets
 /web/public/wasm/
 /web/public/fixtures.json
+/web/public/library/

@@ -1,0 +1,1 @@
+(status shaken (category debuff) (duration owner_turn_end 2) (modifier defense flat -10 always dynamic))
