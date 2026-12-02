@@ -3,7 +3,7 @@ namespace BattleLab.Dsl
 open System
 open FParsec
 
-type Diagnostic = { File: string; Line: int64; Column: int64; Stage: string; Message: string }
+type Diagnostic = { File: string; Line: int64; Column: int64; Stage: string; Code: string; Message: string }
 type internal Node = Atom of Position * string | Form of Position * Node list
 
 module internal Syntax =
@@ -20,5 +20,5 @@ module internal Syntax =
     let parse file source =
         match runParserOnString document () file source with
         | Failure(message,error,_) ->
-            Result.Error { File = file; Line = error.Position.Line; Column = error.Position.Column; Stage = "syntax"; Message = message }
+            Result.Error { File = file; Line = error.Position.Line; Column = error.Position.Column; Stage = "syntax"; Code = "dsl_syntax"; Message = message }
         | Success(nodes,_,_) -> Result.Ok nodes

@@ -1,0 +1,76 @@
+import { z } from 'zod';
+import { documentSchema, eventSchema, outcomeSchema, stateSchema, type Rational } from '../contracts/protocol';
+
+export const snapshotSchema = z.object({
+    state: stateSchema, outcome: outcomeSchema.optional(),
+    kind: z.enum(['prepared', 'input_required', 'turn_advanced', 'turn_limit', 'simulation_ended']),
+    events: z.array(eventSchema), preview: z.array(eventSchema),
+    eventOffset: z.int().nonnegative().optional(), turnOffset: z.int().nonnegative().optional()
+});
+export const branchSchema = z.object({
+    id: z.string(), name: z.string(), skill: z.string(), targets: z.array(z.string()), snapshot: snapshotSchema
+});
+export type Snapshot = z.infer<typeof snapshotSchema>;
+export type BranchSnapshot = z.infer<typeof branchSchema>;
+
+export function exact(r: Rational | undefined) {
+    return !r ? '–' : r.denominator === '1' ? r.numerator : r.numerator + '/' + r.denominator;
+}
+export function decimal(r: Rational) {
+    const n = BigInt(r.numerator), d = BigInt(r.denominator);
+    const cents = (n < 0n ? -n : n) * 100n / d;
+    const text = (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0');
+    return (n < 0n ? '−' : '') + text.replace(/\.?0+$/, '');
+}
+export function gaugePercent(r: Rational) {
+    const percent = BigInt(r.numerator) * 100n / BigInt(r.denominator);
+    return Number(percent < 0n ? 0n : percent > 10000n ? 10000n : percent) / 100;
+}
+export function gaugeOverflow(r: Rational) {
+    const n = BigInt(r.numerator) - 100n * BigInt(r.denominator);
+    return n <= 0n ? null : { numerator: n.toString(), denominator: r.denominator };
+}
+
+const workspaceSchema = z.object({
+    version: z.literal(1), fixture: z.string(), documents: z.array(documentSchema).min(1).max(32),
+    active: z.int().nonnegative(), theme: z.enum(['dark', 'light']),
+    last: snapshotSchema.nullable(), branches: z.array(branchSchema).max(4)
+}).refine(data => data.active < data.documents.length && new Set(data.documents.map(doc => doc.file)).size === data.documents.length);
+
+export type Saved = z.infer<typeof workspaceSchema>;
+const key = 'battlelab.workspace.v1';
+export function restore(storage?: Storage) {
+    try {
+        const raw = storage?.getItem(key);
+        if (!raw) return { data: null, warning: '' };
+        if (raw.length > 1_200_000) throw new Error('oversized');
+        const parsed = workspaceSchema.safeParse(JSON.parse(raw));
+        if (!parsed.success) throw new Error('invalid');
+        return { data: parsed.data, warning: '' };
+    } catch { return { data: null, warning: '저장된 작업을 읽을 수 없어 기본 작업을 열었습니다.' }; }
+}
+function trim(snapshot: Snapshot | null, limit: number) {
+    if (!snapshot) return null;
+    const remove = Math.max(0, snapshot.events.length - limit);
+    const turns = snapshot.events.slice(0, remove).filter(event => event.kind === 'turn_acquired').length;
+    return { ...snapshot, preview: [], events: snapshot.events.slice(remove),
+        eventOffset: (snapshot.eventOffset ?? 0) + remove, turnOffset: (snapshot.turnOffset ?? 0) + turns };
+}
+export function save(storage: Storage | undefined, data: Saved) {
+    if (!storage) return '';
+    const summary = { ...data, last: trim(data.last, 120),
+        branches: data.branches.map(branch => ({ ...branch, snapshot: trim(branch.snapshot, 50)! })) };
+    try {
+        const raw = JSON.stringify(summary);
+        if (raw.length > 1_200_000) throw new Error('oversized');
+        storage.setItem(key, raw);
+        return '';
+    } catch {
+        try {
+            const draft = JSON.stringify({ ...data, last: null, branches: [] });
+            if (draft.length > 1_200_000) throw new Error('oversized');
+            storage.setItem(key, draft);
+            return '저장 공간이 부족해 편집 문서와 설정만 보관했습니다.';
+        } catch { return '이 탭에 작업을 저장할 수 없습니다.'; }
+    }
+}

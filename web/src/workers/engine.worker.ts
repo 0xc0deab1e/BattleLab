@@ -1,4 +1,4 @@
-import { isResponse, type WorkerRequest, type WorkerResponse } from '../contracts/protocol';
+import type { Response, WorkerRequest, WorkerResponse } from '../contracts/protocol';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let initialization: Promise<{ handle: (request: string) => string; workerInitMs: number }> | undefined;
@@ -26,9 +26,8 @@ scope.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         const start = performance.now();
         const json = handle(input);
         const decodedFrom = performance.now();
-        const response: unknown = JSON.parse(json);
+        const response = JSON.parse(json) as Response;
         const decodeMs = performance.now() - decodedFrom;
-        if (!isResponse(response)) throw new Error('Invalid .NET runtime response.');
         reply = { requestId: data.requestId, response, workerInitMs,
             interopMs: decodedFrom - start, decodeMs, bytes: new TextEncoder().encode(json).length };
     } catch (error) {

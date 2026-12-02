@@ -1,32 +1,13 @@
 <!doctype html>
-<html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BattleLab 실행 실험실</title></head>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>BattleLab · 전투 시뮬레이터</title>
+</head>
 <body>
-<main>
-  <header><h1>BattleLab 실행 실험실</h1><p id="status" role="status">대기 중</p></header>
-  <section aria-label="시나리오 입력">
-    <div class="row"><label>예제 <select id="fixture"></select></label><label>문서 <select id="document"></select></label></div>
-    <label for="source">DSL 원문</label><textarea id="source" spellcheck="false"></textarea>
-    <div class="row actions">
-      <button id="initialize">런타임 시작</button><button id="validate">검증</button>
-      <button id="batch">일괄 실행</button><button id="prepare">단계별 준비</button>
-    </div>
-  </section>
-  <section aria-label="단계별 실행">
-    <div class="row actions"><button id="advance" disabled>다음 결정</button><button id="release" disabled>실행 값 해제</button><button id="terminate">Worker 종료</button></div>
-    <p id="actor"></p>
-    <div class="row">
-      <label>스킬 <select id="skill" disabled></select></label>
-      <label>대상 <select id="targets" multiple disabled></select></label>
-      <button id="submit" disabled>현재 결정에서 제출</button>
-    </div>
-    <p id="branches"></p>
-  </section>
-  <section aria-label="실행 결과">
-    <div id="timings"></div>
-    <pre id="output" tabindex="0" aria-label="실행 결과 JSON"></pre>
-  </section>
-</main>
-<script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

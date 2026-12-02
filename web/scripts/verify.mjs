@@ -60,7 +60,7 @@ try {
         if (pathname.includes('/wasm/_framework/')) resources.set(pathname, response);
     });
     await page.goto(url);
-    await page.waitForFunction(() => document.querySelector('#fixture').options.length === 7);
+    await page.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
     assert.equal(resources.size, 0, 'WASM must not load before first request');
     const init = await page.evaluate(async () => {
         const { BattleLabClient } = await import('/src/wasm/client.ts');
@@ -131,6 +131,19 @@ try {
     const submit = (frames, skillId, targets) => both({ op: 'submit', decisionId: frames.a.decisionId, skillId, targets },
         { op: 'submit', decisionId: frames.b.decisionId, skillId, targets });
     const firstDecision = await advance(prepare);
+    const edits = (before, after) => relay.map(doc => ({ ...doc, source: doc.source.replace(before, after) }));
+    async function errorCode(request, expected, nativeRequest = request) {
+        assert.equal((await wasm(request)).response.error?.code, expected);
+        assert.equal((await native(nativeRequest)).error?.code, expected);
+    }
+    await errorCode({ op: 'batch', documents: edits('(act b mend d)', '') }, 'missing_action');
+    await errorCode({ op: 'batch', documents: edits('(act a focus c)', '(act b mend d)') }, 'action_order_mismatch');
+    const unknownPlan = edits('(act a focus c)', '(act a unknown c)');
+    await errorCode({ op: 'batch', documents: unknownPlan }, 'unknown_skill');
+    assert.equal((await wasm({ op: 'validate', documents: unknownPlan })).response.error.location.file, 'scenarios/relay.battle');
+    const invalidSkill = frame => ({ op: 'submit', decisionId: frame.decisionId, skillId: 'unknown', targets: ['c'] });
+    await errorCode(invalidSkill(firstDecision.a), 'unknown_skill', invalidSkill(firstDecision.b));
+    await errorCode({ op: 'batch', documents: edits('(act a focus c)', '(act a focus r)') }, 'invalid_action');
     const wrong = frames => ({ op: 'submit', decisionId: frames.decisionId, skillId: 'focus', targets: ['absent'] });
     const invalid = (await wasm(wrong(firstDecision.a))).response;
     assert.equal(invalid.ok, false);
@@ -139,6 +152,9 @@ try {
     const second = await advance(focus);
     const blitz = await submit(second, 'blitz', ['z']);
     const third = await advance(blitz);
+    const onCooldown = frame => ({ op: 'submit', decisionId: frame.decisionId, skillId: 'blitz', targets: ['z'] });
+    await errorCode(onCooldown(third.a), 'unavailable_skill', onCooldown(third.b));
+    await errorCode({ op: 'batch', documents: edits('(act c reset)', '(act c blitz z)') }, 'unavailable_skill');
     const reset = await submit(third, 'reset', []);
     const hold = await submit(third, 'hold', []);
     const resetAgain = await submit(third, 'reset', []);
@@ -189,10 +205,10 @@ try {
     await retry.goto(url);
     await retry.locator('#initialize').click();
     await retry.waitForFunction(() => document.querySelector('#status').textContent === 'Worker 오류');
-    assert.match(await retry.locator('#output').textContent(), /fetch|module/i);
+    assert.match(await retry.getByTestId('runtime-error').textContent(), /fetch|module/i);
     await retry.unroute(loader);
     await retry.locator('#batch').click();
-    await retry.waitForFunction(() => document.querySelector('#output').textContent.includes('"state"'));
+    await retry.getByText('턴 한도 도달', { exact: true }).waitFor();
     await retry.close();
 
     console.log(JSON.stringify({

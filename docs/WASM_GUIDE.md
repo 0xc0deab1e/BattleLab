@@ -15,7 +15,7 @@ npm run build
 npm run dev
 ```
 
-Vite가 출력한 주소에서 예제와 DSL 문서를 선택한다. **일괄 실행**은 DSL에 작성된 행동 계획을 사용한다. **단계별 준비** 후 **다음 결정**을 누르면 선택지와 상태를 볼 수 있다. Relay 예제에서 `focus → c`, `blitz → z`를 각각 제출하고 다음 결정으로 진행한 뒤, 같은 결정에서 `reset`과 `hold`를 각각 제출하면 `blitz`의 쿨타임이 0과 1인 분기를 비교할 수 있다. 단계별 실행은 DSL의 행동 계획 대신 사용자의 선택을 사용한다.
+Vite가 출력한 주소에서 [전투 시뮬레이터 UI](UI_GUIDE.md)를 연다. React 화면에서 DSL 편집·일괄 실행·단계별 행동 선택과 같은 결정의 분기 비교를 할 수 있다.
 
 첫 실행 요청 시 TypeScript 클라이언트가 모듈 Web Worker를 시작한다. Worker가 `dotnet.js`와 런타임을 불러오고 초기화 중 요청은 하나의 시작 Promise를 공유한다. 완료된 요청은 `requestId`로 연결된다. 오류가 발생하면 원인을 표시하고 다시 실행할 수 있다. Worker 종료는 진행 중인 요청을 중단하고 그 인스턴스의 실행 값과 결정 핸들을 해제한다.
 
@@ -28,6 +28,7 @@ Release는 Interpreter를 사용한다. AOT 및 적극적인 Trimming은 별도 
 ```powershell
 npx playwright install chromium
 npm run verify
+npm run verify:ui
 ```
 
 Chromium과 Native JSON Lines 호스트에서 같은 일곱 DSL 예제의 상태·종료 결과·이벤트를 비교한다. Relay 예제의 행동 선택, 오류 후 재시도, 반복 분기, 핸들 해제와 Worker 재시작도 확인한다. [실행 계약](RUNTIME_PROTOCOL.md) · [측정 방법 및 결과](BENCHMARKS.md)

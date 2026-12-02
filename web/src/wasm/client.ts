@@ -28,10 +28,14 @@ export class BattleLabClient {
                 }
                 const pending = this.pending.get(reply.requestId);
                 if (!pending) return;
-                this.pending.delete(reply.requestId);
-                if ('transportError' in reply) pending.reject(new Error(reply.transportError));
-                else if (!isResponse(reply.response)) pending.reject(new Error('Invalid runtime response.'));
-                else pending.resolve({ ...reply, workerCreateMs, roundTripMs: performance.now() - pending.start });
+                if ('transportError' in reply) {
+                    this.close('failed', new Error(reply.transportError));
+                } else if (!isResponse(reply.response)) {
+                    this.close('failed', new Error('Invalid runtime response.'));
+                } else {
+                    this.pending.delete(reply.requestId);
+                    pending.resolve({ ...reply, workerCreateMs, roundTripMs: performance.now() - pending.start });
+                }
             };
             const transportFailure = () => {
                 if (this.worker === worker) this.close('failed', new Error('Worker transport failed.'));
@@ -54,7 +58,9 @@ export class BattleLabClient {
     }
 
     async request(request: Request): Promise<Reply> {
-        await this.initialize();
+        const handshake = this.initialize();
+        await handshake;
+        if (this.handshake !== handshake) throw new Error('Worker changed before the request was sent.');
         return this.send(request);
     }
 

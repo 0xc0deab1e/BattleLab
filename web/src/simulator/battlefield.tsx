@@ -1,0 +1,71 @@
+import { memo, useState } from 'react';
+import { Activity, ChevronDown, Skull, Zap } from 'lucide-react';
+import type { Rational, State, Unit } from '../contracts/protocol';
+import { Badge } from '../shared/ui';
+import { decimal, exact, gaugeOverflow, gaugePercent } from './model';
+
+export const amount = (value: Rational | undefined) => value ? decimal(value) : '–';
+export const percentHp = (unit: Unit) => Math.max(0, Math.min(100, unit.hp / unit.maxHp * 100));
+
+export function UnitDetails({ unit }: { unit: Unit }) {
+    return <div className="unit-details">
+        <div className="detail-heading"><span>스탯</span><span>기본 → 유효</span></div>
+        {Object.entries(unit.effectiveStats).map(([key, value]) => <div className="detail-row" key={key}>
+            <span>{key}</span><code>{exact(unit.baseStats[key])} → {exact(value)}</code>
+        </div>)}
+        <div className="detail-heading">쿨타임</div>
+        {Object.entries(unit.cooldowns).length ? Object.entries(unit.cooldowns).map(([key, value]) =>
+            <div className="detail-row" key={key}><span>{key}</span><code>{value}턴</code></div>) : <p className="muted">대기 중인 스킬 없음</p>}
+        <div className="detail-heading">활성 상태</div>
+        {unit.statuses.length ? unit.statuses.map(status => <div className="detail-row" key={status.instanceId}>
+            <span title={`부여자 ${status.sourceId} · 값 ${exact(status.value)} · #${status.instanceId}`}>{status.id} ×{status.stacks}</span>
+            <code>{status.remainingTurns === null ? '무기한' : status.remainingTurns + '턴'}</code>
+        </div>) : <p className="muted">활성 상태 없음</p>}
+    </div>;
+}
+
+export const Battlefield = memo(function Battlefield({ state, actor, eligible, targets, onTarget }: {
+    state?: State; actor?: string; eligible?: string[]; targets: string[]; onTarget: (id: string) => void;
+}) {
+    const [expanded, setExpanded] = useState<string>();
+    if (!state) return <div className="empty battle-empty"><Activity size={24}/><strong>전투 준비 대기</strong><p>DSL 예제를 선택하고 일괄 실행하거나 전투를 준비하세요.</p></div>;
+    const grouped = new Map<string, Unit[]>();
+    for (const unit of state.units) {
+        const team = grouped.get(unit.team) ?? [];
+        team.push(unit);
+        grouped.set(unit.team, team);
+    }
+    return <div className="teams">
+        {[...grouped].map(([team, units], index) => <section key={team} className="team-group" data-side={index % 2}>
+            <div className="team-heading"><span className="team-marker" />{team}<span className="muted ml-auto">{units.filter(x => !x.isDead).length}/{units.length} 생존</span></div>
+            {units.map(unit => {
+                const overflow = gaugeOverflow(unit.gauge);
+                const gauge = gaugePercent(unit.gauge);
+                const selected = targets.includes(unit.id);
+                return <article className="unit" key={unit.id} data-actor={unit.id === actor} data-dead={unit.isDead}
+                    data-selected={selected} data-testid={`unit-${unit.id}`}>
+                    <div className="unit-top">
+                        <span className="unit-avatar" title={unit.id}>{unit.isDead ? <Skull size={15}/> : unit.id.slice(0, 2).toUpperCase()}</span>
+                        <div className="min-w-0 flex-1"><strong className="block truncate">{unit.definitionId}</strong><code className="muted">@{unit.id}</code></div>
+                        {unit.id === actor && <Badge tone="success">행동자</Badge>}
+                        {unit.isDead && <Badge tone="danger">사망</Badge>}
+                        {state.extraTurn === unit.id && <Badge tone="warning"><Zap size={11}/>추가 턴</Badge>}
+                        <button type="button" aria-label={`${unit.id} 상세 스탯`} aria-expanded={expanded === unit.id}
+                            className="small-button" onClick={() => setExpanded(expanded === unit.id ? undefined : unit.id)}><ChevronDown size={15}/></button>
+                    </div>
+                    <div className="meter-label"><span>HP</span><code>{unit.hp} / {unit.maxHp}</code></div>
+                    <div className="meter hp" role="progressbar" aria-label={`${unit.id} HP`} aria-valuenow={percentHp(unit)}><span style={{ width: percentHp(unit) + '%' }}/></div>
+                    <div className="meter-label"><span>행동 게이지</span><code title={exact(unit.gauge)}>{amount(unit.gauge)}{overflow && <span className="gauge-overflow"> +{amount(overflow)} 초과</span>}</code></div>
+                    <div className="meter gauge" data-ready={gauge === 100} role="progressbar" aria-label={`${unit.id} 행동 게이지`}
+                        aria-valuenow={gauge} aria-valuetext={exact(unit.gauge)}><span style={{ width: gauge + '%' }}/></div>
+                    <div className="unit-foot"><span title={exact(unit.effectiveStats.speed)}>SPD <code>{amount(unit.effectiveStats.speed)}</code></span>
+                        <span>{unit.statuses.length ? `상태 ${unit.statuses.length}` : ''}</span>
+                        {eligible?.includes(unit.id) && <button type="button" className="target-mini" aria-pressed={selected}
+                            onClick={() => onTarget(unit.id)}>{selected ? '선택됨' : '대상 선택'}</button>}
+                    </div>
+                    {expanded === unit.id && <UnitDetails unit={unit}/>}
+                </article>;
+            })}
+        </section>)}
+    </div>;
+});

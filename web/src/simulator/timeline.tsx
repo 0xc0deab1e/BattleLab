@@ -1,0 +1,141 @@
+import { memo, useMemo, useState } from 'react';
+import { ListFilter, Radio, Terminal } from 'lucide-react';
+import type { Event } from '../contracts/protocol';
+import { Badge, Button } from '../shared/ui';
+import { rationalSchema } from '../contracts/protocol';
+import { exact } from './model';
+
+const filters = ['전체', '턴·행동', '피해·회복', '상태 변화', '사망·부활', '확률·판정', '상세 진단'] as const;
+const names: Record<string, string> = {
+    turn_acquired: '행동권 획득', turn_started: '턴 시작', turn_ending: '턴 마무리', turn_consumed: '턴 소비', turn_ended: '턴 종료',
+    action_started: '행동 시작', action_finished: '행동 종료', action_skipped: '행동 건너뜀', action_cancelled: '행동 취소',
+    skill_used: '스킬 사용', effect_activated: '효과 발동', damage_resolved: '피해 정산', healed: '회복', died: '사망', revived: '부활',
+    attack_hit: '공격 적중', damage_applied: '피해 적용', hit: '적중 통지', damage_calculated: '피해 공식', damage_blocked: '피해 차단',
+    damage_shared: '피해 분담', damage_consequence: '피해 후속 사건', shield_absorbed: '실드 흡수', hp_changed: 'HP 변경',
+    random_decision: '난수 판정', effect_application_checked: '효과 사전 판정', status_applied: '상태 부여',
+    status_removed: '상태 제거', status_refreshed: '상태 갱신', status_duration_extended: '지속시간 연장',
+    status_replaced: '상태 교체', status_stacks_changed: '중첩 변경'
+};
+const details = new Set(['hit','attack_hit','damage_applied','damage_calculated','damage_blocked','damage_shared',
+    'damage_consequence','shield_absorbed','hp_changed','random_decision','effect_application_checked']);
+const actionKinds = new Set(['skill_used','effect_activated', 'action_started', 'action_cancelled', 'action_finished', 'action_skipped']);
+const field = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const str = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+function identity(value: unknown) {
+    return value !== null && typeof value === 'object' ? JSON.stringify(value) : '';
+}
+function links(event: Event) {
+    const d = event.data, ctx = field(d.context), random = field(d.result);
+    const related = field(random.relatedId);
+    const damage = d.damageId ?? ctx.damageId ?? (related.index !== undefined ? related : undefined);
+    const application = d.applicationId ?? (related.ordinal !== undefined ? related : undefined);
+    const action = d.actionId ?? ctx.actionId ?? field(application).actionId;
+    return [identity(damage), identity(application), identity(action)].filter(Boolean);
+}
+function belongs(kind: string, filter: typeof filters[number]) {
+    switch (filter) {
+        case '전체': return true;
+        case '턴·행동': return kind.startsWith('turn_') || actionKinds.has(kind);
+        case '피해·회복': return kind === 'damage_resolved' || kind === 'healed';
+        case '상태 변화': return kind.startsWith('status_');
+        case '사망·부활': return kind === 'died' || kind === 'revived';
+        case '확률·판정': return kind === 'random_decision' || kind === 'effect_application_checked';
+        case '상세 진단': return details.has(kind);
+    }
+}
+function summary(event: Event) {
+    const d = event.data, ctx = field(d.context);
+    const action = field(d.action), actor = str(d.actorId ?? action.actorId ?? d.sourceId);
+    const target = str(d.targetId ?? ctx.targetId);
+    const skill = str(d.skillId ?? action.skillId);
+    switch (event.kind) {
+        case 'damage_resolved': return `${str(ctx.actorId)} → ${target} · HP −${str(d.hpLost)}`;
+        case 'healed': return `${target} · ${str(d.before)} → ${str(d.after)}`;
+        case 'effect_application_checked': {
+            const outcome = str(d.outcome);
+            return `${target} · ${outcome === 'PassedApplication' ? '사전 판정 통과' : outcome}`;
+        }
+        case 'random_decision': return [target || actor, str(field(d.result).kind)].filter(Boolean).join(' · ');
+        default: return [actor || target || str(field(d.turn).actorId), skill || str(d.statusId ?? d.reason)].filter(Boolean).join(' · ');
+    }
+}
+function valueText(value: unknown) {
+    const number = rationalSchema.safeParse(value);
+    return number.success ? exact(number.data) : typeof value === 'boolean' ? (value ? '예' : '아니오') : str(value) || '–';
+}
+const damageFields = [
+    ['requested','요청 피해'], ['modified','피해 보정 후'], ['blocked','차단'], ['shared','분담'],
+    ['absorbed','실드 흡수'], ['hpFloor','HP 하한'], ['hpLost','실제 HP 감소'], ['overkill','오버킬'], ['critical','치명타']
+];
+const formulaFields = [
+    ['formulaId','공식'], ['baseDamage','기본 피해'], ['damageMultiplier','피해 배율'], ['defenseMultiplier','방어 배율'],
+    ['exactDamage','절삭 전 피해'], ['requested','요청 피해']
+];
+const applicationFields = [
+    ['effect','효과'], ['targetId','대상'], ['ignoresImmunity','면역 무시'], ['checksResistance','저항 검사'],
+    ['activationRate','기본 발동률'], ['resistancePassRate','저항 통과율']
+];
+type Row = { event: Event; index: number; turn: number; preview: boolean };
+const PAGE = 60;
+export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0 }: {
+    events: Event[]; preview: Event[]; eventOffset?: number; turnOffset?: number;
+}) {
+    const [filter, choose] = useState<typeof filters[number]>('전체');
+    const [page, setPage] = useState<number | null>(null);
+    const [selected, select] = useState<Row | null>(null);
+    const rows = useMemo(() => {
+        let turn = turnOffset;
+        return [...events, ...preview].map((event, index) => {
+            if (event.kind === 'turn_acquired') turn++;
+            return { event, index, turn, preview: index >= events.length };
+        });
+    }, [events, preview, turnOffset]);
+    const filtered = useMemo(() => rows.filter(row => belongs(row.event.kind, filter)), [rows, filter]);
+    const max = Math.max(0, Math.ceil(filtered.length / PAGE) - 1);
+    const actual = page === null ? max : Math.min(page, max);
+    const visible = filtered.slice(actual * PAGE, (actual + 1) * PAGE);
+    const detail = selected && rows[selected.index]?.event === selected.event ? selected.event : null;
+    const linked = useMemo(() => {
+        if (!detail) return [];
+        const keys = links(detail);
+        return keys.length ? rows.filter(row => row.event !== detail && links(row.event).some(key => keys.includes(key))) : [];
+    }, [detail, rows]);
+    const fieldList = detail?.kind === 'damage_resolved' ? damageFields : detail?.kind === 'damage_calculated'
+        ? formulaFields : detail?.kind === 'effect_application_checked' ? applicationFields : [];
+    return <>
+        <div className="panel-head"><h2><Radio/>전투 타임라인</h2><Badge>{eventOffset ? '최근 ' : ''}{rows.length}건</Badge></div>
+        <label className="timeline-filter"><ListFilter size={15}/><select aria-label="사건 분류" value={filter} onChange={e => {
+            choose(e.target.value as typeof filter); setPage(null);
+        }}>{filters.map(item => <option key={item}>{item}</option>)}</select></label>
+        <div className="timeline-list" data-testid="timeline">
+            {!visible.length && <div className="empty"><Radio size={20}/><strong>표시할 사건 없음</strong><p>전투를 실행하면 시간 순서대로 표시됩니다.</p></div>}
+            {visible.map((row, i) => <div key={row.index}>
+                {(i === 0 || visible[i - 1].turn !== row.turn) && <div className="turn-label">{row.turn ? `TURN ${String(row.turn).padStart(2,'0')}` : '준비'}</div>}
+                <button type="button" className="event-row" data-active={selected?.event === row.event} onClick={() => select(row)}
+                    data-kind={row.event.kind}>
+                    <code>{String(eventOffset + row.index + 1).padStart(3, '0')}</code><span><strong>{names[row.event.kind] ?? row.event.kind}</strong>
+                        <small>{summary(row.event)}</small></span>
+                    {row.preview ? <Badge tone="warning">선택 전</Badge> : details.has(row.event.kind) && <span title="진단 기록" className="event-marker"/>}
+                </button>
+            </div>)}
+        </div>
+        {max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => setPage(actual - 1)}>이전</Button>
+            <code>{actual + 1} / {max + 1}</code><Button variant="ghost" size="compact" disabled={actual === max} onClick={() => setPage(actual + 1)}>다음</Button></div>}
+        <div className="event-details">
+            <h3><Terminal size={15}/>사건 상세</h3>
+            {!detail ? <p className="muted">사건을 선택하면 연결된 기록과 원본 DTO를 볼 수 있습니다.</p> : <>
+                <div className="flex flex-wrap items-center gap-2"><strong>{names[detail.kind] ?? detail.kind}</strong>
+                    {details.has(detail.kind) && <Badge>진단</Badge>}</div>
+                <p>{summary(detail)}</p>
+                {fieldList.length > 0 && <dl className="damage-grid">{fieldList.map(([key, label]) => <div key={key}>
+                    <dt>{label}</dt><dd>{valueText(detail.data[key] ?? field(detail.data.context)[key])}</dd>
+                </div>)}</dl>}
+                {detail.kind === 'effect_application_checked' && <p className="muted">사전 판정과 실제 상태 부여는 별도 사건으로 표시합니다.</p>}
+                {linked.length > 0 && <details><summary>연결 기록 {linked.length}건</summary><div className="linked-list">{linked.map(row =>
+                    <Button key={row.index} variant="ghost" size="compact" onClick={() => select(row)}>#{eventOffset + row.index + 1} {names[row.event.kind] ?? row.event.kind}</Button>)}</div></details>}
+                <details><summary>원본 DTO</summary><pre>{JSON.stringify(detail, null, 2)}</pre></details>
+                {detail.kind.startsWith('damage_') && <p className="muted">전투 모델은 피해 공식에 구현 가설을 포함합니다.</p>}
+            </>}
+        </div>
+    </>;
+});

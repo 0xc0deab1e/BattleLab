@@ -30,6 +30,7 @@
 | [ADR-0015](0015-runtime-protocol-and-handles.md) | 호스트 독립 Runtime, 정확 DTO 및 실행 핸들 | Accepted — 구현됨 | 2026-12-02 (공통 Runtime 및 브라우저 호스트 도입) |
 | [ADR-0016](0016-wasm-worker-and-aot.md) | 공통 .NET WASM 엔진, 지연 로딩 Worker 및 Interpreter 기본값 | Accepted — 브라우저 데모 구현; AOT+Trimming은 실험 | 2026-11-27 (Native/WASM 공통 엔진 방향); 2026-12-02 (브라우저 구현·비교) |
 | [ADR-0017](0017-planned-application-stack.md) | 계획된 서버·웹 UI·저장·운영 기술 방향 | Accepted direction — 일부 프론트엔드 기반만 구현, 서버·DB·배포 미구현 | 2026-11-27 (초기 사용자 합의와 명세) |
+| [ADR-0018](0018-ui-runtime-ownership.md) | UI 작업 공간, 실행 핸들 및 표시 데이터의 소유권 | Accepted — 구현됨 | 2026-12-02 (React UI v1) |
 
 ## 조사 범위 및 제한
 

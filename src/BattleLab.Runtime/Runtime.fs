@@ -65,18 +65,17 @@ type RuntimeSession() =
     let error code message location =
         Projection.obj ["code",Projection.str code; "message",Projection.str message; "location",location]
 
+    let engineCode = function
+        | UnknownSkill _ -> "unknown_skill"
+        | UnavailableSkill _ -> "unavailable_skill"
+        | InvalidActionTargets _ | InvalidChoice _ -> "invalid_action"
+        | InputTargetEvaluationFailed _ -> "input_target_evaluation_failed"
+        | PendingActionLimitExceeded _ -> "pending_action_limit"
+        | _ -> "engine_error"
+
     let engine = function
         | Ok value -> value
-        | Error err ->
-            let code =
-                match err with
-                | UnknownSkill _ -> "unknown_skill"
-                | UnavailableSkill _ -> "unavailable_skill"
-                | InvalidActionTargets _ | InvalidChoice _ -> "invalid_action"
-                | InputTargetEvaluationFailed _ -> "input_target_evaluation_failed"
-                | PendingActionLimitExceeded _ -> "pending_action_limit"
-                | _ -> "engine_error"
-            fail code (sprintf "%A" err)
+        | Error err -> fail (engineCode err) (sprintf "%A" err)
 
     let metadata (scenario: Scenario) =
         { Definitions = scenario.Units |> List.map (fun u -> u.Input.Participant.Combatant.Id,u.DefinitionId) |> Map.ofList
@@ -106,7 +105,7 @@ type RuntimeSession() =
             let location =
                 Projection.obj ["file",Projection.str d.File; "line",Projection.str(string d.Line)
                                 "column",Projection.str(string d.Column)]
-            raise(RequestError("dsl_" + d.Stage,d.Message,location))
+            raise(RequestError(d.Code,d.Message,location))
         | Ok scenario when scenario.MaxTurns > maxTurns || scenario.Units.Length > maxUnits ->
             fail "scenario_limit" "Runtime supports at most 250 turns and 32 units."
         | Ok scenario -> scenario
@@ -158,17 +157,17 @@ type RuntimeSession() =
                         let scenario = measure "parseMs" (fun () -> load request)
                         let result =
                             measure "executeMs" (fun () ->
-                                match Scenario.run scenario with
+                                match Scenario.runDetailed scenario with
                                 | Ok result -> result
-                                | Error message ->
+                                | Error error ->
                                     let code =
-                                        if message.StartsWith("Missing action") || message.StartsWith("Action order mismatch") ||
-                                           message.StartsWith("Unconsumed action") then "action_plan_error"
-                                        elif message.StartsWith("Invalid targets") then "invalid_action"
-                                        elif message.StartsWith("Unavailable skill") then "unavailable_skill"
-                                        elif message.StartsWith("Unknown runtime skill") then "unknown_skill"
-                                        else "engine_error"
-                                    fail code message)
+                                        match error with
+                                        | ScenarioRunError.Preparation _ -> "prepare_error"
+                                        | ScenarioRunError.MissingAction _ -> "missing_action"
+                                        | ScenarioRunError.ActionOrderMismatch _ -> "action_order_mismatch"
+                                        | ScenarioRunError.UnconsumedAction _ -> "unconsumed_action"
+                                        | ScenarioRunError.Engine error -> engineCode error
+                                    fail code (Scenario.describeRunError error))
                         measure "projectionMs" (fun () ->
                             Projection.obj ["kind",Projection.str (if result.Outcome = Ongoing then "turn_limit" else "simulation_ended")
                                             "state",battle (metadata scenario) result.State

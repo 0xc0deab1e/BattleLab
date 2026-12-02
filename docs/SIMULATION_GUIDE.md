@@ -39,4 +39,4 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/rela
 
 [Runtime 실행 계약](RUNTIME_PROTOCOL.md)의 `advance`는 `Scenario.advanceUntilInput`을 사용한다. `events`에는 자동으로 지나간 턴을, `decisionEvents`에는 현재 선택 직전의 사건을 담는다. `submit`의 완료 턴은 선택 직전 사건을 포함한다. 하나의 이벤트 이력을 만들 때 `decisionEvents`는 미리보기로만 보여주고 완료 턴이 오면 그 이력으로 교체한다.
 
-브라우저에서는 같은 결정 ID로 다시 제출해 독립 분기를 만든다. Relay 예제의 `reset`과 `hold` 실행 및 비교 방법은 [WASM 가이드](WASM_GUIDE.md)를 참고한다.
+브라우저에서는 같은 결정 ID로 다시 제출해 독립 분기를 만든다. Relay 예제의 `reset`과 `hold` 실행 및 핸들 수명은 [전투 시뮬레이터 UI](UI_GUIDE.md)를 참고한다.

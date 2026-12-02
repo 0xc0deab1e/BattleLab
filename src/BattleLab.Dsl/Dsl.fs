@@ -9,10 +9,11 @@ open BattleLab.Content
 
 [<RequireQualifiedAccess>]
 module Dsl =
-    exception private Semantic of Position * string
+    exception private Semantic of position: Position * code: string * message: string
 
     let private pos = function Atom(p,_) | Form(p,_) -> p
-    let private fail node message = raise (Semantic(pos node,message))
+    let private failWith code node message = raise (Semantic(pos node,code,message))
+    let private fail node message = failWith "dsl_semantic" node message
     let private atom = function Atom(_,s) -> s | n -> fail n "Expected an atom"
 
     let private boolean n =
@@ -823,9 +824,15 @@ module Dsl =
                     match parts n with
                     | "act", actor::skill::targets ->
                         let id = reference known actor
-                        let key = reference (byId[id].Skills |> Map.keys |> Set.ofSeq) skill
-                        let choices = List.map (reference known) targets
-                        if List.distinct choices <> choices then fail n "Duplicate action target"
+                        let key = atom skill
+                        if not (Map.containsKey key byId[id].Skills) then
+                            failWith "unknown_skill" skill $"Unknown reference {key}"
+                        let choices = targets |> List.map (fun target ->
+                            let targetId = atom target
+                            if not (Set.contains targetId known) then
+                                failWith "invalid_action" target $"Unknown reference {targetId}"
+                            targetId)
+                        if List.distinct choices <> choices then failWith "invalid_action" n "Duplicate action target"
                         Some(id,{SkillId = key; Targets = choices})
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
@@ -840,8 +847,8 @@ module Dsl =
                 groups |> List.rev |> List.concat |> compile
                 |> Result.mapError (fun message ->
                     { File = documents |> List.tryHead |> Option.map fst |> Option.defaultValue ""; Line = 1L; Column = 1L
-                      Stage = "semantic"; Message = message })
-            with Semantic(position,message) ->
-                Result.Error { File = position.StreamName; Line = position.Line; Column = position.Column; Stage = "semantic"; Message = message })
+                      Stage = "semantic"; Code = "dsl_semantic"; Message = message })
+            with Semantic(position,code,message) ->
+                Result.Error { File = position.StreamName; Line = position.Line; Column = position.Column; Stage = "semantic"; Code = code; Message = message })
 
     let load file source = loadMany [file, source]

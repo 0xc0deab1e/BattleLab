@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer, preview } from 'vite';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+let browser;
+let dev;
+let production;
+try {
+    browser = await chromium.launch();
+    production = await preview({ root, preview: { host: '127.0.0.1', port: 0 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    let wasmRequests = 0;
+    page.on('request', request => {
+        if (request.url().includes('/wasm/_framework/')) wasmRequests++;
+    });
+    const url = production.resolvedUrls.local[0];
+    await page.goto(url);
+    const fixtures = page.getByLabel('DSL 예제');
+    await fixtures.locator('option').last().waitFor({ state: 'attached' });
+    await page.waitForFunction(() => document.querySelector('#fixture').options.length === 8
+        && document.querySelector('#fixture').value === 'basic-battle.battle');
+    assert.equal(wasmRequests, 0);
+
+    const editor = page.getByRole('textbox', { name: 'DSL 원문' });
+    const button = name => page.getByRole('button', { name, exact: true });
+    const selectSkill = name => page.getByRole('radio', { name, exact: true }).check();
+    const decision = async () => {
+        await button('다음 결정').click();
+        await page.locator('fieldset.skill-options input').first().waitFor();
+    };
+    const action = async (skill, target) => {
+        await selectSkill(skill);
+        if (target) await page.getByRole('checkbox', { name: target, exact: true }).check();
+        await button('행동 제출').click();
+    };
+
+    await fixtures.selectOption('relay.battle');
+    await page.getByRole('button', { name: 'content/relay.battle', exact: true }).click();
+    const cases = await (await page.request.get(new URL('fixtures.json', url).href)).json();
+    const content = cases['relay.battle'].find(doc => doc.file === 'content/relay.battle').source;
+    await editor.fill('(status');
+    await button('DSL 검증').click();
+    const diagnostic = page.getByTestId('runtime-error');
+    await diagnostic.waitFor();
+    assert.match(await diagnostic.textContent(), /content\/relay\.battle:\d+:\d+/);
+    await button('오류 위치 열기').click();
+    assert.equal(await editor.evaluate(element => document.activeElement === element), true);
+    await editor.fill(content);
+    await button('DSL 검증').click();
+    await page.getByText(/검증 완료 · 8개 객체/).waitFor();
+
+    const batchStart = Date.now();
+    await button('일괄 실행').click();
+    await page.getByText('턴 한도 도달', { exact: true }).waitFor();
+    const renderedBatchMs = Date.now() - batchStart;
+    assert(wasmRequests > 0);
+    assert.equal(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), '전투 타임라인132건');
+    await page.getByLabel('사건 분류').selectOption('피해·회복');
+    await page.locator('.event-row[data-kind="damage_resolved"]').first().click();
+    await page.getByText('실제 HP 감소', { exact: true }).waitFor();
+
+    await button('전투 준비').click();
+    await button('다음 결정').waitFor();
+    await page.getByRole('button', { name: 'scenarios/relay.battle', exact: true }).click();
+    await editor.fill('(invalid edited after preparation)');
+    await page.getByText('현재 전투는 시작 시점의 DSL을 사용합니다.').waitFor();
+    await decision();
+    await selectSkill('focus');
+    assert.equal(await button('행동 제출').isDisabled(), true);
+    await action('focus', 'c');
+    await decision();
+    await action('blitz', 'z');
+    await decision();
+    await button('결정 고정').click();
+    await selectSkill('reset');
+    await button('분기 실행').click();
+    await page.getByTestId('branch-1-unit-c').waitFor();
+    await selectSkill('hold');
+    await button('분기 실행').click();
+    await page.getByTestId('branch-2-unit-c').waitFor();
+    assert.doesNotMatch(await page.getByTestId('branch-1-unit-c').textContent(), /blitz 1턴/);
+    assert.match(await page.getByTestId('branch-2-unit-c').textContent(), /blitz 1턴/);
+    if (process.env.BATTLELAB_UI_SCREENSHOT) await page.screenshot({ path: process.env.BATTLELAB_UI_SCREENSHOT, fullPage: true });
+
+    await button('분기 1 이름 변경').click();
+    await page.getByLabel('분기 이름').fill('쿨타임 초기화');
+    await page.getByRole('button', { name: '저장', exact: true }).click();
+    const table = page.getByRole('table');
+    await table.getByText('쿨타임 초기화', { exact: true }).waitFor();
+    await table.getByRole('button', { name: '이 분기에서 계속' }).first().click();
+    await decision();
+    await action('barrage');
+    await decision();
+    await action('mend', 'd');
+    await button('다음 결정').click();
+    await page.getByText('턴 한도 도달', { exact: true }).waitFor();
+    assert.match(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), /132건/);
+    await page.getByLabel('사건 분류').selectOption('턴·행동');
+    const indices = await page.locator('.event-row > code').allTextContents();
+    assert(indices.every((id, i) => i === 0 || Number(id) > Number(indices[i - 1])));
+
+    await button('라이트 테마').click();
+    await page.reload();
+    await page.getByText('조회용 결과', { exact: true }).waitFor();
+    assert.equal(await page.locator('html').evaluate(node => node.classList.contains('dark')), false);
+    assert.match(await editor.textContent(), /invalid edited/);
+    assert.equal(await table.getByRole('button', { name: '이 분기에서 계속' }).first().isDisabled(), true);
+    assert.equal(await button('다음 결정').isDisabled(), true);
+    const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')));
+    assert.equal(saved.branches[0].simulation, undefined);
+    assert.equal(saved.last.events.length, 120);
+    assert.equal(saved.last.eventOffset, 12);
+    await page.setViewportSize({ width: 390, height: 850 });
+    await button('DSL 문서').click();
+    await editor.waitFor();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await page.evaluate(() => sessionStorage.setItem('battlelab.workspace.v1', '{bad'));
+    await page.reload();
+    await page.getByText(/저장된 작업을 읽을 수 없어/).waitFor();
+    await button('DSL 문서').click();
+    await button('새 문서').click();
+    await button('문서 이름 변경').click();
+    await page.getByLabel('새 문서 이름').fill('scratch.battle');
+    await button('저장').click();
+    await button('scratch.battle').waitFor();
+    await button('현재 문서 제거').click();
+    assert.equal(await button('scratch.battle').count(), 0);
+    await page.locator('input[type=file]').setInputFiles({ name: 'imported.battle', mimeType: 'text/plain', buffer: Buffer.from('; imported') });
+    await button('imported.battle').waitFor();
+    assert.match(await editor.textContent(), /; imported/);
+    const exported = page.waitForEvent('download');
+    await button('현재 문서 내보내기').click();
+    assert.equal((await exported).suggestedFilename(), 'imported.battle');
+
+    dev = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+    await dev.listen();
+    const storePage = await browser.newPage();
+    await storePage.goto(dev.resolvedUrls.local[0]);
+    const lifetime = await storePage.evaluate(async () => {
+        const { makeStore } = await import('/src/simulator/store.ts');
+        const { BattleLabClient } = await import('/src/wasm/client.ts');
+        const { isResponse } = await import('/src/contracts/protocol.ts');
+        const expect = (actual, wanted, label) => {
+            if (actual !== wanted) throw new Error(label + ': ' + JSON.stringify(actual) + ' !== ' + JSON.stringify(wanted));
+        };
+        expect(isResponse({ version: 1, timings: {}, runtimeMs: 0, ok: true, data: { kind: 'prepared' } }), false, 'schema');
+        const client = new BattleLabClient();
+        let peak = 0, created = 0;
+        const handles = new Set();
+        const runtime = {
+            get status() { return client.status; },
+            initialize: () => client.initialize(),
+            terminate() { client.terminate(); handles.clear(); },
+            async request(request) {
+                const reply = await client.request(request);
+                if (reply.response.ok) {
+                    const data = reply.response.data;
+                    const id = data.simulationId ?? data.decisionId;
+                    if (id) { handles.add(id); created++; peak = Math.max(peak, handles.size); }
+                    if (request.op === 'release') handles.delete(request.id);
+                }
+                return reply;
+            }
+        };
+        const store = makeStore(runtime);
+        store.editSource(0, '(unit dummy (skill wait)) (scenario (seed 0) (max_turns 250) (fighter a dummy red (speed 100) (gauge 100) (max_hp 100)) (fighter b dummy blue (speed 99) (max_hp 100)))');
+        await store.start('prepare');
+        expect(store.getState().error, null, 'prepare');
+        await store.advance();
+        store.pinDecision();
+        const pin = store.getState().pin.input.id;
+        await store.submit(true);
+        await store.submit(true);
+        const branch = store.getState().branches[0];
+        await store.continueBranch(branch.id);
+        await store.removeBranch(branch.id);
+        expect(handles.has(branch.simulation), true, 'active branch reference');
+        await store.selectPinned();
+        await store.removeBranch(store.getState().branches[0].id);
+        expect(handles.size, 1, 'only pin remains');
+        expect(handles.has(pin), true, 'original decision retained');
+        await store.discardPin();
+        await Promise.all([store.submit(), store.submit()]);
+        expect(store.getState().live.snapshot.state.turnsConsumed, '1', 'duplicate submission suppressed');
+
+        const start = performance.now();
+        for (let i = 1; i < 250; i++) {
+            await store.advance();
+            await store.submit();
+            expect(store.getState().error, null, 'long step');
+        }
+        await store.advance();
+        expect(store.getState().live.snapshot.kind, 'turn_limit', 'turn limit');
+        expect(handles.size, 0, 'terminal handles released');
+        store.terminate();
+
+        let resolve;
+        const slow = new Promise(done => { resolve = done; });
+        let count = 0;
+        const late = makeStore({
+            status: 'ready', initialize: () => client.initialize(), terminate() {},
+            request: () => { count++; return slow; }
+        });
+        const abandoned = late.start('validate');
+        await late.start('batch');
+        await late.loadWorkspace('');
+        expect(count, 1, 'single pending operation');
+        late.editSource(0, 'new draft while running');
+        late.terminate();
+        resolve({ response: { ok: true, data: { kind: 'validated', unitCount: 2, seed: '0' } } });
+        await abandoned;
+        expect(late.getState().documents[0].source, 'new draft while running', 'edited draft');
+        expect(late.getState().validation, '', 'late response ignored');
+        expect(late.getState().pending, null, 'cancel clears pending');
+        return { created, peak, turns: 250, stepRunMs: Math.round(performance.now() - start) };
+    });
+    assert(lifetime.created > 500);
+    assert(lifetime.peak < 6);
+    assert.deepEqual(pageErrors, []);
+    console.log(JSON.stringify({ browser: browser.version(), renderedBatchMs, ...lifetime,
+        verified: 'production editor, steps, branches, timeline, storage, mobile, single flight and discarded replies' }, null, 2));
+} finally {
+    await browser?.close();
+    await production?.close();
+    await dev?.close();
+}

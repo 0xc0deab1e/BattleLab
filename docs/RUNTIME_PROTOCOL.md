@@ -6,7 +6,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 {"op":"ping"}
 ```
 
-성공 응답은 `version: 1`, `ok: true`, `data`를 포함하고 실패 응답은 `ok: false`, `error: {code, message, location}`을 포함한다. DSL 위치는 `file`, `line`, `column`이다. `timings`와 `runtimeMs`는 전투 결과와 독립된 진단 정보다. Worker는 `{requestId, request}`를 받고 같은 `requestId`와 `response`, 전송 계측을 돌려준다. Worker 시작이나 Interop 실패는 `transportError`로 전달한다.
+성공 응답은 `version: 1`, `ok: true`, `data`를 포함하고 실패 응답은 `ok: false`, `error: {code, message, location}`을 포함한다. DSL 위치는 `file`, `line`, `column`이다. 공통 엔진 오류의 코드는 일괄·단계별 실행에 동일하게 적용한다. `unknown_skill`, `unavailable_skill`, `invalid_action`, `input_target_evaluation_failed`, `pending_action_limit`을 구분한다. 준비 오류는 `prepare_error`, 일괄 행동 계획 오류는 `missing_action`, `action_order_mismatch`, `unconsumed_action`이다. DSL에서 미보유 스킬이나 유효하지 않은 `act` 대상을 발견하면 공통 코드에 파일 위치를 함께 실어 보낸다. Console의 기존 CLI 오류 출력은 호환 형식을 유지한다. `timings`와 `runtimeMs`는 전투 결과와 독립된 진단 정보다. Worker는 `{requestId, request}`를 받고 같은 `requestId`와 `response`, 전송 계측을 돌려준다. Worker 시작이나 Interop 실패는 `transportError`로 전달한다.
 
 | 요청 `op` | 추가 필드와 동작 |
 | --- | --- |

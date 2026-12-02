@@ -1,6 +1,6 @@
 # 아키텍처
 
-현재는 F# 전투 엔진, Native 콘솔 및 브라우저 WASM 데모를 제공한다. 데이터 수집, 서버 API 및 저장소는 계획된 논리 설계다. 논리적 모듈은 필요에 따라 같은 .NET 프로젝트 안에 둘 수 있다. 채택한 기술과 미결정 사항은 [프로젝트 명세](project_spec.md), 적용 시점은 [Roadmap](ROADMAP.md)을 따른다.
+현재는 F# 전투 엔진, Native 콘솔 및 React 기반 브라우저 시뮬레이터를 제공한다. 데이터 수집, 서버 API 및 저장소는 계획된 논리 설계다. 논리적 모듈은 필요에 따라 같은 .NET 프로젝트 안에 둘 수 있다. 채택한 기술과 미결정 사항은 [프로젝트 명세](project_spec.md), 적용 시점은 [Roadmap](ROADMAP.md)을 따른다.
 
 ## 현재 코드와 의존성
 
@@ -141,10 +141,10 @@ AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스
 ## 애플리케이션과 실행 경계
 
 - **서버 실행** — ASP.NET Core가 REST/OpenAPI 경계에서 시나리오를 검증하고 실행 입력을 만든 뒤 Native .NET에서 F# 엔진을 호출한다. DTO와 도메인 상태의 변환은 경계에서 담당한다. 초기 운영은 EC2 한 대에서 API, 엔진, SQLite를 운영하는 방향이다. 조회와 명령은 필요한 범위에서 분리한다.
-- **브라우저 실행** — C# WASM Host의 JSExport가 F# Runtime을 호출한다. Vite 데모의 Web Worker가 최초 요청에만 Interpreter 런타임을 가져와 UI 스레드 밖에서 계산한다. 빌드와 비교 검증은 [WASM 가이드](WASM_GUIDE.md)를 따른다.
+- **브라우저 실행** — C# WASM Host의 JSExport가 F# Runtime을 호출한다. 브라우저의 단일 Web Worker가 최초 요청에만 Interpreter 런타임을 가져와 UI 스레드 밖에서 계산한다. 빌드와 비교 검증은 [WASM 가이드](WASM_GUIDE.md)를 따른다.
 - **Interop** — F# Runtime → DSL → Content → Engine 방향으로 의존한다. Native Console과 C# WASM Host는 Runtime의 JSON DTO와 불변 실행 값 저장소를 공유하며 세션마다 별도 인스턴스를 둔다. 호출은 일괄 실행이나 행동 결정 단위로 전달한다. [Runtime 계약](RUNTIME_PROTOCOL.md)
 - **실행 제한** — 두 환경 모두 필요한 시간, 이벤트 수, 탐색량, 메모리, 동시 작업 수와 종료 조건을 둔다. 진행 상태와 취소는 장시간 작업을 제공할 때 추가한다.
-- **프론트엔드 상태** — 서버 데이터는 서버 상태로 관리하고, 시나리오·파티 구성 등 사용자 편집은 별도 Draft를 필요할 때 생성한다. 단일 소유권을 유지해 불필요한 서버 데이터 복제를 줄인다. 라이브러리 후보는 [프로젝트 명세](project_spec.md)를 따른다.
+- **프론트엔드 상태** — React와 shadcn/ui 기반 컴포넌트가 화면을 구성한다. Zustand는 DSL 편집과 실행 스냅샷, 진행 상태와 분기를 관리한다. React와 독립적인 TypeScript Client가 Zod로 Runtime 응답을 검증한다. 핸들 소유권과 세션 복원 범위는 [ADR-0018](adr/0018-ui-runtime-ownership.md)에 기록한다.
 
 ## 저장과 캐싱
 

@@ -145,6 +145,14 @@ type SimulationStep =
     | TurnLimitReached of Simulation
 
 [<RequireQualifiedAccess>]
+type ScenarioRunError =
+    | Preparation of string
+    | MissingAction of actor: string
+    | ActionOrderMismatch of expected: string * received: string
+    | UnconsumedAction of actor: string * skill: string * reason: string
+    | Engine of BattleError
+
+[<RequireQualifiedAccess>]
 module Scenario =
     let prepare (scenario: Scenario) =
         let inputs = scenario.Units |> List.map _.Input
@@ -233,29 +241,37 @@ module Scenario =
     let submit choice decision =
         Battle.resume choice decision.Engine |> Result.map (progress decision.Simulation)
 
-    let run (scenario: Scenario) =
-        let describeError = function
-            | UnknownSkill(actor, skill) -> $"Unknown runtime skill {actor}/{skill}"
-            | UnavailableSkill(actor, skill) -> $"Unavailable skill {actor}/{skill}"
-            | InvalidActionTargets(actor, choice) -> $"Invalid targets for {actor}/{choice.SkillId}"
-            | error -> sprintf "%A" error
+    let describeRunError = function
+        | ScenarioRunError.Preparation message -> message
+        | ScenarioRunError.MissingAction actor -> $"Missing action for {actor}"
+        | ScenarioRunError.ActionOrderMismatch(expected,actual) -> $"Action order mismatch: expected {expected}, received {actual}"
+        | ScenarioRunError.UnconsumedAction(actor,skill,reason) -> $"Unconsumed action {actor}/{skill} after {reason}"
+        | ScenarioRunError.Engine (UnknownSkill(actor,skill)) -> $"Unknown runtime skill {actor}/{skill}"
+        | ScenarioRunError.Engine (UnavailableSkill(actor,skill)) -> $"Unavailable skill {actor}/{skill}"
+        | ScenarioRunError.Engine (InvalidActionTargets(actor,choice)) -> $"Invalid targets for {actor}/{choice.SkillId}"
+        | ScenarioRunError.Engine error -> sprintf "%A" error
+
+    let runDetailed (scenario: Scenario) =
         let rec consume (actions: (string * ActionChoice) list) history step =
             let finish reason (simulation: Simulation) outcome =
                 match actions with
                 | [] -> Ok { State = simulation.State; Events = List.rev history |> List.concat; Outcome = outcome }
-                | (actor,choice) :: _ -> Error $"Unconsumed action {actor}/{choice.SkillId} after {reason}"
+                | (actor,choice) :: _ -> Error(ScenarioRunError.UnconsumedAction(actor,choice.SkillId,reason))
             match step with
             | SimulationEnded(simulation,outcome) -> finish "battle ended" simulation outcome
             | TurnLimitReached simulation -> finish "turn limit" simulation simulation.Outcome
             | TurnAdvanced(simulation,events) ->
-                advance simulation |> Result.mapError describeError |> Result.bind (consume actions (events::history))
+                advance simulation |> Result.mapError ScenarioRunError.Engine |> Result.bind (consume actions (events::history))
             | InputRequired decision ->
                 let actor = decision.Action.Turn.ActorId
                 match actions with
                 | (expected,choice) :: rest when expected = actor ->
-                    submit choice decision |> Result.mapError describeError |> Result.bind (consume rest history)
-                | (expected,_) :: _ -> Error $"Action order mismatch: expected {actor}, received {expected}"
-                | [] -> Error $"Missing action for {actor}"
+                    submit choice decision |> Result.mapError ScenarioRunError.Engine |> Result.bind (consume rest history)
+                | (expected,_) :: _ -> Error(ScenarioRunError.ActionOrderMismatch(actor,expected))
+                | [] -> Error(ScenarioRunError.MissingAction actor)
         prepare scenario
-        |> Result.bind (advance >> Result.mapError describeError)
+        |> Result.mapError ScenarioRunError.Preparation
+        |> Result.bind (advance >> Result.mapError ScenarioRunError.Engine)
         |> Result.bind (consume scenario.Actions [])
+
+    let run scenario = runDetailed scenario |> Result.mapError describeRunError
