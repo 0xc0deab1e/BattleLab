@@ -1,0 +1,179 @@
+namespace BattleLab.Runtime
+
+open System.Text.Json.Nodes
+open BattleLab.Engine
+open BattleLab.Content
+
+module internal Projection =
+    let str (value: string) = JsonValue.Create(value) :> JsonNode
+    let intNode (value: int) = JsonValue.Create(value) :> JsonNode
+    let floatNode (value: float) = JsonValue.Create(value) :> JsonNode
+    let flag (value: bool) = JsonValue.Create(value) :> JsonNode
+    let obj (properties: (string * JsonNode) seq) =
+        let node = JsonObject()
+        for key, value in properties do node.Add(key,value)
+        node :> JsonNode
+    let array convert items =
+        let result = JsonArray()
+        for item in items do result.Add(convert item: JsonNode)
+        result :> JsonNode
+    let optional convert value = value |> Option.map convert |> Option.defaultValue null
+    let label x = str (sprintf "%A" x)
+    let rational (value: Rational) =
+        obj ["numerator",str (string value.Numerator); "denominator",str (string value.Denominator)]
+
+    let private actionId (id: ActionId) = obj ["turn",str (string id.TurnNumber); "ordinal",intNode id.Ordinal]
+    let private damageId (id: DamageId) = obj ["turn",str (string id.TurnNumber); "index",str (string id.Index)]
+    let private applicationId (id: ApplicationId) =
+        obj ["actionId",optional actionId id.CauseAction; "ordinal",str (string id.AttemptOrdinal)]
+    let private turn (row: BattleTurn) = obj ["actorId",str row.ActorId; "source",label row.Source]
+    let private action (row: PendingAction) =
+        obj ["actorId",str row.ActorId; "actionKind",label row.Kind; "skillId",str row.Choice.SkillId
+             "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
+    let private actionTrace (row: ActionTrace) = obj ["actionId",actionId row.Id; "action",action row.Action]
+
+    let private status (item: StatusInstance) =
+        obj ["id",str item.Definition.Id; "instanceId",str (string item.InstanceId)
+             "sourceId",str item.SourceId; "holderId",str item.HolderId; "value",rational item.Value
+             "stacks",intNode item.Stacks; "remainingTurns",optional intNode item.RemainingTurns
+             "activeModifierIndices",array intNode item.ActiveApplicationModifiers]
+
+    let private damageContext (row: DamageContext) =
+        obj ["damageId",damageId row.Id; "actorId",str row.SourceId; "targetId",str row.TargetId
+             "actionId",optional (fun (trace: ActionTrace) -> actionId trace.Id) row.Origin
+             "basis",label row.Basis; "kind",label row.Profile.Kind; "attackHit",flag row.Profile.IsAttackHit
+             "critical",flag row.Profile.IsCritical; "canKill",flag row.Profile.CanKill
+             "requested",intNode row.Requested; "currentAmount",intNode row.CurrentAmount
+             "transfer",optional (fun t -> obj ["parentId",damageId t.ParentId; "fromTargetId",str t.FromTargetId]) row.Transfer]
+    let private damage (row: DamageResult) =
+        obj ["context",damageContext row.Context; "modified",intNode row.Modified; "blocked",intNode row.Blocked
+             "shared",intNode row.Shared; "sharedWith",optional str row.SharedWith; "absorbed",intNode row.Absorbed
+             "hpAttempted",intNode row.HpAttempted; "hpFloor",intNode row.HpFloor; "limited",intNode row.Limited
+             "hpLost",intNode row.HpLost; "overkill",intNode row.Overkill; "hpBefore",intNode row.HpBefore
+             "hpAfter",intNode row.HpAfter]
+    let private hp (row: HpChange) =
+        obj ["targetId",str row.TargetId; "before",intNode row.Before; "after",intNode row.After; "maxHp",intNode row.MaxHp]
+    let private statusEvent target id item prior reason =
+        obj ["targetId",str target; "statusId",str id; "status",status item
+             "previous",optional status prior; "reason",optional label reason]
+    let private rng (row: RandomTrace) =
+        let result =
+            match row.Outcome with
+            | TargetSelected(count,index) ->
+                obj ["kind",str "target_selection"; "candidateCount",intNode count; "index",intNode index]
+            | ChanceDecided(source,chance) ->
+                let kind, id =
+                    match source with
+                    | EffectChance -> "effect_chance", null
+                    | TriggerChance -> "trigger_chance", null
+                    | CriticalHitChance key -> "critical_hit", damageId key
+                    | ApplicationActivationChance key -> "activation_chance", applicationId key
+                    | ApplicationResistanceChance key -> "resistance_chance", applicationId key
+                obj ["kind",str kind; "relatedId",id; "probability",rational chance.Probability
+                     "sample",optional (string >> str) chance.Sample; "succeeded",flag chance.Succeeded]
+        obj ["sourceId",str row.SourceId; "targetId",optional str row.TargetId; "actionId",optional actionId row.ActionId
+             "triggerId",optional str row.TriggerId; "statusInstanceId",optional (string >> str) row.StatusInstanceId
+             "drawsBefore",str (string row.DrawsBefore); "drawsAfter",str (string row.DrawsAfter); "result", result]
+
+    let event row =
+        let kind, data =
+            match row with
+            | RandomDecision x -> "random_decision", rng x
+            | DamageCalculated trace ->
+                let x = trace.Calculation
+                "damage_calculated",
+                obj ["damageId",damageId trace.DamageId; "sourceId",str trace.SourceId; "targetId",str trace.TargetId
+                     "actionId",optional actionId trace.ActionId; "formulaId",str x.FormulaId; "baseDamage",rational x.BaseDamage
+                     "critical",flag x.IsCritical; "damageMultiplier",rational x.DamageMultiplier
+                     "preFloorMultiplier",rational x.DamageMultiplierBeforeFloor; "floorApplied",flag x.FloorApplied
+                     "defenseMultiplier",rational x.DefenseMultiplier; "effectiveDefense",rational x.EffectiveDefense
+                     "effectivePenetration",rational x.EffectivePenetration; "elementMultiplier",rational x.ElementMultiplier
+                     "finalMultiplier",rational x.FinalMultiplier; "exactDamage",rational x.ExactDamage
+                     "requested",intNode x.RequestedDamage]
+            | EffectApplicationChecked x ->
+                "effect_application_checked",
+                obj ["applicationId",applicationId x.Id; "effect",label x.Kind; "sourceId",str x.SourceId
+                     "targetId",str x.TargetId; "triggerId",optional str x.TriggerId; "outcome",label x.Result
+                     "checksActivation",flag x.ChecksActivation; "checksResistance",flag x.ChecksResistance
+                     "ignoresImmunity",flag x.IgnoresImmunity
+                     "activationRate",optional rational x.ActivationRate; "effectiveness",optional rational x.Effectiveness
+                     "resilience",optional rational x.Resilience; "resistancePassRate",optional rational x.ResistancePassRate]
+            | TurnAcquired x -> "turn_acquired",turn x
+            | TurnStarted x -> "turn_started",turn x
+            | TurnEnding x -> "turn_ending",turn x
+            | TurnConsumed x -> "turn_consumed",turn x
+            | TurnEnded x -> "turn_ended",turn x
+            | ActionSkipped(x,reason) -> "action_skipped",obj ["turn",turn x; "reason",label reason]
+            | ActionStarted x -> "action_started",action x
+            | ActionCancelled x -> "action_cancelled",action x
+            | ActionFinished x -> "action_finished",action x
+            | SkillUsed x -> "skill_used",actionTrace x
+            | EffectActivated x -> "effect_activated",actionTrace x
+            | Hit(id,amount,lost) -> "hit",obj ["targetId",str id; "damage",intNode amount; "hpLost",intNode lost]
+            | AttackHit x -> "attack_hit",damage x.Result
+            | DamageApplied x -> "damage_applied",damage x.Result
+            | DamageResolved x -> "damage_resolved",damage x
+            | DamageBlocked x -> "damage_blocked",damage x
+            | DamageShared x -> "damage_shared",damage x
+            | DamageConsequence(context,x) ->
+                let consequence =
+                    match x with
+                    | DamageHpChanged change -> obj ["kind",str "hp_changed"; "change",hp change]
+                    | DamageDeath -> obj ["kind",str "death"]
+                    | DamageStatusRemoved(holder,id,instance) ->
+                        obj ["kind",str "status_removed"; "holderId",str holder; "statusId",str id; "instanceId",str(string instance)]
+                "damage_consequence",obj ["context",damageContext context; "consequence",consequence]
+            | ShieldAbsorbed(context,x) ->
+                "shield_absorbed",obj ["context",damageContext context; "status",status x.Instance
+                                       "amount",intNode x.Amount; "remaining",rational x.Remaining]
+            | Healed x -> "healed",hp x
+            | HpChanged x -> "hp_changed",hp x
+            | StatusApplied(id,key,x) -> "status_applied",statusEvent id key x None None
+            | StatusReplaced(id,key,before,x) -> "status_replaced",statusEvent id key x (Some before) None
+            | StatusRefreshed(id,key,before,x) -> "status_refreshed",statusEvent id key x (Some before) None
+            | StatusDurationExtended(id,key,before,x) -> "status_duration_extended",statusEvent id key x (Some before) None
+            | StatusStacksChanged(id,key,before,x) -> "status_stacks_changed",statusEvent id key x (Some before) None
+            | StatusRemoved(id,key,x,reason) -> "status_removed",statusEvent id key x None (Some reason)
+            | Died id -> "died",obj ["targetId",str id]
+            | Revived id -> "revived",obj ["targetId",str id]
+        obj ["kind",str kind; "data", data]
+
+    let outcome = function
+        | Victory team -> obj ["kind",str "victory"; "team",str team]
+        | Ongoing -> obj ["kind",str "ongoing"]
+        | Draw -> obj ["kind",str "draw"]
+
+    let state definitions seed limit (battle: BattleState) =
+        let fields =
+            ["attack",AttackStat; "defense",DefenseStat; "speed",SpeedStat; "effectiveness",EffectivenessStat
+             "resilience",ResilienceStat; "criticalRate",CriticalRateStat; "criticalDamage",CriticalDamageStat
+             "penetration",PenetrationStat; "damageIncrease",DamageIncreaseStat; "damageReduction",DamageReductionStat
+             "criticalDamageReduction",CriticalDamageReductionStat; "finalDamageIncrease",FinalDamageIncreaseStat
+             "finalDamageReduction",FinalDamageReductionStat]
+        let unit id =
+            let item = battle.Units[id]
+            let stats read = fields |> List.map (fun (key,stat) -> key, rational (read item stat)) |> obj
+            obj ["id",str id; "definitionId",str (Map.find id definitions); "team",str item.Team
+                 "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
+                 "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
+                 "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
+                 "element",label (EffectiveStats.element item)
+                 "cooldowns",item.Cooldowns |> Map.toList |> List.map (fun (key,n) -> key,intNode n) |> obj
+                 "statuses",array status (StatusInstance.all item.Statuses)]
+        obj ["units",array unit battle.Order; "turnsConsumed",str(string battle.TurnsConsumed)
+             "time",rational battle.Time; "nextStatusId",str(string battle.NextStatusId)
+             "drawCount",str(string battle.Random.DrawCount); "extraTurn",optional str battle.ExtraTurn
+             "seed",str(string seed); "turnLimit",intNode limit]
+
+    let decision (row: SimulationDecision) =
+        let skill (option: SkillOption) =
+            let kind,count =
+                match option.Policy with
+                | NoInput -> "none",intNode 0
+                | Unrestricted -> "unrestricted",null
+                | SelectTargets(_,n) -> "select",intNode n
+            obj ["skillId",str option.SkillId; "policy",str kind; "count",count
+                 "eligibleTargets",array str option.EligibleTargets]
+        obj ["actorId",str row.Action.Turn.ActorId; "turnSource",label row.Action.Turn.Source
+             "turn",str(string (row.Action.State.TurnsConsumed + 1L))
+             "options",array skill row.Options]

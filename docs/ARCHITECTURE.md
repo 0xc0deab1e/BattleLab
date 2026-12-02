@@ -1,10 +1,10 @@
 # 아키텍처
 
-현재는 F# 턴 엔진과 콘솔 실행 도구를 제공한다. 데이터 수집, API, 브라우저 실행 및 저장소에 대한 아래 내용은 계획된 논리 설계다. 논리적 모듈은 필요에 따라 같은 .NET 프로젝트 안에 둘 수 있다. 채택한 기술과 미결정 사항은 [프로젝트 명세](project_spec.md), 적용 시점은 [Roadmap](ROADMAP.md)을 따른다.
+현재는 F# 전투 엔진, Native 콘솔 및 브라우저 WASM 데모를 제공한다. 데이터 수집, 서버 API 및 저장소는 계획된 논리 설계다. 논리적 모듈은 필요에 따라 같은 .NET 프로젝트 안에 둘 수 있다. 채택한 기술과 미결정 사항은 [프로젝트 명세](project_spec.md), 적용 시점은 [Roadmap](ROADMAP.md)을 따른다.
 
 ## 현재 코드와 의존성
 
-`BattleLab.Console`과 `BattleLab.Engine.Tests`는 각각 `BattleLab.Engine`을 참조한다. 콘솔은 CLI 입력을 읽고 결과를 표시한다. 외부 I/O에 의존하지 않는 엔진은 `initialize`로 입력을 검증해 불변 상태를 만든 뒤 `step`으로 다음 행동과 상태를 반환한다. `simulate`는 같은 전이를 꼬리 재귀로 반복하고 행동 이력을 입력 순서와 시간 흐름에 맞춰 반환한다.
+`BattleLab.Engine.Tests`는 F# 엔진을 직접 참조한다. `BattleLab.Console`과 `BattleLab.Wasm`은 DSL을 불러오고 시뮬레이션을 실행하는 `BattleLab.Runtime`을 공유한다. 콘솔은 CLI 입력을 읽고 결과를 표시한다. 외부 I/O에 의존하지 않는 엔진은 `initialize`로 입력을 검증해 불변 상태를 만든 뒤 `step`으로 다음 행동과 상태를 반환한다. `simulate`는 같은 전이를 꼬리 재귀로 반복하고 행동 이력을 입력 순서와 시간 흐름에 맞춰 반환한다.
 
 두 엔진은 최소 준비 시점까지 한 번에 진행하는 `GaugeSchedule`을 공유한다. 기존 `SimulationState`는 속도 기반 시뮬레이션의 시각, 게이지, 처리 횟수를 보관한다. 전투 실행 API인 `Battle`은 `BattleState`에 HP, 팀, 상태, 쿨타임, 게이지, 시각과 턴 소비 횟수를 보관한다. 엔진은 턴 단위 실행 문맥에 유보 게이지, 사건 이력, 후속 행동과 반응 큐를 유지한다. 적용 규칙은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
 
@@ -141,8 +141,8 @@ AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스
 ## 애플리케이션과 실행 경계
 
 - **서버 실행** — ASP.NET Core가 REST/OpenAPI 경계에서 시나리오를 검증하고 실행 입력을 만든 뒤 Native .NET에서 F# 엔진을 호출한다. DTO와 도메인 상태의 변환은 경계에서 담당한다. 초기 운영은 EC2 한 대에서 API, 엔진, SQLite를 운영하는 방향이다. 조회와 명령은 필요한 범위에서 분리한다.
-- **브라우저 실행** — 같은 F# 소스를 .NET WebAssembly로 빌드한다. 로컬 실행을 선택하면 Lazy Loading하고 준비 시간이 길면 간단한 로딩 상태를 표시한다. Web Worker로 계산을 UI 스레드와 분리하고 Brotli·Gzip 및 버전 기반 HTTP 캐싱을 사용한다. 상세 퍼센트 진행률은 초기 실행 계약 밖에 둔다. PoC로 FParsec, F# 타입 직렬화, 라이브러리 호환성과 Interpreter·AOT 차이를 확인하고 멀티스레딩·SIMD는 필요에 따라 검토한다.
-- **Interop** — JSON DTO와 C# WASM Wrapper가 초기 후보다. 이벤트마다 경계를 넘는 비용을 피하기 위해 기본 실행은 시나리오 단위로 전달한다. 이후 사용 사례에 따라 `Batch`, `Chunk`, `Step`, `RunUntilDecision`을 고려한다. 바이너리 직렬화와 공유 메모리 최적화는 측정 이후 판단한다. 기본 SDK Trimming 동작은 실제 빌드에서 확인하고 적극적인 Trimming은 다운로드 크기가 문제가 될 때 실험한다.
+- **브라우저 실행** — C# WASM Host의 JSExport가 F# Runtime을 호출한다. Vite 데모의 Web Worker가 최초 요청에만 Interpreter 런타임을 가져와 UI 스레드 밖에서 계산한다. 빌드와 비교 검증은 [WASM 가이드](WASM_GUIDE.md)를 따른다.
+- **Interop** — F# Runtime → DSL → Content → Engine 방향으로 의존한다. Native Console과 C# WASM Host는 Runtime의 JSON DTO와 불변 실행 값 저장소를 공유하며 세션마다 별도 인스턴스를 둔다. 호출은 일괄 실행이나 행동 결정 단위로 전달한다. [Runtime 계약](RUNTIME_PROTOCOL.md)
 - **실행 제한** — 두 환경 모두 필요한 시간, 이벤트 수, 탐색량, 메모리, 동시 작업 수와 종료 조건을 둔다. 진행 상태와 취소는 장시간 작업을 제공할 때 추가한다.
 - **프론트엔드 상태** — 서버 데이터는 서버 상태로 관리하고, 시나리오·파티 구성 등 사용자 편집은 별도 Draft를 필요할 때 생성한다. 단일 소유권을 유지해 불필요한 서버 데이터 복제를 줄인다. 라이브러리 후보는 [프로젝트 명세](project_spec.md)를 따른다.
 

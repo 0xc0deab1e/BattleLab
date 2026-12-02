@@ -119,16 +119,24 @@ let ``extra turns do not advance time or other gauges and dead actors are skippe
         | _ -> false)
 
 let private damageInput =
-    gen { let! hp = positive 100 in let! damage = bounded 300 in let! shield = bounded 100 in let! floor = bounded 100 in return hp,damage,shield,floor }
+    gen {
+        let! hp = positive 100
+        let! damage = bounded 300
+        let! shield = bounded 100
+        let! floor = bounded 100
+        let! guardHp = positive 20
+        return hp,damage,shield,floor,guardHp
+    }
 
 [<Test>]
 let ``damage accounting holds per hit with shield sharing and HP floor`` () =
-    let shrink (hp,damage,shield,floor) = seq {
-        for n in shrinkInt 1 hp do yield n,damage,shield,floor
-        for n in shrinkInt 0 damage do yield hp,n,shield,floor
-        for n in shrinkInt 0 shield do yield hp,damage,n,floor
-        for n in shrinkInt 0 floor do yield hp,damage,shield,n }
-    check damageInput shrink (fun (hp,amount,shield,floor) ->
+    let shrink (hp,damage,shield,floor,guardHp) = seq {
+        for n in shrinkInt 1 hp do yield n,damage,shield,floor,guardHp
+        for n in shrinkInt 0 damage do yield hp,n,shield,floor,guardHp
+        for n in shrinkInt 0 shield do yield hp,damage,n,floor,guardHp
+        for n in shrinkInt 0 floor do yield hp,damage,shield,n,guardHp
+        for n in shrinkInt 1 guardHp do yield hp,damage,shield,floor,n }
+    check damageInput shrink (fun (hp,amount,shield,floor,guardHp) ->
         let state = Battle.initialize [unit "a" "red";unit "b" "blue";unit "g" "blue"] |> ok
         let status id holder index amount (rule: DamageInterceptor) =
             let definition = { StatusPolicy.create id with Interceptors = [rule] }
@@ -138,7 +146,7 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
                   status "floor" "b" 1L 0 (DamageInterceptor.incoming (RetainHp floor)) ]
         let sharing = { DamageInterceptor.incoming (ShareDamage(normalize 1I 4I)) with Scope = OtherAllyIncoming }
         let target = { state.Units["b"] with Hp = hp; Statuses = targetStatuses }
-        let guard = { state.Units["g"] with Statuses = Map [status "share" "g" 2L 0 sharing] }
+        let guard = { state.Units["g"] with Hp = guardHp; Statuses = Map [status "share" "g" 2L 0 sharing] }
         let state = { state with Units = state.Units |> Map.add "b" target |> Map.add "g" guard }
         let context =
             { Id = { TurnNumber = 1L; Index = 1L }; SourceId = "a"; TargetId = "b"; Origin = None
@@ -156,6 +164,8 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
             | [root;child] ->
                 root.Result.Absorbed <= shield && root.Result.Shared = child.Result.Context.Requested
                 && child.Result.Shared = 0 && not child.Result.Context.Profile.IsCritical
+                && not child.Result.Context.Profile.CanKill && child.Result.HpFloor = 1
+                && child.Result.HpAfter = max 1 (guardHp - child.Result.Context.Requested)
                 && (child.Result.Context.Transfer |> Option.exists (fun transfer -> transfer.ParentId = context.Id))
             | _ -> false))
 

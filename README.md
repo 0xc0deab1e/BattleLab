@@ -8,7 +8,7 @@ Outerplane Battle Lab은 OUTERPLANE(아우터플레인)의 데이터를 수집�
 
 현재는 F# 콘솔에서 캐릭터 속도와 초기 행동 게이지를 입력하고 행동 순서, 시각, 행동 전후 게이지를 확인할 수 있다. 계산에는 실제 게임에서 아직 검증되지 않은 [턴 진행 가설](docs/game/GAME_RULES.md)을 사용한다.
 
-F#으로 계산 엔진을 구성하고 C# 및 ASP.NET Core를 서버 경계에, React 및 TypeScript를 웹 UI에 사용한다. 초기 실행은 서버를 기본으로 하며 브라우저의 .NET WebAssembly 실행을 장기적으로 검토한다.
+F#으로 계산 엔진을 구성하고 C# 및 ASP.NET Core를 서버 경계에, React 및 TypeScript를 웹 UI에 사용한다. 현재 실행 환경은 Native 콘솔과 .NET WebAssembly 브라우저 데모다. 서버는 향후 [공통 실행 계약](docs/RUNTIME_PROTOCOL.md)을 연결할 수 있다.
 
 ## 실행
 
@@ -33,6 +33,10 @@ dotnet test tests/BattleLab.Dsl.Tests/BattleLab.Dsl.Tests.fsproj
 ```
 
 시나리오 작성과 오류 메시지는 [DSL 가이드](docs/DSL_GUIDE.md)를 참고한다. 복합 4대4 예제는 `--scenario examples/scenarios/relay.battle examples/content/relay.battle`로 실행할 수 있다. 수동 선택과 분기는 [시뮬레이션 가이드](docs/SIMULATION_GUIDE.md)에 설명되어 있다.
+
+## 브라우저 실행
+
+[Vite와 Web Worker로 WASM 데모 실행](docs/WASM_GUIDE.md)에서 빌드, DSL 일괄·단계별 실행, 동일 결정 분기 및 Native 비교 방법을 확인할 수 있다.
 
 ## 검증과 성능 측정
 

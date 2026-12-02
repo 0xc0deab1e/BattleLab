@@ -50,3 +50,7 @@ appsettings.*.Local.json
 *.db-wal
 *.db-shm
 *.db-journal
+
+# Staged browser assets
+/web/public/wasm/
+/web/public/fixtures.json

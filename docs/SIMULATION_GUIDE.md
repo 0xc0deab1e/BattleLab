@@ -34,3 +34,9 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/rela
 ```
 
 4대4 예제의 세 번째 행동은 `c reset` 또는 `c hold`로 분기할 수 있다. `reset`은 블리츠 재사용 대기시간을 초기화하고 속도 상태를 재부여한 뒤 연장한다. `hold`는 블리츠의 잔여 한 턴을 보존한다. 공통으로 진행한 기본 계획에서는 피해 분담·실드·HP 하한이 적용되고, `d`가 사망한 뒤 HP 30으로 부활한다. [외부 DSL](DSL_GUIDE.md)
+
+## 브라우저와 Native 콘솔에서 실행
+
+[Runtime 실행 계약](RUNTIME_PROTOCOL.md)의 `advance`는 `Scenario.advanceUntilInput`을 사용한다. `events`에는 자동으로 지나간 턴을, `decisionEvents`에는 현재 선택 직전의 사건을 담는다. `submit`의 완료 턴은 선택 직전 사건을 포함한다. 하나의 이벤트 이력을 만들 때 `decisionEvents`는 미리보기로만 보여주고 완료 턴이 오면 그 이력으로 교체한다.
+
+브라우저에서는 같은 결정 ID로 다시 제출해 독립 분기를 만든다. Relay 예제의 `reset`과 `hold` 실행 및 비교 방법은 [WASM 가이드](WASM_GUIDE.md)를 참고한다.

@@ -650,9 +650,21 @@ let private runScenario paths =
     | :? System.IO.IOException as error -> eprintfn "%s" error.Message; 2
     | :? System.UnauthorizedAccessException as error -> eprintfn "%s" error.Message; 2
 
+let private runRuntime () =
+    let utf8 = System.Text.UTF8Encoding(false)
+    Console.InputEncoding <- utf8
+    Console.OutputEncoding <- utf8
+    let session = BattleLab.Runtime.RuntimeSession()
+    let mutable line = Console.ReadLine()
+    while not (isNull line) do
+        printfn "%s" (session.Handle line)
+        line <- Console.ReadLine()
+    0
+
 [<EntryPoint>]
 let main args =
     match Array.toList args with
+    | ["--runtime-jsonl"] -> runRuntime ()
     | "--scenario" :: path :: content -> runScenario (path :: content)
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()

@@ -1,0 +1,27 @@
+# 시뮬레이션 실행 계약
+
+Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표준 출력 한 줄을 반환한다. 브라우저는 같은 JSON을 C# `Exports.Handle`로 Worker 안에서 호출한다. 향후 C# 서버는 별도 HTTP 경계에서 이 Runtime의 실행과 투영을 사용할 수 있다.
+
+```json
+{"op":"ping"}
+```
+
+성공 응답은 `version: 1`, `ok: true`, `data`를 포함하고 실패 응답은 `ok: false`, `error: {code, message, location}`을 포함한다. DSL 위치는 `file`, `line`, `column`이다. `timings`와 `runtimeMs`는 전투 결과와 독립된 진단 정보다. Worker는 `{requestId, request}`를 받고 같은 `requestId`와 `response`, 전송 계측을 돌려준다. Worker 시작이나 Interop 실패는 `transportError`로 전달한다.
+
+| 요청 `op` | 추가 필드와 동작 |
+| --- | --- |
+| `validate` | `documents: [{file, source}]`의 DSL과 구성을 검사한다 |
+| `batch` | `documents`의 행동 계획 전체를 실행한다 |
+| `prepare` | `documents`로 초기 시뮬레이션을 만들고 `simulationId`를 반환한다 |
+| `advance` | `simulationId`에서 다음 수동 선택 또는 종료 지점까지 전진한다 |
+| `submit` | `decisionId`, `skillId`, `targets`를 받고 한 턴을 완료한다 |
+| `inspect` | `id`의 시뮬레이션 또는 결정을 조회한다 |
+| `release` | `id` 하나를 해제한다 |
+
+`input_required`는 행동자, 턴 출처와 선택지, `decisionId`를 담는다. 여기서 `events`는 앞선 자동 턴, `decisionEvents`는 현재 선택 이전 사건을 뜻한다. `submit`의 `events`에는 선택 전 사건을 포함한 해당 턴 전체가 들어간다. 이벤트 타임라인을 조립할 때 선택 전 사건은 한 번만 포함한다.
+
+시뮬레이션과 결정은 변경하지 않고 새 값을 등록하므로, 같은 `decisionId`에 재제출하거나 다른 행동을 제출할 수 있다. 제출 오류도 기존 결정을 유지한다. ID는 Worker 또는 Native 프로세스 인스턴스에 묶이며 프로세스 밖 저장이나 재시작 후 재사용 대상에서 제외한다. 해제는 다른 분기에 영향을 주지 않는다. 최대 256개를 보관하므로 다 쓴 ID는 해제한다. 데모 실행 경계는 요청 200만 문자, 합산 DSL 25만 문자, 문서 32개, DSL 중첩 128단계, 전투 32개 객체와 250턴으로 제한한다.
+
+Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정수 문자열 쌍으로 표현한다. 큰 정수인 Seed, 턴 및 난수 카운터와 상태 인스턴스 ID에도 10진 문자열을 사용한다. 제한된 Int32 범위의 HP, 중첩, 쿨타임은 JSON 숫자다. JavaScript에서 정확한 정수 연산에는 `BigInt`를 사용한다.
+
+상태 투영은 유닛·HP·행동 게이지·스탯·쿨타임·상태 효과·시간·Seed·난수 소비 횟수를 담는다. 이벤트는 `{kind, data}`로 종류와 주요 관측 데이터를 투영한다. 내부 RNG 상태, 실행 클로저와 큐, Trigger 카운터, 일부 상세 계산 입력은 엔진 안에 남는다. Native 비교는 동일 투영의 필드와 이벤트 순서를 검사하며 핸들 및 계측 정보는 비교 대상에서 뺀다.

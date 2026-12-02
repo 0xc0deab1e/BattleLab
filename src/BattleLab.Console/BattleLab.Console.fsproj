@@ -6,6 +6,6 @@
 
   <ItemGroup>
     <Compile Include="Program.fs" />
-    <ProjectReference Include="../BattleLab.Dsl/BattleLab.Dsl.fsproj" />
+    <ProjectReference Include="../BattleLab.Runtime/BattleLab.Runtime.fsproj" />
   </ItemGroup>
 </Project>

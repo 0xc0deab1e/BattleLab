@@ -31,3 +31,5 @@ Remove-Item Env:BATTLELAB_FS_CHECK_SAMPLES
 특정 속성을 재실행할 때 실패 출력의 생성 Seed와 Gamma를 `BATTLELAB_FS_CHECK_REPLAY='seed,gamma'`에 넣고 `dotnet test tests/BattleLab.PropertyTests/BattleLab.PropertyTests.fsproj --filter "Name~normalization"`을 실행한다. 출력에 표본 크기가 있으면 세 번째 항목으로 지정할 수 있다. 축소 입력은 고정 NUnit 회귀 사례로도 옮길 수 있다. 작업 뒤에는 환경 변수를 제거한다.
 
 동률, 상태 지속시간 및 적용 순서는 현재 엔진 정책의 회귀를 검사한다. 게임 실측 검증, 분포 동일성 검정, 전체 Parser Fuzzing, 브라우저 재현성은 이 테스트 범위 밖이다. 전투 종료·턴 한도 구분과 개별 반응 경계의 구체적인 예는 기존 NUnit 테스트에서도 다룬다.
+
+피해 분담 속성은 분담자 시작 HP를 1~20으로 생성해 비치명 분담의 HP 하한에 도달하는 입력도 검사한다. 부모·자식 피해 회계와 기존 분담 제한에 더해, 자식 피해가 적용된 HP와 하한 1을 비교한다. [Chromium과 Native 비교 검증](WASM_GUIDE.md)은 별도 명령으로 실행한다.
