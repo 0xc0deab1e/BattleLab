@@ -207,6 +207,8 @@ let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-f
 
 문자열에서 기존 AST를 생성하는 예제와 `modifier_refresh`, `extend_status`의 사용법은 [DSL 가이드](DSL_GUIDE.md)에 있다.
 
+`Scenario.prepare`는 초기 상태, 전투 규칙, Trigger, 입력 대상 검증을 제공한다. `ActionDecision.Choices`의 스킬 ID와 `Battle.resumeWithTargets`를 이용하면 하나의 결정을 서로 다른 대상 선택으로 재개할 수 있다. `Battle.resume`의 기존 선택 일치 계약도 사용할 수 있다.
+
 ## 11. 수정 연습
 
 | 난이도와 할 일 | 확인할 파일과 함수 | 기대하는 테스트 결과 | 단계별 힌트 |

@@ -29,15 +29,15 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 스킬은 독립적으로 Lv.1에서 시작한다. `level` 블록은 2부터 연속이며 레벨 변경을 순서대로 적용한 다음 일치하는 `unlock (growth N)` 및 `unlock (equipment ID)`를 선언 순서대로 적용한다. `effect ID`는 같은 ID의 효과를 제자리에서 교체하거나 새 효과를 끝에 추가한다. `disable ID`로 효과를 제거하고 `cooldown N`으로 쿨타임을 바꾼다. Trigger도 같은 방식으로 추가·교체하거나 `disable_trigger ID`로 제거한다. 자기 스킬이 실행되지 않는 동안에도 구성에 포함된 Trigger는 전투 중 활성화된다. 다른 Modifier 구성이 필요하면 서로 다른 상태 ID를 선언해 각 효과가 그 ID를 참조하게 한다. 공유 상태 정의의 Modifier 순서는 선언 순서 그대로다.
 
-`act ID SKILL [TARGET ...]`는 스케줄러 순서에 맞춘 명시적 스킬 선택이다. 대상을 지정하지 않은 스킬은 `self` 등 효과 내 선택자를 사용할 수 있다. 계획에 없는 턴에는 엔진의 스킬 선택 불가 정책이 적용된다. 턴 한도나 종료 시 소진되지 않은 행동이 있으면 실행 오류를 보고한다.
+`act ID SKILL [TARGET ...]`는 스케줄러 순서에 맞춘 명시적 스킬 선택이다. 대상을 지정하지 않은 스킬은 `self` 등 효과 내 선택자를 사용할 수 있다. 행동 가능한 객체의 계획이 비어 있으면 입력 필요 오류를, 다른 객체가 지정되면 순서 불일치 오류를 보고한다. 실제 행동 불가나 사용 가능한 스킬이 없는 턴만 엔진에서 건너뛴다. 턴 한도나 종료 시 소진되지 않은 행동이 있으면 실행 오류를 보고한다.
 
 ## 효과와 상태
 
 - `(targets SELECTOR OP)`는 하나의 연산을 같은 스냅샷에서 평가한다. `(each SELECTOR EFFECT ...)`는 대상별로 순차 실행한다. 선택자는 `self`, `chosen`, `allies`, `other_allies`, `enemies`, `previous` 및 `(limit SOURCE N)`, `(highest SOURCE STAT)`, `(random SOURCE N)`이다.
 - `(sequence EFFECT ...)`, `(when CONDITION EFFECT)`, `(chance RATE THEN ELSE)`를 전체와 단일 대상 범위에서 각각 사용할 수 있다. `each` 안의 새 `targets`나 `each`는 의미 오류다. `(attempt STATUS RATE normal|ignore check|ignore EFFECT)`는 단일 대상에만 사용한다. 기본 발동률을 이미 검사했다면 `RATE`에 `skip`을 쓴다.
-- 연산은 `damage`, `scaled_damage SCALE MULTIPLIER`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출은 `self` 범위에서 자신이 보유한 스킬을 별도 행동으로 예약한다.
+- 연산은 `damage`, `scaled_damage SCALE MULTIPLIER`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출과 협공은 현재 대상 객체를 수행자로 하는 별도 행동을 예약한다.
 - 값은 십진수와 분수, 백분율, `(stat actor|owner|target STAT)`, 전위 산술 `(+ A B)` 등을 지원한다. `target`은 단일 대상 범위에서 읽는다. 조건은 수치 비교, `alive`, `has_status`, `event_status`, `and`, `or`, `not`이다. 확률과 비율에서 `30%`는 3/10이고, 게이지에서 `30%p`는 30이다. 십진 입력은 정밀도를 넘으면 거부한다.
-- `(trigger ID EVENT SOURCE BATTLE_LIMIT EFFECT)`는 상태, 스킬 또는 `(passive TRIGGER)`에 등록한다. 지원 사건은 `turn_started`, `turn_ended`, `attack_hit`, `status_applied`, `status_duration_extended`다. 주체는 `owner`, `any`, `ally`, `other_ally`, `enemy`다. 상태에 붙은 Trigger에서 스킬 호출은 현재 지원하지 않는다.
+- `(trigger ID EVENT SOURCE BATTLE_LIMIT EFFECT)`는 상태, 스킬 또는 `(passive TRIGGER)`에 등록한다. `turn_started`, `turn_ended`, `attack_hit`, `status_applied`, `status_duration_extended` 등 Engine 사건을 사용할 수 있다. 주체는 `owner`, `any`, `ally`, `other_ally`, `enemy`다. 상태 Trigger는 상태 인스턴스의 발동 이력과 현재 보유자 문맥을 사용한다.
 
 ```text
 (status field
@@ -51,4 +51,39 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `duration`은 `owner_turn_start` 또는 `owner_turn_end`를 쓴다. 생략하면 영속 상태다. 그 밖에 `category`와 `dispellable`을 지정할 수 있다. `dynamic`은 기존 조건을 쓰고 `on_application`은 `OnApplication`으로 감싼다. `recheck_application_conditions`는 `refresh_duration`에서만 유효하다. 기본값 `keep_application_conditions`는 기존 결과를 유지한다. `add_stacks`는 결과를 유지하고 `replace`와 `independent`는 새 인스턴스에서 평가한다. `extend_status`는 동일 ID의 유한 지속시간 인스턴스 전체를 연장하는 `ExtendDefinedStatus`로 변환한다. `apply`는 상태의 재부여 정책을 사용한다. [엔진 가이드](ENGINE_GUIDE.md)
 
-첫 버전은 위 문법을 지원한다. 미지원 폼은 의미 오류다. 개별 상태 인스턴스 연장, 전체 Engine AST, 인터셉터의 텍스트 정의, 사용자 정의 난수 알고리즘, AP·CP·WG와 자동 전투는 제공하지 않는다. 더 많은 예제는 [시나리오 폴더](../examples/scenarios)에 있다.
+미지원 폼은 의미 오류다. 개별 상태 인스턴스 연장, 사용자 정의 난수 알고리즘, AP·CP·WG와 자동 전투는 이번 범위 밖이다. 더 많은 예제는 [시나리오 폴더](../examples/scenarios)에 있다.
+
+
+## 행동 선택과 콘텐츠 결합
+
+`(input_targets SELECTOR COUNT)`를 스킬에 선언하면 선택 대상의 개수와 유효 대상을 확인한다. 선택자는 결정 시점의 전투 상태에서 평가한다. 대상이 필요 없는 스킬은 `(input_targets allies 0)`처럼 개수를 0으로 선언할 수 있다. 생략 시 기존 파일을 위해 살아 있는 고유 ID를 입력으로 받는다. 대상 입력 계약과 효과의 `targets`·`each`는 별도로 사용한다. 쿨타임 때문에 선택지에 없는 스킬을 지정하면 스킬 오류를 반환한다.
+
+`disable`과 `disable_trigger`는 적용되는 구성 단계에서 존재하는 ID를 요구한다. 교체는 기존 위치를 유지한다. 제거 후 같은 ID를 다시 추가하면 목록의 끝에 들어간다. 기본 효과·Trigger ID의 중복과 구성 완료 후 Trigger ID 충돌을 검사한다.
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guard.battle examples/content/guard.battle
+```
+
+`Dsl.loadMany [(fileName, source); ...]`에 하나의 시나리오와 필요한 콘텐츠 문서를 전달한다. 모든 문서의 구문을 먼저 분석한 뒤 상태와 유닛 이름을 결합하고 참조를 해석한다. 의미 오류 위치는 그 구문을 작성한 문서에 속한다. 파일 읽기는 콘솔에서 처리한다.
+
+## 확장 문법
+
+| Engine 기능 | 범위와 DSL 표기 |
+| --- | --- |
+| 상태 수명·차감 | 지원. `(duration permanent)`, `(duration until holder_died)`, `source_died`, `holder_revived`, `(duration_tick skip_holder_grant_turn)` 또는 `tick_on_boundary`. |
+| 상태 정책 | 지원. `(blocks_action true)`, `(turn_start_damage 8)`, `(element fire)`, `(immunity debuff STATUS gauge_reduction cooldown_increase buff_dispel)`. |
+| 피해 Interceptor | 부분 지원. `(interceptor incoming 10 (shield))`, `(retain_hp 1)`, `(scale 50%)`, `(add -4)`, `(block)`, `(interceptor other_ally_incoming 10 (share 1/4))`. 선택 조건은 `(critical true)`, `(attack_hit true)`, `(minimum 10)`, `(kind attack)`, `(basis fixed\|formula\|shared)`이며 모두 충족해야 한다. |
+| 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`. `scaled_damage` 뒤에 `(critical roll\|never\|always)`, `(base_bonus VALUE)`, `(penetration VALUE)`, `(critical_rate VALUE)`, `(critical_damage VALUE)`, `(damage_increase VALUE)`, `(final_damage_increase VALUE)`를 붙일 수 있다. |
+| 쿨타임 | 지원. `set_cooldown`, `raise_cooldown`, `lower_cooldown`은 스킬 ID와 턴 값을, `clear_cooldown`은 ID를 받는다. 선언 위치의 유닛 정의에서 스킬 ID를 검사한다. |
+| 적용 판정 | 부분 지원. 상태 ID 또는 `(status ID)`, `gauge_reduction`, `cooldown_increase`, `buff_dispel`을 판정 종류로 사용한다. `(bonus VALUE)`로 저항 보정, 본문 앞에 `(life living\|dead\|any)`와 `(when CONDITION)`을 지정할 수 있다. 강화 효과 강탈은 미지원이다. |
+| 예약 행동 | 부분 지원. `(invoke ID SELECTOR)`, `(follow_up ID SELECTOR)`, Trigger의 `(use_skill ID keep\|effect\|(set N))`. 호출된 행동은 자기 문맥에서 실행한다. 협공 예약은 결정적 선택자만 허용한다. 동적 수행자에 스킬이 없으면 대상 해석에서 취소하거나, 대상 재정의가 적용된 호출은 실행 오류로 보고한다. |
+| Trigger | 지원. Engine 사건 이름을 snake_case로 쓴다. 한도는 기존 정수, `unlimited`, `(per_battle N)`, `(per_action N)`, `(per_turns owner\|ally\|enemy\|all TURNS N)`이다. 효과 앞에 `target`, `targets`, `when`, `probability`, `owner_life`, `requires_status`, `eligibility LIFE ACTION COOLDOWN`, `kind reaction\|counter\|death_reaction`, `performer`, `boundary after_action\|after_turn_settlement`를 지정한다. |
+| 값과 대상 | 부분 지원. `(life SELECTOR dead)`, `(where SELECTOR CONDITION)`, `(lowest SELECTOR STAT)`, `(role event_source)`, `(single SELECTOR)`, `(hits previous\|action)`, `target_count`, `base_stat`, `hp_ratio`, `hits`, `distinct_hits`, `total_damage`, `total_hp_lost`, `if`, 상태·사건 값과 `owner`, `event_source`, `event_target`, `status_source` 참조를 지원한다. 순수 계산에서는 무작위 선택을 거부한다. |
+
+게이지 산술에서 `(+ 10 30%p)`는 40이고 `(* 40%p 50%)`는 20이다. `30%`나 `(+ 10 30%)`는 게이지로 사용할 수 없다. 분수와 백분율을 정확한 Rational로 계산하며, 정적 산술에서 분모가 0이면 의미 오류를 반환한다. 상태에 의존하는 오류는 엔진 실행 오류를 보고한다.
+
+## 상태 정의와 동일성
+
+현재 상태 ID는 정의 조회와 보유자의 중첩 그룹에 함께 쓰인다. 개별 인스턴스 ID는 발동 제한 이력과 부여 시점 Modifier 평가를 식별한다. 같은 효과의 수치 변형을 다른 상태 ID로 만들면 두 정의가 공존할 수 있다.
+
+향후 계열 ID를 도입하려면 중첩 판단을 정의 조회에서 분리하고 교체, 기존 유지, 강한 효과 우선, 공존, 기간 갱신 정책을 명시해야 한다. 정의 ID로 조회하는 면역·해제·상태 조건이 계열을 대상으로 할 수 있는지, 교체 시 인스턴스 발동 이력과 Modifier 스냅샷을 어떻게 처리할지, 피해 Interceptor와 Trigger가 어느 정의를 따를지부터 결정해야 한다. 현재는 기존 상태 저장과 동작을 유지한다.

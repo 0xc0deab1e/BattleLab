@@ -62,6 +62,8 @@ val step : SimulationContext -> EngineState -> Result<EngineState, SimulationErr
 
 `BattleLab.Console → BattleLab.Dsl → BattleLab.Content → BattleLab.Engine` 방향으로 의존한다. DSL은 FParsec 구문 분석과 의미 검증을 거쳐 전투 정의, 참가자 구성 및 실행 AST를 만든다. Content는 스킬별 강화·성장·장비 변경을 참가자별로 적용하고, 공유 상태 정의는 시나리오 전체에서 같은 ID와 Modifier 순서를 유지한다. 전투 실행은 기존 `Battle.advanceWithTriggers`와 `Battle.resume`을 사용한다. [DSL 가이드](DSL_GUIDE.md)
 
+콘텐츠 규칙이 가능한 스킬을 제공하면 엔진이 생존·행동 불가·쿨타임을 검사한다. `act`는 그 결과로 생긴 결정에만 사용한다. 콘텐츠의 입력 대상 규칙은 효과 내부 선택자와 별도로 선언한다. 외부 문서는 호출자가 전달한 이름과 원문으로 결합하며, DSL 라이브러리에는 파일 읽기 정책이 없다. 상태 정의의 동일성과 계열 모델 검토는 [DSL 가이드](DSL_GUIDE.md#상태-정의와-동일성)를 참고한다.
+
 ## Effect DSL
 
 `EffectAst.Effect`는 전체 실행 범위다. `Sequence`, `When`, `Chance`와 대상 선택을 합성한다. `TargetEffect`는 확정된 한 대상에 바인딩된다. `Execute`, `TargetSequence`, `TargetWhen`, `TargetChance`, `Attempt`를 조합하며 직접 적용 대상을 바꾸는 케이스가 없다. `Value`와 `Condition`은 다른 단위의 스탯과 상태, 사건, 대상 집합을 읽을 수 있다. 향후 외부 DSL 파서도 두 범위를 동일하게 검사해야 한다.

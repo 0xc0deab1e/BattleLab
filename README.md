@@ -27,6 +27,7 @@ dotnet test tests/BattleLab.Engine.Tests/BattleLab.Engine.Tests.fsproj
 
 ```powershell
 dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basic-battle.battle
+dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guard.battle examples/content/guard.battle
 dotnet test tests/BattleLab.Content.Tests/BattleLab.Content.Tests.fsproj
 dotnet test tests/BattleLab.Dsl.Tests/BattleLab.Dsl.Tests.fsproj
 ```

@@ -1041,8 +1041,8 @@ module Battle =
         |> Result.bind (fun () -> collect Map.empty definitions)
         |> Result.bind (fun registry -> advanceCore rules triggers registry state)
 
-    let resume choice decision =
-        if List.contains choice decision.Options then
+    let private resumeChecked accepts choice decision =
+        if accepts decision.Options then
             let action = PendingAction.create decision.Turn.ActorId Selected choice (UseSkill FromSkillEffect)
 
             runAction decision.Rules decision.Execution action None
@@ -1050,3 +1050,12 @@ module Battle =
             |> Result.bind (consumeTurn decision.Rules)
         else
             Error(InvalidChoice choice)
+
+    let resume choice decision =
+        resumeChecked (List.contains choice) choice decision
+
+    let resumeWithTargets validate (choice: ActionChoice) (decision: ActionDecision) =
+        let accepts options =
+            List.exists (fun (option: ActionChoice) -> option.SkillId = choice.SkillId) options
+            && validate decision.State decision.Turn.ActorId choice
+        resumeChecked accepts choice decision

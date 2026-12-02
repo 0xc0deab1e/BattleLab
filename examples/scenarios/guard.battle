@@ -1,0 +1,5 @@
+(scenario (seed 12) (max_turns 2)
+ (fighter sent sentinel blue (attack 20) (gauge 100))
+ (fighter raider attacker red (gauge 80))
+ (act sent brace)
+ (act raider strike sent))

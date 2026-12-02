@@ -11,7 +11,7 @@ let ok = function Ok x -> x | Error e -> failwithf "%A" e
 [<Test>]
 let ``configuration applies cumulative ordered patches independently per instance`` () =
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
-    let baseSkill = { Id = "cast"; Cooldown = 5; Effects = ["hit",hit 10; "old",hit 1]; Triggers = [] }
+    let baseSkill = { Id = "cast"; Cooldown = 5; InputTargets = None; Effects = ["hit",hit 10; "old",hit 1]; Triggers = [] }
     let definition =
         { Id = "unit"; Defaults = None
           Skills =
@@ -36,3 +36,20 @@ let ``configuration applies cumulative ordered patches independently per instanc
     match configure "c" 4 0 Set.empty with
     | Error _ -> ()
     | Ok _ -> Assert.Fail "Expected invalid skill level"
+
+
+[<TestCase("(effect)", true)>]
+[<TestCase("(trigger)", false)>]
+let ``configuration rejects absent patch removal`` label effect =
+    let skill = { Id = "cast"; Cooldown = 0; InputTargets = None; Effects = []; Triggers = [] }
+    let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
+    let definition =
+        { Id = "unit"; Defaults = None; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
+          Passive = []; Unlocks = [] }
+    let input =
+        { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 }
+          InitialHp = 100; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
+          Growth = 0; Equipment = Set.empty; Levels = Map ["cast",2] }
+    match Content.configure definition input with
+    | Error message -> Assert.That(message, Does.Contain "missing")
+    | Ok _ -> Assert.Fail $"Expected invalid removal {label}"

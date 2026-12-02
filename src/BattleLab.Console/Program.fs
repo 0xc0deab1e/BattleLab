@@ -16,7 +16,7 @@ let private example =
 
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
-    + "       BattleLab.Console --scenario FILE\n"
+    + "       BattleLab.Console --scenario FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -631,10 +631,10 @@ let private runModifierDemo () =
         eprintfn "Unexpected modifier demo result: %A" unexpected
         1
 
-let private runScenario path =
+let private runScenario paths =
     try
-        let source = System.IO.File.ReadAllText path
-        match BattleLab.Dsl.Dsl.load path source with
+        let documents = paths |> List.map (fun path -> path, System.IO.File.ReadAllText path)
+        match BattleLab.Dsl.Dsl.loadMany documents with
         | Error error ->
             eprintfn "%s:%d:%d %s: %s" error.File error.Line error.Column error.Stage error.Message
             2
@@ -653,7 +653,7 @@ let private runScenario path =
 [<EntryPoint>]
 let main args =
     match Array.toList args with
-    | [ "--scenario"; path ] -> runScenario path
+    | "--scenario" :: path :: content -> runScenario (path :: content)
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()

@@ -128,3 +128,163 @@ let ``compiled probability and application replay from the same action decision`
             Assert.That(reports, Does.Contain ImmuneApplication)
         | _ -> Assert.Fail "Expected a finished turn"
     | _ -> Assert.Fail "Expected a decision"
+
+
+[<Test>]
+let ``action plans do not manufacture or suppress skill availability`` () =
+    let source = """(unit agent (stats (speed 100) (max_hp 100))
+ (skill attack (cooldown 3) (input_targets enemies 1)
+   (effect hit (targets chosen (damage 10))))
+ (skill idle))
+(scenario (seed 0) (max_turns 1)
+ (fighter a agent red (gauge 100))
+ (fighter b agent blue (gauge 20)))"""
+    let scenario = load source |> ok
+    let initial, rules, triggers, validate = Scenario.prepare scenario |> ok
+    let choices state =
+        match Battle.advanceWithTriggers rules triggers state |> ok with
+        | AwaitAction decision -> decision
+        | _ -> failwith "Expected a decision"
+    let decision = choices initial
+    eq ["attack";"idle"] (decision.Choices |> List.map _.SkillId)
+    let attack = { SkillId = "attack"; Targets = ["b"] }
+    let idle = { SkillId = "idle"; Targets = [] }
+    let hp choice =
+        match Battle.resumeWithTargets validate choice decision |> ok with
+        | TurnCompleted(state,_,_) -> state.Units["b"].Hp
+        | _ -> failwith "Expected a completed turn"
+    eq (90,100) (hp attack,hp idle)
+    let cooled =
+        { initial with Units = Map.add "a" { initial.Units["a"] with Cooldowns = Map ["attack",2] } initial.Units }
+    eq ["idle"] ((choices cooled).Choices |> List.map _.SkillId)
+    let check actions message =
+        match Scenario.run { scenario with Actions = actions } with
+        | Error error -> Assert.That(error, Does.Contain message)
+        | Ok _ -> Assert.Fail "Expected an action policy error"
+    check [] "Missing action"
+    check ["b",idle] "Action order mismatch"
+    check ["a",{ attack with Targets = ["a"] }] "Invalid targets"
+
+[<TestCase("30%p",30)>]
+[<TestCase("(+ 10 30%p)",40)>]
+[<TestCase("(* 40%p 50%)",20)>]
+[<TestCase("(* 30%p 1/3)",10)>]
+let ``gauge uses exact percentage point arithmetic`` expression expected =
+    let source = sample.Replace("25%p",expression)
+    let result = load source |> ok |> Scenario.run |> ok
+    eq (Rational.ofInt expected) result.State.Units["a"].Gauge
+
+[<TestCase("30%")>]
+[<TestCase("(+ 10 30%)")>]
+[<TestCase("(/ 30%p (- 2 2))")>]
+let ``invalid nested gauge expressions fail semantic validation`` expression =
+    match load (sample.Replace("25%p",expression)) with
+    | Error error -> eq "semantic" error.Stage
+    | Ok _ -> Assert.Fail "Expected an invalid unit or denominator"
+
+[<Test>]
+let ``documents share definitions and diagnostics retain the declaring file`` () =
+    let status = "(status field (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn))"
+    let unit = "(unit tester (stats (speed 100) (max_hp 100)) (skill cast (effect field (targets self (apply field)))))"
+    let scenario = "(scenario (seed 0) (max_turns 1) (fighter a tester red (gauge 100)) (fighter b tester blue) (act a cast))"
+    let files = ["status.battle", status; "unit.battle", unit; "battle.battle",scenario]
+    let run docs = Dsl.loadMany docs |> ok |> Scenario.run |> ok
+    let first = run files
+    eq first (run (List.rev files))
+    eq (Some 2) first.State.Units["a"].Statuses["field"].Head.RemainingTurns
+    match Dsl.loadMany ["status.battle",status; "broken.battle","\n" + unit.Replace("apply field","apply missing"); "battle.battle",scenario] with
+    | Error error -> eq ("broken.battle",2L) (error.File,error.Line)
+    | Ok _ -> Assert.Fail "Expected unresolved state"
+
+
+[<Test>]
+let ``expanded fixture uses the same rules as a hand-written shield and reaction`` () =
+    let path file = System.IO.Path.Combine(__SOURCE_DIRECTORY__,"../../examples",file)
+    let inputs =
+        ["content/guard.battle";"scenarios/guard.battle"]
+        |> List.map (fun file -> file, System.IO.File.ReadAllText(path file))
+    let scenario = Dsl.loadMany inputs |> ok
+    let status =
+        { StatusPolicy.create "barrier" with Category = Buff; Duration = OwnerTurnEnd 2
+                                             DurationTick = SkipHolderGrantTurn
+                                             Interceptors = [ { DamageInterceptor.incoming AbsorbWithStatusValue with Priority = 10 } ] }
+    let selected = { Target.create Enemies with RankBy = Some(Attack,Highest); Limit = Some 1 }
+    let reaction =
+        { Trigger.useSkill "riposte" OnAttackHit "counter" KeepCooldown with
+            Source = Enemy; Target = Owner; Targets = Some selected
+            Condition = Some(HasStatus(EffectOwner,"barrier")); Limit = PerTurns(OwnerTurns,1,1) }
+    let statuses = scenario.Statuses |> List.map (fun row ->
+        if row.Policy.Id = "barrier" then { row with Policy = status } else row)
+    let units = scenario.Units |> List.map (fun unit ->
+        if unit.DefinitionId = "sentinel" then { unit with Triggers = [reaction] } else unit)
+    let result = Scenario.run scenario |> ok
+    eq (100,80) (result.State.Units["sent"].Hp,result.State.Units["raider"].Hp)
+    eq false (Map.containsKey "exposed" result.State.Units["sent"].Statuses)
+    eq result (Scenario.run { scenario with Statuses = statuses; Units = units } |> ok)
+
+[<Test>]
+let ``used skill cooldown is a choice error despite another available skill`` () =
+    let source = """(unit agent (stats (speed 100) (max_hp 100))
+ (skill cast (cooldown 3) (effect again (targets self (gauge 100))))
+ (skill idle))
+(scenario (seed 0) (max_turns 2)
+ (fighter a agent red (gauge 100))
+ (fighter b agent blue)
+ (act a cast)
+ (act a cast))"""
+    match load source |> ok |> Scenario.run with
+    | Error error -> Assert.That(error, Does.Contain "Unavailable skill a/cast")
+    | Ok _ -> Assert.Fail "Expected a cooldown error"
+
+[<Test>]
+let ``missing skill on a dynamic performer is an explicit error`` () =
+    let source = """(unit caster (stats (speed 100) (max_hp 100))
+ (skill cast (effect relay (targets other_allies (invoke missing enemies)))))
+(unit helper (stats (speed 80) (max_hp 100)) (skill idle))
+(scenario (seed 0) (max_turns 1)
+ (fighter a caster red (gauge 100))
+ (fighter b helper red)
+ (fighter c helper blue)
+ (act a cast))"""
+    match load source |> ok |> Scenario.run with
+    | Error error -> Assert.That(error, Does.Contain "Unknown runtime skill b/missing")
+    | Ok _ -> Assert.Fail "Expected an unknown skill error"
+
+
+[<Test>]
+let ``shield sharing and HP floor compile to the same damage pipeline`` () =
+    let source = """(status shield (interceptor incoming 10 (shield)))
+(status protection (interceptor incoming 0 (retain_hp 1)))
+(status bodyguard (interceptor other_ally_incoming 3 (share 1/4)))
+(unit member (stats (speed 100) (max_hp 100))
+ (skill brace (effect prepare (sequence (targets self (apply shield 10))
+     (targets self (apply protection)) (targets other_allies (apply bodyguard))))))
+(unit attacker (stats (speed 90) (max_hp 100))
+ (skill hit (effect strike (targets chosen (damage 500)))))
+(scenario (seed 0) (max_turns 2)
+ (fighter a member red (gauge 100)) (fighter g member red)
+ (fighter b attacker blue (gauge 90))
+ (act a brace) (act b hit a))"""
+    let scenario = load source |> ok
+    let rules =
+        Map ["shield",DamageInterceptor.incoming AbsorbWithStatusValue |> fun item -> { item with Priority = 10 }
+             "protection",DamageInterceptor.incoming (RetainHp 1)
+             "bodyguard",{ DamageInterceptor.incoming (ShareDamage(Rational.tryCreate 1I 4I |> Option.get)) with
+                               Scope = OtherAllyIncoming; Priority = 3 }]
+    let direct = scenario.Statuses |> List.map (fun row -> { row with Policy = { row.Policy with Interceptors = [rules[row.Policy.Id]] } })
+    let result = Scenario.run scenario |> ok
+    eq 1 result.State.Units["a"].Hp
+    Assert.That(result.Events |> List.exists (function DamageShared _ -> true | _ -> false), Is.True)
+    Assert.That(result.Events |> List.exists (function ShieldAbsorbed _ -> true | _ -> false), Is.True)
+    eq result (Scenario.run { scenario with Statuses = direct } |> ok)
+
+[<Test>]
+let ``blocked turns retain the existing engine skip event`` () =
+    let source = """(status lock (blocks_action true))
+(unit agent (stats (speed 100) (max_hp 100))
+ (skill cast (effect hold (sequence (targets self (apply lock)) (targets self (gauge 100))))))
+(scenario (seed 0) (max_turns 2)
+ (fighter a agent red (gauge 100)) (fighter b agent blue)
+ (act a cast))"""
+    let result = load source |> ok |> Scenario.run |> ok
+    Assert.That(result.Events |> List.exists (function ActionSkipped(_,ActionBlocked) -> true | _ -> false), Is.True)

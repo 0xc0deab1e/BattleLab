@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
   <ItemGroup>
+    <Compile Include="Syntax.fs" />
     <Compile Include="Dsl.fs" />
     <ProjectReference Include="../BattleLab.Content/BattleLab.Content.fsproj" />
     <PackageReference Include="FParsec" Version="1.1.1" />

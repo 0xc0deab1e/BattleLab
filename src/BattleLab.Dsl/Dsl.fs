@@ -7,26 +7,22 @@ open BattleLab.Engine
 open BattleLab.Engine.EffectAst
 open BattleLab.Content
 
-type Diagnostic = { File: string; Line: int64; Column: int64; Stage: string; Message: string }
-type internal Node = Atom of Position * string | Form of Position * Node list
-
 [<RequireQualifiedAccess>]
 module Dsl =
-    let private trivia = skipMany (skipAnyOf " \t\r\n" <|> (skipChar ';' >>. skipRestOfLine true))
-    let private document =
-        let node, nodeRef = createParserForwardedToRef<Node, unit>()
-        let atom = many1Satisfy (fun c -> not (Char.IsWhiteSpace c) && c <> '(' && c <> ')' && c <> ';')
-        nodeRef.Value <-
-            (pipe2 getPosition (between (skipChar '(' .>> trivia) (skipChar ')') (many node)) (fun p xs -> Form(p,xs))
-             <|> pipe2 getPosition atom (fun p s -> Atom(p,s))) .>> trivia
-
-        trivia >>. many node .>> eof
-
     exception private Semantic of Position * string
 
     let private pos = function Atom(p,_) | Form(p,_) -> p
     let private fail node message = raise (Semantic(pos node,message))
     let private atom = function Atom(_,s) -> s | n -> fail n "Expected an atom"
+
+    let private boolean n =
+        match atom n with
+        | "true" -> true | "false" -> false | _ -> fail n "Expected Boolean"
+
+    let private life n =
+        match atom n with
+        | "living" -> LivingOnly | "dead" -> DeadOnly | "any" -> AnyLifeState
+        | _ -> fail n "Unknown life filter"
     let private parts = function Form(_,Atom(_,name)::xs) -> name,xs | n -> fail n "Expected a named form"
     let private integer low high n =
         match Int32.TryParse(atom n, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) with
@@ -41,36 +37,26 @@ module Dsl =
         | _ -> fail n "Decimal exceeds the exact supported precision"
     let private ratio n =
         let s = atom n
+        let parse text = decimalNumber (Atom(pos n,text)) |> Rational.ofDecimal
+        let make a b = Rational.tryCreate a b |> Option.defaultWith (fun () -> fail n "Division by zero")
         if s.EndsWith "%" then
-            let numerator = decimalNumber (Atom(pos n,s[..s.Length-2]))
-            let value = Rational.ofDecimal numerator
-            Rational.tryCreate value.Numerator (100I * value.Denominator) |> Option.get
-        else Rational.ofDecimal (decimalNumber n)
-
-    let private literal n =
-        let s = atom n
-        if s.EndsWith "%" then
-            let numerator = decimalNumber (Atom(pos n,s[..s.Length-2]))
-            percent numerator
-        elif s.Contains("/") then
-            match s.Split('/') with
-            | [| a; b |] ->
-                let divisor = decimalNumber (Atom(pos n,b))
-                if divisor = 0m then fail n "Zero denominator"
-                Divide(Number(Rational.ofDecimal(decimalNumber (Atom(pos n,a)))), Number(Rational.ofDecimal divisor))
+            let value = parse s[..s.Length-2]
+            make value.Numerator (100I * value.Denominator)
+        elif s.Contains "/" then
+            match s.Split '/' with
+            | [|a;b|] ->
+                let x,y = parse a,parse b
+                make (x.Numerator * y.Denominator) (x.Denominator * y.Numerator)
             | _ -> fail n "Invalid fraction"
-        else Number(Rational.ofDecimal(decimalNumber n))
+        else parse s
 
-    let private probability n =
-        let result = literal n
-        let num, den =
-            match result with
-            | Number x -> x.Numerator,x.Denominator
-            | Divide(Number a,Number b) -> a.Numerator * b.Denominator,a.Denominator * b.Numerator
-            | _ -> fail n "Expected literal probability"
-        if den > 0I && (num < 0I || num > den) || den < 0I && (num > 0I || num < den) then
+    let private literal n = Number(ratio n)
+
+    let private probabilityLiteral n =
+        let amount = ratio n
+        if amount.Numerator < 0I || amount.Numerator > amount.Denominator then
             fail n "Probability must be between 0 and 1"
-        result
+        Number amount
 
     let private stat n =
         match atom n with
@@ -85,40 +71,106 @@ module Dsl =
     let private role scoped n =
         match atom n with
         | "actor" -> ActionActor | "owner" -> EffectOwner
+        | "turn_actor" -> TurnActor | "event_source" -> EventSource | "event_target" -> EventTarget
+        | "status_source" -> StatusSource
         | "target" when scoped -> CurrentTarget
         | _ -> fail n "Unknown or unavailable unit reference"
 
-    let rec private value scoped n =
-        match n with
-        | Atom _ -> literal n
+    let private hitScope n =
+        match atom n with
+        | "previous" -> PreviousEffect | "action" -> CurrentAction
+        | _ -> fail n "Unknown hit scope"
+
+    let private constantBinary op (a: Rational) (b: Rational) =
+        let l = a.Numerator * b.Denominator
+        let r = b.Numerator * a.Denominator
+        let den = a.Denominator * b.Denominator
+        match op with
+        | "+" -> Rational.tryCreate (l + r) den
+        | "-" -> Rational.tryCreate (l - r) den
+        | "*" -> Rational.tryCreate (a.Numerator * b.Numerator) den
+        | _ -> Rational.tryCreate l r
+
+    let private arithmetic n op x y =
+        match x,y with
+        | _, Number b when op = "/" && b.Numerator = 0I -> fail n "Division by zero"
+        | Number a, Number b -> Number(constantBinary op a b |> Option.get)
         | _ ->
-            let binary make a b = make(value scoped a,value scoped b)
-            match parts n with
-            | "stat", [ who; key ] -> StatOf(role scoped who,stat key)
-            | "+", [ a;b ] -> binary Add a b | "-", [ a;b ] -> binary Subtract a b
-            | "*", [ a;b ] -> binary Multiply a b | "/", [ a;b ] -> binary Divide a b
-            | _ -> fail n "Unsupported value expression"
+            match op with
+            | "+" -> Add(x,y) | "-" -> Subtract(x,y) | "*" -> Multiply(x,y) | _ -> Divide(x,y)
 
     let private reference known n =
         let id = atom n
         if not (Set.contains id known) then fail n $"Unknown reference {id}"
         id
 
-    let rec private condition statuses scoped n =
+    let private modifierStat n =
+        match stat n with
+        | Attack -> AttackStat | Defense -> DefenseStat | Speed -> SpeedStat
+        | Effectiveness -> EffectivenessStat | Resilience -> ResilienceStat
+        | CriticalRate -> CriticalRateStat | CriticalDamage -> CriticalDamageStat | Penetration -> PenetrationStat
+        | DamageIncrease -> DamageIncreaseStat | DamageReduction -> DamageReductionStat
+        | CriticalDamageReduction -> CriticalDamageReductionStat
+        | FinalDamageIncrease -> FinalDamageIncreaseStat | FinalDamageReduction -> FinalDamageReductionStat
+        | _ -> fail n "Stat has no modifier representation"
+
+    let rec private value statuses scoped n =
+        match n with
+        | Atom(_, "status_value") -> StatusValue
+        | Atom(_, "status_stacks") -> StatusStacks
+        | Atom(_, "status_value_at_event") -> StatusValueAtEvent
+        | Atom(_, "status_stacks_at_event") -> StatusStacksAtEvent
+        | Atom(_, "event_hp_before") -> EventHpBefore
+        | Atom(_, "event_hp_after") -> EventHpAfter
+        | Atom(_, "event_hp_before_ratio") -> EventHpBeforeRatio
+        | Atom(_, "event_hp_after_ratio") -> EventHpAfterRatio
+        | Atom _ -> literal n
+        | _ ->
+            match parts n with
+            | "stat", [ who; key ] -> StatOf(readRole statuses scoped who,stat key)
+            | "base_stat", [who; key] -> BaseStatOf(readRole statuses scoped who,modifierStat key)
+            | "target_count", [selector] ->
+                let selected = target statuses selector
+                if selected.RandomOrder then fail selector "Random selection is not available in value expressions"
+                TargetCount selected
+            | "if", [test; yes; no] -> IfValue(condition statuses scoped test,value statuses scoped yes,value statuses scoped no)
+            | "hp_ratio", [who] -> HpRatio(readRole statuses scoped who)
+            | "hits", [scope] -> HitCount(hitScope scope)
+            | "distinct_hits", [scope] -> DistinctHitCount(hitScope scope)
+            | "total_damage", [scope] -> TotalDamage(hitScope scope)
+            | "total_hp_lost", [scope] -> TotalHpLost(hitScope scope)
+            | ("+" | "-" | "*" | "/") as op, [a;b] -> arithmetic n op (value statuses scoped a) (value statuses scoped b)
+            | _ -> fail n "Unsupported value expression"
+
+    and private condition statuses scoped n =
         match parts n with
-        | "alive", [ who ] -> IsAlive(role scoped who)
+        | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
-        | "has_status", [ who; id ] -> HasStatus(role scoped who, reference statuses id)
+        | "skill", [id] -> SkillIs(atom id)
+        | "event_skill", [id] -> EventSkillIs(atom id)
+        | "event_critical", [] -> EventWasCritical
+        | "event_action_kind", [name] ->
+            let kind =
+                match atom name with
+                | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
+                | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked
+                | _ -> fail name "Unknown action kind"
+            EventActionKindIs kind
+        | "empty", [selector] ->
+            let selected = target statuses selector
+            if selected.RandomOrder then fail selector "Random selection is not available in conditions"
+            IsEmpty selected
+        | "has_status", [ who; id ] -> HasStatus(readRole statuses scoped who, reference statuses id)
         | "not", [ x ] -> Not(condition statuses scoped x)
         | ("and" | "or") as op, [ a;b ] ->
             let a,b = condition statuses scoped a, condition statuses scoped b
             if op = "and" then And(a,b) else Or(a,b)
         | ("<" | "<=" | "=" | ">" | ">=" | "!=") as op, [ a;b ] ->
             let comparison = Map [ "<",Less; "<=",LessOrEqual; "=",Equal; ">",Greater; ">=",GreaterOrEqual; "!=",NotEqual ]
-            Compare(value scoped a, comparison[op], value scoped b)
+            Compare(value statuses scoped a, comparison[op], value statuses scoped b)
         | _ -> fail n "Unsupported condition"
 
-    let private target n =
+    and private target statuses n =
         let source id =
             match atom id with
             | "chosen" -> Chosen | "self" -> Self | "allies" -> Allies | "other_allies" -> OtherAllies
@@ -128,31 +180,129 @@ module Dsl =
         | Atom _ -> Target.create (source n)
         | _ ->
             match parts n with
-            | "limit", [ id; count ] -> { Target.create (source id) with Limit = Some(natural count) }
-            | "highest", [ id; key ] -> { Target.create (source id) with RankBy = Some(stat key, Highest); Limit = Some 1 }
-            | "random", [ id; count ] -> { Target.create (source id) with RandomOrder = true; Limit = Some(natural count) }
+            | "hits", [scope] -> Target.create (HitTargets(hitScope scope))
+            | "role", [who] -> Target.create (RoleTarget(readRole statuses false who))
+            | "where", [selector; test] ->
+                let selected = target statuses selector
+                { selected with Filters = selected.Filters @ [condition statuses true test] }
+            | "life", [selector; filter] -> { target statuses selector with Life = life filter }
+            | "limit", [selector; count] -> { target statuses selector with Limit = Some(natural count) }
+            | ("highest" | "lowest") as direction, [selector; key] ->
+                { target statuses selector with RankBy = Some(stat key, if direction = "highest" then Highest else Lowest); Limit = Some 1 }
+            | "random", [selector; count] -> { target statuses selector with RandomOrder = true; Limit = Some(natural count) }
             | _ -> fail n "Unsupported target selector"
 
-    let private gauge n =
+    and private readRole statuses scoped n =
         match n with
-        | Atom(p,s) when s.EndsWith "%p" -> literal (Atom(p,s[..s.Length-3]))
-        | Atom(_,s) when s.EndsWith "%" -> fail n "Gauge percentage points use %p"
-        | _ -> value true n
+        | Atom _ -> role scoped n
+        | _ ->
+            match parts n with
+            | "single", [selector] ->
+                let selected = target statuses selector
+                if selected.RandomOrder then fail selector "Random selection is not available in unit references"
+                Single selected
+            | _ -> fail n "Unsupported unit reference"
+
+    let private probability statuses scoped n =
+        match n with
+        | Atom _ -> probabilityLiteral n
+        | _ ->
+            match value statuses scoped n with
+            | Number amount when amount.Numerator < 0I || amount.Numerator > amount.Denominator ->
+                fail n "Probability must be between 0 and 1"
+            | expression -> expression
+
+    type private GaugeUnit = Scalar | Percentage | Points
+
+    let private gauge statuses n =
+        let rec convert node =
+            match node with
+            | Atom(p,s) when s.EndsWith "%p" -> Points, literal (Atom(p,s[..s.Length-3]))
+            | Atom(_,s) when s.EndsWith "%" -> Percentage, literal node
+            | Form _ ->
+                match parts node with
+                | op,[a;b] when List.contains op ["+";"-";"*";"/"] ->
+                    let u,x = convert a
+                    let v,y = convert b
+                    let unit =
+                        match op,u,v with
+                        | ("+" | "-"), Percentage, other
+                        | ("+" | "-"), other, Percentage when other <> Percentage ->
+                            fail node "Cannot add a percentage to gauge points"
+                        | ("+" | "-"), Points, _ | ("+" | "-"), _, Points ->
+                            Points
+                        | ("+" | "-"), _, _ -> u
+                        | "*", Points, Points | "/", _, Points -> fail node "Invalid gauge arithmetic units"
+                        | "*", Points, _ | "*", _, Points -> Points
+                        | "*", Percentage, Percentage -> Percentage
+                        | "*", _, _ -> Scalar
+                        | "/", _, _ -> u
+                        | _ -> fail node "Unsupported gauge arithmetic"
+                    unit, arithmetic node op x y
+                | "stat", [_; key] when atom key = "gauge" -> Points, value statuses true node
+                | _ -> Scalar, value statuses true node
+            | _ -> Scalar, value statuses true node
+        match convert n with
+        | Percentage,_ -> fail n "Gauge percentage points use %p"
+        | _,expr -> expr
 
     let private operation statuses skills allowInvoke n =
+        let turns node =
+            if (match node with Atom(_,s) -> s.EndsWith("%") | _ -> false) then
+                fail node "Cooldown turns are not percentages"
+            match value statuses true node with
+            | Number amount when amount.Denominator <> 1I || amount.Numerator < 0I || amount.Numerator > bigint Int32.MaxValue ->
+                fail node "Cooldown requires a nonnegative integral turn count"
+            | expression -> expression
         match parts n with
-        | "damage", [ amount ] -> DealDamage(value true amount)
-        | "scaled_damage", [ scaling; multiplier ] ->
-            DealScaledDamage { Scaling = value true scaling; Multiplier = value true multiplier; BaseBonus = None; Critical = RollCritical }
-        | "heal", [ amount ] -> RestoreHp(value true amount)
-        | "gauge", [ amount ] -> ChangeGauge(gauge amount)
+        | "damage", [ amount ] -> DealDamage(value statuses true amount)
+        | "scaled_damage", scaling :: multiplier :: options ->
+            let mutable skill = { Scaling = value statuses true scaling; Multiplier = value statuses true multiplier; BaseBonus = None; Critical = RollCritical }
+            let bonus node =
+                match parts node with
+                | "critical", [policy] ->
+                    let policy =
+                        match atom policy with
+                        | "roll" -> RollCritical | "never" -> NeverCritical | "always" -> AlwaysCritical
+                        | _ -> fail policy "Unknown critical policy"
+                    skill <- { skill with Critical = policy }
+                    None
+                | "base_bonus", [amount] -> skill <- { skill with BaseBonus = Some(value statuses true amount) }; None
+                | "penetration", [amount] -> Some(BonusPenetration(value statuses true amount))
+                | "critical_rate", [amount] -> Some(BonusCriticalRate(value statuses true amount))
+                | "critical_damage", [amount] -> Some(BonusCriticalDamage(value statuses true amount))
+                | "damage_increase", [amount] -> Some(BonusDamageIncrease(value statuses true amount))
+                | "final_damage_increase", [amount] -> Some(BonusFinalDamageIncrease(value statuses true amount))
+                | _ -> fail node "Unsupported scaled damage option"
+            let bonuses = List.choose bonus options
+            if bonuses.IsEmpty then DealScaledDamage skill else DealScaledDamageWith(skill,bonuses)
+        | "heal", [ amount ] -> RestoreHp(value statuses true amount)
+        | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
-        | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value true amount)
+        | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
-        | "invoke", [ id; selector ] when allowInvoke ->
-            InvokeSkill(reference skills id, Some(target selector), ReactionEligibility.standard)
-        | "invoke", _ -> fail n "Invocation requires a skill and selector in self scope"
+        | "invoke", [ id; selector ] ->
+            let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
+            InvokeSkill(skill, Some(target statuses selector), ReactionEligibility.standard)
+        | "follow_up", [id; selector] ->
+            let selected = target statuses selector
+            if selected.RandomOrder then fail selector "Follow-up uses a deterministic selector"
+            FollowUpSkill(atom id, selected)
+        | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
+        | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
+        | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
+        | "clear_cooldown", [id] -> ClearCooldown(reference skills id)
+        | "revive", [hp] -> Resurrect(value statuses true hp)
+        | "force_remove", [id] -> ForceClearStatus(reference statuses id)
+        | "additional_damage", [amount] -> DealDamageWith(DamageProfile.additional, value statuses true amount)
+        | "profile_damage", [kind; hit; critical; lethal; amount] ->
+            let kind =
+                match atom kind with
+                | "attack" -> AttackDamageKind | "additional" -> AdditionalDamage
+                | "periodic" -> PeriodicDamage | "shared" -> SharedDamage
+                | _ -> fail kind "Unknown damage kind"
+            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal },value statuses true amount)
         | "extra_turn", [] -> ExtraTurn
         | _ -> fail n "Unsupported operation or target selection inside a single-target scope"
 
@@ -160,33 +310,58 @@ module Dsl =
         match parts n with
         | "sequence", children -> Sequence(List.map (whole statuses skills) children)
         | "targets", [ selector; op ] ->
-            let selected = target selector
+            let selected = target statuses selector
             ForTargets(selected, operation statuses skills (selected.Source = Self) op)
         | "each", selector::children when not children.IsEmpty ->
-            let selected = target selector
+            let selected = target statuses selector
             let effects = List.map (single statuses skills (selected.Source = Self)) children
             ForEachTarget(selected, TargetSequence effects)
         | "when", [ test; body ] -> When(condition statuses false test,whole statuses skills body)
-        | "chance", [ p; a;b ] -> Chance(probability p,whole statuses skills a,whole statuses skills b)
+        | "chance", [ p; a;b ] -> Chance(probability statuses false p,whole statuses skills a,whole statuses skills b)
         | _ -> fail n "Unsupported whole effect"
     and private single statuses skills allowInvoke n =
         match parts n with
         | "sequence", children -> TargetSequence(List.map (single statuses skills allowInvoke) children)
         | "when", [ test; body ] -> TargetWhen(condition statuses true test,single statuses skills allowInvoke body)
-        | "chance", [ p; a;b ] -> TargetChance(probability p,single statuses skills allowInvoke a,single statuses skills allowInvoke b)
-        | "attempt", [ id; chance; resistance; immunity; body ] ->
-            let activation = if atom chance = "skip" then None else Some(probability chance)
+        | "chance", [ p; a;b ] -> TargetChance(probability statuses true p,single statuses skills allowInvoke a,single statuses skills allowInvoke b)
+        | "attempt", id :: chance :: resistance :: immunity :: rest when not rest.IsEmpty ->
+            let body = List.last rest
+            let kind =
+                match id with
+                | Atom(_, "gauge_reduction") -> GaugeReduction
+                | Atom(_, "cooldown_increase") -> CooldownIncrease
+                | Atom(_, "buff_dispel") -> BuffDispel
+                | Form _ ->
+                    match parts id with
+                    | "status", [key] -> StatusEffect(reference statuses key)
+                    | _ -> fail id "Unknown application kind"
+                | _ -> StatusEffect(reference statuses id)
+            let activation =
+                match chance with
+                | Atom(_, "skip") -> None
+                | _ -> Some(probability statuses true chance)
             let bonus =
-                match atom resistance with
-                | "normal" -> Some(number 0) | "ignore" -> None
-                | _ -> fail resistance "Resistance must be normal or ignore"
+                match resistance with
+                | Atom(_, "normal") -> Some(number 0) | Atom(_, "ignore") -> None
+                | Form _ ->
+                    match parts resistance with
+                    | "bonus", [amount] -> Some(value statuses true amount)
+                    | _ -> fail resistance "Invalid resistance option"
+                | _ -> fail resistance "Resistance must be normal, ignore or (bonus VALUE)"
             let ignoreImmunity =
                 match atom immunity with
                 | "check" -> false | "ignore" -> true
                 | _ -> fail immunity "Immunity must be check or ignore"
             let policy =
-                { ApplicationPolicy.create (StatusEffect(reference statuses id)) with
-                    Activation = activation; ResistanceBonus = bonus; IgnoreImmunity = ignoreImmunity }
+                let mutable policy =
+                    { ApplicationPolicy.create kind with
+                        Activation = activation; ResistanceBonus = bonus; IgnoreImmunity = ignoreImmunity }
+                for option in List.take (rest.Length-1) rest do
+                    match parts option with
+                    | "life", [filter] -> policy <- { policy with TargetLife = life filter }
+                    | "when", [test] -> policy <- { policy with Requirement = Some(condition statuses true test) }
+                    | _ -> fail option "Unknown application option"
+                policy
             Attempt(policy,single statuses skills allowInvoke body)
         | _ -> Execute(operation statuses skills allowInvoke n)
 
@@ -208,38 +383,170 @@ module Dsl =
         arg owner key fields |> Option.defaultWith (fun () -> fail owner $"Missing {key}")
 
     let private trigger statuses skills n =
+        let subject node =
+            match atom node with
+            | "any" -> AnySubject | "owner" -> Owner | "ally" -> Ally
+            | "other_ally" -> OtherAlly | "enemy" -> Enemy
+            | _ -> fail node "Unknown trigger subject"
+        let limit node =
+            let count = integer 1 Int32.MaxValue
+            match node with
+            | Atom _ when atom node = "unlimited" -> Unlimited
+            | Atom _ -> PerBattle(count node)
+            | _ ->
+                match parts node with
+                | "per_battle", [x] -> PerBattle(count x)
+                | "per_action", [x] -> PerAction(count x)
+                | "per_turns", [scope; turns; x] ->
+                    let scope =
+                        match atom scope with
+                        | "owner" -> OwnerTurns | "ally" -> AllyTurns | "enemy" -> EnemyTurns | "all" -> AllTurns
+                        | _ -> fail scope "Unknown activation turn scope"
+                    PerTurns(scope,count turns,count x)
+                | _ -> fail node "Unknown activation limit"
+
         match parts n with
-        | "trigger", [ id; event; source; limit; body ] ->
-            let kind =
+        | "trigger", id :: event :: source :: bound :: rest when not rest.IsEmpty ->
+            let eventKind =
                 match atom event with
-                | "turn_started" -> OnTurnStarted | "turn_ended" -> OnTurnEnded
-                | "attack_hit" -> OnAttackHit | "status_applied" -> OnStatusApplied
+                | "turn_acquired" -> OnTurnAcquired
+                | "turn_started" -> OnTurnStarted
+                | "before_turn_consumed" -> BeforeTurnConsumed
+                | "turn_consumed" -> OnTurnConsumed
+                | "turn_ended" -> OnTurnEnded
+                | "action_skipped" -> OnActionSkipped
+                | "action_started" -> OnActionStarted
+                | "action_finished" -> OnActionFinished
+                | "action_cancelled" -> OnActionCancelled
+                | "skill_used" -> OnSkillUsed
+                | "effect_activated" -> OnEffectActivated
+                | "attack_hit" -> OnAttackHit
+                | "damage_applied" -> OnDamageApplied
+                | "damage_blocked" -> OnDamageBlocked
+                | "damage_shared" -> OnDamageShared
+                | "shield_absorbed" -> OnShieldAbsorbed
+                | "healed" -> OnHealed
+                | "hp_changed" -> OnHpChanged
+                | "status_applied" -> OnStatusApplied
+                | "status_replaced" -> OnStatusReplaced
+                | "status_refreshed" -> OnStatusRefreshed
                 | "status_duration_extended" -> OnStatusDurationExtended
+                | "status_stacks_changed" -> OnStatusStacksChanged
+                | "status_removed" -> OnStatusRemoved
+                | "death" -> OnDeath
+                | "revival" -> OnRevival
                 | _ -> fail event "Unsupported trigger event"
-            let subject =
-                match atom source with
-                | "any" -> AnySubject | "owner" -> Owner | "ally" -> Ally | "other_ally" -> OtherAlly | "enemy" -> Enemy
-                | _ -> fail source "Unknown trigger subject"
-            let plan = Trigger.create (atom id) kind (whole statuses skills body)
-            { plan with Source = subject; Limit = PerBattle(integer 1 Int32.MaxValue limit) }
-        | _ -> fail n "Expected (trigger ID EVENT SOURCE BATTLE_LIMIT EFFECT)"
+            let options = byName ["when";"probability";"target";"targets";"owner_life";"requires_status";"eligibility";"kind";"performer";"boundary"] (List.take (rest.Length-1) rest)
+            let body = List.last rest
+            let plan =
+                match parts body with
+                | "use_skill", [key; policy] ->
+                    let cooldown =
+                        match policy with
+                        | Atom _ when atom policy = "keep" -> KeepCooldown
+                        | Atom _ when atom policy = "effect" -> FromSkillEffect
+                        | node ->
+                            match parts node with
+                            | "set", [turns] -> SetCooldownOnUse(natural turns)
+                            | _ -> fail node "Invalid cooldown policy"
+                    // A status trigger resolves the performing unit's skill at execution.
+                    let skill = if Set.isEmpty skills then atom key else reference skills key
+                    Trigger.useSkill (atom id) eventKind skill cooldown
+                | _ -> Trigger.create (atom id) eventKind (whole statuses skills body)
+            let read key convert fallback =
+                arg n key options |> Option.map convert |> Option.defaultValue fallback
+            let eligibility =
+                match Map.tryFind "eligibility" options with
+                | None -> plan.Eligibility
+                | Some [filter; action; cooldown] ->
+                    { Life = life filter; RequiresAction = boolean action; RequiresCooldown = boolean cooldown }
+                | _ -> fail n "Expected eligibility LIFE ACTION COOLDOWN"
+            { plan with
+                Source = subject source; Limit = limit bound
+                Target = read "target" subject plan.Target
+                Targets = arg n "targets" options |> Option.map (target statuses)
+                Condition = arg n "when" options |> Option.map (condition statuses false)
+                Probability = arg n "probability" options |> Option.map (probability statuses false)
+                OwnerLife = arg n "owner_life" options |> Option.map life
+                Performer = read "performer" (role false) plan.Performer
+                RequiresStatus = read "requires_status" boolean plan.RequiresStatus
+                Eligibility = eligibility
+                Kind = read "kind" (fun node ->
+                    match atom node with
+                    | "reaction" -> Reaction | "counter" -> Counter | "death_reaction" -> DeathReaction
+                    | _ -> fail node "Unknown reaction kind") plan.Kind
+                Boundary = read "boundary" (fun node ->
+                    match atom node with
+                    | "after_action" -> AfterAction | "after_turn_settlement" -> AfterTurnSettlement
+                    | _ -> fail node "Unknown trigger boundary") plan.Boundary }
+        | _ -> fail n "Expected trigger ID EVENT SOURCE LIMIT [OPTIONS] BODY"
 
     let private unique label rows =
         rows |> List.fold (fun acc (key,node,data) ->
             if Map.containsKey key acc then fail node $"Duplicate {label} {key}"
             Map.add key data acc) Map.empty
 
+    let private interceptor n =
+        match parts n with
+        | "interceptor", scope :: priority :: effect :: conditions ->
+            let scope =
+                match atom scope with
+                | "incoming" -> Incoming | "other_ally_incoming" -> OtherAllyIncoming
+                | _ -> fail scope "Unknown damage scope"
+            let intervention =
+                match parts effect with
+                | "block", [] -> BlockDamage
+                | "shield", [] when scope = Incoming -> AbsorbWithStatusValue
+                | "retain_hp", [ hp ] -> RetainHp(natural hp)
+                | "add", [ amount ] -> AddDamage(integer Int32.MinValue Int32.MaxValue amount)
+                | "scale", [ rate ] ->
+                    let factor = ratio rate
+                    if factor.Numerator < 0I then fail rate "Scale cannot be negative"
+                    ScaleDamage factor
+                | "share", [ rate ] when scope = OtherAllyIncoming ->
+                    let factor = ratio rate
+                    if factor.Numerator < 0I || factor.Numerator > factor.Denominator then fail rate "Share must be in 0..1"
+                    ShareDamage factor
+                | _ -> fail effect "Unsupported intervention or scope"
+            let condition x =
+                match parts x with
+                | "critical", [b] -> DamageIsCritical(boolean b)
+                | "attack_hit", [b] -> DamageIsAttackHit(boolean b)
+                | "minimum", [amount] -> DamageAtLeast(natural amount)
+                | "basis", [basis] ->
+                    match atom basis with
+                    | "fixed" -> DamageBasisIs FixedAmount | "formula" -> DamageBasisIs StatFormula
+                    | "shared" -> DamageBasisIs SharedAllocation | _ -> fail basis "Unknown damage basis"
+                | "kind", [kind] ->
+                    match atom kind with
+                    | "attack" -> DamageKindIs AttackDamageKind
+                    | "additional" -> DamageKindIs AdditionalDamage
+                    | "periodic" -> DamageKindIs PeriodicDamage
+                    | "shared" -> DamageKindIs SharedDamage
+                    | _ -> fail kind "Unknown damage kind"
+                | _ -> fail x "Unsupported damage condition"
+            { Scope = scope; Priority = integer Int32.MinValue Int32.MaxValue priority
+              Condition = if conditions.IsEmpty then AnyDamage else AllDamageConditions(List.map condition conditions)
+              Intervention = intervention }
+        | _ -> fail n "Expected interceptor scope, priority, intervention"
+
     let private status statuses n id children =
+        let interceptors, children = List.partition (fun item -> fst(parts item) = "interceptor") children
         let modifiers, triggers, rest =
             children |> List.fold (fun (mods,trigs,rest) item ->
                 match parts item with
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"stacking";"modifier_refresh";"category";"dispellable"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"turn_start_damage";"element";"immunity"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
+            | Some [kind] when atom kind = "permanent" -> Permanent
+            | Some [kind; event] when atom kind = "until" ->
+                match atom event with
+                | "holder_died" -> UntilEvent HolderDied | "source_died" -> UntilEvent SourceDied
+                | "holder_revived" -> UntilEvent HolderRevived | _ -> fail event "Unknown status end event"
             | Some [ kind; turns ] ->
                 let turns = integer 1 Int32.MaxValue turns
                 match atom kind with
@@ -266,14 +573,12 @@ module Dsl =
         let modifier node =
             match parts node with
             | "modifier", [ key; mode; amount; predicate; timing ] ->
-                let key =
-                    match stat key with
-                    | Speed -> SpeedStat | Attack -> AttackStat | Defense -> DefenseStat
-                    | Effectiveness -> EffectivenessStat | Resilience -> ResilienceStat
-                    | _ -> fail key "Unsupported modifier stat"
+                let key = modifierStat key
                 let modifierAmount =
                     match atom mode with
-                    | "flat" -> Flat(Rational.ofDecimal(decimalNumber amount))
+                    | "flat" ->
+                        if (atom amount).EndsWith("%") then fail amount "Flat modifiers require stat units"
+                        Flat(ratio amount)
                     | "rate" -> Rate(ratio amount)
                     | _ -> fail mode "Expected flat or rate"
                 let condition =
@@ -294,13 +599,37 @@ module Dsl =
             match arg n "dispellable" opts |> Option.map atom with
             | None | Some "true" -> true | Some "false" -> false
             | _ -> fail n "Expected Boolean dispellable"
+        let tick =
+            match arg n "duration_tick" opts |> Option.map atom with
+            | None | Some "tick_on_boundary" -> TickOnBoundary
+            | Some "skip_holder_grant_turn" -> SkipHolderGrantTurn
+            | _ -> fail n "Unknown duration tick policy"
+        let immunity =
+            Map.tryFind "immunity" opts |> Option.defaultValue []
+            |> List.map (fun node ->
+                match atom node with
+                | "debuff" -> DebuffImmunity
+                | "gauge_reduction" -> ImmuneToEffect GaugeReduction
+                | "cooldown_increase" -> ImmuneToEffect CooldownIncrease
+                | "buff_dispel" -> ImmuneToEffect BuffDispel
+                | _ -> ImmuneToEffect(StatusEffect(reference statuses node)))
+            |> Set.ofList
+        let element =
+            arg n "element" opts |> Option.map (fun node ->
+                match atom node with
+                | "neutral" -> Neutral | "fire" -> Fire | "water" -> Water | "earth" -> Earth
+                | "light" -> Light | "dark" -> Dark | _ -> fail node "Unknown element")
         let plans = List.rev triggers |> List.map (trigger statuses Set.empty)
         let ids = List.map (fun (plan: Trigger) -> plan.Id) plans
         if List.distinct ids <> ids then fail n "Duplicate status trigger"
         { Policy =
             { StatusPolicy.create id with
                 Duration = duration; StackPolicy = stacking; ModifierRefresh = refresh
-                Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier }
+                Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier
+                DurationTick = tick; Immunities = immunity; ElementOverride = element
+                BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
+                TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
+                Interceptors = List.map interceptor interceptors }
           Triggers = plans }
 
     let private definition statuses n id children =
@@ -324,6 +653,7 @@ module Dsl =
         let definitions =
             declarations |> Map.map (fun key items ->
                 let mutable cooldown = None
+                let mutable inputTargets = None
                 let mutable levels = []
                 let mutable effects = []
                 let mutable triggers = []
@@ -334,11 +664,18 @@ module Dsl =
                         if supplied <> levels.Length + 2 then fail ordinal "Levels must be contiguous starting at 2"
                         levels <- levels @ [List.map change changes]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
+                    | "input_targets",[selector; count] when inputTargets.IsNone ->
+                        let selected = target statuses selector
+                        let selectable =
+                            match selected.Source with Self | Allies | OtherAllies | Enemies -> true | _ -> false
+                        if selected.RandomOrder || not selectable then
+                            fail selector "Input targets require a deterministic team or self selector"
+                        inputTargets <- Some(selected,natural count)
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
                     | "trigger", _ -> triggers <- triggers @ [trigger statuses skills item]
                     | _ -> fail item "Invalid or duplicate base skill field"
                 unique "effect" effects |> ignore
-                { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
+                { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0; InputTargets = inputTargets
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers }
                   Levels = levels })
         let passives, unlocks =
@@ -474,12 +811,17 @@ module Dsl =
                     | _ -> None)
             Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u); Statuses = statuses; Actions = actions }
 
-    let load file source =
-        match runParserOnString document () file source with
-        | Failure(message,error,_) ->
-            Result.Error { File = file; Line = error.Position.Line; Column = error.Position.Column; Stage = "syntax"; Message = message }
-        | Success(nodes,_,_) ->
+    let loadMany documents =
+        let parsed =
+            documents |> List.fold (fun result (file, source) ->
+                result |> Result.bind (fun groups -> Syntax.parse file source |> Result.map (fun nodes -> nodes :: groups))) (Result.Ok [])
+        parsed |> Result.bind (fun groups ->
             try
-                compile nodes |> Result.mapError (fun message -> { File = file; Line = 1L; Column = 1L; Stage = "semantic"; Message = message })
+                groups |> List.rev |> List.concat |> compile
+                |> Result.mapError (fun message ->
+                    { File = documents |> List.tryHead |> Option.map fst |> Option.defaultValue ""; Line = 1L; Column = 1L
+                      Stage = "semantic"; Message = message })
             with Semantic(position,message) ->
-                Result.Error { File = file; Line = position.Line; Column = position.Column; Stage = "semantic"; Message = message }
+                Result.Error { File = position.StreamName; Line = position.Line; Column = position.Column; Stage = "semantic"; Message = message })
+
+    let load file source = loadMany [file, source]
