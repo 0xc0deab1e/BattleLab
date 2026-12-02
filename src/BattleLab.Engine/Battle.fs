@@ -661,6 +661,10 @@ module Battle =
                 let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
                 setCooldown skill (remaining - turns) unit)
         | ReduceCooldown _ -> execution
+        | ReduceAllCooldowns(id, turns) when turns > 0 ->
+            execution |> updateUnit id (fun unit ->
+                unit.Cooldowns |> Map.fold (fun updated skill remaining -> setCooldown skill (remaining - turns) updated) unit)
+        | ReduceAllCooldowns _ -> execution
         | IncreaseCooldown(id, skill, turns) when turns > 0 ->
             execution
             |> updateUnit id (fun unit ->

@@ -1,0 +1,47 @@
+; Reference display values for Lv.120, 6 stars, Geas ON. Scenario statistics can override them.
+(unit mystic-sage-ame
+ (stats (speed 162) (max_hp 6526) (attack 2115) (defense 1382))
+ (element light)
+ (innate_immunity outerplane-stun)
+
+ (skill repent
+  (input_targets enemies 1)
+  (effect percent-hp (targets chosen (additional_damage (* (stat target max_hp) 2%))))
+  (effect mandala-defense (when (has_status actor mystic-sage-ame-mandala)
+    (targets chosen (apply mystic-sage-ame-defense-stacks))))
+  (effect usage-count (targets self (apply mystic-sage-ame-repent-uses)))
+  (level 2)
+  (level 3)
+  (level 4 (effect percent-hp (targets chosen (additional_damage (* (stat target max_hp) 3%)))))
+  (level 5))
+
+ (skill time-of-enlightenment
+  (input_targets none) (cooldown 4)
+  (effect allies-gauge (targets other_allies (gauge 10%p)))
+  (effect immortality (targets self (apply mystic-sage-ame-immortality)))
+  (effect mandala (targets self (apply mystic-sage-ame-mandala)))
+  (level 2)
+  (level 3 (cooldown 3))
+  (level 4 (effect allies-gauge (targets other_allies (gauge 15%p))))
+  (level 5 (effect allies-gauge (targets other_allies (gauge 25%p)))))
+
+ (skill sacred-paw
+  (input_targets none) (cooldown 5)
+  (effect extra (targets self (extra_turn)))
+  (level 2)
+  (level 3 (cooldown 4))
+  (level 4)
+  (level 5))
+
+ (unlock (growth 4) repent (trigger ame-growth-speed turn_started owner unlimited
+   (targets allies (apply mystic-sage-ame-growth-speed))))
+ (unlock (growth 4) repent (effect mandala-cooldown (when (has_status actor mystic-sage-ame-mandala)
+   (targets (highest allies attack) (lower_all_cooldowns 1)))))
+ (unlock (growth 5) repent (trigger ame-growth-attack turn_started owner unlimited
+   (targets allies (apply mystic-sage-ame-growth-attack))))
+ (unlock (growth 6) repent (trigger ame-growth-damage turn_started owner unlimited
+   (targets allies (apply mystic-sage-ame-growth-damage))))
+
+ (unlock (equipment mystic-sage-ame-ee-plus10) repent
+   (effect mandala-equipment (when (has_status actor mystic-sage-ame-mandala)
+     (targets (highest allies attack) (gauge 25%p))))))

@@ -221,7 +221,7 @@ try {
     await libraryPage.locator('.library-picker > summary').click();
     const packageSelect = libraryPage.getByLabel('콘텐츠 패키지');
     await packageSelect.selectOption('outerplane');
-    await libraryPage.getByText('조건에 맞는 등록 캐릭터가 없습니다.', { exact: true }).waitFor();
+    await libraryPage.locator('.library-entry').getByText('삼장법사 아메', { exact: true }).waitFor();
     await packageSelect.selectOption('synthetic');
     assert(fetched.some(file => file.endsWith('/library/index.json')));
     assert(!fetched.some(file => file.includes('/library/') && file.endsWith('.battle')));
@@ -280,6 +280,53 @@ try {
     await libraryPage.getByRole('region', { name: '실행 원본 문서' }).waitFor();
     await libraryPage.close();
     console.log('Static library lazy loading, build, execution, provenance and collision UI passed');
+
+    const amePage = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+    await amePage.goto(url);
+    await amePage.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
+    const ameButton = name => amePage.getByRole('button', { name, exact: true });
+    await ameButton('시나리오 빌더').click();
+    await amePage.locator('.library-picker > summary').click();
+    await amePage.getByLabel('콘텐츠 패키지').selectOption('outerplane');
+    await amePage.getByLabel('캐릭터 검색').fill('Mystic Sage Ame');
+    const ameCard = amePage.locator('.library-entry').filter({ hasText: 'mystic-sage-ame' });
+    await ameCard.getByText('Partial', { exact: true }).waitFor();
+    await ameCard.getByRole('button', {name:'라이브러리 참가 추가'}).click();
+    await amePage.getByTestId('generated-dsl').filter({ hasText: 'fighter fighter-1 mystic-sage-ame' }).waitFor();
+    for (const [field, value] of [['속도','100'], ['최대 HP','100'], ['초기 행동 게이지','100'], ['성장 단계','4']]) {
+        await amePage.getByLabel(field, { exact: true }).fill(value);
+    }
+    await amePage.getByLabel('time-of-enlightenment 강화', { exact: true }).selectOption('5');
+    await amePage.getByLabel('repent 강화', { exact: true }).selectOption('4');
+    await amePage.getByLabel('mystic-sage-ame-ee-plus10 장비 조건', { exact: true }).check();
+    await amePage.getByLabel('콘텐츠 패키지').selectOption('synthetic');
+    await amePage.getByLabel('캐릭터 검색').fill('reserve');
+    const reserveCard = amePage.locator('.library-entry').filter({ hasText: 'synthetic@0.1.0' });
+    const addReserve = () => reserveCard.getByRole('button', {name:'라이브러리 참가 추가'}).click();
+    await addReserve();
+    await amePage.getByTestId('generated-dsl').filter({ hasText: 'fighter fighter-2 reserve' }).waitFor();
+    await amePage.getByLabel('초기 행동 게이지', { exact: true }).fill('75');
+    await addReserve();
+    await amePage.getByTestId('generated-dsl').filter({ hasText: 'fighter fighter-3 reserve' }).waitFor();
+    await amePage.getByLabel('참가 팀').selectOption('red');
+    await ameButton('빌더 전투 준비').click();
+    await ameButton('다음 결정').click();
+    await amePage.getByRole('radio', { name: 'time-of-enlightenment', exact: true }).check();
+    await ameButton('행동 제출').click();
+    await amePage.getByRole('progressbar', { name: 'fighter-2 행동 게이지' }).and(amePage.locator('[aria-valuetext="100"]')).waitFor();
+    await ameButton('다음 결정').click();
+    await amePage.getByRole('radio', { name: 'hold', exact: true }).check();
+    await ameButton('행동 제출').click();
+    await amePage.getByTestId('unit-fighter-3').getByText('97 / 100', { exact: true }).waitFor();
+    await amePage.getByRole('progressbar', { name: 'fighter-1 행동 게이지' }).and(amePage.locator('[aria-valuetext="65"]')).waitFor();
+    const ameProvenance = await amePage.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')).last.provenance);
+    const ameEntry = ameProvenance.library.entries.find(row => row.id === 'mystic-sage-ame');
+    assert.equal(ameEntry.implementation, 'Partial');
+    assert.equal(ameEntry.pack, 'outerplane');
+    assert(ameEntry.omissions.some(item => item.subject.includes('버스트')));
+    assert.deepEqual(ameProvenance.actions.map(action => action.skill), ['time-of-enlightenment','hold']);
+    await amePage.close();
+    console.log('Ame in Chromium: S2, auto S1, 65 AG and partial provenance');
 
     dev = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
     await dev.listen();

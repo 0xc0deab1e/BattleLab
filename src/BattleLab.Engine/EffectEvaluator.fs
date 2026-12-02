@@ -380,6 +380,8 @@ module EffectEvaluator =
             integerValue "cooldown" 0 turns (fun duration -> SetCooldown(target.Id, id, duration))
         | LowerCooldown(id, turns) ->
             integerValue "cooldown reduction" 0 turns (fun duration -> ReduceCooldown(target.Id, id, duration))
+        | LowerAllCooldowns turns ->
+            integerValue "cooldown reduction" 0 turns (fun duration -> ReduceAllCooldowns(target.Id, duration))
         | RaiseCooldown(id, turns) ->
             integerValue "cooldown increase" 0 turns (fun duration -> IncreaseCooldown(target.Id, id, duration))
         | ClearCooldown id -> Ok(ResetCooldown(target.Id, id))

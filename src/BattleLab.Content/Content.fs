@@ -26,6 +26,8 @@ type BaseStats = { Speed: decimal; MaxHp: int; Attack: int; Defense: int }
 type UnitDefinition =
     { Id: string
       Defaults: BaseStats option
+      Element: Element option
+      InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
       Passive: Trigger list
       Unlocks: (Unlock * string * SkillChange list) list }
@@ -101,7 +103,9 @@ module Content =
             |> Result.bind (fun skills ->
                 let triggers = definition.Passive @ (skills |> Map.toList |> List.collect (snd >> _.Triggers))
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
-                else Ok { DefinitionId = definition.Id; Input = input; Skills = skills; Triggers = triggers })
+                else
+                    let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
+                    Ok { DefinitionId = definition.Id; Input = { input with Application = application }; Skills = skills; Triggers = triggers })
 
 type Scenario =
     { Seed: uint64

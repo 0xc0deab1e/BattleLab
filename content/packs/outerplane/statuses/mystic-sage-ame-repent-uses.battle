@@ -1,0 +1,4 @@
+(status mystic-sage-ame-repent-uses
+ (duration permanent)
+ (dispellable false)
+ (stacking add_stacks 5))

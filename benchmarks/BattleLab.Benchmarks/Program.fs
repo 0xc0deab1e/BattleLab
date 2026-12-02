@@ -77,7 +77,7 @@ type RelayBenchmarks() =
             | _ -> failwith "Expected branching decision"
         let c = scenario.Units |> List.find (fun unit -> unit.Input.Participant.Combatant.Id = "c")
         setupDefinition <-
-            { Id = c.DefinitionId; Defaults = None
+            { Id = c.DefinitionId; Defaults = None; Element = None; InnateImmunities = Set.empty
               Skills = c.Skills |> Map.map (fun id skill ->
                   { Base = skill; Levels = if id = "blitz" then [[SetSkillCooldown 3]] else [] })
               Passive = c.Triggers

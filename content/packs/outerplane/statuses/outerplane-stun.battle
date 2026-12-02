@@ -1,0 +1,5 @@
+(status outerplane-stun
+ (category debuff)
+ (duration owner_turn_end 1)
+ (stacking refresh_duration)
+ (blocks_action true))

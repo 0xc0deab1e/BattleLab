@@ -513,6 +513,7 @@ type BattleOperation =
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int
+    | ReduceAllCooldowns of targetId: string * turns: int
     | IncreaseCooldown of targetId: string * skillId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | QueueFollowUp of actorId: string * ActionChoice

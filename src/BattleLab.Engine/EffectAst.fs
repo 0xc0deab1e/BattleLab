@@ -152,6 +152,7 @@ module EffectAst =
         | ForceClearStatus of statusId: string
         | AssignCooldown of skillId: string * turns: Value
         | LowerCooldown of skillId: string * turns: Value
+        | LowerAllCooldowns of turns: Value
         | RaiseCooldown of skillId: string * turns: Value
         | ClearCooldown of skillId: string
         | FollowUpSkill of skillId: string * targets: Target

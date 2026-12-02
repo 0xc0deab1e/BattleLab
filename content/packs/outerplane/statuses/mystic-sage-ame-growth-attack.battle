@@ -1,0 +1,5 @@
+(status mystic-sage-ame-growth-attack
+ (duration permanent)
+ (dispellable false)
+ (stacking add_stacks 5)
+ (modifier attack rate 7% always dynamic))

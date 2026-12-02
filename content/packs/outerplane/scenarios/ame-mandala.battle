@@ -1,0 +1,10 @@
+; Synthetic opponents and statistics are test inputs.
+(scenario (seed 32) (max_turns 3)
+ (fighter a mystic-sage-ame blue (speed 100) (max_hp 100) (attack 20) (gauge 100)
+  (growth 3) (levels (time-of-enlightenment 5) (repent 4)) (equipment mystic-sage-ame-ee-plus10))
+ (fighter b reserve blue (speed 50) (attack 75) (gauge 75))
+ (fighter c reserve red (speed 1) (attack 20) (max_hp 1000))
+ (fighter d reserve red (speed 1) (attack 90) (max_hp 1000))
+ (act a time-of-enlightenment)
+ (act b hold)
+ (act b hold))

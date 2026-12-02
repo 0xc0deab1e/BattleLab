@@ -1,0 +1,5 @@
+(status mystic-sage-ame-defense-stacks
+ (category debuff)
+ (duration permanent)
+ (stacking add_stacks 5)
+ (modifier defense rate -5% always dynamic))

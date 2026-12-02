@@ -10,6 +10,8 @@ const reference = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[^\s();/\\]+$/u);
 const entry = z.object({
     id: atom.regex(/^[^/\\]+$/), kind: z.enum(['unit', 'status']), name: text,
     localizedNames: z.record(z.string(), text).optional(),
+    profile: z.object({ element: text, battleType: text, subclass: text, rarity: z.int().positive(),
+        growth: z.tuple([z.int().positive(), z.int().positive()]), released: z.iso.date() }).strict().optional(),
     file: relativePath, dependencies: z.array(reference),
     implementation: z.enum(['Draft', 'Partial', 'Implemented']),
     verification: z.enum(['Untested', 'Tested', 'Observed']),

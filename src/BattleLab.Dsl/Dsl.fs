@@ -35,6 +35,10 @@ module Dsl =
         | true, value when value >= low && value <= high -> value
         | _ -> fail n $"Expected integer in [{low}, {high}]"
     let private natural = integer 0 Int32.MaxValue
+    let private element n =
+        match atom n with
+        | "neutral" -> Neutral | "fire" -> Fire | "water" -> Water | "earth" -> Earth
+        | "light" -> Light | "dark" -> Dark | _ -> fail n "Unknown element"
     let private decimalNumber n =
         let s = atom n
         if not (Text.RegularExpressions.Regex.IsMatch(s, @"^[+-]?\d+(\.\d{1,28})?$")) then fail n "Expected decimal number"
@@ -301,6 +305,7 @@ module Dsl =
             if selected.RandomOrder then fail selector "Follow-up uses a deterministic selector"
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             FollowUpSkill(skill, selected)
+        | "lower_all_cooldowns", [amount] -> LowerAllCooldowns(turns amount)
         | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
         | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
         | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
@@ -657,7 +662,7 @@ module Dsl =
             children |> List.choose (fun item ->
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
-                | "passive", [_] | "unlock", [_;_;_] | "stats", _ -> None
+                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _ | "innate_immunity", _ -> None
                 | _ -> fail item "Expected skill, passive or unlock")
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
@@ -727,7 +732,14 @@ module Dsl =
                 Some { Speed = speed; MaxHp = integer 1 Int32.MaxValue (required item "max_hp" opts)
                        Attack = read "attack"; Defense = read "defense" }
             | _ -> fail n "Duplicate base stats"
-        { Id = id; Defaults = defaults; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
+        let profile =
+            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity"])
+            |> byName ["element";"innate_immunity"]
+        let immunities =
+            Map.tryFind "innate_immunity" profile |> Option.defaultValue []
+            |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
+        { Id = id; Defaults = defaults; Element = arg n "element" profile |> Option.map element
+          InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private topLevel nodes =
         let pick name =
@@ -800,10 +812,7 @@ module Dsl =
                             args "immunity" |> List.map (fun key ->
                                 if atom key = "debuff" then DebuffImmunity
                                 else ImmuneToEffect(StatusEffect(reference knownStatuses key))) |> Set.ofList
-                        let element =
-                            match stat "element" atom "neutral" with
-                            | "neutral" -> Neutral | "fire" -> Fire | "water" -> Water | "earth" -> Earth
-                            | "light" -> Light | "dark" -> Dark | _ -> fail n "Unknown element"
+                        let element = stat "element" element (content.Element |> Option.defaultValue Neutral)
                         let damage =
                             { DamageStats.defaults with
                                 CriticalRate = stat "critical_rate" ratio DamageStats.defaults.CriticalRate

@@ -1,0 +1,5 @@
+(status mystic-sage-ame-growth-speed
+ (duration permanent)
+ (dispellable false)
+ (stacking add_stacks 5)
+ (modifier speed flat 2 always dynamic))

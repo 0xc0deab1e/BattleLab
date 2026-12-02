@@ -1,0 +1,15 @@
+{
+  "seed": "33",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 100,
+    "b": 980
+  },
+  "skills": [
+    "sacred-paw",
+    "repent"
+  ]
+}

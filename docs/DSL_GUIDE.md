@@ -93,3 +93,5 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 빌더는 DSL의 단일 `scenario` 문서를 생성하고, 별도 콘텐츠 정의 문서와 함께 기존 검증·실행 경계에 보낸다. 현재 편집기를 바꾸지 않고 실행할 수 있으며 생성 DSL을 직접 열어 편집할 수도 있다. 콘텐츠만 있는 문서도 조회할 수 있다. [시나리오 빌더 가이드](SCENARIO_BUILDER_GUIDE.md)
 
 등록 정의는 [콘텐츠 라이브러리](CONTENT_LIBRARY_GUIDE.md)의 Manifest에 선언한 의존성 문서와 함께 전달된다. 실제 스탯과 효과는 기존 DSL에서 컴파일하며 강화·성장·장비 조건은 기존 콘텐츠 구성 순서를 따른다.
+
+유닛은 `(element light)`와 같은 기본 속성 및 `(innate_immunity STATUS_ID ...)`로 등록 상태에 대한 고유 면역을 선언할 수 있다. 참가자가 속성을 지정하면 그 값을 사용하고, 참가자에게 지정된 면역은 정의의 면역과 합친다. `(lower_all_cooldowns N)`은 선택된 객체에 현재 남아 있는 모든 쿨타임을 줄인다.

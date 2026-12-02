@@ -1,0 +1,14 @@
+(status mystic-sage-ame-mandala
+ (duration owner_turn_end 1)
+ (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (modifier_refresh recheck_application_conditions)
+ (dispellable false)
+ (modifier speed rate -90% living_other_ally on_application)
+ (trigger ame-mandala-repent turn_ended other_ally unlimited
+   (targets (highest enemies attack))
+   (eligibility living true false)
+   (use_skill repent keep))
+ (trigger ame-mandala-gauge action_finished owner unlimited
+   (when (and (event_skill repent) (event_action_kind reaction)))
+   (targets self (gauge 40%p))))

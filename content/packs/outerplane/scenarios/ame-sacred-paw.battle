@@ -1,0 +1,5 @@
+(scenario (seed 33) (max_turns 2)
+ (fighter a mystic-sage-ame blue (max_hp 100) (speed 100) (gauge 100) (levels (sacred-paw 3)))
+ (fighter b reserve red (max_hp 1000) (gauge 99))
+ (act a sacred-paw)
+ (act a repent b))
