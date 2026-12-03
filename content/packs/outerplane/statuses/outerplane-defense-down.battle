@@ -1,0 +1,4 @@
+(status outerplane-defense-down
+ (category debuff) (duration owner_turn_end 2)
+ (stacking refresh_duration)
+ (modifier defense rate -50% always dynamic))

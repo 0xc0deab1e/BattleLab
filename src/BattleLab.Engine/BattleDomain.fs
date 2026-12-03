@@ -115,6 +115,7 @@ type StatusPolicy =
     { Id: string
       Category: StatusCategory
       BlocksAction: bool
+      BlocksHealing: bool
       TurnStartDamage: int
       Duration: Duration
       DurationTick: DurationTickPolicy
@@ -133,6 +134,7 @@ module StatusPolicy =
         { Id = id
           Category = Unique
           BlocksAction = false
+          BlocksHealing = false
           TurnStartDamage = 0
           Duration = Permanent
           DurationTick = TickOnBoundary

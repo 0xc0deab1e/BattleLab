@@ -618,7 +618,8 @@ module Battle =
         | ApplyScaledDamage(id, input, rate, policy) -> applyScaledDamage rules origin source execution id input rate policy
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
-            | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp ->
+            | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp
+                             && not (unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksHealing)) ->
                 let hp = unit.Hp + min amount (unit.MaxHp - unit.Hp)
                 let change = { TargetId = id; Before = unit.Hp; After = hp; MaxHp = unit.MaxHp }
                 execution

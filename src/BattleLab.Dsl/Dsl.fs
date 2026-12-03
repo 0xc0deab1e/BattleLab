@@ -580,7 +580,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -670,6 +670,7 @@ module Dsl =
                 Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier
                 DurationTick = tick; Immunities = immunity; ElementOverride = element
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
+                BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
                 BurstCostReduction =
                     arg n "burst_cost_reduction" opts

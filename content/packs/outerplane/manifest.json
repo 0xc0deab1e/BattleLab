@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -881,6 +881,72 @@
           "level": "Hypothesis"
         }
       ]
+    },
+    {
+      "id": "outerplane-defense-down",
+      "kind": "status",
+      "name": "Defense Down",
+      "file": "statuses/outerplane-defense-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "User-provided status specification"
+      ],
+      "baseline": "BattleLab status policy",
+      "scope": "Defense -50%, two holder turns",
+      "evidence": [
+        {
+          "rule": "Defense -50%, two holder turns",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-speed-up",
+      "kind": "status",
+      "name": "Speed Up",
+      "file": "statuses/outerplane-speed-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "User-provided status specification"
+      ],
+      "baseline": "BattleLab status policy",
+      "scope": "Speed +30%, one holder turn",
+      "evidence": [
+        {
+          "rule": "Speed +30%, one holder turn",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-heal-block",
+      "kind": "status",
+      "name": "Heal Block",
+      "file": "statuses/outerplane-heal-block.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "User-provided status specification"
+      ],
+      "baseline": "BattleLab status policy",
+      "scope": "Blocks ordinary healing for two holder turns",
+      "evidence": [
+        {
+          "rule": "Blocks ordinary healing for two holder turns",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [

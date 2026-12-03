@@ -9,6 +9,25 @@ open NUnit.Framework
 let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expected))
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
+
+[<TestCase(false, 70)>]
+[<TestCase(true, 50)>]
+let healingRespectsActiveStatus blocked expectedHp =
+    let source = """
+(status seal (category debuff) (duration owner_turn_end 2) (blocks_healing true))
+(unit support (stats (speed 100) (max_hp 100))
+ (skill restore (input_targets allies 1)
+  (effect restore (each chosen (apply seal) REMOVE (heal 20)))))
+(scenario (seed 0) (max_turns 1)
+ (fighter a support blue (gauge 100))
+ (fighter b support blue (hp 50))
+ (fighter c support red)
+ (act a restore b))
+"""
+    let result = load (source.Replace("REMOVE", if blocked then "" else "(remove seal)")) |> ok |> Scenario.run |> ok
+    eq expectedHp result.State.Units["b"].Hp
+    eq (not blocked) (result.Events |> List.exists (function Healed _ -> true | _ -> false))
+
 let sample = """(status field (category debuff) (duration owner_turn_end 2) (stacking refresh_duration)
  (modifier_refresh recheck_application_conditions)
  (modifier speed rate -90% living_other_ally on_application)
