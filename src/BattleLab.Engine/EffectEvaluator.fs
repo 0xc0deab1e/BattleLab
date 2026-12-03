@@ -280,14 +280,19 @@ module EffectEvaluator =
             condition context left |> Result.bind (fun passes -> if passes then Ok true else condition context right)
         | Not inner -> condition context inner |> Result.map not
 
-    let private trace context target before after outcome =
-        let actionId =
-            context.Roles.ActionId
-            |> Option.orElseWith (fun () -> context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map _.Id)
+    let private actionId context =
+        context.Roles.ActionId
+        |> Option.orElseWith (fun () -> context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map _.Id)
 
+    let private site context target kind =
+        { Kind = kind; SourceId = context.Roles.OwnerId; TargetId = target
+          Action = actionId context |> Option.map (fun action -> action.TurnNumber, action.Ordinal)
+          TriggerId = context.Roles.TriggerId; StatusInstanceId = context.Roles.Status |> Option.map _.InstanceId }
+
+    let private trace context target before after outcome : RandomTrace =
         { SourceId = context.Roles.OwnerId
           TargetId = target
-          ActionId = actionId
+          ActionId = actionId context
           TriggerId = context.Roles.TriggerId
           StatusInstanceId = context.Roles.Status |> Option.map _.InstanceId
           DrawsBefore = before
@@ -301,10 +306,9 @@ module EffectEvaluator =
             if remaining = 0 then
                 Ok { TargetIds = List.rev chosen; Random = current; Traces = List.rev traces }
             else
-                BattleRandom.nextBelow (bigint ids.Length) current
+                BattleRandom.chooseAt (site context None "target") ids current
                 |> Result.mapError RandomEvaluationFailed
-                |> Result.bind (fun (sample, updated) ->
-                    let index = int sample
+                |> Result.bind (fun (index, updated) ->
                     let selected = ids[index]
                     let decision = trace context (Some selected) current.DrawCount updated.DrawCount (TargetSelected(ids.Length, index))
                     pick (remaining - 1) (List.removeAt index ids) updated (selected :: chosen) (decision :: traces))
@@ -503,10 +507,11 @@ module EffectEvaluator =
 
         let stop result = Ok({ report with Result = result }, initial, [])
         let roll (random: RandomState) kind rate =
-            BattleRandom.roll rate random
+            let source = kind id
+            BattleRandom.rollAt (site context (Some target.Id) (string source)) rate random
             |> Result.mapError RandomEvaluationFailed
             |> Result.map (fun (decision, updated) ->
-                let item = trace context (Some target.Id) random.DrawCount updated.DrawCount (ChanceDecided(kind id, decision))
+                let item = trace context (Some target.Id) random.DrawCount updated.DrawCount (ChanceDecided(source, decision))
                 decision.Succeeded, updated, item)
 
         let resist previous random traces =
@@ -573,7 +578,7 @@ module EffectEvaluator =
             let branch current target probability success failure rest =
                 evaluate current probability
                 |> Result.bind (fun rate ->
-                    BattleRandom.roll rate current.State.Random |> Result.mapError RandomEvaluationFailed)
+                    BattleRandom.rollAt (site current target "effect") rate current.State.Random |> Result.mapError RandomEvaluationFailed)
                 |> Result.map (fun (decision, updated) ->
                     let entry = trace current target current.State.Random.DrawCount updated.DrawCount (ChanceDecided(EffectChance, decision))
                     let next = if decision.Succeeded then success else failure

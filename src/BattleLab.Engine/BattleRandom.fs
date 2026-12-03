@@ -4,10 +4,51 @@ type RandomError =
     | InvalidProbability of Rational
     | InvalidRandomBound of bigint
 
+type ProbabilitySite =
+    { Kind: string
+      SourceId: string
+      TargetId: string option
+      Action: (int64 * int) option
+      TriggerId: string option
+      StatusInstanceId: int64 option }
+
+[<RequireQualifiedAccess>]
+type ProbabilityRequest =
+    | Bernoulli of ProbabilitySite * Rational
+    | ChooseTarget of ProbabilitySite * string list
+
+[<RequireQualifiedAccess>]
+type ProbabilityOutcome =
+    | Pass of bool
+    | Target of string
+
+type ProbabilityAnswer =
+    { Request: ProbabilityRequest
+      Outcome: ProbabilityOutcome }
+
+exception internal ProbabilityRequired of ProbabilityRequest
+exception internal ProbabilityReplayMismatch of string
+
+// A cursor belongs to one execution attempt of one boundary. It is never returned in a settled state.
+type internal ReplayCursor(answers: ProbabilityAnswer list, stopEvent: (obj -> bool) option) =
+    let mutable remaining = answers
+
+    member _.Take request =
+        match remaining with
+        | [] -> raise (ProbabilityRequired request)
+        | answer :: rest when answer.Request = request ->
+            remaining <- rest
+            answer.Outcome
+        | _ -> raise (ProbabilityReplayMismatch "The replayed probability request changed.")
+
+    member _.IsConsumed = remaining.IsEmpty
+    member _.StopsAt event = stopEvent |> Option.exists (fun stop -> stop event)
+
 type RandomState =
     private
         { Stream: uint64
-          Count: bigint }
+          Count: bigint
+          Replay: ReplayCursor option }
 
     member state.DrawCount = state.Count
 
@@ -18,7 +59,11 @@ type ChanceResult =
 
 [<RequireQualifiedAccess>]
 module BattleRandom =
-    let initialize seed = { Stream = seed; Count = 0I }
+    let initialize seed = { Stream = seed; Count = 0I; Replay = None }
+    let internal attach cursor state = { state with Replay = Some cursor }
+    let internal detach state = { state with Replay = None }
+    let internal isReplaying state = state.Replay.IsSome
+    let internal stopsAt event state = state.Replay |> Option.exists (fun cursor -> cursor.StopsAt event)
 
     let private mask64 = (1I <<< 64) - 1I
     let private wrap64 (value: bigint) = uint64 (value &&& mask64)
@@ -29,7 +74,7 @@ module BattleRandom =
         let first = multiply (stream ^^^ (stream >>> 30)) 0xBF58476D1CE4E5B9UL
         let second = multiply (first ^^^ (first >>> 27)) 0x94D049BB133111EBUL
         let value = second ^^^ (second >>> 31)
-        value, { Stream = stream; Count = state.Count + 1I }
+        value, { state with Stream = stream; Count = state.Count + 1I }
 
     let private sampleBelow (bound: bigint) state =
         let bits = (bound - 1I).GetBitLength()
@@ -60,3 +105,35 @@ module BattleRandom =
         else
             let sample, updated = sampleBelow denominator state
             Ok({ Probability = probability; Sample = Some sample; Succeeded = sample < numerator }, updated)
+
+    let internal rollAt site (probability: Rational) state =
+        match state.Replay with
+        | Some cursor when probability.Numerator > 0I && probability.Numerator < probability.Denominator ->
+            match cursor.Take(ProbabilityRequest.Bernoulli(site, probability)) with
+            | ProbabilityOutcome.Pass passes -> Ok({ Probability = probability; Sample = None; Succeeded = passes }, state)
+            | _ -> raise (ProbabilityReplayMismatch "Expected a Bernoulli outcome.")
+        | _ -> roll probability state
+
+    let internal chooseAt site (ids: string list) state =
+        match state.Replay with
+        | Some cursor when ids.Length > 1 ->
+            match cursor.Take(ProbabilityRequest.ChooseTarget(site, ids)) with
+            | ProbabilityOutcome.Target id ->
+                match List.tryFindIndex ((=) id) ids with
+                | Some index -> Ok(index, state)
+                | None -> raise (ProbabilityReplayMismatch "The chosen target is no longer available.")
+            | _ -> raise (ProbabilityReplayMismatch "Expected a target outcome.")
+        | _ -> nextBelow (bigint ids.Length) state |> Result.map (fun (index, updated) -> int index, updated)
+
+[<RequireQualifiedAccess>]
+module ProbabilityRequest =
+    let outcomes = function
+        | ProbabilityRequest.Bernoulli(_, rate) ->
+            [ ProbabilityOutcome.Pass true, rate
+              ProbabilityOutcome.Pass false, Rational.subtract (Rational.ofInt 1) rate ]
+            |> List.filter (fun (_, weight) -> weight.Numerator > 0I)
+        | ProbabilityRequest.ChooseTarget(_, ids) ->
+            let weight = Rational.tryCreate 1I (bigint ids.Length)
+            match weight with
+            | Some weight -> ids |> List.map (fun id -> ProbabilityOutcome.Target id, weight)
+            | None -> []

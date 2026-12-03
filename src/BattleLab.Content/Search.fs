@@ -159,6 +159,57 @@ type SearchError =
     | InvalidWindow
     | Engine of BattleError
 
+module internal SearchSemantics =
+    let boundaries window = window |> Option.map _.StopAt |> Option.defaultValue []
+
+    let validWindow (state: BattleState) window =
+        let validBoundary = function
+            | WindowBoundary.TotalTurns count -> count >= 0L
+            | WindowBoundary.UnitTurns(id, count) -> count >= 0L && state.Units.ContainsKey id
+            | WindowBoundary.TeamTurns(team, count) ->
+                count >= 0L && (state.Units |> Map.exists (fun _ unit -> unit.Team = team))
+            | _ -> true
+
+        match window with
+        | None -> true
+        | Some window ->
+            (not window.StopAt.IsEmpty || window.ThroughTime.IsSome)
+            && List.forall validBoundary window.StopAt
+            && not (Option.exists (fun (time: Rational) -> time.Numerator < 0I) window.ThroughTime)
+
+    let stateBoundary (state: BattleState) = function
+        | WindowBoundary.TotalTurns count -> state.TurnsConsumed >= count
+        | WindowBoundary.UnitTurns(id, count) -> state.Units[id].TurnsConsumed >= count
+        | WindowBoundary.TeamTurns(team, count) ->
+            state.Units |> Map.toSeq |> Seq.sumBy (fun (_, unit) -> if unit.Team = team then unit.TurnsConsumed else 0L) >= count
+        | WindowBoundary.State predicate -> predicate state
+        | _ -> false
+
+    let rec eventPrefix eventBoundaries reversed = function
+        | [] -> None
+        | event :: rest ->
+            if eventBoundaries |> List.exists (fun matches -> matches event) then Some(List.rev (event :: reversed))
+            else eventPrefix eventBoundaries (event :: reversed) rest
+
+    let choices (selectOne: (PolicyContext -> ActionChoice option) option) (policies: PolicyBinding list) priorHistory (decision: SimulationDecision) depth path (history: SearchCheckpoint list) events =
+        let action = decision.Action
+        let legal = Battle.enumerateChoices action
+        if selectOne.IsNone && policies.IsEmpty then legal
+        else
+            let current =
+                { Actions = List.rev path
+                  Events = (history |> List.rev |> List.collect _.Events) @ events }
+            let context =
+                { State = action.State; Turn = action.Turn; LegalChoices = legal; Choices = legal
+                  Options = decision.Options; Prior = priorHistory; SinceStart = current; Depth = depth }
+            let filtered = ActionPolicy.apply policies context |> Seq.cache
+            match selectOne with
+            | None -> filtered
+            | Some select ->
+                select { context with Choices = filtered }
+                |> Option.filter (fun choice -> Seq.contains choice filtered)
+                |> Option.toList |> List.toSeq
+
 [<RequireQualifiedAccess>]
 module Search =
     let private traverse captureHistory (selectOne: (PolicyContext -> ActionChoice option) option) (settings: SearchSettings) onPath onRejected (limits: SearchLimits) start =
@@ -173,35 +224,13 @@ module Search =
             | None -> settings.PriorHistory
         let constrained = selectOne.IsSome || not settings.Policies.IsEmpty
         let collectHistory = captureHistory || constrained
-        let boundaries = window |> Option.map _.StopAt |> Option.defaultValue []
+        let boundaries = SearchSemantics.boundaries window
         let latest = window |> Option.bind _.ThroughTime
-        let validBoundary = function
-            | WindowBoundary.TotalTurns count -> count >= 0L
-            | WindowBoundary.UnitTurns(id, count) -> count >= 0L && initial.State.Units.ContainsKey id
-            | WindowBoundary.TeamTurns(team, count) ->
-                count >= 0L && (initial.State.Units |> Map.exists (fun _ unit -> unit.Team = team))
-            | _ -> true
-
-        let stateBoundary (state: BattleState) = function
-            | WindowBoundary.TotalTurns count -> state.TurnsConsumed >= count
-            | WindowBoundary.UnitTurns(id, count) -> state.Units[id].TurnsConsumed >= count
-            | WindowBoundary.TeamTurns(team, count) ->
-                state.Units |> Map.toSeq |> Seq.sumBy (fun (_, unit) -> if unit.Team = team then unit.TurnsConsumed else 0L) >= count
-            | WindowBoundary.State predicate -> predicate state
-            | _ -> false
-
         let eventBoundaries = boundaries |> List.choose (function WindowBoundary.Event predicate -> Some predicate | _ -> None)
-        let rec eventPrefix reversed = function
-            | [] -> None
-            | event :: rest ->
-                if eventBoundaries |> List.exists (fun matches -> matches event) then Some(List.rev (event :: reversed))
-                else eventPrefix (event :: reversed) rest
 
         if limits.MaxDepth < 0 || Option.exists (fun count -> count < 1) limits.MaxNodes then
             Error(SearchError.InvalidLimits limits)
-        elif window.IsSome && (List.isEmpty boundaries && latest.IsNone
-                               || not (List.forall validBoundary boundaries)
-                               || Option.exists (fun (time: Rational) -> time.Numerator < 0I) latest) then
+        elif not (SearchSemantics.validWindow initial.State window) then
             Error SearchError.InvalidWindow
         else
             let timer = Stopwatch.StartNew()
@@ -240,7 +269,7 @@ module Search =
             let cutAtEvent (state: BattleState) time depth path history choice events =
                 if List.isEmpty eventBoundaries then false
                 else
-                    match eventPrefix [] events with
+                    match SearchSemantics.eventPrefix eventBoundaries [] events with
                     | None -> false
                     | Some prefix ->
                         let turns = prefix |> List.sumBy (function TurnConsumed _ -> 1L | _ -> 0L)
@@ -252,23 +281,7 @@ module Search =
                 let action = decision.Action
                 let events = if anchored then [] else action.Events
                 if not (cutAtEvent simulation.State action.State.Time depth path history None events) then
-                    let legal = Battle.enumerateChoices action
-                    let allowed =
-                        if not constrained then legal
-                        else
-                            let current =
-                                { Actions = List.rev path
-                                  Events = (history |> List.rev |> List.collect _.Events) @ events }
-                            let context =
-                                { State = action.State; Turn = action.Turn; LegalChoices = legal; Choices = legal
-                                  Options = decision.Options; Prior = priorHistory; SinceStart = current; Depth = depth }
-                            let filtered = ActionPolicy.apply settings.Policies context |> Seq.cache
-                            match selectOne with
-                            | None -> filtered
-                            | Some select ->
-                                select { context with Choices = filtered }
-                                |> Option.filter (fun choice -> Seq.contains choice filtered)
-                                |> Option.toList |> List.toSeq
+                    let allowed = SearchSemantics.choices selectOne settings.Policies priorHistory decision depth path history events
                     if constrained && Seq.isEmpty allowed then
                         rejected <- rejected + 1
                         let history = settled action.State depth None events history
@@ -278,7 +291,7 @@ module Search =
 
             let rec continueFrom (simulation: Simulation) depth path history =
                 let state = simulation.State
-                if boundaries |> List.exists (stateBoundary state) then finish state depth path history PathEnd.StateBoundary
+                if boundaries |> List.exists (SearchSemantics.stateBoundary state) then finish state depth path history PathEnd.StateBoundary
                 else
                     match simulation.Result with
                     | Ongoing when simulation.TurnsCompleted >= simulation.TurnLimit ->
@@ -314,7 +327,7 @@ module Search =
                 | Some decision ->
                     let state = decision.Action.State
                     let history = settled state 0 None [] []
-                    if boundaries |> List.exists (stateBoundary state) then
+                    if boundaries |> List.exists (SearchSemantics.stateBoundary state) then
                         finish state 0 [] history PathEnd.StateBoundary
                     elif window.IsNone && limits.MaxDepth = 0 then
                         finish state 0 [] history PathEnd.DepthLimit

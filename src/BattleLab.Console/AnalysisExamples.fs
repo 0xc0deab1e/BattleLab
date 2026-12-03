@@ -210,6 +210,44 @@ let private printSeedReport label (report: SeedReport) =
 
 let private single = SeedMode.Single(fun context -> Seq.tryHead context.Choices)
 
+let runExact mode subject attemptCap splitCap limits (scenario: Scenario) =
+    let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id)
+    if not (List.contains subject units) then eprintfn "Unknown actor %s." subject; 2
+    else
+        let metric (context: EvaluationContext) = decimal context.State.Units[subject].ActionPoints
+        let request =
+            { Settings = SearchSettings.Default; Limits = limits
+              Mode = if mode = "single" then ExactMode.Single(fun context -> Seq.tryHead context.Choices) else ExactMode.AllChoices
+              Budget = { MaxAttempts = attemptCap; MaxSplits = splitCap }
+              Goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = fun context -> metric context > 0m }
+              Constraints = []; Metric = metric; RetainLeaves = mode = "all" }
+        let fraction (value: Rational) = $"{value.Numerator}/{value.Denominator}"
+        match ExactAnalysis.run request scenario with
+        | Error message -> eprintfn "%s" message; 2
+        | Ok report ->
+            printfn "Attempts=%d ChoiceNodes=%d Splits=%d MaxDepth=%d ElapsedMs=%.3f"
+                report.Attempts report.ChoiceNodes report.Splits report.MaxDepthReached report.Elapsed.TotalMilliseconds
+            for message in report.ErrorMessages do eprintfn "Execution error: %s" message
+            match report.Summary with
+            | Some summary ->
+                printfn "Success=%s Failure=%s Excluded=%s PolicyRejected=%s Unexplored=%s Error=%s Total=%s Complete=%b"
+                    (fraction summary.Success) (fraction summary.Failure) (fraction summary.ConstraintExcluded)
+                    (fraction summary.PolicyRejected) (fraction summary.Unexplored) (fraction summary.Error)
+                    (fraction summary.Total) summary.IsComplete
+                printfn "SuccessBounds=%s..%s APDistribution=%A ExpectedValue=%A Variance=%A"
+                    (fraction summary.SuccessLowerBound) (fraction summary.SuccessUpperBound)
+                    (summary.Distribution |> List.map (fun (value, mass) -> value, fraction mass))
+                    (summary.ExpectedValue |> Option.map fraction) (summary.Variance |> Option.map fraction)
+                printfn "ObservedConditionalSuccess=%A ObservedConditionalMean=%A ObservedConditionalVariance=%A"
+                    (summary.ObservedConditionalSuccess |> Option.map fraction)
+                    (summary.ObservedConditionalMean |> Option.map fraction) (summary.ObservedConditionalVariance |> Option.map fraction)
+                if summary.IsComplete then 0 else 3
+            | None ->
+                for leaf in report.Leaves do printfn "Weight=%s %A %A" (fraction leaf.Weight) leaf.Disposition leaf.Route
+                if report.Leaves |> List.exists (fun leaf ->
+                    match leaf.Disposition with ExactDisposition.Unexplored _ | ExactDisposition.ExecutionError _ -> true | _ -> false) then 3
+                else 0
+
 let runSeedStudy name seeds maxSeeds limits (scenario: Scenario) =
     printfn "Mode=%s ScenarioTurnLimit=%d SearchLimits=%A" name scenario.MaxTurns limits
     for unit in scenario.Units do printfn "%s initial=%A" unit.DefinitionId unit.Input

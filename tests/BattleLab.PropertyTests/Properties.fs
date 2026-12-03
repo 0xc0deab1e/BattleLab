@@ -303,3 +303,29 @@ let ``generated invalid bounds and probabilities produce errors`` () =
         BattleRandom.nextBelow (bigint n) state = Error(InvalidRandomBound(bigint n))
         && BattleRandom.roll (r n) state = Error(InvalidProbability(r n))
         && BattleRandom.roll (r (1-n)) state = Error(InvalidProbability(r (1-n))))
+[<Test>]
+let probabilityReplayValidatesRequestAndNeverConsumesSeedWords () =
+    let site =
+        { Kind = "target"; SourceId = "a"; TargetId = None; Action = Some(1L, 1)
+          TriggerId = None; StatusInstanceId = None }
+    let request = ProbabilityRequest.ChooseTarget(site, ["b"; "c"])
+    let answer = { Request = request; Outcome = ProbabilityOutcome.Target "c" }
+    let seeded = BattleRandom.initialize 42UL
+    let cursor = ReplayCursor([answer], None)
+    let state = BattleRandom.attach cursor seeded
+    let mismatch =
+        try
+            BattleRandom.chooseAt site ["c"; "b"] state |> ignore
+            false
+        with ProbabilityReplayMismatch _ -> true
+    Assert.That(mismatch, Is.True)
+    let index, after = BattleRandom.chooseAt site ["b"; "c"] state |> ok
+    Assert.That(index, Is.EqualTo 1)
+    Assert.That(cursor.IsConsumed, Is.True)
+    Assert.That(BattleRandom.detach after, Is.EqualTo seeded)
+    let suspended =
+        try
+            BattleRandom.chooseAt site ["b"; "c"] after |> ignore
+            false
+        with ProbabilityRequired actual -> actual = request
+    Assert.That(suspended, Is.True)

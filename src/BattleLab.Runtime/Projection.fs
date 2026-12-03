@@ -99,9 +99,8 @@ module internal Projection =
     let private statusEvent target id item prior reason =
         obj ["targetId",str target; "statusId",str id; "status",status item
              "previous",optional status prior; "reason",optional label reason]
-    let private rng (row: RandomTrace) =
-        let result =
-            match row.Outcome with
+    let private randomOutcome outcome =
+            match outcome with
             | TargetSelected(count,index) ->
                 obj ["kind",str "target_selection"; "candidateCount",intNode count; "index",intNode index]
             | ChanceDecided(source,chance) ->
@@ -114,14 +113,20 @@ module internal Projection =
                     | ApplicationResistanceChance key -> "resistance_chance", applicationId key
                 obj ["kind",str kind; "relatedId",id; "probability",rational chance.Probability
                      "sample",optional (string >> str) chance.Sample; "succeeded",flag chance.Succeeded]
+    let private rng (row: RandomTrace) =
         obj ["sourceId",str row.SourceId; "targetId",optional str row.TargetId; "actionId",optional actionId row.ActionId
              "triggerId",optional str row.TriggerId; "statusInstanceId",optional (string >> str) row.StatusInstanceId
-             "drawsBefore",str (string row.DrawsBefore); "drawsAfter",str (string row.DrawsAfter); "result", result]
+             "drawsBefore",str (string row.DrawsBefore); "drawsAfter",str (string row.DrawsAfter); "result", randomOutcome row.Outcome]
 
     let event row =
         let kind, data =
             match row with
             | RandomDecision x -> "random_decision", rng x
+            | ProbabilityDecision row ->
+                "probability_decision",
+                obj ["sourceId",str row.SourceId; "targetId",optional str row.TargetId; "actionId",optional actionId row.ActionId
+                     "triggerId",optional str row.TriggerId; "statusInstanceId",optional (string >> str) row.StatusInstanceId
+                     "result",randomOutcome row.Outcome]
             | DamageCalculated trace ->
                 let x = trace.Calculation
                 "damage_calculated",

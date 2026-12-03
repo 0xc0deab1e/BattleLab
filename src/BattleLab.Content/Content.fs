@@ -198,7 +198,7 @@ type ScenarioRunError =
 
 [<RequireQualifiedAccess>]
 module Scenario =
-    let prepare (scenario: Scenario) =
+    let internal build (scenario: Scenario) =
         let inputs = scenario.Units |> List.map _.Input
         let byUnit get = inputs |> List.map (fun input -> input.Participant.Combatant.Id, get input) |> Map.ofList
         let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit) |> Map.ofList
@@ -294,13 +294,24 @@ module Scenario =
                     { SkillId = id; BurstLevel = level; ApCost = currentCost; Available = candidates.IsSome
                       Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }))
         initial
-        |> Result.bind (fun initial ->
-            Battle.prepareEntry contract rules triggers initial
-            |> Result.mapError (sprintf "%A")
-            |> Result.map (fun (state,events) ->
-                { Current = state; BeforeEntry = initial; EntryEvents = events; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
-                  MaxTurns = scenario.MaxTurns; Turns = 0
-                  Outcome = Battle.outcome state }))
+        |> Result.map (fun initial ->
+            { Current = initial; BeforeEntry = initial; EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
+              MaxTurns = scenario.MaxTurns; Turns = 0; Outcome = Battle.outcome initial })
+
+    let private enter (simulation: Simulation) =
+        Battle.prepareEntry simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+        |> Result.mapError (sprintf "%A")
+        |> Result.map (fun (state, events) ->
+            { simulation with Current = state; EntryEvents = events; Outcome = Battle.outcome state })
+
+    let prepare scenario = build scenario |> Result.bind enter
+
+    let private mapRandom map (simulation: Simulation) =
+        { simulation with Current = { simulation.Current with Random = map simulation.Current.Random } }
+
+    let internal enterReplay cursor simulation =
+        enter (mapRandom (BattleRandom.attach cursor) simulation)
+        |> Result.map (mapRandom BattleRandom.detach)
 
     let private progress simulation = function
         | AwaitAction decision -> InputRequired { Simulation = simulation; Engine = decision }
@@ -332,6 +343,23 @@ module Scenario =
 
     let submit choice decision =
         Battle.resume choice decision.Engine |> Result.map (progress decision.Simulation)
+
+    let private detachStep = function
+        | InputRequired decision ->
+            InputRequired
+                { Simulation = mapRandom BattleRandom.detach decision.Simulation
+                  Engine = Battle.mapDecisionRandom BattleRandom.detach decision.Engine }
+        | TurnAdvanced(simulation, events) -> TurnAdvanced(mapRandom BattleRandom.detach simulation, events)
+        | SimulationEnded(simulation, outcome) -> SimulationEnded(mapRandom BattleRandom.detach simulation, outcome)
+        | TurnLimitReached simulation -> TurnLimitReached(mapRandom BattleRandom.detach simulation)
+
+    let internal advanceReplay cursor latest simulation =
+        advanceThrough latest (mapRandom (BattleRandom.attach cursor) simulation)
+        |> Result.map (Option.map detachStep)
+
+    let internal submitReplay cursor choice decision =
+        let replay = { decision with Engine = Battle.mapDecisionRandom (BattleRandom.attach cursor) decision.Engine }
+        submit choice replay |> Result.map detachStep
 
     let describeRunError = function
         | ScenarioRunError.Preparation message -> message

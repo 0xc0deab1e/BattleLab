@@ -6,6 +6,7 @@
     <Compile Include="Analysis.fs" />
     <Compile Include="Sweep.fs" />
     <Compile Include="SeedAnalysis.fs" />
+    <Compile Include="ExactAnalysis.fs" />
     <ProjectReference Include="../BattleLab.Engine/BattleLab.Engine.fsproj" />
   </ItemGroup>
 </Project>

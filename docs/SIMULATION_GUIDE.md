@@ -156,3 +156,24 @@ dotnet run --project $console -- --seed-study coin generated:42:256 unlimited 1 
 ```
 
 콘솔 입력은 `list:0,2,5`, `consecutive:0:32`, `generated:42:32` 형식이다. `--seed-sweep`의 임계값 `1`은 판정 대상 표본의 100% 달성을 뜻한다. 단일 전략 예제는 지정된 아메 시퀀스 이후 남은 유효 후보 중 첫 번째 행동을 선택한다.
+
+### 정확한 확률 결과 분기
+
+`ExactAnalysis.run`은 Seed 표본 대신 모델의 확률 판정을 의미 있는 결과별로 전개한다. 발동·저항·치명타는 참과 거짓으로, 무작위 대상은 현재 후보 중 선택된 ID로 나눈다. 기존 무작위 복수 대상 정책의 순서와 비복원 추출을 유지한다. 전원을 선택해 기존 실행이 난수를 사용하지 않는 경우와 0%·100% 판정에는 분기가 없다. `ExactStep.Random`은 선택 결과와 조건부 확률을, 종료 경로는 그 확률을 모두 곱한 유리수 가중치를 기록한다.
+
+입장·턴 진행·선택 행동 제출은 각자의 불변 시작점에서 실행된다. 아직 정하지 않은 판정에 도달하면 그 구간만 결과별로 재실행한다. 답안을 소비할 때 순서, 호출 위치, 확률 또는 순서 있는 대상 후보를 검증하며, 남은 답안이 있는 채 종료되면 오류 질량으로 기록한다. Seed 실행은 기존 `RandomDecision`을 기록한다. 정확 실행의 `ProbabilityDecision`에는 원시 난수와 소비 횟수가 없으며 최종 상태의 RNG는 소비되지 않는다.
+
+`ExactMode.Single`은 기존 범위별 정책을 적용한 후보에서 하나를 선택한다. 선택 함수는 이미 정산된 결과와 현재 결정까지 발생한 사건을 읽을 수 있다. `ExactMode.AllChoices`는 전략 선택을 `ExactStep.Action`으로 별도 표시하며 확률 가중치를 배분하지 않는다. 이 경우 경로와 확률 결과를 반환하고 전체 성공 확률은 산출하지 않는다.
+
+- 단일 정책의 성공·실패·제약 불충족·정책 불충족·미탐색·오류 질량은 합계가 1이다. 관측 성공 질량을 하한으로, 성공에 미탐색과 오류 질량을 더한 값을 상한으로 사용한다.
+- 지표 분포의 각 값은 그 결과를 낸 경로의 전체 확률 질량을 합한 것이다. 전체 질량에서 지표가 정의된 경우에만 무조건부 기대값·분산을 반환한다. 제약이나 정책 때문에 일부 경로의 지표가 정의되지 않으면 평가된 질량의 조건부 평균·분산·성공률을 사용한다. 미탐색 또는 오류가 남은 경우 조건부 수치는 관측값으로만 표시한다.
+- `ExactLimits`는 실행 작업 시도 수와 확률 분기 횟수를 각각 제한한다. 선택 깊이와 노드 제한은 별도로 적용된다. 명시 구간을 완료하기 전에 깊이·시나리오 턴 한도에 닿으면 미탐색 질량으로 남긴다. 시간 경계와 이벤트 경계는 기존 분석 규칙을 따르며, 이벤트가 기록되면 그 이벤트에서 구간을 닫는다.
+- `ExactAnalysis.sweep`은 동일한 확률 요청을 각 초기 입력 조합에 적용한다. 결과는 지정한 입력·정책·분석 구간과 현재 모델에 한정된다.
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --exact single a 1 unlimited unlimited examples/analysis/seed-coin.battle
+dotnet run --project src/BattleLab.Console -- --exact single b 1 unlimited unlimited examples/analysis/exact-resistance.battle
+dotnet run --project src/BattleLab.Console -- --exact single a 1 5 unlimited examples/analysis/seed-coin.battle
+```
+
+콘솔 예제의 지표는 지정 캐릭터의 최종 AP이고 성공 조건은 AP가 0보다 큰 것이다. 저항 예제에서 AP가 0이 되는 확률 3/5는 효과 적용에 해당하며, AP가 남는 확률 2/5에는 발동 실패와 저항이 포함된다. 마지막 명령은 제한으로 종료 코드 3을 반환하며, 성공 질량 1/2와 미탐색 질량 1/2를 보고한다.

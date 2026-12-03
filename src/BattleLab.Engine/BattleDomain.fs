@@ -424,8 +424,17 @@ type RandomTrace =
       DrawsAfter: bigint
       Outcome: RandomOutcome }
 
+type ProbabilityTrace =
+    { SourceId: string
+      TargetId: string option
+      ActionId: ActionId option
+      TriggerId: string option
+      StatusInstanceId: int64 option
+      Outcome: RandomOutcome }
+
 type BattleEvent =
     | RandomDecision of RandomTrace
+    | ProbabilityDecision of ProbabilityTrace
     | DamageCalculated of DamageFormulaTrace
     | EffectApplicationChecked of ApplicationTrace
     | EffectResisted of ApplicationTrace
@@ -461,6 +470,8 @@ type BattleEvent =
     | TurnEnding of BattleTurn
     | TurnConsumed of BattleTurn
     | TurnEnded of BattleTurn
+
+exception internal ProbabilityEventBoundary of Rational * BattleEvent list
 
 type TriggerEvent =
     { Event: BattleEvent

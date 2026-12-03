@@ -353,17 +353,34 @@ module Battle =
                 | _ -> [])
             |> Seq.toList)
 
+    let private logEvent event execution =
+        let events = event :: execution.Events
+        if BattleRandom.isReplaying execution.State.Random && BattleRandom.stopsAt (box event) execution.State.Random then
+            raise (ProbabilityEventBoundary(execution.State.Time, List.rev events))
+        { execution with Events = events }
+
     let private useRandom random traces execution =
-        let history = traces |> List.fold (fun events trace -> RandomDecision trace :: events) execution.Events
-        { execution with State = { execution.State with Random = random }; Events = history }
+        let toEvent (trace: RandomTrace) =
+            if BattleRandom.isReplaying random then
+                ProbabilityDecision
+                    { SourceId = trace.SourceId; TargetId = trace.TargetId; ActionId = trace.ActionId
+                      TriggerId = trace.TriggerId; StatusInstanceId = trace.StatusInstanceId; Outcome = trace.Outcome }
+            else RandomDecision trace
+        traces
+        |> List.fold (fun current trace -> logEvent (toEvent trace) current)
+            { execution with State = { execution.State with Random = random } }
 
     let private triggerChance (plan: TriggerPlan) signal action roles execution =
         match plan.Probability with
         | None -> Ok(true, execution)
         | Some evaluate ->
+            let site =
+                { Kind = "trigger"; SourceId = plan.OwnerId; TargetId = signal.TargetId
+                  Action = signal.Origin |> Option.map (fun trace -> trace.Id.TurnNumber, trace.Id.Ordinal)
+                  TriggerId = Some plan.Id; StatusInstanceId = plan.Status |> Option.map _.InstanceId }
             evaluate execution.State action roles
             |> Result.bind (fun probability ->
-                BattleRandom.roll probability execution.State.Random |> Result.mapError RandomEvaluationFailed)
+                BattleRandom.rollAt site probability execution.State.Random |> Result.mapError RandomEvaluationFailed)
             |> Result.map (fun (decision, updated) ->
                 let trace =
                     { SourceId = plan.OwnerId
@@ -388,12 +405,12 @@ module Battle =
                 | StatusRemoved(holder, id, status, _) -> Some(DamageStatusRemoved(holder, id, status.InstanceId))
                 | _ -> None
 
-            let history =
+            let withConsequence =
                 match damage, consequence with
-                | Some context, Some detail -> DamageConsequence(context, detail) :: execution.Events
-                | _ -> execution.Events
+                | Some context, Some detail -> logEvent (DamageConsequence(context, detail)) execution
+                | _ -> execution
 
-            let logged = { execution with Events = event :: history }
+            let logged = logEvent event withConsequence
             let legacyOrigin =
                 match event with
                 | ActionCancelled action -> Some action
@@ -597,13 +614,17 @@ module Battle =
 
             let random = execution.State.Random
             let actionId = origin |> Option.map _.Id
-            match BattleRandom.roll probability random with
+            let damageId = nextDamageId execution
+            let site =
+                { Kind = $"critical/{damageId.Index}"; SourceId = source; TargetId = Some id
+                  Action = actionId |> Option.map (fun action -> action.TurnNumber, action.Ordinal)
+                  TriggerId = None; StatusInstanceId = None }
+            match BattleRandom.rollAt site probability random with
             | Error error -> { execution with Failure = Some(CriticalRollFailed error) }
             | Ok(decision, updated) ->
                 match DamageFormula.calculate decision.Succeeded input with
                 | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
                 | Ok calculation ->
-                    let damageId = nextDamageId execution
                     let randomTrace =
                         { SourceId = source; TargetId = Some id; ActionId = actionId
                           TriggerId = None; StatusInstanceId = None
@@ -613,7 +634,7 @@ module Battle =
                         { DamageId = damageId; SourceId = source; TargetId = id
                           ActionId = actionId; Calculation = calculation }
                     let current = useRandom updated [ randomTrace ] execution
-                    let traced = { current with Events = DamageCalculated calculated :: current.Events }
+                    let traced = logEvent (DamageCalculated calculated) current
                     applyDamageWithBasis rules origin source traced id calculation.RequestedDamage (DamageProfile.attack decision.Succeeded) StatFormula
         | _ -> execution
 
@@ -798,9 +819,8 @@ module Battle =
                     | None -> randomized
                     | Some check ->
                         let applicationChecked =
-                            { randomized with
-                                Events = EffectApplicationChecked check :: randomized.Events
-                                NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
+                            logEvent (EffectApplicationChecked check)
+                                { randomized with NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
                         if check.Result = ResistedApplication then emit rules origin (EffectResisted check) applicationChecked
                         else applicationChecked
 
@@ -1220,6 +1240,10 @@ module Battle =
                 lengths
                 |> Seq.collect (fun length -> selections length candidates [])
                 |> Seq.map (fun targets -> { choice with Targets = targets }))
+
+    let internal mapDecisionRandom map (decision: ActionDecision) =
+        let execution = decision.Execution
+        { decision with Execution = { execution with State = { execution.State with Random = map execution.State.Random } } }
 
     let resume (choice: ActionChoice) (decision: ActionDecision) =
         let actor = decision.Turn.ActorId

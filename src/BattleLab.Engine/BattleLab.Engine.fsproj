@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BattleLab.PropertyTests" />
+    <InternalsVisibleTo Include="BattleLab.Content" />
     <Compile Include="Rational.fs" />
     <Compile Include="DamageFormula.fs" />
     <Compile Include="EffectResistance.fs" />

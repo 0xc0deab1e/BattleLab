@@ -1,0 +1,9 @@
+; Activation 4/5, then resistance pass 3/4. The bonus leaves a resistance gap of 100/3.
+(unit catalyst (stats (speed 100) (max_hp 100))
+ (skill test (input_targets enemies 1)
+   (effect attempt-ap (each chosen (attempt ap_reduction 80% (bonus (/ 2 3)) check (ap -1))))))
+(unit observer (stats (speed 1) (max_hp 100) (resilience 34))
+ (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1)
+ (fighter a catalyst blue (gauge 100))
+ (fighter b observer red (ap 1)))

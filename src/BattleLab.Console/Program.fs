@@ -24,6 +24,7 @@ let private usage =
     + "       BattleLab.Console --policy-sweep combo|s2-first|exhaustive MAX_INPUTS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --seed-study paths|single|coin SEEDS MAX_SEEDS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --seed-sweep SEEDS MAX_SEEDS|unlimited MAX_INPUTS|unlimited THRESHOLD MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --exact single|all ACTOR MAX_DEPTH MAX_ATTEMPTS|unlimited MAX_SPLITS|unlimited FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -786,6 +787,13 @@ let main args =
         | Some set, Some cap, Some maxInputs, Some rate ->
             withLimits depth nodes (fun limits ->
                 withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runSeedSweep set cap maxInputs (float rate) limits))
+        | _ -> eprintfn "%s" usage; 2
+    | "--exact" :: mode :: actor :: depth :: attempts :: splits :: path :: content when List.contains mode ["single"; "all"] ->
+        let splitCap = if splits = "unlimited" then Some None else parseCount splits |> Option.map Some
+        match parseCount depth, parseCap attempts, splitCap with
+        | Some maxDepth, Some attempts, Some splits ->
+            let limits: BattleLab.Content.SearchLimits = { MaxDepth = maxDepth; MaxNodes = None }
+            withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runExact mode actor attempts splits limits)
         | _ -> eprintfn "%s" usage; 2
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
