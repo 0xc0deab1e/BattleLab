@@ -4,15 +4,17 @@
 
 ## 현재 코드와 의존성
 
-`BattleLab.Engine.Tests`는 F# 엔진을 직접 참조한다. `BattleLab.Console`과 `BattleLab.Wasm`은 DSL을 불러오고 시뮬레이션을 실행하는 `BattleLab.Runtime`을 공유한다. 콘솔은 CLI 입력을 읽고 결과를 표시한다. 외부 I/O에 의존하지 않는 엔진은 `initialize`로 입력을 검증해 불변 상태를 만든 뒤 `step`으로 다음 행동과 상태를 반환한다. `simulate`는 같은 전이를 꼬리 재귀로 반복하고 행동 이력을 입력 순서와 시간 흐름에 맞춰 반환한다.
+`BattleLab.Engine.Tests`는 F# 엔진을 직접 참조한다. `BattleLab.Console`과 `BattleLab.Wasm`은 DSL을 불러오고 시뮬레이션을 실행하는 `BattleLab.Runtime`을 공유한다. 콘솔은 CLI 입력을 읽고 결과를 표시한다. 속도 계산기는 `TurnSimulator.initialize`로 불변 상태를 만들고 `step`으로 전이한다. `simulate`는 전이를 반복하고 행동 이력을 반환한다. 전투 엔진은 별도의 `Battle` 경계에서 실행한다.
 
-두 엔진은 최소 준비 시점까지 한 번에 진행하는 `GaugeSchedule`을 공유한다. 기존 `SimulationState`는 속도 기반 시뮬레이션의 시각, 게이지, 처리 횟수를 보관한다. 전투 실행 API인 `Battle`은 `BattleState`에 HP, 팀, 상태, 쿨타임, 게이지, 시각과 턴 소비 횟수를 보관한다. 엔진은 턴 단위 실행 문맥에 유보 게이지, 사건 이력, 후속 행동과 반응 큐를 유지한다. 적용 규칙은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
+두 엔진은 최소 준비 시점까지 한 번에 진행하는 `GaugeSchedule`을 공유한다. 기존 `SimulationState`는 속도 기반 시뮬레이션의 시각, 게이지, 처리 횟수를 보관한다. 전투 실행 API인 `Battle`은 `BattleState`에 HP, 팀, 상태, 쿨타임, 게이지, AP, 시각과 턴 소비 횟수를 보관한다. 엔진은 턴 단위 실행 문맥에 유보 게이지, 사건 이력, 후속 행동과 반응 큐를 유지한다. 적용 규칙은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
 
 `Battle.advance`는 턴을 시작한 뒤 `AwaitAction`, `TurnCompleted` 또는 `BattleEnded`를 반환한다. `Battle.resume`은 선택이 목록에 있는지 검사하고, 선택한 스킬의 순서 있는 효과, 후속 행동과 반응, 턴 종료를 실행한다. 같은 `ActionDecision`을 여러 번 재개해 분기할 수 있다. `BattleRules`는 선택지, 스킬 효과 단계, 사건에 따른 반응 후보와 예약 행동의 대상 결정을 순수 함수로 공급한다. 연쇄가 턴당 처리 한도를 넘으면 전이가 오류로 종료된다.
 
 `DamageResult`는 최초 요청, HP 적용 시도량, 실제 HP 감소량과 오버킬을 구분한다. HP 변경은 즉시 보이지만 사망 확정과 `Died` 발행은 피해 정산 경계에, 유보 게이지의 반영은 턴 정산과 최종 정산에 속한다. 예약된 행동자의 자격과 스킬별 대상 유효성은 별개로 평가한다. 피해 정산은 반응과 후속 행동에 따라 한 턴 안에서도 반복될 수 있다.
 
-## 데이터 흐름과 의존성
+## 계획된 수집 데이터 흐름
+
+현재 실행 입력은 수동 시나리오와 콘텐츠 정의에서 얻는다. 아래는 수집과 Import를 추가할 때의 데이터 경계다.
 
 ```text
 게임 PC → Steam 수집기 → 로컬 스냅샷 ─┐
@@ -35,9 +37,11 @@
 - 증분 수집이 필요해지면 스냅샷에 변경 이벤트를 Fold하여 적용할 수 있다. 처리 순서, 중복 적용, 누락, 전체 스냅샷 재동기화, 업로드 실패와 재시도, 원본과 적용 결과의 구분을 함께 검토한다.
 - 외부 데이터를 처음 수신하거나 Import할 때 형식과 필수 필드·값을 해당 경계에서 검사한다. 지원하지 않는 형식이나 유효하지 않은 데이터는 반영 전에 거부하고 명시적인 오류를 반환한다. 갱신 실패 시 기존 정상 데이터를 보존한다. 검증은 해당 기능에 필요한 범위에서 구현한다.
 - 초기에는 출처, 게임 버전, 수집 시각과 필요한 식별 정보부터 기록한다. 필요에 따라 Game Resource Version, Capture Schema Version, Capture Plugin Version, Game Data Version, Definition Version, DSL Version, Engine Version, Snapshot ID를 사용한다. 자동 갱신을 구현할 때 내용 기반 Hash 및 캐시 무효화를 검토한다.
-- 서버 API와 WASM Wrapper가 엔진을 호출한다. 파일·HTTP·DB 접근과 직렬화는 경계에서 처리하고, 엔진에는 필요한 데이터와 실행 조건을 전달한다. 개별 이벤트나 탐색 노드마다 DB를 조회하지 않는다. 공급원·저장 방식·사용자 인터페이스는 엔진의 의존성이 아니다.
+- WASM 호스트와 계획된 서버 API는 I/O 경계에서 엔진을 호출한다. 파일·HTTP·DB 접근과 직렬화는 경계에서 처리하고, 엔진에는 필요한 데이터와 실행 조건을 전달한다. 개별 이벤트나 탐색 노드마다 DB를 조회하지 않는다. 공급원·저장 방식·사용자 인터페이스는 엔진의 의존성이 아니다.
 
-## 계산 엔진
+## 계산 엔진의 논리적 모델
+
+아래 표는 초기 설계의 책임 구분이다. 실제 타입은 `BattleState`, 비공개 `TurnExecution`, `BattleRules` 및 `ActionContract`에 나뉜다. [엔진 가이드](ENGINE_GUIDE.md)
 
 | 논리 구성 | 책임 |
 | --- | --- |
@@ -54,13 +58,13 @@
 val step : SimulationContext -> EngineState -> Result<EngineState, SimulationError>
 ```
 
-위 시그니처는 책임 관계를 보이는 개념 예시다. 기본 전투 규모는 최대 8개 전투 객체를 고려한다. 사망 시에는 객체의 생존 상태를 변경해 유지하는 방식을 초기 후보로 두고 사망 효과, 부활 및 소환물의 실제 동작을 조사한다. 이벤트 우선순위, 큐 자료구조, 시간 모델 및 정밀도는 관측과 처리 요구에 따라 결정한다.
+위 시그니처는 책임 관계를 보이는 개념 예시다. 기본 전투 규모는 최대 8개 전투 객체를 고려한다. 현재 엔진은 사망한 객체를 `IsDead`로 표시해 유지하며 Rational 시각과 준비 시점으로 게이지를 계산한다. 실제 게임의 우선순위·정밀도와 소환물 동작은 관측 대상이다.
 
 기준 구현은 F# 불변 자료구조와 순수 함수를 우선한다. 가변 배열, Struct, Bitmask 등은 병목을 확인한 뒤 비교하며 별도 최적화 구현이 필요해지면 동치성을 평가할 수 있도록 기준 구현을 보존한다.
 
 ## 사용자 정의 콘텐츠
 
-`BattleLab.Console → BattleLab.Dsl → BattleLab.Content → BattleLab.Engine` 방향으로 의존한다. DSL은 FParsec 구문 분석과 의미 검증을 거쳐 전투 정의, 참가자 구성 및 실행 AST를 만든다. Content는 스킬별 강화·성장·장비 변경을 참가자별로 적용하고, 공유 상태 정의는 시나리오 전체에서 같은 ID와 Modifier 순서를 유지한다. 전투 실행은 기존 `Battle.advanceWithTriggers`와 `Battle.resume`을 사용한다. [DSL 가이드](DSL_GUIDE.md)
+Console과 WASM Host에서 공통 `Runtime → DSL → Content → Engine`을 호출한다. DSL은 FParsec 구문 분석과 의미 검증을 거쳐 전투 정의, 참가자 구성 및 실행 AST를 만든다. Content는 스킬별 강화·성장·장비 변경을 참가자별로 적용하고, 공유 상태 정의는 시나리오 전체에서 같은 ID와 Modifier 순서를 유지한다. 콘텐츠는 `Scenario.prepare`에서 입장을 처리하고 `Battle.advanceWithContract`와 `Battle.resume`으로 진행한다. [입장과 행동 계약](SIMULATION_GUIDE.md#입장-효과와-행동-계약) [DSL 가이드](DSL_GUIDE.md)
 
 콘텐츠 규칙이 가능한 스킬을 제공하면 엔진이 생존·행동 불가·쿨타임을 검사한다. `act`는 그 결과로 생긴 결정에만 사용한다. 콘텐츠의 입력 대상 규칙은 효과 내부 선택자와 별도로 선언한다. 외부 문서는 호출자가 전달한 이름과 원문으로 결합하며, DSL 라이브러리에는 파일 읽기 정책이 없다. 상태 정의의 동일성과 계열 모델 검토는 [DSL 가이드](DSL_GUIDE.md#상태-정의와-동일성)를 참고한다.
 
@@ -92,7 +96,7 @@ let lunarDemo =
 
 ### Trigger와 발동 제한
 
-`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건을 발행할 때 먼저 소유자의 `OwnerLife` 자격을 검사하고, 통과하면 사건의 종류, 주체·대상의 팀 관계와 조건을 평가해 예약한다. 등록한 후보는 원인 사건을 보존한다. 실행 직전에는 소유자의 생존 자격과 별도로 `ReactionEligibility`에 따른 행동자의 자격 및 최신 대상을 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 기존 `Hit`은 Legacy 콜백에 원본 피해 요청을 전달한다. 선언적 적중 Trigger와 DSL 적중 집계는 `AttackHit`을 사용한다.
+`TriggerEvaluator.compile`은 소유자별 AST 정의를 `Battle.advanceWithTriggers`에 연결한다. 사건을 발행할 때 먼저 소유자의 `OwnerLife` 자격을 검사하고, 통과하면 사건의 종류, 주체·대상의 팀 관계와 조건을 평가해 예약한다. 등록한 후보는 원인 사건을 보존한다. 실행 직전에는 소유자의 생존 자격과 별도로 `ReactionEligibility`에 따른 행동자의 자격 및 최신 대상을 확인한다. `Targets`를 지정한 정의에서 빈 집합이 나오면 취소한다. 기존 `Battle.advance`와 `BattleRules.OnEvent`도 사용할 수 있다. 기존 `Hit`은 Legacy 콜백에 원본 피해 요청을 전달한다. 정량 적중 Trigger와 기존 적중 집계는 `AttackHit`을 사용한다. 피해 미산정 접촉을 포함하는 경로는 [DSL 가이드](DSL_GUIDE.md#입장-효과와-버스트)를 참고한다.
 
 `Self`와 팀 기반 대상은 `EffectOwner` 기준이다. `Actor`는 `ActionActor`의 기존 이름이다. `TurnActor`, `EventSource`, `EventTarget`, `CurrentTarget`은 각각 턴 주체, 원인 사건 주체와 대상, 현재 평가 대상이다. `Performer`는 발동 시점에 행동자를 결정하며 기본값은 소유자다. `FollowUpSkill`의 대상은 부모 효과가 지정한다. `FollowUpUsingSkill`은 협공자의 스킬과 실행 시점 상태를 사용하도록 대상 선택을 `BattleRules.ResolveTargets`에 맡긴다. 협공 스킬의 실제 실행은 협공자 기준의 새 문맥을 사용한다.
 
@@ -136,19 +140,19 @@ Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으�
 
 정수 요청량과 치명타 플래그는 기존 `DamageContext`를 통해 피해 증감 Interceptor, 차단·분담, 실드, HP 하한과 사망 정산으로 전달된다. 분담은 이미 계산한 금액을 이전한다. 동일 효과를 기본 수치와 Interceptor에 표현해야 할 경우 `DamageBasisIs FixedAmount`로 기존 확정 피해 경로에서만 Interceptor를 적용할 수 있다. `CriticalHitChance`, `DamageCalculated`, `DamageResolved`는 같은 피해 ID로 연결된다. 치명타 표본과 피해 계산 내역은 진단 기록이며 Trigger에 전달되지 않는다.
 
-AP·CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스킬 선택·행동 확정 또는 적중·피해 사건에 맞춰 적용할 수 있다. `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다.
+향후 CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스킬 선택·행동 확정 또는 적중·피해 사건에 맞춰 적용할 수 있다. `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다.
 
 ## 애플리케이션과 실행 경계
 
-- **서버 실행** — ASP.NET Core가 REST/OpenAPI 경계에서 시나리오를 검증하고 실행 입력을 만든 뒤 Native .NET에서 F# 엔진을 호출한다. DTO와 도메인 상태의 변환은 경계에서 담당한다. 초기 운영은 EC2 한 대에서 API, 엔진, SQLite를 운영하는 방향이다. 조회와 명령은 필요한 범위에서 분리한다.
+- **계획된 서버 실행** — ASP.NET Core가 REST/OpenAPI 경계에서 시나리오를 검증하고 실행 입력을 만든 뒤 Native .NET에서 F# 엔진을 호출한다. DTO와 도메인 상태의 변환은 경계에서 담당한다. 초기 운영은 EC2 한 대에서 API, 엔진, SQLite를 운영하는 방향이다. 조회와 명령은 필요한 범위에서 분리한다.
 - **브라우저 실행** — C# WASM Host의 JSExport가 F# Runtime을 호출한다. 브라우저의 단일 Web Worker가 최초 요청에만 Interpreter 런타임을 가져와 UI 스레드 밖에서 계산한다. 빌드와 비교 검증은 [WASM 가이드](WASM_GUIDE.md)를 따른다.
 - **Interop** — F# Runtime → DSL → Content → Engine 방향으로 의존한다. Native Console과 C# WASM Host는 Runtime의 JSON DTO와 불변 실행 값 저장소를 공유하며 세션마다 별도 인스턴스를 둔다. 호출은 일괄 실행이나 행동 결정 단위로 전달한다. [Runtime 계약](RUNTIME_PROTOCOL.md)
-- **실행 제한** — 두 환경 모두 필요한 시간, 이벤트 수, 탐색량, 메모리, 동시 작업 수와 종료 조건을 둔다. 진행 상태와 취소는 장시간 작업을 제공할 때 추가한다.
+- **실행 제한** — 현재 턴 한도와 턴당 예약 행동 처리 한도를 사용한다. 시간·이벤트·탐색량·메모리와 동시 작업 한도, 진행 상태와 취소는 장시간 작업을 제공할 때 검토한다.
 - **프론트엔드 상태** — React와 shadcn/ui 기반 컴포넌트가 화면을 구성한다. Zustand는 DSL 편집과 실행 스냅샷, 진행 상태와 분기를 관리한다. React와 독립적인 TypeScript Client가 Zod로 Runtime 응답을 검증한다. 핸들 소유권과 세션 복원 범위는 [ADR-0018](adr/0018-ui-runtime-ownership.md)에 기록한다.
 
 ## 저장과 캐싱
 
-실행 위치와 보존 위치는 독립적이다. 현재 결과는 클라이언트 메모리, 임시 결과와 최근 분석 요약은 `sessionStorage`, 기기 간 공유와 장기 보존이 필요한 결과는 EC2 중앙 저장소를 사용한다. 대용량 로컬 결과에는 필요하면 IndexedDB를 검토한다. 탐색 중간 상태는 기본적으로 엔진 메모리에 둔다. `sessionStorage`에는 용량 한도와 동기 API 비용을 고려해 소량의 요약을 저장한다.
+실행 위치와 보존 위치는 독립적이다. 현재 결과는 클라이언트 메모리, 임시 결과와 최근 분석 요약은 `sessionStorage`, 기기 간 공유와 장기 보존은 계획된 EC2 중앙 저장소 범위다. 대용량 로컬 결과에는 필요하면 IndexedDB를 검토한다. 탐색 중간 상태는 기본적으로 엔진 메모리에 둔다. `sessionStorage`에는 용량 한도와 동기 API 비용을 고려해 소량의 요약을 저장한다.
 
 결정적인 실행 결과는 필요에 따라 입력, 게임 데이터, 효과 정의·규칙, 엔진 버전과 실행 설정을 포함하는 키로 캐시한다. 벤치마크의 실제 재실행에서는 결과 캐시를 우회한다.
 
@@ -164,7 +168,7 @@ Trigger의 `Probability`는 발동 자격과 조건을 확인하고 남은 한�
 
 ## 검증과 재현
 
-콘텐츠의 입력 대상 정책은 행동 결정 전에 평가한다. `ActionDecision`의 후보를 UI 표시와 제출 검증이 함께 사용한다. 예약 행동은 실행 시점의 후보 계약을 사용한다. 후보 평가 오류는 `InputTargetEvaluationFailed`로 전달하며, 저수준 `BattleRules`의 기존 완성 행동 목록은 유지한다.
+선택지 캡처·검증과 오류는 [행동 계약](SIMULATION_GUIDE.md#입장-효과와-행동-계약)과 [Runtime 계약](RUNTIME_PROTOCOL.md)에 둔다.
 
 FsCheck와 BenchmarkDotNet은 각각 검증·측정 프로젝트에만 둔다. [속성 기반 테스트](PROPERTY_TESTING.md) · [엔진 벤치마크](BENCHMARKS.md)
 
@@ -181,7 +185,3 @@ FsCheck와 BenchmarkDotNet은 각각 검증·측정 프로젝트에만 둔다. [
 시나리오 빌더는 콘텐츠 조회 결과를 바탕으로 순서가 있는 참가자 초안을 편집한다. 생성한 시나리오 DSL과 콘텐츠 문서는 기존 Runtime 실행에 전달한다. 단순 행동 순서 분석은 TurnSimulator를 호출하는 별도 요청이다. 웹의 다른 편집기에서 원문을 바꿔도 이미 실행한 결과는 자체 문서와 제출 이력을 유지한다. [빌더와 출처 ADR](adr/0019-scenario-builder-input-and-provenance.md)
 
 콘텐츠 라이브러리의 Manifest는 등록 메타데이터와 의존성에 사용한다. 정적 인덱스의 버전·해시가 가리키는 선택 정의를 불러와 사용자 문서와 함께 기존 DSL 컴파일러로 검증한다. 패키지 정보와 구현 범위는 실제 실행 문서와 함께 결과 출처에 둔다. [콘텐츠 등록 ADR](adr/0020-content-library-registration.md)
-
-### 콘텐츠 준비와 행동 변형
-
-Content에서 입장 효과를 정산한 초기 상태와 사건을 Native 및 WASM Runtime에 공유한다. 시뮬레이터는 같은 스킬 정의에 버스트 단계별 변경을 적용하고 AP와 입력 대상을 확인한다. 브라우저는 Runtime이 반환한 단계별 후보와 비용을 그대로 표시한다. 피해를 알 수 없는 공격 접촉은 피해 파이프라인의 정량 사건과 별도 계약을 갖는다. [ADR-0021](adr/0021-entry-burst-and-unquantified-attacks.md)

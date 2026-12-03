@@ -8,7 +8,7 @@ Outerplane Battle Lab은 OUTERPLANE(아우터플레인)의 데이터를 수집�
 
 콘솔과 브라우저에서 DSL 전투를 실행하고 행동 순서, 전투 상태, 사건 이력과 분기를 비교할 수 있다. 계산에는 실제 게임에서 아직 검증되지 않은 [턴 진행 가설](docs/game/GAME_RULES.md)을 사용한다.
 
-F#으로 계산 엔진을 구성하고 C# 및 ASP.NET Core를 서버 경계에, React 및 TypeScript를 웹 UI에 사용한다. 현재 실행 환경은 Native 콘솔과 .NET WebAssembly 브라우저 시뮬레이터다. 서버는 향후 [공통 실행 계약](docs/RUNTIME_PROTOCOL.md)을 연결할 수 있다.
+F# 엔진은 Native 콘솔과 .NET WebAssembly에서 실행된다. React·TypeScript 웹 UI는 Worker를 통해 같은 Runtime을 호출한다. ASP.NET Core 서버는 향후 [공통 실행 계약](docs/RUNTIME_PROTOCOL.md)을 연결할 수 있다.
 
 ## 실행
 
@@ -49,16 +49,7 @@ dotnet run -c Release --project benchmarks/BattleLab.Benchmarks -- --list flat
 
 ## 문서
 
-| 문서 | 담당 내용 |
-| --- | --- |
-| [프로젝트 명세](docs/project_spec.md) | 목표, 기능 범위, 기술 결정, 참고 자료, 미결정 사항 |
-| [아키텍처](docs/ARCHITECTURE.md) | 데이터 흐름, 계산 엔진, 실행 및 저장 경계 |
-| [엔진 가이드](docs/ENGINE_GUIDE.md) | F# 코드 읽기, 전투 실행 추적과 수정 연습 |
-| [턴 진행 가설](docs/game/GAME_RULES.md) | 현재 엔진의 계산 규칙과 확인이 필요한 사항 |
-| [피해 공식](docs/game/DAMAGE_FORMULA.md) | 공식 공지와 엔진 가설, 스탯 기반 계산과 Trace |
-| [효과 적중·저항·면역](docs/game/STATUS_APPLICATION.md) | 효과 적용 순서, 면역과 적용 제한, 저항 공식 가설 |
-| [Roadmap](docs/ROADMAP.md) | 첫 실사용 기능, 기능 확장, 기술 실험 후보 |
-| [AGENTS.md](AGENTS.md) | 저장소에서 AI가 변경을 수행하고 검증하는 방식 |
+작업별 자료와 소스·테스트는 [문서 탐색 인덱스](docs/README.md)에서 찾는다. 저장소 작업 정책은 [AGENTS.md](AGENTS.md)에 있다.
 
 ## 전투 실행 예제
 

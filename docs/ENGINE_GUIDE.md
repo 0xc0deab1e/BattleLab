@@ -13,7 +13,7 @@ C#으로 전투 로직을 작성해 본 개발자를 위한 가이드다. [실�
 | 5 | [TurnSimulator.fs](../src/BattleLab.Engine/TurnSimulator.fs) | `GaugeSchedule.acquire`가 다음 행동자를 정한다. 기본 시뮬레이터와 전투 엔진이 공유한다. |
 | 6 | [BattleDomain.fs](../src/BattleLab.Engine/BattleDomain.fs) | 전투 상태·사건·연산, 상태 정책, 피해 문맥, Interceptor 선언에 쓰는 Record와 DU. |
 | 7 | [Damage.fs](../src/BattleLab.Engine/Damage.fs) | `resolve`가 원본 피해와 분담을 계산한다. `applyChanges`가 대상의 HP와 실드 필드만 변경한다. |
-| 8 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `advanceWithTriggers`와 `resume`이 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
+| 8 | [Battle.fs](../src/BattleLab.Engine/Battle.fs) | `prepareEntry`, `advanceWithContract`, `resume`이 콘텐츠 실행 경계를 진행한다. `drain`이 큐와 사망 정산을 담당한다. |
 | 9 | [EffectAst.fs](../src/BattleLab.Engine/EffectAst.fs) | 전체 `Effect`와 단일 대상 `TargetEffect`, 대상·조건·Trigger의 선언 문법. |
 | 10 | [EffectEvaluator.fs](../src/BattleLab.Engine/EffectEvaluator.fs) | `steps`가 AST를 엔진 콜백에 연결하고 `select`, `evaluate`, `operation`이 대상·값·연산을 계산한다. |
 | 11 | [TriggerEvaluator.fs](../src/BattleLab.Engine/TriggerEvaluator.fs) | `compileWithStatuses`가 Trigger AST를 사건 관측·대상 결정·실행 함수가 포함된 계획으로 만든다. |
@@ -24,7 +24,7 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 
 | `BattleState` 필드 | 역할 |
 | --- | --- |
-| `Units` | ID별 `BattleUnit`. 팀·기본 스탯·HP·게이지·생존·쿨타임·보유 상태·소비 턴을 담는다. |
+| `Units` | ID별 `BattleUnit`. 팀·기본 스탯·HP·게이지·AP·생존·쿨타임·보유 상태·소비 턴을 담는다. |
 | `Order` | 입력 순서. 대상 탐색과 동률 처리에서 재현 가능한 순서를 제공한다. |
 | `Time` | 현재 시뮬레이션 시각. 분수로 유지한다. |
 | `TurnsConsumed` | 전투 전체의 소비 턴 수. 각 객체의 `TurnsConsumed`는 별도다. |
@@ -39,7 +39,7 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 
 ## 3. 한 턴 추적하기
 
-1. `Battle.advance` 또는 `advanceWithTriggers`가 `advanceCore`로 들어간다. `acquire`는 추가 턴 슬롯과 유효 속도를 확인해 턴 주체를 고른다.
+1. 콘텐츠는 `Scenario.prepare`에서 입장을 처리한다. `Battle.advanceWithContract` 또는 저수준 `advance`와 `advanceWithTriggers`가 `advanceCore`로 들어간다. `acquire`는 추가 턴 슬롯과 유효 속도를 확인해 턴 주체를 고른다.
 2. 획득 사건의 반응을 처리하고 시작 시 만료되는 상태를 정리한다. `TurnStarted`와 지속 피해를 처리한 뒤 행동 가능 여부와 스킬 쿨타임을 검사한다.
 3. 선택이 필요하면 `AwaitAction decision`을 반환한다. `Battle.resume choice decision`이 유효한 선택을 받아 `runAction`을 실행한다. 행동 불가 턴은 선택 단계 없이 소비 정산으로 간다.
 4. `runAction`은 `ActionStarted` 뒤 `SkillUsed` 또는 `EffectActivated`를 발행하고 효과 연산을 적용한다. `drain`은 협공을 처리하고 `settleDamage`에서 사망을 확정한 뒤 현재 경계의 반응과 호출 스킬을 처리한다.
@@ -49,7 +49,7 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 
 **Effect.** `Sequence [ ForTargets(Target.create Chosen, DealDamage(number 10)); ForTargets(Target.create Self, ChangeGauge(number 15)) ]`를 스킬 효과에 넣어 본다. `EffectEvaluator.steps`에서 `evaluateNext`가 첫 효과의 대상을 `select`로 고르고 `operation`이 피해 값을 평가해 `Strike`를 만든다. `Battle.runAction`의 `runOperations`가 `apply`와 `applyDamage`를 호출한다. `EffectBatch.Continue`가 직전 사건을 넘겨 다음 효과를 최신 상태에서 평가한다. `ModifyGauge`는 유보 변경을 기록하며 `flushGauge`에서 실제 게이지에 반영한다.
 
-**Trigger.** `Trigger.create "on-hit" OnAttackHit effect`에 `Source = OtherAlly`와 `Limit = PerBattle 1`을 붙인다. `TriggerEvaluator.plan`이 이 데이터를 관측 함수로 만들고 `Battle.observeEvent`가 발동 자격·사건·조건을 검사한다. `reserve`는 횟수를 기록하고 후보를 등록한다. `preparePending`에서 현재 인스턴스, 생존·행동·쿨타임과 대상을 재검사한다. `runAction`은 `ActionPayload`를 읽어 `ExecuteEffect`에서 `EffectActivated`, `UseSkill`에서 `SkillUsed`를 발행한다. 스킬을 쓴 `Reaction`도 사건의 발생 원인은 `Reaction`이다. 예약한 후보가 취소돼도 그 예약은 소비된 이력에 남는다.
+**Trigger.** `Trigger.create "on-hit" OnAttackHit effect`에 `Source = OtherAlly`와 `Limit = PerBattle 1`을 붙인다. `TriggerEvaluator.plan`이 이 데이터를 관측 함수로 만들고 `Battle.observeEvent`가 발동 자격·사건·조건을 검사한다. `tryReserve`가 한도를 검사하고 확률 판정에 성공하면 횟수를 소비해 후보를 등록한다. `preparePending`에서 현재 인스턴스, 생존·행동·쿨타임과 대상을 재검사한다. `runAction`은 `ActionPayload`를 읽어 `ExecuteEffect`에서 `EffectActivated`, `UseSkill`에서 `SkillUsed`를 발행한다. 스킬을 쓴 `Reaction`도 사건의 발생 원인은 `Reaction`이다. 예약한 후보가 취소돼도 그 예약은 소비된 이력에 남는다.
 
 **피해.** 공격 피해 100 중 50%를 아군이 분담하고 원래 대상에 실드 30이 있다면, 먼저 50을 분담하고 원래 대상은 실드 30을 써서 HP 피해 20을 받는다. `DamageContext`가 가해자·대상·행동·요청·플래그를 넘긴다. `Damage.resolve`가 분담 부모를 추적하는 별도 결과를 반환한다. `applyDamage`는 원본 변경을 반영한 뒤 사건을 발행하고, 이어서 분담자의 최신 상태에 피해 변경분을 적용한다. `DamageConsequence`는 피해로 생긴 HP 변화·상태 제거·사망에 붙는 Trace다. 사망 대기열은 최초로 HP를 0으로 만든 피해를 보관한다. 분담 피해도 자신의 실드와 하한을 적용할 수 있다.
 
@@ -224,4 +224,8 @@ let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-f
 
 ## 전투 입장, AP 및 피해 미산정 접촉
 
-콘텐츠 준비 단계에서 입장 사건과 초기 효과를 한 번 정산한다. 버스트는 같은 스킬의 실행 변형이며 공유된 쿨타임을 적용한다. AP 비용은 대상과 가용성 검사 직후 차감하고, 실행 오류의 결과는 원본 결정에 반영하지 않는다. AP 변동은 진단 사건으로 보존한다. `UnquantifiedAttackHit`은 대상과 원인 행동을 기록하며 HP·치명·피해 정산을 수행하지 않는다. `attack_contact` 트리거로 이러한 접촉과 일반 정량 공격의 적중을 구독할 수 있다. [입장과 행동 선택의 결정 기록](adr/0021-entry-burst-and-unquantified-attacks.md)
+`Battle.prepareEntry`에서 초기 사건과 상태를, `Battle.resume`에서 버스트 검증과 AP 차감을 추적한다. 피해 미산정 접촉은 `EffectEvaluator.operation`의 `MarkUnquantifiedHit`에서 `Battle.apply`와 `TriggerEvaluator`로 이어진다. 실행 순서와 입력은 [단계별 실행](SIMULATION_GUIDE.md#입장-효과와-행동-계약), 문법은 [DSL 가이드](DSL_GUIDE.md#입장-효과와-버스트)에 둔다.
+
+## 합성 만다라 데모
+
+기존 `--status-demo`의 합성 상태는 `OwnerTurnEnd 1`, `SkipHolderGrantTurn`, `RefreshDuration`으로 표현한다. 만다라 Trigger는 대상을 지정하고 공통 S1을 `Reaction`으로 직접 사용한다. 이 스킬 사용은 턴을 소비하지 않는다. 콘솔에서는 행동·쿨타임 검사를 생략하고 기존 타이머를 유지하는 정책과 테스트 피해·게이지 수치를 사용한다. 순위는 엔진의 유효 공격력 기준이고 감속은 아군 생존 조건을 동적으로 평가하는 경로를 사용한다. 부여 시점에 조건을 저장하는 범용 경로는 `--modifier-demo`에서 별도의 합성 상태로 검증한다.

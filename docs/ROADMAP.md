@@ -5,22 +5,16 @@
 ## 가까운 시일 내 탐색할 문제
 
 - 소수 캐릭터의 속도와 전투 시작 조건을 기록하고 실제 행동 순서를 관측한다. 속도 차이가 분명한 사례를 먼저 기록하고 동률·게이지 변경·추가 턴처럼 해석이 필요한 사례를 따로 모은다.
-- F# Record, Discriminated Union 및 Pattern Matching으로 좁은 상태 전이를 실험한다. 관측 사례로 작은 기준 엔진의 입력과 결과를 정하고, 고정된 시나리오의 결과를 재현해 본다.
+- 기준 엔진과 실제 관측이 다른 상태 전이를 찾아 입력과 조건을 고정한 재현 시나리오를 확보한다.
 - Gear Solver를 설치·사용해 얻을 수 있는 데이터와 형식을 살펴보고 Outerpedia의 공통 데이터 구조와 재사용 조건을 조사한다. 수집 가능성, 데이터의 의미, 시뮬레이션 활용 가능성을 각각 확인한다. 계정 데이터와 전투 중 동적 데이터를 별도로 조사한다.
 
-## 첫 번째 실사용 기능
+## 현재 기능을 활용한 검증
 
-[콘솔](../README.md)에서 캐릭터 속도와 초기 게이지를 입력하고 기본 행동 순서와 게이지 진행을 확인할 수 있다. 실제 게임의 행동 순서를 관측한 뒤 콘솔 결과와 비교하고, 확인된 사례를 회귀 Fixture로 활용한다.
-
-사용자 정의 시나리오는 [외부 DSL](DSL_GUIDE.md)로 실행할 수 있다. 이후 실제 분석에 필요한 Engine AST 표현을 관측 사례에 맞춰 추가한다.
-
-현재 외부 DSL은 수동 행동 계획과 분리 콘텐츠 문서를 지원한다. 다음 상태 모델 변경은 같은 계열의 정의가 충돌하는 관측과 호환 정책이 확보되면 검토한다. [DSL 가이드](DSL_GUIDE.md)
-
-브라우저에서 [React 전투 시뮬레이터](UI_GUIDE.md)로 DSL 편집, 수동 실행과 분기 비교를 이용할 수 있다. [시나리오 빌더](SCENARIO_BUILDER_GUIDE.md)로 참가자와 초기 조건을 구성하고, 속도·게이지 구성을 별도로 비교할 수 있다. 자동 전투와 탐색을 추가할 때도 같은 선택지와 제출 검증을 연결할 수 있다.
+속도·게이지 분석, 외부 DSL 전투와 등록 콘텐츠의 현재 범위는 [프로젝트 명세](project_spec.md#현재-제공-범위)에서 확인한다. 관측 결과를 회귀 Fixture로 남기고 자동 전투나 탐색에 같은 행동 계약을 연결할 방법을 검토한다. 상태 계열의 충돌 정책은 실제 관측과 호환 요구가 모이면 검토한다.
 
 ## 기능 확장 방향
 
-- **전투와 데이터** — 실제 계정의 읽기 전용 전체 스냅샷 및 수동 Import, 공통 게임 데이터 연동, 캐릭터·장비 스탯 구성, 작은 효과 AST와 Interpreter를 필요한 순서로 도입한다. 검증 가능한 캐릭터별 효과를 하나씩 추가하고 수동·자동 데이터 갱신을 검토한다.
+- **전투와 데이터** — 실제 계정의 읽기 전용 전체 스냅샷 및 수동 Import, 공통 게임 데이터 연동, 캐릭터·장비 스탯 구성에 필요한 데이터 경계를 보완한다. 기존 AST와 Interpreter에 검증 가능한 효과를 추가하고 수동·자동 데이터 갱신을 검토한다.
 - **시나리오 분석** — 행동 순서 시각화, 시나리오 간 속도·게이지 비교, 상태와 이벤트 로그 탐색, 가설별 결과 비교를 실제 플레이 질문에서 출발해 확장한다.
 - **애플리케이션** — REST/OpenAPI 경계, SQLite 저장, EC2 운영, 기기 간 조회·실행을 실제 요구가 생기면 연결한다. [WASM 브라우저 실행](WASM_GUIDE.md)으로 공통 엔진의 호환성과 실행 비용을 확인한다.
 - **장기 기능** — 목표 행동 순서를 위한 스탯, 장비·파티 조합, 행동·스킬 순서와 결과 탐색을 구체적인 시나리오가 확보되었을 때 검토한다.
@@ -34,10 +28,12 @@
 | 스냅샷 사이에 계정 상태를 갱신해야 함 | 변경 저널과 Fold, 누락·중복 처리, 전체 스냅샷 재동기화 |
 | 여러 스키마 버전을 동시에 운영하거나 반복 갱신이 필요해짐 | 다중 버전 지원, 자동 마이그레이션, 하위 호환성 계약, Expand and Contract, 자동 갱신과 충돌·승인 처리, 복잡한 데이터 버전 관리 |
 | 캐릭터·장비·스킬·효과의 읽기 관계가 복잡해짐 | 조회 영역의 GraphQL 및 필요한 범위의 계약 정리 |
-| 브라우저 실행이 실제로 필요해짐 | 로컬 실행 선택, 비교 실행, 측정 후 자동 실행 위치 결정 검토 |
+| 서버 실행 경로가 추가됨 | 기존 브라우저 실행과 서버 실행의 선택·비교, 측정 후 자동 실행 위치 검토 |
 | 큰 결과나 반복 실행으로 저장·계산 비용이 커짐 | IndexedDB, 결과 캐시, 네트워크·직렬화 비용 측정 |
 | 장시간 분석과 동시 작업이 생김 | 진행 상태·취소, 작업 큐, 필요한 경우 서비스 분리·Redis·S3 |
 | WASM 다운로드 용량이 사용성을 제한함 | 적극적인 Trimming 및 배포 시 압축 효과 측정 |
+
+CI를 도입할 때 .NET 빌드·테스트, TypeScript 타입 검사 및 프론트엔드 빌드를 기본 검증 후보로 삼고, Lint와 프론트엔드 테스트 범위는 필요에 따라 정한다.
 
 [속성 기반 테스트](PROPERTY_TESTING.md)와 [Native 측정 기준](BENCHMARKS.md)을 구축했다. 다음 성능 작업에서는 정식 반복 측정과 할당 프로파일로 비용을 분리하고, WASM의 초기 비교 및 계측은 [벤치마크](BENCHMARKS.md)에 기록한다.
 
@@ -48,13 +44,19 @@
 | 주제 | 실험 후보 |
 | --- | --- |
 | 함수형 모델링 | Discriminated Union, Pattern Matching, Recursion·Tail Recursion, Fold, Function Composition, Computation Expression, Immutable State와 Mutable State 비교 |
-| DSL과 의미론 | External DSL, Internal DSL, Parser Combinator, AST·Interpreter, 의미 검증, IR 도입과 AST·IR Transformation |
+| DSL과 의미론 | 기존 외부 DSL(FParsec)의 표현과 의미 검증 확장, Internal DSL, IR 도입과 AST·IR Transformation |
 | 명령 수준 최적화 | Instruction Fusion, Constant Folding, Partial Evaluation, Dead Operation Elimination. 동치성 기준은 [아키텍처](ARCHITECTURE.md)의 검증 원칙을 따른다. |
 | 자료구조와 실행 | Array·Record·Struct, Bitmask, List·Deque·Ring Buffer, 가변·불변 상태, 병렬 처리 및 SIMD |
 | 반복 실행 최적화 | Cycle Detection, 반복 콤보 감지, Fast-forward, Memoization 및 State Hashing. 이후 계산에 영향을 주는 전체 상태와 종료 조건을 포함할 수 있는지 평가한다. |
 | 게임 트리와 탐색 | DFS·BFS, Branch and Bound, Minimax, Alpha-Beta Pruning, Expectimax, Monte Carlo Tree Search, Beam Search, Transposition Table, Evaluation Function. 행동 주체, 확률과 목표에 맞춰 전제가 성립하는 알고리즘을 선택한다. |
 | 검증과 성능 | Property-based Testing, Differential Testing, 관측 기반 Regression Fixture, BenchmarkDotNet, 브라우저 성능 측정, Native .NET·WASM 비교, WASM Interpreter·AOT 비교 |
 | 애플리케이션과 인프라 | SQLite에서 PostgreSQL로 전환, Native·WASM 공통 실행 계약, 자동·수동 데이터 갱신, 클라이언트 캐싱, 네트워크·직렬화 비용 최적화 |
+
+## 피해량 보정 연구
+
+- 동일한 스킬·스탯·상태·대상 조건을 고정해 피해를 반복 측정한다. 게임 버전, 공격·방어 스탯, 강화, 치명타·버프 조건과 실제 피해를 기록한다.
+- 동일 조건의 편차에서 난수 보정 가능성을 조사한다. 공통 피해 공식과 스킬별 계수를 역추정하고, 추정에 쓰지 않은 관측과 기존 순방향 시뮬레이션을 비교한다.
+- 조건별 잔차로 후보 모델을 비교하고 식별하기 어려운 계수와 적용 계층은 가설로 남긴다. 기본 공식과 출처는 [피해 공식](game/DAMAGE_FORMULA.md)에 둔다.
 
 ## 결정 시점과 문서 확장
 

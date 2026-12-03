@@ -6,7 +6,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 {"op":"ping"}
 ```
 
-성공 응답은 `version: 1`, `ok: true`, `data`를 포함하고 실패 응답은 `ok: false`, `error: {code, message, location}`을 포함한다. DSL 위치는 `file`, `line`, `column`이다. 공통 엔진 오류의 코드는 일괄·단계별 실행에 동일하게 적용한다. `unknown_skill`, `unavailable_skill`, `invalid_action`, `input_target_evaluation_failed`, `pending_action_limit`을 구분한다. 준비 오류는 `prepare_error`, 일괄 행동 계획 오류는 `missing_action`, `action_order_mismatch`, `unconsumed_action`이다. DSL에서 미보유 스킬이나 유효하지 않은 `act` 대상을 발견하면 공통 코드에 파일 위치를 함께 실어 보낸다. Console의 기존 CLI 오류 출력은 호환 형식을 유지한다. `timings`와 `runtimeMs`는 전투 결과와 독립된 진단 정보다. Worker는 `{requestId, request}`를 받고 같은 `requestId`와 `response`, 전송 계측을 돌려준다. Worker 시작이나 Interop 실패는 `transportError`로 전달한다.
+성공 응답은 `version: 1`, `ok: true`, `data`를 포함하고 실패 응답은 `ok: false`, `error: {code, message, location}`을 포함한다. DSL 위치는 `file`, `line`, `column`이다. 공통 엔진 오류의 코드는 일괄·단계별 실행에 동일하게 적용한다. `unknown_skill`, `unavailable_skill`, `unavailable_burst`, `invalid_action`, `input_target_evaluation_failed`, `pending_action_limit`을 구분한다. 준비 오류는 `prepare_error`, 일괄 행동 계획 오류는 `missing_action`, `action_order_mismatch`, `unconsumed_action`이다. DSL에서 미보유 스킬이나 유효하지 않은 `act` 대상을 발견하면 공통 코드에 파일 위치를 함께 실어 보낸다. Console의 기존 CLI 오류 출력은 호환 형식을 유지한다. `timings`와 `runtimeMs`는 전투 결과와 독립된 진단 정보다. Worker는 `{requestId, request}`를 받고 같은 `requestId`와 `response`, 전송 계측을 돌려준다. Worker 시작이나 Interop 실패는 `transportError`로 전달한다.
 
 | 요청 `op` | 추가 필드와 동작 |
 | --- | --- |
@@ -16,7 +16,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | `batch` | `documents`의 행동 계획 전체를 실행한다 |
 | `prepare` | `documents`로 초기 시뮬레이션을 만들고 `simulationId`를 반환한다 |
 | `advance` | `simulationId`에서 다음 수동 선택 또는 종료 지점까지 전진한다 |
-| `submit` | `decisionId`, `skillId`, `targets`를 받고 한 턴을 완료한다 |
+| `submit` | `decisionId`, `skillId`, `targets`와 선택적 `burstLevel`을 받고 한 턴을 완료한다 |
 | `inspect` | `id`의 시뮬레이션 또는 결정을 조회한다 |
 | `release` | `id` 하나를 해제한다 |
 
@@ -26,7 +26,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 
 Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정수 문자열 쌍으로 표현한다. 큰 정수인 Seed, 턴 및 난수 카운터와 상태 인스턴스 ID에도 10진 문자열을 사용한다. 제한된 Int32 범위의 HP, 중첩, 쿨타임은 JSON 숫자다. JavaScript에서 정확한 정수 연산에는 `BigInt`를 사용한다.
 
-상태 투영은 유닛·HP·행동 게이지·스탯·쿨타임·상태 효과·시간·Seed·난수 소비 횟수를 담는다. 이벤트는 `{kind, data}`로 종류와 주요 관측 데이터를 투영한다. 내부 RNG 상태, 실행 클로저와 큐, Trigger 카운터, 일부 상세 계산 입력은 엔진 안에 남는다. Native 비교는 동일 투영의 필드와 이벤트 순서를 검사하며 핸들 및 계측 정보는 비교 대상에서 뺀다.
+상태 투영은 유닛·HP·행동 게이지·AP·스탯·쿨타임·상태 효과·시간·Seed·난수 소비 횟수를 담는다. 이벤트는 `{kind, data}`로 종류와 주요 관측 데이터를 투영한다. 내부 RNG 상태, 실행 클로저와 큐, Trigger 카운터, 일부 상세 계산 입력은 엔진 안에 남는다. Native 비교는 동일 투영의 필드와 이벤트 순서를 검사하며 핸들 및 계측 정보는 비교 대상에서 뺀다.
 
 `catalog`와 `analyze_turn_order`는 핸들을 생성하지 않는다. `catalog`는 정의 ID, 출처의 파일·행·열, 기본 스탯, 스킬의 기본 쿨타임과 대상 정책·강화 범위, 성장 및 장비 조건과 상태 정의를 제공한다. 생성 시나리오와 합쳐 사용할 수 있도록 기존 시나리오 선언의 위치를 공백으로 보존한 콘텐츠 문서를 함께 반환한다.
 
@@ -36,4 +36,4 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 ### 입장 사건, AP와 버스트
 
-`prepare` 응답의 `events`는 턴 0의 입장·초기 반응을 담는다. `batch`는 같은 사건을 결과 앞에 포함한다. 객체의 `actionPoints`와 결정 선택지의 `burstLevel`, `apCost`, `available`을 추가했다. `submit`은 선택적 정수 `burstLevel`을 받으며 생략 시 0이다. 대상 입력 조건은 각 단계 선택지에서 확정한 `count`와 `eligibleTargets`로 검증한다. 대상 조건 실패와 버스트 비용·해금 실패는 각각 `invalid_action`과 `unavailable_burst`를 반환한다. 오래된 브라우저 저장본에서 AP와 단계가 빠졌으면 0으로 읽는다.
+`prepare` 응답의 `events`는 턴 0의 입장·초기 반응을 담는다. `batch`는 같은 사건을 결과 앞에 포함한다. 객체의 `actionPoints`와 결정 선택지의 `burstLevel`, `apCost`, `available`을 추가했다. `submit`은 선택적 정수 `burstLevel`을 받으며 생략 시 0이다. 대상 입력 조건은 각 단계 선택지에서 확정한 `count`와 `eligibleTargets`로 검증한다. 대상 조건 실패와 버스트 비용·해금 실패는 각각 `invalid_action`과 `unavailable_burst`를 반환한다. `entered_battle`, `action_points_changed`, `unquantified_attack_hit`은 각각 입장, AP 변동, 피해 미산정 접촉을 투영한다. 오래된 브라우저 저장본에서 AP와 단계가 빠졌으면 0으로 읽는다. [단계별 실행](SIMULATION_GUIDE.md#입장-효과와-행동-계약)
