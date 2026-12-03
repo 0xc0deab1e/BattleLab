@@ -5,6 +5,7 @@
  (element dark)
  (battle_type healer)
  (skill code-purifier (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
    (effect support (each (lowest allies hp_ratio)
      (heal (* (stat actor max_hp) 5%))
      (gauge 10%p)))
@@ -24,9 +25,7 @@
    (burst 2 90 3 (effect burst-resistance
      (each previous (apply demiurge-delta-effect-resistance 2))))
    (burst 3 120 5
-     (effect burst-cooldown-s1 (targets self (clear_cooldown code-purifier)))
-     (effect burst-cooldown-s2 (targets self (clear_cooldown code-icarus)))
-     (effect burst-cooldown-s3 (targets self (clear_cooldown code-reverse)))))
+     (effect burst-cooldowns (each previous (clear_all_cooldowns)))))
  (skill code-icarus (input_targets allies 1) (cooldown 3)
    (effect support (each chosen
      (clear_debuffs 2)
@@ -61,7 +60,7 @@
      (heal (* (stat actor max_hp) 40%))
      (apply demiurge-delta-revival))))
    (level 5 (effect extra-turn (targets self (extra_turn)))))
- (unlock (growth 3) code-purifier (trigger delta-resisted-ally effect_resisted any (per_turns all 1 1)
+ (unlock (growth 4) code-purifier (trigger delta-resisted-ally effect_resisted any (per_turns all 1 1)
    (target ally) (targets self (gauge 40%p))))
  (unlock (growth 5) code-purifier
    (trigger delta-entry-ap entered_battle owner unlimited (targets self (ap 25))))

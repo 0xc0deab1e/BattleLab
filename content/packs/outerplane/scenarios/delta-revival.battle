@@ -1,8 +1,10 @@
 (unit delta-scenario-executioner
  (stats (speed 1000) (max_hp 1000) (attack 500))
  (skill slay (input_targets enemies 1) (effect strike (targets chosen (damage 20000)))))
-(scenario (seed 723) (max_turns 2)
+(scenario (seed 723) (max_turns 3)
  (fighter delta demiurge-delta blue (gauge 100) (levels (code-reverse 1)))
  (fighter executioner delta-scenario-executioner red)
+ (fighter executioner-two delta-scenario-executioner red)
  (act delta code-reverse)
- (act executioner slay delta))
+ (act executioner slay delta)
+ (act executioner-two slay delta))

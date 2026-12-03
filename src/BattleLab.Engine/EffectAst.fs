@@ -165,6 +165,7 @@ module EffectAst =
         | LowerAllCooldowns of turns: Value
         | RaiseCooldown of skillId: string * turns: Value
         | ClearCooldown of skillId: string
+        | ClearAllCooldowns
         | FollowUpSkill of skillId: string * targets: Target
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility

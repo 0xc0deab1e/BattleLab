@@ -21,6 +21,50 @@ let private ok = function Ok value -> value | Error error -> failwithf "Expected
 let private load source = Dsl.loadMany (deltaDocs @ ["delta-test.battle", source]) |> ok
 let private batch source = load source |> Scenario.run |> ok
 
+let private deltaWithInitialCooldowns =
+    deltaDocs
+    |> List.map (fun (file, source) ->
+        if file = deltaFile then
+            let injected = "(passive (trigger delta-test-cooldowns entered_battle owner unlimited\n" +
+                           "  (each self (set_cooldown code-icarus 4) (set_cooldown code-reverse 4))))\n"
+            file, source.Replace("(stats (speed 109)", injected + " (stats (speed 109)")
+        else file, source)
+
+let private batchWithDeltaInitialCooldowns source =
+    Dsl.loadMany (deltaWithInitialCooldowns @ ["delta-test.battle", source]) |> ok |> Scenario.run |> ok
+
+let private registeredDeltaLunaAmeDocs =
+    let pack = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    [ yield Path.Combine(pack, "units/demiurge-delta.battle")
+      yield Path.Combine(pack, "units/demiurge-luna.battle")
+      yield Path.Combine(pack, "units/mystic-sage-ame.battle")
+      yield Path.Combine(pack, "statuses/outerplane-ether-boost.battle")
+      yield Path.Combine(pack, "statuses/outerplane-stun.battle")
+      yield! Directory.EnumerateFiles(Path.Combine(pack, "statuses"), "demiurge-delta-*.battle") |> Seq.sort
+      yield! Directory.EnumerateFiles(Path.Combine(pack, "statuses"), "demiurge-luna-*.battle") |> Seq.sort
+      yield! Directory.EnumerateFiles(Path.Combine(pack, "statuses"), "mystic-sage-ame-*.battle") |> Seq.sort
+      yield Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/synthetic/units/reserve.battle") ]
+    |> List.map (fun file -> file, File.ReadAllText file)
+
+let private nextInput simulation =
+    let step, _ = Scenario.advanceUntilInput simulation |> ok
+    match step with
+    | InputRequired decision -> decision
+    | step -> failwithf "Expected an input decision, received %A" step
+
+let private submitChoice skill burst targets decision =
+    Scenario.submit { SkillId = skill; BurstLevel = burst; Targets = targets } decision |> ok
+    |> function
+       | TurnAdvanced(next, events) -> next, events
+       | step -> failwithf "Expected a completed action, received %A" step
+
+let private combinedScenarioSource () =
+    let path = Path.Combine(root, "scenarios/delta-ame-luna-ether-burst.battle")
+    File.ReadAllLines(path)
+    |> Array.filter (fun line -> not (line.TrimStart().StartsWith("(act ", System.StringComparison.Ordinal)))
+    |> String.concat "\n"
+    |> fun source -> source + "\n)"
+
 [<Test>]
 let defaultProfileAndEntryGrowthAreAppliedWithoutAddingTheDisplayedSpeedBonusTwice () =
     let sim =
@@ -84,9 +128,27 @@ let s2AppliesUpgradeSpecificCleanseHealingGaugeAndCooldown level gauge cooldown 
     eq (if cleanseAll then ["weak-a"; "weak-b"; "weak-c"] else ["weak-a"; "weak-b"]) removed
 
 [<Test>]
+let effectResistanceIncreaseRetainsTheCurrentFlatOneHundredHypothesis () =
+    let source = """
+      (unit delta-test-carrier (stats (speed 1) (max_hp 1000) (resilience 246)) (skill wait (input_targets none)))
+      (unit enemy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (scenario (seed 733) (max_turns 1)
+        (fighter delta demiurge-delta blue (gauge 100) (ap 90) (growth 3))
+        (fighter ally delta-test-carrier blue (hp 1))
+        (fighter enemy enemy red)
+        (act delta code-purifier (burst 2) enemy))
+    """
+    let result = batch source
+    eq (Rational.ofInt 346) (EffectiveStats.value result.State result.State.Units["ally"] ResilienceStat)
+
+[<Test>]
 let s3GrantsTheExtraTurnToDeltaAndEtherBoostExcludesHealers () =
+    let source =
+        File.ReadAllText(Path.Combine(root, "scenarios/delta-ether-burst.battle"))
+            .Replace("(act delta code-reverse)", "")
+            .Replace("(act delta code-purifier enemy)", "")
     let simulation =
-        load (File.ReadAllText(Path.Combine(root, "scenarios/delta-ether-burst.battle")))
+        load source
         |> Scenario.prepare |> ok
     let first, _ = Scenario.advanceUntilInput simulation |> ok
     match first with
@@ -124,7 +186,10 @@ let etherBoostReducesAnUnlockedBurstCostToZeroWithoutGrantingAp () =
 
 [<Test>]
 let growthSixS3GrantsEtherBoostOnlyToLivingDarkNonhealers () =
-    let baseSource = File.ReadAllText(Path.Combine(root, "scenarios/delta-ether-burst.battle"))
+    let baseSource =
+        File.ReadAllText(Path.Combine(root, "scenarios/delta-ether-burst.battle"))
+            .Replace("(act delta code-reverse)", "")
+            .Replace("(act delta code-purifier enemy)", "")
     let source =
         baseSource.Replace("(growth 5) (levels (code-reverse 5))", "(growth 6) (levels (code-reverse 5))")
             .Replace("(scenario (seed 722)", """
@@ -150,28 +215,134 @@ let growthSixS3GrantsEtherBoostOnlyToLivingDarkNonhealers () =
     | step -> failwithf "Expected Delta decision, received %A" step
 
 [<Test>]
-let s1BurstThreeClearsTheCastersSkillCooldowns () =
+let s1BurstThreeClearsEveryCooldownOnTheInitiallySelectedAlly () =
     let source = """
+      (unit delta-test-cooldown-ally (stats (speed 1) (max_hp 1000))
+        (skill ally-one (input_targets none) (cooldown 4))
+        (skill ally-two (input_targets none) (cooldown 5))
+        (skill wait (input_targets none))
+        (passive (trigger ally-test-cooldowns entered_battle owner unlimited
+          (each self (set_cooldown ally-one 4) (set_cooldown ally-two 5)))))
       (unit enemy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
-      (scenario (seed 725) (max_turns 3)
+      (scenario (seed 725) (max_turns 1)
         (fighter delta demiurge-delta blue (gauge 100) (ap 95) (growth 5))
+        (fighter ally delta-test-cooldown-ally blue (hp 1))
         (fighter enemy enemy red)
-        (act delta code-icarus delta)
-        (act delta code-reverse)
         (act delta code-purifier (burst 3) enemy))
     """
+    let result = batchWithDeltaInitialCooldowns source
+    eq Map.empty result.State.Units["ally"].Cooldowns
+    eq (Some 3) (Map.tryFind "code-icarus" result.State.Units["delta"].Cooldowns)
+    eq (Some 3) (Map.tryFind "code-reverse" result.State.Units["delta"].Cooldowns)
+
+[<Test>]
+let s1BurstThreeClearsDeltaCooldownsWhenDeltaWasTheInitialHealingTarget () =
+    let source = """
+      (unit delta-test-cooldown-ally (stats (speed 1) (max_hp 1000))
+        (skill ally-one (input_targets none) (cooldown 4))
+        (skill wait (input_targets none))
+        (passive (trigger ally-test-cooldowns entered_battle owner unlimited
+          (targets self (set_cooldown ally-one 4)))))
+      (unit enemy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (scenario (seed 726) (max_turns 1)
+        (fighter delta demiurge-delta blue (gauge 100) (hp 1) (ap 95) (growth 5))
+        (fighter ally delta-test-cooldown-ally blue)
+        (fighter enemy enemy red)
+        (act delta code-purifier (burst 3) enemy))
+    """
+    let result = batchWithDeltaInitialCooldowns source
+    eq Map.empty result.State.Units["delta"].Cooldowns
+    eq (Some 4) (Map.tryFind "ally-one" result.State.Units["ally"].Cooldowns)
+
+[<TestCase(0)>]
+[<TestCase(1)>]
+[<TestCase(2)>]
+[<TestCase(3)>]
+let s1AndEveryBurstStageRecordContactWithoutInventingDamage burstLevel =
+    let burst = if burstLevel = 0 then "" else sprintf "(burst %d)" burstLevel
+    let template = """
+      (unit enemy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (scenario (seed 727) (max_turns 1)
+        (fighter delta demiurge-delta blue (gauge 100) (ap 95) (growth 5))
+        (fighter enemy enemy red)
+        (act delta code-purifier BURST enemy))
+      """
+    let source = template.Replace("BURST", burst)
     let result = batch source
-    eq false (result.State.Units["delta"].Cooldowns.ContainsKey "code-icarus")
-    eq false (result.State.Units["delta"].Cooldowns.ContainsKey "code-reverse")
+    let contacts = result.Events |> List.choose (function
+        | UnquantifiedAttackHit(trace, id, false) -> Some(trace.Action.Choice.SkillId, id)
+        | _ -> None)
+    eq ["code-purifier", "enemy"] contacts
+    eq 1000 result.State.Units["enemy"].Hp
+    eq false (result.Events |> List.exists (function AttackHit _ | DamageResolved _ -> true | _ -> false))
 [<Test>]
 let s3RevivesTheUnitThatHeldTheStatusWhenItDied () =
     let result = batch (File.ReadAllText(Path.Combine(root, "scenarios/delta-revival.battle")))
-    eq true (result.Events |> List.exists (function Revived "delta" -> true | _ -> false))
-    eq false result.State.Units["delta"].IsDead
-    eq 1 result.State.Units["delta"].Hp
+    eq 1 (result.Events |> List.filter (function Revived "delta" -> true | _ -> false) |> List.length)
+    eq true result.State.Units["delta"].IsDead
+    eq 0 result.State.Units["delta"].Hp
+    eq false (result.State.Units["delta"].Statuses.ContainsKey "demiurge-delta-revival")
 
 [<Test>]
-let resistedApplicationCanTriggerTheGrowthEffectButEntryApplicationCannot () =
+let registeredAmeLunaAndDeltaEtherBoostControlsBurstCostAvailabilityAndExpiry () =
+    let interactiveSource = (combinedScenarioSource ()).Replace("(max_turns 5)", "(max_turns 8)")
+    let scenario =
+        Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["combined.battle", interactiveSource])
+        |> ok
+        |> Scenario.prepare |> ok
+    let choose expected skill burst targets simulation =
+        let decision = nextInput simulation
+        eq expected decision.Action.Turn.ActorId
+        submitChoice skill burst targets decision
+    let afterDrain, _ = choose "ap-drain" "drain-ap" 0 ["luna"] scenario
+    let afterDeltaS3, _ = choose "delta" "code-reverse" 0 [] afterDrain
+    let afterDeltaExtra, _ = choose "delta" "code-purifier" 0 ["enemy"] afterDeltaS3
+    let afterAme, _ = choose "ame" "time-of-enlightenment" 0 [] afterDeltaExtra
+    let lunaDecision = nextInput afterAme
+    eq "luna" lunaDecision.Action.Turn.ActorId
+    eq 0 lunaDecision.Action.State.Units["luna"].ActionPoints
+    eq true (lunaDecision.Action.State.Units["luna"].Statuses.ContainsKey "outerplane-ether-boost")
+    let burst = lunaDecision.Options |> List.find (fun option -> option.SkillId = "heavens-fall" && option.BurstLevel = 3)
+    eq 0 burst.ApCost
+    eq true burst.Available
+
+    let burstThree, burstEvents = submitChoice "heavens-fall" 3 [] lunaDecision
+    eq 0 burstThree.State.Units["luna"].ActionPoints
+    eq false (burstThree.State.Units["luna"].Statuses.ContainsKey "outerplane-ether-boost")
+    eq true (burstEvents |> List.exists (function SkillUsed trace when trace.Action.ActorId = "luna" && trace.Action.Choice.BurstLevel = 3 -> true | _ -> false))
+
+    let s2, _ = submitChoice "abraxas" 0 [] lunaDecision
+    let lunaExtra = nextInput s2
+    eq "luna" lunaExtra.Action.Turn.ActorId
+    eq Extra lunaExtra.Action.Turn.Source
+    eq false (lunaExtra.Action.State.Units["luna"].Statuses.ContainsKey "outerplane-ether-boost")
+    let restoredBurst = lunaExtra.Options |> List.find (fun option -> option.SkillId = "heavens-fall" && option.BurstLevel = 3)
+    eq 200 restoredBurst.ApCost
+    eq false restoredBurst.Available
+    eq 25 lunaExtra.Action.State.Units["luna"].ActionPoints
+
+[<Test>]
+let etherBoostReducesCostButDoesNotUnlockAGrowthLockedBurst () =
+    let source = (combinedScenarioSource ()).Replace("(fighter luna demiurge-luna blue (growth 5)", "(fighter luna demiurge-luna blue (growth 3)").Replace("(max_turns 5)", "(max_turns 8)")
+    let simulation = Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok |> Scenario.prepare |> ok
+    let choose skill targets sim =
+        let decision = nextInput sim
+        let next, _ = submitChoice skill 0 targets decision
+        next
+    let afterDrain = choose "drain-ap" ["luna"] simulation
+    let afterS3 = choose "code-reverse" [] afterDrain
+    let afterExtra = choose "code-purifier" ["enemy"] afterS3
+    let afterAme = choose "time-of-enlightenment" [] afterExtra
+    let luna = nextInput afterAme
+    eq "luna" luna.Action.Turn.ActorId
+    eq true (luna.Action.State.Units["luna"].Statuses.ContainsKey "outerplane-ether-boost")
+    let burst = luna.Options |> List.find (fun option -> option.SkillId = "heavens-fall" && option.BurstLevel = 3)
+    eq 200 burst.ApCost
+    eq false burst.Available
+
+[<TestCase(3, 10, 0)>]
+[<TestCase(4, 50, 1)>]
+let resistedApplicationGrowthUnlocksAtFourStarsButEntryApplicationCannot growth expectedGauge expectedActivations =
     let rawSource = """
       (status weak (category debuff) (duration permanent))
       (unit delta-test-enemy (stats (speed 1) (max_hp 10000))
@@ -179,13 +350,13 @@ let resistedApplicationCanTriggerTheGrowthEffectButEntryApplicationCannot () =
           (effect first (each chosen (attempt weak 100% normal check (apply weak))))
           (effect second (each chosen (attempt weak 100% normal check (apply weak))))))
       (scenario (seed 732) (max_turns 2)
-        (fighter delta demiurge-delta blue (gauge 100) (growth 3) (resilience 1000000))
+        (fighter delta demiurge-delta blue (gauge 100) (growth GROWTH) (resilience 1000000))
         (fighter enemy delta-test-enemy red (gauge 100))
         (act delta code-purifier enemy)
         (act enemy cast delta))
     """
-    let result = batch rawSource
+    let result = batch (rawSource.Replace("GROWTH", string growth))
     let resisted = result.Events |> List.filter (function EffectResisted _ -> true | _ -> false)
     eq 2 resisted.Length
-    eq (Rational.ofInt 50) result.State.Units["delta"].Gauge
-    eq 1 (result.Events |> List.filter (function EffectActivated trace when trace.Action.Choice.SkillId = "delta-resisted-ally" -> true | _ -> false) |> List.length)
+    eq (Rational.ofInt expectedGauge) result.State.Units["delta"].Gauge
+    eq expectedActivations (result.Events |> List.filter (function EffectActivated trace when trace.Action.Choice.SkillId = "delta-resisted-ally" -> true | _ -> false) |> List.length)

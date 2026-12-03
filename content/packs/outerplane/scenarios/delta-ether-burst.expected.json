@@ -1,0 +1,29 @@
+{
+  "seed": "722",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "delta": 10059,
+    "striker": 1000,
+    "ally": 1000,
+    "enemy": 1000
+  },
+  "skills": [
+    "code-reverse",
+    "code-purifier"
+  ],
+  "checks": {
+    "delta": {
+      "actionPoints": 25,
+      "gauge": "10",
+      "cooldowns": {
+        "code-reverse": 2
+      },
+      "statuses": [
+        "demiurge-delta-growth-speed"
+      ]
+    }
+  }
+}

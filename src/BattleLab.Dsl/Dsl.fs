@@ -322,6 +322,7 @@ module Dsl =
         | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
         | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
         | "clear_cooldown", [id] -> ClearCooldown(reference skills id)
+        | "clear_all_cooldowns", [] -> ClearAllCooldowns
         | "revive", [hp] -> Resurrect(value statuses true hp)
         | "force_remove", [id] -> ForceClearStatus(reference statuses id)
         | "additional_damage", [amount] -> DealDamageWith(DamageProfile.additional, value statuses true amount)

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer, preview } from 'vite';
@@ -58,7 +59,7 @@ try {
     await page.getByText('턴 한도 도달', { exact: true }).waitFor();
     const renderedBatchMs = Date.now() - batchStart;
     assert(wasmRequests > 0);
-    assert.equal(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), '전투 타임라인140건');
+    assert.equal(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), '전투 타임라인141건');
     await page.getByLabel('사건 분류').selectOption('피해·회복');
     await page.locator('.event-row[data-kind="damage_resolved"]').first().click();
     await page.getByText('실제 HP 감소', { exact: true }).waitFor();
@@ -98,7 +99,7 @@ try {
     await action('mend', 'd');
     await button('다음 결정').click();
     await page.getByText('턴 한도 도달', { exact: true }).waitFor();
-    assert.match(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), /140건/);
+    assert.match(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), /141건/);
     await page.getByLabel('사건 분류').selectOption('턴·행동');
     const indices = await page.locator('.event-row > code').allTextContents();
     assert(indices.every((id, i) => i === 0 || Number(id) > Number(indices[i - 1])));
@@ -126,7 +127,7 @@ try {
         const to = branch.snapshot.eventOffset + branch.snapshot.events.length;
         if (from <= to) assert(await table.getByText('조회 범위 #' + from + '~#' + to + ' · ' + (to - from + 1) + '건', { exact: true }).count());
     }
-    assert.equal(saved.last.eventOffset, 20);
+    assert.equal(saved.last.eventOffset, 21);
     await page.setViewportSize({ width: 390, height: 850 });
     await button('DSL 문서').click();
     await editor.waitFor();
@@ -462,8 +463,109 @@ try {
     assert(lifetime.created > 500);
     assert(lifetime.peak < 6);
     assert.deepEqual(pageErrors, []);
+
+    const packRoot = new URL('../../content/packs/outerplane/', import.meta.url);
+    const readPack = file => readFile(new URL(file, packRoot), 'utf8');
+    const [deltaSource, lunaSource, ameSource, etherSource, stunSource, deltaStatuses, lunaStatuses, ameStatuses, reserveSource, combinedSource] = await Promise.all([
+        readPack('units/demiurge-delta.battle'), readPack('units/demiurge-luna.battle'), readPack('units/mystic-sage-ame.battle'),
+        readPack('statuses/outerplane-ether-boost.battle'), readPack('statuses/outerplane-stun.battle'),
+        readdir(new URL('statuses/', packRoot)).then(async names => Promise.all(names
+            .filter(name => name.startsWith('demiurge-delta-') && name.endsWith('.battle')).sort().map(name => readPack('statuses/' + name)))),
+        readdir(new URL('statuses/', packRoot)).then(async names => Promise.all(names
+            .filter(name => name.startsWith('demiurge-luna-') && name.endsWith('.battle')).sort().map(name => readPack('statuses/' + name)))),
+        readdir(new URL('statuses/', packRoot)).then(async names => Promise.all(names
+            .filter(name => name.startsWith('mystic-sage-ame-') && name.endsWith('.battle')).sort().map(name => readPack('statuses/' + name)))),
+        readFile(new URL('../../content/packs/synthetic/units/reserve.battle', import.meta.url), 'utf8'),
+        readPack('scenarios/delta-ame-luna-ether-burst.battle')
+    ]);
+    const interactive = combinedSource.split(/\r?\n/).filter(line => !line.trimStart().startsWith('(act ')).join('\n').replace(/\s*$/, '\n)')
+        .replace('(max_turns 5)', '(max_turns 8)');
+    const battleSource = [deltaSource, lunaSource, ameSource, etherSource, stunSource, ...deltaStatuses, ...lunaStatuses, ...ameStatuses, reserveSource, interactive].join('\n');
+    const etherPage = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+    etherPage.setDefaultTimeout(15000);
+    await etherPage.goto(url);
+    await etherPage.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
+    const etherEditor = etherPage.getByRole('textbox', { name: 'DSL 원문' });
+    const etherButton = name => etherPage.getByRole('button', { name, exact: true });
+    const nextEtherDecision = async () => {
+        const runtimeError = etherPage.getByTestId('runtime-error');
+        if (await runtimeError.count()) throw new Error('Ether Boost scenario preparation failed: ' + await runtimeError.textContent());
+        await etherPage.waitForFunction(() => [...document.querySelectorAll('button')]
+            .some(button => button.textContent.trim() === '\uB2E4\uC74C \uACB0\uC815' && !button.disabled));
+        await etherButton('다음 결정').click();
+        await etherPage.locator('fieldset.skill-options input').first().waitFor();
+    };
+    const etherAction = async (skill, target) => {
+        await etherPage.getByRole('radio', { name: skill, exact: true }).check();
+        if (target) await etherPage.getByRole('checkbox', { name: target, exact: true }).check();
+        await etherButton('행동 제출').click();
+    };
+    const reachLunaEtherDecision = async () => {
+        await etherEditor.fill(battleSource);
+        await etherButton('Worker 시작').click();
+        await etherPage.waitForFunction(() => [...document.querySelectorAll('button')]
+            .some(button => button.textContent.includes('\u0057orker \uC2DC\uC791') && button.disabled));
+        await etherButton('전투 준비').click();
+        await nextEtherDecision();
+        await etherAction('drain-ap', 'luna');
+        await nextEtherDecision();
+        await etherAction('code-reverse');
+        await nextEtherDecision();
+        await etherAction('code-purifier', 'enemy');
+        await nextEtherDecision();
+        await etherAction('time-of-enlightenment');
+        await nextEtherDecision();
+        await etherPage.getByTestId('unit-luna').getByText('AP 0', { exact: false }).waitFor();
+        await etherPage.getByTestId('unit-luna').getByRole('button', { name: 'luna 상세 스탯' }).click();
+        await etherPage.getByTestId('unit-luna').getByText('outerplane-ether-boost', { exact: false }).waitFor();
+        await etherPage.getByRole('radio', { name: 'heavens-fall · 버스트 3 · AP 0', exact: true }).waitFor();
+        assert.equal(await etherPage.getByRole('radio', { name: 'heavens-fall · 버스트 3 · AP 0', exact: true }).isEnabled(), true);
+    };
+    await reachLunaEtherDecision();
+    await etherAction('heavens-fall · 버스트 3 · AP 0');
+    await etherPage.getByTestId('unit-luna').getByText('outerplane-ether-boost', { exact: false }).waitFor({ state: 'detached' });
+    await etherPage.close();
+
+    const expiryPage = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+    expiryPage.setDefaultTimeout(15000);
+    await expiryPage.goto(url);
+    await expiryPage.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
+    const expiryEditor = expiryPage.getByRole('textbox', { name: 'DSL 원문' });
+    const expiryButton = name => expiryPage.getByRole('button', { name, exact: true });
+    await expiryEditor.fill(battleSource);
+    await expiryButton('Worker 시작').click();
+    await expiryPage.waitForFunction(() => [...document.querySelectorAll('button')]
+        .some(button => button.textContent.includes('\u0057orker \uC2DC\uC791') && button.disabled));
+    await expiryButton('전투 준비').click();
+    const advanceExpiry = async () => {
+        await expiryPage.waitForFunction(() => [...document.querySelectorAll('button')]
+            .some(button => button.textContent.trim() === '\uB2E4\uC74C \uACB0\uC815' && !button.disabled));
+        await expiryButton('다음 결정').click();
+        await expiryPage.locator('fieldset.skill-options input').first().waitFor();
+    };
+    const chooseExpiry = async (skill, target) => {
+        await expiryPage.getByRole('radio', { name: skill, exact: true }).check();
+        if (target) await expiryPage.getByRole('checkbox', { name: target, exact: true }).check();
+        await expiryButton('행동 제출').click();
+    };
+    await advanceExpiry(); await chooseExpiry('drain-ap', 'luna');
+    await advanceExpiry(); await chooseExpiry('code-reverse');
+    await advanceExpiry(); await chooseExpiry('code-purifier', 'enemy');
+    await advanceExpiry(); await chooseExpiry('time-of-enlightenment');
+    await advanceExpiry();
+    await expiryPage.getByTestId('unit-luna').getByRole('button', { name: 'luna 상세 스탯' }).click();
+    await expiryPage.getByTestId('unit-luna').getByText('outerplane-ether-boost', { exact: false }).waitFor();
+    await expiryPage.getByRole('radio', { name: 'abraxas', exact: true }).check();
+    await expiryButton('행동 제출').click();
+    await advanceExpiry();
+    await expiryPage.getByTestId('unit-luna').getByText('outerplane-ether-boost', { exact: false }).waitFor({ state: 'detached' });
+    await expiryPage.getByTestId('unit-luna').getByText('AP 25', { exact: false }).waitFor();
+    const restoredBurstOption = expiryPage.getByRole('radio', { name: 'heavens-fall · 버스트 3 · AP 200', exact: true });
+    await restoredBurstOption.waitFor();
+    assert.equal(await restoredBurstOption.isEnabled(), false);
+    await expiryPage.close();
     console.log(JSON.stringify({ browser: browser.version(), renderedBatchMs, ...lifetime,
-        verified: 'production editor, steps, branches, timeline, storage, mobile, single flight and discarded replies' }, null, 2));
+        verified: 'production editor, steps, branches, timeline, storage, mobile, single flight, discarded replies, Ether Boost burst cost and availability' }, null, 2));
 } finally {
     await browser?.close();
     await production?.close();

@@ -712,6 +712,7 @@ module Battle =
                 setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit)
         | IncreaseCooldown _ -> execution
         | ResetCooldown(id, skill) -> execution |> updateUnit id (setCooldown skill 0)
+        | ResetAllCooldowns id -> execution |> updateUnit id (fun unit -> { unit with Cooldowns = Map.empty })
         | QueueFollowUp(id, choice) ->
             let action = PendingAction.create id FollowUp choice (UseSkill FromSkillEffect)
             { execution with FollowUps = action :: execution.FollowUps }

@@ -408,6 +408,7 @@ module EffectEvaluator =
         | RaiseCooldown(id, turns) ->
             integerValue "cooldown increase" 0 turns (fun duration -> IncreaseCooldown(target.Id, id, duration))
         | ClearCooldown id -> Ok(ResetCooldown(target.Id, id))
+        | ClearAllCooldowns -> Ok(ResetAllCooldowns target.Id)
         | FollowUpSkill(skillId, targets) ->
             select current targets
             |> Result.map (fun units ->

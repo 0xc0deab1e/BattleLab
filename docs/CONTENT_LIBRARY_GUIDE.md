@@ -30,4 +30,4 @@
 
 라이브러리로 실행한 결과에는 패키지 버전, 정의, 구현·검증 상태, 제약과 WASM 부팅 자산 SHA-256이 기록된다. 참가 설정의 원본은 실행 DSL이며, Seed와 실제 제출 행동 이력은 기존 결과에 함께 보관된다. 저장한 결과의 패키지 메타데이터는 새 인덱스로 다시 조회하지 않는다. 빌더에서 펼친 편집용 DSL은 독립 문서이며, 브라우저에서 다시 불러오거나 편집하면 현재 DSL 입력을 기준으로 새로 실행한다. [실행 계약](RUNTIME_PROTOCOL.md)
 
-데미우르고스 델타는 부분 분석 모델로 등록되어 있으며, S1/S2/S3 지원 범위와 불확실성은 [델타 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)에서 관리한다. 해당 기록의 실제 적용 상태를 Manifest의 `implementation` 및 `verification`과 구분한다.
+데미우르고스 델타는 부분 분석 모델로 등록되어 있으며, S1/S2/S3 지원 범위와 불확실성은 [델타 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)에서 관리한다. 해당 기록의 실제 적용 상태를 Manifest의 `implementation` 및 `verification`과 구분한다. 델타의 S1 대상 결속, 소생 소비, Ether Boost 단독 실행 시나리오와 Ame·Luna·Delta 조합 시나리오는 Manifest에 기대 결과와 함께 등록한다.

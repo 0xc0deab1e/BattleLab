@@ -530,6 +530,7 @@ type BattleOperation =
     | ReduceAllCooldowns of targetId: string * turns: int
     | IncreaseCooldown of targetId: string * skillId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
+    | ResetAllCooldowns of targetId: string
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
     | RunEffectProgram of EffectProgram

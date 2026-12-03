@@ -1,0 +1,65 @@
+{
+  "seed": "734",
+  "turns": "5",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ap-drain": 1000,
+    "delta": 10059,
+    "luna": 7597,
+    "ame": 6526,
+    "enemy": 98
+  },
+  "skills": [
+    "drain-ap",
+    "code-reverse",
+    "code-purifier",
+    "time-of-enlightenment",
+    "heavens-fall",
+    "repent"
+  ],
+  "bursts": [
+    {
+      "skillId": "heavens-fall",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "delta": {
+      "actionPoints": 25,
+      "gauge": "5958/67",
+      "cooldowns": {
+        "code-reverse": 2
+      },
+      "statuses": [
+        "demiurge-delta-growth-speed"
+      ]
+    },
+    "luna": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": [
+        "demiurge-delta-growth-speed",
+        "demiurge-luna-attack-up",
+        "demiurge-luna-critical-up",
+        "demiurge-luna-immortality",
+        "demiurge-luna-white-night"
+      ]
+    },
+    "ame": {
+      "actionPoints": 0,
+      "gauge": "2784/67",
+      "cooldowns": {
+        "time-of-enlightenment": 3
+      },
+      "statuses": [
+        "demiurge-delta-growth-speed",
+        "mystic-sage-ame-immortality",
+        "mystic-sage-ame-mandala",
+        "mystic-sage-ame-repent-uses"
+      ]
+    }
+  }
+}

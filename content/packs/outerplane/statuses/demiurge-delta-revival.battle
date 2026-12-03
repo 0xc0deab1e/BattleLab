@@ -6,4 +6,6 @@
    (target owner)
    (kind death_reaction)
    (eligibility any false false)
-   (targets (life self dead) (revive 1))))
+   (sequence
+     (targets (life self dead) (remove demiurge-delta-revival))
+     (targets (life self dead) (revive 1)))))

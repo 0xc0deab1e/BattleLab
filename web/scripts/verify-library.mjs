@@ -46,15 +46,21 @@ export async function verifyLibrary(request, compare) {
             const result = await run(payload, file);
             const expectedFile = scenario.file.replace(/\.battle$/, '.expected.json');
             const { checks, ...expected } = JSON.parse(await readInside(packRoot, pack.id + '/' + expectedFile));
-            assert.deepEqual({ seed: result.state.seed, turns: result.state.turnsConsumed, outcome: result.outcome,
+            const actual = { seed: result.state.seed, turns: result.state.turnsConsumed, outcome: result.outcome,
                 hp: Object.fromEntries(result.state.units.map(unit => [unit.id, unit.hp])),
                 skills: result.events.filter(event => event.kind === 'skill_used').map(event => event.data.action.skillId)
-            }, expected, file);
+            };
+            if (expected.bursts) actual.bursts = result.events.filter(event => event.kind === 'skill_used')
+                .filter(event => event.data.action.burstLevel > 0)
+                .map(event => ({ skillId: event.data.action.skillId, burstLevel: event.data.action.burstLevel }));
+            assert.deepEqual(actual, expected, file);
             for (const [id, expectedUnit] of Object.entries(checks ?? {})) {
                 const unit = result.state.units.find(unit => unit.id === id);
                 assert(unit, id);
                 const gauge = unit.gauge.denominator === '1' ? unit.gauge.numerator : unit.gauge.numerator + '/' + unit.gauge.denominator;
-                assert.deepEqual({ actionPoints: unit.actionPoints, gauge, cooldowns: unit.cooldowns }, expectedUnit, file + '/' + id);
+                const observed = { actionPoints: unit.actionPoints, gauge, cooldowns: unit.cooldowns };
+                if (expectedUnit.statuses) observed.statuses = unit.statuses.map(status => status.id).sort();
+                assert.deepEqual(observed, expectedUnit, file + '/' + id);
             }
             results.set(pack.id + '/' + scenario.id, result);
             scenarios++;

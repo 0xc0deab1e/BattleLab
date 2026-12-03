@@ -1,0 +1,32 @@
+{
+  "seed": "721",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "delta": 10059,
+    "lowest": 552,
+    "next": 500,
+    "enemy": 1000
+  },
+  "skills": [
+    "code-purifier"
+  ],
+  "bursts": [
+    {
+      "skillId": "code-purifier",
+      "burstLevel": 1
+    }
+  ],
+  "checks": {
+    "delta": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "demiurge-delta-growth-speed"
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "seed": "723",
+  "turns": "3",
+  "outcome": {
+    "kind": "victory",
+    "team": "red"
+  },
+  "hp": {
+    "delta": 0,
+    "executioner": 1000,
+    "executioner-two": 1000
+  },
+  "skills": [
+    "code-reverse",
+    "slay",
+    "slay"
+  ],
+  "checks": {
+    "delta": {
+      "actionPoints": 0,
+      "gauge": "109/10",
+      "cooldowns": {
+        "code-reverse": 4
+      },
+      "statuses": []
+    }
+  }
+}

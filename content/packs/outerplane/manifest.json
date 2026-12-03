@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -727,6 +727,10 @@
         {
           "rule": "가이드의 S1/S2 값과 현재 공개 콘텐츠 페이지 값에 차이가 있음",
           "level": "Contradicted"
+        },
+        {
+          "rule": "S1 normal and Burst 1-3 record an unquantified attack contact against the chosen target; damage remains unmodeled",
+          "level": "Hypothesis"
         }
       ],
       "limitations": [
@@ -839,7 +843,11 @@
       "omissions": [],
       "evidence": [
         {
-          "rule": "저항 +100은 제공 명세 가설",
+          "rule": "Public Korean status descriptions provide duration but no numeric amount for Effect Resistance Up",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "Engine Effect Resistance +100 is a flat-value implementation hypothesis; +100% is an unverified alternative",
           "level": "Hypothesis"
         }
       ]
@@ -938,6 +946,44 @@
         "synthetic/reserve"
       ],
       "description": "아메의 만다라, 루나의 추가 턴 및 버스트 3을 행동 순서로 검증한다."
+    },
+    {
+      "id": "delta-s1-burst-binding",
+      "file": "scenarios/delta-s1-burst-binding.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "Verify S1 burst follow-up remains bound to its original healing target."
+    },
+    {
+      "id": "delta-revival",
+      "file": "scenarios/delta-revival.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "Verify revival status is consumed after one activation."
+    },
+    {
+      "id": "delta-ether-burst",
+      "file": "scenarios/delta-ether-burst.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "Verify Delta S3, the granted extra turn, Ether Boost target, and S1."
+    },
+    {
+      "id": "delta-ame-luna-ether-burst",
+      "file": "scenarios/delta-ame-luna-ether-burst.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "outerplane/demiurge-luna",
+        "outerplane/mystic-sage-ame",
+        "synthetic/reserve"
+      ],
+      "description": "Verify Ether Boost burst AP discount and expiry with registered Ame, Luna, and Delta definitions."
     }
   ]
 }
