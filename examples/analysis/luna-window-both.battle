@@ -1,0 +1,6 @@
+; Fixed-seed window comparison with a readying enemy and an independent safety turn cap.
+(scenario (seed 35) (max_turns 12)
+ (fighter luna demiurge-luna blue (speed 100) (gauge 99) (growth 5))
+ (fighter ame mystic-sage-ame blue (speed 100) (gauge 101) (growth 3) (levels (time-of-enlightenment 5)))
+ (fighter delta demiurge-delta blue (speed 100) (gauge 100) (growth 3))
+ (fighter foe reserve red (speed 100) (gauge 60) (max_hp 10000)))

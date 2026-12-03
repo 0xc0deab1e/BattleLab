@@ -67,11 +67,12 @@ type UnitConfig =
       Levels: Map<string, int> }
 
 type ConfiguredUnit =
-    { DefinitionId: string
+    { Definition: UnitDefinition
       UltimateSkill: string option
       Input: UnitConfig
       Skills: Map<string, Skill>
       Triggers: Trigger list }
+    member unit.DefinitionId = unit.Definition.Id
 
 [<RequireQualifiedAccess>]
 module Content =
@@ -136,7 +137,7 @@ module Content =
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
-                    Ok { DefinitionId = definition.Id; UltimateSkill = definition.UltimateSkill; Input = { input with Application = application }; Skills = skills; Triggers = triggers })
+                    Ok { Definition = definition; UltimateSkill = definition.UltimateSkill; Input = { input with Application = application }; Skills = skills; Triggers = triggers })
 
 type Scenario =
     { Seed: uint64
@@ -159,6 +160,7 @@ type SkillOption =
 type Simulation =
     private
         { Current: BattleState
+          BeforeEntry: BattleState
           EntryEvents: BattleEvent list
           Rules: BattleRules
           Triggers: BattleTriggers
@@ -168,6 +170,7 @@ type Simulation =
           Turns: int
           Outcome: BattleOutcome }
     member simulation.State = simulation.Current
+    member internal simulation.EntryState = simulation.BeforeEntry
     member simulation.InitialEvents = simulation.EntryEvents
     member simulation.TurnsCompleted = simulation.Turns
     member simulation.TurnLimit = simulation.MaxTurns
@@ -290,11 +293,13 @@ module Scenario =
                     { SkillId = id; BurstLevel = level; ApCost = currentCost; Available = candidates.IsSome
                       Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }))
         initial
-        |> Result.bind (Battle.prepareEntry contract rules triggers >> Result.mapError (sprintf "%A"))
-        |> Result.map (fun (state,events) ->
-            { Current = state; EntryEvents = events; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
-              MaxTurns = scenario.MaxTurns; Turns = 0
-              Outcome = Battle.outcome state })
+        |> Result.bind (fun initial ->
+            Battle.prepareEntry contract rules triggers initial
+            |> Result.mapError (sprintf "%A")
+            |> Result.map (fun (state,events) ->
+                { Current = state; BeforeEntry = initial; EntryEvents = events; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
+                  MaxTurns = scenario.MaxTurns; Turns = 0
+                  Outcome = Battle.outcome state }))
 
     let private progress simulation = function
         | AwaitAction decision -> InputRequired { Simulation = simulation; Engine = decision }
@@ -309,6 +314,13 @@ module Scenario =
             Battle.advanceWithContract simulation.Contract simulation.Rules simulation.Triggers simulation.Current
             |> Result.map (progress simulation)
         | outcome -> Ok(SimulationEnded(simulation,outcome))
+
+    let internal advanceThrough latest simulation =
+        match latest, simulation.Outcome with
+        | Some time, Ongoing when simulation.Turns < simulation.MaxTurns ->
+            Battle.tryAdvanceWithContractThrough time simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+            |> Result.map (Option.map (progress simulation))
+        | _ -> advance simulation |> Result.map Some
 
     let advanceUntilInput simulation =
         let rec loop history current =

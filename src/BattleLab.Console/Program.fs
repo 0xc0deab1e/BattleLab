@@ -19,6 +19,8 @@ let private usage =
     + "       BattleLab.Console --scenario FILE [CONTENT ...]\n"
     + "       BattleLab.Console --search MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --analyze CASE SUBJECT MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --analyze-window ACTOR WINDOW MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --sweep order|intervals MAX_INPUTS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -655,21 +657,49 @@ let private runScenario paths =
             printfn "Outcome: %A" result.Outcome
             0)
 
-let private withSearch depthArg nodesArg paths run =
-    let parse (input: string) =
-        match Int32.TryParse(input, NumberStyles.None, culture) with
-        | true, value -> Some value
-        | _ -> None
-    let nodes = if nodesArg = "unlimited" then Some None else parse nodesArg |> Option.filter ((<) 0) |> Option.map Some
-    match parse depthArg, nodes with
+let private parseCount (input: string) =
+    match Int32.TryParse(input, NumberStyles.None, culture) with
+    | true, value -> Some value
+    | _ -> None
+
+let private parseCap input =
+    if input = "unlimited" then Some None else parseCount input |> Option.filter ((<) 0) |> Option.map Some
+
+let private withLimits depthArg nodesArg run =
+    match parseCount depthArg, parseCap nodesArg with
     | Some depth, Some maxNodes ->
+        let limits: BattleLab.Content.SearchLimits = { MaxDepth = depth; MaxNodes = maxNodes }
+        run limits
+    | _ -> eprintfn "%s" usage; 2
+
+let private withSearch depthArg nodesArg paths run =
+    withLimits depthArg nodesArg (fun limits ->
         withScenario paths (fun scenario ->
             match BattleLab.Content.Scenario.prepare scenario with
             | Error message -> eprintfn "Scenario error: %s" message; 1
             | Ok simulation ->
-                let limits: BattleLab.Content.SearchLimits = { MaxDepth = depth; MaxNodes = maxNodes }
-                run scenario.Seed limits simulation)
-    | _ -> eprintfn "%s" usage; 2
+                run scenario.Seed limits simulation))
+
+let private parseWindow (text: string) =
+    let empty: BattleLab.Content.SearchWindow = { ThroughTime = None; StopAt = [] }
+    let add (window: BattleLab.Content.SearchWindow) input =
+        let addBoundary boundary = Some { window with StopAt = boundary :: window.StopAt }
+        let count value create = parseCount value |> Option.bind (int64 >> create >> addBoundary)
+        match input with
+        | [|"time"; value|] when window.ThroughTime.IsNone ->
+            tryParseExactDecimal value |> Option.filter (fun time -> time >= 0m)
+            |> Option.map (fun time -> { window with ThroughTime = Some(Rational.ofDecimal time) })
+        | [|"turns"; value|] -> count value BattleLab.Content.WindowBoundary.TotalTurns
+        | [|"unit"; id; value|] -> count value (fun n -> BattleLab.Content.WindowBoundary.UnitTurns(id,n))
+        | [|"team"; team; value|] -> count value (fun n -> BattleLab.Content.WindowBoundary.TeamTurns(team,n))
+        | [|"battle"|] -> addBoundary BattleLab.Content.WindowBoundary.BattleEnd
+        | [|"selected"; id|] ->
+            addBoundary (BattleLab.Content.WindowBoundary.Event(function
+                | SkillUsed trace -> trace.Action.Kind = Selected && trace.Action.ActorId = id
+                | _ -> false))
+        | _ -> None
+    text.Split(',')
+    |> Array.fold (fun state item -> state |> Option.bind (fun window -> add window (item.Split(':')))) (Some empty)
 
 let private runSearch depthArg nodesArg paths =
     withSearch depthArg nodesArg paths (fun _ limits simulation ->
@@ -705,6 +735,17 @@ let main args =
     | "--search" :: depth :: nodes :: path :: content -> runSearch depth nodes (path :: content)
     | "--analyze" :: name :: subject :: depth :: nodes :: path :: content ->
         withSearch depth nodes (path :: content) (BattleLab.ConsoleAnalysisExamples.run name subject)
+    | "--analyze-window" :: subject :: window :: depth :: nodes :: path :: content ->
+        match parseWindow window with
+        | Some parsed -> withSearch depth nodes (path :: content) (BattleLab.ConsoleAnalysisExamples.runWindow subject parsed)
+        | None -> eprintfn "Expected comma-separated time:T, turns:N, unit:ID:N, team:ID:N, selected:ID or battle."; 2
+    | "--sweep" :: name :: inputs :: depth :: nodes :: path :: content ->
+        match name, parseCap inputs with
+        | "order", Some cap ->
+            withLimits depth nodes (fun limits -> withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runOrderSweep limits cap))
+        | "intervals", Some None ->
+            withLimits depth nodes (fun limits -> withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runIntervalSweep limits))
+        | _ -> eprintfn "%s" usage; 2
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()

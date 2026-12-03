@@ -4,6 +4,7 @@ open BattleLab.Engine
 
 type EvaluationContext =
     { State: BattleState
+      Time: Rational
       Actions: SearchAction list
       Events: BattleEvent list
       Depth: int
@@ -56,7 +57,7 @@ type OptimizationReport =
     { Best: Measurement option
       EligiblePaths: int
       Statistics: SearchStatistics }
-    member report.IsProvenOptimal = report.Best.IsSome && not report.Statistics.NodeLimitReached
+    member report.IsProvenOptimal = report.Best.IsSome && report.Statistics.IsComplete
 
 [<RequireQualifiedAccess>]
 module Predicate =
@@ -73,8 +74,8 @@ module Analysis =
                 let actions = checkpoint.Choice |> Option.fold (fun prior action -> action :: prior) actions
                 let events = List.fold (fun prior event -> event :: prior) events checkpoint.Events
                 yield
-                    { State = checkpoint.State; Actions = List.rev actions; Events = List.rev events
-                      Depth = checkpoint.Depth; TurnsConsumed = checkpoint.State.TurnsConsumed
+                    { State = checkpoint.State; Time = checkpoint.Time; Actions = List.rev actions; Events = List.rev events
+                      Depth = checkpoint.Depth; TurnsConsumed = checkpoint.TurnsConsumed
                       Outcome = Battle.outcome checkpoint.State
                       End = if rest.IsEmpty then Some history.Path.End else None }
                 yield! collect actions events rest
@@ -83,9 +84,13 @@ module Analysis =
     }
 
     let private finalContext (history: SearchHistory) =
-        { State = history.Path.FinalState; Actions = history.Path.Actions
+        let last = List.tryLast history.Checkpoints
+        { State = history.Path.FinalState
+          Time = last |> Option.map _.Time |> Option.defaultValue history.Path.FinalState.Time
+          Actions = history.Path.Actions
           Events = history.Checkpoints |> List.collect _.Events
-          Depth = history.Path.ChoicesConsumed; TurnsConsumed = history.Path.FinalState.TurnsConsumed
+          Depth = history.Path.ChoicesConsumed
+          TurnsConsumed = last |> Option.map _.TurnsConsumed |> Option.defaultValue history.Path.FinalState.TurnsConsumed
           Outcome = Battle.outcome history.Path.FinalState; End = Some history.Path.End }
 
     let private findAt (constraint': Constraint) (history: SearchHistory) =
@@ -114,7 +119,7 @@ module Analysis =
         | Some best when not (improves candidate best) -> Some best
         | _ -> Some candidate
 
-    let find retainMatches condition limits initial =
+    let private findWith visit retainMatches condition limits initial =
         let retained = ResizeArray<ConditionMatch>()
         let mutable count = 0
         let mutable first = None
@@ -125,29 +130,42 @@ module Analysis =
                 if retainMatches then retained.Add candidate
                 if first.IsNone then first <- Some candidate
                 minimum <- prefer (fun left right -> left.At.Depth < right.At.Depth) candidate minimum)
-        Search.visitHistories inspect limits initial
+        visit inspect limits initial
         |> Result.map (fun stats ->
             { Matches = List.ofSeq retained; MatchCount = count; FirstFound = first
               MinimumDepth = minimum; Statistics = stats })
 
-    let measure retainMeasurements constraints metric limits initial =
+    let find retainMatches condition limits initial = findWith Search.visitHistories retainMatches condition limits initial
+
+    let findWindow window retainMatches condition limits initial =
+        findWith (Search.visitWindow window) retainMatches condition limits initial
+
+    let internal qualifies constraints history = constraints |> List.forall (fun condition -> (findAt condition history).IsSome)
+
+    let private measureWith visit retainMeasurements constraints metric limits initial =
         let retained = ResizeArray<Measurement>()
         let mutable eligible = 0
         let mutable minimum = None
         let mutable maximum = None
         let inspect history =
-            if constraints |> List.forall (fun condition -> (findAt condition history).IsSome) then
+            if qualifies constraints history then
                 let candidate = measurePath metric history
                 eligible <- eligible + 1
                 if retainMeasurements then retained.Add candidate
                 minimum <- prefer (fun left right -> left.Value < right.Value) candidate minimum
                 maximum <- prefer (fun left right -> left.Value > right.Value) candidate maximum
-        Search.visitHistories inspect limits initial
+        visit inspect limits initial
         |> Result.map (fun stats ->
             { Measurements = List.ofSeq retained; EligiblePaths = eligible; Minimum = minimum
               Maximum = maximum; Statistics = stats })
 
-    let optimize constraints objective limits initial =
+    let measure retainMeasurements constraints metric limits initial =
+        measureWith Search.visitHistories retainMeasurements constraints metric limits initial
+
+    let measureWindow window retainMeasurements constraints metric limits initial =
+        measureWith (Search.visitWindow window) retainMeasurements constraints metric limits initial
+
+    let private optimizeWith measure constraints objective limits initial =
         measure false constraints objective.Metric limits initial
         |> Result.map (fun report ->
             let best =
@@ -155,3 +173,8 @@ module Analysis =
                 | OptimizationDirection.Maximize -> report.Maximum
                 | OptimizationDirection.Minimize -> report.Minimum
             { Best = best; EligiblePaths = report.EligiblePaths; Statistics = report.Statistics })
+
+    let optimize constraints objective limits initial = optimizeWith measure constraints objective limits initial
+
+    let optimizeWindow window constraints objective limits initial =
+        optimizeWith (measureWindow window) constraints objective limits initial

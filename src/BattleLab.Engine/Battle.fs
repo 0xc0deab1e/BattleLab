@@ -1061,64 +1061,68 @@ module Battle =
           Reactions = []
           PendingActionsProcessed = 0 }
 
-    let private advanceCore contract rules triggers statusDefinitions state =
+    let private advanceCore acceptTime contract rules triggers statusDefinitions state =
         match outcome state with
         | Ongoing ->
             acquire state
             |> Result.bind (fun (turn, acquired) ->
-                let execution =
-                    executionFor contract triggers statusDefinitions (acquired.TurnsConsumed + 1L) turn acquired
-                    |> emit rules None (TurnAcquired turn)
+                if not (acceptTime acquired.Time) then Ok None
+                else
+                    let execute () =
+                        let execution =
+                            executionFor contract triggers statusDefinitions (acquired.TurnsConsumed + 1L) turn acquired
+                            |> emit rules None (TurnAcquired turn)
 
-                execution
-                |> drain rules
-                |> Result.bind (fun acquired -> acquired |> tickDuration true rules turn.ActorId |> drain rules)
-                |> Result.bind (fun expired ->
-                    let started = emit rules None (TurnStarted turn) expired
-                    expired.State.Units[turn.ActorId].Statuses
-                    |> StatusInstance.all
-                    |> Seq.fold (fun current status ->
-                        if status.Definition.TurnStartDamage > 0 then
-                            applyDamage rules None status.SourceId current turn.ActorId status.Definition.TurnStartDamage DamageProfile.periodic
-                        else current) started
-                    |> drain rules)
-                |> Result.bind (fun started ->
-                    let actor = started.State.Units[turn.ActorId]
+                        execution
+                        |> drain rules
+                        |> Result.bind (fun acquired -> acquired |> tickDuration true rules turn.ActorId |> drain rules)
+                        |> Result.bind (fun expired ->
+                            let started = emit rules None (TurnStarted turn) expired
+                            expired.State.Units[turn.ActorId].Statuses
+                            |> StatusInstance.all
+                            |> Seq.fold (fun current status ->
+                                if status.Definition.TurnStartDamage > 0 then
+                                    applyDamage rules None status.SourceId current turn.ActorId status.Definition.TurnStartDamage DamageProfile.periodic
+                                else current) started
+                            |> drain rules)
+                        |> Result.bind (fun started ->
+                            let actor = started.State.Units[turn.ActorId]
 
-                    let choices =
-                        if canAct actor then
-                            rules.Choices started.State actor.Id
-                            |> List.filter (fun choice -> readySkill choice.SkillId actor)
-                        else []
+                            let choices =
+                                if canAct actor then
+                                    rules.Choices started.State actor.Id
+                                    |> List.filter (fun choice -> readySkill choice.SkillId actor)
+                                else []
 
-                    let evaluated =
-                        match contract with
-                        | None -> Ok(choices |> List.filter (fun choice -> choice.BurstLevel = 0), Map.empty)
-                        | Some c ->
-                            choices |> List.fold (fun result (choice: ActionChoice) ->
-                                result |> Result.bind (fun (available, candidates) ->
-                                    if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
-                                    else
-                                        inputTargets c started.State actor.Id choice
-                                        |> Result.map (fun (count, ids) ->
-                                            if Option.exists (fun n -> n > List.length ids) count then available, candidates
-                                            else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates))) (Ok([], Map.empty))
-                            |> Result.map (fun (options,candidates) -> List.rev options,candidates)
-                    evaluated |> Result.bind (fun (options, candidates) ->
-                        match options with
-                        | [] ->
-                            let reason =
-                                if actor.IsDead then DeadActor
-                                elif not (canAct actor) then ActionBlocked
-                                else NoAvailableSkill
-                            started
-                            |> emit rules None (ActionSkipped(turn, reason))
-                            |> drain rules
-                            |> Result.bind (consumeTurn rules)
-                        | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = options; Candidates = candidates }))))
-        | result -> Ok(BattleEnded result)
+                            let evaluated =
+                                match contract with
+                                | None -> Ok(choices |> List.filter (fun choice -> choice.BurstLevel = 0), Map.empty)
+                                | Some c ->
+                                    choices |> List.fold (fun result (choice: ActionChoice) ->
+                                        result |> Result.bind (fun (available, candidates) ->
+                                            if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
+                                            else
+                                                inputTargets c started.State actor.Id choice
+                                                |> Result.map (fun (count, ids) ->
+                                                    if Option.exists (fun n -> n > List.length ids) count then available, candidates
+                                                    else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates))) (Ok([], Map.empty))
+                                    |> Result.map (fun (options,candidates) -> List.rev options,candidates)
+                            evaluated |> Result.bind (fun (options, candidates) ->
+                                match options with
+                                | [] ->
+                                    let reason =
+                                        if actor.IsDead then DeadActor
+                                        elif not (canAct actor) then ActionBlocked
+                                        else NoAvailableSkill
+                                    started
+                                    |> emit rules None (ActionSkipped(turn, reason))
+                                    |> drain rules
+                                    |> Result.bind (consumeTurn rules)
+                                | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = options; Candidates = candidates })))
+                    execute () |> Result.map Some)
+        | result -> Ok(Some(BattleEnded result))
 
-    let advance rules state = advanceCore None rules [] Map.empty state
+    let advance rules state = advanceCore (fun _ -> true) None rules [] Map.empty state |> Result.map Option.get
 
     let private registeredDefinitions (BattleTriggers(triggers, definitions)) state =
         let validTrigger plan =
@@ -1184,14 +1188,18 @@ module Battle =
                     let finished = flushGauge settled
                     finished.State, List.rev finished.Events))
 
-    let private advanceRegistered contract rules (BattleTriggers(triggers, _) as definitions) state =
+    let private advanceRegistered acceptTime contract rules (BattleTriggers(triggers, _) as definitions) state =
         registeredDefinitions definitions state
-        |> Result.bind (fun registry -> advanceCore contract rules triggers registry state)
+        |> Result.bind (fun registry -> advanceCore acceptTime contract rules triggers registry state)
 
-    let advanceWithTriggers rules triggers state = advanceRegistered None rules triggers state
+    let advanceWithTriggers rules triggers state =
+        advanceRegistered (fun _ -> true) None rules triggers state |> Result.map Option.get
 
     let advanceWithContract contract rules triggers state =
-        advanceRegistered (Some contract) rules triggers state
+        advanceRegistered (fun _ -> true) (Some contract) rules triggers state |> Result.map Option.get
+
+    let tryAdvanceWithContractThrough latestTime contract rules triggers state =
+        advanceRegistered (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
 
     let enumerateChoices (decision: ActionDecision) =
         // Chosen targets retain input order, including for per-target effects and rolls.

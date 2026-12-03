@@ -85,3 +85,33 @@ dotnet run --project $console -- --analyze potential blue 3 unlimited "$pack/sce
 ```
 
 `gimmick`은 표적의 첫 직접 스킬 사용 전 불사 해제와 이후 적의 공격 접촉을 시간순으로 검사한다. `synergy`는 루나의 공격·S3·버스트 사용을 집계하며, 예제 네 개는 루나와 상대의 초기 입력을 유지하고 지원 구성만 바꾼다. `potential`은 상대 팀 첫 직접 스킬 사용 전 지정 팀의 공격 수를 최대화한다. 두 공격 지표는 정량·비정량 공격 접촉을 행동 ID로 중복 제거하므로 광역 공격 한 번은 1로 센다. 자동 공격도 포함하며 광역 피격 대상 수나 공격에 수반되는 별도 고정 피해는 공격 횟수에 더하지 않는다.
+
+### 시간·소비 턴·이벤트 구간
+
+`SearchWindow.ThroughTime`은 엔진이 계산한 다음 획득 시각에 적용하는 포함 상한이다. 그 시각을 넘는 턴은 획득·시작 효과를 실행하기 전에 중단한다. 같은 시각에 일어나는 추가 턴과 자동 발동은 포함하며, 그보다 먼저 다른 종료 조건을 충족하면 그 조건에서 멈춘다. 시간 경계에서 마지막 정산 상태를 반환하며 상한까지의 가상 게이지 상태를 생성하지 않는다.
+
+`StopAt`에 전체·캐릭터·팀 소비 턴, 상태, 이벤트, 전투 종료를 하나 이상 지정하거나 시간 상한과 함께 사용할 수 있다. 여러 경계 중 먼저 충족된 경계가 구간을 닫는다. 소비 턴은 엔진 카운터를 그대로 사용하므로 행동 불능으로 소비한 턴과 추가 턴은 포함하고 자동 추가 공격은 별도로 세지 않는다. 상태 조건은 입장과 턴 정산마다 평가한다.
+
+이벤트 경계는 일치 이벤트까지의 접두부를 반환한다. 선택 전 시작 효과에서 일치하면 해당 선택은 기록하지 않는다. 진행 중인 턴에서 잘렸다면 `State`는 직전 정산 상태이며, 평가 컨텍스트의 `Time`과 `TurnsConsumed`는 경계의 시각과 접두부의 소비 사건까지 반영한다. 잘린 턴의 스탯 변화를 평가할 때는 이벤트를 사용한다. 입장 이벤트는 입장 직전 상태를 기준으로 삼는다.
+
+`Analysis.findWindow`, `measureWindow`, `optimizeWindow`는 지정한 구간을 정상 완료한 경로를 평가한다. 구간 전에 선택 깊이·시나리오 턴 한도에 닿거나, 종료 조건에 전투 종료를 지정하지 않은 상태에서 전투가 끝난 경로는 `IncompletePaths`로 집계한다. 노드 제한은 `NodeLimitReached`로 별도 보고한다. 기존 깊이 기준 분석은 이전 완료 규칙을 사용한다.
+
+### 초기 입력 탐색
+
+`Sweep.run`은 `InputVariable`의 이산 후보 또는 포함 상한을 가진 양의 간격 범위에서 모든 후보 조합을 생성한다. 입력은 스탯, 최대·초기 HP, 초기 게이지·AP, 성장, 스킬 레벨, 장비 효과(0 또는 1)다. 비율형 스탯은 15%를 `0.15`처럼 전달한다. 최대 HP만 변경할 때 기존 입력이 풀 HP였다면 변경한 최대 HP로 시작한다. 초기 HP를 지정하면 그 값을 사용한다. 각 조합은 원본 유닛 정의와 변경한 설정에서 다시 구성하고 같은 Seed로 입장 효과부터 실행한다.
+
+`Exists`는 관측한 증인이 있으면 참이다. `All`은 관측한 반례가 있으면 거짓이며, 평가 대상이 하나 이상이고 전체 경로를 완료해야 참이다. 불완전 탐색의 미확인 결과는 `Unknown`이다. 제약은 대상 경로를 걸러내고 목표는 해당 경로들의 참·거짓을 판정한다. 최적화는 제약을 통과한 경로에서 계산하므로, 목표 충족이 최적화의 전제라면 목표를 제약에도 지정한다. 빈 대상 집합은 두 판정 모두 거짓이다. 증인·반례 여부는 고정 Seed에서 탐색한 행동 공간에 한정되며 경로 비율은 확률을 뜻하지 않는다.
+
+`InputsComplete`는 후보 조합을 모두 방문했는지 표시한다. `PathsComplete`는 방문한 조합의 경로 검증을 표시하며, 구성 오류는 조합별로 보존한다. 확정 최적값에는 두 종류의 완료가 필요하다. `Sweep.matching`으로 유효한 조합 관계를, `Sweep.extrema`로 관측 최솟값·최댓값을 확인한다. 단일 수치 범위는 `Sweep.intervals`로 인접한 검증 후보끼리 묶는다. 구간 사이와 샘플 간의 미탐색 입력은 판정을 보장하지 않는다.
+
+```powershell
+dotnet run --project $console -- --sweep order unlimited 3 unlimited examples/analysis/ame-order-sweep.battle @defs
+dotnet run --project $console -- --sweep intervals unlimited 1 unlimited examples/analysis/disjoint-ap.battle
+foreach ($window in 'time:0.75', 'turns:4', 'team:red:1') {
+  foreach ($roster in 'solo', 'ame', 'delta', 'both') {
+    dotnet run --project $console -- --analyze-window luna $window 11 10000 "examples/analysis/luna-window-$roster.battle" @defs
+  }
+}
+```
+
+콘솔 구간 인자는 쉼표로 조합할 수 있다. 예를 들어 `time:0.75,team:red:1,battle`은 세 기준 중 먼저 도달한 경계에서 멈춘다. 추가로 `unit:luna:2`는 루나의 소비 턴, `selected:foe`는 상대의 직접 스킬 사용 이벤트를 지정한다. 상태 및 임의 이벤트 조건은 F# 계약으로 지정한다. 각 결과는 초기 입력, Seed, 후보 집합, 계산량 한도 및 현재 전투 모델에 한정된다.

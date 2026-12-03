@@ -1,0 +1,6 @@
+; Ame starts ready. Luna's equipped hit reaction and Ame's burst alter the next decision.
+(scenario (seed 20260324) (max_turns 10)
+ (fighter ame mystic-sage-ame blue (growth 3) (gauge 100) (ap 120)
+   (levels (time-of-enlightenment 5) (sacred-paw 5)))
+ (fighter ally reserve blue (speed 100))
+ (fighter enemy demiurge-luna red (speed 100) (equipment demiurge-luna-ee)))

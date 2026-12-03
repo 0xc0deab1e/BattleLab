@@ -1,0 +1,9 @@
+; AP reaches zero at two disjoint groups of input candidates.
+(unit spender (stats (speed 100) (max_hp 100))
+ (skill wait (input_targets none)
+   (burst 1 4 1) (burst 2 5 1)))
+(unit observer (stats (speed 1) (max_hp 100))
+ (skill wait (input_targets none)))
+(scenario (seed 1) (max_turns 4)
+ (fighter a spender blue (gauge 100) (growth 1))
+ (fighter b observer red))
