@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="AnalysisExamples.fs" />
     <Compile Include="Program.fs" />
     <ProjectReference Include="../BattleLab.Runtime/BattleLab.Runtime.fsproj" />
   </ItemGroup>

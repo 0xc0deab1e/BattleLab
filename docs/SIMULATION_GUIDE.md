@@ -58,3 +58,30 @@ dotnet run --project src/BattleLab.Console -- --search 2 100 examples/scenarios/
 ```
 
 두 번째 인자에 `unlimited`를 지정할 수도 있다. 고정 대상 수가 커지거나 `Unrestricted`를 사용하면 순서 있는 대상 목록이 빠르게 늘어난다.
+
+## 경로 평가
+
+`Predicate`와 `Metric`은 `EvaluationContext`에서 조건과 수치를 계산하는 함수다. `Objective`는 지표와 최대화·최소화 방향을 결합한다. `Constraint`는 평가 구간(`InWindow`), 범위(`Scope`), 조건(`Predicate`)을 지정한다. 조건 함수는 `Predicate.both`, `Predicate.either`, `Predicate.negate`로 조합한다. 제약 목록은 모두 충족해야 한다.
+
+- `Final`은 구간에 속하는 최종 정산만 평가한다. `Ever`는 구간에서 처음 충족한 정산을 반환한다. `Always`는 구간 전체에서 참일 때 마지막 정산을 반환한다. 구간이 비어 있으면 조건은 충족되지 않는다.
+- 정산 지점은 입장 완료, 직접 선택 정산 및 자동으로 소비한 턴의 정산이다. 이벤트는 시간순 누적이며 직접 선택 이력은 별도다. 일시적인 상태 변화는 이벤트로 확인한다. 종료 사유는 경로의 마지막 정산에서 조회할 수 있다.
+- `Analysis.find`는 DFS에서 먼저 발견한 종료 경로와 최초 충족 깊이가 가장 작은 경로를 별도로 반환한다. 반환된 `At.Actions`와 `At.State`는 충족 시점까지의 행동과 상태다. 같은 깊이와 같은 지표값은 먼저 방문한 경로를 대표로 유지한다.
+- `Analysis.measure`는 경로별 값 및 최솟값·최댓값을, `Analysis.optimize`는 제약을 통과한 단일 지표의 관측 최선값을 반환한다. 경로별 목록을 생략해 집계만 남길 수 있다. `Search.visitHistories`로 종료 경로를 순차 평가하며 기존 `Search.run`의 전체 경로 반환도 사용할 수 있다.
+- 분석은 완료된 경로를 대상으로 한다. 노드 제한에 걸리면 아직 종료되지 않은 경로의 접두부는 집계에 포함하지 않는다. 이때 관측 후보와 확정 최적해를 구분하며, 일치 경로 0개는 미발견을 뜻한다. 결과는 준비된 초기 전투, 고정 Seed, 모델과 입력 한도에 한정된다. 보고 시간에는 평가 함수 실행이 포함된다.
+
+### Native 분석 사례
+
+```powershell
+$pack = 'content/packs/outerplane'
+$defs = @(Get-ChildItem "$pack/statuses/*.battle" | ForEach-Object FullName) +
+  @(Get-ChildItem "$pack/units/*.battle" | ForEach-Object FullName) +
+  @('content/packs/synthetic/units/reserve.battle')
+$console = 'src/BattleLab.Console'
+dotnet run --project $console -- --analyze gimmick ame 3 unlimited "$pack/scenarios/vlada-delta-ame-luna.battle" @defs
+foreach ($roster in 'solo', 'ame', 'delta', 'both') {
+  dotnet run --project $console -- --analyze synergy luna 4 unlimited "examples/analysis/luna-$roster.battle" @defs
+}
+dotnet run --project $console -- --analyze potential blue 3 unlimited "$pack/scenarios/vlada-delta-ame-luna.battle" @defs
+```
+
+`gimmick`은 표적의 첫 직접 스킬 사용 전 불사 해제와 이후 적의 공격 접촉을 시간순으로 검사한다. `synergy`는 루나의 공격·S3·버스트 사용을 집계하며, 예제 네 개는 루나와 상대의 초기 입력을 유지하고 지원 구성만 바꾼다. `potential`은 상대 팀 첫 직접 스킬 사용 전 지정 팀의 공격 수를 최대화한다. 두 공격 지표는 정량·비정량 공격 접촉을 행동 ID로 중복 제거하므로 광역 공격 한 번은 1로 센다. 자동 공격도 포함하며 광역 피격 대상 수나 공격에 수반되는 별도 고정 피해는 공격 횟수에 더하지 않는다.

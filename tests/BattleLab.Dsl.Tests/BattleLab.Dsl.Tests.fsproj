@@ -7,6 +7,7 @@
   <Compile Include="DeltaTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="SearchTests.fs" />
+  <Compile Include="AnalysisTests.fs" />
   <ProjectReference Include="../../src/BattleLab.Dsl/BattleLab.Dsl.fsproj" />
   <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
   <PackageReference Include="NUnit" Version="4.3.2" />

@@ -18,6 +18,7 @@ let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
     + "       BattleLab.Console --scenario FILE [CONTENT ...]\n"
     + "       BattleLab.Console --search MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --analyze CASE SUBJECT MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -654,7 +655,7 @@ let private runScenario paths =
             printfn "Outcome: %A" result.Outcome
             0)
 
-let private runSearch depthArg nodesArg paths =
+let private withSearch depthArg nodesArg paths run =
     let parse (input: string) =
         match Int32.TryParse(input, NumberStyles.None, culture) with
         | true, value -> Some value
@@ -667,19 +668,23 @@ let private runSearch depthArg nodesArg paths =
             | Error message -> eprintfn "Scenario error: %s" message; 1
             | Ok simulation ->
                 let limits: BattleLab.Content.SearchLimits = { MaxDepth = depth; MaxNodes = maxNodes }
-                match BattleLab.Content.Search.run limits simulation with
-                | Error error -> eprintfn "Search error: %A" error; 1
-                | Ok result ->
-                    for path in result.Paths do
-                        printfn "Path (%d choices, %A)" path.ChoicesConsumed path.End
-                        for step in path.Actions do
-                            printfn "  %s %s burst=%d targets=%A" step.ActorId step.Choice.SkillId step.Choice.BurstLevel step.Choice.Targets
-                        printfn "%A" path.FinalState
-                    printfn "Nodes=%d Paths=%d MaxDepth=%d ElapsedMs=%.3f NodeLimitReached=%b"
-                        result.VisitedNodes result.CompletedPaths result.MaxDepthReached
-                        result.Elapsed.TotalMilliseconds result.NodeLimitReached
-                    if result.NodeLimitReached then 3 else 0)
+                run scenario.Seed limits simulation)
     | _ -> eprintfn "%s" usage; 2
+
+let private runSearch depthArg nodesArg paths =
+    withSearch depthArg nodesArg paths (fun _ limits simulation ->
+        match BattleLab.Content.Search.run limits simulation with
+        | Error error -> eprintfn "Search error: %A" error; 1
+        | Ok result ->
+            for path in result.Paths do
+                printfn "Path (%d choices, %A)" path.ChoicesConsumed path.End
+                for step in path.Actions do
+                    printfn "  %s %s burst=%d targets=%A" step.ActorId step.Choice.SkillId step.Choice.BurstLevel step.Choice.Targets
+                printfn "%A" path.FinalState
+            printfn "Nodes=%d Paths=%d MaxDepth=%d ElapsedMs=%.3f NodeLimitReached=%b"
+                result.VisitedNodes result.CompletedPaths result.MaxDepthReached
+                result.Elapsed.TotalMilliseconds result.NodeLimitReached
+            if result.NodeLimitReached then 3 else 0)
 
 let private runRuntime () =
     let utf8 = System.Text.UTF8Encoding(false)
@@ -698,6 +703,8 @@ let main args =
     | ["--runtime-jsonl"] -> runRuntime ()
     | "--scenario" :: path :: content -> runScenario (path :: content)
     | "--search" :: depth :: nodes :: path :: content -> runSearch depth nodes (path :: content)
+    | "--analyze" :: name :: subject :: depth :: nodes :: path :: content ->
+        withSearch depth nodes (path :: content) (BattleLab.ConsoleAnalysisExamples.run name subject)
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()

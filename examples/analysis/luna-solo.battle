@@ -1,0 +1,4 @@
+; Fixed-seed synthetic encounter. Only the support roster varies.
+(scenario (seed 35) (max_turns 4)
+ (fighter luna demiurge-luna blue (speed 100) (gauge 99) (growth 5))
+ (fighter foe reserve red (speed 1) (max_hp 10000)))
