@@ -1,0 +1,63 @@
+{
+  "seed": "20260324",
+  "turns": "3",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "delta": 10059,
+    "vlada": 6526,
+    "luna": 7597,
+    "ame": 6526
+  },
+  "skills": [
+    "code-reverse",
+    "twin-mega-cannon",
+    "crush-gear",
+    "destruction-blade",
+    "crush-gear"
+  ],
+  "bursts": [
+    {
+      "skillId": "twin-mega-cannon",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "vlada": {
+      "actionPoints": 50,
+      "gauge": "0",
+      "cooldowns": {
+        "destruction-blade": 2
+      },
+      "statuses": [
+        "demiurge-vlada-destroyers-punishment"
+      ]
+    },
+    "luna": {
+      "actionPoints": 0,
+      "gauge": "4/5",
+      "cooldowns": {
+        "moonlight-heralding-dawn": 1
+      },
+      "statuses": [
+        "demiurge-luna-white-night",
+        "demiurge-vlada-growth-gauge",
+        "outerplane-defense-down",
+        "outerplane-heal-block"
+      ]
+    },
+    "ame": {
+      "actionPoints": 0,
+      "gauge": "4/5",
+      "cooldowns": {
+        "sacred-paw": 1
+      },
+      "statuses": [
+        "demiurge-vlada-growth-gauge",
+        "outerplane-defense-down",
+        "outerplane-heal-block"
+      ]
+    }
+  }
+}

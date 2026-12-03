@@ -1,0 +1,86 @@
+(unit demiurge-vlada
+ (stats (speed 162) (max_hp 6526) (attack 2518) (defense 1382)
+   (critical_rate 15%) (critical_damage 180%) (penetration 0%)
+   (damage_increase 6%) (damage_reduction 2.4%) (critical_damage_reduction 0%)
+   (effectiveness 190) (resilience 144))
+ (element dark)
+ (battle_type speed)
+ (ultimate destruction-blade)
+
+ (skill twin-mega-cannon
+   (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect delay (each (contacts action)
+     (attempt cooldown_increase 50% normal check (raise_ultimate_cooldown 1))))
+   ; The published enhancement rows disagree. Intermediate activation is unmodeled.
+   (level 2 (effect delay (sequence)))
+   (level 3)
+   (level 4)
+   (level 5 (effect delay (each (contacts action)
+     (attempt cooldown_increase 100% normal check (raise_ultimate_cooldown 1)))))
+   (burst 1 50 1
+     (effect defense-down (each (contacts action)
+       (attempt outerplane-defense-down skip normal check (apply outerplane-defense-down)))))
+   (burst 2 75 3 (effect advance (targets self (gauge 20%p))))
+   (burst 3 100 5
+     (input_targets none)
+     (effect attack (targets enemies (attack_contact)))
+     (effect raptor (targets self (follow_up crush-gear)))))
+
+ (skill crush-gear
+   (selectable false) (input_targets none) (cooldown 3)
+   (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment)
+     (sequence
+       (targets self (lower_cooldown destruction-blade 1))
+       (targets enemies (attack_contact prevent_counter)))
+     (targets enemies (attack_contact))))
+   (level 2)
+   (level 3)
+   (level 4 (cooldown 2))
+   (level 5 (cooldown 1)))
+
+ (skill destruction-blade
+   (input_targets none) (cooldown 5) (cooldown_before_effects true)
+   (effect dispel (each enemies (attempt buff_dispel 70% normal check
+     (clear_buffs all))))
+   (effect punishment (when (> (dispelled_enemy_buffs action) 0)
+     (targets self (apply demiurge-vlada-destroyers-punishment))))
+   (effect attack (targets enemies (attack_contact)))
+   (effect heal-block (each enemies (attempt outerplane-heal-block 70% normal check
+     (apply outerplane-heal-block))))
+   (effect raptor (targets self (follow_up crush-gear)))
+   (level 2)
+   (level 3 (cooldown 4)
+     (effect dispel (each enemies (attempt buff_dispel 80% normal check (clear_buffs all))))
+     (effect heal-block (each enemies (attempt outerplane-heal-block 80% normal check
+       (apply outerplane-heal-block)))))
+   (level 4)
+   (level 5
+     (effect dispel (each enemies (attempt buff_dispel 100% normal check (clear_buffs all))))
+     (effect heal-block (each enemies (attempt outerplane-heal-block 100% normal check
+       (apply outerplane-heal-block))))))
+
+ (unlock (growth 4) twin-mega-cannon
+   (trigger vlada-entry-ap entered_battle owner 1 (targets self (ap 50))))
+ (unlock (growth 4) twin-mega-cannon
+   (trigger vlada-entry-attack entered_battle owner 1
+     (targets other_allies (apply demiurge-vlada-growth-attack))))
+ (unlock (growth 5) twin-mega-cannon
+   (trigger vlada-entry-gauge entered_battle owner 1
+     (targets enemies (apply demiurge-vlada-growth-gauge))))
+ (unlock (growth 6) twin-mega-cannon
+   (trigger vlada-entry-attack-extra entered_battle owner 1
+     (targets other_allies (apply demiurge-vlada-growth-attack))))
+ (unlock (growth 6) twin-mega-cannon
+   (trigger vlada-entry-speed entered_battle owner 1
+     (targets self (apply outerplane-speed-up))))
+
+ (unlock (equipment demiurge-vlada-ee) twin-mega-cannon
+   (application_bonus (if (element_is target light) 30 0)))
+ (unlock (equipment demiurge-vlada-ee) destruction-blade
+   (application_bonus (if (element_is target light) 30 0)))
+ (unlock (equipment demiurge-vlada-ee-plus10) twin-mega-cannon
+   (application_bonus (+ (if (element_is target light) 30 0)
+     (if (> burst_level 0) (* (stat actor effectiveness) 50%) 0))))
+ (unlock (equipment demiurge-vlada-ee-plus10) destruction-blade
+   (application_bonus (if (element_is target light) 30 0))))

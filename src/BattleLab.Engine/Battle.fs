@@ -65,6 +65,7 @@ module EffectiveStats =
         | FinalDamageReductionStat -> unit.DamageStats.FinalDamageReduction
         | EffectivenessStat -> unit.Application.Effectiveness
         | ResilienceStat -> unit.Application.Resilience
+        | GaugeGainRateStat -> Rational.ofInt 1
 
     let rec private condition (state: BattleState) (unit: BattleUnit) = function
         | Always -> true
@@ -107,7 +108,7 @@ module EffectiveStats =
         match stat with
         | SpeedStat when Rational.compare total zero <= 0 ->
             if Rational.compare baseStat one < 0 then baseStat else one
-        | AttackStat | DefenseStat when Rational.compare total zero < 0 -> zero
+        | AttackStat | DefenseStat | GaugeGainRateStat when Rational.compare total zero < 0 -> zero
         | _ -> total
 
     let element (unit: BattleUnit) =
@@ -152,6 +153,7 @@ module Battle =
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
                           Cooldowns = Map.empty
+                          UltimateSkill = None
                           Statuses = Map.empty
                           TurnsConsumed = 0L })
 
@@ -213,9 +215,18 @@ module Battle =
             |> List.filter (fun instance -> instance.InstanceId <> status.InstanceId)
         setStatusGroup status.HolderId status.Definition.Id remaining execution
 
-    let private permitsReaction (origin: ActionTrace option) event (action: PendingAction) =
+    let private permitsReaction (state: BattleState) (origin: ActionTrace option) event (action: PendingAction) =
+        let protectedContact =
+            match event with
+            | UnquantifiedAttackHit(trace, target, true) ->
+                action.ActorId = target ||
+                (match Map.tryFind action.ActorId state.Units, Map.tryFind trace.Action.ActorId state.Units with
+                 | Some responder, Some attacker -> responder.Team <> attacker.Team
+                 | _ -> false)
+            | _ -> false
         match action.Kind with
         | Reaction -> true
+        | Revenge | SwiftResponse -> not protectedContact
         | Counter ->
             match event with
             | ActionCancelled { Kind = Counter } -> false
@@ -388,7 +399,7 @@ module Battle =
                 | _ -> origin |> Option.map _.Action
             let scheduled =
                 rules.OnEvent execution.State legacyOrigin event
-                |> List.filter (permitsReaction origin event)
+                |> List.filter (permitsReaction execution.State origin event)
                 |> List.fold (fun current action ->
                     { current with Reactions = { Action = action; Trigger = None; Invocation = None } :: current.Reactions }) logged
 
@@ -398,7 +409,7 @@ module Battle =
                 let eligibleKind =
                     match event with
                     | UnquantifiedAttackHit(_, _, true) -> origin |> Option.forall (fun trace -> trace.Action.Kind <> Counter || ownerAction.Kind <> Counter)
-                    | _ -> ownerAction.Kind <> Counter || permitsReaction origin event ownerAction
+                    | _ -> ownerAction.Kind <> Counter || permitsReaction execution.State origin event ownerAction
                 if Option.isSome current.Failure
                    || not (plan.OwnerEligible execution.State.Units[plan.OwnerId])
                    || not eligibleKind then
@@ -408,7 +419,7 @@ module Battle =
                         { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
                     match plan.Observe execution.State roles with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
-                    | Ok(Some action) when permitsReaction origin event action ->
+                    | Ok(Some action) when permitsReaction execution.State origin event action ->
                         match tryReserve plan signal current with
                         | None -> current
                         | Some consume ->
@@ -644,6 +655,11 @@ module Battle =
             else execution |> updateUnit id (fun unit -> { unit with ActionPoints = after })
                            |> emit rules origin (ActionPointsChanged(id, before, after))
         | ModifyGauge(id, delta) ->
+            let delta =
+                match Map.tryFind id execution.State.Units with
+                | Some unit when Rational.compare delta zero > 0 ->
+                    Rational.multiply delta (EffectiveStats.value execution.State unit GaugeGainRateStat)
+                | _ -> delta
             let changes =
                 execution.GaugeChanges
                 |> Map.change id (function
@@ -675,10 +691,11 @@ module Battle =
                     extendStatusDuration rules origin id statusId turns current
                 else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
-        | RemoveDebuffs(id, count) ->
+        | RemoveDebuffs(id, count) | RemoveBuffs(id, count) ->
+            let category = match operation with RemoveBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
             |> StatusInstance.all
-            |> Seq.filter (fun status -> status.Definition.Category = Debuff && status.Definition.Dispellable)
+            |> Seq.filter (fun status -> status.Definition.Category = category && status.Definition.Dispellable)
             |> Seq.sortBy _.InstanceId
             |> Seq.truncate (count |> Option.defaultValue System.Int32.MaxValue)
             |> Seq.fold (fun current status ->
@@ -706,12 +723,16 @@ module Battle =
             execution |> updateUnit id (fun unit ->
                 unit.Cooldowns |> Map.fold (fun updated skill remaining -> setCooldown skill (remaining - turns) updated) unit)
         | ReduceAllCooldowns _ -> execution
-        | IncreaseCooldown(id, skill, turns) when turns > 0 ->
+        | IncreaseCooldown(id, _, turns) | IncreaseUltimateCooldown(id, turns) when turns > 0 ->
             execution
             |> updateUnit id (fun unit ->
-                let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
-                setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit)
-        | IncreaseCooldown _ -> execution
+                let skill = match operation with IncreaseCooldown(_, skill, _) -> Some skill | _ -> unit.UltimateSkill
+                match skill with
+                | None -> unit
+                | Some skill ->
+                    let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
+                    setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit)
+        | IncreaseCooldown _ | IncreaseUltimateCooldown _ -> execution
         | ResetCooldown(id, skill) -> execution |> updateUnit id (setCooldown skill 0)
         | ResetAllCooldowns id -> execution |> updateUnit id (fun unit -> { unit with Cooldowns = Map.empty })
         | QueueFollowUp(id, choice) ->
@@ -1109,7 +1130,7 @@ module Battle =
                 | UseSkill(SetCooldownOnUse turns) -> turns >= 0
                 | _ -> true
             let validKind =
-                match plan.Action.Kind with Reaction | Counter | DeathReaction -> true | _ -> false
+                match plan.Action.Kind with Reaction | Counter | Revenge | SwiftResponse | DeathReaction -> true | _ -> false
             validLimit && validPayload && validKind
             && not (System.String.IsNullOrWhiteSpace plan.Id)
             && not (System.String.IsNullOrWhiteSpace plan.Action.Choice.SkillId)

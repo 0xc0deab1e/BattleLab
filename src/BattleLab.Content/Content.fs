@@ -14,6 +14,8 @@ type Skill =
       Cooldown: int
       SetCooldownBeforeEffects: bool
       InputTargets: InputTargetPolicy
+      Selectable: bool
+      ApplicationBonus: Value option
       Effects: (string * Effect) list
       Triggers: Trigger list
       Burst: BurstTier list }
@@ -26,6 +28,7 @@ and BurstTier =
 and SkillChange =
     | SetSkillCooldown of int
     | SetInputTargets of InputTargetPolicy
+    | SetApplicationBonus of Value
     | PutEffect of string * Effect
     | RemoveEffect of string
     | PutTrigger of Trigger
@@ -45,6 +48,7 @@ type UnitDefinition =
       Defaults: BaseStats option
       Element: Element option
       BattleType: string option
+      UltimateSkill: string option
       InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
       Passive: Trigger list
@@ -64,6 +68,7 @@ type UnitConfig =
 
 type ConfiguredUnit =
     { DefinitionId: string
+      UltimateSkill: string option
       Input: UnitConfig
       Skills: Map<string, Skill>
       Triggers: Trigger list }
@@ -78,6 +83,7 @@ module Content =
     let private change (skill: Skill) = function
         | SetSkillCooldown n -> { skill with Cooldown = n }
         | SetInputTargets policy -> { skill with InputTargets = policy }
+        | SetApplicationBonus value -> { skill with ApplicationBonus = Some value }
         | PutEffect(id, effect) -> { skill with Effects = put id effect skill.Effects }
         | RemoveEffect id -> { skill with Effects = List.filter (fst >> (<>) id) skill.Effects }
         | PutTrigger trigger ->
@@ -130,7 +136,7 @@ module Content =
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
-                    Ok { DefinitionId = definition.Id; Input = { input with Application = application }; Skills = skills; Triggers = triggers })
+                    Ok { DefinitionId = definition.Id; UltimateSkill = definition.UltimateSkill; Input = { input with Application = application }; Skills = skills; Triggers = triggers })
 
 type Scenario =
     { Seed: uint64
@@ -239,7 +245,7 @@ module Scenario =
                     [0..skill.Burst.Length] |> List.exists (fun level -> not (validPolicy (Content.burstVariant level skill).InputTargets))))
         let rules =
             { Choices = fun _ actor ->
-                units[actor].Skills |> Map.toList |> List.collect (fun (id,skill) ->
+                units[actor].Skills |> Map.toList |> List.filter (snd >> _.Selectable) |> List.collect (fun (id,skill) ->
                     [0..skill.Burst.Length] |> List.map (fun level ->
                         { SkillId = id; BurstLevel = level; Targets = [] }))
               ResolveTargets = fun _ action -> Some action.Choice.Targets
@@ -248,7 +254,7 @@ module Scenario =
                 let cooldown = ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown))
                 let body = skill.Effects |> List.map snd
                 let effects = Sequence(if skill.SetCooldownBeforeEffects then cooldown :: body else body @ [cooldown])
-                EffectEvaluator.steps action effects
+                EffectEvaluator.stepsWithApplicationBonus skill.ApplicationBonus action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
             Battle.initializeWithApplicationStats scenario.Seed (byUnit _.Attack) (byUnit _.Defense)
@@ -263,7 +269,7 @@ module Scenario =
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
                     Error "Initial HP is outside 1..MaxHp"
                 else
-                    Ok { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id]; ActionPoints = ap[id] }) })
+                    Ok { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id]; ActionPoints = ap[id]; UltimateSkill = units[id].UltimateSkill }) })
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome

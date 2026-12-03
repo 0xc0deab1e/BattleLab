@@ -6,6 +6,7 @@ open EffectAst
 module EffectEvaluator =
     type private Context =
         { Action: PendingAction
+          ApplicationBonus: Value option
           State: BattleState
           Roles: EffectRoles
           CurrentTarget: BattleUnit option
@@ -15,6 +16,7 @@ module EffectEvaluator =
 
     let private initial action state events roles =
         { Action = action
+          ApplicationBonus = None
           State = state
           Roles = roles
           CurrentTarget = None
@@ -64,6 +66,14 @@ module EffectEvaluator =
 
     let private hitTargets context scope = hits context scope |> List.distinct
 
+    let private contacts context scope =
+        eventsIn context scope
+        |> List.choose (function
+            | UnquantifiedAttackHit(_, id, _) -> Some id
+            | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
+            | _ -> None)
+        |> List.distinct
+
     let private currentStatus context =
         context.Roles.Status
         |> Option.map (fun snapshot ->
@@ -101,6 +111,7 @@ module EffectEvaluator =
             | Chosen -> Ok context.Action.Choice.Targets
             | PreviousTargets -> Ok context.PreviousTargets
             | HitTargets scope -> Ok(hitTargets context scope)
+            | ContactTargets scope -> Ok(contacts context scope)
             | RoleTarget reference -> resolveUnit context reference |> Result.map (fun unit -> [ unit.Id ])
 
         candidates
@@ -203,13 +214,16 @@ module EffectEvaluator =
             resolveUnit context reference
             |> Result.map (fun unit -> Rational.divideByPositive (stat context.State Hp unit) (stat context.State MaxHp unit))
         | TargetCount target -> select context target |> Result.map (List.length >> Rational.ofInt)
-        | ContactCount scope ->
+        | BurstLevel -> Ok(Rational.ofInt context.Action.Choice.BurstLevel)
+        | DispelledEnemyBuffCount scope ->
+            let actor = context.State.Units[context.Action.ActorId]
             eventsIn context scope
-            |> List.choose (function
-                | UnquantifiedAttackHit(_, id, _) -> Some id
-                | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
-                | _ -> None)
-            |> List.distinct |> List.length |> Rational.ofInt |> Ok
+            |> List.sumBy (function
+                | StatusRemoved(id, _, instance, Dispelled)
+                    when instance.Definition.Category = Buff && context.State.Units[id].Team <> actor.Team -> 1
+                | _ -> 0)
+            |> Rational.ofInt |> Ok
+        | ContactCount scope -> Ok(contacts context scope |> List.length |> Rational.ofInt)
         | DistinctHitCount scope -> hitTargets context scope |> List.length |> Rational.ofInt |> Ok
         | HitCount scope -> hits context scope |> List.length |> Rational.ofInt |> Ok
         | TotalDamage scope ->
@@ -398,6 +412,7 @@ module EffectEvaluator =
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ClearStatus id -> Ok(RemoveStatus(target.Id, id))
         | ClearDebuffs count -> Ok(RemoveDebuffs(target.Id, count))
+        | ClearBuffs count -> Ok(RemoveBuffs(target.Id, count))
         | ForceClearStatus id -> Ok(ForceRemoveStatus(target.Id, id))
         | AssignCooldown(id, turns) ->
             integerValue "cooldown" 0 turns (fun duration -> SetCooldown(target.Id, id, duration))
@@ -407,6 +422,8 @@ module EffectEvaluator =
             integerValue "cooldown reduction" 0 turns (fun duration -> ReduceAllCooldowns(target.Id, duration))
         | RaiseCooldown(id, turns) ->
             integerValue "cooldown increase" 0 turns (fun duration -> IncreaseCooldown(target.Id, id, duration))
+        | RaiseUltimateCooldown turns ->
+            integerValue "ultimate cooldown increase" 0 turns (fun duration -> IncreaseUltimateCooldown(target.Id, duration))
         | ClearCooldown id -> Ok(ResetCooldown(target.Id, id))
         | ClearAllCooldowns -> Ok(ResetAllCooldowns target.Id)
         | FollowUpSkill(skillId, targets) ->
@@ -495,7 +512,8 @@ module EffectEvaluator =
             match policy.ResistanceBonus with
             | None -> Ok(previous, random, traces)
             | Some bonus ->
-                evaluate context bonus
+                let combined = context.ApplicationBonus |> Option.map (fun extra -> Add(bonus, extra)) |> Option.defaultValue bonus
+                evaluate context combined
                 |> Result.bind (fun extra ->
                     let source = context.State.Units[context.Roles.OwnerId]
                     let effectiveness = Rational.add (stat context.State Effectiveness source) extra
@@ -540,7 +558,7 @@ module EffectEvaluator =
         | OnTarget of targetId: string * TargetEffect
 
     /// Adapt a data-only skill to the engine's existing action callback.
-    let steps action effect : EffectStep list =
+    let stepsWithApplicationBonus applicationBonus action effect : EffectStep list =
         let rec program (context: Context) work =
             EffectProgram(fun runtime state -> evaluateNext runtime { context with State = state; Roles = runtime.Roles } work)
 
@@ -617,4 +635,6 @@ module EffectEvaluator =
             let roles =
                 { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None
                   ActionId = None; TriggerId = None }
-            [ RunEffectProgram(program (initial action state events roles) [ Whole effect ]) ] ]
+            [ RunEffectProgram(program { initial action state events roles with ApplicationBonus = applicationBonus } [ Whole effect ]) ] ]
+
+    let steps action effect = stepsWithApplicationBonus None action effect

@@ -2,6 +2,7 @@
 (unit mystic-sage-ame
  (stats (speed 162) (max_hp 6526) (attack 2115) (defense 1382))
  (element light)
+ (ultimate sacred-paw)
  (innate_immunity outerplane-stun)
  (passive (trigger ame-entry-immortality entered_battle owner 1
    (targets self (apply outerplane-immortality))))

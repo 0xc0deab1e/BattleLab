@@ -1,0 +1,4 @@
+(status demiurge-vlada-growth-gauge
+ (category unique) (dispellable false)
+ (stacking replace)
+ (modifier gauge_gain_rate rate -50% always dynamic))

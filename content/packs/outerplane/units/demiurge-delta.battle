@@ -3,6 +3,7 @@
    (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
    (penetration 0%) (damage_increase 0%) (effectiveness 120) (resilience 246))
  (element dark)
+ (ultimate code-reverse)
  (battle_type healer)
  (skill code-purifier (input_targets enemies 1)
    (effect contact (targets chosen (attack_contact)))

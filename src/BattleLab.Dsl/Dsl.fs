@@ -115,17 +115,21 @@ module Dsl =
         id
 
     let private modifierStat n =
-        match stat n with
-        | Attack -> AttackStat | Defense -> DefenseStat | Speed -> SpeedStat
-        | Effectiveness -> EffectivenessStat | Resilience -> ResilienceStat
-        | CriticalRate -> CriticalRateStat | CriticalDamage -> CriticalDamageStat | Penetration -> PenetrationStat
-        | DamageIncrease -> DamageIncreaseStat | DamageReduction -> DamageReductionStat
-        | CriticalDamageReduction -> CriticalDamageReductionStat
-        | FinalDamageIncrease -> FinalDamageIncreaseStat | FinalDamageReduction -> FinalDamageReductionStat
-        | _ -> fail n "Stat has no modifier representation"
+        match atom n with
+        | "gauge_gain_rate" -> GaugeGainRateStat
+        | _ ->
+          match stat n with
+          | Attack -> AttackStat | Defense -> DefenseStat | Speed -> SpeedStat
+          | Effectiveness -> EffectivenessStat | Resilience -> ResilienceStat
+          | CriticalRate -> CriticalRateStat | CriticalDamage -> CriticalDamageStat | Penetration -> PenetrationStat
+          | DamageIncrease -> DamageIncreaseStat | DamageReduction -> DamageReductionStat
+          | CriticalDamageReduction -> CriticalDamageReductionStat
+          | FinalDamageIncrease -> FinalDamageIncreaseStat | FinalDamageReduction -> FinalDamageReductionStat
+          | _ -> fail n "Stat has no modifier representation"
 
     let rec private value statuses scoped n =
         match n with
+        | Atom(_, "burst_level") -> BurstLevel
         | Atom(_, "status_value") -> StatusValue
         | Atom(_, "status_stacks") -> StatusStacks
         | Atom(_, "status_value_at_event") -> StatusValueAtEvent
@@ -147,6 +151,7 @@ module Dsl =
             | "hp_ratio", [who] -> HpRatio(readRole statuses scoped who)
             | "hits", [scope] -> HitCount(hitScope scope)
             | "contacts", [scope] -> ContactCount(hitScope scope)
+            | "dispelled_enemy_buffs", [scope] -> DispelledEnemyBuffCount(hitScope scope)
             | "distinct_hits", [scope] -> DistinctHitCount(hitScope scope)
             | "total_damage", [scope] -> TotalDamage(hitScope scope)
             | "total_hp_lost", [scope] -> TotalHpLost(hitScope scope)
@@ -166,6 +171,7 @@ module Dsl =
                 match atom name with
                 | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
                 | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked
+                | "revenge" -> Revenge | "swift_response" -> SwiftResponse
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
         | "battle_type", [who; kind] -> BattleTypeIs(readRole statuses scoped who, atom kind)
@@ -195,6 +201,7 @@ module Dsl =
         | _ ->
             match parts n with
             | "hits", [scope] -> Target.create (HitTargets(hitScope scope))
+            | "contacts", [scope] -> Target.create (ContactTargets(hitScope scope))
             | "role", [who] -> Target.create (RoleTarget(readRole statuses false who))
             | "where", [selector; test] ->
                 let selected = target statuses selector
@@ -299,10 +306,9 @@ module Dsl =
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
-        | "clear_debuffs", [ count ] ->
-            match atom count with
-            | "all" -> ClearDebuffs None
-            | _ -> ClearDebuffs(Some(integer 1 Int32.MaxValue count))
+        | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
+            let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
+            if kind = "clear_buffs" then ClearBuffs limit else ClearDebuffs limit
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
@@ -312,12 +318,16 @@ module Dsl =
             | [selector; Atom(_, "replace_contract")] ->
                 InvokeSkillWithContract(skill, target statuses selector, ReactionEligibility.standard, ReplaceInputContract)
             | _ -> fail n "Expected invoke ID [SELECTOR [replace_contract]]"
+        | "follow_up", [id] ->
+            let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
+            FollowUpUsingSkill skill
         | "follow_up", [id; selector] ->
             let selected = target statuses selector
             if selected.RandomOrder then fail selector "Follow-up uses a deterministic selector"
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             FollowUpSkill(skill, selected)
         | "lower_all_cooldowns", [amount] -> LowerAllCooldowns(turns amount)
+        | "raise_ultimate_cooldown", [amount] -> RaiseUltimateCooldown(turns amount)
         | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
         | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
         | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
@@ -516,6 +526,7 @@ module Dsl =
                 Kind = read "kind" (fun node ->
                     match atom node with
                     | "reaction" -> Reaction | "counter" -> Counter | "death_reaction" -> DeathReaction
+                    | "revenge" -> Revenge | "swift_response" -> SwiftResponse
                     | _ -> fail node "Unknown reaction kind") plan.Kind
                 Boundary = read "boundary" (fun node ->
                     match atom node with
@@ -688,7 +699,8 @@ module Dsl =
             children |> List.choose (fun item ->
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
-                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _ | "battle_type", [_] | "innate_immunity", _ -> None
+                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
+                | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
@@ -717,6 +729,7 @@ module Dsl =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)
             | "input_targets", _ -> SetInputTargets(inputPolicy item)
+            | "application_bonus", [amount] -> SetApplicationBonus(value statuses true amount)
             | "effect", [key;body] -> PutEffect(atom key,whole statuses skills body)
             | "disable", [key] -> RemoveEffect(atom key)
             | "trigger", _ -> PutTrigger(trigger statuses skills item)
@@ -727,6 +740,7 @@ module Dsl =
                 let mutable cooldown = None
                 let mutable inputTargets = None
                 let mutable cooldownBeforeEffects = None
+                let mutable selectable = None
                 let mutable levels = []
                 let mutable tiers = []
                 let mutable effects = []
@@ -753,6 +767,7 @@ module Dsl =
                         tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
                     | "cooldown_before_effects",[flag] when cooldownBeforeEffects.IsNone -> cooldownBeforeEffects <- Some(boolean flag)
+                    | "selectable",[flag] when selectable.IsNone -> selectable <- Some(boolean flag)
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
@@ -761,6 +776,7 @@ module Dsl =
                 unique "effect" effects |> ignore
                 { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
+                           Selectable = defaultArg selectable true; ApplicationBonus = None
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =
@@ -802,8 +818,8 @@ module Dsl =
                        Attack = read "attack"; Defense = read "defense"; Damage = damage; Application = application }
             | _ -> fail n "Duplicate base stats"
         let profile =
-            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity"])
-            |> byName ["element";"innate_immunity"]
+            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate"])
+            |> byName ["element";"innate_immunity";"ultimate"]
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
             |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
@@ -816,6 +832,7 @@ module Dsl =
         if children |> List.filter (fun item -> fst(parts item) = "battle_type") |> List.length > 1 then fail n "Duplicate battle_type"
         { Id = id; Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
+          UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private topLevel nodes =

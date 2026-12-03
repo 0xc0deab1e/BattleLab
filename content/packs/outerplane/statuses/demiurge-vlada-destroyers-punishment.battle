@@ -1,0 +1,4 @@
+(status demiurge-vlada-destroyers-punishment
+ (category unique) (dispellable false)
+ (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration))

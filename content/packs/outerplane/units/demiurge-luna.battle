@@ -2,6 +2,7 @@
 (unit demiurge-luna
  (stats (speed 124) (max_hp 7597) (attack 2683) (defense 1224))
  (element light)
+ (ultimate moonlight-heralding-dawn)
  (passive (trigger luna-entry entered_battle owner 1
    (targets self (apply demiurge-luna-white-night))))
  (skill heavens-fall

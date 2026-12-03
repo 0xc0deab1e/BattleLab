@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -947,6 +947,172 @@
       ],
       "limitations": [],
       "omissions": []
+    },
+    {
+      "id": "demiurge-vlada",
+      "kind": "unit",
+      "name": "Demiurge Vlada",
+      "localizedNames": {
+        "ko": "데미우르고스 블라다"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-02-27"
+      },
+      "file": "units/demiurge-vlada.battle",
+      "dependencies": [
+        "outerplane/demiurge-vlada-destroyers-punishment",
+        "outerplane/demiurge-vlada-growth-attack",
+        "outerplane/demiurge-vlada-growth-gauge",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-heal-block"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://outerpedia.com/characters/demiurge-vlada",
+        "사용자 제공 명세 (2026-12-03)"
+      ],
+      "baseline": "2026-03-24 밸런스 패치 / Lv.120·6성·기아스 ON 표시값",
+      "scope": "S1과 S3 비정량 접촉, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중",
+      "observations": [
+        "observations/demiurge-vlada.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S1 Lv.1·5 확률과 S3 해제·공격·회복 불가 순서, 스킬 쿨타임과 성장 조건",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "대상별 독립 효과 판정, 누적 버스트의 광역 접촉 대상, 응징 만료 및 장비 효과 적중 범위",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 Lv.2~4 확률, 일반 피해와 대상 수·응징·장비 피해 계수",
+          "level": "Unknown"
+        }
+      ],
+      "limitations": [
+        "표시값을 참가자의 기본값으로 사용합니다. 동일 조건의 블라다 자신의 초월 공격력은 표시값에 포함된 것으로 처리합니다.",
+        "보스, 정량 공격 피해, WG 및 체인 효과는 분석 범위에서 제외됩니다."
+      ],
+      "omissions": [
+        {
+          "subject": "공격 피해와 강화",
+          "specification": "S1·버스트·랩터·S3 피해 및 피해 강화, S3 대상 수에 따른 최대 60%, 파괴자의 응징 피해 증가",
+          "missing": "기본 피해·버스트·응징 계수와 S3 대상 수별 산식",
+          "required": "레벨·대상 수·응징 상태별 보정식",
+          "impact": "공격 접촉 및 효과 순서만 비교할 수 있으며 일반 피해·치명타·HP 변화는 계산하지 않습니다.",
+          "observation": "대상 수·레벨·응징을 통제한 피해 비교"
+        },
+        {
+          "subject": "S1 Lv.2~4 CT 증가 확률",
+          "specification": "중간 레벨의 S3 CT 증가 판정",
+          "missing": "공식 강화표와 본문 및 Outerpedia 강화표가 불일치",
+          "required": "중간 레벨별 활성 확률",
+          "impact": "Lv.2~4에서 CT 증가 판정이 생략됩니다.",
+          "observation": "각 레벨의 표기 및 반복 발동 기록"
+        },
+        {
+          "subject": "보스 피해와 관통",
+          "specification": "S2 보스 대상 피해 +50%, 5성 보스 관통 +30%",
+          "missing": "보스 분류와 정량 공격 피해",
+          "required": "대상 분류, 적용 피해 범위 및 보정 계층",
+          "impact": "보스와 일반 대상의 피해 및 관통을 비교할 수 없습니다.",
+          "observation": "동일 방어력 보스와 일반 표적 비교"
+        },
+        {
+          "subject": "장비의 대상 최대 HP 비례 피해",
+          "specification": "모든 공격이 대상 최대 HP에 비례해 증가",
+          "missing": "비례식과 적용 계층",
+          "required": "대상 HP에 따른 피해 계수 및 상한",
+          "impact": "장비에 따른 피해 차이는 계산하지 않습니다.",
+          "observation": "최대 HP만 바꾼 표적의 공격별 피해 비교"
+        },
+        {
+          "subject": "WG·체인·협공",
+          "specification": "스킬 강화와 4성 WG +1, 체인 컴패니언 대상 최대 HP 5% 고정 피해, 협공 대상 S3 CT +1",
+          "missing": "WG·브레이크·체인·협공 실행 모델",
+          "required": "자원과 발동 경로를 포함한 공통 계약",
+          "impact": "WG·브레이크와 체인·협공 피해·CT 변화는 계산하지 않습니다.",
+          "observation": "체인과 일반 협공을 분리한 WG·피해·CT 기록"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-vlada-destroyers-punishment",
+      "kind": "status",
+      "name": "파괴자의 응징",
+      "file": "statuses/demiurge-vlada-destroyers-punishment.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-03)"
+      ],
+      "baseline": "BattleLab 0.6.0",
+      "scope": "해제 불가 2턴 및 랩터 강화 조건",
+      "evidence": [
+        {
+          "rule": "범위와 동작을 사용자 제공 명세에서 모델링",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-vlada-growth-attack",
+      "kind": "status",
+      "name": "블라다 초월 공격력",
+      "file": "statuses/demiurge-vlada-growth-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-03)"
+      ],
+      "baseline": "BattleLab 0.6.0",
+      "scope": "아군 공격력 +10%씩 최대 두 단계",
+      "evidence": [
+        {
+          "rule": "범위와 동작을 사용자 제공 명세에서 모델링",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-vlada-growth-gauge",
+      "kind": "status",
+      "name": "블라다 초월 행동 게이지 증가 효율 감소",
+      "file": "statuses/demiurge-vlada-growth-gauge.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-03)"
+      ],
+      "baseline": "BattleLab 0.6.0",
+      "scope": "상대의 명시적 행동 게이지 증가 ×0.5",
+      "evidence": [
+        {
+          "rule": "범위와 동작을 사용자 제공 명세에서 모델링",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [
@@ -1024,6 +1190,17 @@
         "synthetic/reserve"
       ],
       "description": "Verify Ether Boost burst AP discount and expiry with registered Ame, Luna, and Delta definitions."
+    },
+    {
+      "id": "vlada-delta-ame-luna",
+      "file": "scenarios/vlada-delta-ame-luna.battle",
+      "definitions": [
+        "outerplane/demiurge-vlada",
+        "outerplane/demiurge-delta",
+        "outerplane/demiurge-luna",
+        "outerplane/mystic-sage-ame"
+      ],
+      "description": "델타의 에테르 부스트로 블라다의 버스트 3을 무료 사용하고, 이어서 아메의 불사를 해제해 강화 랩터를 발동합니다."
     }
   ]
 }

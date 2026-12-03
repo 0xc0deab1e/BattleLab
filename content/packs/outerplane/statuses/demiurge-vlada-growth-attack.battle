@@ -1,0 +1,4 @@
+(status demiurge-vlada-growth-attack
+ (category unique) (dispellable false)
+ (stacking add_stacks 2)
+ (modifier attack rate 10% always dynamic))

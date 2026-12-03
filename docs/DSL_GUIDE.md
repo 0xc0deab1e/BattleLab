@@ -109,3 +109,12 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 콘텐츠 DSL은 유닛 기본값으로 `battle_type`과 피해·효과 적용 스탯을 지정할 수 있다. 조건의 `(battle_type target healer)` 및 `(element_is target dark)`는 다른 캐릭터를 하드코딩하지 않고 역할을 필터링한다. `(clear_debuffs 2)`와 `(clear_debuffs all)`은 해제 가능한 약화 효과를 순서대로 제거한다.
 
 상태의 `(burst_cost_reduction 100%)`은 보유자의 버스트 비용 계산에 반영된다. 비용 감면은 스킬 해금이나 성장 조건을 대신하지 않는다. `effect_resisted` Trigger는 저항으로 거부된 적용 시도에 반응한다. 이런 확장은 [델타 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)의 가설 및 공개 자료 차이를 따른다.
+
+## 궁극기, 강화 효과 해제와 후속 공격
+
+- 유닛의 `(ultimate SKILL)`은 다른 스킬에서 `(raise_ultimate_cooldown TURNS)`으로 증가시킬 궁극기를 지정한다. 선언이 없는 대상은 쿨타임이 바뀌지 않는다.
+- `(clear_buffs COUNT)`는 해제 가능한 강화 효과를 오래된 인스턴스부터 제거한다. `all`은 전부 제거한다. `(dispelled_enemy_buffs action)`은 같은 행동에서 실제로 해제된 적 강화 효과의 수를 반환하며 `previous`는 직전 효과의 결과만 센다.
+- 대상 선택자 `(contacts action)`과 `(contacts previous)`는 해당 범위에서 공격 접촉을 기록한 대상을 중복 없이 선택한다. 비정량 접촉도 포함한다.
+- 스킬의 `(selectable false)`는 직접 선택에서 제외한다. `(follow_up SKILL)`은 별도 입력 대상 없이 해당 스킬을 후속 예약하며 대상 계약, 행동 가능 여부, 쿨타임 검사를 사용한다. `attack_contact prevent_counter`는 해당 접촉을 대상으로 하는 반격 및 적의 `revenge`·`swift_response` 유형 응답을 억제한다.
+- 상태의 `gauge_gain_rate` 수정자는 기준 배율 1에 적용되며 양의 명시적 게이지 가산에만 사용한다. 자연 진행, 값 지정 및 음의 게이지 가산은 이 수정자의 영향을 받지 않는다.
+- 스킬 변경의 `(application_bonus VALUE)`는 해당 행동의 효과 저항 판정에 추가 효과 적중을 더한다. 대상별 식을 평가할 수 있으며 `burst_level`은 해당 행동의 버스트 단계다. 후속 행동은 자신의 스킬 설정을 사용한다.

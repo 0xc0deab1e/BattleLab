@@ -21,6 +21,7 @@ module EffectAst =
         | Chosen
         | PreviousTargets
         | HitTargets of HitScope
+        | ContactTargets of HitScope
         | RoleTarget of UnitReference
 
     and Target =
@@ -52,6 +53,8 @@ module EffectAst =
         | StatusStacksAtEvent
         | HpRatio of UnitReference
         | TargetCount of Target
+        | BurstLevel
+        | DispelledEnemyBuffCount of HitScope
         | ContactCount of HitScope
         | DistinctHitCount of HitScope
         | HitCount of HitScope
@@ -159,11 +162,13 @@ module EffectAst =
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ClearStatus of statusId: string
         | ClearDebuffs of count: int option
+        | ClearBuffs of count: int option
         | ForceClearStatus of statusId: string
         | AssignCooldown of skillId: string * turns: Value
         | LowerCooldown of skillId: string * turns: Value
         | LowerAllCooldowns of turns: Value
         | RaiseCooldown of skillId: string * turns: Value
+        | RaiseUltimateCooldown of turns: Value
         | ClearCooldown of skillId: string
         | ClearAllCooldowns
         | FollowUpSkill of skillId: string * targets: Target

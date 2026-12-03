@@ -56,6 +56,7 @@ type ModifierStat =
     | DamageIncreaseStat | DamageReductionStat | CriticalDamageReductionStat
     | FinalDamageIncreaseStat | FinalDamageReductionStat
     | EffectivenessStat | ResilienceStat
+    | GaugeGainRateStat
 type ModifierAmount = Flat of Rational | Rate of Rational
 type ModifierCondition = Always | HasLivingOtherAlly | OnApplication of ModifierCondition
 type ModifierRefreshPolicy = KeepApplicationConditions | RecheckApplicationConditions
@@ -206,6 +207,7 @@ type BattleUnit =
       Speed: Rational
       Gauge: Rational
       Cooldowns: Map<string, int>
+      UltimateSkill: string option
       Statuses: Map<string, StatusInstance list>
       TurnsConsumed: int64 }
 
@@ -242,6 +244,8 @@ type ActionKind =
     | Invoked
     | FollowUp
     | Counter
+    | Revenge
+    | SwiftResponse
     | Reaction
     | DeathReaction
 
@@ -524,6 +528,7 @@ type BattleOperation =
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
     | RemoveDebuffs of targetId: string * count: int option
+    | RemoveBuffs of targetId: string * count: int option
     | ExtendFiniteBuffs of targetId: string * turns: int
     | RecordUnquantifiedHit of targetId: string * preventsCounter: bool
     | ForceRemoveStatus of targetId: string * statusId: string
@@ -531,6 +536,7 @@ type BattleOperation =
     | ReduceCooldown of targetId: string * skillId: string * turns: int
     | ReduceAllCooldowns of targetId: string * turns: int
     | IncreaseCooldown of targetId: string * skillId: string * turns: int
+    | IncreaseUltimateCooldown of targetId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | ResetAllCooldowns of targetId: string
     | QueueFollowUp of actorId: string * ActionChoice
