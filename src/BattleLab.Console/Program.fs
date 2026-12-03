@@ -22,6 +22,8 @@ let private usage =
     + "       BattleLab.Console --analyze-window ACTOR WINDOW MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --sweep order|intervals MAX_INPUTS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --policy-sweep combo|s2-first|exhaustive MAX_INPUTS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --seed-study paths|single|coin SEEDS MAX_SEEDS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --seed-sweep SEEDS MAX_SEEDS|unlimited MAX_INPUTS|unlimited THRESHOLD MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -666,6 +668,24 @@ let private parseCount (input: string) =
 let private parseCap input =
     if input = "unlimited" then Some None else parseCount input |> Option.filter ((<) 0) |> Option.map Some
 
+let private parseSeeds (input: string) =
+    let parse (value: string) =
+        match UInt64.TryParse(value, NumberStyles.None, culture) with
+        | true, seed -> Some seed
+        | _ -> None
+    match input.Split(':') with
+    | [|"list"; values|] ->
+        let seeds = values.Split(',') |> Array.map parse
+        if seeds |> Array.forall Option.isSome then
+            seeds |> Array.choose id |> Array.toList |> BattleLab.Content.SeedSet.Explicit |> Some
+        else None
+    | [|kind; start; count|] ->
+        match kind, parse start, parseCount count with
+        | "consecutive", Some seed, Some size -> Some(BattleLab.Content.SeedSet.Consecutive(seed, size))
+        | "generated", Some seed, Some size -> Some(BattleLab.Content.SeedSet.Generated(seed, size))
+        | _ -> None
+    | _ -> None
+
 let private withLimits depthArg nodesArg run =
     match parseCount depthArg, parseCap nodesArg with
     | Some depth, Some maxNodes ->
@@ -754,6 +774,19 @@ let main args =
             withLimits depth nodes (fun limits ->
                 withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runPolicySweep strategy limits cap))
         | None -> eprintfn "%s" usage; 2
+    | "--seed-study" :: mode :: seeds :: seedCap :: depth :: nodes :: path :: content
+        when List.contains mode ["paths"; "single"; "coin"] ->
+        match parseSeeds seeds, parseCap seedCap with
+        | Some set, Some cap ->
+            withLimits depth nodes (fun limits ->
+                withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runSeedStudy mode set cap limits))
+        | _ -> eprintfn "%s" usage; 2
+    | "--seed-sweep" :: seeds :: seedCap :: inputs :: threshold :: depth :: nodes :: path :: content ->
+        match parseSeeds seeds, parseCap seedCap, parseCap inputs, tryParseExactDecimal threshold with
+        | Some set, Some cap, Some maxInputs, Some rate ->
+            withLimits depth nodes (fun limits ->
+                withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runSeedSweep set cap maxInputs (float rate) limits))
+        | _ -> eprintfn "%s" usage; 2
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()

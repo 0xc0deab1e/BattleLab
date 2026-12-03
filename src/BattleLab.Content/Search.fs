@@ -161,7 +161,7 @@ type SearchError =
 
 [<RequireQualifiedAccess>]
 module Search =
-    let private traverse captureHistory (settings: SearchSettings) onPath onRejected (limits: SearchLimits) start =
+    let private traverse captureHistory (selectOne: (PolicyContext -> ActionChoice option) option) (settings: SearchSettings) onPath onRejected (limits: SearchLimits) start =
         let initial, startingDecision =
             match start with
             | SearchStart.Simulation simulation -> simulation, None
@@ -171,7 +171,8 @@ module Search =
             match startingDecision with
             | Some decision -> { settings.PriorHistory with Events = settings.PriorHistory.Events @ decision.Action.Events }
             | None -> settings.PriorHistory
-        let collectHistory = captureHistory || not settings.Policies.IsEmpty
+        let constrained = selectOne.IsSome || not settings.Policies.IsEmpty
+        let collectHistory = captureHistory || constrained
         let boundaries = window |> Option.map _.StopAt |> Option.defaultValue []
         let latest = window |> Option.bind _.ThroughTime
         let validBoundary = function
@@ -253,16 +254,22 @@ module Search =
                 if not (cutAtEvent simulation.State action.State.Time depth path history None events) then
                     let legal = Battle.enumerateChoices action
                     let allowed =
-                        if settings.Policies.IsEmpty then legal
+                        if not constrained then legal
                         else
                             let current =
                                 { Actions = List.rev path
                                   Events = (history |> List.rev |> List.collect _.Events) @ events }
-                            ActionPolicy.apply settings.Policies
+                            let context =
                                 { State = action.State; Turn = action.Turn; LegalChoices = legal; Choices = legal
                                   Options = decision.Options; Prior = priorHistory; SinceStart = current; Depth = depth }
-                            |> Seq.cache
-                    if not settings.Policies.IsEmpty && Seq.isEmpty allowed then
+                            let filtered = ActionPolicy.apply settings.Policies context |> Seq.cache
+                            match selectOne with
+                            | None -> filtered
+                            | Some select ->
+                                select { context with Choices = filtered }
+                                |> Option.filter (fun choice -> Seq.contains choice filtered)
+                                |> Option.toList |> List.toSeq
+                    if constrained && Seq.isEmpty allowed then
                         rejected <- rejected + 1
                         let history = settled action.State depth None events history
                         onRejected (result action.State depth path history PathEnd.PolicyRejected)
@@ -349,7 +356,10 @@ module Search =
                      VisitedNodes = visited; MaxDepthReached = deepest
                      Elapsed = timer.Elapsed; NodeLimitReached = truncated }
 
-    let visitWith settings onPath limits start = traverse true settings onPath ignore limits start
+    let internal visitSelecting select settings onPath onRejected limits start =
+        traverse true select settings onPath onRejected limits start
+
+    let visitWith settings onPath limits start = traverse true None settings onPath ignore limits start
 
     let visitHistories onPath limits initial =
         visitWith SearchSettings.Default onPath limits (SearchStart.Simulation initial)
@@ -360,7 +370,7 @@ module Search =
     let runWith settings limits start =
         let paths = ResizeArray<SearchPath>()
         let rejected = ResizeArray<SearchPath>()
-        traverse false settings (fun history -> paths.Add history.Path) (fun history -> rejected.Add history.Path) limits start
+        traverse false None settings (fun history -> paths.Add history.Path) (fun history -> rejected.Add history.Path) limits start
         |> Result.map (fun stats ->
             { Paths = List.ofSeq paths; RejectedPaths = List.ofSeq rejected
               VisitedNodes = stats.VisitedNodes; IncompletePaths = stats.IncompletePaths; MaxDepthReached = stats.MaxDepthReached

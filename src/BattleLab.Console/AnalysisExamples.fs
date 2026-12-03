@@ -109,7 +109,7 @@ let runWindow subject window (seed: uint64) limits (simulation: Simulation) =
     if simulation.State.Units.ContainsKey subject then synergy (Some window) subject limits simulation
     else eprintfn "Unknown actor %s." subject; 2
 
-let private orderSweep strategy limits maxInputs (scenario: Scenario) =
+let private orderRequest strategy limits maxInputs =
     let variable actor field values = { ActorId = actor; Field = field; Values = values }
     let speed actor = variable actor (InputField.Stat SpeedStat) (InputValues.Discrete [80m; 120m])
     let gauge actor low high = variable actor InputField.InitialGauge (InputValues.Range(low, high, 20m))
@@ -144,6 +144,10 @@ let private orderSweep strategy limits maxInputs (scenario: Scenario) =
           Constraints = []; Goal = Some { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = conditions }
           Objective = { Direction = OptimizationDirection.Maximize
                         Metric = fun context -> if conditions context then 1m else 0m } }
+    policies, request
+
+let private orderSweep strategy limits maxInputs (scenario: Scenario) =
+    let policies, request = orderRequest strategy limits maxInputs
     match Sweep.runWith policies request scenario with
     | Error error -> eprintfn "%s" error; 2
     | Ok report ->
@@ -169,6 +173,107 @@ let private orderSweep strategy limits maxInputs (scenario: Scenario) =
 let runOrderSweep limits maxInputs scenario = orderSweep None limits maxInputs scenario
 
 let runPolicySweep strategy limits maxInputs scenario = orderSweep (Some strategy) limits maxInputs scenario
+
+let private orderSeeds strategy mode seeds maxSeeds limits =
+    let policies, request = orderRequest (Some strategy) limits None
+    { Seeds = seeds; MaxSeeds = maxSeeds; Mode = mode; Policies = policies; Window = request.Window
+      Limits = limits; Goal = request.Goal.Value; Constraints = request.Constraints
+      Objective = request.Objective; Quantiles = [0.05; 0.5; 0.95] }
+
+let private printSeedReport label (report: SeedReport) =
+    printfn "%s Seeds=%A Unrun=%A" label report.Seeds report.UnrunSeeds
+    printfn "Executable=%d/%d Exists=%d/%d All=%d/%d ConditionalSuccess=%d/%d OverallSuccess=%d/%d"
+        report.Executable.Numerator report.Executable.Denominator report.Exists.Numerator report.Exists.Denominator
+        report.All.Numerator report.All.Denominator report.ConditionalSuccess.Numerator report.ConditionalSuccess.Denominator
+        report.OverallSuccess.Numerator report.OverallSuccess.Denominator
+    printfn "SingleWilson95=%A Completed=%d Incomplete=%d Errors=%d PolicyUnavailable=%d NoEligibleMetric=%d Nodes=%A ElapsedMs=%.3f"
+        report.SingleWilson95 report.Completed report.Incomplete report.Errors report.PolicyUnavailable
+        report.NoEligibleMetric report.VisitedNodes report.Elapsed.TotalMilliseconds
+    printfn "Seed minima: %A\nSeed maxima: %A" report.Minima report.Maxima
+    for sample in report.Samples do
+        match sample.Evaluation with
+        | Error error -> printfn "Seed %d error=%A" sample.Seed error
+        | Ok item ->
+            printfn "Seed %d Exists=%A All=%A Executable=%A success=%d failure=%d rejected=%d min=%A max=%A complete=%b nodes=%d"
+                sample.Seed item.Exists item.All item.Executable item.SuccessPaths item.FailurePaths
+                item.Statistics.PolicyRejectedPaths (item.Minimum |> Option.map _.Value)
+                (item.Maximum |> Option.map _.Value) item.Statistics.IsComplete item.Statistics.VisitedNodes
+    let representative label pick =
+        report.Samples |> List.tryPick (fun sample ->
+            Result.toOption sample.Evaluation |> Option.bind pick |> Option.map (fun path -> sample.Seed, path))
+        |> Option.iter (fun (seed, path) ->
+            printfn "%s Seed=%d End=%A" label seed path.End
+            printActions path.Actions)
+    representative "Success" (fun item -> item.Success |> Option.map _.Path)
+    representative "Failure" (fun item -> item.Failure)
+    representative "Policy rejection" (fun item -> item.Rejection)
+
+let private single = SeedMode.Single(fun context -> Seq.tryHead context.Choices)
+
+let runSeedStudy name seeds maxSeeds limits (scenario: Scenario) =
+    printfn "Mode=%s ScenarioTurnLimit=%d SearchLimits=%A" name scenario.MaxTurns limits
+    for unit in scenario.Units do printfn "%s initial=%A" unit.DefinitionId unit.Input
+    let experiments =
+        match name with
+        | "coin" ->
+            let goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true)
+                         Predicate = fun ctx -> ctx.State.Units["a"].ActionPoints > 0 }
+            let objective =
+                { Direction = OptimizationDirection.Maximize
+                  Metric = fun ctx -> decimal ctx.State.Units["a"].ActionPoints }
+            ["coin", { Seeds = seeds; MaxSeeds = maxSeeds; Mode = single; Policies = []; Window = None; Limits = limits
+                       Goal = goal; Constraints = []; Objective = objective; Quantiles = [0.25; 0.5; 0.75] }]
+        | _ ->
+            let plan mode strategy = strategy, orderSeeds strategy mode seeds maxSeeds limits
+            if name = "single" then ["combo"; "s2-first"] |> List.map (plan single)
+            else ["combo"; "s2-first"; "exhaustive"] |> List.map (plan SeedMode.Paths)
+    let reports =
+        experiments |> List.map (fun (label, request) -> label, SeedAnalysis.run request scenario)
+    let valid =
+        reports |> List.choose (fun (label, result) ->
+            match result with
+            | Error error -> eprintfn "%s: %s" label error; None
+            | Ok report -> printSeedReport label report; Some(label, report))
+    for i, (leftName, left) in List.indexed valid do
+        for rightName, right in List.skip (i + 1) valid do
+            match SeedAnalysis.compare left right with
+            | Error error -> eprintfn "%s" error
+            | Ok paired ->
+                printfn "%s vs %s: %A" leftName rightName (paired |> List.countBy _.Outcome)
+                for pair in paired do
+                    printfn "Seed %d %A left-minus-right min=%A max=%A"
+                        pair.Seed pair.Outcome pair.MinimumDifference pair.MaximumDifference
+    if valid.Length <> reports.Length then 2
+    elif valid |> List.forall (fun (_, report) -> report.Complete) then 0 else 3
+
+let runSeedSweep seeds maxSeeds maxInputs threshold limits scenario =
+    let _, orders = orderRequest (Some "combo") limits maxInputs
+    let reports =
+        ["combo"; "s2-first"] |> List.map (fun name ->
+            let experiment = orderSeeds name single seeds maxSeeds limits
+            let request =
+                { Variables = orders.Variables; MaxCombinations = maxInputs; Experiment = experiment
+                  Threshold = threshold; Score = (fun report -> report.OverallSuccess.Value)
+                  Direction = OptimizationDirection.Maximize }
+            name, SeedAnalysis.sweep request scenario)
+    reports |> List.fold (fun code (label, outcome) ->
+        match outcome with
+        | Error error -> eprintfn "%s: %s" label error; 2
+        | Ok report ->
+            printfn "%s Seeds=%A Candidate space=%A" label report.Seeds report.Candidates
+            for row in report.Combinations do
+                match row.Report with
+                | Error error -> printfn "%A input error: %s" row.Values error
+                | Ok value ->
+                    printfn "%A success=%d/%d executable=%d/%d minima=%A maxima=%A seeds-complete=%b paths-complete=%b"
+                        row.Values value.OverallSuccess.Numerator value.OverallSuccess.Denominator
+                        value.Executable.Numerator value.Executable.Denominator value.Minima value.Maxima
+                        value.SeedsComplete value.PathsComplete
+            printfn "Passing=%d/%A Best=%A BestOnSampleGrid=%b UnrunInputs=%A Nodes=%A ElapsedMs=%.3f"
+                report.Passing.Length report.TotalCombinations report.BestObserved report.IsBestOnSampleGrid
+                report.UntestedCount report.VisitedNodes report.Elapsed.TotalMilliseconds
+            if code <> 0 then code
+            elif report.InputsComplete && report.SeedsComplete && report.PathsComplete then 0 else 3) 0
 
 let runIntervalSweep limits (scenario: Scenario) =
     let field = { ActorId = "a"; Field = InputField.InitialAp; Values = InputValues.Range(0m, 6m, 1m) }

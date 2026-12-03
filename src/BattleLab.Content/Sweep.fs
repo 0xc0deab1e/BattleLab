@@ -127,7 +127,7 @@ module Sweep =
     let private gather map values =
         List.foldBack (fun value acc -> map value |> Result.bind (fun item -> acc |> Result.map (fun rest -> item :: rest))) values (Ok [])
 
-    let private prepare variables values (scenario: Scenario) =
+    let internal configureScenario variables values (scenario: Scenario) =
         let assignments = List.zip variables values
         let configure (unit: ConfiguredUnit) =
             let id = unit.Input.Participant.Combatant.Id
@@ -145,7 +145,7 @@ module Sweep =
                     else input)
                 |> Result.bind (Content.configure unit.Definition)
         gather configure scenario.Units
-        |> Result.bind (fun units -> Scenario.prepare { scenario with Units = units })
+        |> Result.map (fun units -> { scenario with Units = units })
 
     let private evaluate policies request initial =
         let mutable eligible = 0
@@ -175,14 +175,12 @@ module Sweep =
             { Exists = exists; All = all; EligiblePaths = eligible; MatchingPaths = matching
               Witness = witness; Minimum = minimum; Maximum = maximum; Statistics = stats })
 
-    let runWith policies (request: SweepRequest) (scenario: Scenario) =
-        let timer = Stopwatch.StartNew()
-        let variables = request.Variables
+    let internal inputSpace variables maxCombinations (scenario: Scenario) =
         let keys = variables |> List.map (fun variable -> variable.ActorId, variable.Field)
         let actorIds = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id) |> Set.ofList
         if variables.IsEmpty || List.distinct keys <> keys || keys |> List.exists (fst >> actorIds.Contains >> not) then
             Error "Specify distinct fields belonging to scenario participants."
-        elif Option.exists (fun cap -> cap < 1) request.MaxCombinations then Error "Combination limit must be positive."
+        elif Option.exists (fun cap -> cap < 1) maxCombinations then Error "Combination limit must be positive."
         else
             gather (fun (variable: InputVariable) -> candidates variable.Values |> Result.map (fun values -> variable, values)) variables
             |> Result.map (fun resolved ->
@@ -194,10 +192,16 @@ module Sweep =
                       }
                 let total = resolved |> List.fold (fun count (_, values) -> count * bigint values.Length) 1I
                 let space = product resolved
-                let selected = request.MaxCombinations |> Option.map (fun cap -> Seq.truncate cap space) |> Option.defaultValue space
+                let selected = maxCombinations |> Option.map (fun cap -> Seq.truncate cap space) |> Option.defaultValue space
+                resolved, total, space, selected)
+
+    let runWith policies (request: SweepRequest) (scenario: Scenario) =
+        let timer = Stopwatch.StartNew()
+        inputSpace request.Variables request.MaxCombinations scenario
+        |> Result.map (fun (resolved, total, space, selected) ->
                 let results =
                     selected |> Seq.map (fun values ->
-                        { Values = values; Evaluation = prepare variables values scenario |> Result.bind (evaluate policies request) })
+                        { Values = values; Evaluation = configureScenario request.Variables values scenario |> Result.bind Scenario.prepare |> Result.bind (evaluate policies request) })
                     |> Seq.toList
                 let maximize = request.Objective.Direction = OptimizationDirection.Maximize
                 let best, nodes =
@@ -232,10 +236,9 @@ module Sweep =
                 let values = rows |> List.map (fun row -> row.Values[index])
                 variable, List.min values, List.max values)
 
-    let intervals requireAll (report: SweepReport) =
-        match report.Candidates with
+    let internal candidateIntervals (candidates: (InputVariable * decimal list) list) (accepted: Set<decimal>) =
+        match candidates with
         | [({ Values = InputValues.Range _ }, values)] ->
-            let accepted = matching requireAll report |> List.map (fun row -> row.Values.Head) |> Set.ofList
             let rec collect current intervals = function
                 | [] -> List.rev (match current with Some range -> range :: intervals | None -> intervals)
                 | value :: rest when accepted.Contains value ->
@@ -245,3 +248,7 @@ module Sweep =
                     collect None (match current with Some range -> range :: intervals | None -> intervals) rest
             Some(collect None [] values)
         | _ -> None
+
+    let intervals requireAll (report: SweepReport) =
+        matching requireAll report |> List.map (fun row -> row.Values.Head) |> Set.ofList
+        |> candidateIntervals report.Candidates

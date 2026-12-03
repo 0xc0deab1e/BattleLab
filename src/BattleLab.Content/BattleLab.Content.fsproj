@@ -5,6 +5,7 @@
     <Compile Include="Search.fs" />
     <Compile Include="Analysis.fs" />
     <Compile Include="Sweep.fs" />
+    <Compile Include="SeedAnalysis.fs" />
     <ProjectReference Include="../BattleLab.Engine/BattleLab.Engine.fsproj" />
   </ItemGroup>
 </Project>

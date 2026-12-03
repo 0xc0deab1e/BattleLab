@@ -133,3 +133,26 @@ foreach ($strategy in 'combo', 's2-first', 'exhaustive') {
   dotnet run --project $console -- --policy-sweep $strategy unlimited 3 unlimited examples/analysis/ame-order-sweep.battle @defs
 }
 ```
+
+### 다중 Seed와 전략 안정성
+
+`SeedAnalysis.run`은 각 Seed로 시나리오를 새로 준비해 기존 탐색·조건·지표 계약을 실행한다. Seed 집합은 순서 있는 고유값 목록, 시작값과 개수, 또는 기준 Seed와 개수로 지정한다. 마지막 방식은 전투와 분리된 기존 난수 스트림에서 다음 값을 뽑는다. 결과에 해석된 전체 목록과 미실행 Seed를 보존하며, 전투 내부의 난수 소비는 바꾸지 않는다.
+
+- `SeedMode.Paths`는 Seed마다 정책이 허용하는 행동 경로를 탐색한다. `Exists`는 조건을 만족한 대상 경로가 있었는지, `All`은 하나 이상의 대상 경로가 있고 모든 대상 경로가 만족했는지를 Seed당 한 번 평가한다. 조건의 제약을 통과한 경로가 평가 대상이다. 목표 달성, 미달성, 정책 거부 경로가 함께 관측되면 각 건수와 대표 재현 경로를 남긴다.
+- `SeedMode.Single`은 정책 적용 후 남은 후보에서 선택 함수가 지정한 한 행동만 실행한다. 선택이 없거나 반환한 행동이 후보에 없으면 정책 불충족이다. 미완료와 입력·엔진 오류는 별도로 표시한다. 단일 실행의 제약 탈락은 실행됐으나 목표를 달성하지 못한 표본이며 지표 집계에서는 제외한다.
+- 실행 가능 비율은 판정 가능한 Seed 중 하나 이상의 경로를 정상 완료한 비율이다. 조건부 성공은 실행 가능하고 목표 결과가 판정된 표본을 분모로 삼는다. 전체 성공은 실행 불가가 판정된 표본도 실패로 포함한다. 미판정·오류·미실행은 해당 비율 분모에서 제외하고 수를 보고한다. 불완전하게 탐색했더라도 실제 성공 경로 또는 반례가 있으면 해당 존재·전체 조건은 판정할 수 있다.
+- 지표 집계는 경로 탐색을 완료하고 제약을 만족한 경로가 있는 Seed만 사용한다. 다중 경로는 Seed별 최솟값과 최댓값을 별도로 집계하며, 단일 실행은 두 값이 같다. 표본 분산은 `n−1` 분모를 쓰며 표본이 2개 미만인 경우 제공하지 않는다. 분위수는 정렬한 값의 0부터 시작하는 위치 `p × (n−1)`를 양옆 값 사이에서 선형 보간한다. 측정할 수 없는 Seed 수는 미실행·미완료·오류 및 제약을 만족한 경로 없음으로 구분한다.
+- 단일 실행의 전체 성공 비율은 판정된 표본 수와 함께 Wilson 95% 구간을 제공한다. 구간의 모집단 해석은 Seed가 대표성 있는 독립 베르누이 표본이라는 가정을 필요로 한다. 수동·연속·결정론적 Seed 집합에서 구간은 참고 수치이며, 성공 경로가 존재하는 Seed의 비율은 특정 행동 전략의 성공 확률로 해석할 수 없다.
+
+`SeedAnalysis.compare`는 같은 입력과 Seed 집합으로 평가한 두 결과를 Seed별로 짝지어 성공·실패·실행 불가·미판정을 분류한다. 평가가 완료된 양쪽의 지표 최솟값과 최댓값은 각각 왼쪽에서 오른쪽을 뺀 차이를 제공한다. 같은 Seed라도 행동이 다르면 난수 소비 순서와 적용 대상이 달라질 수 있다.
+
+`SeedAnalysis.sweep`은 각 입력 조합에 같은 Seed 집합을 적용한다. 조합·Seed·경로 제한은 별도이며, 표본 기준 통과 판정은 해당 입력의 실험을 완료한 뒤 수행한다. 단일 범위의 유효 구간은 통과한 인접 후보만 묶는다. 집계 점수를 최대화하거나 최소화할 수 있으며, 완료된 후보 격자에서의 최선과 부분 실행의 관측 최선을 구분한다. 유한 후보와 Seed 표본에서의 순위를 전체 입력 또는 난수 공간의 최적해로 일반화할 수 없다.
+
+```powershell
+dotnet run --project $console -- --seed-study paths generated:42:16 unlimited 3 unlimited examples/analysis/ame-order-sweep.battle @defs
+dotnet run --project $console -- --seed-study single generated:42:16 unlimited 3 unlimited examples/analysis/ame-order-sweep.battle @defs
+dotnet run --project $console -- --seed-sweep generated:42:16 unlimited unlimited 1 3 unlimited examples/analysis/ame-order-sweep.battle @defs
+dotnet run --project $console -- --seed-study coin generated:42:256 unlimited 1 unlimited examples/analysis/seed-coin.battle
+```
+
+콘솔 입력은 `list:0,2,5`, `consecutive:0:32`, `generated:42:32` 형식이다. `--seed-sweep`의 임계값 `1`은 판정 대상 표본의 100% 달성을 뜻한다. 단일 전략 예제는 지정된 아메 시퀀스 이후 남은 유효 후보 중 첫 번째 행동을 선택한다.

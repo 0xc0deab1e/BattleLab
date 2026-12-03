@@ -1,0 +1,8 @@
+; One 50% game roll determines whether the only available action grants one AP.
+(unit coin (stats (speed 100) (max_hp 100))
+ (skill toss (input_targets none)
+   (effect roll (each self (chance 50% (ap 1) (ap 0))))))
+(unit observer (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1)
+ (fighter a coin blue (gauge 100))
+ (fighter b observer red))
