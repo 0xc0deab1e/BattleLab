@@ -39,6 +39,8 @@ let private lab = """
  (skill counter-hit (input_targets enemies 1) (effect hit (targets chosen (damage 1))))
  (passive (trigger counter-next attack_contact enemy unlimited (target owner) (kind counter)
    (targets (role event_source)) (use_skill counter-hit keep)))
+ (passive (trigger revenge-next attack_contact enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
+ (passive (trigger swift-next attack_contact enemy unlimited (target owner) (kind swift_response) (targets self (ap 4))))
  (passive (trigger observe-hit attack_contact enemy unlimited (target owner) (targets self (gauge 2%p)))))
 """
 
@@ -264,6 +266,18 @@ let gearOnlyBlocksCountersAgainstItsS3 geared useS1 counters =
     let final,events = sim |> run (if useS1 then s1 else s3) ["e"]
     eq counters (spells events |> List.contains (Counter,"counter-hit"))
     eq (Rational.ofInt 2) (gauge "e" final)
+    eq 6 (unit "e" final).ActionPoints
+
+[<TestCase(3, 0)>]
+[<TestCase(4, 6)>]
+let growthCriticalBonusAppliesToOtherAllies (growth: int) (points: int) =
+    let sim =
+        scenario 1 $"(fighter luna demiurge-luna blue (growth {growth})) (fighter ally lab blue (critical_rate 15%%)) (fighter foe lab red)" ""
+        |> Scenario.prepare |> ok
+    let critical id = EffectiveStats.value sim.State (unit id sim) CriticalRateStat
+    eq (Rational.ofDecimal (decimal (15 + points) / 100m)) (critical "ally")
+    eq (EffectiveStats.baseValue (unit "luna" sim) CriticalRateStat) (critical "luna")
+    eq (EffectiveStats.baseValue (unit "foe" sim) CriticalRateStat) (critical "foe")
 
 [<Test>]
 let allyFollowUpUsesCurrentFormAndApEffectsClampAtZero () =
@@ -286,13 +300,15 @@ let ameAndLunaShareTheSameTurnAndEntryContracts growth initialAp lunaCooldown =
     let outer = Path.Combine(root,"outerplane")
     let ame = fromPack "mystic-sage-ame"
     let stun = Path.Combine(outer,"statuses/outerplane-stun.battle")
+    let shared = ["defense-down"] |> List.map (fun id -> Path.Combine(outer,"statuses/outerplane-" + id + ".battle")) |> List.map (fun file -> file, File.ReadAllText file)
+    let sources = lunaDocs @ ame @ shared |> List.distinctBy fst
     let source = sprintf """
     (scenario (seed 36) (max_turns 4)
       (fighter ame mystic-sage-ame blue (speed 100) (attack 20) (gauge 100)
         (growth %d) (levels (time-of-enlightenment 5)) (equipment mystic-sage-ame-ee-plus10))
       (fighter luna demiurge-luna blue (speed 80) (attack 200) (gauge 75) (ap 175) (growth 5))
       (fighter foe lab red))""" growth
-    let initial = Dsl.loadMany (lunaDocs @ ame @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
+    let initial = Dsl.loadMany (sources @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
     eq initialAp (unit "ame" initial).ActionPoints
     eq 200 (unit "luna" initial).ActionPoints
     eq true (has "ame" "outerplane-immortality" initial)

@@ -115,6 +115,6 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 - 유닛의 `(ultimate SKILL)`은 다른 스킬에서 `(raise_ultimate_cooldown TURNS)`으로 증가시킬 궁극기를 지정한다. 선언이 없는 대상은 쿨타임이 바뀌지 않는다.
 - `(clear_buffs COUNT)`는 해제 가능한 강화 효과를 오래된 인스턴스부터 제거한다. `all`은 전부 제거한다. `(dispelled_enemy_buffs action)`은 같은 행동에서 실제로 해제된 적 강화 효과의 수를 반환하며 `previous`는 직전 효과의 결과만 센다.
 - 대상 선택자 `(contacts action)`과 `(contacts previous)`는 해당 범위에서 공격 접촉을 기록한 대상을 중복 없이 선택한다. 비정량 접촉도 포함한다.
-- 스킬의 `(selectable false)`는 직접 선택에서 제외한다. `(follow_up SKILL)`은 별도 입력 대상 없이 해당 스킬을 후속 예약하며 대상 계약, 행동 가능 여부, 쿨타임 검사를 사용한다. `attack_contact prevent_counter`는 해당 접촉을 대상으로 하는 반격 및 적의 `revenge`·`swift_response` 유형 응답을 억제한다.
+- 스킬의 `(selectable false)`는 직접 선택에서 제외한다. `(follow_up SKILL)`은 별도 입력 대상 없이 해당 스킬을 후속 예약하며 대상 계약, 행동 가능 여부, 쿨타임 검사를 사용한다. `attack_contact prevent_counter`는 공격 대상의 반격을 억제한다. `attack_contact prevent_responses`는 그 접촉에 대한 적의 반격·복수·신속 대응을 억제한다. `attempt`에서 `ap_reduction`은 AP 감소 판정 유형이며 감소는 `ap` 연산으로 명시한다.
 - 상태의 `gauge_gain_rate` 수정자는 기준 배율 1에 적용되며 양의 명시적 게이지 가산에만 사용한다. 자연 진행, 값 지정 및 음의 게이지 가산은 이 수정자의 영향을 받지 않는다.
 - 스킬 변경의 `(application_bonus VALUE)`는 해당 행동의 효과 저항 판정에 추가 효과 적중을 더한다. 대상별 식을 평가할 수 있으며 `burst_level`은 해당 행동의 버스트 단계다. 후속 행동은 자신의 스킬 설정을 사용한다.

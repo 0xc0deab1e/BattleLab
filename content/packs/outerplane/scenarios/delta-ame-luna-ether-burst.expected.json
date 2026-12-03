@@ -33,7 +33,8 @@
         "code-reverse": 2
       },
       "statuses": [
-        "demiurge-delta-growth-speed"
+        "demiurge-delta-growth-speed",
+        "demiurge-luna-growth-critical"
       ]
     },
     "luna": {
@@ -56,6 +57,7 @@
       },
       "statuses": [
         "demiurge-delta-growth-speed",
+        "demiurge-luna-growth-critical",
         "mystic-sage-ame-mandala",
         "mystic-sage-ame-repent-uses",
         "outerplane-immortality"

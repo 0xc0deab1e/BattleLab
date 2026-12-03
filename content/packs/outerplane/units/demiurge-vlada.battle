@@ -32,7 +32,7 @@
    (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment)
      (sequence
        (targets self (lower_cooldown destruction-blade 1))
-       (targets enemies (attack_contact prevent_counter)))
+       (targets enemies (attack_contact prevent_responses)))
      (targets enemies (attack_contact))))
    (level 2)
    (level 3)

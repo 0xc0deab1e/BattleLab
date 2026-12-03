@@ -15,6 +15,8 @@ let private support = """
  (skill idle (input_targets none))
  (skill prepare (input_targets none) (cooldown 5)
   (effect other-cooldown (targets self (set_cooldown idle 3))))
+ (skill boost (input_targets allies 1)
+  (effect ether (targets chosen (apply outerplane-ether-boost))))
  (skill strike (effect hit (targets chosen (damage 10000))))
  (skill clean (effect remove (targets chosen (remove mystic-sage-ame-mandala))))
  (skill wake (input_targets none)
@@ -22,11 +24,18 @@ let private support = """
   (effect reset (targets enemies (lower_all_cooldowns 5))))
  (skill reset (effect clear (targets chosen (lower_all_cooldowns 5))))
  (skill stun (effect try (each chosen (attempt outerplane-stun 100% ignore check (apply outerplane-stun))))))
+(unit responder (stats (speed 1) (max_hp 1000) (defense 100) (resilience 900))
+ (skill idle (input_targets none))
+ (passive (trigger counter-hit attack_contact enemy unlimited (target owner) (kind counter) (targets self (ap 1))))
+ (passive (trigger revenge-hit attack_contact enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
+ (passive (trigger swift-hit attack_contact enemy unlimited (target owner) (kind swift_response) (targets self (ap 4))))
+ (passive (trigger ordinary-hit attack_contact enemy unlimited (target owner) (targets self (ap 8)))))
 """
 let private loadAme turns fighters =
     let content =
         [ yield Path.Combine(root,"units/mystic-sage-ame.battle")
-          yield Path.Combine(root,"statuses/outerplane-stun.battle")
+          for id in ["stun"; "attack-up"; "defense-down"; "ether-boost"] do
+              yield Path.Combine(root, "statuses/outerplane-" + id + ".battle")
           yield Path.Combine(root,"statuses/outerplane-immortality.battle")
           yield! Directory.EnumerateFiles(Path.Combine(root,"statuses"),"mystic-sage-ame-*.battle") |> Seq.sort ]
         |> List.map (fun file -> file, File.ReadAllText file)
@@ -47,6 +56,84 @@ let private submit expected skill targets (value: SimulationDecision) =
 let private cast actor skill targets sim = sim |> decision |> submit actor skill targets
 let private has (state: BattleState) actor status = Map.containsKey status state.Units[actor].Statuses
 let private stat (state: BattleState) actor key = EffectiveStats.value state state.Units[actor] key
+
+[<TestCase(3, 1, 80, 25)>]
+[<TestCase(3, 2, 120, 35)>]
+[<TestCase(5, 3, 160, 35)>]
+let s2BurstUsesCumulativeEffects (growth: int) (tier: int) cost gauge =
+    let sim = loadAme 2 $"""
+      (fighter ame mystic-sage-ame blue (growth {growth}) (gauge 100) (ap 160)
+        (levels (time-of-enlightenment 5)))
+      (fighter ally lab blue)
+      (fighter foe lab red)
+      """
+    let afterS3, _ = cast "ame" "sacred-paw" [] sim
+    let input = decision afterS3
+    match Scenario.submit { SkillId = "time-of-enlightenment"; BurstLevel = tier; Targets = [] } input |> ok with
+    | TurnAdvanced(next, _) ->
+        eq (160 + (if growth = 5 then 50 else 0) - cost) next.State.Units["ame"].ActionPoints
+        eq (Rational.ofInt gauge) next.State.Units["ally"].Gauge
+        eq (Rational.ofInt 0) next.State.Units["ame"].Gauge
+        for id in ["ame"; "ally"] do
+            eq (tier >= 2) (has next.State id "outerplane-attack-up")
+            if tier >= 2 then eq (Some 1) next.State.Units[id].Statuses["outerplane-attack-up"].Head.RemainingTurns
+        eq (tier <> 3) (next.State.Units["ame"].Cooldowns.ContainsKey "sacred-paw")
+    | step -> failwithf "Expected action, got %A" step
+
+[<TestCase(1, 85)>]
+[<TestCase(3, 85)>]
+[<TestCase(4, 100)>]
+[<TestCase(5, 100)>]
+let s3MakesIndependentResistanceFreeChecksBeforeContact (level: int) (chance: int) =
+    let sim = loadAme 1 $"""
+      (fighter ame mystic-sage-ame blue (growth 6) (gauge 100) (levels (sacred-paw {level})))
+      (fighter foe responder red (ap 50))
+      (fighter second responder red (ap 80))
+      """
+    let next, events = cast "ame" "sacred-paw" [] sim
+    let beforeContact = events |> List.takeWhile (function UnquantifiedAttackHit _ -> false | _ -> true)
+    let checks = beforeContact |> List.choose (function EffectApplicationChecked trace -> Some trace | _ -> None)
+    eq [ActionPointReduction; StatusEffect "outerplane-defense-down"; ActionPointReduction; StatusEffect "outerplane-defense-down"]
+       (checks |> List.map _.Kind)
+    for check in checks do
+        eq false check.ChecksResistance
+        eq (Some(Rational.ofDecimal (decimal chance / 100m))) check.ActivationRate
+    if level >= 4 then
+        eq 8 next.State.Units["foe"].ActionPoints
+        eq 28 next.State.Units["second"].ActionPoints
+        eq (Rational.ofInt 50) (stat next.State "foe" DefenseStat)
+        eq (Some 2) next.State.Units["foe"].Statuses["outerplane-defense-down"].Head.RemainingTurns
+    eq (Some "ame") next.State.ExtraTurn
+
+[<TestCase(5, 15)>]
+[<TestCase(6, 8)>]
+let directAndMandalaRepentProtectOnlyAgainstAttackResponses (growth: int) gain =
+    let sim = loadAme 3 $"""
+      (fighter ame mystic-sage-ame blue (growth {growth}) (gauge 101))
+      (fighter ally lab blue (gauge 100))
+      (fighter foe responder red)
+      """
+    let afterS2, _ = cast "ame" "time-of-enlightenment" [] sim
+    let afterAlly, events = cast "ally" "idle" [] afterS2
+    eq true (events |> List.exists (function SkillUsed trace -> trace.Action.Choice.SkillId = "repent" | _ -> false))
+    eq gain afterAlly.State.Units["foe"].ActionPoints
+    let afterDirect, _ = cast "ame" "repent" ["foe"] afterAlly
+    eq (gain * 2) afterDirect.State.Units["foe"].ActionPoints
+
+[<TestCase(3, 2)>]
+[<TestCase(5, 3)>]
+let etherBoostWaivesCostButKeepsAmeBurstUnlocks (growth: int) maximum =
+    let sim = loadAme 2 $"""
+      (fighter partner lab blue (gauge 101))
+      (fighter ame mystic-sage-ame blue (growth {growth}) (gauge 100))
+      (fighter foe lab red)
+      """
+    let boosted, _ = cast "partner" "boost" ["ame"] sim
+    let options =
+        (decision boosted).Options
+        |> List.filter (fun option -> option.SkillId = "time-of-enlightenment" && option.Available)
+    eq [0..maximum] (options |> List.map _.BurstLevel)
+    eq true (options |> List.forall (fun option -> option.ApCost = 0))
 
 [<TestCase(1,10,3)>]
 [<TestCase(2,10,3)>]

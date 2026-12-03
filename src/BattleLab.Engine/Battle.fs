@@ -215,7 +215,7 @@ module Battle =
             |> List.filter (fun instance -> instance.InstanceId <> status.InstanceId)
         setStatusGroup status.HolderId status.Definition.Id remaining execution
 
-    let private permitsReaction (state: BattleState) (origin: ActionTrace option) event (action: PendingAction) =
+    let private permitsReaction preventsOtherResponses (state: BattleState) (origin: ActionTrace option) event (action: PendingAction) =
         let protectedContact =
             match event with
             | UnquantifiedAttackHit(trace, target, true) ->
@@ -226,7 +226,8 @@ module Battle =
             | _ -> false
         match action.Kind with
         | Reaction -> true
-        | Revenge | SwiftResponse -> not protectedContact
+        | Revenge | SwiftResponse -> not (preventsOtherResponses && protectedContact)
+        | Counter when preventsOtherResponses && protectedContact -> false
         | Counter ->
             match event with
             | ActionCancelled { Kind = Counter } -> false
@@ -375,7 +376,7 @@ module Battle =
                       Outcome = ChanceDecided(TriggerChance, decision) }
                 decision.Succeeded, useRandom updated [ trace ] execution)
 
-    let private observeEvent rules origin damage event execution =
+    let private observeEvent rules origin damage preventsOtherResponses event execution =
         match execution.Failure with
         | Some _ -> execution
         | None ->
@@ -399,7 +400,7 @@ module Battle =
                 | _ -> origin |> Option.map _.Action
             let scheduled =
                 rules.OnEvent execution.State legacyOrigin event
-                |> List.filter (permitsReaction execution.State origin event)
+                |> List.filter (permitsReaction preventsOtherResponses execution.State origin event)
                 |> List.fold (fun current action ->
                     { current with Reactions = { Action = action; Trigger = None; Invocation = None } :: current.Reactions }) logged
 
@@ -409,7 +410,7 @@ module Battle =
                 let eligibleKind =
                     match event with
                     | UnquantifiedAttackHit(_, _, true) -> origin |> Option.forall (fun trace -> trace.Action.Kind <> Counter || ownerAction.Kind <> Counter)
-                    | _ -> ownerAction.Kind <> Counter || permitsReaction execution.State origin event ownerAction
+                    | _ -> ownerAction.Kind <> Counter || permitsReaction preventsOtherResponses execution.State origin event ownerAction
                 if Option.isSome current.Failure
                    || not (plan.OwnerEligible execution.State.Units[plan.OwnerId])
                    || not eligibleKind then
@@ -419,7 +420,7 @@ module Battle =
                         { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
                     match plan.Observe execution.State roles with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
-                    | Ok(Some action) when permitsReaction execution.State origin event action ->
+                    | Ok(Some action) when permitsReaction preventsOtherResponses execution.State origin event action ->
                         match tryReserve plan signal current with
                         | None -> current
                         | Some consume ->
@@ -433,7 +434,7 @@ module Battle =
                     | Ok _ -> current) scheduled
 
     let rec private emitWithDamage rules origin damage event execution =
-        let observed = observeEvent rules origin damage event execution
+        let observed = observeEvent rules origin damage false event execution
 
         let ends (status: StatusInstance) =
             match status.Definition.Duration, event with
@@ -619,9 +620,10 @@ module Battle =
     let private apply rules (origin: ActionTrace option) execution operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
-        | RecordUnquantifiedHit(id, preventsCounter) ->
+        | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses) ->
             match origin, Map.tryFind id execution.State.Units with
-            | Some trace, Some target when alive target -> emit rules origin (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
+            | Some trace, Some target when alive target ->
+                observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
             | _ -> execution
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)

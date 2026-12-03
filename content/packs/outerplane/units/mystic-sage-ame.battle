@@ -27,15 +27,26 @@
   (level 2)
   (level 3 (cooldown 3))
   (level 4 (effect allies-gauge (targets other_allies (gauge 15%p))))
-  (level 5 (effect allies-gauge (targets other_allies (gauge 25%p)))))
+  (level 5 (effect allies-gauge (targets other_allies (gauge 25%p))))
+  (burst 1 80 3)
+  (burst 2 120 3
+    (effect burst-gauge (targets other_allies (gauge 10%p)))
+    (effect burst-attack (targets allies (apply outerplane-attack-up))))
+  (burst 3 160 5
+    (effect burst-reset (targets self (clear_cooldown sacred-paw)))))
 
  (skill sacred-paw
   (input_targets none) (cooldown 5)
+  (effect pre-attack (each enemies
+    (attempt ap_reduction 85% ignore check (ap -30))
+    (attempt outerplane-defense-down 85% ignore check (apply outerplane-defense-down))))
   (effect attack (targets enemies (attack_contact)))
   (effect extra (targets self (extra_turn)))
   (level 2)
   (level 3 (cooldown 4))
-  (level 4)
+  (level 4 (effect pre-attack (each enemies
+    (attempt ap_reduction 100% ignore check (ap -60))
+    (attempt outerplane-defense-down 100% ignore check (apply outerplane-defense-down)))))
   (level 5))
 
  (unlock (growth 4) repent (trigger ame-growth-speed turn_started owner unlimited
@@ -48,6 +59,11 @@
    (targets allies (apply mystic-sage-ame-growth-attack))))
  (unlock (growth 6) repent (trigger ame-growth-damage turn_started owner unlimited
    (targets allies (apply mystic-sage-ame-growth-damage))))
+
+ (unlock (growth 6) repent
+   (effect attack (targets chosen (attack_contact prevent_responses))))
+ (unlock (growth 6) sacred-paw
+   (effect attack (targets enemies (attack_contact prevent_responses))))
 
  (unlock (equipment mystic-sage-ame-ee-plus10) repent
    (effect mandala-equipment (when (has_status actor mystic-sage-ame-mandala)

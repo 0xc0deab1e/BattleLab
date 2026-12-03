@@ -145,6 +145,7 @@ module EffectAst =
 
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
+        | MarkResponseProtectedHit
         | ExtendBuffs of Value
         | ChangeActionPoints of Value
         | DealDamage of Value

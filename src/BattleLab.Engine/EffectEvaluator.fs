@@ -382,7 +382,8 @@ module EffectEvaluator =
             Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride; TargetContract = contract })
 
         match effect with
-        | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter))
+        | MarkResponseProtectedHit -> Ok(RecordUnquantifiedHit(target.Id, true, true))
+        | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter, false))
         | ChangeActionPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue

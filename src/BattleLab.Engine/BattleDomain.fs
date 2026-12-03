@@ -24,6 +24,7 @@ type ApplicationKind =
     | GaugeReduction
     | CooldownIncrease
     | BuffDispel
+    | ActionPointReduction
     | BuffSteal
     | OtherApplication of effectId: string
 
@@ -530,7 +531,7 @@ type BattleOperation =
     | RemoveDebuffs of targetId: string * count: int option
     | RemoveBuffs of targetId: string * count: int option
     | ExtendFiniteBuffs of targetId: string * turns: int
-    | RecordUnquantifiedHit of targetId: string * preventsCounter: bool
+    | RecordUnquantifiedHit of targetId: string * preventsCounter: bool * preventsOtherResponses: bool
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int

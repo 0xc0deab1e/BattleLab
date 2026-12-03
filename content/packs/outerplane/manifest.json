@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -31,7 +31,9 @@
         "outerplane/mystic-sage-ame-growth-speed",
         "outerplane/mystic-sage-ame-growth-attack",
         "outerplane/mystic-sage-ame-growth-damage",
-        "outerplane/outerplane-stun"
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-defense-down"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -46,7 +48,7 @@
         "사용자 제공 명세 및 관측 (2026-12-02 기준)"
       ],
       "baseline": "2026-12-02 제공 명세 / Lv.120·6성·기아스 ON 참조 표시값",
-      "scope": "S1·S3 비정량 적중, S1 고정 피해, S2 AG·불사·만다라, S3 추가 턴, 입장 불사·성장 5 AP, Growth와 +10 조건 일부",
+      "scope": "S1 비정량 접촉·고정 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한",
       "observations": [
         "observations/mystic-sage-ame.md"
       ],
@@ -84,16 +86,16 @@
           "level": "Hypothesis"
         },
         {
-          "rule": "일반 공격 계수, S3 방어력 감소율, 기아스·도감 보너스 분해",
-          "level": "Unknown"
+          "rule": "입장 불사 1턴과 5성부터 입장 AP +50은 한국어 출시 공지 근거",
+          "level": "SourceDerived"
         },
         {
-          "rule": "입장 불사 1턴과 5성부터 입장 AP +50은 한국어 출시 공지 근거",
+          "rule": "사용자 명세의 S2 버스트, S3 공격 전 AP·방어력 감소 및 6성 반응 제한",
           "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "일반 공격 피해, S3 방어력 감소, 공격 및 스킬의 미확인 AP·CP·WG·버스트·체인과 브레이크는 모델에 포함되지 않습니다.",
+        "일반 공격 피해, 공격 및 스킬의 미확인 AP·CP·WG·체인과 브레이크는 모델에 포함되지 않습니다.",
         "기본 네 스탯은 Lv.120·6성·기아스 ON 참조 표시값이며 초월 3성 스탯으로 환산하지 않습니다.",
         "타 캐릭터의 스턴은 outerplane-stun ID와 면역 검사를 사용하는 정의에서만 면역을 공유합니다."
       ],
@@ -115,19 +117,11 @@
           "observation": "같은 장비를 낀 상태의 직접 S1과 자동 S1 비교"
         },
         {
-          "subject": "S3 방어력 감소 · AP 감소",
-          "specification": "S3 공격 전 적 전체의 AP 30 감소 및 방어력 감소",
-          "missing": "방어력 감소율과 AP 감소의 독립적인 효과 판정",
-          "required": "공통 스탯 상태와 AP 감소 판정 정책 확인",
-          "impact": "적 DEF와 AP가 현재 그대로 유지됨",
-          "observation": "대상별 저항·면역과 실제 DEF 감소 폭"
-        },
-        {
           "subject": "S3 공격 · 관통",
           "specification": "범위 공격 및 30% 방어력 무시, 강화 피해",
           "missing": "공격과 관통 적용",
           "required": "기본 계수 확인",
-          "impact": "S3의 피해·적중·사망 변화가 없음",
+          "impact": "공격 접촉은 발생하며 정량 피해·치명타·처치는 산정하지 않음",
           "observation": "대상별 일반 피해, 적용 계층"
         },
         {
@@ -163,28 +157,12 @@
           "observation": "다른 출처와 동시 적용·갱신"
         },
         {
-          "subject": "성장 6성 반응 억제",
-          "specification": "자신의 공격에 대한 반격·복수·신속 대응 억제",
-          "missing": "반응 제한 플래그",
-          "required": "공격 단위 반응 범위",
-          "impact": "해당 적 반응이 시뮬레이터에서 여전히 가능",
-          "observation": "억제 대상별 발동 및 예외"
-        },
-        {
           "subject": "전용장비 기본 · 메인 옵션",
           "specification": "아군 보스 대상 피해 +50%, 최신 표기 암속성 대상 피해 증가",
           "missing": "특정 대상 피해 보정",
           "required": "보스 조건, 암속성 피해 수치 및 계산 계층 확인",
           "impact": "+10 AG만 모델에 반영",
           "observation": "암속성과 보스 여부를 분리한 비교"
-        },
-        {
-          "subject": "버스트",
-          "specification": "AP 80/120/160으로 단계 효과 누적, Lv.5 2단계 AG 35%p, 3단계 CP +10",
-          "missing": "버스트 선택과 단계 적용",
-          "required": "아메 전용 단계 효과 및 CP·WG 적용",
-          "impact": "버스트 전투를 분석할 수 없음",
-          "observation": "한국어 명세 기준 대상과 단계별 실행 순서"
         },
         {
           "subject": "스킬 체인",
@@ -405,7 +383,8 @@
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-critical-up",
         "outerplane/outerplane-invincibility",
-        "outerplane/outerplane-immortality"
+        "outerplane/outerplane-immortality",
+        "outerplane/demiurge-luna-growth-critical"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -419,7 +398,7 @@
         "https://kr.outerpedia.com/guides/general-guides/premium-limited"
       ],
       "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "백야·극야, S1·S3 비정량 적중, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비",
+      "scope": "백야·극야, S1·S3 비정량 적중, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p",
       "observations": [
         "observations/demiurge-luna.md"
       ],
@@ -455,6 +434,10 @@
         {
           "rule": "Polar Night S3 gains AG per target attacked and reduces only its own cooldown by the number of targets attacked",
           "level": "Confirmed"
+        },
+        {
+          "rule": "4성 치명 확률은 입장 시 다른 아군에게 적용하고 루나 자신의 표시값에는 중복 적용하지 않음",
+          "level": "Hypothesis"
         }
       ],
       "limitations": [
@@ -480,7 +463,7 @@
         },
         {
           "subject": "초월 누적 보너스",
-          "specification": "4성 아군 치명 확률 +6%p·자신 치명 피해 +50%p, 6성 관통력 +30%p 등 능력치 보너스",
+          "specification": "4성 자신의 치명 피해 +50%p, 6성 자신의 관통력 +30%p 등",
           "missing": "초월별 스탯과 참조 표시값의 분리",
           "required": "참조 구성에 포함된 보정의 기여분 확인",
           "impact": "성장 단계별 치명·관통·기본 스탯 차이를 자동 계산하지 않음",
@@ -501,14 +484,6 @@
           "required": "자원·체인 실행 계약",
           "impact": "일반 협공과 명시 AP 및 버스트만 검증",
           "observation": "실제 체인·WG·CP 정산 확인"
-        },
-        {
-          "subject": "특수 반응 억제",
-          "specification": "반격 외 복수·신속 대응 등 별도 반응군",
-          "missing": "복수·신속 대응의 분류 및 억제",
-          "required": "게임 유형별 독립 반응 모델",
-          "impact": "아메 6성 억제 및 기타 반응군 제외",
-          "observation": "피격 이벤트와 반응 종류 구분"
         }
       ]
     },
@@ -717,13 +692,13 @@
           "specification": "공격 계수와 피해량 미확인",
           "missing": "공격 피해 처리",
           "required": "계수 확인 및 피해 모델 연결",
-          "impact": "S1의 회복 및 게이지 효과만 처리",
+          "impact": "S1의 비정량 접촉, 회복 및 게이지를 처리하며 공격 피해는 산정하지 않음",
           "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
         },
         {
-          "subject": "S3 공격·체인",
-          "specification": "공격 계수와 체인 정보 미포함",
-          "missing": "피해·CP·WG·체인",
+          "subject": "S3 CP·WG·체인",
+          "specification": "지원 스킬의 전투 자원 및 체인 연계",
+          "missing": "CP·WG·체인",
           "required": "별도 스킬 자료와 실행 계약",
           "impact": "정량 지원 효과만 처리",
           "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
@@ -1104,6 +1079,28 @@
       "evidence": [
         {
           "rule": "범위와 동작을 사용자 제공 명세에서 모델링",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-luna-growth-critical",
+      "kind": "status",
+      "name": "루나 4성 아군 치명 확률",
+      "file": "statuses/demiurge-luna-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited"
+      ],
+      "baseline": "BattleLab 0.7.0",
+      "scope": "다른 아군 치명 확률 +6%p",
+      "evidence": [
+        {
+          "rule": "4성 아군 치명 확률",
           "level": "SourceDerived"
         }
       ],

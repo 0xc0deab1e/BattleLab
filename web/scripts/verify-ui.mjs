@@ -480,7 +480,7 @@ try {
     ]);
     const interactive = combinedSource.split(/\r?\n/).filter(line => !line.trimStart().startsWith('(act ')).join('\n').replace(/\s*$/, '\n)')
         .replace('(max_turns 5)', '(max_turns 8)');
-    const sharedStatuses = await Promise.all(['immortality', 'invincibility', 'attack-up', 'critical-up', 'revival', 'effect-resistance'].map(id => readPack('statuses/outerplane-' + id + '.battle')));
+    const sharedStatuses = await Promise.all(['immortality', 'invincibility', 'attack-up', 'critical-up', 'revival', 'effect-resistance', 'defense-down'].map(id => readPack('statuses/outerplane-' + id + '.battle')));
     const battleSource = [...sharedStatuses, deltaSource, lunaSource, ameSource, etherSource, stunSource, ...deltaStatuses, ...lunaStatuses, ...ameStatuses, reserveSource, interactive].join('\n');
     const etherPage = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     etherPage.setDefaultTimeout(15000);

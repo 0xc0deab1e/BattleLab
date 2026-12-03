@@ -276,6 +276,7 @@ module Dsl =
                 fail node "Cooldown requires a nonnegative integral turn count"
             | expression -> expression
         match parts n with
+        | "attack_contact", [Atom(_, "prevent_responses")] -> MarkResponseProtectedHit
         | "attack_contact", [] -> MarkUnquantifiedHit false
         | "attack_contact", [Atom(_, "prevent_counter")] -> MarkUnquantifiedHit true
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
@@ -372,6 +373,7 @@ module Dsl =
                 | Atom(_, "gauge_reduction") -> GaugeReduction
                 | Atom(_, "cooldown_increase") -> CooldownIncrease
                 | Atom(_, "buff_dispel") -> BuffDispel
+                | Atom(_, "ap_reduction") -> ActionPointReduction
                 | Form _ ->
                     match parts id with
                     | "status", [key] -> StatusEffect(reference statuses key)
@@ -665,6 +667,7 @@ module Dsl =
                 | "gauge_reduction" -> ImmuneToEffect GaugeReduction
                 | "cooldown_increase" -> ImmuneToEffect CooldownIncrease
                 | "buff_dispel" -> ImmuneToEffect BuffDispel
+                | "ap_reduction" -> ImmuneToEffect ActionPointReduction
                 | _ -> ImmuneToEffect(StatusEffect(reference statuses node)))
             |> Set.ofList
         let element =

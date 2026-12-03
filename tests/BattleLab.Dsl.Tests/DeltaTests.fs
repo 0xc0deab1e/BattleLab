@@ -13,7 +13,7 @@ let private etherFile = Path.Combine(root, "statuses/outerplane-ether-boost.batt
 let private deltaDocs =
     [ yield deltaFile, File.ReadAllText deltaFile
       yield etherFile, File.ReadAllText etherFile
-      for id in ["revival"; "effect-resistance"] do
+      for id in ["revival"; "effect-resistance"; "defense-down"] do
           let file = Path.Combine(root, "statuses", "outerplane-" + id + ".battle")
           yield file, File.ReadAllText file
       yield! Directory.EnumerateFiles(Path.Combine(root, "statuses"), "demiurge-delta-*.battle")
@@ -43,7 +43,7 @@ let private registeredDeltaLunaAmeDocs =
       yield Path.Combine(pack, "units/mystic-sage-ame.battle")
       yield Path.Combine(pack, "statuses/outerplane-ether-boost.battle")
       yield Path.Combine(pack, "statuses/outerplane-stun.battle")
-      for id in ["immortality"; "invincibility"; "attack-up"; "critical-up"; "revival"; "effect-resistance"] do
+      for id in ["immortality"; "invincibility"; "attack-up"; "critical-up"; "revival"; "effect-resistance"; "defense-down"] do
           yield Path.Combine(pack, "statuses", "outerplane-" + id + ".battle")
       yield! Directory.EnumerateFiles(Path.Combine(pack, "statuses"), "demiurge-delta-*.battle") |> Seq.sort
       yield! Directory.EnumerateFiles(Path.Combine(pack, "statuses"), "demiurge-luna-*.battle") |> Seq.sort

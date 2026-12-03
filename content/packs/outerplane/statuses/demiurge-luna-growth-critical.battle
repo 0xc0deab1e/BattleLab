@@ -1,0 +1,3 @@
+(status demiurge-luna-growth-critical
+ (category unique) (dispellable false)
+ (modifier critical_rate flat 0.06 always dynamic))

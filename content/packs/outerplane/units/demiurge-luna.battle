@@ -44,6 +44,9 @@
     (when (element_advantage actor (single chosen))
       (targets self (apply outerplane-invincibility)))))
   (level 2) (level 3) (level 4) (level 5))
+ (unlock (growth 4) heavens-fall
+   (trigger luna-entry-ally-critical entered_battle owner 1
+     (targets other_allies (apply demiurge-luna-growth-critical))))
  (unlock (growth 5) heavens-fall
    (trigger luna-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment demiurge-luna-ee) heavens-fall
