@@ -80,7 +80,7 @@ let ``invalid formula inputs and out-of-range amounts return errors`` () =
         (DamageFormula.calculate false { input with ScalingStat = r 3000000000m })
 
 let private participant id team gauge hp =
-    { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = hp }
+    { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = hp; BattleType = None}
 
 let private start seed damage defenses =
     Battle.initializeWithDamageStats seed (Map.ofList [ "a", 1000 ]) (Map.ofList defenses) (Map.ofList damage)

@@ -1,0 +1,5 @@
+(status demiurge-delta-growth-speed
+ (category buff)
+ (duration permanent)
+ (dispellable false)
+ (modifier speed flat 10 always dynamic))

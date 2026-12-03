@@ -21,7 +21,7 @@ let private completed = function
 let private participant id team gauge =
     { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
       Team = team
-      MaxHp = 10 }
+      MaxHp = 10; BattleType = None }
 
 let private battle a b =
     Battle.initialize [ participant "a" "red" a; participant "b" "blue" b ] |> unwrap
@@ -325,7 +325,7 @@ let ``overkill and a follow-up hit are recorded before the target dies once`` ()
     let assist = skill "assist" [ "b" ]
     let participants =
         [ participant "a" "red" 100m
-          { participant "b" "blue" 0m with MaxHp = 100 } ]
+          { participant "b" "blue" 0m with MaxHp = 100; BattleType = None } ]
 
     let rules =
         { noRules with

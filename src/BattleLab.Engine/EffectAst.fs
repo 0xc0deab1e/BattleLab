@@ -5,7 +5,7 @@ module EffectAst =
 
     type HitScope = PreviousEffect | CurrentAction
     type Stat =
-        | Hp | MaxHp | Gauge | Speed | Attack | Defense
+        | Hp | MaxHp | HpRatioStat | Gauge | Speed | Attack | Defense
         | CriticalRate | CriticalDamage | Penetration
         | DamageIncrease | DamageReduction | CriticalDamageReduction
         | FinalDamageIncrease | FinalDamageReduction
@@ -75,6 +75,8 @@ module EffectAst =
         | EventWasCritical
         | EventStatusIs of statusId: string
         | EventActionKindIs of ActionKind
+        | BattleTypeIs of UnitReference * string
+        | ElementIs of UnitReference * Element
         | EventSkillIs of skillId: string
         | Compare of Value * Comparison * Value
         | IsEmpty of Target
@@ -114,7 +116,7 @@ module EffectAst =
                 validCondition scoped test && validValue scoped a && validValue scoped b
             | _ -> false
         and private validCondition scoped = function
-            | IsAlive role | HasStatus(role,_) -> validRole scoped role
+            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | ElementIs(role,_) -> validRole scoped role
             | HasElementAdvantage(a,b) -> validRole scoped a && validRole scoped b
             | Compare(a,_,b) -> validValue scoped a && validValue scoped b
             | IsEmpty target -> validTarget scoped target
@@ -156,6 +158,7 @@ module EffectAst =
         | ApplyDefined of statusId: string * value: Value
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ClearStatus of statusId: string
+        | ClearDebuffs of count: int option
         | ForceClearStatus of statusId: string
         | AssignCooldown of skillId: string * turns: Value
         | LowerCooldown of skillId: string * turns: Value
@@ -209,7 +212,7 @@ module EffectAst =
         | OnSkillUsed | OnEffectActivated
         | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
         | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusDurationExtended | OnStatusStacksChanged | OnStatusRemoved
-        | OnDeath | OnRevival
+        | OnDeath | OnRevival | OnEffectResisted
 
     type EventSubject = AnySubject | Owner | Ally | OtherAlly | Enemy
 

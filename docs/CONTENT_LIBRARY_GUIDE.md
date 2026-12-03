@@ -29,3 +29,5 @@
 `npm run stage`는 Manifest와 실제 파일을 검사한 뒤 정적 인덱스와 콘텐츠를 만든다. 인덱스는 라이브러리를 열 때 읽고, DSL은 선택한 의존성만 불러온다. 요청 주소에는 버전과 파일 해시가 들어간다. WASM은 첫 Runtime 호출에서 기존 방식으로 시작한다. `npm run verify:library`는 각 정의의 의존성만으로 카탈로그를 컴파일하고 모든 등록 검증 시나리오의 기대 결과를 검사한다. 브라우저 비교는 `npm run verify`와 `npm run verify:ui`에 포함된다. [브라우저 빌드](WASM_GUIDE.md)
 
 라이브러리로 실행한 결과에는 패키지 버전, 정의, 구현·검증 상태, 제약과 WASM 부팅 자산 SHA-256이 기록된다. 참가 설정의 원본은 실행 DSL이며, Seed와 실제 제출 행동 이력은 기존 결과에 함께 보관된다. 저장한 결과의 패키지 메타데이터는 새 인덱스로 다시 조회하지 않는다. 빌더에서 펼친 편집용 DSL은 독립 문서이며, 브라우저에서 다시 불러오거나 편집하면 현재 DSL 입력을 기준으로 새로 실행한다. [실행 계약](RUNTIME_PROTOCOL.md)
+
+데미우르고스 델타는 부분 분석 모델로 등록되어 있으며, S1/S2/S3 지원 범위와 불확실성은 [델타 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)에서 관리한다. 해당 기록의 실제 적용 상태를 Manifest의 `implementation` 및 `verification`과 구분한다.

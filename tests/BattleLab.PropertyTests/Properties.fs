@@ -72,7 +72,7 @@ let ``rational normalization and exact algebra`` () =
         && Rational.tryCreate (bigint n) 0I = None)
 
 let private combatant id speed gauge = { Id = id; Name = id; Speed = decimal speed; InitialGauge = decimal gauge }
-let private unit id team = { Combatant = combatant id 100 0; Team = team; MaxHp = 100 }
+let private unit id team = { Combatant = combatant id 100 0; Team = team; MaxHp = 100; BattleType = None}
 
 [<Test>]
 let ``scheduler preserves time and nonnegative gauge for 2 to 8 units`` () =

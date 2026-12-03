@@ -63,7 +63,7 @@ let ``probability boundaries retain state and invalid values return errors`` () 
 
 let private initial seed =
     let unit id team gauge =
-        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 100 }
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 100; BattleType = None}
     Battle.initializeWithStatsAndSeed seed (Map [ "e1",10; "e2",20; "e3",30; "e5",5 ]) Map.empty
         [ unit "a" "red" 100m; unit "b" "red" 0m; unit "e1" "blue" 0m; unit "e2" "blue" 0m
           unit "e3" "blue" 0m; unit "e4" "blue" 0m; unit "e5" "blue" 0m ] |> ok

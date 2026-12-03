@@ -425,7 +425,7 @@
       ],
       "evidence": [
         {
-          "rule": "S1 형태별 부가 효과, 극야 S3 피해 대상당 AG 25%p·CT 1 감소",
+          "rule": "S1 form-specific additional effects",
           "level": "SourceDerived"
         },
         {
@@ -437,7 +437,7 @@
           "level": "Hypothesis"
         },
         {
-          "rule": "극야 S3는 적중한 대상 수를 사용하며 자신의 S3 CT 설정부터 감소하고 자연 차감은 턴 종료에 수행",
+          "rule": "Polar Night S3 cooldown assignment timing, reduction order, and natural cooldown decrement timing are unverified",
           "level": "Hypothesis"
         },
         {
@@ -451,6 +451,10 @@
         {
           "rule": "5성 입장 AP +25 및 3·5성 버스트 단계 해금",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "Polar Night S3 AG gain and CT reduction use the number of attacked targets, not the number of kills",
+          "level": "Confirmed"
         }
       ],
       "limitations": [
@@ -662,6 +666,236 @@
       "evidence": [
         {
           "rule": "HP 하한 1, 다음 보유자 턴 시작에 만료",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta",
+      "kind": "unit",
+      "name": "Demiurge Delta",
+      "localizedNames": {
+        "ko": "데미우르고스 델타"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "힐러",
+        "subclass": "릴리버",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-02-25"
+      },
+      "file": "units/demiurge-delta.battle",
+      "dependencies": [
+        "outerplane/outerplane-ether-boost",
+        "outerplane/demiurge-delta-revival",
+        "outerplane/demiurge-delta-effect-resistance",
+        "outerplane/demiurge-delta-entry-resistance",
+        "outerplane/demiurge-delta-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 한국어 명세 및 공개 자료 확인",
+      "scope": "S1·S2·S3의 정량 회복/게이지/AP 효과, 버스트, 성장 및 전용 장비 일부 효과",
+      "observations": [
+        "observations/demiurge-delta.md"
+      ],
+      "evidence": [
+        {
+          "rule": "데미우르고스 델타는 암속성 힐러이며 2025-02-25 출시",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "사용자 제공 한국어 명세의 스킬 레벨, 성장, 전용 장비 효과를 우선함",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S3 추가 턴의 주체는 델타",
+          "level": "Confirmed"
+        },
+        {
+          "rule": "가이드의 S1/S2 값과 현재 공개 콘텐츠 페이지 값에 차이가 있음",
+          "level": "Contradicted"
+        }
+      ],
+      "limitations": [
+        "부활 시 회복 HP는 미확인이다. 현재 1 HP 복귀는 구현 실험 정책이다.",
+        "효과 저항 증가량과 버스트 비용 감소는 제공 명세에 따른 모델이다."
+      ],
+      "omissions": [
+        {
+          "subject": "S1 공격 피해",
+          "specification": "공격 계수와 피해량 미확인",
+          "missing": "공격 피해 처리",
+          "required": "계수 확인 및 피해 모델 연결",
+          "impact": "S1의 회복 및 게이지 효과만 처리",
+          "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
+        },
+        {
+          "subject": "S3 공격·체인",
+          "specification": "공격 계수와 체인 정보 미포함",
+          "missing": "피해·CP·WG·체인",
+          "required": "별도 스킬 자료와 실행 계약",
+          "impact": "정량 지원 효과만 처리",
+          "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
+        },
+        {
+          "subject": "성장별 전체 스탯 변환",
+          "specification": "참고 스탯은 표시값 기준",
+          "missing": "성장 단계별 HP/ATK/DEF 구성",
+          "required": "검증된 스탯 조립 자료",
+          "impact": "표시 기본 스탯을 시작 값으로 사용",
+          "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
+        }
+      ]
+    },
+    {
+      "id": "outerplane-ether-boost",
+      "kind": "status",
+      "name": "Ether Boost",
+      "localizedNames": {},
+      "file": "statuses/outerplane-ether-boost.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "버스트 AP 비용 100% 감소의 공통 상태 표현",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "버스트 해금 조건은 유지하고 비용만 0으로 낮춤",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta-revival",
+      "kind": "status",
+      "name": "Code Revival",
+      "localizedNames": {},
+      "file": "statuses/demiurge-delta-revival.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "S3 부여 부활 상태와 사망 반응",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "부활 HP는 미확인, 1 HP는 실험 정책",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta-effect-resistance",
+      "kind": "status",
+      "name": "Effect Resistance Up",
+      "localizedNames": {},
+      "file": "statuses/demiurge-delta-effect-resistance.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "S1 버스트 2 및 전용 장비의 임시 효과 저항 증가",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "저항 +100은 제공 명세 가설",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta-entry-resistance",
+      "kind": "status",
+      "name": "Entry Effect Resistance Up",
+      "localizedNames": {},
+      "file": "statuses/demiurge-delta-entry-resistance.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "성장 6 입장 시 비해제 저항 증가",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "지속시간 및 비해제 정책은 명세 기반 구현 가설",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta-growth-speed",
+      "kind": "status",
+      "name": "Growth Speed Up",
+      "localizedNames": {},
+      "file": "statuses/demiurge-delta-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "성장 5 입장 시 아군 속도 증가",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "속도 +10은 사용자 제공 명세",
           "level": "Hypothesis"
         }
       ]

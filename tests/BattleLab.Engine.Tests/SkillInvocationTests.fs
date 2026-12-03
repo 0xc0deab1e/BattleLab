@@ -17,7 +17,7 @@ let private skill2 = choice "s2" []
 
 let private initial () =
     let unit id team =
-        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = team; MaxHp = 100 }
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = team; MaxHp = 100; BattleType = None}
     Battle.initializeWithAttack (Map [ "high", 30; "low", 10; "dead", 200 ])
         [ unit "m" "red"; unit "ally" "red"; unit "high" "blue"; unit "low" "blue"; unit "dead" "blue" ] |> ok
 
@@ -318,7 +318,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
               [] }
     let contract =
         { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
-          BurstCost = fun _ _ level -> if level = 0 then Some 0 else None
+          BurstCost = fun _ _ _ level -> if level = 0 then Some 0 else None
           InputTargets = fun _ _ _ -> Ok(Some 0, []) }
     match Battle.advanceWithContract contract rules (TriggerEvaluator.compile []) (initial () |> ready "m") |> ok with
     | AwaitAction decision ->

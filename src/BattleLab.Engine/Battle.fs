@@ -146,6 +146,7 @@ module Battle =
                           Defense = Map.tryFind c.Id defenseByUnit |> Option.defaultValue 0
                           DamageStats = Map.tryFind c.Id damageByUnit |> Option.defaultValue DamageStats.defaults
                           Application = Map.tryFind c.Id applicationByUnit |> Option.defaultValue ApplicationProfile.defaults
+                          BattleType = p.BattleType
                           ActionPoints = 0
                           IsDead = false
                           Speed = Rational.ofDecimal c.Speed
@@ -232,6 +233,7 @@ module Battle =
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
             | SkillUsed trace | EffectActivated trace -> trace.Action.ActorId
             | EnteredBattle id -> id
+            | EffectResisted check -> check.SourceId
             | UnquantifiedAttackHit(trace, _, _) -> trace.Action.ActorId
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
@@ -241,6 +243,7 @@ module Battle =
         let target =
             match event with
             | Hit(id, _, _) | Died id | Revived id
+            | EffectResisted { TargetId = id } -> Some id
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
             | StatusStacksChanged(id, _, _, _) -> Some id
@@ -671,6 +674,16 @@ module Battle =
                     extendStatusDuration rules origin id statusId turns current
                 else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
+        | RemoveDebuffs(id, count) ->
+            execution.State.Units[id].Statuses
+            |> StatusInstance.all
+            |> Seq.filter (fun status -> status.Definition.Category = Debuff && status.Definition.Dispellable)
+            |> Seq.sortBy _.InstanceId
+            |> Seq.truncate (count |> Option.defaultValue System.Int32.MaxValue)
+            |> Seq.fold (fun current status ->
+                current
+                |> deleteStatus status
+                |> emit rules origin (StatusRemoved(id, status.Definition.Id, status, Dispelled))) execution
         | RemoveStatus(id, statusId) | ForceRemoveStatus(id, statusId) ->
             let reason = match operation with ForceRemoveStatus _ -> Forced | _ -> Dispelled
             let instances =
@@ -759,9 +772,12 @@ module Battle =
                     match batch.ApplicationCheck with
                     | None -> randomized
                     | Some check ->
-                        { randomized with
-                            Events = EffectApplicationChecked check :: randomized.Events
-                            NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
+                        let applicationChecked =
+                            { randomized with
+                                Events = EffectApplicationChecked check :: randomized.Events
+                                NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
+                        if check.Result = ResistedApplication then emit rules origin (EffectResisted check) applicationChecked
+                        else applicationChecked
 
                 runOperations observed batch.Operations
                 |> Result.bind (fun next ->
@@ -798,8 +814,8 @@ module Battle =
         && Option.forall ((=) (List.length ids)) count
         && List.forall (fun id -> List.contains id candidates) ids
 
-    let private affordableBurst contract (actor: BattleUnit) (choice: ActionChoice) =
-        contract.BurstCost actor.Id choice.SkillId choice.BurstLevel
+    let private affordableBurst contract state (actor: BattleUnit) (choice: ActionChoice) =
+        contract.BurstCost state actor.Id choice.SkillId choice.BurstLevel
         |> Option.filter (fun cost -> cost >= 0 && cost <= actor.ActionPoints)
 
     let private inputTargets contract state actor (choice: ActionChoice) =
@@ -1056,7 +1072,7 @@ module Battle =
                         | Some c ->
                             choices |> List.fold (fun result (choice: ActionChoice) ->
                                 result |> Result.bind (fun (available, candidates) ->
-                                    if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c actor choice).IsNone then Ok(available, candidates)
+                                    if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
                                     else
                                         inputTargets c started.State actor.Id choice
                                         |> Result.map (fun (count, ids) ->
@@ -1160,7 +1176,7 @@ module Battle =
                 if not (contract.HasSkill actor choice.SkillId) then Error(UnknownSkill(actor, choice.SkillId))
                 else
                     let key = choice.SkillId, choice.BurstLevel
-                    match Map.tryFind key decision.Candidates, affordableBurst contract decision.State.Units[actor] choice with
+                    match Map.tryFind key decision.Candidates, affordableBurst contract decision.State decision.State.Units[actor] choice with
                     | Some targets, Some cost ->
                         if targetsMatch targets choice.Targets then Ok cost else Error(InvalidActionTargets(actor, choice))
                     | _ when choice.BurstLevel <> 0 -> Error(UnavailableBurst(actor, choice))

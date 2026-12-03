@@ -117,7 +117,7 @@ let private runBattleDemo () =
     let participant id gauge =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
           Team = if id = "ally" || id = "dray" then "ally" else "enemy"
-          MaxHp = 10 }
+          MaxHp = 10; BattleType = None }
 
     let enemies = [ "enemy-luna"; "enemy-2"; "enemy-3"; "enemy-4" ]
     let attack = { SkillId = "demo-aoe"; BurstLevel = 0; Targets = enemies }
@@ -245,7 +245,7 @@ let private runStatusDemo () =
     let participant id team =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }
           Team = team
-          MaxHp = 100 }
+          MaxHp = 100; BattleType = None }
 
     let ready actor (state: BattleState) =
         let units = state.Units |> Map.map (fun id unit ->
@@ -324,7 +324,7 @@ let private runDamageDemo () =
     let triggers = TriggerEvaluator.compileWithStatuses [ shield; immortal; guard ] [ "a", healing ]
     let participant id team hp =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }
-          Team = team; MaxHp = hp }
+          Team = team; MaxHp = hp; BattleType = None}
     let initial () =
         Battle.initialize
             [ participant "enemy" "blue" 1000; participant "a" "red" 1000; participant "b" "red" 1000
@@ -418,7 +418,7 @@ let private runRandomDemo () =
           ResolveTargets = fun _ _ -> Some [ "a" ]
           OnEvent = fun _ _ _ -> [] }
     let participant id team gauge =
-        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 100 }
+        { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 100; BattleType = None}
     let start seed =
         Battle.initializeWithSeed seed
             [ participant "a" "red" 100m; participant "e1" "blue" 0m
@@ -469,7 +469,7 @@ let private runFormulaDemo () =
     let participant id team gauge =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
           Team = team
-          MaxHp = 10000 }
+          MaxHp = 10000; BattleType = None }
     let r = Rational.ofDecimal
     let attacker = { DamageStats.defaults with Penetration = r 0.3m; CriticalDamage = r 2.5m; DamageIncrease = r 0.2m }
     let defender = { DamageStats.defaults with DamageReduction = r 0.3m; CriticalDamageReduction = r 0.5m }
@@ -523,7 +523,7 @@ let private runApplicationDemo () =
     let participant id team gauge =
         { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
           Team = team
-          MaxHp = 100 }
+          MaxHp = 100; BattleType = None }
     let status: EffectAst.StatusDefinition =
         { Policy = { StatusPolicy.create "mark" with Category = Debuff }
           Triggers = [] }
@@ -583,7 +583,7 @@ let private runModifierDemo () =
     let participant id team speed =
         { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = 0m }
           Team = team
-          MaxHp = 100 }
+          MaxHp = 100; BattleType = None }
     let field: EffectAst.StatusDefinition =
         { Policy =
             { StatusPolicy.create "demo-field" with

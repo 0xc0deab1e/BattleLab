@@ -229,3 +229,7 @@ let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-f
 ## 합성 만다라 데모
 
 기존 `--status-demo`의 합성 상태는 `OwnerTurnEnd 1`, `SkipHolderGrantTurn`, `RefreshDuration`으로 표현한다. 만다라 Trigger는 대상을 지정하고 공통 S1을 `Reaction`으로 직접 사용한다. 이 스킬 사용은 턴을 소비하지 않는다. 콘솔에서는 행동·쿨타임 검사를 생략하고 기존 타이머를 유지하는 정책과 테스트 피해·게이지 수치를 사용한다. 순위는 엔진의 유효 공격력 기준이고 감속은 아군 생존 조건을 동적으로 평가하는 경로를 사용한다. 부여 시점에 조건을 저장하는 범용 경로는 `--modifier-demo`에서 별도의 합성 상태로 검증한다.
+
+## 상태 기반 버스트 비용과 콘텐츠별 스탯
+
+콘텐츠 DSL의 `battle_type` 및 기본 피해·효과 적용 프로필은 `Content.configure`에서 전투 참가자와 스탯 입력으로 변환된다. 버스트 비용은 `ActionContract.BurstCost`가 현재 상태를 읽어 계산하므로 비용 감면 상태는 행동 선택지 표시와 실제 제출 검증에 함께 적용된다. 효과 저항 실패 이벤트는 `EffectResisted`에서 발생하고 `OnEffectResisted` Trigger로 연결된다. 델타 등록은 이 경계의 사용 사례이며 자세한 가설은 [관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)을 참고한다.

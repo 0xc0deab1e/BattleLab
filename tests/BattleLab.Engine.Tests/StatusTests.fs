@@ -14,7 +14,7 @@ let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCoold
 let private participant id team speed =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = 0m }
       Team = team
-      MaxHp = 100 }
+      MaxHp = 100; BattleType = None }
 
 let private fresh () =
     Battle.initializeWithStats (Map [ "a", 100 ]) (Map [ "a", 40 ])

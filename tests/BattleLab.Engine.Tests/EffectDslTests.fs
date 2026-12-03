@@ -14,7 +14,7 @@ let private unwrap = function
 let private participant id team gauge attack =
     { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }
       Team = team
-      MaxHp = 100 }, (id, attack)
+      MaxHp = 100; BattleType = None }, (id, attack)
 
 let private initialize participants =
     let units, attacks = List.unzip participants

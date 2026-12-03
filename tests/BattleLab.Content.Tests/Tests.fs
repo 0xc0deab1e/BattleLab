@@ -13,7 +13,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
     let baseSkill = { Id = "cast"; Cooldown = 5; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Effects = ["hit",hit 10; "old",hit 1]; Triggers = []; Burst = [] }
     let definition =
-        { Id = "unit"; Defaults = None; Element = None; InnateImmunities = Set.empty
+        { Id = "unit"; Defaults = None; Element = None; BattleType = None; InnateImmunities = Set.empty
           Skills =
             Map [ "cast",{ Base = baseSkill; Levels = [[SetSkillCooldown 3; PutEffect("hit",hit 20)];[RemoveEffect "old"]] }
                   "other",{ Base = { baseSkill with Id = "other" }; Levels = [] } ]
@@ -23,7 +23,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
               Equipment "gem","cast",[PutEffect("gem",hit 4)] ] }
     let configure id level growth equipment =
         Content.configure definition
-            { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 }
+            { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 ; BattleType = None}
               InitialHp = 100; InitialAp = 0; Attack = 10; Defense = 0
               Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
               Growth = growth; Equipment = equipment; Levels = Map ["cast",level] }
@@ -44,10 +44,10 @@ let ``configuration rejects absent patch removal`` label effect =
     let skill = { Id = "cast"; Cooldown = 0; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Effects = []; Triggers = []; Burst = [] }
     let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
     let definition =
-        { Id = "unit"; Defaults = None; Element = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
+        { Id = "unit"; Defaults = None; Element = None; BattleType = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
           Passive = []; Unlocks = [] }
     let input =
-        { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 }
+        { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}
           InitialHp = 100; InitialAp = 0; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
           Growth = 0; Equipment = Set.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with

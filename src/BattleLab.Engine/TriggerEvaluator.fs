@@ -34,6 +34,7 @@ module TriggerEvaluator =
         | StatusRemoved _ -> Some OnStatusRemoved
         | Died _ -> Some OnDeath
         | Revived _ -> Some OnRevival
+        | EffectResisted _ -> Some OnEffectResisted
         | Hit _ | ActionPointsChanged _ -> None
 
     let private subject (state: BattleState) owner rule id =

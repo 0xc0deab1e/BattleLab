@@ -33,11 +33,18 @@ and SkillChange =
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
 type Unlock = Growth of int | Equipment of string
-type BaseStats = { Speed: decimal; MaxHp: int; Attack: int; Defense: int }
+type BaseStats =
+    { Speed: decimal
+      MaxHp: int
+      Attack: int
+      Defense: int
+      Damage: DamageStats
+      Application: ApplicationProfile }
 type UnitDefinition =
     { Id: string
       Defaults: BaseStats option
       Element: Element option
+      BattleType: string option
       InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
       Passive: Trigger list
@@ -189,14 +196,23 @@ module Scenario =
             scenario.Units |> List.collect (fun unit -> unit.Triggers |> List.map (fun trigger -> unit.Input.Participant.Combatant.Id, trigger))
             |> TriggerEvaluator.compileWithStatuses scenario.Statuses
         let getSkill actor id = Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind id unit.Skills)
-        let burstCost actor id level =
+        let burstCost (state: BattleState) actor id level =
             if level = 0 then Some 0
             elif level < 0 then None
             else
                 getSkill actor id |> Option.bind (fun skill ->
                     skill.Burst |> List.tryItem (level - 1)
                     |> Option.filter (fun tier -> units[actor].Input.Growth >= tier.MinimumGrowth)
-                    |> Option.map _.Cost)
+                    |> Option.map (fun tier ->
+                        let numerator, denominator =
+                            state.Units[actor].Statuses
+                            |> StatusInstance.all
+                            |> Seq.fold (fun (left, leftDenominator) instance ->
+                                let right = instance.Definition.BurstCostReduction
+                                left * right.Denominator + right.Numerator * leftDenominator,
+                                leftDenominator * right.Denominator) (0I, 1I)
+                        let boundedNumerator = min numerator denominator
+                        int (bigint tier.Cost * (denominator - boundedNumerator) / denominator)))
         let selectionAction actor choice = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
         let variant actor (choice: ActionChoice) =
             units[actor].Skills[choice.SkillId] |> Content.burstVariant choice.BurstLevel
@@ -263,7 +279,9 @@ module Scenario =
                     let policy =
                         resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets
                         |> Result.defaultValue NoInput
-                    { SkillId = id; BurstLevel = level; ApCost = cost; Available = candidates.IsSome
+                    let currentCost =
+                        contract.BurstCost decision.State actor id level |> Option.defaultValue cost
+                    { SkillId = id; BurstLevel = level; ApCost = currentCost; Available = candidates.IsSome
                       Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }))
         initial
         |> Result.bind (Battle.prepareEntry contract rules triggers >> Result.mapError (sprintf "%A"))

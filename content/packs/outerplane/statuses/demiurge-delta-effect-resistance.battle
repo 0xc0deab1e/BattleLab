@@ -1,0 +1,5 @@
+(status demiurge-delta-effect-resistance
+ (category buff)
+ (duration owner_turn_end 2)
+ (stacking refresh_duration)
+ (modifier resilience flat 100 always dynamic))

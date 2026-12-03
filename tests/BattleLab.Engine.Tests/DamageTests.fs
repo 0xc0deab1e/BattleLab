@@ -12,7 +12,7 @@ let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCoold
 
 let private participant id team hp =
     { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }
-      Team = team; MaxHp = hp }
+      Team = team; MaxHp = hp ; BattleType = None}
 
 let private fresh () =
     [ participant "e" "blue" 1000; participant "a" "red" 1000; participant "b" "red" 1000

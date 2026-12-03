@@ -1,0 +1,9 @@
+(status demiurge-delta-revival
+ (category buff)
+ (duration owner_turn_start 1)
+ (stacking refresh_duration)
+ (trigger delta-revival death any unlimited
+   (target owner)
+   (kind death_reaction)
+   (eligibility any false false)
+   (targets (life self dead) (revive 1))))

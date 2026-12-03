@@ -70,7 +70,7 @@ module Dsl =
 
     let private stat n =
         match atom n with
-        | "hp" -> Hp | "max_hp" -> MaxHp | "gauge" -> Gauge | "speed" -> Speed
+        | "hp" -> Hp | "max_hp" -> MaxHp | "hp_ratio" -> HpRatioStat | "gauge" -> Gauge | "speed" -> Speed
         | "attack" -> Attack | "defense" -> Defense | "effectiveness" -> Effectiveness | "resilience" -> Resilience
         | "critical_rate" -> CriticalRate | "critical_damage" -> CriticalDamage | "penetration" -> Penetration
         | "damage_increase" -> DamageIncrease | "damage_reduction" -> DamageReduction
@@ -168,6 +168,8 @@ module Dsl =
                 | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
+        | "battle_type", [who; kind] -> BattleTypeIs(readRole statuses scoped who, atom kind)
+        | "element_is", [who; kind] -> ElementIs(readRole statuses scoped who, element kind)
         | "empty", [selector] ->
             let selected = target statuses selector
             if selected.RandomOrder then fail selector "Random selection is not available in conditions"
@@ -297,6 +299,10 @@ module Dsl =
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
+        | "clear_debuffs", [ count ] ->
+            match atom count with
+            | "all" -> ClearDebuffs None
+            | _ -> ClearDebuffs(Some(integer 1 Int32.MaxValue count))
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
@@ -461,6 +467,7 @@ module Dsl =
                 | "status_removed" -> OnStatusRemoved
                 | "death" -> OnDeath
                 | "revival" -> OnRevival
+                | "effect_resisted" -> OnEffectResisted
                 | _ -> fail event "Unsupported trigger event"
             let options = byName ["when";"probability";"target";"targets";"owner_life";"requires_status";"eligibility";"kind";"performer";"boundary";"target_contract"] (List.take (rest.Length-1) rest)
             let body = List.last rest
@@ -572,7 +579,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"turn_start_damage";"element";"immunity"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -663,6 +670,14 @@ module Dsl =
                 DurationTick = tick; Immunities = immunity; ElementOverride = element
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
+                BurstCostReduction =
+                    arg n "burst_cost_reduction" opts
+                    |> Option.map (fun value ->
+                        let reduction = ratio value
+                        if reduction.Numerator < 0I || reduction.Numerator > reduction.Denominator then
+                            fail value "Burst cost reduction must be between 0 and 100%"
+                        reduction)
+                    |> Option.defaultValue (Rational.ofInt 0)
                 Interceptors = List.map interceptor interceptors }
           Triggers = plans }
 
@@ -671,7 +686,7 @@ module Dsl =
             children |> List.choose (fun item ->
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
-                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _ | "innate_immunity", _ -> None
+                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _ | "battle_type", [_] | "innate_immunity", _ -> None
                 | _ -> fail item "Expected skill, passive or unlock")
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
@@ -762,12 +777,27 @@ module Dsl =
             match children |> List.filter (fun row -> fst(parts row) = "stats") with
             | [] -> None
             | [item] ->
-                let opts = byName ["speed";"max_hp";"attack";"defense"] (snd(parts item))
+                let opts = byName ["speed";"max_hp";"attack";"defense";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"effectiveness";"resilience"] (snd(parts item))
                 let speed = decimalNumber (required item "speed" opts)
                 if speed <= 0m then fail item "Speed must be positive"
                 let read key = arg item key opts |> Option.map natural |> Option.defaultValue 0
+                let rate key fallback = arg item key opts |> Option.map ratio |> Option.defaultValue fallback
+                let damage =
+                    { DamageStats.defaults with
+                        CriticalRate = rate "critical_rate" DamageStats.defaults.CriticalRate
+                        CriticalDamage = rate "critical_damage" DamageStats.defaults.CriticalDamage
+                        Penetration = rate "penetration" DamageStats.defaults.Penetration
+                        DamageIncrease = rate "damage_increase" DamageStats.defaults.DamageIncrease
+                        DamageReduction = rate "damage_reduction" DamageStats.defaults.DamageReduction
+                        CriticalDamageReduction = rate "critical_damage_reduction" DamageStats.defaults.CriticalDamageReduction
+                        FinalDamageIncrease = rate "final_damage_increase" DamageStats.defaults.FinalDamageIncrease
+                        FinalDamageReduction = rate "final_damage_reduction" DamageStats.defaults.FinalDamageReduction }
+                let application =
+                    { ApplicationProfile.defaults with
+                        Effectiveness = arg item "effectiveness" opts |> Option.map (decimalNumber >> Rational.ofDecimal) |> Option.defaultValue (Rational.ofInt 0)
+                        Resilience = arg item "resilience" opts |> Option.map (decimalNumber >> Rational.ofDecimal) |> Option.defaultValue (Rational.ofInt 0) }
                 Some { Speed = speed; MaxHp = integer 1 Int32.MaxValue (required item "max_hp" opts)
-                       Attack = read "attack"; Defense = read "defense" }
+                       Attack = read "attack"; Defense = read "defense"; Damage = damage; Application = application }
             | _ -> fail n "Duplicate base stats"
         let profile =
             children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity"])
@@ -775,7 +805,15 @@ module Dsl =
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
             |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
+        let battleType =
+            children |> List.tryPick (fun item ->
+                match parts item with
+                | "battle_type", [kind] -> Some(atom kind)
+                | "battle_type", _ -> fail item "Expected battle_type NAME"
+                | _ -> None)
+        if children |> List.filter (fun item -> fst(parts item) = "battle_type") |> List.length > 1 then fail n "Duplicate battle_type"
         { Id = id; Defaults = defaults; Element = arg n "element" profile |> Option.map element
+          BattleType = battleType
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private topLevel nodes =
@@ -839,7 +877,7 @@ module Dsl =
                         let unitId = atom id
                         let participant =
                             { Combatant = { Id = unitId; Name = unitId; Speed = speed; InitialGauge = gauge }
-                              Team = atom team; MaxHp = hp }
+                              Team = atom team; MaxHp = hp; BattleType = content.BattleType }
                         let levels =
                             args "levels" |> List.map (fun level ->
                                 match parts level with
@@ -850,27 +888,29 @@ module Dsl =
                                 if atom key = "debuff" then DebuffImmunity
                                 else ImmuneToEffect(StatusEffect(reference knownStatuses key))) |> Set.ofList
                         let element = stat "element" element (content.Element |> Option.defaultValue Neutral)
+                        let defaultDamage = content.Defaults |> Option.map _.Damage |> Option.defaultValue DamageStats.defaults
                         let damage =
-                            { DamageStats.defaults with
-                                CriticalRate = stat "critical_rate" ratio DamageStats.defaults.CriticalRate
-                                CriticalDamage = stat "critical_damage" ratio DamageStats.defaults.CriticalDamage
-                                Penetration = stat "penetration" ratio DamageStats.defaults.Penetration
-                                DamageIncrease = stat "damage_increase" ratio DamageStats.defaults.DamageIncrease
-                                DamageReduction = stat "damage_reduction" ratio DamageStats.defaults.DamageReduction
-                                CriticalDamageReduction = stat "critical_damage_reduction" ratio DamageStats.defaults.CriticalDamageReduction
-                                FinalDamageIncrease = stat "final_damage_increase" ratio DamageStats.defaults.FinalDamageIncrease
-                                FinalDamageReduction = stat "final_damage_reduction" ratio DamageStats.defaults.FinalDamageReduction
+                            { defaultDamage with
+                                CriticalRate = stat "critical_rate" ratio defaultDamage.CriticalRate
+                                CriticalDamage = stat "critical_damage" ratio defaultDamage.CriticalDamage
+                                Penetration = stat "penetration" ratio defaultDamage.Penetration
+                                DamageIncrease = stat "damage_increase" ratio defaultDamage.DamageIncrease
+                                DamageReduction = stat "damage_reduction" ratio defaultDamage.DamageReduction
+                                CriticalDamageReduction = stat "critical_damage_reduction" ratio defaultDamage.CriticalDamageReduction
+                                FinalDamageIncrease = stat "final_damage_increase" ratio defaultDamage.FinalDamageIncrease
+                                FinalDamageReduction = stat "final_damage_reduction" ratio defaultDamage.FinalDamageReduction
                                 Element = element }
+                        let defaultApplication = content.Defaults |> Option.map _.Application |> Option.defaultValue ApplicationProfile.defaults
                         let input =
                             { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = stat "ap" natural 0
                               Attack = stat "attack" natural (content.Defaults |> Option.map _.Attack |> Option.defaultValue 0)
                               Defense = stat "defense" natural (content.Defaults |> Option.map _.Defense |> Option.defaultValue 0)
                               Damage = damage
                               Application =
-                                { ApplicationProfile.defaults with
-                                    Effectiveness = stat "effectiveness" (decimalNumber >> Rational.ofDecimal) (Rational.ofInt 0)
-                                    Resilience = stat "resilience" (decimalNumber >> Rational.ofDecimal) (Rational.ofInt 0)
-                                    InnateImmunities = immunity
+                                { defaultApplication with
+                                    Effectiveness = stat "effectiveness" (decimalNumber >> Rational.ofDecimal) defaultApplication.Effectiveness
+                                    Resilience = stat "resilience" (decimalNumber >> Rational.ofDecimal) defaultApplication.Resilience
+                                    InnateImmunities = Set.union defaultApplication.InnateImmunities immunity
                                     Restrictions = args "restriction" |> List.map (reference knownStatuses >> StatusEffect) |> Set.ofList }
                               Growth = stat "growth" natural 0; Equipment = args "equipment" |> List.map atom |> Set.ofList; Levels = levels }
                         match Content.configure content input with

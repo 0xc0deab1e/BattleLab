@@ -10,7 +10,8 @@ type BattleStatus =
 type BattleParticipant =
     { Combatant: Combatant
       Team: TeamId
-      MaxHp: int }
+      MaxHp: int
+      BattleType: string option }
 
 type ActivationUsage =
     | BattleActivationCount of int
@@ -123,7 +124,8 @@ type StatusPolicy =
       ElementOverride: Element option
       Immunities: Set<ImmunityRule>
       Interceptors: DamageInterceptor list
-      Dispellable: bool }
+      Dispellable: bool
+      BurstCostReduction: Rational }
 
 [<RequireQualifiedAccess>]
 module StatusPolicy =
@@ -140,7 +142,8 @@ module StatusPolicy =
           ElementOverride = None
           Immunities = Set.empty
           Interceptors = []
-          Dispellable = true }
+          Dispellable = true
+          BurstCostReduction = Rational.ofInt 0 }
 
 type StatusInstance =
     { InstanceId: int64
@@ -195,6 +198,7 @@ type BattleUnit =
       Defense: int
       DamageStats: DamageStats
       Application: ApplicationProfile
+      BattleType: string option
       ActionPoints: int
       IsDead: bool
       Speed: Rational
@@ -417,6 +421,7 @@ type BattleEvent =
     | RandomDecision of RandomTrace
     | DamageCalculated of DamageFormulaTrace
     | EffectApplicationChecked of ApplicationTrace
+    | EffectResisted of ApplicationTrace
     | ActionPointsChanged of unitId: string * before: int * after: int
     | EnteredBattle of unitId: string
     | TurnAcquired of BattleTurn
@@ -516,6 +521,7 @@ type BattleOperation =
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
+    | RemoveDebuffs of targetId: string * count: int option
     | ExtendFiniteBuffs of targetId: string * turns: int
     | RecordUnquantifiedHit of targetId: string * preventsCounter: bool
     | ForceRemoveStatus of targetId: string * statusId: string
@@ -577,7 +583,7 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
-      BurstCost: string -> string -> int -> int option
+      BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 
 type BattleError =

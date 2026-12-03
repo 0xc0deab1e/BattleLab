@@ -61,9 +61,15 @@ module internal Projection =
                     | Equipment id -> "equipment",str id
                 obj ["kind",str kind; "value",value; "skillId",str skillId]
             obj ["id",str row.Id; "location",location p; "skills",array skill (Map.toList row.Skills)
+                 "battleType",optional str row.BattleType
                  "defaults",optional (fun (stats: BaseStats) ->
                     obj ["speed",str(stats.Speed.ToString(System.Globalization.CultureInfo.InvariantCulture))
-                         "maxHp",intNode stats.MaxHp; "attack",intNode stats.Attack; "defense",intNode stats.Defense]) row.Defaults
+                         "maxHp",intNode stats.MaxHp; "attack",intNode stats.Attack; "defense",intNode stats.Defense
+                         "criticalRate",rational stats.Damage.CriticalRate; "criticalDamage",rational stats.Damage.CriticalDamage
+                         "penetration",rational stats.Damage.Penetration; "damageIncrease",rational stats.Damage.DamageIncrease
+                         "damageReduction",rational stats.Damage.DamageReduction
+                         "criticalDamageReduction",rational stats.Damage.CriticalDamageReduction
+                         "effectiveness",rational stats.Application.Effectiveness; "resilience",rational stats.Application.Resilience]) row.Defaults
                  "unlocks",array unlock row.Unlocks]
         obj ["kind",str "catalog"; "units",array unit catalog.Units
              "statuses",array (fun (status: BattleLab.Engine.EffectAst.StatusDefinition,p) -> obj ["id",str status.Policy.Id; "location",location p; "duration",duration status.Policy]) catalog.Statuses
@@ -127,8 +133,9 @@ module internal Projection =
                      "effectivePenetration",rational x.EffectivePenetration; "elementMultiplier",rational x.ElementMultiplier
                      "finalMultiplier",rational x.FinalMultiplier; "exactDamage",rational x.ExactDamage
                      "requested",intNode x.RequestedDamage]
-            | EffectApplicationChecked x ->
-                "effect_application_checked",
+            | EffectApplicationChecked x | EffectResisted x ->
+                let eventKind = if (match row with EffectResisted _ -> true | _ -> false) then "effect_resisted" else "effect_application_checked"
+                eventKind,
                 obj ["applicationId",applicationId x.Id; "effect",label x.Kind; "sourceId",str x.SourceId
                      "targetId",str x.TargetId; "triggerId",optional str x.TriggerId; "outcome",label x.Result
                      "checksActivation",flag x.ChecksActivation; "checksResistance",flag x.ChecksResistance
@@ -198,6 +205,7 @@ module internal Projection =
             let item = battle.Units[id]
             let stats read = fields |> List.map (fun (key,stat) -> key, rational (read item stat)) |> obj
             obj ["id",str id; "definitionId",str (Map.find id definitions); "team",str item.Team
+                 "battleType",optional str item.BattleType
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
                  "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)

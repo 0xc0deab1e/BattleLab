@@ -1,0 +1,5 @@
+(status outerplane-ether-boost
+ (category unique)
+ (duration owner_turn_end 1)
+ (dispellable false)
+ (burst_cost_reduction 100%))

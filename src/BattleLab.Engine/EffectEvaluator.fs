@@ -26,6 +26,7 @@ module EffectEvaluator =
         match key with
         | Hp -> Rational.ofInt unit.Hp
         | MaxHp -> Rational.ofInt unit.MaxHp
+        | HpRatioStat -> Rational.tryCreate (bigint unit.Hp) (bigint unit.MaxHp) |> Option.defaultValue (Rational.ofInt 0)
         | Gauge -> unit.Gauge
         | Speed -> EffectiveStats.value state unit SpeedStat
         | Attack -> EffectiveStats.value state unit AttackStat
@@ -236,6 +237,8 @@ module EffectEvaluator =
                 resolveUnit context target |> Result.map (fun b ->
                     Rational.compare (DamageFormula.elementMultiplier (EffectiveStats.element a) (EffectiveStats.element b)) (Rational.ofInt 1) > 0))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
+        | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)
+        | ElementIs(reference, element) -> resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.element unit = element)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
         | SkillIs skillId -> Ok(PendingAction.usesSkillId skillId context.Action)
@@ -394,6 +397,7 @@ module EffectEvaluator =
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ClearStatus id -> Ok(RemoveStatus(target.Id, id))
+        | ClearDebuffs count -> Ok(RemoveDebuffs(target.Id, count))
         | ForceClearStatus id -> Ok(ForceRemoveStatus(target.Id, id))
         | AssignCooldown(id, turns) ->
             integerValue "cooldown" 0 turns (fun duration -> SetCooldown(target.Id, id, duration))

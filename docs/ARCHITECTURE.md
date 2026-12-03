@@ -185,3 +185,7 @@ FsCheck와 BenchmarkDotNet은 각각 검증·측정 프로젝트에만 둔다. [
 시나리오 빌더는 콘텐츠 조회 결과를 바탕으로 순서가 있는 참가자 초안을 편집한다. 생성한 시나리오 DSL과 콘텐츠 문서는 기존 Runtime 실행에 전달한다. 단순 행동 순서 분석은 TurnSimulator를 호출하는 별도 요청이다. 웹의 다른 편집기에서 원문을 바꿔도 이미 실행한 결과는 자체 문서와 제출 이력을 유지한다. [빌더와 출처 ADR](adr/0019-scenario-builder-input-and-provenance.md)
 
 콘텐츠 라이브러리의 Manifest는 등록 메타데이터와 의존성에 사용한다. 정적 인덱스의 버전·해시가 가리키는 선택 정의를 불러와 사용자 문서와 함께 기존 DSL 컴파일러로 검증한다. 패키지 정보와 구현 범위는 실제 실행 문서와 함께 결과 출처에 둔다. [콘텐츠 등록 ADR](adr/0020-content-library-registration.md)
+
+### 콘텐츠 기반 행동 비용과 전투 분류
+
+콘텐츠 정의는 `BattleType`과 기본 효과 적용·피해 스탯을 공급하고, 시나리오 초기화는 이를 참가자 상태로 옮긴다. `BurstCost` 계약은 선택 시점의 `BattleState`를 입력받아 활성 상태 효과의 비용 조정을 평가한다. 따라서 비용 효과는 캐릭터 ID별 예외 없이 재사용되며, 해금 검사는 기존 콘텐츠 스킬 정의에 남는다. 델타의 Ether Boost 및 `effect_resisted` 예제와 불확실성은 [캐릭터 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)에 있다.

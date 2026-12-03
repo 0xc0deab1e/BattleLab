@@ -37,3 +37,5 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 ### 입장 사건, AP와 버스트
 
 `prepare` 응답의 `events`는 턴 0의 입장·초기 반응을 담는다. `batch`는 같은 사건을 결과 앞에 포함한다. 객체의 `actionPoints`와 결정 선택지의 `burstLevel`, `apCost`, `available`을 추가했다. `submit`은 선택적 정수 `burstLevel`을 받으며 생략 시 0이다. 대상 입력 조건은 각 단계 선택지에서 확정한 `count`와 `eligibleTargets`로 검증한다. 대상 조건 실패와 버스트 비용·해금 실패는 각각 `invalid_action`과 `unavailable_burst`를 반환한다. `entered_battle`, `action_points_changed`, `unquantified_attack_hit`은 각각 입장, AP 변동, 피해 미산정 접촉을 투영한다. 오래된 브라우저 저장본에서 AP와 단계가 빠졌으면 0으로 읽는다. [단계별 실행](SIMULATION_GUIDE.md#입장-효과와-행동-계약)
+
+현재 콘텐츠 카탈로그는 정의된 `battleType`도 노출한다. 준비 결과의 `apCost`는 선택 당시 전투 상태에 활성화된 버스트 비용 감소 상태를 반영하며, 선택 제출 시에도 현재 상태로 다시 확인한다. Ether Boost처럼 비용만 줄이는 효과는 버스트 해금, 성장 요구, 행동 가능 조건을 우회하지 않는다.

@@ -30,7 +30,7 @@ let private rules effect =
       OnEvent = fun _ _ _ -> [] }
 
 let private participant id team gauge =
-    { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 4000 }
+    { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = gauge }; Team = team; MaxHp = 4000; BattleType = None}
 
 let private fresh seed profiles =
     Battle.initializeWithApplicationStats seed

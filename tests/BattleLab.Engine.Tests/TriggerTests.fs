@@ -17,7 +17,7 @@ let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCoold
 let private participant id team speed initial =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = initial }
       Team = team
-      MaxHp = 100 }
+      MaxHp = 100; BattleType = None }
 
 let private rules effect =
     { Choices = fun _ _ -> [ cast ]
