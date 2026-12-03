@@ -77,4 +77,4 @@ BattleLab은 피해 결과에 오버킬을 기록하며 HP는 0에서 멈춘다.
 
 ## 캐릭터별 관측
 
-세부 효과와 모델의 범위는 [콘텐츠 관측 기록](../../content/packs/outerplane/observations/)에 둔다. 극야 S3의 공격 대상 수 기준은 사용자가 직접 확인했다. CT 적용 범위와 정산 순서는 추가 검증 대상이다. [루나 관측 기록](../../content/packs/outerplane/observations/demiurge-luna.md#극야-s3-사용자-관측)
+세부 효과와 모델의 범위는 [콘텐츠 관측 기록](../../content/packs/outerplane/observations/)에 둔다. 극야 S3는 공격한 대상당 자신의 S3 쿨타임을 1턴 줄인다. CT 설정과 자연 차감의 정산 순서는 추가 검증 대상이다. [루나 관측 기록](../../content/packs/outerplane/observations/demiurge-luna.md#극야-s3-사용자-관측)

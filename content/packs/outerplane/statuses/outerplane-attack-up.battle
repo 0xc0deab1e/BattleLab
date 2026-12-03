@@ -1,4 +1,4 @@
-(status demiurge-luna-invincibility
+(status outerplane-attack-up
  (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
  (stacking refresh_duration)
- (interceptor incoming 0 (block)))
+ (modifier attack rate 30% always dynamic))

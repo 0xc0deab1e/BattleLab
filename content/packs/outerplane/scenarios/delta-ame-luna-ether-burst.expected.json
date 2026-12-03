@@ -42,10 +42,10 @@
       "cooldowns": {},
       "statuses": [
         "demiurge-delta-growth-speed",
-        "demiurge-luna-attack-up",
-        "demiurge-luna-critical-up",
-        "demiurge-luna-immortality",
-        "demiurge-luna-white-night"
+        "demiurge-luna-white-night",
+        "outerplane-attack-up",
+        "outerplane-critical-up",
+        "outerplane-immortality"
       ]
     },
     "ame": {
@@ -56,9 +56,9 @@
       },
       "statuses": [
         "demiurge-delta-growth-speed",
-        "mystic-sage-ame-immortality",
         "mystic-sage-ame-mandala",
-        "mystic-sage-ame-repent-uses"
+        "mystic-sage-ame-repent-uses",
+        "outerplane-immortality"
       ]
     }
   }

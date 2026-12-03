@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -25,7 +25,7 @@
       "file": "units/mystic-sage-ame.battle",
       "dependencies": [
         "outerplane/mystic-sage-ame-mandala",
-        "outerplane/mystic-sage-ame-immortality",
+        "outerplane/outerplane-immortality",
         "outerplane/mystic-sage-ame-defense-stacks",
         "outerplane/mystic-sage-ame-repent-uses",
         "outerplane/mystic-sage-ame-growth-speed",
@@ -220,10 +220,10 @@
       "omissions": []
     },
     {
-      "id": "mystic-sage-ame-immortality",
+      "id": "outerplane-immortality",
       "kind": "status",
       "name": "HP 하한 1·다음 보유자 턴 시작 만료",
-      "file": "statuses/mystic-sage-ame-immortality.battle",
+      "file": "statuses/outerplane-immortality.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
@@ -232,7 +232,7 @@
         "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
       ],
       "baseline": "BattleLab 모델 v1",
-      "scope": "HP 하한 1·다음 보유자 턴 시작 만료",
+      "scope": "Shared status definition",
       "evidence": [
         {
           "rule": "상태 지속시간·대상 처리의 실행 정책",
@@ -402,10 +402,10 @@
       "dependencies": [
         "outerplane/demiurge-luna-white-night",
         "outerplane/demiurge-luna-polar-night",
-        "outerplane/demiurge-luna-attack-up",
-        "outerplane/demiurge-luna-critical-up",
-        "outerplane/demiurge-luna-invincibility",
-        "outerplane/demiurge-luna-immortality"
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-immortality"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -437,7 +437,7 @@
           "level": "Hypothesis"
         },
         {
-          "rule": "Polar Night S3 cooldown assignment timing, reduction order, and natural cooldown decrement timing are unverified",
+          "rule": "Polar Night S3 cooldown assignment and natural cooldown decrement timing are unverified",
           "level": "Hypothesis"
         },
         {
@@ -453,7 +453,7 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "Polar Night S3 AG gain and CT reduction use the number of attacked targets, not the number of kills",
+          "rule": "Polar Night S3 gains AG per target attacked and reduces only its own cooldown by the number of targets attacked",
           "level": "Confirmed"
         }
       ],
@@ -565,13 +565,13 @@
       ]
     },
     {
-      "id": "demiurge-luna-attack-up",
+      "id": "outerplane-attack-up",
       "kind": "status",
       "name": "Increased Attack",
       "localizedNames": {
         "ko": "공격력 증가"
       },
-      "file": "statuses/demiurge-luna-attack-up.battle",
+      "file": "statuses/outerplane-attack-up.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
@@ -581,7 +581,7 @@
         "https://games.mtlv.tech/outerplane/"
       ],
       "baseline": "2026-12-03 제공 명세",
-      "scope": "루나 부분 분석 모델에서 사용하는 형태 또는 강화 상태",
+      "scope": "Shared status definition",
       "limitations": [],
       "omissions": [],
       "evidence": [
@@ -592,13 +592,13 @@
       ]
     },
     {
-      "id": "demiurge-luna-critical-up",
+      "id": "outerplane-critical-up",
       "kind": "status",
       "name": "Increased Critical Hit Chance",
       "localizedNames": {
         "ko": "치명 확률 증가"
       },
-      "file": "statuses/demiurge-luna-critical-up.battle",
+      "file": "statuses/outerplane-critical-up.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
@@ -608,7 +608,7 @@
         "https://games.mtlv.tech/outerplane/"
       ],
       "baseline": "2026-12-03 제공 명세",
-      "scope": "루나 부분 분석 모델에서 사용하는 형태 또는 강화 상태",
+      "scope": "Shared status definition",
       "limitations": [],
       "omissions": [],
       "evidence": [
@@ -619,13 +619,13 @@
       ]
     },
     {
-      "id": "demiurge-luna-invincibility",
+      "id": "outerplane-invincibility",
       "kind": "status",
       "name": "Invulnerability",
       "localizedNames": {
         "ko": "무적"
       },
-      "file": "statuses/demiurge-luna-invincibility.battle",
+      "file": "statuses/outerplane-invincibility.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
@@ -634,38 +634,12 @@
         "https://kr.outerpedia.com/characters/demiurge-luna"
       ],
       "baseline": "2026-12-03 제공 명세",
-      "scope": "루나 부분 분석 모델에서 사용하는 형태 또는 강화 상태",
+      "scope": "Shared status definition",
       "limitations": [],
       "omissions": [],
       "evidence": [
         {
           "rule": "기존 피해 차단을 사용하고 부여한 보유자 턴은 차감 제외",
-          "level": "Hypothesis"
-        }
-      ]
-    },
-    {
-      "id": "demiurge-luna-immortality",
-      "kind": "status",
-      "name": "Immortality",
-      "localizedNames": {
-        "ko": "불사"
-      },
-      "file": "statuses/demiurge-luna-immortality.battle",
-      "dependencies": [],
-      "implementation": "Implemented",
-      "verification": "Tested",
-      "sources": [
-        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1964",
-        "https://kr.outerpedia.com/characters/demiurge-luna"
-      ],
-      "baseline": "2026-12-03 제공 명세",
-      "scope": "루나 부분 분석 모델에서 사용하는 형태 또는 강화 상태",
-      "limitations": [],
-      "omissions": [],
-      "evidence": [
-        {
-          "rule": "HP 하한 1, 다음 보유자 턴 시작에 만료",
           "level": "Hypothesis"
         }
       ]
@@ -691,8 +665,8 @@
       "file": "units/demiurge-delta.battle",
       "dependencies": [
         "outerplane/outerplane-ether-boost",
-        "outerplane/demiurge-delta-revival",
-        "outerplane/demiurge-delta-effect-resistance",
+        "outerplane/outerplane-revival",
+        "outerplane/outerplane-effect-resistance",
         "outerplane/demiurge-delta-entry-resistance",
         "outerplane/demiurge-delta-growth-speed"
       ],
@@ -793,11 +767,11 @@
       ]
     },
     {
-      "id": "demiurge-delta-revival",
+      "id": "outerplane-revival",
       "kind": "status",
       "name": "Code Revival",
       "localizedNames": {},
-      "file": "statuses/demiurge-delta-revival.battle",
+      "file": "statuses/outerplane-revival.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
@@ -810,7 +784,7 @@
         "https://gamewith.jp/outerplane-jp/530784"
       ],
       "baseline": "2026-12-03 제공 명세",
-      "scope": "S3 부여 부활 상태와 사망 반응",
+      "scope": "Shared status definition",
       "limitations": [],
       "omissions": [],
       "evidence": [
@@ -821,11 +795,11 @@
       ]
     },
     {
-      "id": "demiurge-delta-effect-resistance",
+      "id": "outerplane-effect-resistance",
       "kind": "status",
       "name": "Effect Resistance Up",
       "localizedNames": {},
-      "file": "statuses/demiurge-delta-effect-resistance.battle",
+      "file": "statuses/outerplane-effect-resistance.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
@@ -838,7 +812,7 @@
         "https://gamewith.jp/outerplane-jp/530784"
       ],
       "baseline": "2026-12-03 제공 명세",
-      "scope": "S1 버스트 2 및 전용 장비의 임시 효과 저항 증가",
+      "scope": "Shared status definition",
       "limitations": [],
       "omissions": [],
       "evidence": [

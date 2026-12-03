@@ -368,7 +368,7 @@ try {
     await lunaSkill('heavens-fall · 버스트 3 · AP 200').check();
     await lunaPage.locator('fieldset.target-options').getByText('입력 없음').waitFor();
     await castLuna();
-    await luna.getByText('demiurge-luna-immortality ×1', { exact: true }).waitFor();
+    await luna.getByText('outerplane-immortality ×1', { exact: true }).waitFor();
     await luna.locator('.unit-foot').getByText('AP 0', { exact: true }).waitFor();
     const lunaSaved = await lunaPage.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')).last);
     assert.deepEqual(lunaSaved.provenance.actions.map(action => [action.skill, action.burstLevel, action.targets]),
@@ -480,7 +480,8 @@ try {
     ]);
     const interactive = combinedSource.split(/\r?\n/).filter(line => !line.trimStart().startsWith('(act ')).join('\n').replace(/\s*$/, '\n)')
         .replace('(max_turns 5)', '(max_turns 8)');
-    const battleSource = [deltaSource, lunaSource, ameSource, etherSource, stunSource, ...deltaStatuses, ...lunaStatuses, ...ameStatuses, reserveSource, interactive].join('\n');
+    const sharedStatuses = await Promise.all(['immortality', 'invincibility', 'attack-up', 'critical-up', 'revival', 'effect-resistance'].map(id => readPack('statuses/outerplane-' + id + '.battle')));
+    const battleSource = [...sharedStatuses, deltaSource, lunaSource, ameSource, etherSource, stunSource, ...deltaStatuses, ...lunaStatuses, ...ameStatuses, reserveSource, interactive].join('\n');
     const etherPage = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     etherPage.setDefaultTimeout(15000);
     await etherPage.goto(url);

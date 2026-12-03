@@ -4,7 +4,7 @@
  (element light)
  (innate_immunity outerplane-stun)
  (passive (trigger ame-entry-immortality entered_battle owner 1
-   (targets self (apply mystic-sage-ame-immortality))))
+   (targets self (apply outerplane-immortality))))
 
  (skill repent
   (input_targets enemies 1)
@@ -21,7 +21,7 @@
  (skill time-of-enlightenment
   (input_targets none) (cooldown 4)
   (effect allies-gauge (targets other_allies (gauge 10%p)))
-  (effect immortality (targets self (apply mystic-sage-ame-immortality)))
+  (effect immortality (targets self (apply outerplane-immortality)))
   (effect mandala (targets self (apply mystic-sage-ame-mandala)))
   (level 2)
   (level 3 (cooldown 3))

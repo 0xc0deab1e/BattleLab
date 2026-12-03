@@ -18,6 +18,7 @@
       "actionPoints": 25,
       "gauge": "50",
       "cooldowns": {
+        "abraxas": 1,
         "moonlight-heralding-dawn": 3
       }
     }

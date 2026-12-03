@@ -1,4 +1,4 @@
-(status demiurge-delta-effect-resistance
+(status outerplane-effect-resistance
  (category buff)
  (duration owner_turn_end 2)
  (stacking refresh_duration)

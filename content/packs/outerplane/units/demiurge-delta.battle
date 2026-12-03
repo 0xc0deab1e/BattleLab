@@ -23,7 +23,7 @@
      (gauge 20%p))))
    (burst 1 60 1 (effect burst-ap (each previous (ap 70))))
    (burst 2 90 3 (effect burst-resistance
-     (each previous (apply demiurge-delta-effect-resistance 2))))
+     (each previous (apply outerplane-effect-resistance 2))))
    (burst 3 120 5
      (effect burst-cooldowns (each previous (clear_all_cooldowns)))))
  (skill code-icarus (input_targets allies 1) (cooldown 3)
@@ -48,17 +48,17 @@
    (effect prelude (sequence))
    (effect recover (each allies
      (heal (* (stat actor max_hp) 20%))
-     (apply demiurge-delta-revival)))
+     (apply outerplane-revival)))
    (effect ether-boost
      (each (highest (where allies (not (battle_type target healer))) attack)
        (apply outerplane-ether-boost)))
    (level 2 (effect recover (each allies
      (heal (* (stat actor max_hp) 30%))
-     (apply demiurge-delta-revival))))
+     (apply outerplane-revival))))
    (level 3 (cooldown 4))
    (level 4 (effect recover (each allies
      (heal (* (stat actor max_hp) 40%))
-     (apply demiurge-delta-revival))))
+     (apply outerplane-revival))))
    (level 5 (effect extra-turn (targets self (extra_turn)))))
  (unlock (growth 4) code-purifier (trigger delta-resisted-ally effect_resisted any (per_turns all 1 1)
    (target ally) (targets self (gauge 40%p))))
@@ -75,7 +75,7 @@
  (unlock (equipment demiurge-delta-ee-plus10) code-reverse
    (effect prelude (each allies
      (clear_debuffs 2)
-     (apply demiurge-delta-effect-resistance 2))))
+     (apply outerplane-effect-resistance 2))))
  (unlock (growth 6) code-reverse
    (effect ether-boost-dark
      (each (where allies (and (not (battle_type target healer)) (element_is target dark)))

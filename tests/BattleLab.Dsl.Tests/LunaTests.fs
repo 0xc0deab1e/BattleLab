@@ -10,10 +10,10 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs")
 let private white = "demiurge-luna-white-night"
 let private polar = "demiurge-luna-polar-night"
-let private attackUp = "demiurge-luna-attack-up"
-let private criticalUp = "demiurge-luna-critical-up"
-let private invincibility = "demiurge-luna-invincibility"
-let private immortality = "demiurge-luna-immortality"
+let private attackUp = "outerplane-attack-up"
+let private criticalUp = "outerplane-critical-up"
+let private invincibility = "outerplane-invincibility"
+let private immortality = "outerplane-immortality"
 let private s1, s2, s3 = "heavens-fall", "abraxas", "moonlight-heralding-dawn"
 
 let private lab = """
@@ -48,7 +48,30 @@ let private fromPack id =
       yield! Directory.EnumerateFiles(Path.Combine(baseDir,"statuses"), id + "-*.battle") |> Seq.sort ]
     |> List.map (fun file -> file, File.ReadAllText file)
 
-let private lunaDocs = fromPack "demiurge-luna"
+let private lunaDocs =
+    fromPack "demiurge-luna" @
+    ([ "immortality"; "invincibility"; "attack-up"; "critical-up" ] |> List.map (fun id ->
+        let file = Path.Combine(root, "outerplane/statuses", "outerplane-" + id + ".battle")
+        file, File.ReadAllText file))
+
+[<Test>]
+let sharedImmortalityRefreshesAcrossSources () =
+    let source = """
+      (unit giver (stats (max_hp 100) (speed 100))
+        (skill grant (input_targets allies 1) (effect shield (targets chosen (apply outerplane-immortality)))))
+      (unit receiver (stats (max_hp 100) (speed 1)) (skill wait (input_targets none)))
+      (scenario (seed 1) (max_turns 2)
+        (fighter a giver blue (gauge 100))
+        (fighter b giver blue (gauge 99))
+        (fighter c receiver blue)
+        (fighter enemy receiver red)
+        (act a grant c)
+        (act b grant c))
+    """
+    let result = Dsl.loadMany (lunaDocs @ ["shared.battle", source]) |> ok |> Scenario.run |> ok
+    let statuses = result.State.Units["c"].Statuses["outerplane-immortality"]
+    eq 1 statuses.Length
+    eq (Some 1) statuses.Head.RemainingTurns
 let private scenario turns fighters actions =
     let text = sprintf "(scenario (seed 99) (max_turns %d) %s %s)" turns fighters actions
     Dsl.loadMany (lunaDocs @ ["luna-fixture.battle",lab + text]) |> ok
@@ -120,7 +143,7 @@ let polarUsesCapturedTargetsAndKeepsOneSkillId count =
     eq count (contacts events |> List.length)
     eq (Rational.ofInt (25*count)) (gauge "luna" finished)
     eq (5-count) (ct "luna" s3 finished)
-    eq (max 0 (3-count)) (ct "luna" s2 finished)
+    eq 3 (ct "luna" s2 finished)
     eq [(Selected,s3)] (spells events)
 
 [<TestCase("dark",true)>]
@@ -272,7 +295,7 @@ let ameAndLunaShareTheSameTurnAndEntryContracts growth initialAp lunaCooldown =
     let initial = Dsl.loadMany (lunaDocs @ ame @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
     eq initialAp (unit "ame" initial).ActionPoints
     eq 200 (unit "luna" initial).ActionPoints
-    eq true (has "ame" "mystic-sage-ame-immortality" initial)
+    eq true (has "ame" "outerplane-immortality" initial)
     let first,_ = initial |> run "time-of-enlightenment" []
     eq (Rational.ofInt 100) (gauge "luna" first)
     let input = decision first

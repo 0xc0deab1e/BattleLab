@@ -1,4 +1,4 @@
-(status demiurge-luna-immortality
+(status outerplane-immortality
  (category buff)
  (duration owner_turn_start 1)
  (stacking refresh_duration)

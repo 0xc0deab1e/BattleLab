@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private mandala = "mystic-sage-ame-mandala"
-let private immortality = "mystic-sage-ame-immortality"
+let private immortality = "outerplane-immortality"
 let private support = """
 (unit lab (stats (speed 1) (max_hp 1000) (defense 100))
  (skill idle (input_targets none))
@@ -27,6 +27,7 @@ let private loadAme turns fighters =
     let content =
         [ yield Path.Combine(root,"units/mystic-sage-ame.battle")
           yield Path.Combine(root,"statuses/outerplane-stun.battle")
+          yield Path.Combine(root,"statuses/outerplane-immortality.battle")
           yield! Directory.EnumerateFiles(Path.Combine(root,"statuses"),"mystic-sage-ame-*.battle") |> Seq.sort ]
         |> List.map (fun file -> file, File.ReadAllText file)
     let scenario = sprintf "(scenario (seed 1) (max_turns %d) %s)" turns fighters
