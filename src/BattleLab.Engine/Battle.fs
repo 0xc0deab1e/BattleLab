@@ -1193,6 +1193,26 @@ module Battle =
     let advanceWithContract contract rules triggers state =
         advanceRegistered (Some contract) rules triggers state
 
+    let enumerateChoices (decision: ActionDecision) =
+        // Chosen targets retain input order, including for per-target effects and rolls.
+        let rec selections remaining available reversed = seq {
+            if remaining = 0 then
+                yield List.rev reversed
+            else
+                for id in available do
+                    yield! selections (remaining - 1) (List.filter ((<>) id) available) (id :: reversed)
+        }
+        match decision.Execution.ActionContract with
+        | None -> decision.Options |> Seq.filter (fun choice -> choice.BurstLevel = 0)
+        | Some _ ->
+            decision.Options
+            |> Seq.collect (fun choice ->
+                let count, candidates = decision.Candidates[choice.SkillId, choice.BurstLevel]
+                let lengths = match count with Some n -> seq { yield n } | None -> seq { 0 .. candidates.Length }
+                lengths
+                |> Seq.collect (fun length -> selections length candidates [])
+                |> Seq.map (fun targets -> { choice with Targets = targets }))
+
     let resume (choice: ActionChoice) (decision: ActionDecision) =
         let actor = decision.Turn.ActorId
         let checkedChoice =

@@ -42,3 +42,19 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/rela
 [Runtime 실행 계약](RUNTIME_PROTOCOL.md)의 `advance`는 `Scenario.advanceUntilInput`을 사용한다. `events`에는 자동으로 지나간 턴을, `decisionEvents`에는 현재 선택 직전의 사건을 담는다. `submit`의 완료 턴은 선택 직전 사건을 포함한다. 하나의 이벤트 이력을 만들 때 `decisionEvents`는 미리보기로만 보여주고 완료 턴이 오면 그 이력으로 교체한다.
 
 브라우저에서는 같은 결정 ID로 다시 제출해 독립 분기를 만든다. Relay 예제의 `reset`과 `hold` 실행 및 핸들 수명은 [전투 시뮬레이터 UI](UI_GUIDE.md)를 참고한다.
+
+## 깊이 제한 탐색
+
+`Battle.enumerateChoices`는 행동 결정에 저장된 스킬·버스트·대상 계약을 지연 열거한다. 대상의 입력 순서가 효과 적용과 난수 소비 순서에 영향을 줄 수 있으므로, 대상 집합이 같아도 입력 순서가 다르면 별도 행동이다. `Unrestricted`는 빈 입력을 포함해 살아 있는 고유 대상 ID의 모든 순서 있는 목록을 열거한다. 자동으로 고르는 대상은 입력 행동에 추가하지 않는다.
+
+`Search.run { MaxDepth = depth; MaxNodes = Some cap } simulation`은 `Scenario.prepare`로 준비한 실행 값에서 시작한다. `MaxNodes = None`이면 방문 노드 수 제한 없이 깊이와 전투 종료 조건까지 탐색한다. 각 분기는 같은 불변 결정에서 `Scenario.submit`으로 실행하며, 고정 Seed에서 실제로 발생한 효과만 따라간다. 추가 턴의 선택은 깊이 1을 소비하고, 자동 행동과 행동 불가로 건너뛴 턴은 깊이를 소비하지 않는다. 시나리오의 `act` 계획은 탐색을 제한하지 않는다.
+
+각 종료 경로는 입력 순서, 최종 `BattleState`, 소비한 선택 수, 종료 사유를 보존한다. 깊이에 도달한 경로의 상태는 마지막 선택의 정산 직후다. 깊이 0은 입장 정산 상태다. 이미 확정된 전투 결과와 시나리오 턴 한도를 깊이 한도보다 먼저 보고한다. 선택 사이에 자동으로 소비된 턴은 시나리오 턴 한도에 반영된다.
+
+방문 노드는 초기 상태와 실행한 선택의 결과를 각각 하나씩 센다. 노드 한도에 도달해 더 방문할 경로가 있으면 `NodeLimitReached`가 참이고, 이미 종료된 경로만 반환한다. 콘솔은 이 경우 종료 코드 3을 반환한다. 탐색 시간에는 `Search.run` 내부의 경로 생성과 결과 수집이 포함된다. 파일 읽기, 입장 준비 및 출력 시간은 제외된다.
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --search 2 100 examples/scenarios/basic-battle.battle
+```
+
+두 번째 인자에 `unlimited`를 지정할 수도 있다. 고정 대상 수가 커지거나 `Unrestricted`를 사용하면 순서 있는 대상 목록이 빠르게 늘어난다.

@@ -17,6 +17,7 @@ let private example =
 let private usage =
     "Usage: BattleLab.Console [--turns N] [--actor ID:NAME:SPEED:GAUGE]...\n"
     + "       BattleLab.Console --scenario FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --search MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -631,24 +632,54 @@ let private runModifierDemo () =
         eprintfn "Unexpected modifier demo result: %A" unexpected
         1
 
-let private runScenario paths =
+let private withScenario paths run =
     try
         let documents = paths |> List.map (fun path -> path, System.IO.File.ReadAllText path)
         match BattleLab.Dsl.Dsl.loadMany documents with
         | Error error ->
             eprintfn "%s:%d:%d %s: %s" error.File error.Line error.Column error.Stage error.Message
             2
-        | Ok scenario ->
-            match BattleLab.Content.Scenario.run scenario with
-            | Error message -> eprintfn "Scenario error: %s" message; 1
-            | Ok result ->
-                for battleEvent in result.Events do printfn "%A" battleEvent
-                for id in result.State.Order do printfn "%s HP=%d" id result.State.Units[id].Hp
-                printfn "Outcome: %A" result.Outcome
-                0
+        | Ok scenario -> run scenario
     with
     | :? System.IO.IOException as error -> eprintfn "%s" error.Message; 2
     | :? System.UnauthorizedAccessException as error -> eprintfn "%s" error.Message; 2
+
+let private runScenario paths =
+    withScenario paths (fun scenario ->
+        match BattleLab.Content.Scenario.run scenario with
+        | Error message -> eprintfn "Scenario error: %s" message; 1
+        | Ok result ->
+            for battleEvent in result.Events do printfn "%A" battleEvent
+            for id in result.State.Order do printfn "%s HP=%d" id result.State.Units[id].Hp
+            printfn "Outcome: %A" result.Outcome
+            0)
+
+let private runSearch depthArg nodesArg paths =
+    let parse (input: string) =
+        match Int32.TryParse(input, NumberStyles.None, culture) with
+        | true, value -> Some value
+        | _ -> None
+    let nodes = if nodesArg = "unlimited" then Some None else parse nodesArg |> Option.filter ((<) 0) |> Option.map Some
+    match parse depthArg, nodes with
+    | Some depth, Some maxNodes ->
+        withScenario paths (fun scenario ->
+            match BattleLab.Content.Scenario.prepare scenario with
+            | Error message -> eprintfn "Scenario error: %s" message; 1
+            | Ok simulation ->
+                let limits: BattleLab.Content.SearchLimits = { MaxDepth = depth; MaxNodes = maxNodes }
+                match BattleLab.Content.Search.run limits simulation with
+                | Error error -> eprintfn "Search error: %A" error; 1
+                | Ok result ->
+                    for path in result.Paths do
+                        printfn "Path (%d choices, %A)" path.ChoicesConsumed path.End
+                        for step in path.Actions do
+                            printfn "  %s %s burst=%d targets=%A" step.ActorId step.Choice.SkillId step.Choice.BurstLevel step.Choice.Targets
+                        printfn "%A" path.FinalState
+                    printfn "Nodes=%d Paths=%d MaxDepth=%d ElapsedMs=%.3f NodeLimitReached=%b"
+                        result.VisitedNodes result.CompletedPaths result.MaxDepthReached
+                        result.Elapsed.TotalMilliseconds result.NodeLimitReached
+                    if result.NodeLimitReached then 3 else 0)
+    | _ -> eprintfn "%s" usage; 2
 
 let private runRuntime () =
     let utf8 = System.Text.UTF8Encoding(false)
@@ -666,6 +697,7 @@ let main args =
     match Array.toList args with
     | ["--runtime-jsonl"] -> runRuntime ()
     | "--scenario" :: path :: content -> runScenario (path :: content)
+    | "--search" :: depth :: nodes :: path :: content -> runSearch depth nodes (path :: content)
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()
