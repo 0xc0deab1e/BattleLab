@@ -36,13 +36,14 @@ let private defender = """
      (each self (set_cooldown ultimate 2) (set_cooldown other 2)))))
  """
 
-[<TestCase(0, 1, 2)>]
-[<TestCase(2, 1, 3)>]
-[<TestCase(2, 2, 2)>]
-[<TestCase(2, 3, 2)>]
-[<TestCase(2, 4, 2)>]
-[<TestCase(0, 5, 3)>]
-let singleCannonChangesOnlyTheDeclaredUltimate seed level expected =
+[<TestCase(0, 1, 50, 2)>]
+[<TestCase(2, 1, 50, 3)>]
+[<TestCase(2, 2, 50, 3)>]
+[<TestCase(0, 3, 75, 2)>]
+[<TestCase(2, 3, 75, 3)>]
+[<TestCase(2, 4, 75, 3)>]
+[<TestCase(0, 5, 100, 3)>]
+let singleCannonChangesOnlyTheDeclaredUltimate seed level (probability: int) expected =
     let result = batch (defender + $"""
       (scenario (seed {seed}) (max_turns 1)
         (fighter vlada demiurge-vlada blue (gauge 100) (levels (twin-mega-cannon {level})))
@@ -50,6 +51,8 @@ let singleCannonChangesOnlyTheDeclaredUltimate seed level expected =
         (act vlada twin-mega-cannon enemy))
       """)
     eq [ "twin-mega-cannon", "enemy", false ] (contacts result.Events)
+    eq [Some(Rational.ofDecimal (decimal probability / 100m))]
+       (applications CooldownIncrease result.Events |> List.map _.ActivationRate)
     eq (Map ["ultimate", expected; "other", 2]) result.State.Units["enemy"].Cooldowns
 
 [<TestCase(1, 50, 0)>]

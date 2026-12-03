@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -993,11 +993,15 @@
           "level": "SourceDerived"
         },
         {
+          "rule": "S1 Lv.1~5 발동 확률 50/50/75/75/100%. 공식 본문의 시작·최종 확률과 일치하는 Outerpedia의 Lv.3·5 +25%p를 채택",
+          "level": "SourceDerived"
+        },
+        {
           "rule": "대상별 독립 효과 판정, 누적 버스트의 광역 접촉 대상, 응징 만료 및 장비 효과 적중 범위",
           "level": "Hypothesis"
         },
         {
-          "rule": "S1 Lv.2~4 확률, 일반 피해와 대상 수·응징·장비 피해 계수",
+          "rule": "일반 피해와 대상 수·응징·장비 피해 계수",
           "level": "Unknown"
         }
       ],
@@ -1013,14 +1017,6 @@
           "required": "레벨·대상 수·응징 상태별 보정식",
           "impact": "공격 접촉 및 효과 순서만 비교할 수 있으며 일반 피해·치명타·HP 변화는 계산하지 않습니다.",
           "observation": "대상 수·레벨·응징을 통제한 피해 비교"
-        },
-        {
-          "subject": "S1 Lv.2~4 CT 증가 확률",
-          "specification": "중간 레벨의 S3 CT 증가 판정",
-          "missing": "공식 강화표와 본문 및 Outerpedia 강화표가 불일치",
-          "required": "중간 레벨별 활성 확률",
-          "impact": "Lv.2~4에서 CT 증가 판정이 생략됩니다.",
-          "observation": "각 레벨의 표기 및 반복 발동 기록"
         },
         {
           "subject": "보스 피해와 관통",

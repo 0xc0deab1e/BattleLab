@@ -12,9 +12,9 @@
    (effect attack (targets chosen (attack_contact)))
    (effect delay (each (contacts action)
      (attempt cooldown_increase 50% normal check (raise_ultimate_cooldown 1))))
-   ; The published enhancement rows disagree. Intermediate activation is unmodeled.
-   (level 2 (effect delay (sequence)))
-   (level 3)
+   (level 2)
+   (level 3 (effect delay (each (contacts action)
+     (attempt cooldown_increase 75% normal check (raise_ultimate_cooldown 1)))))
    (level 4)
    (level 5 (effect delay (each (contacts action)
      (attempt cooldown_increase 100% normal check (raise_ultimate_cooldown 1)))))

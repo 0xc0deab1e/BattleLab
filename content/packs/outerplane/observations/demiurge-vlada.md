@@ -3,7 +3,7 @@
 ## 근거와 범위
 
 - 2026-03-24 패치 이후 사용자 제공 명세를 사용한다. 기준 스탯은 Lv.120·6성·기아스 ON 표시값이다. 낮은 성장 단계에서도 표시값을 역산하지 않는다. 블라다 자신의 초월 공격력은 표시값에 포함된 것으로 처리하고, 다른 아군에게만 4성과 6성의 별도 ATK 보정을 준다.
-- 공식 공지의 S1 본문은 Lv.1 50%, Lv.5 100%이며 Lv.3·5 강화표는 각각 +10%p로 기재되어 있다. Outerpedia의 강화표는 각각 +25%p이며 Lv.4 피해 강화도 공식 공지와 다르다. S1의 확률은 양 끝만 적용하고 Lv.2~4에서는 CT 증가 판정 자체를 생략한다. [공식 03/24 패치 공지](https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/) · [Outerpedia 스탯·강화표](https://outerpedia.com/characters/demiurge-vlada)
+- 공식 공지의 S1 본문은 Lv.1 50%, Lv.5 100%이며 Lv.3·5 강화표는 각각 +10%p로 기재되어 있다. Outerpedia의 강화표는 각각 +25%p이며 Lv.4 피해 강화도 공식 공지와 다르다. 공식 본문의 양 끝 확률과 일치하는 Outerpedia의 Lv.3·5 +25%p를 채택해 Lv.1~5의 발동 확률을 각각 50%, 50%, 75%, 75%, 100%로 적용한다. [공식 03/24 패치 공지](https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/) · [Outerpedia 스탯·강화표](https://outerpedia.com/characters/demiurge-vlada)
 - 표기된 수치와 발동 조건을 독립 DSL로 옮겼다. 실제 게임 실행을 관측하지 않았다. 아래 검증은 BattleLab 내 합성 재현이다.
 
 ## 실행 정책과 가설
