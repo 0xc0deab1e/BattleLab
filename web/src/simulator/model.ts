@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { libraryUseSchema } from '../content-library/library';
 import { documentSchema, eventSchema, outcomeSchema, stateSchema, type Rational } from '../contracts/protocol';
 
-export const submittedSchema = z.object({ actor: z.string(), turn: z.string(), skill: z.string(), targets: z.array(z.string()) });
+export const submittedSchema = z.object({ actor: z.string(), turn: z.string(), skill: z.string(), burstLevel: z.int().min(0).max(3).default(0), targets: z.array(z.string()) });
 export const provenanceSchema = z.object({
     library: libraryUseSchema.optional(),
     protocol: z.literal(1), mode: z.enum(['batch', 'step']), seed: z.string(), limit: z.int(),
@@ -18,7 +18,7 @@ export const snapshotSchema = z.object({
     eventOffset: z.int().nonnegative().optional(), turnOffset: z.int().nonnegative().optional()
 });
 export const branchSchema = z.object({
-    id: z.string(), name: z.string(), skill: z.string(), targets: z.array(z.string()), snapshot: snapshotSchema,
+    id: z.string(), name: z.string(), skill: z.string(), burstLevel: z.int().min(0).max(3).default(0), targets: z.array(z.string()), snapshot: snapshotSchema,
     origin: z.object({ group: z.string(), actor: z.string(), turn: z.string(), start: z.int().nonnegative() }).optional()
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;

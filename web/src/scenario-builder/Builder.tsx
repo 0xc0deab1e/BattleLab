@@ -25,7 +25,7 @@ export function download(file: string, source: string) {
 function checkValue(values: string[], value: string, active: boolean) {
     return active ? [...values, value] : values.filter(item => item !== value);
 }
-const labels = { none: '대상 입력 없음', select: '대상 선택', unrestricted: '자유 선택' } as const;
+const labels = { none: '대상 입력 없음', select: '대상 선택', unrestricted: '자유 선택', conditional: '전투 상태에 따라 결정' } as const;
 
 export function Builder(props: Props) {
     const [saved] = useState(openDraft);
@@ -111,7 +111,7 @@ export function Builder(props: Props) {
         setDraft({ ...draft, teams: draft.teams.map((value, i) => index === i ? name : value),
             participants: draft.participants.map(p => p.team === old ? { ...p, team: name } : p) });
     }
-    function updateAction(index: number, field: 'actor' | 'skill' | 'targets', value: string) {
+    function updateAction(index: number, field: 'actor' | 'skill' | 'targets' | 'burst', value: string) {
         setDraft({ ...draft, actions: draft.actions.map((action, i) =>
             index === i ? { ...action, [field]: value, ...(field === 'actor' ? { skill: '' } : {}) } : action) });
     }
@@ -242,11 +242,14 @@ export function Builder(props: Props) {
                         <select aria-label={`행동 ${i + 1} 객체`} value={action.actor} onChange={e => updateAction(i, 'actor', e.target.value)}>
                             <option value="">행동자</option>{draft.participants.map((p,index) => <option key={index}>{p.id}</option>)}</select>
                         <input aria-label={`행동 ${i + 1} 스킬`} placeholder="스킬 ID" value={action.skill} onChange={e => updateAction(i, 'skill', e.target.value)}/>
+                        <select aria-label={`행동 ${i + 1} 버스트 단계`} value={action.burst} onChange={e => updateAction(i, 'burst', e.target.value)}>
+                            <option value="0">일반</option><option value="1">버스트 1</option><option value="2">버스트 2</option><option value="3">버스트 3</option>
+                        </select>
                         <input aria-label={`행동 ${i + 1} 대상`} placeholder="대상 ID (공백 구분)" value={action.targets} onChange={e => updateAction(i, 'targets', e.target.value)}/>
                         <Button variant="ghost" size="icon" aria-label={`행동 ${i + 1} 제거`} onClick={() => setDraft({ ...draft, actions: draft.actions.filter((_, j) => j !== i) })}><Trash2/></Button>
                     </div>)}
                     <Button size="compact" variant="outline" disabled={draft.actions.length === 250}
-                        onClick={() => setDraft({ ...draft, actions: [...draft.actions, { actor: '', skill: '', targets: '' }] })}>행동 추가</Button>
+                        onClick={() => setDraft({ ...draft, actions: [...draft.actions, { actor: '', skill: '', burst: '0', targets: '' }] })}>행동 추가</Button>
                 </details>
                 {projection.problem && <p className="muted">{projection.problem}</p>}
                 {(catalog?.documents.length ?? 0) >= 32 && <p className="notice">생성 문서를 포함해 전체 문서를 32개 이하로 줄이세요.</p>}

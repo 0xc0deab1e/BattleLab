@@ -39,7 +39,7 @@ let private arm actor (state: BattleState) =
     { state with Units = units }
 
 let private rule skill effects =
-    { Choices = fun _ _ -> [ { SkillId = skill; Targets = [] } ]
+    { Choices = fun _ _ -> [ { SkillId = skill; BurstLevel = 0; Targets = [] } ]
       Effects = effects
       ResolveTargets = fun _ action -> Some action.Choice.Targets
       OnEvent = fun _ _ _ -> [] }
@@ -311,7 +311,7 @@ let ``the first lethal hit keeps its actor and action after a different follow-u
     let effects (action: PendingAction) =
         [ fun _ _ ->
             if action.Kind = FollowUp then [ Strike("d",70,false) ]
-            else [ Strike("d",150,false); QueueFollowUp("b", { SkillId = "assist"; Targets = [ "d" ] }) ] ]
+            else [ Strike("d",150,false); QueueFollowUp("b", { SkillId = "assist"; BurstLevel = 0; Targets = [ "d" ] }) ] ]
     let triggers = TriggerEvaluator.compile []
     let _, events = fresh () |> arm "e" |> complete (rule "lethal" effects) triggers
     let first, overkill = (results events)[0], (results events)[1]

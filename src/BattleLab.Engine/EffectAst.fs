@@ -52,6 +52,7 @@ module EffectAst =
         | StatusStacksAtEvent
         | HpRatio of UnitReference
         | TargetCount of Target
+        | ContactCount of HitScope
         | DistinctHitCount of HitScope
         | HitCount of HitScope
         | TotalDamage of HitScope
@@ -67,6 +68,7 @@ module EffectAst =
         | IfValue of Condition * Value * Value
 
     and Condition =
+        | HasElementAdvantage of UnitReference * UnitReference
         | IsAlive of UnitReference
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
@@ -113,6 +115,7 @@ module EffectAst =
             | _ -> false
         and private validCondition scoped = function
             | IsAlive role | HasStatus(role,_) -> validRole scoped role
+            | HasElementAdvantage(a,b) -> validRole scoped a && validRole scoped b
             | Compare(a,_,b) -> validValue scoped a && validValue scoped b
             | IsEmpty target -> validTarget scoped target
             | And(a,b) | Or(a,b) -> validCondition scoped a && validCondition scoped b
@@ -120,6 +123,7 @@ module EffectAst =
             | _ -> false
 
         let isInputSelector target = validTarget false target
+        let isInputCondition test = validCondition false test
 
     type SkillDamage =
         { Scaling: Value
@@ -135,6 +139,9 @@ module EffectAst =
         | BonusFinalDamageIncrease of Value
 
     type Operation =
+        | MarkUnquantifiedHit of preventsCounter: bool
+        | ExtendBuffs of Value
+        | ChangeActionPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
@@ -189,12 +196,14 @@ module EffectAst =
 
     type Effect =
         | ForTargets of Target * Operation
+        | Choose of Condition * Effect * Effect
         | When of Condition * Effect
         | Sequence of Effect list
         | Chance of probability: Value * success: Effect * failure: Effect
         | ForEachTarget of Target * TargetEffect
 
     type EventKind =
+        | OnEnteredBattle | OnAttackContact
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled
         | OnSkillUsed | OnEffectActivated

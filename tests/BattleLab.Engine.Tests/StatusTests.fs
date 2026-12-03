@@ -9,7 +9,7 @@ let private ok = function Ok value -> value | Error err -> failwithf "Expected s
 let private r = Rational.ofInt
 let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
-let private choice skill = { SkillId = skill; Targets = [] }
+let private choice skill = { SkillId = skill; BurstLevel = 0; Targets = [] }
 let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 let private participant id team speed =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = 0m }
@@ -367,7 +367,7 @@ let ``captured modifier uses current ally facts at application and opted-in reap
     let extension = apply Chosen (ExtendDefinedStatus("snapshot", number 3))
     let extensionRules =
         { script "extend" [] with
-            Choices = fun _ _ -> [ { SkillId = "extend"; Targets = [ "a" ] } ]
+            Choices = fun _ _ -> [ { SkillId = "extend"; BurstLevel = 0; Targets = [ "a" ] } ]
             Effects = fun action -> EffectEvaluator.steps action extension }
     let extended, events = lone |> ready (Set.singleton "e") |> step extensionRules triggers |> complete
     let lengthened = instance "a" "snapshot" extended

@@ -106,7 +106,7 @@ let ``compiled probability and application replay from the same action decision`
         Battle.initializeWithApplicationStats scenario.Seed Map.empty Map.empty Map.empty profiles (List.map _.Participant inputs)
         |> ok
     let _,choice = scenario.Actions.Head
-    let branch = { SkillId = "hold"; Targets = [] }
+    let branch = { SkillId = "hold"; BurstLevel = 0; Targets = [] }
     let effect = scenario.Units.Head.Skills["cast"].Effects |> List.map snd |> Sequence
     let rules =
         { Choices = fun _ _ -> [choice;branch]
@@ -146,8 +146,8 @@ let ``action plans do not manufacture or suppress skill availability`` () =
         | InputRequired decision -> decision
         | _ -> failwith "Expected a decision"
     eq ["attack";"idle"] (decision.Options |> List.map _.SkillId)
-    let attack = { SkillId = "attack"; Targets = ["b"] }
-    let idle = { SkillId = "idle"; Targets = [] }
+    let attack = { SkillId = "attack"; BurstLevel = 0; Targets = ["b"] }
+    let idle = { SkillId = "idle"; BurstLevel = 0; Targets = [] }
     let hp choice =
         match Scenario.submit choice decision |> ok with
         | TurnAdvanced(simulation,_) -> simulation.State.Units["b"].Hp
@@ -348,7 +348,7 @@ let ``missing reserved skill is rejected when a prepared decision is submitted``
         | Error e -> eq (UnknownSkill("b","missing")) e
         | Ok _ -> Assert.Fail "Expected reserved-skill error"
         eq before decision.Action.State
-        let hold = { SkillId = "hold"; Targets = [] }
+        let hold = { SkillId = "hold"; BurstLevel = 0; Targets = [] }
         match Scenario.submit hold decision |> ok with
         | TurnAdvanced(_,events) ->
             eq ["hold"] (events |> List.choose (function SkillUsed row -> Some row.Action.Choice.SkillId | _ -> None))
@@ -375,7 +375,7 @@ let ``relay fixture agrees across batch and step execution and branches independ
     let second,e2 = first |> decision |> submit (snd scenario.Actions[1])
     let branch = decision second
     let reset,e3 = branch |> submit (snd scenario.Actions[2])
-    let hold,_ = branch |> submit { SkillId = "hold"; Targets = [] }
+    let hold,_ = branch |> submit { SkillId = "hold"; BurstLevel = 0; Targets = [] }
     let replayed,history = branch |> submit (snd scenario.Actions[2])
     eq reset.State replayed.State
     eq e3 history
@@ -385,7 +385,7 @@ let ``relay fixture agrees across batch and step execution and branches independ
     let fourth,e4 = reset |> decision |> submit (snd scenario.Actions[3])
     let final,e5 = fourth |> decision |> submit (snd scenario.Actions[4])
     let batch = Scenario.run scenario |> ok
-    eq (batch.State,batch.Events) (final.State,e1@e2@e3@e4@e5)
+    eq (batch.State,batch.Events) (final.State,initial.InitialEvents@e1@e2@e3@e4@e5)
     eq (1,30) (final.State.Units["c"].Hp,final.State.Units["d"].Hp)
     Assert.That(batch.Events |> List.exists (function Died "d" -> true | _ -> false), Is.True)
     Assert.That(batch.Events |> List.exists (function Revived "d" -> true | _ -> false), Is.True)
@@ -406,7 +406,7 @@ let ``advance until input collects automatic skips before the next decision`` ()
     let simulation = load source |> ok |> Scenario.prepare |> ok
     match Scenario.advance simulation |> ok with
     | InputRequired first ->
-        match Scenario.submit { SkillId = "cast"; Targets = [] } first |> ok with
+        match Scenario.submit { SkillId = "cast"; BurstLevel = 0; Targets = [] } first |> ok with
         | TurnAdvanced(next,_) ->
             match Scenario.advanceUntilInput next |> ok with
             | InputRequired later,events ->

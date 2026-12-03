@@ -21,7 +21,7 @@ let private grant target id = apply target (ApplyDefined(id, number 0))
 let private grantHere id = Execute(ApplyDefined(id, number 0))
 let private normal kind = { ApplicationPolicy.create kind with ResistanceBonus = Some(number 0) }
 let private guarded id = onChosen (normal (StatusEffect id)) (grantHere id)
-let private choices = [ { SkillId = "cast"; Targets = [ "b"; "c" ] }; { SkillId = "wait"; Targets = [] } ]
+let private choices = [ { SkillId = "cast"; BurstLevel = 0; Targets = [ "b"; "c" ] }; { SkillId = "wait"; BurstLevel = 0; Targets = [] } ]
 
 let private rules effect =
     { Choices = fun _ _ -> choices

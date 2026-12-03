@@ -33,6 +33,7 @@
 | [ADR-0018](0018-ui-runtime-ownership.md) | UI 작업 공간, 실행 핸들 및 표시 데이터의 소유권 | Accepted — 구현됨 | 2026-12-02 (React UI v1) |
 | [ADR-0019](0019-scenario-builder-input-and-provenance.md) | 빌더 초안, DSL 실행 경계와 결과 출처 | Accepted — 구현됨 | 2026-12-02 (시나리오 빌더 및 분석 v1) |
 | [ADR-0020](0020-content-library-registration.md) | 콘텐츠 등록, 의존성, 배포와 구현·검증 상태 | Accepted — 구현됨 | 2026-12-02 (콘텐츠 라이브러리 v1) |
+| [ADR-0021](0021-entry-burst-and-unquantified-attacks.md) | 입장 효과, 버스트 선택, 피해 미산정 공격 | Accepted — 구현됨 | 2026-12-03 |
 
 ## 조사 범위 및 제한
 

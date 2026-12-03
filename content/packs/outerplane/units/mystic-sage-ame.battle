@@ -3,9 +3,12 @@
  (stats (speed 162) (max_hp 6526) (attack 2115) (defense 1382))
  (element light)
  (innate_immunity outerplane-stun)
+ (passive (trigger ame-entry-immortality entered_battle owner 1
+   (targets self (apply mystic-sage-ame-immortality))))
 
  (skill repent
   (input_targets enemies 1)
+  (effect attack (targets chosen (attack_contact)))
   (effect percent-hp (targets chosen (additional_damage (* (stat target max_hp) 2%))))
   (effect mandala-defense (when (has_status actor mystic-sage-ame-mandala)
     (targets chosen (apply mystic-sage-ame-defense-stacks))))
@@ -27,6 +30,7 @@
 
  (skill sacred-paw
   (input_targets none) (cooldown 5)
+  (effect attack (targets enemies (attack_contact)))
   (effect extra (targets self (extra_turn)))
   (level 2)
   (level 3 (cooldown 4))
@@ -37,6 +41,8 @@
    (targets allies (apply mystic-sage-ame-growth-speed))))
  (unlock (growth 4) repent (effect mandala-cooldown (when (has_status actor mystic-sage-ame-mandala)
    (targets (highest allies attack) (lower_all_cooldowns 1)))))
+ (unlock (growth 5) repent (trigger ame-entry-ap entered_battle owner 1
+   (targets self (ap 50))))
  (unlock (growth 5) repent (trigger ame-growth-attack turn_started owner unlimited
    (targets allies (apply mystic-sage-ame-growth-attack))))
  (unlock (growth 6) repent (trigger ame-growth-damage turn_started owner unlimited

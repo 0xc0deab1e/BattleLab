@@ -18,7 +18,7 @@ type Session = {
     worker: WorkerState; pending: string | null; error: Problem | null;
     metrics: Metrics | null; validation: string; validated: Document[] | null; executed: Document[] | null;
     live: Live | null; last: Snapshot | null; retired: Snapshot | null; pin: Pin | null; branches: Branch[];
-    skill: string; targets: string[]; interrupted: boolean;
+    skill: string; burstLevel: number; targets: string[]; interrupted: boolean;
 };
 const emptyDoc = { file: 'scenario.battle', source: '' };
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -54,7 +54,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
         theme: saved.data?.theme ?? 'dark', storageWarning: saved.warning, worker: 'uninitialized',
         pending: null, error: null, metrics: null, validation: '', validated: null,
         executed: null, live: null, last: saved.data?.last ?? null, retired: null, pin: null, branches: saved.data?.branches ?? [],
-        skill: '', targets: [], interrupted: false
+        skill: '', burstLevel: 0, targets: [], interrupted: false
     }));
     let workspaceLibrary: LibraryUse | undefined;
     let workspaceBasis: Document[] | undefined;
@@ -73,7 +73,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
     function clearRuntime(interrupted: boolean) {
         const { live, retired, branches } = current();
         set({ live: null, retired: live?.snapshot ?? retired, pin: null, branches: displayBranches(branches),
-            skill: '', targets: [], interrupted, pending: null });
+            skill: '', burstLevel: 0, targets: [], interrupted, pending: null });
         persist();
     }
     async function release(owned: Set<Handle>, token: number) {
@@ -112,7 +112,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
     }
     function updateLive(live: Live) {
         const completed = ['simulation_ended', 'turn_limit', 'turn_advanced'].includes(live.snapshot.kind);
-        set({ live, retired: null, ...(completed ? { last: live.snapshot } : {}), skill: live.input?.choice.options[0]?.skillId ?? '',
+        const first = live.input?.choice.options.find(row => row.available);
+        set({ live, retired: null, ...(completed ? { last: live.snapshot } : {}), skill: first?.skillId ?? '', burstLevel: first?.burstLevel ?? 0,
             targets: [], interrupted: false });
         if (completed) persist();
     }
@@ -123,7 +124,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
             const owned = ids(current());
             set({ documents: docs.map(doc => ({ ...doc })), active: supplied ? supplied.length - 1 : 0, fixture, dirty: Boolean(supplied), validation: '',
                 validated: null, executed: null, live: null, last: null, retired: null, pin: null, branches: [],
-                skill: '', targets: [], interrupted: false });
+                skill: '', burstLevel: 0, targets: [], interrupted: false });
             workspaceLibrary = library;
             workspaceBasis = current().documents;
             persist();
@@ -220,10 +221,10 @@ export function makeStore(client: Runtime, storage?: Storage) {
             updateLive(frame(data, live.snapshot));
             await release(owned, token);
         }),
-        selectSkill(skill: string) { set({ skill, targets: [] }); },
+        selectSkill(skill: string, burstLevel: number) { set({ skill, burstLevel, targets: [] }); },
         toggleTarget(id: string) {
-            const { targets, skill, live, pin } = current();
-            const option = (live?.input ?? pin?.input)?.choice.options.find(row => row.skillId === skill);
+            const { targets, skill, burstLevel, live, pin } = current();
+            const option = (live?.input ?? pin?.input)?.choice.options.find(row => row.skillId === skill && row.burstLevel === burstLevel && row.available);
             if (!option?.eligibleTargets.includes(id) || option.policy === 'none') return;
             if (targets.includes(id)) set({ targets: targets.filter(target => target !== id) });
             else if (option.count === 1) set({ targets: [id] });
@@ -249,26 +250,26 @@ export function makeStore(client: Runtime, storage?: Storage) {
         },
         submit(asBranch = false) {
             return perform(asBranch ? '분기 실행' : '행동 제출', async token => {
-                const { live, pin, branches, skill, targets } = current();
+                const { live, pin, branches, skill, burstLevel, targets } = current();
                 const input = live?.input;
                 if (!input || (asBranch && (pin?.input.id !== input.id || branches.length >= 4))) return;
-                const option = input.choice.options.find(row => row.skillId === skill);
+                const option = input.choice.options.find(row => row.skillId === skill && row.burstLevel === burstLevel && row.available);
                 if (!option || (option.count !== null && targets.length !== option.count) ||
                     !targets.every(id => option.eligibleTargets.includes(id))) return;
                 const owned = ids(current());
-                const data = await send({ op: 'submit', decisionId: input.id, skillId: skill, targets }, token);
+                const data = await send({ op: 'submit', decisionId: input.id, skillId: skill, burstLevel, targets }, token);
                 if (!data) return;
                 if ('simulationId' in data && data.simulationId) owned.add(data.simulationId);
                 const result = frame(data, live?.snapshot);
                 const provenance = result.snapshot.provenance;
                 if (provenance?.actions) {
                     result.snapshot.provenance = { ...provenance, actions: [...provenance.actions,
-                        { actor: input.choice.actorId, turn: input.choice.turn, skill, targets }] };
+                        { actor: input.choice.actorId, turn: input.choice.turn, skill, burstLevel, targets }] };
                 }
                 if (asBranch && pin) {
                     const number = ++branchNumber;
                     set({ branches: [...branches, {
-                        id: String(number), name: `분기 ${number}`, skill, targets, snapshot: result.snapshot, simulation: result.simulation, origin: pin.origin
+                        id: String(number), name: `분기 ${number}`, skill, burstLevel, targets, snapshot: result.snapshot, simulation: result.simulation, origin: pin.origin
                     }] });
                     persist();
                 } else updateLive(result);

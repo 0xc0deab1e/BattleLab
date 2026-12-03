@@ -67,6 +67,7 @@ type RuntimeSession() =
 
     let engineCode = function
         | UnknownSkill _ -> "unknown_skill"
+        | UnavailableBurst _ -> "unavailable_burst"
         | UnavailableSkill _ -> "unavailable_skill"
         | InvalidActionTargets _ | InvalidChoice _ -> "invalid_action"
         | InputTargetEvaluationFailed _ -> "input_target_evaluation_failed"
@@ -241,7 +242,7 @@ type RuntimeSession() =
                                 match Scenario.prepare scenario with
                                 | Ok value -> value
                                 | Error message -> fail "prepare_error" message)
-                        measure "projectionMs" (fun () -> simulationFrame "prepared" (metadata scenario) simulation [])
+                        measure "projectionMs" (fun () -> simulationFrame "prepared" (metadata scenario) simulation simulation.InitialEvents)
                     | "advance" ->
                         match get (text "simulationId" request) with
                         | SimulationValue(meta,simulation) ->
@@ -259,7 +260,16 @@ type RuntimeSession() =
                                         if v.TryGetValue<string>(&id) && not (isNull id) then id
                                         else fail "invalid_request" "Targets must be strings."
                                     | _ -> fail "invalid_request" "Targets must be strings.")
-                            let choice = { SkillId = text "skillId" request; Targets = targets }
+                            let burst =
+                                let mutable node: JsonNode = null
+                                match request.TryGetPropertyValue("burstLevel", &node), node with
+                                | false, _ -> 0
+                                | true, (:? JsonValue as value) ->
+                                    match value.TryGetValue<int>() with
+                                    | true, level when level >= 0 && level <= 3 -> level
+                                    | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
+                                | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
+                            let choice = { SkillId = text "skillId" request; BurstLevel = burst; Targets = targets }
                             let step = measure "executeMs" (fun () -> Scenario.submit choice decision |> engine)
                             measure "projectionMs" (fun () -> frame meta [] step)
                         | _ -> fail "wrong_handle_type" "Expected a decision handle."

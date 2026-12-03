@@ -40,7 +40,7 @@ export const Branches = memo(function Branches({ branches, pinActor, busy, openP
                                 <Button size="icon" variant="ghost" disabled={busy} aria-label={`${branch.name} 이름 변경`} onClick={() => setEditing({ id: branch.id, name: branch.name })}><Pencil/></Button>
                                 <Button size="icon" variant="ghost" disabled={busy} aria-label={`${branch.name} 제거`} onClick={() => void remove(branch.id)}><Trash2/></Button>
                             </div>}
-                        <code>{branch.skill}{branch.targets.length ? ' → ' + branch.targets.join(', ') : ''}</code>
+                        <code>{branch.skill}{branch.burstLevel ? ' · 버스트 ' + branch.burstLevel : ''}{branch.targets.length ? ' → ' + branch.targets.join(', ') : ''}</code>
                     </th>)}</tr></thead>
                     <tbody>
                         <tr><th scope="row">후속 진행</th>{branches.map(branch => <td key={branch.id}>

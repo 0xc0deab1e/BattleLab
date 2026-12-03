@@ -77,7 +77,7 @@ module DamageFormula =
     let internal clampRate value =
         if Rational.compare value one > 0 then one else atLeast zero value
 
-    let private elementMultiplier attacker defender =
+    let internal elementMultiplier attacker defender =
         match attacker, defender with
         | Fire, Earth | Earth, Water | Water, Fire | Light, Dark | Dark, Light -> Rational.ofDecimal 1.2m
         | Earth, Fire | Water, Earth | Fire, Water -> Rational.ofDecimal 0.8m

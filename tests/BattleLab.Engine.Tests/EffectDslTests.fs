@@ -1,4 +1,4 @@
-﻿module BattleLab.Engine.Tests.EffectDslTests
+module BattleLab.Engine.Tests.EffectDslTests
 
 open BattleLab.Engine
 open BattleLab.Engine.EffectAst
@@ -20,7 +20,7 @@ let private initialize participants =
     let units, attacks = List.unzip participants
     Battle.initializeWithAttack (Map.ofList attacks) units
 
-let private choice skill targets = { SkillId = skill; Targets = targets }
+let private choice skill targets = { SkillId = skill; BurstLevel = 0; Targets = targets }
 let private cast = choice "cast" []
 let private skillAction actor kind choice = PendingAction.create actor kind choice (UseSkill FromSkillEffect)
 let private effectAction actor kind choice = PendingAction.create actor kind choice ExecuteEffect

@@ -11,7 +11,7 @@ let ok = function Ok x -> x | Error e -> failwithf "%A" e
 [<Test>]
 let ``configuration applies cumulative ordered patches independently per instance`` () =
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
-    let baseSkill = { Id = "cast"; Cooldown = 5; InputTargets = Unrestricted; Effects = ["hit",hit 10; "old",hit 1]; Triggers = [] }
+    let baseSkill = { Id = "cast"; Cooldown = 5; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Effects = ["hit",hit 10; "old",hit 1]; Triggers = []; Burst = [] }
     let definition =
         { Id = "unit"; Defaults = None; Element = None; InnateImmunities = Set.empty
           Skills =
@@ -24,7 +24,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
     let configure id level growth equipment =
         Content.configure definition
             { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 }
-              InitialHp = 100; Attack = 10; Defense = 0
+              InitialHp = 100; InitialAp = 0; Attack = 10; Defense = 0
               Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
               Growth = growth; Equipment = equipment; Levels = Map ["cast",level] }
     let a = configure "a" 3 2 Set.empty |> ok
@@ -41,14 +41,14 @@ let ``configuration applies cumulative ordered patches independently per instanc
 [<TestCase("(effect)", true)>]
 [<TestCase("(trigger)", false)>]
 let ``configuration rejects absent patch removal`` label effect =
-    let skill = { Id = "cast"; Cooldown = 0; InputTargets = Unrestricted; Effects = []; Triggers = [] }
+    let skill = { Id = "cast"; Cooldown = 0; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Effects = []; Triggers = []; Burst = [] }
     let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
     let definition =
         { Id = "unit"; Defaults = None; Element = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
           Passive = []; Unlocks = [] }
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 }
-          InitialHp = 100; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
+          InitialHp = 100; InitialAp = 0; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
           Growth = 0; Equipment = Set.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with
     | Error message -> Assert.That(message, Does.Contain "missing")

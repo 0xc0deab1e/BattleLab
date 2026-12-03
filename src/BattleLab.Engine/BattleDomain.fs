@@ -195,6 +195,7 @@ type BattleUnit =
       Defense: int
       DamageStats: DamageStats
       Application: ApplicationProfile
+      ActionPoints: int
       IsDead: bool
       Speed: Rational
       Gauge: Rational
@@ -227,6 +228,7 @@ type BattleTurn =
 
 type ActionChoice =
     { SkillId: string
+      BurstLevel: int
       Targets: string list }
 
 type ActionKind =
@@ -415,6 +417,8 @@ type BattleEvent =
     | RandomDecision of RandomTrace
     | DamageCalculated of DamageFormulaTrace
     | EffectApplicationChecked of ApplicationTrace
+    | ActionPointsChanged of unitId: string * before: int * after: int
+    | EnteredBattle of unitId: string
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
     | ActionSkipped of BattleTurn * ActionSkipReason
@@ -424,6 +428,7 @@ type BattleEvent =
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
     | Hit of targetId: string * damage: int * hpLost: int
+    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool
     | AttackHit of DamageInfo
     | DamageApplied of DamageInfo
     | DamageResolved of DamageResult
@@ -503,6 +508,7 @@ type BattleOperation =
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
+    | ModifyActionPoints of targetId: string * delta: int
     | ModifyGauge of targetId: string * delta: Rational
     | SetGauge of targetId: string * value: Rational
     | GrantExtraTurn of targetId: string
@@ -510,6 +516,8 @@ type BattleOperation =
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
+    | ExtendFiniteBuffs of targetId: string * turns: int
+    | RecordUnquantifiedHit of targetId: string * preventsCounter: bool
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int
@@ -569,7 +577,8 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
-      InputTargets: BattleState -> string -> string -> Result<int option * string list, EffectEvaluationError> }
+      BurstCost: string -> string -> int -> int option
+      InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 
 type BattleError =
     | ScheduleError of SimulationError
@@ -577,6 +586,7 @@ type BattleError =
     | InvalidMaxHp of actorId: string
     | InvalidChoice of ActionChoice
     | UnknownSkill of actorId: string * skillId: string
+    | UnavailableBurst of actorId: string * ActionChoice
     | UnavailableSkill of actorId: string * skillId: string
     | InvalidActionTargets of actorId: string * ActionChoice
     | InputTargetEvaluationFailed of actorId: string * skillId: string * EffectEvaluationError

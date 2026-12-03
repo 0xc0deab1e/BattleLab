@@ -251,7 +251,7 @@ try {
     assert.deepEqual(final.a.state, batch.state);
     assert.deepEqual(final.a.outcome, batch.outcome);
     assert.equal(final.a.kind, batch.kind);
-    assert.deepEqual([firstDecision, focus, second, blitz, third, reset, fourth, barrage, fifth, mend, final]
+    assert.deepEqual([prepare, firstDecision, focus, second, blitz, third, reset, fourth, barrage, fifth, mend, final]
         .flatMap(row => row.a.events), batch.events);
     const sizes = { files: coldAssets.length, raw: 0, gzip: 0, brotli: 0 };
     for (const pathname of coldAssets) {

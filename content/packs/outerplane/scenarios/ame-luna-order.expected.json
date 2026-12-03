@@ -1,0 +1,37 @@
+{
+  "seed": "35",
+  "turns": "4",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ame": 100,
+    "luna": 100,
+    "foe": 940
+  },
+  "skills": [
+    "time-of-enlightenment",
+    "abraxas",
+    "repent",
+    "moonlight-heralding-dawn",
+    "repent",
+    "heavens-fall",
+    "repent"
+  ],
+  "checks": {
+    "luna": {
+      "actionPoints": 0,
+      "gauge": "45",
+      "cooldowns": {
+        "moonlight-heralding-dawn": 1
+      }
+    },
+    "ame": {
+      "actionPoints": 0,
+      "gauge": "5175/41",
+      "cooldowns": {
+        "time-of-enlightenment": 2
+      }
+    }
+  }
+}

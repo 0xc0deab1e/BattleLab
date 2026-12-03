@@ -89,7 +89,7 @@ let private start seed damage defenses =
     |> ok
 
 let private rules effect =
-    { Choices = fun _ _ -> [ { SkillId = "test"; Targets = [ "b" ] } ]
+    { Choices = fun _ _ -> [ { SkillId = "test"; BurstLevel = 0; Targets = [ "b" ] } ]
       Effects = fun action -> EffectEvaluator.steps action effect
       ResolveTargets = fun _ action -> Some action.Choice.Targets
       OnEvent = fun _ _ _ -> [] }

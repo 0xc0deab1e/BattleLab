@@ -1,0 +1,305 @@
+module BattleLab.Dsl.LunaTests
+
+open System.IO
+open BattleLab.Content
+open BattleLab.Engine
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs")
+let private white = "demiurge-luna-white-night"
+let private polar = "demiurge-luna-polar-night"
+let private attackUp = "demiurge-luna-attack-up"
+let private criticalUp = "demiurge-luna-critical-up"
+let private invincibility = "demiurge-luna-invincibility"
+let private immortality = "demiurge-luna-immortality"
+let private s1, s2, s3 = "heavens-fall", "abraxas", "moonlight-heralding-dawn"
+
+let private lab = """
+(status lab-buff (category buff) (duration owner_turn_start 3))
+(status lab-unique (category unique) (duration owner_turn_start 3))
+(status lab-debuff (category debuff) (duration owner_turn_start 3))
+(status lab-forever (category buff) (duration permanent))
+(status lab-until (category buff) (duration until holder_died))
+(unit lab (stats (speed 1) (max_hp 100))
+ (skill hold (input_targets none))
+ (skill grant (input_targets allies 1)
+  (effect statuses (each chosen (apply lab-buff) (apply lab-unique) (apply lab-debuff) (apply lab-forever) (apply lab-until))))
+ (skill strike (input_targets enemies 1) (effect hit (targets chosen (damage 10))))
+ (skill fixed (input_targets enemies 1) (effect hit (targets chosen (additional_damage 10))))
+ (skill contact (input_targets enemies 1) (effect hit (targets chosen (attack_contact))))
+ (skill cooperate (input_targets enemies 1)
+  (effect assist (targets (where other_allies (has_status target demiurge-luna-polar-night))
+     (follow_up heavens-fall chosen))))
+ (skill ap-test (input_targets allies 1)
+  (effect ap (each chosen (ap 10) (ap -100)))))
+(unit witness (stats (speed 1) (max_hp 100))
+ (skill hold (input_targets none))
+ (skill counter-hit (input_targets enemies 1) (effect hit (targets chosen (damage 1))))
+ (passive (trigger counter-next attack_contact enemy unlimited (target owner) (kind counter)
+   (targets (role event_source)) (use_skill counter-hit keep)))
+ (passive (trigger observe-hit attack_contact enemy unlimited (target owner) (targets self (gauge 2%p)))))
+"""
+
+let private fromPack id =
+    let baseDir = Path.Combine(root,"outerplane")
+    [ yield Path.Combine(baseDir,"units",id + ".battle")
+      yield! Directory.EnumerateFiles(Path.Combine(baseDir,"statuses"), id + "-*.battle") |> Seq.sort ]
+    |> List.map (fun file -> file, File.ReadAllText file)
+
+let private lunaDocs = fromPack "demiurge-luna"
+let private scenario turns fighters actions =
+    let text = sprintf "(scenario (seed 99) (max_turns %d) %s %s)" turns fighters actions
+    Dsl.loadMany (lunaDocs @ ["luna-fixture.battle",lab + text]) |> ok
+
+let private decision sim =
+    match Scenario.advance sim |> ok with
+    | InputRequired value -> value
+    | step -> failwithf "Expected action decision: %A" step
+
+let private choice skill level targets = { SkillId = skill; BurstLevel = level; Targets = targets }
+let private submit skill level targets input =
+    match Scenario.submit (choice skill level targets) input |> ok with
+    | TurnAdvanced(next,events) -> next,events
+    | step -> failwithf "Expected completed turn: %A" step
+
+let private run skill targets = decision >> submit skill 0 targets
+let private unit id (sim: Simulation) = sim.State.Units[id]
+let private has id status sim = (unit id sim).Statuses.ContainsKey status
+let private ct id skill sim = (unit id sim).Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
+let private gauge id sim = (unit id sim).Gauge
+let private contacts events =
+    events |> List.choose (function UnquantifiedAttackHit(trace,id,blocked) -> Some(trace.Action.Choice.SkillId,id,blocked) | _ -> None)
+let private spells events =
+    events |> List.choose (function SkillUsed trace -> Some(trace.Action.Kind, trace.Action.Choice.SkillId) | _ -> None)
+let private setup(extra: string) = "(fighter luna demiurge-luna blue (gauge 100) " + extra + ") (fighter e lab red)"
+
+[<TestCase(1,4,0)>]
+[<TestCase(2,3,0)>]
+[<TestCase(3,3,25)>]
+[<TestCase(4,2,25)>]
+[<TestCase(5,2,25)>]
+let abraxasChangesOnceAndSharesCooldown level cooldown ap =
+    let simulation = scenario 8 (setup (sprintf "(levels (abraxas %d))" level)) "" |> Scenario.prepare |> ok
+    eq 0L simulation.State.TurnsConsumed
+    eq true (has "luna" white simulation)
+    eq false (has "luna" polar simulation)
+    let next,_ = simulation |> run s2 []
+    eq false (has "luna" white next)
+    eq true (has "luna" polar next)
+    eq (Some "luna") next.State.ExtraTurn
+    eq cooldown (ct "luna" s2 next)
+    eq ap (unit "luna" next).ActionPoints
+    let rec cool current =
+        if ct "luna" s2 current = 0 then current
+        else
+            let input = decision current
+            eq "luna" input.Action.Turn.ActorId
+            submit s1 0 ["e"] input |> fst |> cool
+    let returned,_ = next |> cool |> run s2 []
+    eq true (has "luna" white returned)
+    eq false (has "luna" polar returned)
+
+[<TestCase(1)>]
+[<TestCase(2)>]
+[<TestCase(4)>]
+let polarUsesCapturedTargetsAndKeepsOneSkillId count =
+    let enemies = [1..count] |> List.map (sprintf "(fighter e%d lab red)") |> String.concat " "
+    let start = scenario 3 ("(fighter luna demiurge-luna blue (gauge 100)) " + enemies) "" |> Scenario.prepare |> ok
+    let whiteInput = decision start
+    eq (Some (Some 1, [for i in 1..count -> "e" + string i])) (whiteInput.Action.TargetCandidates(s3,0))
+    let changed,_ = submit s2 0 [] whiteInput
+    let polarInput = decision changed
+    eq Extra polarInput.Action.Turn.Source
+    eq (Some(Some 0,[])) (polarInput.Action.TargetCandidates(s3,0))
+    match Scenario.submit (choice s3 0 ["e1"]) polarInput with
+    | Error(InvalidActionTargets _) -> ()
+    | other -> failwithf "Unexpected target submission: %A" other
+    let finished,events = submit s3 0 [] polarInput
+    eq count (contacts events |> List.length)
+    eq (Rational.ofInt (25*count)) (gauge "luna" finished)
+    eq (5-count) (ct "luna" s3 finished)
+    eq (max 0 (3-count)) (ct "luna" s2 finished)
+    eq [(Selected,s3)] (spells events)
+
+[<TestCase("dark",true)>]
+[<TestCase("light",false)>]
+let whiteChecksElementWithoutInventingDamage element expected =
+    let fighters = sprintf "(fighter luna demiurge-luna blue (gauge 100)) (fighter e lab red (element %s) (speed 100) (gauge 99))" element
+    let start = scenario 2 fighters "" |> Scenario.prepare |> ok
+    let after,events = start |> run s3 ["e"]
+    eq [(s3,"e",false)] (contacts events)
+    eq expected (has "luna" invincibility after)
+    eq 100 (unit "e" after).Hp
+    eq false (events |> List.exists (function AttackHit _ | DamageResolved _ -> true | _ -> false))
+    let final,_ = after |> run "strike" ["luna"]
+    eq ((unit "luna" after).Hp - (if expected then 0 else 10)) (unit "luna" final).Hp
+
+[<Test>]
+let extendsTimedBuffsButNeverExtendsFormsOrOtherCategories () =
+    let fighters = "(fighter ally lab blue (speed 200) (gauge 100)) (fighter luna demiurge-luna blue (gauge 100) (levels (abraxas 5))) (fighter e lab red)"
+    let sim = scenario 2 fighters "" |> Scenario.prepare |> ok
+    let afterGrant,_ = sim |> run "grant" ["luna"]
+    let shifted,events = afterGrant |> run s2 []
+    let dur id = (unit "luna" shifted).Statuses[id].Head.RemainingTurns
+    eq (Some 3) (dur "lab-buff")
+    eq (Some 2) (dur "lab-unique")
+    eq (Some 2) (dur "lab-debuff")
+    for id in [polar; "lab-forever"; "lab-until"] do eq None (dur id)
+    eq ["lab-buff"] (events |> List.choose (function StatusDurationExtended(_,id,_,_) -> Some id | _ -> None))
+
+[<TestCase(0,0)>]
+[<TestCase(1,100)>]
+[<TestCase(2,150)>]
+[<TestCase(3,200)>]
+let burstSpendsOnlyTheChosenCostAndUsesCumulativeEffects level cost =
+    let fighters = setup "(growth 5) (ap 190)" + " (fighter f lab red)"
+    let sim = scenario 1 fighters "" |> Scenario.prepare |> ok
+    let input = decision sim
+    let targets = if level = 3 then [] else ["e"]
+    let final,events = submit s1 level targets input
+    eq (215-cost) (unit "luna" final).ActionPoints
+    eq 215 (unit "luna" sim).ActionPoints
+    eq 0 (ct "luna" s1 final)
+    eq true (has "luna" white final)
+    eq (level >= 1) (has "luna" attackUp final)
+    eq (level >= 2) (has "luna" criticalUp final)
+    eq (level >= 3) (has "luna" immortality final)
+    eq (Rational.ofInt 20) (gauge "luna" final)
+    eq (if level = 3 then [(s1,"e",false);(s1,"f",false)] else [(s1,"e",false)]) (contacts events)
+    if level >= 2 then
+        let index predicate = events |> List.findIndex predicate
+        let buff = index (function StatusApplied(_,id,_) when id = criticalUp -> true | _ -> false)
+        let hit = index (function UnquantifiedAttackHit _ -> true | _ -> false)
+        eq true (buff < hit)
+
+[<TestCase(3,200,2,3)>]
+[<TestCase(5,99,0,1)>]
+[<TestCase(5,149,1,2)>]
+[<TestCase(5,199,2,3)>]
+let rejectsUnaffordableOrLockedStages growth ap available invalid =
+    let startingAp = if growth >= 5 then ap - 25 else ap
+    let sim = scenario 1 (setup (sprintf "(growth %d) (ap %d)" growth startingAp)) "" |> Scenario.prepare |> ok
+    let input = decision sim
+    let choices = input.Options |> List.filter (fun option -> option.SkillId = s1 && option.Available)
+    eq [0..available] (choices |> List.map _.BurstLevel)
+    match Scenario.submit (choice s1 invalid (if invalid = 3 then [] else ["e"])) input with
+    | Error(UnavailableBurst _) -> ()
+    | other -> failwithf "Unexpected burst submission: %A" other
+    eq ap input.Action.State.Units["luna"].ActionPoints
+    let accepted,_ = submit s1 0 ["e"] input
+    eq ap (unit "luna" accepted).ActionPoints
+
+[<Test>]
+let steppedAndBatchReplaySamePolarBurst () =
+    let source = scenario 2 (setup "(growth 5) (ap 175)") "(act luna abraxas) (act luna heavens-fall (burst 3))"
+    let batch = Scenario.run source |> ok
+    let initial = Scenario.prepare source |> ok
+    let afterShift,a = initial |> run s2 []
+    let final,b = afterShift |> decision |> submit s1 3 []
+    eq (initial.InitialEvents @ a @ b) batch.Events
+    eq final.State batch.State
+    eq true (has "luna" polar final)
+    eq true (has "luna" attackUp final)
+    eq (Rational.ofInt 20) (gauge "luna" final)
+
+[<TestCase("", "strike", 0)>]
+[<TestCase("(equipment demiurge-luna-ee)", "fixed", 0)>]
+[<TestCase("(equipment demiurge-luna-ee)", "strike", 50)>]
+[<TestCase("(equipment demiurge-luna-ee-plus10)", "contact", 50)>]
+let equipmentUsesAttackContactsOnly equipment skill expected =
+    let sim = scenario 1 (sprintf "(fighter luna demiurge-luna blue %s) (fighter e lab red (gauge 100))" equipment) "" |> Scenario.prepare |> ok
+    let final,_ = sim |> run skill ["luna"]
+    eq (Rational.ofInt expected) (gauge "luna" final)
+
+[<Test>]
+let equipmentReopensFourOwnerTurnsAfterFirstContact () =
+    let sim = scenario 14 "(fighter luna demiurge-luna blue (speed 100) (equipment demiurge-luna-ee demiurge-luna-ee-plus10)) (fighter e lab red (speed 100) (gauge 100))" "" |> Scenario.prepare |> ok
+    let rec loop hits current =
+        match Scenario.advance current |> ok with
+        | TurnLimitReached _ -> List.rev hits
+        | InputRequired input ->
+            let next,events =
+                if input.Action.Turn.ActorId = "e" then submit "contact" 0 ["luna"] input
+                else submit s1 0 ["e"] input
+            let fired = events |> List.exists (function EffectActivated trace -> trace.Action.Choice.SkillId = "luna-equipment-hit" | _ -> false)
+            loop (if fired then (unit "luna" next).TurnsConsumed :: hits else hits) next
+        | other -> failwithf "Unexpected step %A" other
+    let activations = loop [] sim
+    eq 0L activations.Head
+    eq true (activations.Length >= 2)
+    eq true (activations |> List.pairwise |> List.forall (fun (a,b) -> b-a >= 4L))
+
+[<TestCase(false,false,true)>]
+[<TestCase(true,false,false)>]
+[<TestCase(true,true,true)>]
+let gearOnlyBlocksCountersAgainstItsS3 geared useS1 counters =
+    let equipment = if geared then "(equipment demiurge-luna-ee-plus10)" else ""
+    let fighters = sprintf "(fighter luna demiurge-luna blue (gauge 100) %s) (fighter e witness red)" equipment
+    let sim = scenario 1 fighters "" |> Scenario.prepare |> ok
+    let final,events = sim |> run (if useS1 then s1 else s3) ["e"]
+    eq counters (spells events |> List.contains (Counter,"counter-hit"))
+    eq (Rational.ofInt 2) (gauge "e" final)
+
+[<Test>]
+let allyFollowUpUsesCurrentFormAndApEffectsClampAtZero () =
+    let sim = scenario 4 "(fighter luna demiurge-luna blue (gauge 100)) (fighter ally lab blue (speed 90) (gauge 99)) (fighter e lab red)" "" |> Scenario.prepare |> ok
+    let polar,_ = sim |> run s2 []
+    let afterExtra,_ = polar |> run s3 []
+    let afterAssist,events = afterExtra |> run "cooperate" ["e"]
+    eq true (spells events |> List.contains (FollowUp,s1))
+    eq true (has "luna" attackUp afterAssist)
+    let apSource = scenario 1 "(fighter ally lab blue (gauge 100)) (fighter luna demiurge-luna blue) (fighter e lab red)" "" |> Scenario.prepare |> ok
+    let after,changes = apSource |> run "ap-test" ["luna"]
+    eq 0 (unit "luna" after).ActionPoints
+    eq [(0,10);(10,0)] (changes |> List.choose (function ActionPointsChanged("luna",a,b) -> Some(a,b) | _ -> None))
+
+
+[<TestCase(3,0,4)>]
+[<TestCase(4,0,3)>]
+[<TestCase(5,50,3)>]
+let ameAndLunaShareTheSameTurnAndEntryContracts growth initialAp lunaCooldown =
+    let outer = Path.Combine(root,"outerplane")
+    let ame = fromPack "mystic-sage-ame"
+    let stun = Path.Combine(outer,"statuses/outerplane-stun.battle")
+    let source = sprintf """
+    (scenario (seed 36) (max_turns 4)
+      (fighter ame mystic-sage-ame blue (speed 100) (attack 20) (gauge 100)
+        (growth %d) (levels (time-of-enlightenment 5)) (equipment mystic-sage-ame-ee-plus10))
+      (fighter luna demiurge-luna blue (speed 80) (attack 200) (gauge 75) (ap 175) (growth 5))
+      (fighter foe lab red))""" growth
+    let initial = Dsl.loadMany (lunaDocs @ ame @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
+    eq initialAp (unit "ame" initial).ActionPoints
+    eq 200 (unit "luna" initial).ActionPoints
+    eq true (has "ame" "mystic-sage-ame-immortality" initial)
+    let first,_ = initial |> run "time-of-enlightenment" []
+    eq (Rational.ofInt 100) (gauge "luna" first)
+    let input = decision first
+    eq "luna" input.Action.Turn.ActorId
+    let second,events = submit s2 0 [] input
+    eq lunaCooldown (ct "luna" s2 second)
+    eq (Rational.ofInt 25) (gauge "luna" second)
+    eq (Some "luna") second.State.ExtraTurn
+    eq [(Selected,s2); (Reaction,"repent")] (spells events)
+    let third,_ = second |> decision |> submit s1 3 []
+    eq 0 (unit "luna" third).ActionPoints
+    eq true (has "luna" polar third)
+
+[<Test>]
+let unsuccessfulBurstLeavesTheOriginalDecisionReusable () =
+    let source = """
+    (unit tester (stats (speed 100) (max_hp 100))
+      (skill test (input_targets none) (cooldown 3)
+        (burst 1 100 0 (effect invalid (targets self (ap 1/2))))))
+    (scenario (seed 9) (max_turns 1) (fighter a tester blue (gauge 100) (ap 100)) (fighter b tester red))
+    """
+    let simulation = Dsl.load "invalid-burst.battle" source |> ok |> Scenario.prepare |> ok
+    let input = decision simulation
+    match Scenario.submit (choice "test" 1 []) input with
+    | Error(EffectFailed _) -> ()
+    | other -> failwithf "Fractional AP should reject the action: %A" other
+    eq 100 input.Action.State.Units["a"].ActionPoints
+    let final,_ = submit "test" 0 [] input
+    eq 100 (unit "a" final).ActionPoints
+    eq 2 (ct "a" "test" final)

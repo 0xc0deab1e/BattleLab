@@ -67,6 +67,7 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                     <div className="meter gauge" data-ready={gauge === 100} role="progressbar" aria-label={`${unit.id} 행동 게이지`}
                         aria-valuenow={gauge} aria-valuetext={exact(unit.gauge)}><span style={{ width: gauge + '%' }}/></div>
                     <div className="unit-foot"><span title={exact(unit.effectiveStats.speed)}>SPD <code>{amount(unit.effectiveStats.speed)}</code></span>
+                        <span>AP <code>{unit.actionPoints}</code></span>
                         <span>{unit.statuses.length ? `상태 ${unit.statuses.length}` : ''}</span>
                         {eligible?.includes(unit.id) && <button type="button" className="target-mini" aria-pressed={selected}
                             onClick={() => onTarget(unit.id)}>{selected ? '선택됨' : '대상 선택'}</button>}

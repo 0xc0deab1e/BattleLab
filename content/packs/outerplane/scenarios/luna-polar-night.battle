@@ -1,0 +1,7 @@
+; Synthetic enemies show the target count without assigning damage.
+(scenario (seed 34) (max_turns 2)
+ (fighter luna demiurge-luna blue (max_hp 100) (gauge 100) (levels (abraxas 5)))
+ (fighter first reserve red (speed 1))
+ (fighter second reserve red (speed 1))
+ (act luna abraxas)
+ (act luna moonlight-heralding-dawn))

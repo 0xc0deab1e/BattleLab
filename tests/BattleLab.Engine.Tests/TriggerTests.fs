@@ -1,4 +1,4 @@
-﻿module BattleLab.Engine.Tests.TriggerTests
+module BattleLab.Engine.Tests.TriggerTests
 
 open BattleLab.Engine
 open BattleLab.Engine.EffectAst
@@ -10,7 +10,7 @@ let private n = number
 let private gauge = Rational.ofInt
 let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
-let private choice id targets = { SkillId = id; Targets = targets }
+let private choice id targets = { SkillId = id; BurstLevel = 0; Targets = targets }
 let private cast = choice "cast" []
 let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 

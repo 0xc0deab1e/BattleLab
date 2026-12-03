@@ -202,6 +202,13 @@ module EffectEvaluator =
             resolveUnit context reference
             |> Result.map (fun unit -> Rational.divideByPositive (stat context.State Hp unit) (stat context.State MaxHp unit))
         | TargetCount target -> select context target |> Result.map (List.length >> Rational.ofInt)
+        | ContactCount scope ->
+            eventsIn context scope
+            |> List.choose (function
+                | UnquantifiedAttackHit(_, id, _) -> Some id
+                | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
+                | _ -> None)
+            |> List.distinct |> List.length |> Rational.ofInt |> Ok
         | DistinctHitCount scope -> hitTargets context scope |> List.length |> Rational.ofInt |> Ok
         | HitCount scope -> hits context scope |> List.length |> Rational.ofInt |> Ok
         | TotalDamage scope ->
@@ -224,6 +231,10 @@ module EffectEvaluator =
     and private condition context test =
         let eventAction = context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map _.Action
         match test with
+        | HasElementAdvantage(attacker, target) ->
+            resolveUnit context attacker |> Result.bind (fun a ->
+                resolveUnit context target |> Result.map (fun b ->
+                    Rational.compare (DamageFormula.elementMultiplier (EffectiveStats.element a) (EffectiveStats.element b)) (Rational.ofInt 1) > 0))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
@@ -354,6 +365,14 @@ module EffectEvaluator =
             Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride; TargetContract = contract })
 
         match effect with
+        | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter))
+        | ChangeActionPoints value ->
+            evaluate current value |> Result.bind (fun amount ->
+                if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue
+                   || amount.Numerator > bigint System.Int32.MaxValue then
+                    Error(InvalidEffectValue("AP change", amount))
+                else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
+        | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
@@ -388,9 +407,9 @@ module EffectEvaluator =
         | FollowUpSkill(skillId, targets) ->
             select current targets
             |> Result.map (fun units ->
-                QueueFollowUp(target.Id, { SkillId = skillId; Targets = List.map (fun (unit: BattleUnit) -> unit.Id) units }))
+                QueueFollowUp(target.Id, { SkillId = skillId; BurstLevel = 0; Targets = List.map (fun (unit: BattleUnit) -> unit.Id) units }))
         | FollowUpUsingSkill skillId ->
-            Ok(QueueFollowUp(target.Id, { SkillId = skillId; Targets = [] }))
+            Ok(QueueFollowUp(target.Id, { SkillId = skillId; BurstLevel = 0; Targets = [] }))
         | InvokeSkill(id, targets, eligibility) -> invoke id targets eligibility PreserveInputContract
         | InvokeSkillWithContract(id, selector, eligibility, contract) -> invoke id (Some selector) eligibility contract
 
@@ -413,6 +432,12 @@ module EffectEvaluator =
 
     let internal evaluateValue state action roles value =
         evaluate (initial action state [] roles) value
+
+    let matchesInput state action test =
+        let roles =
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None
+              Status = None; ActionId = None; TriggerId = None }
+        condition (initial action state [] roles) test
 
     let internal matches state action roles test =
         condition (initial action state [] roles) test
@@ -552,6 +577,8 @@ module EffectEvaluator =
                 let current = { context with CurrentTarget = None }
                 match effect with
                 | Sequence children -> evaluateNext runtime current (List.map Whole children @ rest)
+                | Choose(test, yes, no) ->
+                    condition current test |> Result.bind (fun passes -> evaluateNext runtime current (Whole(if passes then yes else no) :: rest))
                 | When(test, effect) -> runWhen current test (Whole effect) rest
                 | Chance(probability, success, failure) ->
                     let target = current.Roles.TriggerEvent |> Option.bind _.TargetId

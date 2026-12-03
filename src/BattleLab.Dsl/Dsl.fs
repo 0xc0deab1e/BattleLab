@@ -146,6 +146,7 @@ module Dsl =
             | "if", [test; yes; no] -> IfValue(condition statuses scoped test,value statuses scoped yes,value statuses scoped no)
             | "hp_ratio", [who] -> HpRatio(readRole statuses scoped who)
             | "hits", [scope] -> HitCount(hitScope scope)
+            | "contacts", [scope] -> ContactCount(hitScope scope)
             | "distinct_hits", [scope] -> DistinctHitCount(hitScope scope)
             | "total_damage", [scope] -> TotalDamage(hitScope scope)
             | "total_hp_lost", [scope] -> TotalHpLost(hitScope scope)
@@ -154,6 +155,7 @@ module Dsl =
 
     and private condition statuses scoped n =
         match parts n with
+        | "element_advantage", [a;b] -> HasElementAdvantage(readRole statuses scoped a, readRole statuses scoped b)
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
         | "skill", [id] -> SkillIs(atom id)
@@ -265,6 +267,10 @@ module Dsl =
                 fail node "Cooldown requires a nonnegative integral turn count"
             | expression -> expression
         match parts n with
+        | "attack_contact", [] -> MarkUnquantifiedHit false
+        | "attack_contact", [Atom(_, "prevent_counter")] -> MarkUnquantifiedHit true
+        | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
+        | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
         | "damage", [ amount ] -> DealDamage(value statuses true amount)
         | "scaled_damage", scaling :: multiplier :: options ->
             let mutable skill = { Scaling = value statuses true scaling; Multiplier = value statuses true multiplier; BaseBonus = None; Critical = RollCritical }
@@ -333,6 +339,7 @@ module Dsl =
             let selected = target statuses selector
             let effects = List.map (single statuses skills (selected.Source = Self)) children
             ForEachTarget(selected, TargetSequence effects)
+        | "if", [test; yes; no] -> Choose(condition statuses false test, whole statuses skills yes, whole statuses skills no)
         | "when", [ test; body ] -> When(condition statuses false test,whole statuses skills body)
         | "chance", [ p; a;b ] -> Chance(probability statuses false p,whole statuses skills a,whole statuses skills b)
         | _ -> fail n "Unsupported whole effect"
@@ -437,6 +444,8 @@ module Dsl =
                 | "action_cancelled" -> OnActionCancelled
                 | "skill_used" -> OnSkillUsed
                 | "effect_activated" -> OnEffectActivated
+                | "entered_battle" -> OnEnteredBattle
+                | "attack_contact" -> OnAttackContact
                 | "attack_hit" -> OnAttackHit
                 | "damage_applied" -> OnDamageApplied
                 | "damage_blocked" -> OnDamageBlocked
@@ -667,16 +676,26 @@ module Dsl =
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
         let skills = declarations |> Map.keys |> Set.ofSeq
-        let inputPolicy item =
-            match snd(parts item) with
+        let rec policy args item =
+            match args with
             | [Atom(_, "none")] -> NoInput
             | [Atom(_, "unrestricted")] -> Unrestricted
+            | [branch] ->
+                match parts branch with
+                | "if", [test; yes; no] ->
+                    let test = condition statuses false test
+                    if not (Target.isInputCondition test) then fail branch "Target policy requires a pre-action condition"
+                    let read node = policy (snd(parts node)) node
+                    if fst(parts yes) <> "targets" || fst(parts no) <> "targets" then fail branch "Expected (targets ...) branches"
+                    IfTargets(test, read yes, read no)
+                | _ -> fail branch "Expected conditional target policy"
             | [selector; count] ->
                 let selected = target statuses selector
                 if not (Target.isInputSelector selected) then
                     fail selector "Input targets require a deterministic pre-action selector without chosen targets or event context"
                 SelectTargets(selected,natural count)
             | _ -> fail item "Expected none, unrestricted, or a selector and count"
+        let inputPolicy item = policy (snd(parts item)) item
         let change item =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)
@@ -690,7 +709,9 @@ module Dsl =
             declarations |> Map.map (fun key items ->
                 let mutable cooldown = None
                 let mutable inputTargets = None
+                let mutable cooldownBeforeEffects = None
                 let mutable levels = []
+                let mutable tiers = []
                 let mutable effects = []
                 let mutable triggers = []
                 for item in items do
@@ -699,15 +720,31 @@ module Dsl =
                         let supplied = integer 2 Int32.MaxValue ordinal
                         if supplied <> levels.Length + 2 then fail ordinal "Levels must be contiguous starting at 2"
                         levels <- levels @ [List.map change changes]
+                    | "burst", ordinal::cost::growth::changes ->
+                        let level = integer 1 3 ordinal
+                        if level <> tiers.Length + 1 then fail ordinal "Burst levels must be contiguous starting at 1"
+                        let cost = integer 1 Int32.MaxValue cost
+                        let minimumGrowth = natural growth
+                        match List.tryLast tiers with
+                        | Some prior when cost <= prior.Cost || minimumGrowth < prior.MinimumGrowth ->
+                            fail item "Burst costs must increase and growth requirements cannot decrease"
+                        | _ -> ()
+                        let patches = changes |> List.map (fun row ->
+                            match fst(parts row) with
+                            | "effect" | "input_targets" -> change row
+                            | _ -> fail row "Burst can override an effect or the target policy")
+                        tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
+                    | "cooldown_before_effects",[flag] when cooldownBeforeEffects.IsNone -> cooldownBeforeEffects <- Some(boolean flag)
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
                     | "trigger", _ -> triggers <- triggers @ [trigger statuses skills item]
                     | _ -> fail item "Invalid or duplicate base skill field"
                 unique "effect" effects |> ignore
-                { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0; InputTargets = inputTargets |> Option.defaultValue Unrestricted
-                           Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers }
+                { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
+                           SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
+                           Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =
             children |> List.fold (fun (passives,unlocks) item ->
@@ -786,7 +823,7 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element"] fields
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element"] fields
                         let stat key parse defaultValue = arg n key opts |> Option.map parse |> Option.defaultValue defaultValue
                         let args key = Map.tryFind key opts |> Option.defaultValue []
                         let readBase key parse get =
@@ -825,7 +862,7 @@ module Dsl =
                                 FinalDamageReduction = stat "final_damage_reduction" ratio DamageStats.defaults.FinalDamageReduction
                                 Element = element }
                         let input =
-                            { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp
+                            { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = stat "ap" natural 0
                               Attack = stat "attack" natural (content.Defaults |> Option.map _.Attack |> Option.defaultValue 0)
                               Defense = stat "defense" natural (content.Defaults |> Option.map _.Defense |> Option.defaultValue 0)
                               Damage = damage
@@ -852,13 +889,20 @@ module Dsl =
                         let key = atom skill
                         if not (Map.containsKey key byId[id].Skills) then
                             failWith "unknown_skill" skill $"Unknown reference {key}"
+                        let level, targets =
+                            match targets with
+                            | (Form _ as burst) :: rest ->
+                                match parts burst with
+                                | "burst", [level] -> integer 0 3 level, rest
+                                | _ -> fail burst "Expected (burst LEVEL) before targets"
+                            | _ -> 0, targets
                         let choices = targets |> List.map (fun target ->
                             let targetId = atom target
                             if not (Set.contains targetId known) then
                                 failWith "invalid_action" target $"Unknown reference {targetId}"
                             targetId)
                         if List.distinct choices <> choices then failWith "invalid_action" n "Duplicate action target"
-                        Some(id,{SkillId = key; Targets = choices})
+                        Some(id,{SkillId = key; BurstLevel = level; Targets = choices})
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
             Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u); Statuses = statuses; Actions = actions }

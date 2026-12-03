@@ -7,6 +7,7 @@ import { exact } from './model';
 
 const filters = ['전체', '턴·행동', '피해·회복', '상태 변화', '사망·부활', '확률·판정', '상세 진단'] as const;
 const names: Record<string, string> = {
+    entered_battle: '전투 입장', action_points_changed: 'AP 변경', unquantified_attack_hit: '공격 적중 · 피해 미산정',
     turn_acquired: '행동권 획득', turn_started: '턴 시작', turn_ending: '턴 마무리', turn_consumed: '턴 소비', turn_ended: '턴 종료',
     action_started: '행동 시작', action_finished: '행동 종료', action_skipped: '행동 건너뜀', action_cancelled: '행동 취소',
     skill_used: '스킬 사용', effect_activated: '효과 발동', damage_resolved: '피해 정산', healed: '회복', died: '사망', revived: '부활',
@@ -35,8 +36,8 @@ function links(event: Event) {
 function belongs(kind: string, filter: typeof filters[number]) {
     switch (filter) {
         case '전체': return true;
-        case '턴·행동': return kind.startsWith('turn_') || actionKinds.has(kind);
-        case '피해·회복': return kind === 'damage_resolved' || kind === 'healed';
+        case '턴·행동': return kind.startsWith('turn_') || actionKinds.has(kind) || kind === 'entered_battle' || kind === 'action_points_changed';
+        case '피해·회복': return kind === 'damage_resolved' || kind === 'healed' || kind === 'unquantified_attack_hit';
         case '상태 변화': return kind.startsWith('status_');
         case '사망·부활': return kind === 'died' || kind === 'revived';
         case '확률·판정': return kind === 'random_decision' || kind === 'effect_application_checked';
@@ -49,6 +50,10 @@ function summary(event: Event) {
     const target = str(d.targetId ?? ctx.targetId);
     const skill = str(d.skillId ?? action.skillId);
     switch (event.kind) {
+        case 'entered_battle': return str(d.unitId);
+        case 'action_points_changed': return `${str(d.unitId)} · ${str(d.before)} → ${str(d.after)} AP`;
+        case 'unquantified_attack_hit': return `${actor} → ${target} · ${skill}`;
+        case 'skill_used': return [actor, skill, Number(action.burstLevel) > 0 ? `버스트 ${str(action.burstLevel)}` : ''].filter(Boolean).join(' · ');
         case 'damage_resolved': return `${str(ctx.actorId)} → ${target} · HP −${str(d.hpLost)}`;
         case 'healed': return `${target} · ${str(d.before)} → ${str(d.after)}`;
         case 'effect_application_checked': {

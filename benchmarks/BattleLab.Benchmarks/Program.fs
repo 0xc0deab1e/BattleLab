@@ -105,13 +105,13 @@ type RelayBenchmarks() =
     [<Benchmark(OperationsPerInvoke = 10)>]
     member _.BranchTen() =
         for i in 1..10 do
-            let choice = { SkillId = "blitz"; Targets = [if i % 2 = 0 then "z" else "y"] }
+            let choice = { SkillId = "blitz"; BurstLevel = 0; Targets = [if i % 2 = 0 then "z" else "y"] }
             Scenario.submit choice decision |> Fixtures.ok |> ignore
 
     [<Benchmark(OperationsPerInvoke = 100)>]
     member _.BranchHundred() =
         for i in 1..100 do
-            let choice = { SkillId = "blitz"; Targets = [if i % 2 = 0 then "z" else "y"] }
+            let choice = { SkillId = "blitz"; BurstLevel = 0; Targets = [if i % 2 = 0 then "z" else "y"] }
             Scenario.submit choice decision |> Fixtures.ok |> ignore
 
 [<MemoryDiagnoser>]
@@ -138,7 +138,7 @@ type ScheduleBenchmarks() =
     let mutable excess = Unchecked.defaultof<BattleState>
     let mutable extra = Unchecked.defaultof<BattleState>
     let rules =
-        { Choices = fun _ _ -> [{ SkillId = "wait"; Targets = [] }]
+        { Choices = fun _ _ -> [{ SkillId = "wait"; BurstLevel = 0; Targets = [] }]
           Effects = fun _ -> []
           ResolveTargets = fun _ action -> Some action.Choice.Targets
           OnEvent = fun _ _ _ -> [] }
@@ -194,7 +194,7 @@ type ModifierBenchmarks() =
 [<MemoryDiagnoser>]
 type DamageBenchmarks() =
     let mutable decision = Unchecked.defaultof<SimulationDecision>
-    let choice = { SkillId = "strike"; Targets = ["b"] }
+    let choice = { SkillId = "strike"; BurstLevel = 0; Targets = ["b"] }
 
     [<Params("simple","scaled","shield","share","combined")>]
     member val Mode = "simple" with get,set

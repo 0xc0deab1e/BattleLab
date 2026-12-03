@@ -29,7 +29,7 @@ module internal Projection =
     let private turn (row: BattleTurn) = obj ["actorId",str row.ActorId; "source",label row.Source]
     let private action (row: PendingAction) =
         obj ["actorId",str row.ActorId; "actionKind",label row.Kind; "skillId",str row.Choice.SkillId
-             "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
+             "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
     let private actionTrace (row: ActionTrace) = obj ["actionId",actionId row.Id; "action",action row.Action]
 
     let duration (definition: StatusPolicy) =
@@ -48,6 +48,7 @@ module internal Projection =
             let skill (_, (definition: SkillDefinition)) =
                 let policy,count =
                     match definition.Base.InputTargets with
+                    | IfTargets _ -> "conditional",None
                     | NoInput -> "none",Some 0
                     | Unrestricted -> "unrestricted",None
                     | SelectTargets(_,count) -> "select",Some count
@@ -134,6 +135,13 @@ module internal Projection =
                      "ignoresImmunity",flag x.IgnoresImmunity
                      "activationRate",optional rational x.ActivationRate; "effectiveness",optional rational x.Effectiveness
                      "resilience",optional rational x.Resilience; "resistancePassRate",optional rational x.ResistancePassRate]
+            | ActionPointsChanged(id,before,after) ->
+                "action_points_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after]
+            | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
+            | UnquantifiedAttackHit(trace,id,prevented) ->
+                "unquantified_attack_hit",obj ["targetId",str id; "sourceId",str trace.Action.ActorId;
+                                              "skillId",str trace.Action.Choice.SkillId; "actionId",actionId trace.Id;
+                                              "preventsCounter",flag prevented]
             | TurnAcquired x -> "turn_acquired",turn x
             | TurnStarted x -> "turn_started",turn x
             | TurnEnding x -> "turn_ending",turn x
@@ -191,7 +199,7 @@ module internal Projection =
             let stats read = fields |> List.map (fun (key,stat) -> key, rational (read item stat)) |> obj
             obj ["id",str id; "definitionId",str (Map.find id definitions); "team",str item.Team
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
-                 "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
+                 "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
                  "element",label (EffectiveStats.element item)
                  "cooldowns",item.Cooldowns |> Map.toList |> List.map (fun (key,n) -> key,intNode n) |> obj
@@ -205,11 +213,13 @@ module internal Projection =
         let skill (option: SkillOption) =
             let kind,count =
                 match option.Policy with
+                | IfTargets _ -> invalidOp "Decision policy should be resolved"
                 | NoInput -> "none",intNode 0
                 | Unrestricted -> "unrestricted",null
                 | SelectTargets(_,n) -> "select",intNode n
             obj ["skillId",str option.SkillId; "policy",str kind; "count",count
-                 "eligibleTargets",array str option.EligibleTargets]
+                 "eligibleTargets",array str option.EligibleTargets; "burstLevel",intNode option.BurstLevel
+                 "apCost",intNode option.ApCost; "available",flag option.Available]
         obj ["actorId",str row.Action.Turn.ActorId; "turnSource",label row.Action.Turn.Source
              "turn",str(string (row.Action.State.TurnsConsumed + 1L))
              "options",array skill row.Options]

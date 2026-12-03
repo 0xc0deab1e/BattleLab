@@ -1,0 +1,57 @@
+; Displayed Lv.120 / six-star / Geas ON reference. Scenario statistics override these inputs.
+(unit demiurge-luna
+ (stats (speed 124) (max_hp 7597) (attack 2683) (defense 1224))
+ (element light)
+ (passive (trigger luna-entry entered_battle owner 1
+   (targets self (apply demiurge-luna-white-night))))
+ (skill heavens-fall
+  (input_targets enemies 1)
+  (effect before-attack (sequence))
+  (effect attack (targets chosen (attack_contact)))
+  (effect form (if (has_status actor demiurge-luna-polar-night)
+    (targets self (apply demiurge-luna-attack-up))
+    (targets self (gauge 20%p))))
+  (level 2) (level 3) (level 4) (level 5)
+  (burst 1 100 3 (effect burst-one (if (has_status actor demiurge-luna-polar-night)
+    (targets self (gauge 20%p))
+    (targets self (apply demiurge-luna-attack-up)))))
+  (burst 2 150 3 (effect before-attack (targets self (apply demiurge-luna-critical-up))))
+  (burst 3 200 5
+    (input_targets none)
+    (effect attack (targets enemies (attack_contact)))
+    (effect burst-three (targets self (apply demiurge-luna-immortality)))))
+ (skill abraxas
+  (input_targets none) (cooldown 5)
+  (effect shift (if (has_status actor demiurge-luna-white-night)
+    (each self (force_remove demiurge-luna-white-night) (apply demiurge-luna-polar-night))
+    (each self (force_remove demiurge-luna-polar-night) (apply demiurge-luna-white-night))))
+  (effect extra (targets self (extra_turn)))
+  (level 2 (cooldown 4))
+  (level 3 (effect ap (targets self (ap 25))))
+  (level 4 (cooldown 3))
+  (level 5 (effect extend (targets self (extend_buffs 1)))))
+ (skill moonlight-heralding-dawn
+  (input_targets (if (has_status actor demiurge-luna-polar-night) (targets none) (targets enemies 1)))
+  (cooldown 6) (cooldown_before_effects true)
+  (effect attack (if (has_status actor demiurge-luna-polar-night)
+      (targets enemies (attack_contact))
+      (targets chosen (attack_contact))))
+  (effect form (if (has_status actor demiurge-luna-polar-night)
+    (each self
+      (lower_all_cooldowns (contacts action))
+      (gauge (* 25%p (contacts action))))
+    (when (element_advantage actor (single chosen))
+      (targets self (apply demiurge-luna-invincibility)))))
+  (level 2) (level 3) (level 4) (level 5))
+ (unlock (growth 5) heavens-fall
+   (trigger luna-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment demiurge-luna-ee) heavens-fall
+   (trigger luna-equipment-hit attack_contact enemy (per_turns owner 4 1)
+     (target owner) (targets self (gauge 50%p))))
+ (unlock (equipment demiurge-luna-ee-plus10) heavens-fall
+   (trigger luna-equipment-hit attack_contact enemy (per_turns owner 4 1)
+     (target owner) (targets self (gauge 50%p))))
+ (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn
+   (effect attack (if (has_status actor demiurge-luna-polar-night)
+      (targets enemies (attack_contact prevent_counter))
+      (targets chosen (attack_contact prevent_counter))))))

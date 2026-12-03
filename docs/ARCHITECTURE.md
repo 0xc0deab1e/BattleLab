@@ -181,3 +181,7 @@ FsCheck와 BenchmarkDotNet은 각각 검증·측정 프로젝트에만 둔다. [
 시나리오 빌더는 콘텐츠 조회 결과를 바탕으로 순서가 있는 참가자 초안을 편집한다. 생성한 시나리오 DSL과 콘텐츠 문서는 기존 Runtime 실행에 전달한다. 단순 행동 순서 분석은 TurnSimulator를 호출하는 별도 요청이다. 웹의 다른 편집기에서 원문을 바꿔도 이미 실행한 결과는 자체 문서와 제출 이력을 유지한다. [빌더와 출처 ADR](adr/0019-scenario-builder-input-and-provenance.md)
 
 콘텐츠 라이브러리의 Manifest는 등록 메타데이터와 의존성에 사용한다. 정적 인덱스의 버전·해시가 가리키는 선택 정의를 불러와 사용자 문서와 함께 기존 DSL 컴파일러로 검증한다. 패키지 정보와 구현 범위는 실제 실행 문서와 함께 결과 출처에 둔다. [콘텐츠 등록 ADR](adr/0020-content-library-registration.md)
+
+### 콘텐츠 준비와 행동 변형
+
+Content에서 입장 효과를 정산한 초기 상태와 사건을 Native 및 WASM Runtime에 공유한다. 시뮬레이터는 같은 스킬 정의에 버스트 단계별 변경을 적용하고 AP와 입력 대상을 확인한다. 브라우저는 Runtime이 반환한 단계별 후보와 비용을 그대로 표시한다. 피해를 알 수 없는 공격 접촉은 피해 파이프라인의 정량 사건과 별도 계약을 갖는다. [ADR-0021](adr/0021-entry-burst-and-unquantified-attacks.md)

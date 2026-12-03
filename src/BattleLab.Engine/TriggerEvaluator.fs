@@ -5,6 +5,8 @@ open EffectAst
 [<RequireQualifiedAccess>]
 module TriggerEvaluator =
     let private eventKind = function
+        | EnteredBattle _ -> Some OnEnteredBattle
+        | UnquantifiedAttackHit _ -> Some OnAttackContact
         | TurnAcquired _ -> Some OnTurnAcquired
         | TurnStarted _ -> Some OnTurnStarted
         | TurnEnding _ -> Some BeforeTurnConsumed
@@ -32,7 +34,7 @@ module TriggerEvaluator =
         | StatusRemoved _ -> Some OnStatusRemoved
         | Died _ -> Some OnDeath
         | Revived _ -> Some OnRevival
-        | Hit _ -> None
+        | Hit _ | ActionPointsChanged _ -> None
 
     let private subject (state: BattleState) owner rule id =
         let actor = id |> Option.bind (fun key -> Map.tryFind key state.Units)
@@ -50,7 +52,7 @@ module TriggerEvaluator =
             | IndependentEffect effect -> trigger.Id, ExecuteEffect, Some(fun action -> EffectEvaluator.steps action effect)
             | ReferencedSkill(skillId, cooldown) -> skillId, UseSkill cooldown, None
         let action =
-            { PendingAction.create owner trigger.Kind { SkillId = id; Targets = [] } payload with
+            { PendingAction.create owner trigger.Kind { SkillId = id; BurstLevel = 0; Targets = [] } payload with
                 Eligibility = trigger.Eligibility }
         let defaultOwnerLife = if trigger.Kind = DeathReaction then DeadOnly else LivingOnly
         let ownerLife = defaultArg trigger.OwnerLife defaultOwnerLife
@@ -68,7 +70,8 @@ module TriggerEvaluator =
               let owner = roles.OwnerId
               let action = { action with ActorId = owner }
               match roles.TriggerEvent with
-              | Some signal when eventKind signal.Event = Some trigger.Event
+              | Some signal when (eventKind signal.Event = Some trigger.Event ||
+                                  (trigger.Event = OnAttackContact && (match signal.Event with AttackHit hit -> hit.Result.Context.Profile.Kind = AttackDamageKind | _ -> false)))
                                  && subject state owner trigger.Source signal.SourceId
                                  && subject state owner trigger.Target signal.TargetId ->
                   EffectEvaluator.resolvePerformer state action roles trigger.Performer

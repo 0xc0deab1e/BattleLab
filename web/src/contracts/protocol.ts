@@ -18,7 +18,7 @@ const unitDefinition = z.object({
         speed: z.string(), maxHp: z.int(), attack: z.int(), defense: z.int()
     }).nullable(),
     skills: z.array(z.object({ id: z.string(), cooldown: z.int(), maxLevel: z.int(),
-        policy: z.enum(['none', 'unrestricted', 'select']), count: z.int().nullable() })),
+        policy: z.enum(['none', 'unrestricted', 'select', 'conditional']), count: z.int().nullable() })),
     unlocks: z.array(z.object({ kind: z.enum(['growth', 'equipment']), value: z.string(), skillId: z.string() }))
 });
 const catalog = z.object({ kind: z.literal('catalog'), units: z.array(unitDefinition),
@@ -37,7 +37,7 @@ export const stateSchema = z.object({
     units: z.array(z.object({
         id: z.string(), definitionId: z.string(), team: z.string(), hp: z.int(), maxHp: z.int().positive(),
         isDead: z.boolean(), gauge: rationalSchema, turnsConsumed: natural, baseStats: stats, effectiveStats: stats,
-        element: z.string(), cooldowns: integers,
+        element: z.string(), cooldowns: integers, actionPoints: z.int().nonnegative().default(0),
         statuses: z.array(z.object({
             id: z.string(), instanceId: natural, sourceId: z.string(), holderId: z.string(), duration: durationSchema.optional(),
             value: rationalSchema, stacks: z.int(), remainingTurns: z.int().nullable(), activeModifierIndices: z.array(z.int())
@@ -55,7 +55,8 @@ const decision = z.object({
     actorId: z.string(), turnSource: z.string(), turn: natural,
     options: z.array(z.object({
         skillId: z.string(), policy: z.enum(['none', 'unrestricted', 'select']),
-        count: z.int().nonnegative().nullable(), eligibleTargets: z.array(z.string())
+        count: z.int().nonnegative().nullable(), eligibleTargets: z.array(z.string()),
+        burstLevel: z.int().min(0).max(3).default(0), apCost: z.int().nonnegative().default(0), available: z.boolean().default(true)
     }).refine(option => option.policy === 'unrestricted' ? option.count === null :
         option.policy === 'none' ? option.count === 0 : option.count !== null))
 });
@@ -94,7 +95,7 @@ export type Request =
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[] }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }
     | { op: 'advance'; simulationId: Handle }
-    | { op: 'submit'; decisionId: Handle; skillId: string; targets: string[] }
+    | { op: 'submit'; decisionId: Handle; skillId: string; targets: string[]; burstLevel?: number }
     | { op: 'inspect' | 'release'; id: Handle };
 export type WorkerRequest = { requestId: number; request: Request };
 export type WorkerResponse = { requestId: number } &

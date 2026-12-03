@@ -10,7 +10,7 @@ let private r = Rational.ofInt
 let private apply source op = ForTargets(Target.create source, op)
 let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 let private strict = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true }
-let private choice id targets = { SkillId = id; Targets = targets }
+let private choice id targets = { SkillId = id; BurstLevel = 0; Targets = targets }
 let private pass = choice "pass" []
 let private skill1 = choice "s1" [ "low" ]
 let private skill2 = choice "s2" []
@@ -318,6 +318,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
               [] }
     let contract =
         { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
+          BurstCost = fun _ _ level -> if level = 0 then Some 0 else None
           InputTargets = fun _ _ _ -> Ok(Some 0, []) }
     match Battle.advanceWithContract contract rules (TriggerEvaluator.compile []) (initial () |> ready "m") |> ok with
     | AwaitAction decision ->

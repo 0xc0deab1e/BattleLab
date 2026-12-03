@@ -9,8 +9,8 @@ let private ok = function Ok value -> value | Error error -> failwithf "Expected
 let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
 let private noEffect = Sequence []
-let private cast = { SkillId = "cast"; Targets = [ "e1"; "e2" ] }
-let private wait = { SkillId = "wait"; Targets = [] }
+let private cast = { SkillId = "cast"; BurstLevel = 0; Targets = [ "e1"; "e2" ] }
+let private wait = { SkillId = "wait"; BurstLevel = 0; Targets = [] }
 
 let private sample seed count =
     let rec loop remaining state acc =

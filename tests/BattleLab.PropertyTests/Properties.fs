@@ -97,7 +97,7 @@ let ``scheduler preserves time and nonnegative gauge for 2 to 8 units`` () =
         && (turns |> List.collect _.After |> List.forall (fun entry -> entry.Gauge.Numerator >= 0I)))
 
 let private rules =
-    { Choices = fun _ _ -> [{ SkillId = "wait"; Targets = [] }]
+    { Choices = fun _ _ -> [{ SkillId = "wait"; BurstLevel = 0; Targets = [] }]
       Effects = fun _ -> []
       ResolveTargets = fun _ choice -> Some choice.Choice.Targets
       OnEvent = fun _ _ _ -> [] }
@@ -190,7 +190,7 @@ let ``prepared choices reject malformed input and branches agree with batch repl
         match Scenario.advance start |> ok with
         | InputRequired decision ->
             let option = decision.Options |> List.head
-            let pick id = { SkillId = option.SkillId; Targets = [id] }
+            let pick id = { SkillId = option.SkillId; BurstLevel = 0; Targets = [id] }
             let a,b = pick option.EligibleTargets[0], pick option.EligibleTargets[1]
             let run choice =
                 match Scenario.submit choice decision |> ok with
@@ -201,7 +201,7 @@ let ``prepared choices reject malformed input and branches agree with batch repl
                 [ {a with Targets = []}; {a with Targets = a.Targets @ a.Targets}; pick "missing"; {a with SkillId = "missing"} ]
                 |> List.forall (fun choice -> match Scenario.submit choice decision with Error _ -> true | Ok _ -> false)
             let batch = Scenario.run { scenario with Actions = ["a",a] } |> ok
-            rejects && firstB = run b && firstA = run a && firstA = (batch.State,batch.Events)
+            rejects && firstB = run b && firstA = run a && (fst firstA, start.InitialEvents @ snd firstA) = (batch.State,batch.Events)
             && decision.Action.State.Random.DrawCount = 0I
         | _ -> false)
 

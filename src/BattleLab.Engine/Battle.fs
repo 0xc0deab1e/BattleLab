@@ -34,14 +34,15 @@ type ActionDecision =
         { Execution: TurnExecution
           Rules: BattleRules
           Options: ActionChoice list
-          Candidates: Map<string, int option * string list> }
+          Candidates: Map<string * int, int option * string list> }
 
     member decision.State = decision.Execution.State
     member decision.Turn = decision.Execution.Turn
     member decision.Events = List.rev decision.Execution.Events
     member decision.Choices = decision.Options
     member decision.SkillIds = decision.Options |> List.map _.SkillId |> List.distinct
-    member decision.TargetCandidates skillId = Map.tryFind skillId decision.Candidates
+    member decision.TargetCandidates(skillId, burstLevel) = Map.tryFind (skillId, burstLevel) decision.Candidates
+    member decision.TargetCandidates skillId = decision.TargetCandidates(skillId, 0)
 
 type BattleProgress =
     | AwaitAction of ActionDecision
@@ -145,6 +146,7 @@ module Battle =
                           Defense = Map.tryFind c.Id defenseByUnit |> Option.defaultValue 0
                           DamageStats = Map.tryFind c.Id damageByUnit |> Option.defaultValue DamageStats.defaults
                           Application = Map.tryFind c.Id applicationByUnit |> Option.defaultValue ApplicationProfile.defaults
+                          ActionPoints = 0
                           IsDead = false
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
@@ -216,6 +218,7 @@ module Battle =
         | Counter ->
             match event with
             | ActionCancelled { Kind = Counter } -> false
+            | UnquantifiedAttackHit(_, target, true) when action.ActorId = target -> false
             | _ -> origin |> Option.forall (fun parent -> parent.Action.Kind <> Counter)
         | DeathReaction ->
             match event with
@@ -228,6 +231,8 @@ module Battle =
             match event with
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
             | SkillUsed trace | EffectActivated trace -> trace.Action.ActorId
+            | EnteredBattle id -> id
+            | UnquantifiedAttackHit(trace, _, _) -> trace.Action.ActorId
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
@@ -239,6 +244,7 @@ module Battle =
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
             | StatusStacksChanged(id, _, _, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
@@ -249,7 +255,7 @@ module Battle =
         { Event = event; SourceId = Some sourceId; TargetId = target; Origin = origin; Damage = damage }
 
     let private effectRoles execution owner triggerEvent status =
-        { TurnActorId = Some execution.Turn.ActorId
+        { TurnActorId = if execution.Number = 0L then None else Some execution.Turn.ActorId
           OwnerId = owner
           TriggerEvent = triggerEvent
           Status = status
@@ -386,9 +392,13 @@ module Battle =
             execution.Triggers @ activeStatusPlans execution
             |> List.fold (fun current plan ->
                 let ownerAction = { plan.Action with ActorId = plan.OwnerId }
+                let eligibleKind =
+                    match event with
+                    | UnquantifiedAttackHit(_, _, true) -> origin |> Option.forall (fun trace -> trace.Action.Kind <> Counter || ownerAction.Kind <> Counter)
+                    | _ -> ownerAction.Kind <> Counter || permitsReaction origin event ownerAction
                 if Option.isSome current.Failure
                    || not (plan.OwnerEligible execution.State.Units[plan.OwnerId])
-                   || (ownerAction.Kind = Counter && not (permitsReaction origin event ownerAction)) then
+                   || not eligibleKind then
                     current
                 else
                     let roles =
@@ -595,6 +605,10 @@ module Battle =
     let private apply rules (origin: ActionTrace option) execution operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
+        | RecordUnquantifiedHit(id, preventsCounter) ->
+            match origin, Map.tryFind id execution.State.Units with
+            | Some trace, Some target when alive target -> emit rules origin (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
+            | _ -> execution
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
@@ -619,6 +633,12 @@ module Battle =
                 |> emit rules origin (Revived id)
                 |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = restored; MaxHp = unit.MaxHp })
             | _ -> execution
+        | ModifyActionPoints(id, delta) ->
+            let before = execution.State.Units[id].ActionPoints
+            let after = int (max 0L (min (int64 System.Int32.MaxValue) (int64 before + int64 delta)))
+            if after = before then execution
+            else execution |> updateUnit id (fun unit -> { unit with ActionPoints = after })
+                           |> emit rules origin (ActionPointsChanged(id, before, after))
         | ModifyGauge(id, delta) ->
             let changes =
                 execution.GaugeChanges
@@ -643,6 +663,13 @@ module Battle =
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition -> applyStatus rules origin id source definition.Policy value execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | ExtendFiniteBuffs(id, turns) ->
+            execution.State.Units[id].Statuses
+            |> Map.toList
+            |> List.fold (fun current (statusId, instances) ->
+                if instances |> List.exists (fun status -> status.Definition.Category = Buff && status.RemainingTurns.IsSome) then
+                    extendStatusDuration rules origin id statusId turns current
+                else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
         | RemoveStatus(id, statusId) | ForceRemoveStatus(id, statusId) ->
             let reason = match operation with ForceRemoveStatus _ -> Forced | _ -> Dispelled
@@ -677,7 +704,7 @@ module Battle =
             { execution with FollowUps = action :: execution.FollowUps }
         | QueueSkill invocation ->
             let action =
-                { PendingAction.create invocation.PerformerId Invoked { SkillId = invocation.SkillId; Targets = [] }
+                { PendingAction.create invocation.PerformerId Invoked { SkillId = invocation.SkillId; BurstLevel = 0; Targets = [] }
                     (UseSkill FromSkillEffect) with Eligibility = invocation.Eligibility }
             let pending = { Action = action; Trigger = None; Invocation = Some invocation }
             { execution with Reactions = pending :: execution.Reactions }
@@ -771,9 +798,13 @@ module Battle =
         && Option.forall ((=) (List.length ids)) count
         && List.forall (fun id -> List.contains id candidates) ids
 
-    let private inputTargets contract state actor skill =
-        contract.InputTargets state actor skill
-        |> Result.mapError (fun error -> InputTargetEvaluationFailed(actor, skill, error))
+    let private affordableBurst contract (actor: BattleUnit) (choice: ActionChoice) =
+        contract.BurstCost actor.Id choice.SkillId choice.BurstLevel
+        |> Option.filter (fun cost -> cost >= 0 && cost <= actor.ActionPoints)
+
+    let private inputTargets contract state actor (choice: ActionChoice) =
+        contract.InputTargets state actor choice
+        |> Result.mapError (fun error -> InputTargetEvaluationFailed(actor, choice.SkillId, error))
 
     let private preparePending rules execution (pending: PendingReaction) =
         let state = execution.State
@@ -792,7 +823,7 @@ module Battle =
             && (not (PendingAction.usesSkill action && eligibility.RequiresCooldown) || readySkill action.Choice.SkillId unit)
 
         match Map.tryFind action.ActorId state.Units with
-        | Some unit when ownerEligible && canExecute unit ->
+        | Some unit when action.Choice.BurstLevel = 0 && ownerEligible && canExecute unit ->
             let skill = PendingAction.usesSkill action
             let contract = execution.ActionContract
             let exists = contract |> Option.forall (fun c -> c.HasSkill action.ActorId action.Choice.SkillId)
@@ -806,7 +837,7 @@ module Battle =
                 match contract with
                 | None -> Ok true
                 | Some c when basic && skill && mode = PreserveInputContract ->
-                    inputTargets c state action.ActorId action.Choice.SkillId |> Result.map (fun policy -> targetsMatch policy ids)
+                    inputTargets c state action.ActorId action.Choice |> Result.map (fun policy -> targetsMatch policy ids)
                 | Some _ -> Ok basic
             if skill && not exists then Error(UnknownSkill(action.ActorId, action.Choice.SkillId))
             else
@@ -969,30 +1000,33 @@ module Battle =
                 { next with Units = units; Time = Rational.add next.Time elapsed })
             |> function Some acquired -> Ok acquired | None -> Error(ScheduleError NoReadyActor)
 
+    let private executionFor contract triggers statusDefinitions number turn state =
+        { State = state
+          Turn = turn
+          Events = []
+          GaugeChanges = Map.empty
+          Number = number
+          NextActionOrdinal = 0
+          NextDamageOrdinal = 0L
+          NextApplicationOrdinal = 1L
+          Triggers = triggers
+          StatusDefinitions = statusDefinitions
+          ActionContract = contract
+          ActionActivations = Map.empty
+          Failure = None
+          IsSettled = false
+          PendingDeaths = []
+          FollowUps = []
+          Reactions = []
+          PendingActionsProcessed = 0 }
+
     let private advanceCore contract rules triggers statusDefinitions state =
         match outcome state with
         | Ongoing ->
             acquire state
             |> Result.bind (fun (turn, acquired) ->
                 let execution =
-                    { State = acquired
-                      Turn = turn
-                      Events = []
-                      GaugeChanges = Map.empty
-                      Number = acquired.TurnsConsumed + 1L
-                      NextActionOrdinal = 0
-                      NextDamageOrdinal = 0L
-                      NextApplicationOrdinal = 1L
-                      Triggers = triggers
-                      StatusDefinitions = statusDefinitions
-                      ActionContract = contract
-                      ActionActivations = Map.empty
-                      Failure = None
-                      IsSettled = false
-                      PendingDeaths = []
-                      FollowUps = []
-                      Reactions = []
-                      PendingActionsProcessed = 0 }
+                    executionFor contract triggers statusDefinitions (acquired.TurnsConsumed + 1L) turn acquired
                     |> emit rules None (TurnAcquired turn)
 
                 execution
@@ -1018,16 +1052,16 @@ module Battle =
 
                     let evaluated =
                         match contract with
-                        | None -> Ok(choices, Map.empty)
+                        | None -> Ok(choices |> List.filter (fun choice -> choice.BurstLevel = 0), Map.empty)
                         | Some c ->
                             choices |> List.fold (fun result (choice: ActionChoice) ->
                                 result |> Result.bind (fun (available, candidates) ->
-                                    if not (c.HasSkill actor.Id choice.SkillId) then Ok(available, candidates)
+                                    if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c actor choice).IsNone then Ok(available, candidates)
                                     else
-                                        inputTargets c started.State actor.Id choice.SkillId
+                                        inputTargets c started.State actor.Id choice
                                         |> Result.map (fun (count, ids) ->
                                             if Option.exists (fun n -> n > List.length ids) count then available, candidates
-                                            else choice :: available, Map.add choice.SkillId (count, ids) candidates))) (Ok([], Map.empty))
+                                            else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates))) (Ok([], Map.empty))
                             |> Result.map (fun (options,candidates) -> List.rev options,candidates)
                     evaluated |> Result.bind (fun (options, candidates) ->
                         match options with
@@ -1096,6 +1130,19 @@ module Battle =
     let validateTriggers triggers state =
         registeredDefinitions triggers state |> Result.map ignore
 
+    let prepareEntry contract rules (BattleTriggers(triggers, _) as definitions) state =
+        registeredDefinitions definitions state
+        |> Result.bind (fun registry ->
+            match state.Order with
+            | [] -> Ok(state, [])
+            | first :: _ ->
+                let turn = { ActorId = first; Source = Normal }
+                let initial = executionFor (Some contract) triggers registry 0L turn state
+                let emitted = state.Order |> List.fold (fun current id -> emit rules None (EnteredBattle id) current) initial
+                drain rules emitted |> Result.map (fun settled ->
+                    let finished = flushGauge settled
+                    finished.State, List.rev finished.Events))
+
     let private advanceRegistered contract rules (BattleTriggers(triggers, _) as definitions) state =
         registeredDefinitions definitions state
         |> Result.bind (fun registry -> advanceCore contract rules triggers registry state)
@@ -1111,13 +1158,19 @@ module Battle =
             match decision.Execution.ActionContract with
             | Some contract ->
                 if not (contract.HasSkill actor choice.SkillId) then Error(UnknownSkill(actor, choice.SkillId))
-                elif not (List.contains choice.SkillId decision.SkillIds) then Error(UnavailableSkill(actor, choice.SkillId))
-                elif not (targetsMatch decision.Candidates[choice.SkillId] choice.Targets) then Error(InvalidActionTargets(actor, choice))
-                else Ok choice
-            | None when List.contains choice decision.Options -> Ok choice
+                else
+                    let key = choice.SkillId, choice.BurstLevel
+                    match Map.tryFind key decision.Candidates, affordableBurst contract decision.State.Units[actor] choice with
+                    | Some targets, Some cost ->
+                        if targetsMatch targets choice.Targets then Ok cost else Error(InvalidActionTargets(actor, choice))
+                    | _ when choice.BurstLevel <> 0 -> Error(UnavailableBurst(actor, choice))
+                    | _ -> Error(UnavailableSkill(actor, choice.SkillId))
+            | None when choice.BurstLevel = 0 && List.contains choice decision.Options -> Ok 0
             | None -> Error(InvalidChoice choice)
-        checkedChoice |> Result.bind (fun choice ->
+        checkedChoice |> Result.bind (fun cost ->
             let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
-            runAction decision.Rules decision.Execution action None
+            let execution = if cost = 0 then decision.Execution
+                            else apply decision.Rules None decision.Execution (ModifyActionPoints(actor, -cost))
+            runAction decision.Rules execution action None
             |> Result.bind (drain decision.Rules)
             |> Result.bind (consumeTurn decision.Rules))

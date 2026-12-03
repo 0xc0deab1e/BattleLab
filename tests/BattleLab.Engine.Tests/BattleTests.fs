@@ -26,7 +26,7 @@ let private participant id team gauge =
 let private battle a b =
     Battle.initialize [ participant "a" "red" a; participant "b" "blue" b ] |> unwrap
 
-let private skill id targets = { SkillId = id; Targets = targets }
+let private skill id targets = { SkillId = id; BurstLevel = 0; Targets = targets }
 let private basic = skill "basic" []
 let private other = skill "other" []
 let private gauge = Rational.ofInt

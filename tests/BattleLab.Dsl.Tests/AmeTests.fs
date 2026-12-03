@@ -39,7 +39,7 @@ let private decision sim =
 
 let private submit expected skill targets (value: SimulationDecision) =
     eq expected value.Action.Turn.ActorId
-    match Scenario.submit { SkillId = skill; Targets = targets } value |> ok with
+    match Scenario.submit { SkillId = skill; BurstLevel = 0; Targets = targets } value |> ok with
     | TurnAdvanced(result,events) -> result, events
     | step -> failwithf "Expected action, got %A" step
 

@@ -58,7 +58,7 @@ try {
     await page.getByText('턴 한도 도달', { exact: true }).waitFor();
     const renderedBatchMs = Date.now() - batchStart;
     assert(wasmRequests > 0);
-    assert.equal(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), '전투 타임라인132건');
+    assert.equal(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), '전투 타임라인140건');
     await page.getByLabel('사건 분류').selectOption('피해·회복');
     await page.locator('.event-row[data-kind="damage_resolved"]').first().click();
     await page.getByText('실제 HP 감소', { exact: true }).waitFor();
@@ -98,7 +98,7 @@ try {
     await action('mend', 'd');
     await button('다음 결정').click();
     await page.getByText('턴 한도 도달', { exact: true }).waitFor();
-    assert.match(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), /132건/);
+    assert.match(await page.getByRole('complementary', { name: '사건 이력' }).locator('.panel-head').textContent(), /140건/);
     await page.getByLabel('사건 분류').selectOption('턴·행동');
     const indices = await page.locator('.event-row > code').allTextContents();
     assert(indices.every((id, i) => i === 0 || Number(id) > Number(indices[i - 1])));
@@ -126,7 +126,7 @@ try {
         const to = branch.snapshot.eventOffset + branch.snapshot.events.length;
         if (from <= to) assert(await table.getByText('조회 범위 #' + from + '~#' + to + ' · ' + (to - from + 1) + '건', { exact: true }).count());
     }
-    assert.equal(saved.last.eventOffset, 12);
+    assert.equal(saved.last.eventOffset, 20);
     await page.setViewportSize({ width: 390, height: 850 });
     await button('DSL 문서').click();
     await editor.waitFor();
@@ -326,6 +326,55 @@ try {
     assert(ameEntry.omissions.some(item => item.subject.includes('버스트')));
     assert.deepEqual(ameProvenance.actions.map(action => action.skill), ['time-of-enlightenment','hold']);
     await amePage.close();
+
+    const lunaPage = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+    await lunaPage.goto(url);
+    await lunaPage.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
+    await lunaPage.getByRole('button', { name: '시나리오 빌더', exact: true }).click();
+    await lunaPage.locator('.library-picker > summary').click();
+    await lunaPage.getByLabel('콘텐츠 패키지').selectOption('outerplane');
+    await lunaPage.getByLabel('캐릭터 검색').fill('데미우르고스 루나');
+    const lunaCard = lunaPage.locator('.library-entry').filter({ hasText: 'demiurge-luna' });
+    await lunaCard.getByRole('button', { name: '라이브러리 참가 추가', exact: true }).click();
+    await lunaPage.getByTestId('generated-dsl').filter({ hasText: 'fighter fighter-1 demiurge-luna' }).waitFor();
+    await lunaPage.getByLabel('초기 AP', { exact: true }).fill('175');
+    await lunaPage.getByLabel('초기 행동 게이지', { exact: true }).fill('100');
+    await lunaPage.getByLabel('성장 단계', { exact: true }).fill('5');
+    await lunaPage.getByLabel('콘텐츠 패키지').selectOption('synthetic');
+    await lunaPage.getByLabel('캐릭터 검색').fill('reserve');
+    const lunaReserve = lunaPage.locator('.library-entry').filter({ hasText: 'synthetic@0.1.0' });
+    await lunaReserve.getByRole('button', { name: '라이브러리 참가 추가', exact: true }).click();
+    await lunaPage.getByTestId('generated-dsl').filter({ hasText: 'fighter fighter-2 reserve' }).waitFor();
+    await lunaPage.getByLabel('참가 팀').selectOption('red');
+    await lunaPage.getByRole('button', { name: '빌더 전투 준비', exact: true }).click();
+    const luna = lunaPage.getByTestId('unit-fighter-1');
+    await luna.getByRole('button', { name: 'fighter-1 상세 스탯' }).click();
+    await luna.getByText('demiurge-luna-white-night ×1', { exact: true }).waitFor();
+    await luna.locator('.unit-foot').getByText('AP 200', { exact: true }).waitFor();
+    const nextLuna = () => lunaPage.getByRole('button', { name: '다음 결정', exact: true }).click();
+    const castLuna = () => lunaPage.getByRole('button', { name: '행동 제출', exact: true }).click();
+    const lunaSkill = name => lunaPage.getByRole('radio', { name, exact: true });
+    await nextLuna();
+    await lunaSkill('moonlight-heralding-dawn').check();
+    await lunaPage.locator('fieldset.target-options').getByRole('checkbox', { name: 'fighter-2' }).waitFor();
+    await lunaSkill('abraxas').check();
+    await castLuna();
+    await luna.getByText('demiurge-luna-polar-night ×1', { exact: true }).waitFor();
+    assert.equal(await luna.getByText('demiurge-luna-white-night ×1', { exact: true }).count(), 0);
+    await nextLuna();
+    await lunaSkill('moonlight-heralding-dawn').check();
+    await lunaPage.locator('fieldset.target-options').getByText('입력 없음').waitFor();
+    await lunaSkill('heavens-fall · 버스트 3 · AP 200').check();
+    await lunaPage.locator('fieldset.target-options').getByText('입력 없음').waitFor();
+    await castLuna();
+    await luna.getByText('demiurge-luna-immortality ×1', { exact: true }).waitFor();
+    await luna.locator('.unit-foot').getByText('AP 0', { exact: true }).waitFor();
+    const lunaSaved = await lunaPage.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')).last);
+    assert.deepEqual(lunaSaved.provenance.actions.map(action => [action.skill, action.burstLevel, action.targets]),
+        [['abraxas',0,[]],['heavens-fall',3,[]]]);
+    assert.equal(lunaSaved.provenance.library.entries.find(row => row.id === 'demiurge-luna').implementation, 'Partial');
+    await lunaPage.close();
+    console.log('Luna in Chromium: initial form, dynamic targets, form shift and AP/burst submission passed');
     console.log('Ame in Chromium: S2, auto S1, 65 AG and partial provenance');
 
     dev = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });

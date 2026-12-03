@@ -55,7 +55,7 @@ export function Simulator() {
     const doc = s.documents[s.active];
     const snapshot = s.live?.snapshot ?? s.retired ?? s.last;
     const input = s.live?.input;
-    const option = input?.choice.options.find(row => row.skillId === s.skill);
+    const option = input?.choice.options.find(row => row.skillId === s.skill && row.burstLevel === s.burstLevel && row.available);
     const canSubmit = option && (option.count === null || option.count === s.targets.length);
     const busy = s.pending !== null;
     const workerLabel = s.worker === 'loading' ? workerLabels.loading : s.pending ?? workerLabels[s.worker];
@@ -264,9 +264,14 @@ export function Simulator() {
                         </div>
                         {input && <>
                             <fieldset className="skill-options" disabled={busy}><legend>스킬</legend>
-                                {input.choice.options.map(skill => <label key={skill.skillId} data-active={s.skill === skill.skillId}>
-                                    <input type="radio" name="skill" checked={s.skill === skill.skillId} onChange={() => store.selectSkill(skill.skillId)}/>{skill.skillId}
-                                </label>)}
+                                {input.choice.options.map(skill => {
+                                    const selected = s.skill === skill.skillId && s.burstLevel === skill.burstLevel;
+                                    return <label key={skill.skillId + '/' + skill.burstLevel} data-active={selected}>
+                                        <input type="radio" name="skill" checked={selected} disabled={!skill.available}
+                                            onChange={() => store.selectSkill(skill.skillId, skill.burstLevel)}/>
+                                        {skill.skillId}{skill.burstLevel > 0 ? ` · 버스트 ${skill.burstLevel} · AP ${skill.apCost}` : ''}
+                                    </label>;
+                                })}
                             </fieldset>
                             {option && <fieldset className="target-options" disabled={busy}><legend>대상 <code>{option.policy === 'none' ? '입력 없음' :
                                 option.policy === 'unrestricted' ? `${s.targets.length}명 선택 · 자유 선택` : `${s.targets.length} / ${option.count}`}</code></legend>

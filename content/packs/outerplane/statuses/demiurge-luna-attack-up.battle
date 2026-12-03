@@ -1,0 +1,4 @@
+(status demiurge-luna-attack-up
+ (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (modifier attack rate 30% always dynamic))

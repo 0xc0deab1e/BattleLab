@@ -120,8 +120,8 @@ let private runBattleDemo () =
           MaxHp = 10 }
 
     let enemies = [ "enemy-luna"; "enemy-2"; "enemy-3"; "enemy-4" ]
-    let attack = { SkillId = "demo-aoe"; Targets = enemies }
-    let pass = { SkillId = "pass"; Targets = [] }
+    let attack = { SkillId = "demo-aoe"; BurstLevel = 0; Targets = enemies }
+    let pass = { SkillId = "pass"; BurstLevel = 0; Targets = [] }
 
     let enemyLuna = { openTarget EffectAst.Chosen with Limit = Some 1 }
     let effect =
@@ -190,9 +190,9 @@ let private runStatusDemo () =
     let n = EffectAst.number
     let target = EffectAst.Target.create
     let apply source operation = EffectAst.ForTargets(target source, operation)
-    let skill1 = { SkillId = "s1"; Targets = [ "enemy-low" ] }
-    let skill2 = { SkillId = "s2"; Targets = [] }
-    let pass = { SkillId = "pass"; Targets = [] }
+    let skill1 = { SkillId = "s1"; BurstLevel = 0; Targets = [ "enemy-low" ] }
+    let skill2 = { SkillId = "s2"; BurstLevel = 0; Targets = [] }
+    let pass = { SkillId = "pass"; BurstLevel = 0; Targets = [] }
     let highest = { target EffectAst.Enemies with RankBy = Some(EffectAst.Attack, EffectAst.Highest); Limit = Some 1 }
     let passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
 
@@ -331,7 +331,7 @@ let private runDamageDemo () =
               participant "c" "red" 1000; participant "dray" "red" 100 ]
 
     let takeTurn skill operations (state: BattleState) =
-        let choice = { SkillId = skill; Targets = [] }
+        let choice = { SkillId = skill; BurstLevel = 0; Targets = [] }
         let units = state.Units |> Map.map (fun id unit ->
             { unit with Gauge = Rational.ofInt (if id = "enemy" then 100 else 0) })
         let rules =
@@ -391,8 +391,8 @@ let private runRandomDemo () =
     let n = EffectAst.number
     let target = EffectAst.Target.create
     let apply source operation = EffectAst.ForTargets(target source, operation)
-    let strike = { SkillId = "attack"; Targets = [ "e1" ] }
-    let hold = { SkillId = "hold"; Targets = [] }
+    let strike = { SkillId = "attack"; BurstLevel = 0; Targets = [ "e1" ] }
+    let hold = { SkillId = "hold"; BurstLevel = 0; Targets = [] }
     let randomEnemy = { target EffectAst.Enemies with RandomOrder = true; Limit = Some 1 }
     let attack =
         EffectAst.Sequence
@@ -473,7 +473,7 @@ let private runFormulaDemo () =
     let r = Rational.ofDecimal
     let attacker = { DamageStats.defaults with Penetration = r 0.3m; CriticalDamage = r 2.5m; DamageIncrease = r 0.2m }
     let defender = { DamageStats.defaults with DamageReduction = r 0.3m; CriticalDamageReduction = r 0.5m }
-    let choice = { SkillId = "sample"; Targets = [ "defender" ] }
+    let choice = { SkillId = "sample"; BurstLevel = 0; Targets = [ "defender" ] }
     let formula =
         let openTarget = EffectAst.Target.create EffectAst.Chosen
         let scaling = EffectAst.StatOf(EffectAst.ActionActor, EffectAst.Attack)
@@ -528,7 +528,7 @@ let private runApplicationDemo () =
         { Policy = { StatusPolicy.create "mark" with Category = Debuff }
           Triggers = [] }
     let triggers = TriggerEvaluator.compileWithStatuses [ status ] []
-    let choice = { SkillId = "cast"; Targets = [ "target" ] }
+    let choice = { SkillId = "cast"; BurstLevel = 0; Targets = [ "target" ] }
     let kind = StatusEffect "mark"
 
     let evaluate label immune ignoresImmunity ignoresResistance expected =
@@ -598,7 +598,7 @@ let private runModifierDemo () =
     let triggers = TriggerEvaluator.compileWithStatuses [ field ] []
     let r = Rational.ofInt
     let grant = ApplyDefinedStatus("holder", field.Policy.Id, "holder", r 0)
-    let choice = { SkillId = "setup"; Targets = [] }
+    let choice = { SkillId = "setup"; BurstLevel = 0; Targets = [] }
     let stage label commands (state: BattleState) =
         let rules =
             { Choices = fun _ _ -> [ choice ]

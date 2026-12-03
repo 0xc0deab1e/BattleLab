@@ -3,16 +3,27 @@ namespace BattleLab.Content
 open BattleLab.Engine
 open BattleLab.Engine.EffectAst
 
-type InputTargetPolicy = NoInput | SelectTargets of Target * int | Unrestricted
+type InputTargetPolicy =
+    | NoInput
+    | SelectTargets of Target * int
+    | Unrestricted
+    | IfTargets of Condition * InputTargetPolicy * InputTargetPolicy
 
 type Skill =
     { Id: string
       Cooldown: int
+      SetCooldownBeforeEffects: bool
       InputTargets: InputTargetPolicy
       Effects: (string * Effect) list
-      Triggers: Trigger list }
+      Triggers: Trigger list
+      Burst: BurstTier list }
 
-type SkillChange =
+and BurstTier =
+    { Cost: int
+      MinimumGrowth: int
+      Changes: SkillChange list }
+
+and SkillChange =
     | SetSkillCooldown of int
     | SetInputTargets of InputTargetPolicy
     | PutEffect of string * Effect
@@ -35,6 +46,7 @@ type UnitDefinition =
 type UnitConfig =
     { Participant: BattleParticipant
       InitialHp: int
+      InitialAp: int
       Attack: int
       Defense: int
       Damage: DamageStats
@@ -65,6 +77,12 @@ module Content =
             let rows = List.map (fun (item: Trigger) -> item.Id, item) skill.Triggers
             { skill with Triggers = put trigger.Id trigger rows |> List.map snd }
         | RemoveTrigger id -> { skill with Triggers = List.filter (fun (item: Trigger) -> item.Id <> id) skill.Triggers }
+
+    let internal burstVariant level (skill: Skill) =
+        skill.Burst
+        |> List.take level
+        |> List.collect _.Changes
+        |> List.fold change skill
 
     let private duplicate ids = Set.count (Set.ofList ids) <> List.length ids
 
@@ -119,12 +137,16 @@ type ScenarioResult = { State: BattleState; Events: BattleEvent list; Outcome: B
 
 type SkillOption =
     { SkillId: string
+      BurstLevel: int
+      ApCost: int
+      Available: bool
       Policy: InputTargetPolicy
       EligibleTargets: string list }
 
 type Simulation =
     private
         { Current: BattleState
+          EntryEvents: BattleEvent list
           Rules: BattleRules
           Triggers: BattleTriggers
           Contract: ActionContract
@@ -133,6 +155,7 @@ type Simulation =
           Turns: int
           Outcome: BattleOutcome }
     member simulation.State = simulation.Current
+    member simulation.InitialEvents = simulation.EntryEvents
     member simulation.TurnsCompleted = simulation.Turns
     member simulation.TurnLimit = simulation.MaxTurns
     member simulation.Result = simulation.Outcome
@@ -166,29 +189,49 @@ module Scenario =
             scenario.Units |> List.collect (fun unit -> unit.Triggers |> List.map (fun trigger -> unit.Input.Participant.Combatant.Id, trigger))
             |> TriggerEvaluator.compileWithStatuses scenario.Statuses
         let getSkill actor id = Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind id unit.Skills)
-        let inputTargets (state: BattleState) actor id =
-            match units[actor].Skills[id].InputTargets with
+        let burstCost actor id level =
+            if level = 0 then Some 0
+            elif level < 0 then None
+            else
+                getSkill actor id |> Option.bind (fun skill ->
+                    skill.Burst |> List.tryItem (level - 1)
+                    |> Option.filter (fun tier -> units[actor].Input.Growth >= tier.MinimumGrowth)
+                    |> Option.map _.Cost)
+        let selectionAction actor choice = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
+        let variant actor (choice: ActionChoice) =
+            units[actor].Skills[choice.SkillId] |> Content.burstVariant choice.BurstLevel
+        let rec resolvePolicy state action = function
+            | IfTargets(test, yes, no) ->
+                EffectEvaluator.matchesInput state action test
+                |> Result.bind (fun passes -> resolvePolicy state action (if passes then yes else no))
+            | policy -> Ok policy
+        let inputTargets (state: BattleState) actor choice =
+            let action = selectionAction actor choice
+            resolvePolicy state action (variant actor choice).InputTargets |> Result.bind (function
             | NoInput -> Ok(Some 0, [])
             | Unrestricted -> Ok(None, state.Order |> List.filter (fun key -> not state.Units[key].IsDead))
             | SelectTargets(selector, count) ->
-                let choice = { SkillId = id; Targets = [] }
-                let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
                 EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
+            | IfTargets _ -> invalidOp "Target policy should be resolved")
+        let rec validPolicy = function
+            | SelectTargets(selector, count) -> count >= 0 && Target.isInputSelector selector
+            | IfTargets(test, yes, no) -> Target.isInputCondition test && validPolicy yes && validPolicy no
+            | _ -> true
         let invalidInputPolicy =
             scenario.Units |> List.exists (fun unit ->
                 unit.Skills |> Map.exists (fun _ skill ->
-                    match skill.InputTargets with
-                    | SelectTargets(selector, count) -> count < 0 || not (Target.isInputSelector selector)
-                    | _ -> false))
+                    [0..skill.Burst.Length] |> List.exists (fun level -> not (validPolicy (Content.burstVariant level skill).InputTargets))))
         let rules =
             { Choices = fun _ actor ->
-                units[actor].Skills |> Map.toList |> List.map (fun (id,_) -> { SkillId = id; Targets = [] })
+                units[actor].Skills |> Map.toList |> List.collect (fun (id,skill) ->
+                    [0..skill.Burst.Length] |> List.map (fun level ->
+                        { SkillId = id; BurstLevel = level; Targets = [] }))
               ResolveTargets = fun _ action -> Some action.Choice.Targets
               Effects = fun action ->
-                let skill = units[action.ActorId].Skills[action.Choice.SkillId]
-                let effects =
-                    Sequence ((skill.Effects |> List.map snd) @
-                        [ ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown)) ])
+                let skill = variant action.ActorId action.Choice
+                let cooldown = ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown))
+                let body = skill.Effects |> List.map snd
+                let effects = Sequence(if skill.SetCooldownBeforeEffects then cooldown :: body else body @ [cooldown])
                 EffectEvaluator.steps action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
@@ -197,27 +240,35 @@ module Scenario =
             |> Result.mapError (sprintf "%A")
             |> Result.bind (fun state ->
                 let hp = byUnit _.InitialHp
+                let ap = byUnit _.InitialAp
                 if invalidInputPolicy then Error "Invalid input target policy: requires a pre-action deterministic selector"
+                elif ap |> Map.exists (fun _ value -> value < 0) then Error "Initial AP must be nonnegative"
                 elif scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
                     Error "Initial HP is outside 1..MaxHp"
                 else
-                    Battle.validateTriggers triggers state
-                    |> Result.mapError (sprintf "%A")
-                    |> Result.map (fun () ->
-                        { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id] }) }))
+                    Ok { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id]; ActionPoints = ap[id] }) })
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
+              BurstCost = burstCost
               InputTargets = inputTargets }
         let describe (decision: ActionDecision) =
             let actor = decision.Turn.ActorId
-            decision.SkillIds |> List.map (fun id ->
-                let policy = units[actor].Skills[id].InputTargets
-                let _, candidates = decision.TargetCandidates id |> Option.get
-                { SkillId = id; Policy = policy; EligibleTargets = candidates })
-        initial |> Result.map (fun state ->
-            { Current = state; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
+            decision.SkillIds |> List.collect (fun id ->
+                let skill = units[actor].Skills[id]
+                (0 :: (skill.Burst |> List.map _.Cost)) |> List.mapi (fun level cost ->
+                    let candidates = decision.TargetCandidates(id, level)
+                    let choice = { SkillId = id; BurstLevel = level; Targets = [] }
+                    let policy =
+                        resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets
+                        |> Result.defaultValue NoInput
+                    { SkillId = id; BurstLevel = level; ApCost = cost; Available = candidates.IsSome
+                      Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }))
+        initial
+        |> Result.bind (Battle.prepareEntry contract rules triggers >> Result.mapError (sprintf "%A"))
+        |> Result.map (fun (state,events) ->
+            { Current = state; EntryEvents = events; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
               MaxTurns = scenario.MaxTurns; Turns = 0
               Outcome = Battle.outcome state })
 
@@ -251,6 +302,7 @@ module Scenario =
         | ScenarioRunError.ActionOrderMismatch(expected,actual) -> $"Action order mismatch: expected {expected}, received {actual}"
         | ScenarioRunError.UnconsumedAction(actor,skill,reason) -> $"Unconsumed action {actor}/{skill} after {reason}"
         | ScenarioRunError.Engine (UnknownSkill(actor,skill)) -> $"Unknown runtime skill {actor}/{skill}"
+        | ScenarioRunError.Engine (UnavailableBurst(actor,choice)) -> $"Unavailable burst {actor}/{choice.SkillId} level {choice.BurstLevel}"
         | ScenarioRunError.Engine (UnavailableSkill(actor,skill)) -> $"Unavailable skill {actor}/{skill}"
         | ScenarioRunError.Engine (InvalidActionTargets(actor,choice)) -> $"Invalid targets for {actor}/{choice.SkillId}"
         | ScenarioRunError.Engine error -> sprintf "%A" error
@@ -275,7 +327,8 @@ module Scenario =
                 | [] -> Error(ScenarioRunError.MissingAction actor)
         prepare scenario
         |> Result.mapError ScenarioRunError.Preparation
-        |> Result.bind (advance >> Result.mapError ScenarioRunError.Engine)
-        |> Result.bind (consume scenario.Actions [])
+        |> Result.bind (fun simulation ->
+            advance simulation |> Result.mapError ScenarioRunError.Engine
+            |> Result.bind (consume scenario.Actions [simulation.InitialEvents]))
 
     let run scenario = runDetailed scenario |> Result.mapError describeRunError

@@ -3,7 +3,7 @@ import type { Catalog, Document } from '../contracts/protocol';
 
 export const statFields = [
     ['speed', '속도'], ['max_hp', '최대 HP'], ['hp', '초기 HP'], ['attack', '공격력'],
-    ['defense', '방어력'], ['gauge', '초기 행동 게이지'], ['effectiveness', '효과 적중'],
+    ['defense', '방어력'], ['gauge', '초기 행동 게이지'], ['ap', '초기 AP'], ['effectiveness', '효과 적중'],
     ['resilience', '효과 저항'], ['critical_rate', '치명 확률'], ['critical_damage', '치명 피해'],
     ['penetration', '관통력'], ['damage_increase', '피해 증가'], ['damage_reduction', '피해 감소'],
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
@@ -19,7 +19,7 @@ export const draftSchema = z.object({
     libraryRoots: z.array(z.string()).max(32).optional(),
     version: z.literal(1), seed: z.string(), limit: z.string(), teams: z.array(z.string()).min(1).max(32),
     participants: z.array(participant).max(32),
-    actions: z.array(z.object({ actor: z.string(), skill: z.string(), targets: z.string() }).strict()).max(250)
+    actions: z.array(z.object({ actor: z.string(), skill: z.string(), burst: z.enum(['0','1','2','3']).default('0'), targets: z.string() }).strict()).max(250)
 }).strict();
 export type Draft = z.infer<typeof draftSchema>;
 export type Participant = z.infer<typeof participant>;
@@ -70,7 +70,9 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     const acts = draft.actions.map(action => {
         const targets = action.targets.trim() ? action.targets.trim().split(/\s+/).map(word) : [];
         if (!ids.has(action.actor) || targets.some(target => !ids.has(target))) throw new Error('행동 계획의 인스턴스 ID를 확인하세요.');
-        return '  (act ' + [word(action.actor), word(action.skill), ...targets].join(' ') + ')';
+        const level = action.burst ?? '0';
+        const burst = level === '0' ? [] : [`(burst ${level})`];
+        return '  (act ' + [word(action.actor), word(action.skill), ...burst, ...targets].join(' ') + ')';
     });
     const used = new Set([...catalog.documents.map(doc => doc.file), ...reserved]);
     let file = 'scenario-builder.battle';

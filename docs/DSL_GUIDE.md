@@ -95,3 +95,11 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 등록 정의는 [콘텐츠 라이브러리](CONTENT_LIBRARY_GUIDE.md)의 Manifest에 선언한 의존성 문서와 함께 전달된다. 실제 스탯과 효과는 기존 DSL에서 컴파일하며 강화·성장·장비 조건은 기존 콘텐츠 구성 순서를 따른다.
 
 유닛은 `(element light)`와 같은 기본 속성 및 `(innate_immunity STATUS_ID ...)`로 등록 상태에 대한 고유 면역을 선언할 수 있다. 참가자가 속성을 지정하면 그 값을 사용하고, 참가자에게 지정된 면역은 정의의 면역과 합친다. `(lower_all_cooldowns N)`은 선택된 객체에 현재 남아 있는 모든 쿨타임을 줄인다.
+
+## 입장 효과와 버스트
+
+`(trigger open entered_battle owner 1 (targets self (ap 25)))`는 전투 입장에 반응하는 패시브를 정의한다. `fighter`의 `(ap 200)`으로 초기 AP를 지정한다. `(ap -20)`과 같은 직접 연산은 현재 대상의 AP를 0까지 감소시킬 수 있다.
+
+스킬에 `(burst 1 100 3 (effect bonus ...))`를 추가하면 성장 3 이상에서 100 AP를 내고 해당 단계를 선택할 수 있다. 순서대로 선언한 각 단계는 하위 단계의 변경을 포함한다. 같은 효과 이름을 사용하면 기존 실행 위치의 효과를 교체한다. `(act luna heavens-fall (burst 3))`으로 광역 버스트를 지정할 수 있으며 `(burst LEVEL)` 생략 시 일반 스킬을 사용한다.
+
+`(input_targets (if (has_status actor FORM) (targets none) (targets enemies 1)))`은 결정 시점 상태에서 입력 계약을 선택한다. 실제 자동 광역 공격은 스킬 효과에 선언한다. `(if CONDITION THEN ELSE)`는 조건을 한 번 평가한다. `(attack_contact)`는 피해 계수 미확인 공격 접촉, `(attack_contact prevent_counter)`는 해당 대상의 반격 제한을 동반한 접촉이다. `(contacts action)`은 현재 행동에서 공격 접촉을 기록한 서로 다른 대상의 수를 반환한다. `(extend_buffs 1)`은 현재 대상의 유한 Buff를 연장한다. [실행 경계](adr/0021-entry-burst-and-unquantified-attacks.md)

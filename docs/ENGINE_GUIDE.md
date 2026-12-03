@@ -221,3 +221,7 @@ let extendField = ForTargets(Target.create Self, ExtendDefinedStatus("snapshot-f
 | 4. 호출 스킬의 기본 대상과 대체 대상을 비교 | [SkillInvocationTests.fs](../tests/BattleLab.Engine.Tests/SkillInvocationTests.fs), `preparePending` | 기본 대상과 대체 대상이 다르고 호출자의 소비 턴 수는 그대로 | `ResolveTargets`의 기본값을 고정한다. 두 호출의 `SkillUsed`에서 대상과 `Kind`를 비교한다. |
 | 5. 종료 만료 상태의 갱신과 추가 턴을 한 테스트로 연결 | [SkillInvocationTests.fs](../tests/BattleLab.Engine.Tests/SkillInvocationTests.fs), `applyStatus`와 `tickDuration` | 갱신 턴에는 보존되고 다음 추가 턴 정산에는 만료 | 같은 `ActionDecision`을 두 번 재개한다. 먼저 갱신된 인스턴스 ID와 턴 표지를 확인하고 이후 `Expired` 순서를 검사한다. |
 | 6. 분담자가 실드를 소진하는 순간과 그 직전의 발동 이력을 비교 | [DamageTests.fs](../tests/BattleLab.Engine.Tests/DamageTests.fs), `applyDamage` | 원본 `AttackHit`으로 한 번 예약되고 소진 사건에도 그 이력이 보존된다 | 상태 하나에 분담과 흡수를 함께 붙인다. 마지막 공격의 제거 사건을 읽고 초기 상태로 다시 실행해 결과를 비교한다. |
+
+## 전투 입장, AP 및 피해 미산정 접촉
+
+콘텐츠 준비 단계에서 입장 사건과 초기 효과를 한 번 정산한다. 버스트는 같은 스킬의 실행 변형이며 공유된 쿨타임을 적용한다. AP 비용은 대상과 가용성 검사 직후 차감하고, 실행 오류의 결과는 원본 결정에 반영하지 않는다. AP 변동은 진단 사건으로 보존한다. `UnquantifiedAttackHit`은 대상과 원인 행동을 기록하며 HP·치명·피해 정산을 수행하지 않는다. `attack_contact` 트리거로 이러한 접촉과 일반 정량 공격의 적중을 구독할 수 있다. [입장과 행동 선택의 결정 기록](adr/0021-entry-burst-and-unquantified-attacks.md)

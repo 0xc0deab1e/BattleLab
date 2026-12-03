@@ -19,7 +19,7 @@ let chooseTwice scenario (first: ActionChoice) (second: ActionChoice) =
         | _ -> None
 ```
 
-`SkillOption`은 아직 대상을 입력하지 않은 스킬이다. `NoInput`은 빈 입력만 허용하고, `SelectTargets`는 선언된 개수와 대상 후보를 검사한다. 기존 `Unrestricted`도 살아 있는 고유 대상 ID를 요구한다. `ActionChoice`는 스킬과 실제 선택한 대상 목록이다. 입력 대상과 효과가 실행될 때 고르는 대상은 별개다.
+`SkillOption`은 아직 대상을 입력하지 않은 스킬이다. `NoInput`은 빈 입력만 허용하고, `SelectTargets`는 선언된 개수와 대상 후보를 검사한다. 기존 `Unrestricted`도 살아 있는 고유 대상 ID를 요구한다. `ActionChoice`는 스킬, 버스트 단계와 실제 선택한 대상 목록이다. 단계 0은 일반 실행이다. `Simulation.InitialEvents`는 입장과 준비 중 초기 반응의 목록이며 단계별 이력의 첫 부분에 추가한다. 입력 대상과 효과가 실행될 때 고르는 대상은 별개다.
 
 `Scenario.submit`과 원본 결정에 직접 사용하는 `Battle.resume`은 같은 검증 규칙을 적용한다. 존재하지 않는 스킬, 사용할 수 없는 스킬, 잘못된 대상에는 각각 `UnknownSkill`, `UnavailableSkill`, `InvalidActionTargets`를 반환한다. 실패한 입력 뒤 기존 결정으로 재시도할 수 있다. 저수준 엔진의 기존 완성 행동 목록은 정확한 목록 일치를 유지하며, 호출 시 검증 함수를 전달하던 `resumeWithTargets`는 제거했다.
 

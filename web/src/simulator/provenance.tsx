@@ -20,7 +20,7 @@ export function ExecutionSource({ snapshot }: { snapshot: Snapshot }) {
             info.documents.map(doc => <details key={doc.file}><summary>{doc.file}</summary><pre>{doc.source}</pre></details>)}
         {info.mode === 'step' && (
             info.actions ? <details><summary>실제 제출 행동 {info.actions.length}개</summary>
-                <ol>{info.actions.map((action, index) => <li key={index}><code>{action.turn}턴 · {action.actor} → {action.skill}{action.targets.length ? ' · ' + action.targets.join(', ') : ''}</code></li>)}</ol>
+                <ol>{info.actions.map((action, index) => <li key={index}><code>{action.turn}턴 · {action.actor} → {action.skill}{action.burstLevel ? ' · 버스트 ' + action.burstLevel : ''}{action.targets.length ? ' · ' + action.targets.join(', ') : ''}</code></li>)}</ol>
             </details> : <p className="muted">저장 한도로 실제 제출 행동이 보존되지 않았습니다.</p>
         )}
         {!!snapshot.eventOffset && <p className="muted">원래 사건 #{snapshot.eventOffset + 1}~#{snapshot.eventOffset + snapshot.events.length}만 보존했습니다.</p>}
