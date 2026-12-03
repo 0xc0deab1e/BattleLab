@@ -1,0 +1,10 @@
+; AP is a synthetic payoff. A: 70 or B: 80 in expectation.
+(unit choice (stats (speed 100) (max_hp 100))
+ (skill a (input_targets none)
+   (effect payout (each self (chance 70% (ap 100) (ap 0)))))
+ (skill b (input_targets none)
+   (effect payout (each self (chance 50% (ap 100) (ap 60))))))
+(unit observer (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1)
+ (fighter a choice blue (gauge 100))
+ (fighter b observer red))

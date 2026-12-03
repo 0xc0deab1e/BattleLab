@@ -177,3 +177,21 @@ dotnet run --project src/BattleLab.Console -- --exact single a 1 5 unlimited exa
 ```
 
 콘솔 예제의 지표는 지정 캐릭터의 최종 AP이고 성공 조건은 AP가 0보다 큰 것이다. 저항 예제에서 AP가 0이 되는 확률 3/5는 효과 적용에 해당하며, AP가 남는 확률 2/5에는 발동 실패와 저항이 포함된다. 마지막 명령은 제한으로 종료 코드 3을 반환하며, 성공 질량 1/2와 미탐색 질량 1/2를 보고한다.
+
+### Expectimax 정책 탐색
+
+`Expectimax.run`은 `ExactAnalysis`의 입장·턴 진행·행동 제출 실행 경계를 공유한다. 각 Decision에서 전투·팀·캐릭터 정책을 먼저 적용한다. 최적화 범위 안에서는 남은 행동의 기대값을 비교하고, 범위 밖에서는 지정한 단일 선택 함수만 사용한다. Chance는 조건부 확률로 후속 값을 가중 합산한다. Terminal은 분석 구간에 도달한 경로의 기존 조건·지표를 평가한다. Decision을 먼저 결정하는 구조이므로 그 행동이 일으킬 미래 판정에 따라 해당 행동을 바꿀 수 없다.
+
+- `GoalProbability`는 목표 달성을 1, 미달성·정책 거부·제약 제외를 0으로 평가하며 최대화한다. `Metric`은 기존 `Objective`의 최대화·최소화 방향과 별도로 지정한 정책 거부·제약 제외 점수를 사용한다. 두 종류의 질량은 분포에 점수와 함께 남는다. 미탐색과 실행 오류에는 점수를 확정하지 않는다.
+- 후보의 `Bounds`는 해당 하위 정책에서 가능한 최적 기대값의 하한·상한이다. 지표에 범위를 제공하면 미평가 질량에 그 범위를 곱해 전파하며, 제공하지 않으면 알 수 없는 경계를 비워 둔다. 최대화는 하한이 큰 후보, 최소화는 상한이 작은 후보를 우선 선택한다. 유효한 경계가 없는 후보끼리는 탐색 순서를 따른다. 선택된 행동의 보장값이 모든 경쟁 후보의 반대쪽 경계 이상 또는 이하이면 해당 선택을 증명할 수 있다. 모든 도달 가능한 후속 선택도 증명됐을 때 정책의 최적성을 확정한다.
+- `ExplorationComplete`는 전체 트리가 평가됐는지, `IsProvenOptimal`은 선택된 정책의 최적성을 증명했는지 표시한다. 예를 들어 지표 상한이 100이고 점수 100인 확정 행동을 찾으면, 다른 행동이 미평가 상태여도 그 선택의 최적성을 증명할 수 있다. 이는 모든 후보를 평가했다는 뜻이 아니다.
+- `FirstDecisions`와 `FirstOptimizedDecisions`는 최초 행동 또는 최초 최적화 행동의 후보별 값·경계와 동률 목록을 제공한다. 입장·턴 시작 판정이 먼저 분기하면 목록에 관측 결과별 결정이 들어간다. 전체 트리와 선택 정책의 확률 경로에서 후속 결정을 확인할 수 있다.
+- `Expectimax.trySelector`는 선택 정책의 관측 상태·행동권·사건·행동 이력을 기존 `ExactMode.Single`에서 사용할 선택 함수로 만든다. `Expectimax.replay`는 같은 평가 계약으로 결과 분포를 다시 계산한다. 미완료 또는 오류가 있는 선택 정책은 재실행 계약을 반환하지 않는다. 다른 입력에서 기록에 없는 관측 상태는 정책 거부가 된다. `Expectimax.sweep`은 각 입력에서 새로 최적화한다.
+
+```powershell
+dotnet run --project $console -- --expectimax score a 1 unlimited unlimited examples/analysis/expectimax-payoff.battle
+dotnet run --project $console -- --expectimax goal a 1 unlimited unlimited examples/analysis/expectimax-payoff.battle
+dotnet run --project $console -- --expectimax ame ame 3 unlimited unlimited examples/analysis/ame-order-sweep.battle @defs
+```
+
+첫 두 명령은 최종 AP 기대값과 AP 100 이상 달성 확률을 각각 최대화한다. 아메 예제는 다른 유닛이 첫 유효 행동을 선택하는 조건에서 아메의 행동만 최적화하며, 동일 입력의 S3 → S2 버스트 2 고정과 S2 버스트 2 선사용을 비교한다.

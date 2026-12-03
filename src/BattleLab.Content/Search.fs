@@ -44,7 +44,7 @@ type UnavailableAction = Reject | Fallback of ActionPolicy
 
 [<RequireQualifiedAccess>]
 module ActionPolicy =
-    let private inScope scope (state: BattleState) actor =
+    let internal inScope scope (state: BattleState) actor =
         match scope with
         | PolicyScope.Battle -> true
         | PolicyScope.Team team -> state.Units[actor].Team = team
@@ -191,24 +191,27 @@ module internal SearchSemantics =
             if eventBoundaries |> List.exists (fun matches -> matches event) then Some(List.rev (event :: reversed))
             else eventPrefix eventBoundaries (event :: reversed) rest
 
-    let choices (selectOne: (PolicyContext -> ActionChoice option) option) (policies: PolicyBinding list) priorHistory (decision: SimulationDecision) depth path (history: SearchCheckpoint list) events =
+    let policyContext priorHistory (decision: SimulationDecision) depth path (history: SearchCheckpoint list) events =
         let action = decision.Action
         let legal = Battle.enumerateChoices action
-        if selectOne.IsNone && policies.IsEmpty then legal
-        else
-            let current =
-                { Actions = List.rev path
-                  Events = (history |> List.rev |> List.collect _.Events) @ events }
-            let context =
-                { State = action.State; Turn = action.Turn; LegalChoices = legal; Choices = legal
-                  Options = decision.Options; Prior = priorHistory; SinceStart = current; Depth = depth }
-            let filtered = ActionPolicy.apply policies context |> Seq.cache
-            match selectOne with
-            | None -> filtered
-            | Some select ->
-                select { context with Choices = filtered }
-                |> Option.filter (fun choice -> Seq.contains choice filtered)
-                |> Option.toList |> List.toSeq
+        let current =
+            { Actions = List.rev path
+              Events = (history |> List.rev |> List.collect _.Events) @ events }
+        { State = action.State; Turn = action.Turn; LegalChoices = legal; Choices = legal
+          Options = decision.Options; Prior = priorHistory; SinceStart = current; Depth = depth }
+
+    let restrict selectOne policies (context: PolicyContext) =
+        let filtered = ActionPolicy.apply policies context |> Seq.cache
+        match selectOne with
+        | None -> filtered
+        | Some select ->
+            select { context with Choices = filtered }
+            |> Option.filter (fun choice -> Seq.contains choice filtered)
+            |> Option.toList |> List.toSeq
+
+    let choices selectOne (policies: PolicyBinding list) (priorHistory: SearchPriorHistory) (decision: SimulationDecision) depth path history events =
+        if Option.isNone selectOne && policies.IsEmpty then Battle.enumerateChoices decision.Action
+        else policyContext priorHistory decision depth path history events |> restrict selectOne policies
 
 [<RequireQualifiedAccess>]
 module Search =

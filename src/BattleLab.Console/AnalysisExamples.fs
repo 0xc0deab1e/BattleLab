@@ -174,6 +174,61 @@ let runOrderSweep limits maxInputs scenario = orderSweep None limits maxInputs s
 
 let runPolicySweep strategy limits maxInputs scenario = orderSweep (Some strategy) limits maxInputs scenario
 
+let runExpectimax mode actor attemptCap splitCap limits scenario =
+    let first (context: PolicyContext) = Seq.tryHead context.Choices
+    let ap (context: EvaluationContext) = decimal context.State.Units[actor].ActionPoints
+    let order = mode = "ame"
+    let window, goal =
+        if order then
+            let _, request = orderRequest (Some "exhaustive") limits None
+            request.Window, request.Goal.Value
+        else None, { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = fun context -> ap context >= 100m }
+    let purpose =
+        if mode = "score" then
+            ExpectimaxPurpose.Metric({ Metric = ap; Direction = OptimizationDirection.Maximize }, 0m, 0m, None)
+        else ExpectimaxPurpose.GoalProbability
+    let request =
+        { Settings = { SearchSettings.Default with Window = window }; Optimize = PolicyScope.Actor actor
+          Other = first; Limits = limits; Budget = { MaxAttempts = attemptCap; MaxSplits = splitCap }
+          Goal = goal; Constraints = []; Purpose = purpose }
+    let fraction (value: Rational) = $"{value.Numerator}/{value.Denominator}"
+    let show = Option.map fraction >> Option.defaultValue "unknown"
+    match Expectimax.run request scenario with
+    | Error message -> eprintfn "%s" message; 2
+    | Ok report ->
+        for decision in report.FirstDecisions do
+            printfn "First actor=%s observed-prefix=%A selected=%A ties=%A proven=%b"
+                decision.Turn.ActorId decision.Route decision.Selected decision.Tied decision.IsChoiceProven
+            for choice, node in decision.Candidates do
+                printfn "  %s burst=%d targets=%A value=%s bounds=[%s,%s]"
+                    choice.SkillId choice.BurstLevel choice.Targets (show node.SelectedValue)
+                    (show node.Bounds.Lower) (show node.Bounds.Upper)
+        let selected = report.Selected
+        printfn "Value=%s Bounds=[%s,%s] ProvenOptimal=%b ExplorationComplete=%b"
+            (show selected.Expectation) (show report.Root.Bounds.Lower) (show report.Root.Bounds.Upper)
+            report.IsProvenOptimal report.ExplorationComplete
+        printfn "Success=%s Failure=%s Rejected=%s Excluded=%s Unexplored=%s Error=%s Scores=%A"
+            (fraction selected.Success) (fraction selected.Failure) (fraction selected.Rejected) (fraction selected.Excluded)
+            (fraction selected.Unexplored) (fraction selected.Error)
+            (selected.Scores |> List.map (fun (score, weight) -> score, fraction weight))
+        printfn "Attempts=%d ChoiceNodes=%d Splits=%d ElapsedMs=%.3f"
+            report.Statistics.Attempts report.Statistics.ChoiceNodes report.Statistics.Splits report.Statistics.Elapsed.TotalMilliseconds
+        for message in report.Statistics.ErrorMessages do eprintfn "Execution error: %s" message
+        for leaf in selected.Leaves |> List.truncate 4 do
+            printfn "Representative %s %A" (fraction leaf.Weight) leaf.Disposition
+            leaf.History |> Option.iter (fun history -> printActions history.Path.Actions)
+        if order then
+            for strategy in ["combo"; "s2-first"] do
+                let policies, _ = orderRequest (Some strategy) limits None
+                let fixedRequest =
+                    { Settings = { request.Settings with Policies = policies }; Mode = ExactMode.Single first
+                      Limits = limits; Budget = request.Budget; Goal = goal; Constraints = []
+                      Metric = (fun _ -> 0m); RetainLeaves = false }
+                match ExactAnalysis.run fixedRequest scenario with
+                | Ok fixedReport -> printfn "%s Success=%s" strategy (fraction fixedReport.Summary.Value.Success)
+                | Error error -> eprintfn "%s: %s" strategy error
+        if report.IsProvenOptimal then 0 else 3
+
 let private orderSeeds strategy mode seeds maxSeeds limits =
     let policies, request = orderRequest (Some strategy) limits None
     { Seeds = seeds; MaxSeeds = maxSeeds; Mode = mode; Policies = policies; Window = request.Window

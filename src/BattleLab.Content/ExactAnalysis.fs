@@ -92,6 +92,12 @@ type ExactSweep =
       Combinations: (decimal list * Result<ExactReport, string>) list
       Untested: seq<decimal list> }
 
+type internal ExactObserver =
+    { SelectFor: PolicyContext -> (PolicyContext -> ActionChoice option) option
+      Decision: ExactStep list -> PolicyContext -> ActionChoice list -> unit
+      Chance: ExactStep list -> ProbabilityRequest -> unit
+      Leaf: ExactLeaf -> unit }
+
 [<RequireQualifiedAccess>]
 module ExactAnalysis =
     type private Branch =
@@ -107,7 +113,7 @@ module ExactAnalysis =
     let private add = Rational.add
     let private mul = Rational.multiply
 
-    let run (request: ExactRequest) scenario =
+    let private traverse (observer: ExactObserver option) (request: ExactRequest) scenario =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
@@ -157,8 +163,11 @@ module ExactAnalysis =
                         if single.IsSome then errors <- add errors weight
                         errorMessages <- Set.add message errorMessages
                     | _ -> ()
-                    if request.RetainLeaves || single.IsNone then
+                    match observer with
+                    | Some capture -> capture.Leaf { Route = List.rev branch.Route; Weight = weight; Disposition = disposition; History = history }
+                    | None when request.RetainLeaves || single.IsNone ->
                         leaves.Add { Route = List.rev branch.Route; Weight = weight; Disposition = disposition; History = history }
+                    | None -> ()
 
                 let history state depth path checkpoints reason =
                     { Path = { Actions = List.rev path; FinalState = state; ChoicesConsumed = depth; End = reason }
@@ -210,6 +219,7 @@ module ExactAnalysis =
                                     record branch (ExactDisposition.Unexplored ExactCutoff.Splits) None
                                 else
                                     splits <- splits + 1L
+                                    observer |> Option.iter (fun capture -> capture.Chance (List.rev branch.Route) point)
                                     ProbabilityRequest.outcomes point
                                     |> Seq.map (fun (result, weight) ->
                                         let answer = { Request = point; Outcome = result }
@@ -253,7 +263,17 @@ module ExactAnalysis =
 
                 and select branch prior (decision: SimulationDecision) depth path checkpoints =
                     let action = decision.Action
-                    let choices = SearchSemantics.choices single request.Settings.Policies request.Settings.PriorHistory decision depth path checkpoints action.Events |> Seq.cache
+                    let choices =
+                        match observer with
+                        | None ->
+                            SearchSemantics.choices single request.Settings.Policies request.Settings.PriorHistory decision depth path checkpoints action.Events
+                            |> Seq.cache
+                        | Some capture ->
+                            let context = SearchSemantics.policyContext request.Settings.PriorHistory decision depth path checkpoints action.Events
+                            let choices = SearchSemantics.restrict (capture.SelectFor context) request.Settings.Policies context |> Seq.toList
+                            if not choices.IsEmpty && depth < request.Limits.MaxDepth then
+                                capture.Decision (List.rev branch.Route) context choices
+                            List.toSeq choices
                     if Seq.isEmpty choices then
                         let point =
                             { State = action.State; Time = action.State.Time; TurnsConsumed = action.State.TurnsConsumed
@@ -338,6 +358,11 @@ module ExactAnalysis =
                 Ok { Summary = summary; Leaves = List.ofSeq leaves; Attempts = attempts; ChoiceNodes = choiceNodes; Splits = splits
                      MaxDepthReached = depthReached; AttemptLimitReached = attemptCap; NodeLimitReached = nodeCap
                      SplitLimitReached = splitCap; ErrorMessages = Set.toList errorMessages; Elapsed = timer.Elapsed }
+
+    let run request scenario = traverse None request scenario
+
+    let internal observe observer request scenario =
+        traverse (Some observer) { request with Mode = ExactMode.AllChoices } scenario
 
     let sweep variables maxInputs request scenario =
         Sweep.inputSpace variables maxInputs scenario
