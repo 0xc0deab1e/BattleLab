@@ -147,7 +147,7 @@ module Sweep =
         gather configure scenario.Units
         |> Result.bind (fun units -> Scenario.prepare { scenario with Units = units })
 
-    let private evaluate request initial =
+    let private evaluate policies request initial =
         let mutable eligible = 0
         let mutable matching = 0
         let mutable witness = None
@@ -162,8 +162,8 @@ module Sweep =
                 let measurement = Analysis.measurePath request.Objective.Metric history
                 if minimum |> Option.forall (fun item -> measurement.Value < item.Value) then minimum <- Some measurement
                 if maximum |> Option.forall (fun item -> measurement.Value > item.Value) then maximum <- Some measurement
-        let visit = request.Window |> Option.map Search.visitWindow |> Option.defaultValue Search.visitHistories
-        visit inspect request.Limits initial
+        let settings = { SearchSettings.Default with Window = request.Window; Policies = policies }
+        Search.visitWith settings inspect request.Limits (SearchStart.Simulation initial)
         |> Result.mapError (sprintf "%A")
         |> Result.map (fun stats ->
             let exists = if matching > 0 then Verdict.Yes elif stats.IsComplete then Verdict.No else Verdict.Unknown
@@ -175,7 +175,7 @@ module Sweep =
             { Exists = exists; All = all; EligiblePaths = eligible; MatchingPaths = matching
               Witness = witness; Minimum = minimum; Maximum = maximum; Statistics = stats })
 
-    let run (request: SweepRequest) (scenario: Scenario) =
+    let runWith policies (request: SweepRequest) (scenario: Scenario) =
         let timer = Stopwatch.StartNew()
         let variables = request.Variables
         let keys = variables |> List.map (fun variable -> variable.ActorId, variable.Field)
@@ -197,7 +197,7 @@ module Sweep =
                 let selected = request.MaxCombinations |> Option.map (fun cap -> Seq.truncate cap space) |> Option.defaultValue space
                 let results =
                     selected |> Seq.map (fun values ->
-                        { Values = values; Evaluation = prepare variables values scenario |> Result.bind (evaluate request) })
+                        { Values = values; Evaluation = prepare variables values scenario |> Result.bind (evaluate policies request) })
                     |> Seq.toList
                 let maximize = request.Objective.Direction = OptimizationDirection.Maximize
                 let best, nodes =
@@ -215,6 +215,8 @@ module Sweep =
                 timer.Stop()
                 { Candidates = resolved; Combinations = results; TotalCombinations = total
                   Untested = Seq.skip results.Length space; VisitedNodes = nodes; Elapsed = timer.Elapsed; Best = best })
+
+    let run request scenario = runWith [] request scenario
 
     let matching requireAll (report: SweepReport) =
         report.Combinations |> List.filter (fun row ->

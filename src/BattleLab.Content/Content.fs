@@ -180,6 +180,7 @@ type SimulationDecision =
     private { Simulation: Simulation; Engine: ActionDecision }
     member decision.Action = decision.Engine
     member decision.Options = decision.Simulation.Describe decision.Engine
+    member internal decision.SettledSimulation = decision.Simulation
 
 type SimulationStep =
     | InputRequired of SimulationDecision

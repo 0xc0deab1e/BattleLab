@@ -21,6 +21,7 @@ let private usage =
     + "       BattleLab.Console --analyze CASE SUBJECT MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --analyze-window ACTOR WINDOW MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --sweep order|intervals MAX_INPUTS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --policy-sweep combo|s2-first|exhaustive MAX_INPUTS|unlimited MAX_DEPTH MAX_NODES|unlimited FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -746,6 +747,13 @@ let main args =
         | "intervals", Some None ->
             withLimits depth nodes (fun limits -> withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runIntervalSweep limits))
         | _ -> eprintfn "%s" usage; 2
+    | "--policy-sweep" :: strategy :: inputs :: depth :: nodes :: path :: content
+        when List.contains strategy ["combo"; "s2-first"; "exhaustive"] ->
+        match parseCap inputs with
+        | Some cap ->
+            withLimits depth nodes (fun limits ->
+                withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runPolicySweep strategy limits cap))
+        | None -> eprintfn "%s" usage; 2
     | [ "--battle-demo" ] -> runBattleDemo ()
     | [ "--status-demo" ] -> runStatusDemo ()
     | [ "--damage-demo" ] -> runDamageDemo ()

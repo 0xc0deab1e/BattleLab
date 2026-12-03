@@ -115,3 +115,21 @@ foreach ($window in 'time:0.75', 'turns:4', 'team:red:1') {
 ```
 
 콘솔 구간 인자는 쉼표로 조합할 수 있다. 예를 들어 `time:0.75,team:red:1,battle`은 세 기준 중 먼저 도달한 경계에서 멈춘다. 추가로 `unit:luna:2`는 루나의 소비 턴, `selected:foe`는 상대의 직접 스킬 사용 이벤트를 지정한다. 상태 및 임의 이벤트 조건은 F# 계약으로 지정한다. 각 결과는 초기 입력, Seed, 후보 집합, 계산량 한도 및 현재 전투 모델에 한정된다.
+
+### 행동 선택 정책과 중간 상태에서 시작
+
+`SearchSettings.Policies`에는 전투 전체, 팀, 캐릭터의 정책을 등록한다. 적용 순서는 **전체 → 팀 → 캐릭터**이며, 같은 범위 안에서는 등록 순서를 따른다. 정책은 앞 단계가 남긴 후보를 계속 좁힌다. `Exhaustive`는 현재 후보를 모두 통과시키고, `Fixed`는 스킬·버스트·순서 있는 대상 목록이 정확히 일치하는 후보만 선택한다. `Filtered`는 필요한 필드만 검사할 수 있고, `Dynamic`은 현재 선택 컨텍스트를 보고 적용할 정책을 반환한다. 어떤 정책도 엔진이 제공한 후보를 추가하거나 이전 정책이 제거한 후보를 복구할 수 없다.
+
+`PolicyContext.State`는 턴 획득·시작 효과가 실행된 현재 선택 상태다. `Turn.Source`로 일반 턴과 추가 턴을 구분한다. `LegalChoices`는 엔진의 전체 유효 후보이고 `Choices`는 앞 정책을 거친 후보다. `Options`에는 사용 가능 여부와 대상 후보가 포함된다. 시간과 소비 턴은 상태에서 읽으며, 직접 선택 이력과 자동 이벤트 이력은 `Prior` 및 `SinceStart`에서 각각 조회한다.
+
+`ActionPolicy.sequence`는 지정 범위의 직접 선택만 세어 다음 항목을 결정한다. 다른 범위의 행동과 자동 발동은 그 시퀀스의 순번을 소비하지 않는다. 지정 행동이 현재 후보에서 없으면 `Reject`로 종료하거나 `Fallback` 정책을 적용한다. 대체 행동을 실제로 선택하면 해당 순번을 소비한다. 대체 정책도 앞 정책의 제한을 받는다. 시퀀스가 끝나면 지정한 이후 정책을 사용한다. 후보가 비면 `PolicyRejected`로 기록하며 전투 턴은 소비하지 않는다. 이 경로는 지표 평가에서 제외되며, 노드·깊이 한도에 걸린 경로와 별도로 집계된다. 정책 공간에 완료 경로가 없으면 후보나 확정 최적해가 없다.
+
+`Search.runWith`와 `Search.visitWith`는 `SearchStart.Simulation` 또는 `SearchStart.Decision`을 받는다. 전투 준비나 이전 행동을 재실행하지 않는다. 이미 대기 중인 결정에서 시작하면 그 결정이 보유한 턴 획득·시작 사건을 이전 이력에 추가하고, 이후 사건에는 한 번 더 포함하지 않는다. 호출자가 지정한 `PriorHistory`에는 결정이 보유한 사건보다 앞선 이력을 넣는다. 준비된 첫 `Simulation`에서 시작할 때 입장 이벤트는 탐색 이력에 포함된다. 선택 깊이는 탐색 시작점부터 0으로 세며, 시간과 전체·캐릭터·팀 소비 턴 경계는 전투 시작부터 이어지는 기존 절대값을 사용한다. 목표·지표·최적화는 `Analysis.findUsing`, `measureUsing`, `optimizeUsing`, 입력 탐색은 `Sweep.runWith`로 같은 정책을 적용한다.
+
+다음 비교에서 공통 목표는 아메가 S2 버스트 2를 사용한 뒤, 아메 외 첫 직접 행동자가 아군인 것이다. `combo`는 아메의 첫 두 직접 선택을 S3와 S2 버스트 2로, `s2-first`는 첫 직접 선택만 S2 버스트 2로 고정한다.
+
+```powershell
+foreach ($strategy in 'combo', 's2-first', 'exhaustive') {
+  dotnet run --project $console -- --policy-sweep $strategy unlimited 3 unlimited examples/analysis/ame-order-sweep.battle @defs
+}
+```

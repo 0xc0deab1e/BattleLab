@@ -7,6 +7,7 @@ type EvaluationContext =
       Time: Rational
       Actions: SearchAction list
       Events: BattleEvent list
+      PriorHistory: SearchPriorHistory
       Depth: int
       TurnsConsumed: int64
       Outcome: BattleOutcome
@@ -75,6 +76,7 @@ module Analysis =
                 let events = List.fold (fun prior event -> event :: prior) events checkpoint.Events
                 yield
                     { State = checkpoint.State; Time = checkpoint.Time; Actions = List.rev actions; Events = List.rev events
+                      PriorHistory = history.Prior
                       Depth = checkpoint.Depth; TurnsConsumed = checkpoint.TurnsConsumed
                       Outcome = Battle.outcome checkpoint.State
                       End = if rest.IsEmpty then Some history.Path.End else None }
@@ -89,6 +91,7 @@ module Analysis =
           Time = last |> Option.map _.Time |> Option.defaultValue history.Path.FinalState.Time
           Actions = history.Path.Actions
           Events = history.Checkpoints |> List.collect _.Events
+          PriorHistory = history.Prior
           Depth = history.Path.ChoicesConsumed
           TurnsConsumed = last |> Option.map _.TurnsConsumed |> Option.defaultValue history.Path.FinalState.TurnsConsumed
           Outcome = Battle.outcome history.Path.FinalState; End = Some history.Path.End }
@@ -140,6 +143,9 @@ module Analysis =
     let findWindow window retainMatches condition limits initial =
         findWith (Search.visitWindow window) retainMatches condition limits initial
 
+    let findUsing settings retainMatches condition limits start =
+        findWith (Search.visitWith settings) retainMatches condition limits start
+
     let internal qualifies constraints history = constraints |> List.forall (fun condition -> (findAt condition history).IsSome)
 
     let private measureWith visit retainMeasurements constraints metric limits initial =
@@ -165,6 +171,9 @@ module Analysis =
     let measureWindow window retainMeasurements constraints metric limits initial =
         measureWith (Search.visitWindow window) retainMeasurements constraints metric limits initial
 
+    let measureUsing settings retainMeasurements constraints metric limits start =
+        measureWith (Search.visitWith settings) retainMeasurements constraints metric limits start
+
     let private optimizeWith measure constraints objective limits initial =
         measure false constraints objective.Metric limits initial
         |> Result.map (fun report ->
@@ -178,3 +187,6 @@ module Analysis =
 
     let optimizeWindow window constraints objective limits initial =
         optimizeWith (measureWindow window) constraints objective limits initial
+
+    let optimizeUsing settings constraints objective limits start =
+        optimizeWith (measureUsing settings) constraints objective limits start

@@ -109,17 +109,34 @@ let runWindow subject window (seed: uint64) limits (simulation: Simulation) =
     if simulation.State.Units.ContainsKey subject then synergy (Some window) subject limits simulation
     else eprintfn "Unknown actor %s." subject; 2
 
-let runOrderSweep limits maxInputs (scenario: Scenario) =
+let private orderSweep strategy limits maxInputs (scenario: Scenario) =
     let variable actor field values = { ActorId = actor; Field = field; Values = values }
     let speed actor = variable actor (InputField.Stat SpeedStat) (InputValues.Discrete [80m; 120m])
     let gauge actor low high = variable actor InputField.InitialGauge (InputValues.Range(low, high, 20m))
-    let conditions (context: EvaluationContext) =
+    let combo (context: EvaluationContext) =
         match context.Actions with
         | [first; second; third] ->
             first.ActorId = "ame" && first.Choice.SkillId = "sacred-paw"
             && second.ActorId = "ame" && second.Choice.SkillId = "time-of-enlightenment"
             && second.Choice.BurstLevel = 2 && third.ActorId = "ally"
         | _ -> false
+    let consumeBurst (context: EvaluationContext) =
+        let beforeOther = context.Actions |> List.takeWhile (fun action -> action.ActorId = "ame")
+        let next = context.Actions |> List.tryItem beforeOther.Length
+        next |> Option.exists (fun action -> action.ActorId = "ally")
+        && (beforeOther |> List.exists (fun action ->
+            action.Choice.SkillId = "time-of-enlightenment" && action.Choice.BurstLevel = 2))
+    let scope = PolicyScope.Actor "ame"
+    let s3 = { SkillId = "sacred-paw"; BurstLevel = 0; Targets = [] }
+    let burst = { SkillId = "time-of-enlightenment"; BurstLevel = 2; Targets = [] }
+    let fixedPrefix steps =
+        [{ Scope = scope; Policy = ActionPolicy.sequence scope steps ActionPolicy.Exhaustive UnavailableAction.Reject }]
+    let policies, conditions =
+        match strategy with
+        | Some "combo" -> fixedPrefix [s3; burst], consumeBurst
+        | Some "s2-first" -> fixedPrefix [burst], consumeBurst
+        | Some _ -> [], consumeBurst
+        | None -> [], combo
     let request =
         { Variables = [speed "ally"; gauge "ally" 20m 60m; speed "enemy"; gauge "enemy" 0m 20m]
           MaxCombinations = maxInputs; Limits = limits
@@ -127,18 +144,18 @@ let runOrderSweep limits maxInputs (scenario: Scenario) =
           Constraints = []; Goal = Some { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = conditions }
           Objective = { Direction = OptimizationDirection.Maximize
                         Metric = fun context -> if conditions context then 1m else 0m } }
-    match Sweep.run request scenario with
+    match Sweep.runWith policies request scenario with
     | Error error -> eprintfn "%s" error; 2
     | Ok report ->
-        printfn "Fixed seed=%d; ally speed/gauge, enemy speed/gauge." scenario.Seed
+        printfn "Fixed seed=%d Policy=%s; ally speed/gauge, enemy speed/gauge." scenario.Seed (defaultArg strategy "exhaustive exact combo")
         for variable, values in report.Candidates do printfn "%s %A: %A" variable.ActorId variable.Field values
         for row in report.Combinations do
             match row.Evaluation with
             | Error message -> printfn "%A invalid: %s" row.Values message
             | Ok item ->
-                printfn "%A Exists=%A All=%A Min=%A Max=%A Nodes=%d Paths=%d IncompletePaths=%d MaxDepth=%d ElapsedMs=%.3f Complete=%b"
+                printfn "%A Exists=%A All=%A Min=%A Max=%A Nodes=%d Paths=%d Rejected=%d IncompletePaths=%d MaxDepth=%d ElapsedMs=%.3f Complete=%b"
                     row.Values item.Exists item.All (item.Minimum |> Option.map _.Value) (item.Maximum |> Option.map _.Value)
-                    item.Statistics.VisitedNodes item.Statistics.CompletedPaths item.Statistics.IncompletePaths
+                    item.Statistics.VisitedNodes item.Statistics.CompletedPaths item.Statistics.PolicyRejectedPaths item.Statistics.IncompletePaths
                     item.Statistics.MaxDepthReached item.Statistics.Elapsed.TotalMilliseconds item.Statistics.IsComplete
                 item.Witness |> Option.iter (fun witness -> printActions witness.At.Actions)
         printfn "Matching=%d Untested=%A Nodes=%A ElapsedMs=%.3f InputsComplete=%b PathsComplete=%b ProvenOptimal=%b"
@@ -148,6 +165,10 @@ let runOrderSweep limits maxInputs (scenario: Scenario) =
         for variable, low, high in Sweep.extrema false report do
             printfn "Observed matching extrema %s %A: %M..%M" variable.ActorId variable.Field low high
         if report.InputsComplete && report.PathsComplete then 0 else 3
+
+let runOrderSweep limits maxInputs scenario = orderSweep None limits maxInputs scenario
+
+let runPolicySweep strategy limits maxInputs scenario = orderSweep (Some strategy) limits maxInputs scenario
 
 let runIntervalSweep limits (scenario: Scenario) =
     let field = { ActorId = "a"; Field = InputField.InitialAp; Values = InputValues.Range(0m, 6m, 1m) }
