@@ -6,7 +6,7 @@ import { children, compactRecord, kifuSchema, lineFrom, pathRecord, pathTo, plan
 
 type Props = {
     record: Kifu | null; selection: string; viewing?: string; busy: boolean;
-    onView: (id: string) => void; onLoad: (record: Kifu) => void;
+    onView: (id: string, path?: string) => void; onLoad: (record: Kifu) => void;
     onRevise: (documents: Kifu['documents'], actions: RecordedAction[]) => void;
     onName: (id: string, name?: string) => void; onDelete: (id: string) => void;
     onAnalyze: (documents: Kifu['documents'], prefix: number) => Promise<string | undefined>;
@@ -35,7 +35,7 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
 
     function row(node: KifuNode, alternate: boolean, level: number, promoted: boolean) {
         const { action } = node;
-        return <li key={node.id} className="kifu-row" style={{ marginInlineStart: Math.min(level, 15) * 16 }}
+        return <li key={node.id} className="kifu-row" data-node-id={node.id} style={{ marginInlineStart: Math.min(level, 15) * 16 }}
             data-alternate={alternate} data-highlight={viewing === node.id} data-selected={activePath.has(node.id)} data-main={promoted}>
             <button type="button" className="kifu-action" aria-current={viewing === node.id ? 'step' : undefined}
                 onClick={() => onView(node.id)}>
@@ -95,9 +95,10 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
         </div>
         {record && <>
             <div className="kifu-controls">
-                <Button size="compact" variant="outline" onClick={() => onView(root)}>초기 상태</Button>
+                <Button size="compact" variant={viewing === root ? 'default' : 'outline'} aria-current={viewing === root ? 'step' : undefined}
+                    onClick={() => onView(root)}>초기 상태</Button>
                 <Button size="compact" variant="outline" onClick={() => onView(path.at(-1)?.id ?? root)}>경로 끝</Button>
-                <Button size="compact" variant="outline" onClick={() => onView(lineFrom(record, root).at(-1)?.id ?? root)}>메인라인</Button>
+                <Button size="compact" variant="outline" onClick={() => onView(lineFrom(record, root).at(-1)?.id ?? root, root)}>메인라인</Button>
             </div>
             <ol className="kifu-list">{lines(root, 0, true)}</ol>
             <div className="kifu-controls">

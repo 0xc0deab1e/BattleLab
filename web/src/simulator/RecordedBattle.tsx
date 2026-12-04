@@ -5,12 +5,11 @@ import { Battlefield } from './battlefield';
 import { Timeline, ActionSummary } from './timeline';
 import { KifuPanel } from './KifuPanel';
 import { chooseAutomatic, displayOptions } from './automatic';
-import { effectiveMode, lineFrom, pathTo, root, type Kifu, type PlaybackFrame } from './kifu';
+import { adjacentObservation, effectiveMode, lineFrom, observationsAt, root, validChoice, type Choice, type PlaybackFrame } from './kifu';
 import { decimal, exact } from './model';
 import { ExecutionSource } from './provenance';
 import type { makeStore } from './store';
 
-type Inspection = { id: string; index: number };
 type Playback = 'paused' | 'continuous' | 'immediate';
 const emptyEvents: [] = [];
 const labels: Record<PlaybackFrame['kind'], string> = {
@@ -18,83 +17,55 @@ const labels: Record<PlaybackFrame['kind'], string> = {
 };
 const unavailable = { cooldown: '쿨타임', locked: '초월 해금 전', ap: 'AP 부족', targets: '유효 대상 부족' };
 
-function positions(record: Kifu, id: string) {
-    if (id === root) return record.initial;
-    const node = record.nodes[id];
-    return node ? [...(record.transitions[node.parent]?.frames ?? []), ...node.frames] : [];
-}
-
 export function RecordedBattle({ store, active, start }: {
     store: ReturnType<typeof makeStore>; active: boolean; start: (op: 'prepare' | 'batch') => void;
 }) {
     const s = useStore(store);
     const { record, live } = s;
-    const [inspection, setInspection] = useState<Inspection>();
-    const [selection, setSelection] = useState(root);
+
     const [playback, setPlayback] = useState<Playback>('paused');
     const [speed, setSpeed] = useState(1);
-    const [queue, setQueue] = useState<PlaybackFrame[]>([]);
-    const [shown, setShown] = useState<PlaybackFrame>();
+    const [selection, setSelection] = useState<{ frame: PlaybackFrame; choice: Choice }>();
     const generation = useRef(0);
-    const inFlight = useRef(false);
-    const examinedFrames = record && inspection ? positions(record, inspection.id) : [];
-    const examined = inspection ? examinedFrames.at(inspection.index) : undefined;
-    const saved = record && ((record.live.advances ? record.transitions[record.live.parent]?.frames.at(-1) : undefined)
-        ?? (record.live.parent === root ? record.initial.at(-1) : record.nodes[record.live.parent]?.frames.at(-1)));
-    const current = examined ?? (!inspection ? shown ?? saved ?? undefined : undefined);
+    const position = record ? store.position(record) : undefined;
+    const cursor = position?.cursor;
+    const positionFrames = record && cursor ? observationsAt(record, cursor.owner) : [];
+    const current = cursor ? positionFrames.at(cursor.index) : undefined;
     const snapshot = live?.snapshot ?? s.retired ?? s.last;
-    const state = current?.state ?? (live ? snapshot?.state : saved?.state ?? snapshot?.state);
-    const input = !inspection && !queue.length ? live?.input : undefined;
-    const actor = state?.units.find(unit => unit.id === input?.choice.actorId);
+    const state = record ? current?.state : snapshot?.state;
+    const input = current?.decision;
+    const actor = state?.units.find(unit => unit.id === input?.actorId);
     const mode = actor && record ? effectiveMode(record.settings, actor.id, actor.team) : 'manual';
-    const option = input?.choice.options.find(row => row.skillId === s.skill && row.burstLevel === s.burstLevel && row.available);
-    const ready = Boolean(option && (option.count === null || option.count === s.targets.length));
+    const first = input?.options.find(row => row.available);
+    const choice = current && selection?.frame === current ? selection.choice
+        : { skillId: first?.skillId ?? '', burstLevel: first?.burstLevel ?? 0, targets: [] };
+    const option = input?.options.find(row => row.skillId === choice.skillId && row.burstLevel === choice.burstLevel && row.available);
+    const ready = Boolean(input && validChoice(input, choice));
     const busy = Boolean(s.pending);
-    const ended = record?.termination ?? (snapshot?.kind === 'turn_limit' ? 'limit' : snapshot?.kind === 'simulation_ended' ? 'victory' : undefined);
-    const viewing = inspection?.id ?? (record?.live.parent === root ? undefined : record?.live.parent);
-    const pathId = record?.nodes[selection] ? selection : root;
+    const ended = current?.kind === 'limit' ? 'limit' : current?.kind === 'victory' ||
+        (current?.outcome && current.outcome.kind !== 'ongoing') ? 'victory'
+        : !record && snapshot?.kind === 'turn_limit' ? 'limit' : !record && snapshot?.kind === 'simulation_ended' ? 'victory' : undefined;
+    const viewing = cursor?.owner;
+    const pathId = position?.path ?? root;
+    const next = record && cursor && cursor.index >= 0 && (
+        adjacentObservation(record, pathId, cursor, 1) ||
+        current?.kind === 'decision' && lineFrom(record, pathId).some(node => node.parent === cursor.owner));
+    const resolving = Boolean(record && cursor && (cursor.index < 0 || !current || current.kind === 'decision' && !input));
 
     function pause() { generation.current++; setPlayback('paused'); }
-    function clearInspection() { setInspection(undefined); setShown(undefined); setQueue([]); }
-    async function load(value: Kifu) {
-        pause();
-        const ticket = generation.current;
-        await store.restore(value);
-        if (store.getState().error || ticket !== generation.current) return;
-        clearInspection(); setSelection(value.live.parent);
+    function changeChoice(value: Choice) {
+        if (current) setSelection({ frame: current, choice: value });
     }
-    async function showNode(id: string, updateSelection = true) {
-        const record = store.getState().record;
-        if (!record) return;
-        pause();
-        if (updateSelection && id !== root) setSelection(id);
-        setInspection({ id, index: -1 });
-        if (!positions(record, id).length || (id !== root && !record.nodes[id]?.frames.length)) await store.hydrate(record, id);
+    function toggleTarget(id: string) {
+        if (!option || !option.eligibleTargets.includes(id)) return;
+        const targets = choice.targets.includes(id) ? choice.targets.filter(target => target !== id)
+            : option.count === 1 ? [id]
+            : option.count === null || choice.targets.length < option.count ? [...choice.targets, id] : choice.targets;
+        changeChoice({ ...choice, targets });
     }
-    function move(direction: -1 | 1) {
-        if (!record) return;
-        pause();
-        const path = lineFrom(record, pathId);
-        const id = inspection?.id ?? record.live.parent;
-        const sequence = positions(record, id);
-        const index = inspection?.index === undefined || inspection.index < 0 ? sequence.length - 1 : inspection.index;
-        const next = index + direction;
-        if (next >= 0 && next < sequence.length) { setInspection({ id, index: next }); return; }
-        const ordinal = id === root ? -1 : path.findIndex(node => node.id === id);
-        const target = path[ordinal + direction]?.id ?? (direction < 0 && ordinal === 0 ? root : undefined);
-        if (!target) return;
-        const targetFrames = positions(record, target);
-        if (!targetFrames.length) { void showNode(target, false); return; }
-        const first = targetFrames[0].kind === 'decision' && targetFrames.length > 1 ? 1 : 0;
-        setInspection({ id: target, index: direction < 0 ? -1 : first });
-    }
+    function move(direction: -1 | 1) { pause(); store.move(direction); }
     useEffect(() => {
-        if (live?.snapshot.kind === 'prepared') {
-            pause(); clearInspection(); setSelection(root);
-        }
-    }, [live]);
-    useEffect(() => {
-        if (!active) { pause(); return; }
+        if (!active) { if (playback !== 'paused') pause(); return; }
         const onKey = (event: KeyboardEvent) => {
             if (!record || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
                 || (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select, [role="textbox"]')))) return;
@@ -106,47 +77,25 @@ export function RecordedBattle({ store, active, start }: {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     });
-
-    function present(points: PlaybackFrame[], all: boolean) {
-        if (!points.length) return;
-        setShown(all ? points.at(-1) : points[0]);
-        setQueue(all ? [] : points.slice(1));
-    }
-    async function tick(kind: Playback | 'step', manual = false) {
-        if (inFlight.current || store.getState().pending || inspection) return;
-        if (queue.length && !manual) { present(queue, kind === 'immediate'); return; }
-        const before = store.getState();
-        if (!before.record || !before.live) { pause(); return; }
-        inFlight.current = true;
-        const ticket = generation.current;
-        try {
-            if (before.live.input) {
-                const decision = before.live.input.choice;
-                const unit = before.live.snapshot.state.units.find(item => item.id === decision.actorId);
-                const automatic = unit && effectiveMode(before.record.settings, unit.id, unit.team) === 'auto';
-                const choice = !manual && automatic ? chooseAutomatic(decision, before.live.snapshot.state) : undefined;
-                if (!manual && !choice) { pause(); return; }
-                const id = await store.submit(choice);
-                const after = store.getState();
-                if (id) {
-                    const reused = Boolean(before.record.nodes[id]);
-                    setSelection(id);
-                    present(after.record?.nodes[id].frames ?? [], reused || kind === 'immediate');
-                }
-            } else if (before.live.simulation && !before.record.termination) {
-                await store.advance();
-                const after = store.getState();
-                const startIndex = before.live.prelude?.length ?? 0;
-                present(after.live?.prelude?.slice(startIndex) ?? [], kind === 'immediate');
-            } else pause();
-            if (store.getState().error && ticket === generation.current) pause();
-        } finally { inFlight.current = false; }
+    useEffect(() => {
+        if (!active || busy || !resolving || s.error) return;
+        if (!s.view && viewing) store.viewAt(viewing, pathId);
+        else void store.completeView();
+    });
+    async function tick() {
+        if (!current || busy || resolving || !record) return;
+        if (next) { store.move(1); return; }
+        if (ended || s.error) { pause(); return; }
+        if (!input) { await store.advance(); return; }
+        const automatic = mode === 'auto' ? chooseAutomatic(input, current.state) : undefined;
+        if (automatic) await store.submit(automatic, 'auto');
+        else pause();
     }
     useEffect(() => {
-        if (playback === 'paused' || busy || inspection || !active) return;
+        if (playback === 'paused' || busy || resolving || !active) return;
         const ticket = generation.current;
         const timer = window.setTimeout(() => {
-            if (ticket === generation.current) void tick(playback);
+            if (ticket === generation.current) void tick();
         }, playback === 'immediate' ? 0 : 650 / speed);
         return () => window.clearTimeout(timer);
     });
@@ -157,7 +106,6 @@ export function RecordedBattle({ store, active, start }: {
         return display ? `${display} · ${id}` : id;
     }
     const currentEvents = current?.events ?? snapshot?.events ?? emptyEvents;
-    const positionFrames = inspection ? examinedFrames : record && viewing ? positions(record, viewing) : record?.initial ?? [];
     const positionIndex = current ? positionFrames.indexOf(current) : -1;
     const previous = positionIndex > 0 ? positionFrames[positionIndex - 1].state : undefined;
     const changes = current?.state.units.flatMap(unit => {
@@ -167,11 +115,12 @@ export function RecordedBattle({ store, active, start }: {
     }) ?? [];
     if (current?.state.extraTurn && previous?.extraTurn !== current.state.extraTurn)
         changes.push(`추가 턴 · ${actorName(current.state.extraTurn)}`);
-    const finalOutcome = snapshot?.outcome ?? saved?.outcome;
-    const status = inspection ? '기보 조회' : ended === 'victory' ? (finalOutcome?.kind === 'victory' ? finalOutcome.team + ' 승리' : '무승부')
-        : ended === 'limit' ? '안전 한도 도달' : ended === 'stopped' ? '사용자 중단'
-        : ended === 'error' || s.error ? '실행 오류' : playback !== 'paused' ? '재생 중'
-        : input && mode === 'manual' ? '수동 선택 대기' : live ? '일시정지' : record ? '기보 복원 가능' : '대기';
+
+    const finalOutcome = record ? current?.outcome : snapshot?.outcome;
+    const status = ended === 'victory' ? (finalOutcome?.kind === 'victory' ? finalOutcome.team + ' 승리' : '무승부')
+        : ended === 'limit' ? '안전 한도 도달'
+        : s.error ? '실행 오류' : playback !== 'paused' ? '재생 중'
+        : input ? '행동 선택 대기' : record ? '일시정지' : '대기';
 
     return <>
         <section className="panel battle-panel" aria-label="전투 현황">
@@ -185,32 +134,25 @@ export function RecordedBattle({ store, active, start }: {
             {snapshot?.provenance && !record && <ExecutionSource snapshot={snapshot}/>}
             <Battlefield state={state} actor={actor?.id ?? (current?.kind === 'action' ? String(current.events.at(-1)?.data.actorId ?? '') : undefined)}
                 eligible={option?.policy === 'none' || busy ? undefined : option?.eligibleTargets}
-                targets={input ? s.targets : []} onTarget={store.toggleTarget} displayName={actorName}/>
+                targets={input ? choice.targets : []} onTarget={toggleTarget} displayName={actorName}/>
             {record && <div className="action-panel">
                 <div className="kifu-controls">
                     <Button size="compact" variant="outline" disabled={!viewing} onClick={() => move(-1)}>←</Button>
                     <Button size="compact" variant="outline" disabled={!viewing} onClick={() => move(1)}>→</Button>
-                    <span data-testid="playback-position">{current ? labels[current.kind] : input ? '행동 직전' : '실행 위치'}
+                    <span data-testid="playback-position" data-owner={viewing} data-index={cursor?.index}>{current ? labels[current.kind] : '관측 대기'}
                         {current?.kind === 'action' && current.events.at(-1)?.kind === 'action_finished' &&
                             ` · ${String(current.events.at(-1)?.data.actionKind)} · ${String(current.events.at(-1)?.data.skillId)}`}</span>
-                    <Button size="compact" variant="ghost" disabled={!inspection} onClick={() => setInspection(undefined)}>실행 위치로</Button>
-                    {!live && <Button size="compact" disabled={busy} onClick={() => void load(record)}>실행 상태 복원</Button>}
-                    {inspection && examined?.kind === 'decision' && inspection.id !== root && <Button size="compact" disabled={busy} onClick={async () => {
-                        const parent = record.nodes[inspection.id].parent;
-                        await store.restore(record, { parent, advances: record.transitions[parent].advances });
-                        if (!store.getState().error) clearInspection();
-                    }}>이 결정에서 행동 선택</Button>}
+
                 </div>
-                {!inspection && live && <div className="kifu-controls">
-                    <Button size="compact" disabled={busy || (!queue.length && (ended !== undefined || (input && mode === 'manual')))} onClick={() => { pause(); void tick('step'); }}>다음 단계</Button>
-                    <Button size="compact" variant="outline" disabled={Boolean(ended) && !queue.length} onClick={() => setPlayback('continuous')}>연속 재생</Button>
-                    <Button size="compact" variant="outline" disabled={Boolean(ended) && !queue.length} onClick={() => setPlayback('immediate')}>즉시 진행</Button>
+                <div className="kifu-controls">
+                    <Button size="compact" disabled={busy || resolving || !next && Boolean(ended || input && mode === 'manual')}
+                        onClick={() => { pause(); void tick(); }}>다음 단계</Button>
+                    <Button size="compact" variant="outline" disabled={Boolean(ended)} onClick={() => setPlayback('continuous')}>연속 재생</Button>
+                    <Button size="compact" variant="outline" disabled={Boolean(ended)} onClick={() => setPlayback('immediate')}>즉시 진행</Button>
                     <Button size="compact" variant="outline" disabled={playback === 'paused'} onClick={pause}>일시정지</Button>
-                    <Button size="compact" variant="ghost" disabled={Boolean(ended)} onClick={() => { pause(); store.stop(); }}>중단</Button>
-                    {(ended === 'stopped' || ended === 'error') && <Button size="compact" variant="outline" disabled={busy} onClick={store.resume}>계속</Button>}
                     <label>재생 속도 <select value={speed} onChange={e => setSpeed(Number(e.target.value))}>
                         {[0.5, 1, 2, 4].map(value => <option key={value} value={value}>{value}배</option>)}</select></label>
-                </div>}
+                </div>
                 <details><summary>행동 선택 설정</summary>
                     <label>전투 전체 <select value={record.settings.battle} onChange={e => store.setSettings({ ...record.settings, battle: e.target.value as 'auto' | 'manual' })}>
                         <option value="manual">수동</option><option value="auto">자동</option></select></label>
@@ -228,42 +170,35 @@ export function RecordedBattle({ store, active, start }: {
                         }}><option value="">상속</option><option value="manual">수동</option><option value="auto">자동</option></select>
                         <small> 적용 {effectiveMode(record.settings, unit.id, unit.team) === 'manual' ? '수동' : '자동'}</small></label>)}
                 </details>
-                {input && <><h3>{actorName(input.choice.actorId)} · {input.choice.turn}턴 · {mode === 'auto' ? '자동' : '수동'}</h3>
-                    <fieldset className="skill-options" disabled={busy || mode === 'auto'}><legend>스킬 선택</legend>
-                        {[...new Set(displayOptions(input.choice).map(row => row.skillId))].map(id => <div className="skill-group" key={id}>
-                            {displayOptions(input.choice).filter(row => row.skillId === id).map(row => {
+                {input && <><h3>{actorName(input.actorId)} · {input.turn}턴 · {mode === 'auto' ? '자동' : '수동'}</h3>
+                    <fieldset className="skill-options" disabled={busy}><legend>스킬 선택</legend>
+                        {[...new Set(displayOptions(input).map(row => row.skillId))].map(id => <div className="skill-group" key={id}>
+                            {displayOptions(input).filter(row => row.skillId === id).map(row => {
                                 const label = row.name ?? row.skillId;
                                 const name = row.burstLevel ? `${label} · 버스트 ${row.burstLevel} · AP ${row.apCost}` : label;
-                                const selected = s.skill === row.skillId && s.burstLevel === row.burstLevel;
+                                const selected = choice.skillId === row.skillId && choice.burstLevel === row.burstLevel;
                                 return <label key={row.burstLevel} data-active={selected}>
                                     <input type="radio" name="skill" aria-label={name} checked={selected} disabled={!row.available}
-                                        onChange={() => store.selectSkill(row.skillId, row.burstLevel)}/>
+                                        onChange={() => changeChoice({ skillId: row.skillId, burstLevel: row.burstLevel, targets: [] })}/>
                                     <span>{row.slot && <small>S{row.slot} </small>}{name}</span>
                                     <small>{row.reason ? unavailable[row.reason] : '사용 가능'}{row.cooldown > 0 ? ` · ${row.cooldown}턴` : ''}</small>
                                 </label>;
                             })}
                         </div>)}
                     </fieldset>
-                    {option?.policy !== 'none' && option && <fieldset className="target-options" disabled={busy || mode === 'auto'}>
-                        <legend>대상 {s.targets.length} / {option.count ?? '자유'}</legend>
-                        {option.eligibleTargets.map(id => <label key={id}><input type="checkbox" checked={s.targets.includes(id)}
-                            aria-label={id} onChange={() => store.toggleTarget(id)}/>{actorName(id)}{s.targets.includes(id) ? ` · ${s.targets.indexOf(id) + 1}` : ''}</label>)}
+                    {option?.policy !== 'none' && option && <fieldset className="target-options" disabled={busy}>
+                        <legend>대상 {choice.targets.length} / {option.count ?? '자유'}</legend>
+                        {option.eligibleTargets.map(id => <label key={id}><input type="checkbox" checked={choice.targets.includes(id)}
+                            aria-label={id} onChange={() => toggleTarget(id)}/>{actorName(id)}{choice.targets.includes(id) ? ` · ${choice.targets.indexOf(id) + 1}` : ''}</label>)}
                     </fieldset>}
-                    <Button size="compact" disabled={!ready || busy || mode === 'auto' || Boolean(ended)} onClick={() => void tick('step', true)}>행동 제출</Button>
+                    <Button size="compact" disabled={!ready || busy || Boolean(ended)} onClick={() => { pause(); void store.submit(choice, 'manual', true); }}>행동 제출</Button>
                 </>}
             </div>}
             <ActionSummary events={currentEvents} changes={changes}/>
-            <KifuPanel record={record} selection={pathId} viewing={viewing} busy={busy} onView={id => void showNode(id)}
-                onLoad={value => void load(value)} onName={store.editBranch} onDelete={async id => {
-                    pause(); const parent = record?.nodes[id]?.parent ?? root;
-                    await store.deleteBranch(id);
-                    if (store.getState().record?.nodes[id]) return;
-                    setSelection(parent); clearInspection();
-                }} onRevise={async (documents, actions) => {
-                    if (!record) return;
-                    pause(); await store.revise(record, documents, actions);
-                    if (!store.getState().error) { clearInspection(); setSelection(store.getState().record?.live.parent ?? root); }
-                }} onAnalyze={async (documents, prefix) => {
+            <KifuPanel record={record} selection={pathId} viewing={viewing} busy={busy} onView={(id, path) => { pause(); store.viewAt(id, path); }}
+                onLoad={value => { pause(); void store.restore(value); }} onName={store.editBranch}
+                onDelete={id => { pause(); void store.deleteBranch(id); }}
+                onRevise={(documents, actions) => { if (record) { pause(); void store.revise(record, documents, actions); } }} onAnalyze={async (documents, prefix) => {
                     const reply = await store.query({ op: 'analyze_prefix', documents, prefix, depth: 1 });
                     return reply?.kind === 'prefix_analysis'
                         ? `접두부 ${prefix}개 · 다음 행동자 ${actorName(reply.actor)} · ${reply.paths}개 경로 · ${reply.visited}개 노드${reply.complete ? '' : ' · 한도 도달'}`

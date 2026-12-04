@@ -3,8 +3,9 @@ import type { LibraryUse } from '../content-library/library';
 import { type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
 import { BattleLabClient, type WorkerState } from '../wasm/client';
 import { type Provenance, type Snapshot, restore, save } from './model';
-import { children, defaultSettings, effectiveMode, fingerprint, frames, pathTo, restoreKifu, root, sameAction, saveKifu,
-    type Cursor, type Kifu, type KifuNode, type PlaybackFrame, type RecordedAction, type Settings } from './kifu';
+import { adjacentObservation, children, defaultSettings, effectiveMode, fingerprint, frames, lastObservation, lineFrom,
+    observationComplete, observationsAt, pathTo, restoreKifu, root, sameAction, saveKifu, validChoice,
+    type Choice, type Cursor, type Kifu, type KifuNode, type Observation, type PlaybackFrame, type RecordedAction, type Settings } from './kifu';
 
 type Runtime = Pick<BattleLabClient, 'request' | 'initialize' | 'terminate' | 'status'>;
 type Metrics = Pick<Awaited<ReturnType<Runtime['request']>>, 'roundTripMs' | 'workerInitMs' | 'bytes'>;
@@ -19,7 +20,7 @@ type Session = {
     worker: WorkerState; pending: string | null; error: Problem | null;
     metrics: Metrics | null; validation: string; validated: Document[] | null; executed: Document[] | null;
     live: Live | null; last: Snapshot | null; retired: Snapshot | null; record: Kifu | null;
-    skill: string; burstLevel: number; targets: string[]; interrupted: boolean;
+    view: { cursor: Observation; path: string } | null; interrupted: boolean;
 };
 const emptyDoc = { file: 'scenario.battle', source: '' };
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -53,7 +54,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
         theme: saved.data?.theme ?? 'dark', storageWarning: recorded.warning || saved.warning, worker: 'uninitialized',
         pending: null, error: null, metrics: null, validation: '', validated: null,
         executed: null, live: null, last: saved.data?.last ?? null, retired: null, record: recorded.record,
-        skill: '', burstLevel: 0, targets: [], interrupted: false
+        view: null, interrupted: false
     }));
     let workspaceLibrary: LibraryUse | undefined;
     let workspaceBasis: Document[] | undefined;
@@ -72,7 +73,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
     function clearRuntime(interrupted: boolean) {
         const { live, retired } = current();
         set({ live: null, retired: live?.snapshot ?? retired,
-            skill: '', burstLevel: 0, targets: [], interrupted, pending: null });
+            interrupted, pending: null });
         persist();
     }
     async function release(owned: Set<Handle>, token: number, retain?: Live) {
@@ -117,9 +118,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
     }
     function updateLive(live: Live) {
         const completed = ['simulation_ended', 'turn_limit', 'turn_advanced'].includes(live.snapshot.kind);
-        const first = live.input?.choice.options.find(row => row.available);
-        set({ live, retired: null, ...(completed ? { last: live.snapshot } : {}), skill: first?.skillId ?? '', burstLevel: first?.burstLevel ?? 0,
-            targets: [], interrupted: false });
+        set({ live, retired: null, ...(completed ? { last: live.snapshot } : {}), interrupted: false });
         if (completed) persist();
     }
     function updateRecord(record: Kifu | null) {
@@ -154,7 +153,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
     }
     const endReason = (live: Live) => live.snapshot.kind === 'turn_limit' ? 'limit'
         : live.snapshot.kind === 'simulation_ended' || (live.snapshot.outcome && live.snapshot.outcome.kind !== 'ongoing') ? 'victory' : undefined;
-    async function restoreAt(record: Kifu, cursor: Cursor, token: number, revised?: Document[], planned?: RecordedAction[], viewOnly = false) {
+    async function restoreAt(record: Kifu, cursor: Cursor, token: number, revised?: Document[], planned?: RecordedAction[],
+        viewOnly = false, accept = () => true) {
         const owned = ids(current());
         const track = ({ live }: SourceFrame) => {
             if (live.simulation) owned.add(live.simulation);
@@ -214,17 +214,53 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 await release(owned, token, live);
             }
             const advances = await advanceUntil(revised ? 0 : cursor.advances, false);
-            if (token !== epoch) return false;
+            if (token !== epoch || !accept()) return false;
             if (!viewOnly) {
                 restored = { ...restored, live: { parent, advances }, termination: endReason(live) };
                 set({ executed: restored.documents, last: null });
                 updateLive(live);
             }
-            updateRecord(restored);
+            updateRecord({ ...restored, settings: current().record?.documents === record.documents ? current().record!.settings : restored.settings });
             return true;
         } finally {
             await release(owned, token);
         }
+    }
+    function readView(record: Kifu) {
+        return current().view ?? { cursor: lastObservation(record, record.live.parent), path: record.live.parent };
+    }
+    async function hydrateOwner(record: Kifu, owner: string, token: number) {
+        const transition = record.transitions[owner];
+        const points = owner === root ? record.initial : record.nodes[owner]?.frames;
+        const end = transition?.frames.at(-1);
+        if (!points?.length || (transition?.advances && (!end || end.kind === 'decision' && !end.decision)))
+            await restoreAt(record, { parent: owner, advances: transition?.advances ?? 0 }, token, undefined, undefined, true);
+    }
+    async function seekOwner(owner: string, token: number) {
+        const { record, live } = current();
+        if (!record) return;
+        const advances = record.transitions[owner]?.advances ?? 0;
+        if (live && record.live.parent === owner && record.live.advances === advances) return live;
+        if (await restoreAt(record, { parent: owner, advances }, token)) return current().live;
+    }
+    async function advanceOwner(owner: string, token: number) {
+        const live = await seekOwner(owner, token);
+        if (!live?.simulation || token !== epoch || endReason(live)) return false;
+        const owned = ids(current());
+        try {
+            const next = await stepRecord(live, token);
+            if (next.live.simulation) owned.add(next.live.simulation);
+            if (next.live.input) owned.add(next.live.input.id);
+            const points = next.live.prelude ?? [];
+            const check = await fingerprint(points);
+            if (token !== epoch) return false;
+            const record = current().record!;
+            const advances = record.live.advances + 1;
+            updateLive(next.live);
+            updateRecord({ ...record, transitions: { ...record.transitions, [owner]: { advances, frames: points, check } },
+                live: { parent: owner, advances }, termination: endReason(next.live) });
+            return true;
+        } finally { await release(owned, token); }
     }
     function loadWorkspace(fixture: string, supplied?: Document[], library?: LibraryUse) {
         if (current().pending) return;
@@ -233,7 +269,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
             const owned = ids(current());
             set({ documents: docs.map(doc => ({ ...doc })), active: supplied ? supplied.length - 1 : 0, fixture, dirty: Boolean(supplied), validation: '',
                 validated: null, executed: null, live: null, last: null, retired: null,
-                skill: '', burstLevel: 0, targets: [], interrupted: false });
+                view: null, interrupted: false });
             workspaceLibrary = library;
             workspaceBasis = current().documents;
             if (fixture || !supplied) updateRecord(null);
@@ -310,7 +346,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
                     const engine = initial.engine;
                     const initialCheck = await fingerprint(initial.frames);
                     if (token !== epoch) return;
-                    set({ executed: documents, last: null });
+                    set({ executed: documents, last: null, view: null });
                     updateLive(initial.live);
                     updateRecord({ format: 'battlelab-kifu', version: 1, documents, library: source,
                         engine, seed: initial.live.snapshot.state.seed, settings: defaultSettings, initial: initial.frames,
@@ -325,7 +361,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
                     set({ validation: `검증 완료 · ${data.unitCount}개 객체 · Seed ${data.seed}`, validated: documents });
                     return;
                 }
-                set({ executed: documents });
+                set({ executed: documents, view: null });
                 updateRecord(null);
                 const live = frame(data);
                 const provenance: Provenance = { library: source, protocol: 1, mode: 'batch',
@@ -334,98 +370,115 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 await release(owned, token);
             });
         },
-        advance: () => perform('다음 턴', async token => {
-            const { live, record } = current();
-            if (!live?.simulation || !record) return;
-            const owned = ids(current());
-            const next = await stepRecord(live, token);
-            if (next.live.simulation) owned.add(next.live.simulation);
-            if (next.live.input) owned.add(next.live.input.id);
-            const { parent, advances } = record.live;
-            const points = next.live.prelude ?? [];
-            const check = await fingerprint(points);
-            if (token !== epoch) return;
-            const previous = record.transitions[parent];
-            if (previous?.advances === advances + 1 && previous.check !== check) {
-                await release(owned, token);
-                throw new Error('기존 기보의 결정 또는 정산 경계와 일치하지 않습니다.');
-            }
-            updateLive(next.live);
-            updateRecord({ ...record, settings: current().record?.settings ?? record.settings,
-                transitions: previous && previous.advances > advances + 1 ? record.transitions
-                    : { ...record.transitions, [parent]: { advances: advances + 1, frames: points, check } },
-                live: { parent, advances: advances + 1 }, termination: endReason(next.live) ??
-                    (current().record?.termination === 'stopped' ? 'stopped' : undefined) });
-            await release(owned, token);
-        }),
-        selectSkill(skill: string, burstLevel: number) { set({ skill, burstLevel, targets: [] }); },
-        toggleTarget(id: string) {
-            const { targets, skill, burstLevel, live } = current();
-            const option = live?.input?.choice.options.find(row => row.skillId === skill && row.burstLevel === burstLevel && row.available);
-            if (!option?.eligibleTargets.includes(id) || option.policy === 'none') return;
-            if (targets.includes(id)) set({ targets: targets.filter(target => target !== id) });
-            else if (option.count === 1) set({ targets: [id] });
-            else if (option.count === null || targets.length < option.count) set({ targets: [...targets, id] });
+
+        viewAt(owner: string, path?: string) {
+            const record = current().record;
+            if (!record || (owner !== root && !record.nodes[owner])) return;
+            const selected = readView(record).path;
+            const onPath = owner === root || lineFrom(record, selected).some(node => node.id === owner);
+            const cursor = observationComplete(record, owner) ? lastObservation(record, owner) : { owner, index: -1 };
+            set({ view: { cursor, path: path ?? (onPath ? selected : owner) }, error: null });
         },
-        submit(automatic?: { skillId: string; burstLevel: number; targets: string[] }) {
-            let id: string | undefined;
+        move(direction: -1 | 1) {
+            const record = current().record;
+            if (!record) return;
+            const view = readView(record);
+            const cursor = view.cursor.index < 0 ? lastObservation(record, view.cursor.owner) : view.cursor;
+            const next = adjacentObservation(record, view.path, cursor, direction);
+            if (next) { set({ view: { path: view.path, cursor: next } }); return; }
+            const owners = [root, ...lineFrom(record, view.path).map(node => node.id)];
+            const owner = owners[owners.indexOf(cursor.owner) + direction];
+            if (owner && !observationsAt(record, owner).length) {
+                const pendingView = { path: view.path, cursor: { owner, index: direction === 1 ? 0 : -1 } };
+                set({ view: pendingView, error: null });
+            }
+        },
+        position: readView,
+        completeView() {
+            return perform('관측 복원', async token => {
+                const { record, view } = current();
+                if (!record || !view) return;
+                const owner = view.cursor.owner;
+                await hydrateOwner(record, owner, token);
+                if (view.cursor.index >= 0) return;
+                while (token === epoch && current().view === view && !observationComplete(current().record!, owner)) {
+                    if (!await advanceOwner(owner, token)) return;
+                }
+                if (token === epoch && current().view === view)
+                    set({ view: { ...view, cursor: lastObservation(current().record!, owner) } });
+            });
+        },
+        advance() {
+            return perform('다음 턴', async token => {
+                const record = current().record;
+                if (!record) return;
+                const view = readView(record);
+                set({ view });
+                const cursor = view.cursor;
+                const index = observationsAt(record, cursor.owner).length;
+                if (await advanceOwner(cursor.owner, token) && current().view === view && token === epoch)
+                    set({ view: { ...view, cursor: { owner: cursor.owner, index } } });
+            });
+        },
+        submit(choice: Choice, selectedBy: RecordedAction['selectedBy'] = 'manual', jumpToEnd = false) {
             return perform('행동 제출', async token => {
-                const { live, record, skill, burstLevel, targets } = current();
-                if (!record || !live?.input) return;
-                const choice = automatic ?? { skillId: skill, burstLevel, targets };
-                const { actorId, turn } = live.input.choice;
-                const unit = live.snapshot.state.units.find(item => item.id === actorId);
-                const option = live.input.choice.presentation?.find(row => row.skillId === choice.skillId && row.burstLevel === choice.burstLevel);
-                if (automatic && (!unit || effectiveMode(record.settings, actorId, unit.team) !== 'auto')) return;
-                const action: RecordedAction = { actor: actorId, turn, skill: choice.skillId, burstLevel: choice.burstLevel,
-                    targets: choice.targets, selectedBy: automatic ? 'auto' : 'manual',
+                const record = current().record;
+                if (!record) return;
+                const view = readView(record);
+                const parent = view.cursor.owner;
+                const point = observationsAt(record, parent).at(view.cursor.index);
+                const decision = point?.decision;
+                if (!decision || !validChoice(decision, choice)) return;
+                const unit = point.state.units.find(item => item.id === decision.actorId);
+                if (selectedBy === 'auto' && (!unit || effectiveMode(record.settings, unit.id, unit.team) !== 'auto')) return;
+                const option = decision.presentation?.find(row => row.skillId === choice.skillId && row.burstLevel === choice.burstLevel);
+                const action: RecordedAction = { actor: decision.actorId, turn: decision.turn, skill: choice.skillId,
+                    burstLevel: choice.burstLevel, targets: choice.targets, selectedBy,
                     displayName: option?.name ?? undefined, slot: option?.slot ?? undefined };
-                const parent = record.live.parent;
                 const existing = children(record, parent).find(node => sameAction(node.action, action));
                 if (existing) {
-                    if (await restoreAt(record, { parent: existing.id, advances: 0 }, token)) id = existing.id;
+                    const cursor = observationComplete(record, existing.id) ? lastObservation(record, existing.id) : { owner: existing.id, index: -1 };
+                    set({ view: { path: existing.id, cursor } });
                     return;
                 }
+                set({ view });
+                const live = await seekOwner(parent, token);
+                if (!live || token !== epoch || current().view !== view) return;
                 const owned = ids(current());
-                const next = await performAction(live, action, token);
-                if (next.live.simulation) owned.add(next.live.simulation);
-                const check = await fingerprint(next.frames);
-                if (token !== epoch) return;
-                id = crypto.randomUUID();
-                const node: KifuNode = { id, parent, name: '', action, frames: next.frames, check, termination: endReason(next.live) };
-                updateLive(next.live);
-                updateRecord({ ...record, settings: current().record?.settings ?? record.settings,
-                    nodes: { ...record.nodes, [id]: node }, main: record.main[parent] ? record.main : { ...record.main, [parent]: id },
-                    live: { parent: id, advances: 0 }, termination: endReason(next.live) ??
-                        (current().record?.termination === 'stopped' ? 'stopped' : undefined) });
-                await release(owned, token);
-            }).then(() => id);
+                try {
+                    const next = await performAction(live, action, token);
+                    if (next.live.simulation) owned.add(next.live.simulation);
+                    const check = await fingerprint(next.frames);
+                    if (token !== epoch) return;
+                    const id = crypto.randomUUID();
+                    const active = current().record!;
+                    const node: KifuNode = { id, parent, name: '', action, frames: next.frames, check, termination: endReason(next.live) };
+                    updateLive(next.live);
+                    updateRecord({ ...active, nodes: { ...active.nodes, [id]: node },
+                        main: active.main[parent] ? active.main : { ...active.main, [parent]: id },
+                        live: { parent: id, advances: 0 }, termination: endReason(next.live) });
+                    if (current().view === view)
+                        set({ view: { path: id, cursor: { owner: id, index: jumpToEnd ? -1 : 0 } } });
+                } finally { await release(owned, token); }
+            });
         },
         restore(record: Kifu, cursor = record.live) {
-            return perform('기보 복원', async token => { await restoreAt(record, cursor, token); });
-        },
-        hydrate(record: Kifu, id: string) {
-            return perform('기보 조회 복원', async token => {
-                await restoreAt(record, { parent: id, advances: 0 }, token, undefined, undefined, true);
+            return perform('기보 복원', async token => {
+                const view = current().view;
+                if (await restoreAt(record, cursor, token, undefined, undefined, false, () => current().view === view))
+                    set({ view: { path: cursor.parent, cursor: { owner: cursor.parent, index: -1 } } });
             });
         },
         revise(record: Kifu, documents: Document[], actions: RecordedAction[]) {
-            return perform('행동 계획 재실행', async token => { await restoreAt(record, { parent: root, advances: 0 }, token, documents, actions); });
+            return perform('행동 계획 재실행', async token => {
+                const view = current().view;
+                if (await restoreAt(record, { parent: root, advances: 0 }, token, documents, actions, false, () => current().view === view))
+                    set({ view: null });
+            });
         },
         setSettings(settings: Settings) {
             const { record } = current();
             if (record) updateRecord({ ...record, settings });
-        },
-        stop() {
-            const { record } = current();
-            if (record) updateRecord({ ...record, termination: 'stopped' });
-        },
-        resume() {
-            const { record } = current();
-            if (record && (record.termination === 'stopped' || record.termination === 'error')) {
-                set({ error: null });
-                updateRecord({ ...record, termination: undefined });
-            }
         },
         editBranch(id: string, name?: string) {
             const { record, pending } = current();
@@ -447,14 +500,21 @@ export function makeStore(client: Runtime, storage?: Storage) {
                         pending.push(child.id);
                     }
                 }
-                if (removed.has(record.live.parent) && !await restoreAt(record, { parent, advances: record.transitions[parent].advances }, token)) return;
+                const owned = ids(current());
+                if (removed.has(record.live.parent)) set({ live: null });
                 const updated = current().record;
                 if (!updated || token !== epoch) return;
                 const main = Object.fromEntries(Object.entries(updated.main).filter(([key, child]) => !removed.has(key) && !removed.has(child)));
                 const sibling = children(updated, parent).find(node => !removed.has(node.id));
                 if (!main[parent] && sibling) main[parent] = sibling.id;
-                updateRecord({ ...updated, main, nodes: Object.fromEntries(Object.entries(updated.nodes).filter(([key]) => !removed.has(key))),
+                const view = readView(updated);
+                if (removed.has(view.cursor.owner)) set({ view: { cursor: lastObservation(updated, parent), path: parent } });
+                else if (removed.has(view.path)) set({ view: { ...view, path: view.cursor.owner } });
+                const live = removed.has(updated.live.parent) ? { parent, advances: updated.transitions[parent].advances } : updated.live;
+                updateRecord({ ...updated, main, live, termination: live === updated.live ? updated.termination : undefined,
+                    nodes: Object.fromEntries(Object.entries(updated.nodes).filter(([key]) => !removed.has(key))),
                     transitions: Object.fromEntries(Object.entries(updated.transitions).filter(([key]) => !removed.has(key))) });
+                await release(owned, token);
             });
         }
     });

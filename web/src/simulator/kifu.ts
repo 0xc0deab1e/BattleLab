@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { documentSchema, eventSchema, outcomeSchema, stateSchema, type Data, type Document, type Event } from '../contracts/protocol';
+import { decisionSchema, documentSchema, eventSchema, outcomeSchema, stateSchema, type Data, type Document, type Event, type Decision } from '../contracts/protocol';
 import { libraryUseSchema } from '../content-library/library';
 import { submittedSchema } from './model';
 
@@ -16,7 +16,7 @@ export const actionSchema = submittedSchema.extend({
 export type RecordedAction = z.infer<typeof actionSchema>;
 const frameSchema = z.object({
     kind: z.enum(['entry', 'action', 'settled', 'decision', 'victory', 'limit']),
-    state: stateSchema, events: z.array(eventSchema), outcome: outcomeSchema.optional()
+    state: stateSchema, events: z.array(eventSchema), outcome: outcomeSchema.optional(), decision: decisionSchema.optional()
 });
 export type PlaybackFrame = z.infer<typeof frameSchema>;
 const transitionSchema = z.object({ advances: z.int().min(0).max(251), frames: z.array(frameSchema), check: z.string() });
@@ -58,6 +58,39 @@ export const kifuSchema = z.object({
     }
 });
 export type Kifu = z.infer<typeof kifuSchema>;
+export type Observation = { owner: string; index: number };
+export type Choice = { skillId: string; burstLevel: number; targets: string[] };
+
+export function observationsAt(record: Kifu, owner: string) {
+    return [...(owner === root ? record.initial : record.nodes[owner]?.frames ?? []),
+        ...(record.transitions[owner]?.frames ?? [])];
+}
+
+export function lastObservation(record: Kifu, owner: string): Observation {
+    return { owner, index: observationsAt(record, owner).length - 1 };
+}
+
+export function adjacentObservation(record: Kifu, path: string, cursor: Observation, direction: -1 | 1): Observation | undefined {
+    const owners = [root, ...lineFrom(record, path).map(node => node.id)];
+    const index = cursor.index + direction;
+    if (index >= 0 && index < observationsAt(record, cursor.owner).length) return { owner: cursor.owner, index };
+    const owner = owners[owners.indexOf(cursor.owner) + direction];
+    if (owner !== undefined && observationsAt(record, owner).length) {
+        return direction === -1 ? lastObservation(record, owner) : { owner, index: 0 };
+    }
+}
+
+export function observationComplete(record: Kifu, owner: string) {
+    const frame = observationsAt(record, owner).at(-1);
+    return Boolean(frame && (frame.kind === 'decision' && frame.decision ||
+        frame.kind === 'victory' || frame.kind === 'limit' || frame.outcome && frame.outcome.kind !== 'ongoing'));
+}
+
+export function validChoice(decision: Decision, choice: Choice) {
+    const option = decision.options.find(row => row.available && row.skillId === choice.skillId && row.burstLevel === choice.burstLevel);
+    return Boolean(option && (option.count === null || option.count === choice.targets.length) &&
+        new Set(choice.targets).size === choice.targets.length && choice.targets.every(target => option.eligibleTargets.includes(target)));
+}
 export function effectiveMode(settings: Settings, actor: string, team: string) {
     if (Object.hasOwn(settings.actors, actor)) return settings.actors[actor];
     if (Object.hasOwn(settings.teams, team)) return settings.teams[team];
@@ -115,12 +148,14 @@ export function frames(data: Data, events: Event[], offset = 0): PlaybackFrame[]
     }
     const kind = data.kind === 'prepared' ? 'entry' : data.kind === 'input_required' ? 'decision'
         : data.kind === 'simulation_ended' ? 'victory' : data.kind === 'turn_limit' ? 'limit' : 'settled';
-    result.push({ kind, state: data.state, events: events.slice(from), outcome: 'outcome' in data ? data.outcome : undefined });
+    result.push({ kind, state: data.state, events: events.slice(from), outcome: 'outcome' in data ? data.outcome : undefined,
+        decision: data.kind === 'input_required' ? data.decision : undefined });
     return result;
 }
 
 export async function fingerprint(points: PlaybackFrame[]) {
-    const bytes = new TextEncoder().encode(JSON.stringify(points.map(point => frameSchema.parse(point))));
+    // Keep v1 observation checks compatible with recordings made before choices were cached.
+    const bytes = new TextEncoder().encode(JSON.stringify(points.map(point => ({ ...frameSchema.parse(point), decision: undefined }))));
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
