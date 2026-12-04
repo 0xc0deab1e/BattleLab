@@ -32,11 +32,12 @@ export function UnitDetails({ unit }: { unit: Unit }) {
     </div>;
 }
 
-export const Battlefield = memo(function Battlefield({ state, actor, eligible, targets, onTarget }: {
+export const Battlefield = memo(function Battlefield({ state, actor, eligible, targets, onTarget, displayName }: {
     state?: State; actor?: string; eligible?: string[]; targets: string[]; onTarget: (id: string) => void;
+    displayName?: (id: string) => string;
 }) {
     const [expanded, setExpanded] = useState<string>();
-    if (!state) return <div className="empty battle-empty"><Activity size={24}/><strong>전투 준비 대기</strong><p>DSL 예제를 선택하고 일괄 실행하거나 전투를 준비하세요.</p></div>;
+    if (!state) return <div className="empty battle-empty"><Activity size={24}/><strong>전투 준비 대기</strong><p>시나리오 빌더에서 편성하거나 저장한 기보를 불러오세요.</p></div>;
     const grouped = new Map<string, Unit[]>();
     for (const unit of state.units) {
         const team = grouped.get(unit.team) ?? [];
@@ -54,7 +55,7 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                     data-selected={selected} data-testid={`unit-${unit.id}`}>
                     <div className="unit-top">
                         <span className="unit-avatar" title={unit.id}>{unit.isDead ? <Skull size={15}/> : unit.id.slice(0, 2).toUpperCase()}</span>
-                        <div className="min-w-0 flex-1"><strong className="block truncate">{unit.definitionId}</strong><code className="muted">@{unit.id}</code></div>
+                        <div className="min-w-0 flex-1"><strong className="block truncate" title={unit.definitionId}>{displayName?.(unit.id) || unit.definitionId}</strong></div>
                         {unit.id === actor && <Badge tone="success">행동자</Badge>}
                         {unit.isDead && <Badge tone="danger">사망</Badge>}
                         {state.extraTurn === unit.id && <Badge tone="warning"><Zap size={11}/>추가 턴</Badge>}

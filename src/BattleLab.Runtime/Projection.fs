@@ -69,6 +69,8 @@ module internal Projection =
                          "penetration",rational stats.Damage.Penetration; "damageIncrease",rational stats.Damage.DamageIncrease
                          "damageReduction",rational stats.Damage.DamageReduction
                          "criticalDamageReduction",rational stats.Damage.CriticalDamageReduction
+                         "finalDamageIncrease",rational stats.Damage.FinalDamageIncrease
+                         "finalDamageReduction",rational stats.Damage.FinalDamageReduction
                          "effectiveness",rational stats.Application.Effectiveness; "resilience",rational stats.Application.Resilience]) row.Defaults
                  "unlocks",array unlock row.Unlocks]
         obj ["kind",str "catalog"; "units",array unit catalog.Units
@@ -222,7 +224,7 @@ module internal Projection =
              "drawCount",str(string battle.Random.DrawCount); "extraTurn",optional str battle.ExtraTurn
              "seed",str(string seed); "turnLimit",intNode limit]
 
-    let decision (row: SimulationDecision) =
+    let decision presentation (row: SimulationDecision) =
         let skill (option: SkillOption) =
             let kind,count =
                 match option.Policy with
@@ -235,4 +237,21 @@ module internal Projection =
                  "apCost",intNode option.ApCost; "available",flag option.Available]
         obj ["actorId",str row.Action.Turn.ActorId; "turnSource",label row.Action.Turn.Source
              "turn",str(string (row.Action.State.TurnsConsumed + 1L))
-             "options",array skill row.Options]
+             "options",array skill row.Options
+             yield! match presentation with
+                    | None -> []
+                    | Some (ordering: (string * int option * string option) list) ->
+                        let metadata = ordering |> List.mapi (fun index (id, slot, name) -> id, (index, slot, name)) |> Map.ofList
+                        let describe (entry: SkillPresentation) =
+                            let node = skill entry.Option :?> JsonObject
+                            let index, slot, name = metadata |> Map.tryFind entry.Option.SkillId |> Option.defaultValue (System.Int32.MaxValue, None, None)
+                            node["order"] <- intNode index
+                            node["slot"] <- optional intNode slot
+                            node["name"] <- optional str name
+                            node["cooldown"] <- intNode entry.Cooldown
+                            node["reason"] <- optional str entry.Unavailable
+                            node["extraTurn"] <- flag entry.ExtraTurn
+                            node["pureHeal"] <- flag entry.PureHeal
+                            node["recommendedTargets"] <- array str entry.RecommendedTargets
+                            node :> JsonNode
+                        ["presentation",array describe row.Presentation]]

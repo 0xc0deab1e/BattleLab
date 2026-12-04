@@ -7,7 +7,7 @@ export const statFields = [
     ['resilience', '효과 저항'], ['critical_rate', '치명 확률'], ['critical_damage', '치명 피해'],
     ['penetration', '관통력'], ['damage_increase', '피해 증가'], ['damage_reduction', '피해 감소'],
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
-    ['final_damage_reduction', '최종 피해 감소'], ['growth', '성장 단계']
+    ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계']
 ] as const;
 const stats = z.partialRecord(z.enum(statFields.map(([key]) => key)), z.string());
 const participant = z.object({
@@ -23,7 +23,7 @@ export const draftSchema = z.object({
 }).strict();
 export type Draft = z.infer<typeof draftSchema>;
 export type Participant = z.infer<typeof participant>;
-export const emptyDraft: Draft = { version: 1, seed: '42', limit: '10', teams: ['blue', 'red'], participants: [], actions: [] };
+export const emptyDraft: Draft = { version: 1, seed: '42', limit: '250', teams: ['blue', 'red'], participants: [], actions: [] };
 export const emptyParticipant = (id: string, definition: string, team: string): Participant =>
     ({ id, definition, team, stats: {}, element: '', levels: {}, equipment: [], immunity: [], restrictions: [] });
 const word = (value: string) => {
@@ -50,17 +50,32 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     if (BigInt(seed) > 18446744073709551615n || BigInt(limit) > 250n) throw new Error('Seed 또는 턴 한도를 확인하세요.');
     const fighters = draft.participants.map(p => {
         const def = catalog.units.find(unit => unit.id === p.definition);
-        if (!def || !teams.has(p.team)) throw new Error(p.id + '의 정의 또는 팀 참조를 확인하세요.');
+        if (!def) throw new Error(`${p.id}의 캐릭터 정의 ${p.definition}이 없습니다. 라이브러리에서 추가하거나 콘텐츠 파일을 가져오세요.`);
+        if (!teams.has(p.team)) throw new Error(`${p.id}의 진영 ${p.team}을 찾을 수 없습니다. 편성의 진영 설정을 확인하세요.`);
+        const maxHp = p.stats.max_hp || def.defaults?.maxHp;
+        if (!maxHp || Number(maxHp) <= 0) throw new Error(`${p.id}의 최대 HP에 양수를 입력하세요.`);
+        if (Number(p.stats.hp || maxHp) < 1 || Number(p.stats.hp || maxHp) > Number(maxHp))
+            throw new Error(`${p.id}의 초기 HP는 1에서 최대 HP 사이여야 합니다.`);
+        if (Number(p.stats.speed || def.defaults?.speed || 0) <= 0)
+            throw new Error(`${p.id}의 속도에 양수를 입력하세요.`);
         const fields = statFields.flatMap(([key]) => {
             const raw = p.stats[key];
             if (raw === undefined || raw === '') return [];
-            return ['(' + key + ' ' + number(raw, integerFields.has(key) ? nat : decimalFields.has(key) ? decimal : ratio) + ')'];
+            try {
+                return ['(' + key + ' ' + number(raw, integerFields.has(key) || key === 'ap' ? nat : decimalFields.has(key) ? decimal : ratio) + ')'];
+            } catch { throw new Error(`${p.id}의 ${statFields.find(([field]) => field === key)?.[1]} 입력을 확인하세요 · ${raw}`); }
         });
         if (p.element) {
             if (!['neutral', 'fire', 'water', 'earth', 'light', 'dark'].includes(p.element)) throw new Error('정의되지 않은 속성입니다.');
             fields.push('(element ' + p.element + ')');
         }
-        const levels = ordered(p.levels).map(skill => '(' + word(skill) + ' ' + number(p.levels[skill], nat) + ')');
+        const levels = ordered(p.levels).map(skill => {
+            const configured = def.skills.find(row => row.id === skill);
+            const level = number(p.levels[skill], nat);
+            if (!configured || Number(level) < 1 || Number(level) > configured.maxLevel)
+                throw new Error(`${p.id}의 ${skill} 강화가 유효하지 않습니다. 스킬 강화 값을 다시 선택하세요.`);
+            return '(' + word(skill) + ' ' + level + ')';
+        });
         if (levels.length) fields.push('(levels ' + levels.join(' ') + ')');
         for (const [name, values] of [['equipment', p.equipment], ['immunity', p.immunity], ['restriction', p.restrictions]] as const) {
             if (values.length) fields.push('(' + name + ' ' + values.map(word).join(' ') + ')');
@@ -69,7 +84,11 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     });
     const acts = draft.actions.map(action => {
         const targets = action.targets.trim() ? action.targets.trim().split(/\s+/).map(word) : [];
-        if (!ids.has(action.actor) || targets.some(target => !ids.has(target))) throw new Error('행동 계획의 인스턴스 ID를 확인하세요.');
+        if (!ids.has(action.actor) || targets.some(target => !ids.has(target)) || new Set(targets).size !== targets.length)
+            throw new Error('행동 계획의 참가자와 중복 대상을 확인하세요.');
+        const actor = draft.participants.find(row => row.id === action.actor);
+        if (!catalog.units.find(unit => unit.id === actor?.definition)?.skills.some(skill => skill.id === action.skill))
+            throw new Error(`${action.actor}에게 ${action.skill} 스킬이 없습니다. 행동 계획의 스킬을 확인하세요.`);
         const level = action.burst ?? '0';
         const burst = level === '0' ? [] : [`(burst ${level})`];
         return '  (act ' + [word(action.actor), word(action.skill), ...burst, ...targets].join(' ') + ')';

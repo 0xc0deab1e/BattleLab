@@ -559,6 +559,64 @@ module EffectEvaluator =
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
                 else activate ())
 
+    /// Inspect possible effects against the current decision without consuming random draws.
+    let possibleOperations state action effect =
+        let roles =
+            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None
+              ActionId = None; TriggerId = None }
+        let context = initial action state [] roles
+        let passes ctx test = condition ctx test |> Result.defaultValue false
+        let possible ctx rate yes no =
+            match evaluate ctx rate with
+            | Ok value ->
+                [ if Rational.compare value (Rational.ofInt 0) > 0 then yield! yes ()
+                  if Rational.compare value (Rational.ofInt 1) < 0 then yield! no () ]
+            | Error _ -> []
+        let targets ctx target =
+            match selectCandidates ctx target with
+            | Error _ -> []
+            | Ok candidates ->
+                let count = defaultArg target.Limit candidates.Length
+                let possible = if target.RandomOrder && count > 0 then candidates else List.truncate count candidates
+                List.map (fun (unit: BattleUnit) -> unit.Id) possible
+        let rec targetEffect ctx = function
+            | Execute op -> [op]
+            | TargetSequence children -> List.collect (targetEffect ctx) children
+            | TargetWhen(test, child) -> if passes ctx test then targetEffect ctx child else []
+            | TargetChance(rate, yes, no) -> possible ctx rate (fun () -> targetEffect ctx yes) (fun () -> targetEffect ctx no)
+            | Attempt(policy, child) ->
+                let target = ctx.CurrentTarget.Value
+                if not (LifeFilter.matches policy.TargetLife target)
+                   || Set.contains policy.Kind target.Application.Restrictions
+                   || not (Option.forall (passes ctx) policy.Requirement) then []
+                else
+                    match policy.Activation with
+                    | None -> targetEffect ctx child
+                    | Some rate -> possible ctx rate (fun () -> targetEffect ctx child) (fun () -> [])
+        let rec whole = function
+            | ForTargets(target, op) -> if List.isEmpty (targets context target) then [] else [op]
+            | ForEachTarget(target, child) ->
+                targets context target
+                |> List.collect (fun id -> targetEffect { context with CurrentTarget = Some state.Units[id] } child)
+            | Sequence children -> List.collect whole children
+            | Choose(test, yes, no) -> whole (if passes context test then yes else no)
+            | When(test, child) -> if passes context test then whole child else []
+            | Chance(rate, yes, no) -> possible context rate (fun () -> whole yes) (fun () -> whole no)
+        whole effect
+
+    let rec private allTargetOperations = function
+        | Execute op -> [op]
+        | TargetSequence children -> List.collect allTargetOperations children
+        | TargetWhen(_, child) | Attempt(_, child) -> allTargetOperations child
+        | TargetChance(_, yes, no) -> allTargetOperations yes @ allTargetOperations no
+
+    let rec allOperations = function
+        | ForTargets(_, op) -> [op]
+        | ForEachTarget(_, child) -> allTargetOperations child
+        | Sequence children -> List.collect allOperations children
+        | When(_, child) -> allOperations child
+        | Choose(_, yes, no) | Chance(_, yes, no) -> allOperations yes @ allOperations no
+
     type private Work =
         | Whole of Effect
         | OnTarget of targetId: string * TargetEffect

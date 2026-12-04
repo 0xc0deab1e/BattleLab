@@ -8,6 +8,7 @@
  (ultimate destruction-blade)
 
  (skill twin-mega-cannon
+   (slot 1) (display_name 트윈 메가 캐논)
    (input_targets enemies 1)
    (effect attack (targets chosen (attack_contact)))
    (effect delay (each (contacts action)
@@ -28,6 +29,7 @@
      (effect raptor (targets self (follow_up crush-gear)))))
 
  (skill crush-gear
+   (slot 2) (display_name 크러시 기어)
    (selectable false) (input_targets none) (cooldown 3)
    (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment)
      (sequence
@@ -40,6 +42,7 @@
    (level 5 (cooldown 1)))
 
  (skill destruction-blade
+   (slot 3) (display_name 디스트럭션 블레이드)
    (input_targets none) (cooldown 5) (cooldown_before_effects true)
    (effect dispel (each enemies (attempt buff_dispel 70% normal check
      (clear_buffs all))))

@@ -178,6 +178,20 @@ dotnet run --project src/BattleLab.Console -- --exact single a 1 5 unlimited exa
 
 콘솔 예제의 지표는 지정 캐릭터의 최종 AP이고 성공 조건은 AP가 0보다 큰 것이다. 저항 예제에서 AP가 0이 되는 확률 3/5는 효과 적용에 해당하며, AP가 남는 확률 2/5에는 발동 실패와 저항이 포함된다. 마지막 명령은 제한으로 종료 코드 3을 반환하며, 성공 질량 1/2와 미탐색 질량 1/2를 보고한다.
 
+### 기보 행동 계획 분석
+
+전투 시뮬레이터에서 **선택 경로 DSL**을 저장하면 콘텐츠와 `act` 선언이 들어 있는 분석 입력을 얻는다. 다음 예에서 `all`은 전체 행동자를, 숫자 접두부는 저장 경로 앞에서 고정할 행동 수를 지정한다. 행동자 ID를 지정하면 해당 캐릭터의 행동만 고정한다.
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --record-plan paths all 2 4 battlelab-path.battle
+dotnet run --project src/BattleLab.Console -- --record-plan paths fighter-1 all 4 battlelab-path.battle
+dotnet run --project src/BattleLab.Console -- --record-plan decision all 2 2 battlelab-path.battle
+dotnet run --project src/BattleLab.Console -- --record-plan seeds all all 4 battlelab-path.battle
+dotnet run --project src/BattleLab.Console -- --record-plan exact all all 4 battlelab-path.battle
+```
+
+`decision`은 기록된 접두부를 Seed로 한 번 실행하고 실제 다음 결정에서 지정 깊이만큼 탐색한다. `paths`, `seeds`, `exact`는 기록을 기존 정책 제약으로 적용하며 깊이는 전투 시작부터 센다. 전체 행동자 및 전체 계획을 고정하면 정확 확률과 다중 Seed에서 각 결정의 기록 행동 한 개만 허용한다. 새로운 난수 분기나 Seed에서 기존 선택이 불가능하면 정책 불충족으로 기록한다. 깊이가 짧으면 접두부 이후를 탐색할 수 없으므로 비교할 행동 수에 맞춰 깊이를 지정한다.
+
 ### Expectiminimax 적대적 정책 탐색
 
 `Expectiminimax.run`과 `Expectimax.run`은 같은 탐색기를 거친다. 기존 행동 제약을 적용한 뒤 실제 행동권을 얻은 캐릭터의 역할로 다음 행동을 결정한다. 역할 지정 우선순위는 캐릭터, 팀, 전체 전투 순이며 동일 범위에 역할을 중복 지정하면 오류를 반환한다. 역할이 지정되지 않은 캐릭터는 요청의 `Other` 선택 함수를 사용한다. MAX와 MIN은 하나의 점수를 각각 최대화·최소화한다. `Metric`의 `Objective.Direction`은 기존 Expectimax에서 최적화 방향을 지정하며, Expectiminimax에서는 각 행동 주체의 역할이 방향을 정한다.

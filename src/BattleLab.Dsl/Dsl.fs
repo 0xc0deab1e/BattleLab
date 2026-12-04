@@ -748,6 +748,8 @@ module Dsl =
                 let mutable tiers = []
                 let mutable effects = []
                 let mutable triggers = []
+                let mutable slot = None
+                let mutable display = false
                 for item in items do
                     match parts item with
                     | "level", ordinal::changes ->
@@ -769,6 +771,10 @@ module Dsl =
                             | _ -> fail row "Burst can override an effect or the target policy")
                         tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
+                    | "slot",[value] when slot.IsNone -> slot <- Some(integer 1 3 value)
+                    | "display_name",words when not display && not words.IsEmpty ->
+                        words |> List.iter (atom >> ignore)
+                        display <- true
                     | "cooldown_before_effects",[flag] when cooldownBeforeEffects.IsNone -> cooldownBeforeEffects <- Some(boolean flag)
                     | "selectable",[flag] when selectable.IsNone -> selectable <- Some(boolean flag)
                     | "input_targets",_ when inputTargets.IsNone ->
@@ -1005,5 +1011,26 @@ module Dsl =
             |> Result.mapError (fun message ->
                 { File = documents |> List.tryHead |> Option.map fst |> Option.defaultValue ""; Line = 1L; Column = 1L
                   Stage = "semantic"; Code = "dsl_semantic"; Message = message }))
+
+    /// Presentation order is kept separately from the engine's ordered action contract.
+    let skillPresentation documents =
+        compileDocuments documents (fun groups ->
+            let units =
+                groups |> List.collect (fun (_,_,nodes) -> nodes) |> List.choose (fun node ->
+                    match parts node with
+                    | "unit", id::fields ->
+                        let skills =
+                            fields |> List.choose (fun field ->
+                                match parts field with
+                                | "skill", key::body ->
+                                    let slot = body |> List.tryPick (fun item ->
+                                        match parts item with "slot",[value] -> Some(integer 1 3 value) | _ -> None)
+                                    let display = body |> List.tryPick (fun item ->
+                                        match parts item with "display_name",words -> Some(String.concat " " (List.map atom words)) | _ -> None)
+                                    Some(atom key, slot, display)
+                                | _ -> None)
+                        Some(atom id, skills)
+                    | _ -> None)
+            Result.Ok(Map.ofList units))
 
     let load file source = loadMany [file, source]

@@ -12,6 +12,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | --- | --- |
 | `catalog` | `documents`의 콘텐츠를 검증하고 정의·원본 위치와 콘텐츠 문서를 조회한다 |
 | `analyze_turn_order` | `participants: [{id, team, speed, gauge}]`, `actionCount`로 단순 행동 순서를 분석한다 |
+| `analyze_prefix` | `documents`의 `act`에서 앞 `prefix`개 행동을 재제출하고 다음 결정에서 `depth`만큼 탐색한다 |
 | `validate` | `documents: [{file, source}]`의 DSL과 구성을 검사한다 |
 | `batch` | `documents`의 행동 계획 전체를 실행한다 |
 | `prepare` | `documents`로 초기 시뮬레이션을 만들고 `simulationId`를 반환한다 |
@@ -21,6 +22,10 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | `release` | `id` 하나를 해제한다 |
 
 `input_required`는 행동자, 턴 출처와 선택지, `decisionId`를 담는다. 여기서 `events`는 앞선 자동 턴, `decisionEvents`는 현재 선택 이전 사건을 뜻한다. `submit`의 `events`에는 선택 전 사건을 포함한 해당 턴 전체가 들어간다. 이벤트 타임라인을 조립할 때 선택 전 사건은 한 번만 포함한다.
+
+기보 호출은 `prepare`, `advance`, `submit`에 `observe: true`를 붙인다. 관측용 `advance`는 자동 소비 턴 하나를 `turn_advanced`로 반환할 수 있다. 관측 없는 호출은 계속 다음 결정 또는 종료까지 진행한다. `observations`의 `afterEvent`는 응답 사건 배열에 이미 들어간 사건 수다. 결정 응답에서는 `decisionEvents`, 제출에서는 선택 전 사건까지 포함한 전체 `events`가 기준이다. `action` 관측은 `ActionFinished` 직후, `settled` 관측은 사망 확정 직후 상태다. 최종 프레임은 후속 효과와 게이지 반영을 포함한 상태다. 관측은 이벤트 발행 지점의 불변 상태를 읽으며 실제 선택의 RNG를 진행시키지 않는다.
+
+관측용 `prepare`는 실행에 참여하는 어셈블리의 빌드 식별자를 `engine`으로 반환한다. 관측용 결정의 `presentation`은 슬롯·선언 순서, 표시 이름, 사용 불가 사유, 남은 쿨타임 및 자동 정책용 힌트를 제공한다. 기존 `options`와 엔진의 행동 순서는 그대로 사용된다. `analyze_prefix`는 기존 탐색에 복원된 결정과 앞선 이력을 전달한다. 브라우저 경계는 선택 깊이 5, 최대 5,000노드이며 완료 여부를 반환한다.
 
 시뮬레이션과 결정은 변경하지 않고 새 값을 등록하므로, 같은 `decisionId`에 재제출하거나 다른 행동을 제출할 수 있다. 제출 오류도 기존 결정을 유지한다. ID는 Worker 또는 Native 프로세스 인스턴스에 묶이며 프로세스 밖 저장이나 재시작 후 재사용 대상에서 제외한다. 해제는 다른 분기에 영향을 주지 않는다. 최대 256개를 보관하므로 다 쓴 ID는 해제한다. 데모 실행 경계는 요청 200만 문자, 합산 DSL 25만 문자, 문서 32개, DSL 중첩 128단계, 전투 32개 객체와 250턴으로 제한한다.
 

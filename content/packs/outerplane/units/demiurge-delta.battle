@@ -6,6 +6,7 @@
  (ultimate code-reverse)
  (battle_type healer)
  (skill code-purifier (input_targets enemies 1)
+   (slot 1) (display_name 코드 퓨리파이어)
    (effect contact (targets chosen (attack_contact)))
    (effect support (each (lowest allies hp_ratio)
      (heal (* (stat actor max_hp) 5%))
@@ -28,6 +29,7 @@
    (burst 3 120 5
      (effect burst-cooldowns (each previous (clear_all_cooldowns)))))
  (skill code-icarus (input_targets allies 1) (cooldown 3)
+   (slot 2) (display_name 코드 이카루스)
    (effect support (each chosen
      (clear_debuffs 2)
      (heal (* (stat actor max_hp) 40%))
@@ -46,6 +48,7 @@
      (heal (* (stat actor max_hp) 40%))
      (gauge 70%p)))))
  (skill code-reverse (input_targets none) (cooldown 5)
+   (slot 3) (display_name 코드 리버스)
    (effect prelude (sequence))
    (effect recover (each allies
      (heal (* (stat actor max_hp) 20%))

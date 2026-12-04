@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyLibrary } from './verify-library.mjs';
+import { tactical } from './kifu-fixture.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 const publicDir = process.env.BATTLELAB_WEB_PUBLIC ?? path.join(web, 'public');
@@ -90,6 +91,51 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const projection = ({ simulationId, decisionId, observations, engine, ...frame }) => {
+        if (frame.decision) {
+            const { presentation, ...decision } = frame.decision;
+            return { ...frame, decision };
+        }
+        return frame;
+    };
+    async function sample(request, observe, source = tactical) {
+        const start = await request({ op: 'prepare', documents: [{ file: 'observed.battle', source }], observe });
+        let decision = await request({ op: 'advance', simulationId: start.simulationId, observe });
+        const settled = [];
+        for (const [skillId, targets] of [['opening', []], ['jab', ['b']]]) {
+            const end = await request({ op: 'submit', decisionId: decision.decisionId, skillId, targets, observe });
+            settled.push(end);
+            if (skillId === 'opening') decision = await request({ op: 'advance', simulationId: end.simulationId, observe });
+        }
+        const automatic = [];
+        let next = settled.at(-1);
+        do {
+            next = await request({ op: 'advance', simulationId: next.simulationId, observe });
+            automatic.push(...next.events);
+        } while (next.kind === 'turn_advanced');
+        return { start, settled, next: { ...next, events: automatic } };
+    }
+    const plain = await sample(async request => data(await native(request)), false);
+    const tracked = await sample(async request => data(await native(request)), true);
+    const browserTracked = await sample(async request => data((await wasm(request)).response), true);
+    assert.deepEqual(projection(plain.start), projection(tracked.start));
+    assert.deepEqual(plain.settled.map(projection), tracked.settled.map(projection));
+    assert.deepEqual(projection(plain.next), projection(tracked.next));
+    assert.deepEqual(browserTracked.settled.map(projection), tracked.settled.map(projection));
+    assert.deepEqual(browserTracked.settled.map(row => row.observations), tracked.settled.map(row => row.observations));
+    assert.deepEqual(projection(browserTracked.next), projection(tracked.next));
+    const stunned = tactical.replace('(effect follow', '(effect disable (targets chosen (apply stun)))\n    (effect follow');
+    const skipped = await sample(async request => data(await native(request)), false, stunned);
+    const skippedObserved = await sample(async request => data((await wasm(request)).response), true, stunned);
+    assert(skipped.next.events.some(event => event.kind === 'action_skipped'));
+    assert.deepEqual(projection(skipped.next), projection(skippedObserved.next));
+    const atomic = tracked.settled.at(-1);
+    const finishedActors = atomic.observations.filter(point => point.kind === 'action')
+        .map(point => atomic.events[point.afterEvent - 1].data.skillId);
+    assert.deepEqual(finishedActors, ['jab', 'echo', 'counter']);
+    assert(atomic.events.some(event => event.kind === 'random_decision'));
+    assert.equal(tracked.settled[0].state.extraTurn, 'a');
+    console.log('Observed action boundaries preserve events, states and RNG on Native and WASM');
     const content = relay.filter(doc => doc.file.startsWith('content/'));
     const relayCatalog = await bothData({ op: 'catalog', documents: content });
     const striker = relayCatalog.units.find(unit => unit.id === 'striker');
@@ -271,8 +317,9 @@ try {
     await retry.waitForFunction(() => document.querySelector('#status').textContent === 'Worker 오류');
     assert.match(await retry.getByTestId('runtime-error').textContent(), /fetch|module/i);
     await retry.unroute(loader);
+    await retry.getByRole('button', { name: '고급 DSL 편집' }).click();
     await retry.locator('#batch').click();
-    await retry.getByText('턴 한도 도달', { exact: true }).waitFor();
+    await retry.getByText('안전 한도 도달', { exact: true }).waitFor();
     await retry.close();
 
     console.log(JSON.stringify({

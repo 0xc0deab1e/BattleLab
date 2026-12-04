@@ -13,6 +13,7 @@ type private TurnExecution =
     { State: BattleState
       Turn: BattleTurn
       Events: BattleEvent list
+      Observe: (BattleEvent -> BattleState -> unit) option
       GaugeChanges: Map<string, GaugeChange>
       Number: int64
       NextActionOrdinal: int
@@ -357,6 +358,7 @@ module Battle =
         let events = event :: execution.Events
         if BattleRandom.isReplaying execution.State.Random && BattleRandom.stopsAt (box event) execution.State.Random then
             raise (ProbabilityEventBoundary(execution.State.Time, List.rev events))
+        execution.Observe |> Option.iter (fun observe -> observe event execution.State)
         { execution with Events = events }
 
     let private useRandom random traces execution =
@@ -1061,10 +1063,11 @@ module Battle =
                 { next with Units = units; Time = Rational.add next.Time elapsed })
             |> function Some acquired -> Ok acquired | None -> Error(ScheduleError NoReadyActor)
 
-    let private executionFor contract triggers statusDefinitions number turn state =
+    let private executionFor observe contract triggers statusDefinitions number turn state =
         { State = state
           Turn = turn
           Events = []
+          Observe = observe
           GaugeChanges = Map.empty
           Number = number
           NextActionOrdinal = 0
@@ -1081,7 +1084,7 @@ module Battle =
           Reactions = []
           PendingActionsProcessed = 0 }
 
-    let private advanceCore acceptTime contract rules triggers statusDefinitions state =
+    let private advanceCore observe acceptTime contract rules triggers statusDefinitions state =
         match outcome state with
         | Ongoing ->
             acquire state
@@ -1090,7 +1093,7 @@ module Battle =
                 else
                     let execute () =
                         let execution =
-                            executionFor contract triggers statusDefinitions (acquired.TurnsConsumed + 1L) turn acquired
+                            executionFor observe contract triggers statusDefinitions (acquired.TurnsConsumed + 1L) turn acquired
                             |> emit rules None (TurnAcquired turn)
 
                         execution
@@ -1138,11 +1141,11 @@ module Battle =
                                     |> emit rules None (ActionSkipped(turn, reason))
                                     |> drain rules
                                     |> Result.bind (consumeTurn rules)
-                                | _ -> Ok(AwaitAction { Execution = started; Rules = rules; Options = options; Candidates = candidates })))
+                                | _ -> Ok(AwaitAction { Execution = { started with Observe = None }; Rules = rules; Options = options; Candidates = candidates })))
                     execute () |> Result.map Some)
         | result -> Ok(Some(BattleEnded result))
 
-    let advance rules state = advanceCore (fun _ -> true) None rules [] Map.empty state |> Result.map Option.get
+    let advance rules state = advanceCore None (fun _ -> true) None rules [] Map.empty state |> Result.map Option.get
 
     let private registeredDefinitions (BattleTriggers(triggers, definitions)) state =
         let validTrigger plan =
@@ -1195,31 +1198,35 @@ module Battle =
     let validateTriggers triggers state =
         registeredDefinitions triggers state |> Result.map ignore
 
-    let prepareEntry contract rules (BattleTriggers(triggers, _) as definitions) state =
+    let prepareEntryObserved observe contract rules (BattleTriggers(triggers, _) as definitions) state =
         registeredDefinitions definitions state
         |> Result.bind (fun registry ->
             match state.Order with
             | [] -> Ok(state, [])
             | first :: _ ->
                 let turn = { ActorId = first; Source = Normal }
-                let initial = executionFor (Some contract) triggers registry 0L turn state
+                let initial = executionFor observe (Some contract) triggers registry 0L turn state
                 let emitted = state.Order |> List.fold (fun current id -> emit rules None (EnteredBattle id) current) initial
                 drain rules emitted |> Result.map (fun settled ->
                     let finished = flushGauge settled
                     finished.State, List.rev finished.Events))
 
-    let private advanceRegistered acceptTime contract rules (BattleTriggers(triggers, _) as definitions) state =
+    let prepareEntry contract rules triggers state = prepareEntryObserved None contract rules triggers state
+
+    let private advanceRegistered observe acceptTime contract rules (BattleTriggers(triggers, _) as definitions) state =
         registeredDefinitions definitions state
-        |> Result.bind (fun registry -> advanceCore acceptTime contract rules triggers registry state)
+        |> Result.bind (fun registry -> advanceCore observe acceptTime contract rules triggers registry state)
 
     let advanceWithTriggers rules triggers state =
-        advanceRegistered (fun _ -> true) None rules triggers state |> Result.map Option.get
+        advanceRegistered None (fun _ -> true) None rules triggers state |> Result.map Option.get
 
-    let advanceWithContract contract rules triggers state =
-        advanceRegistered (fun _ -> true) (Some contract) rules triggers state |> Result.map Option.get
+    let advanceObserved observe contract rules triggers state =
+        advanceRegistered observe (fun _ -> true) (Some contract) rules triggers state |> Result.map Option.get
+
+    let advanceWithContract contract rules triggers state = advanceObserved None contract rules triggers state
 
     let tryAdvanceWithContractThrough latestTime contract rules triggers state =
-        advanceRegistered (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
+        advanceRegistered None (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
 
     let enumerateChoices (decision: ActionDecision) =
         // Chosen targets retain input order, including for per-target effects and rolls.
@@ -1245,7 +1252,7 @@ module Battle =
         let execution = decision.Execution
         { decision with Execution = { execution with State = { execution.State with Random = map execution.State.Random } } }
 
-    let resume (choice: ActionChoice) (decision: ActionDecision) =
+    let resumeObserved observe (choice: ActionChoice) (decision: ActionDecision) =
         let actor = decision.Turn.ActorId
         let checkedChoice =
             match decision.Execution.ActionContract with
@@ -1262,8 +1269,11 @@ module Battle =
             | None -> Error(InvalidChoice choice)
         checkedChoice |> Result.bind (fun cost ->
             let action = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
-            let execution = if cost = 0 then decision.Execution
-                            else apply decision.Rules None decision.Execution (ModifyActionPoints(actor, -cost))
+            let execution = { decision.Execution with Observe = observe }
+            let execution = if cost = 0 then execution
+                            else apply decision.Rules None execution (ModifyActionPoints(actor, -cost))
             runAction decision.Rules execution action None
             |> Result.bind (drain decision.Rules)
             |> Result.bind (consumeTurn decision.Rules))
+
+    let resume choice decision = resumeObserved None choice decision

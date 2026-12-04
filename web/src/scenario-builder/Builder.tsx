@@ -5,7 +5,8 @@ import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { mergeDocuments } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
-import { draftSchema, emptyParticipant, generateScenario, openDraft, saveDraft, statFields, type Draft, type Participant } from './draft';
+import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, saveDraft, statFields, type Draft, type Participant } from './draft';
+import { exact } from '../simulator/model';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -43,7 +44,12 @@ export function Builder(props: Props) {
     const busy = props.busy || loading;
     const [definition, setDefinition] = useState('');
     const [selected, setSelected] = useState(0);
-    const [teamName, setTeamName] = useState('');
+    const [side, setSide] = useState(0);
+    const teams = draft.teams.length === 1 ? [...draft.teams, draft.teams[0] === 'red' ? 'blue' : 'red'] : draft.teams;
+    const team = teams[side];
+    const atCapacity = draft.participants.filter(row => row.team === team).length >= 4;
+    const unsupported = draft.teams.length > 2 || draft.participants.some(row => !draft.teams.includes(row.team) ||
+        draft.participants.filter(other => other.team === row.team).length > 4);
     const current = draft.participants[selected];
     const detail = catalog?.units.find(unit => unit.id === definition);
     const config = catalog?.units.find(unit => unit.id === current?.definition);
@@ -88,38 +94,52 @@ export function Builder(props: Props) {
         setDraft(old => ({ ...old, participants: old.participants.map((p, i) => i === selected ? { ...p, ...next } : p) }));
     }
     function append(base: Draft, definitionId: string, source?: Participant) {
-        if (base.participants.length >= 32) { setDraft(base); setWarning('참가 객체는 최대 32개까지 추가할 수 있습니다.'); return; }
+        const destination = source?.team ?? team;
+        if (unsupported || base.participants.filter(row => row.team === destination).length >= 4) {
+            setDraft(base); setWarning('진영마다 최대 네 명까지 편성할 수 있습니다.'); return;
+        }
         const used = new Set(base.participants.map(p => p.id));
         let n = 1;
         while (used.has('fighter-' + n)) n++;
         const id = 'fighter-' + n;
         setSelected(base.participants.length);
-        setDraft({ ...base, participants: [...base.participants, source ? { ...source, id } : emptyParticipant(id, definitionId, base.teams[0])] });
+        setDraft({ ...base, teams, participants: [...base.participants, source ? { ...source, id } : emptyParticipant(id, definitionId, destination)] });
     }
     function add(source?: Participant) {
         if (source || detail) append(draft, definition, source);
     }
     function move(delta: number) {
         const list = [...draft.participants];
-        const destination = selected + delta;
+        let destination = selected + delta;
+        while (list[destination] && list[destination].team !== current?.team) destination += delta;
         if (!list[destination]) return;
         [list[selected], list[destination]] = [list[destination], list[selected]];
         setDraft({ ...draft, participants: list }); setSelected(destination);
-    }
-    function renameTeam(index: number, name: string) {
-        const old = draft.teams[index];
-        setDraft({ ...draft, teams: draft.teams.map((value, i) => index === i ? name : value),
-            participants: draft.participants.map(p => p.team === old ? { ...p, team: name } : p) });
     }
     function updateAction(index: number, field: 'actor' | 'skill' | 'targets' | 'burst', value: string) {
         setDraft({ ...draft, actions: draft.actions.map((action, i) =>
             index === i ? { ...action, [field]: value, ...(field === 'actor' ? { skill: '' } : {}) } : action) });
     }
-    const defaultStats = config?.defaults && { speed: config.defaults.speed, max_hp: String(config.defaults.maxHp),
-        attack: String(config.defaults.attack), defense: String(config.defaults.defense) };
+    const defaults = config?.defaults;
+    const defaultStats: Partial<Record<typeof statFields[number][0], string>> = {
+        speed: defaults?.speed, max_hp: defaults?.maxHp.toString(), hp: current?.stats.max_hp || defaults?.maxHp.toString(),
+        attack: defaults?.attack.toString() ?? '0', defense: defaults?.defense.toString() ?? '0', gauge: '0', ap: '0', growth: '0',
+        effectiveness: exact(defaults?.effectiveness), resilience: exact(defaults?.resilience),
+        critical_rate: exact(defaults?.criticalRate), critical_damage: exact(defaults?.criticalDamage),
+        penetration: exact(defaults?.penetration), damage_increase: exact(defaults?.damageIncrease),
+        damage_reduction: exact(defaults?.damageReduction), critical_damage_reduction: exact(defaults?.criticalDamageReduction),
+        final_damage_increase: exact(defaults?.finalDamageIncrease), final_damage_reduction: exact(defaults?.finalDamageReduction)
+    };
+    const sideLabel = (id: string) => (id === teams[0] ? '아군' : id === teams[1] ? '적군' : id);
+    const nameOf = (id: string) => library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
     const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []), ...(current?.equipment ?? [])])];
     return <div className="builder">
+        <div className="kifu-controls"><Button size="compact" variant="outline" disabled={busy} onClick={() => {
+            if (draft.participants.length && !window.confirm('현재 편성을 지우고 새 편성을 시작하시겠습니까?')) return;
+            setDraft(emptyDraft); setSelected(0); setSide(0); setWarning('');
+        }}>새 편성</Button></div>
         {warning && <p className="notice" role="status">{warning}</p>}
+        {unsupported && <p className="notice" role="alert">이 초안은 기본 편성의 두 진영 또는 진영당 네 명을 초과합니다. 원래 팀과 참가자는 보존됩니다. 생성 DSL을 고급 편집에서 열 수 있습니다.</p>}
         <div className="builder-grid">
             <section className="panel">
                 <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
@@ -134,9 +154,11 @@ export function Builder(props: Props) {
                             catch { setWarning('콘텐츠 파일을 읽을 수 없습니다.'); }
                         }}/></label>
                     </div>
-                    <p className="muted">현재 DSL 문서에서 콘텐츠를 조회합니다. 예제는 상단에서 선택하세요.</p>
+                    <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
+                        <option value={0}>아군</option><option value={1}>적군</option>
+                    </select></label>
                     <LibraryPicker busy={busy} selected={roots} select={(ref, add) =>
-                        void refresh([...new Set([...roots, ref])], ref, add)} remove={ref => {
+                        void refresh([...new Set([...roots, ref])], ref, add && !unsupported)} remove={ref => {
                         const remaining = roots.filter(item => item !== ref);
                         setDraft({ ...draft, libraryRoots: remaining });
                         void refresh(remaining);
@@ -152,7 +174,7 @@ export function Builder(props: Props) {
                                 {detail.skills.map(skill => <div key={skill.id}><code>{skill.id}</code> · 쿨타임 {skill.cooldown} · 최대 Lv {skill.maxLevel} · {labels[skill.policy]}{skill.policy === 'select' ? ' ' + skill.count : ''}</div>)}
                                 {detail.unlocks.map((gate, i) => <div key={i}>{gate.kind === 'growth' ? '성장' : '장비 조건'} <code>{gate.value} → {gate.skillId}</code></div>)}
                             </div>
-                            <Button size="compact" disabled={busy || stale || draft.participants.length >= 32} onClick={() => add()}><Plus/>참가 객체 추가</Button>
+                            <Button size="compact" disabled={busy || stale || atCapacity || unsupported} onClick={() => add()}><Plus/>{sideLabel(team)}에 추가</Button>
                         </>}
                         <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
                             <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
@@ -160,30 +182,22 @@ export function Builder(props: Props) {
                 </div>
             </section>
             <section className="panel">
-                <div className="panel-head"><h2><ListChecks/>참가 순서</h2><Badge>{draft.participants.length} / 32</Badge></div>
+                <div className="panel-head"><h2><ListChecks/>전투 편성</h2><Badge>{draft.participants.length}명</Badge></div>
                 <div className="builder-body">
-                    <div className="builder-teams">{draft.teams.map((team, i) => <label key={i + ':' + team}>팀 {i + 1}<input defaultValue={team} onBlur={e => {
-                        const value = e.currentTarget.value.trim();
-                        if (value === team) return;
-                        if (!/^[^\s();]+$/u.test(value) || draft.teams.includes(value)) {
-                            e.currentTarget.value = team; setWarning('팀 이름은 중복 없는 DSL 식별자여야 합니다.'); return;
-                        }
-                        setWarning(''); renameTeam(i, value);
-                    }}/></label>)}</div>
-                    <div className="builder-tools"><input placeholder="새 팀" aria-label="새 팀 이름" value={teamName} onChange={e => setTeamName(e.target.value)}/>
-                        <Button size="compact" variant="outline" disabled={!teamName || draft.teams.includes(teamName) || draft.teams.length >= 32} onClick={() => {
-                            setDraft({ ...draft, teams: [...draft.teams, teamName] }); setTeamName('');
-                        }}>팀 추가</Button></div>
-                    <ol className="participant-order">{draft.participants.map((p, i) => <li key={i}>
+                    {[...new Set([...teams, ...draft.participants.map(row => row.team)])].map((id, index) => <section className="roster-side" key={id}>
+                    <div className="builder-tools"><h3>{sideLabel(id)} · {draft.participants.filter(row => row.team === id).length}/4</h3>
+                        {index < 2 && <Button size="compact" variant="outline" aria-pressed={side === index}
+                            onClick={() => setSide(index)}>{sideLabel(id)} 편성</Button>}</div>
+                    <ol className="participant-order">{draft.participants.map((p, i) => p.team === id && <li key={i}>
                         <button type="button" data-current={selected === i} onClick={() => setSelected(i)}>
-                            <code>{i + 1}</code><span>{p.id} <small>{p.team} · {p.definition}</small></span>
+                            <span>{nameOf(p.definition)} <small>{p.id}</small></span>
                             {catalog && !catalog.units.some(unit => unit.id === p.definition) && <Badge tone="danger">정의 누락</Badge>}
                         </button>
-                    </li>)}</ol>
+                    </li>)}</ol></section>)}
                     {current && <div className="builder-tools">
-                        <Button size="icon" variant="outline" aria-label="한 칸 위" disabled={selected === 0} onClick={() => move(-1)}><ArrowUp/></Button>
-                        <Button size="icon" variant="outline" aria-label="한 칸 아래" disabled={selected === draft.participants.length - 1} onClick={() => move(1)}><ArrowDown/></Button>
-                        <Button size="compact" variant="outline" disabled={draft.participants.length >= 32} onClick={() => add(current)}><Copy/>객체 복제</Button>
+                        <Button size="icon" variant="outline" aria-label="한 칸 위" disabled={!draft.participants.slice(0, selected).some(row => row.team === current.team)} onClick={() => move(-1)}><ArrowUp/></Button>
+                        <Button size="icon" variant="outline" aria-label="한 칸 아래" disabled={!draft.participants.slice(selected + 1).some(row => row.team === current.team)} onClick={() => move(1)}><ArrowDown/></Button>
+                        <Button size="compact" variant="outline" disabled={unsupported || draft.participants.filter(row => row.team === current.team).length >= 4} onClick={() => add(current)}><Copy/>객체 복제</Button>
                         <Button size="icon" variant="ghost" aria-label="참가 객체 제거" onClick={() => {
                             setSelected(Math.max(0, selected - 1));
                             setDraft({ ...draft, participants: draft.participants.filter((_, i) => i !== selected) });
@@ -195,19 +209,24 @@ export function Builder(props: Props) {
                 <div className="panel-head"><h2>참가 객체 설정</h2>{current && <Badge>{current.id}</Badge>}</div>
                 <div className="builder-body">{!current ? <p className="muted">참가 객체를 선택하세요.</p> : <>
                     <div className="builder-fields">
-                        <label>인스턴스 ID<input value={current.id} onChange={e => patch({ id: e.target.value })}/></label>
-                        <label>참가 팀<select value={current.team} onChange={e => patch({ team: e.target.value })}>{draft.teams.map((team,i) => <option key={i}>{team}</option>)}</select></label>
-                        <label>참가 정의<select value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
+                        <label>참가자 ID (필수)<input required value={current.id} onChange={e => patch({ id: e.target.value })}/></label>
+                        <label>진영<select value={current.team} disabled={unsupported} onChange={e => {
+                            const destination = e.target.value;
+                            setDraft({ ...draft, teams, participants: draft.participants.map((row, i) => i === selected ? { ...row, team: destination } : row) });
+                        }}>{teams.map(id => <option key={id} value={id} disabled={id !== current.team && draft.participants.filter(row => row.team === id).length >= 4}>{sideLabel(id)}</option>)}</select></label>
+                        <label>캐릭터 (필수)<select value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
                             {!config && <option>{current.definition}</option>}
-                            {catalog?.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
+                            {catalog?.units.map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
                             <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
                     </div>
                     <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>
                     <div className="builder-fields">{statFields.map(([key, label]) => {
-                        const inherited = defaultStats?.[key as keyof typeof defaultStats];
-                        return <label key={key}>{label}<input value={current.stats[key] ?? ''} placeholder={inherited ? '기본 ' + inherited : '생략'}
-                            onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/></label>;
+                        const inherited = defaultStats[key];
+                        const required = !inherited && (key === 'speed' || key === 'max_hp');
+                        return <label key={key}>{label}<input required={required} value={current.stats[key] ?? ''} placeholder={required ? '필수' : inherited ?? '생략'}
+                            onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/>
+                            <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
                     })}</div>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
@@ -235,8 +254,7 @@ export function Builder(props: Props) {
         <section className="panel builder-output">
             <div className="panel-head"><h2>시나리오 설정과 생성 DSL</h2><Badge>{generated?.file ?? '초안'}</Badge></div>
             <div className="builder-body">
-                <div className="builder-tools"><label>Seed<input value={draft.seed} onChange={e => setDraft({ ...draft, seed: e.target.value })}/></label>
-                    <label>턴 한도<input value={draft.limit} onChange={e => setDraft({ ...draft, limit: e.target.value })}/></label></div>
+                <div className="builder-tools"><label>Seed<input value={draft.seed} onChange={e => setDraft({ ...draft, seed: e.target.value })}/></label></div>
                 <details><summary>일괄 실행용 행동 계획 {draft.actions.length}개</summary>
                     {draft.actions.map((action,i) => <div className="builder-tools" key={i}>
                         <select aria-label={`행동 ${i + 1} 객체`} value={action.actor} onChange={e => updateAction(i, 'actor', e.target.value)}>
@@ -256,10 +274,11 @@ export function Builder(props: Props) {
                 {!stale && library?.entries.some(row => row.implementation !== 'Implemented' || row.limitations.length) &&
                     <p className="library-warning" role="note">이 시나리오에는 구현 제약이 있는 정의가 포함됩니다. 실행 결과의 콘텐츠 정보를 확인할 수 있습니다.</p>}
                 {isValidated && <p className="notice" role="status">{props.validation}</p>}
-                {generated && <pre data-testid="generated-dsl">{generated.source}</pre>}
+                {generated && <details><summary>생성 DSL 보기</summary><pre data-testid="generated-dsl">{generated.source}</pre></details>}
                 <div className="builder-tools">
-                    <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate', library)}>생성 DSL 검증</Button>
-                    <Button size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'prepare', library)}>빌더 전투 준비</Button>
+                    <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate', library)}>편성 검증</Button>
+                    <Button size="compact" disabled={busy || !executionSet || unsupported || new Set(draft.participants.map(row => row.team)).size !== 2}
+                        onClick={() => executionSet && props.execute(executionSet, 'prepare', library)}>전투 시작</Button>
                     <Button variant="outline" size="compact" disabled={busy || !executionSet || !draft.actions.length} onClick={() => executionSet && props.execute(executionSet, 'batch', library)}>계획 일괄 실행</Button>
                     <Button variant="outline" size="compact" disabled={!generated || stale} onClick={() => generated && download(generated.file, generated.source)}>DSL 내보내기</Button>
                     <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.importGenerated(executionSet, library)}>DSL 편집기로 열기</Button>

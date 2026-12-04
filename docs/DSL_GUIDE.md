@@ -110,6 +110,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상태의 `(burst_cost_reduction 100%)`은 보유자의 버스트 비용 계산에 반영된다. 비용 감면은 스킬 해금이나 성장 조건을 대신하지 않는다. `effect_resisted` Trigger는 저항으로 거부된 적용 시도에 반응한다. 이런 확장은 [델타 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)의 가설 및 공개 자료 차이를 따른다.
 
+기본 스킬에 `(slot 1)`, `(slot 2)`, `(slot 3)`과 `(display_name 이름)`을 선택적으로 선언할 수 있다. 슬롯과 표시 이름은 기보 화면과 자동 선택의 우선순위에 쓰인다. 슬롯이 없는 스킬은 선언 순서로 표시한다. 두 메타데이터 필드는 스킬 효과나 런타임의 유효 행동 열거를 바꾸지 않는다.
+
 ## 궁극기, 강화 효과 해제와 후속 공격
 
 - 유닛의 `(ultimate SKILL)`은 다른 스킬에서 `(raise_ultimate_cooldown TURNS)`으로 증가시킬 궁극기를 지정한다. 선언이 없는 대상은 쿨타임이 바뀌지 않는다.

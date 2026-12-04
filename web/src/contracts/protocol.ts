@@ -15,7 +15,11 @@ export const durationSchema = z.object({
 });
 const unitDefinition = z.object({
     id: z.string(), location: locationSchema, defaults: z.object({
-        speed: z.string(), maxHp: z.int(), attack: z.int(), defense: z.int()
+        speed: z.string(), maxHp: z.int(), attack: z.int(), defense: z.int(),
+        effectiveness: rationalSchema.optional(), resilience: rationalSchema.optional(),
+        criticalRate: rationalSchema.optional(), criticalDamage: rationalSchema.optional(), penetration: rationalSchema.optional(),
+        damageIncrease: rationalSchema.optional(), damageReduction: rationalSchema.optional(), criticalDamageReduction: rationalSchema.optional(),
+        finalDamageIncrease: rationalSchema.optional(), finalDamageReduction: rationalSchema.optional()
     }).nullable(),
     skills: z.array(z.object({ id: z.string(), cooldown: z.int(), maxLevel: z.int(),
         policy: z.enum(['none', 'unrestricted', 'select', 'conditional']), count: z.int().nullable() })),
@@ -51,25 +55,33 @@ export const outcomeSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('victory'), team: z.string() }),
     z.object({ kind: z.enum(['ongoing', 'draw']) })
 ]);
-const decision = z.object({
-    actorId: z.string(), turnSource: z.string(), turn: natural,
-    options: z.array(z.object({
-        skillId: z.string(), policy: z.enum(['none', 'unrestricted', 'select']),
-        count: z.int().nonnegative().nullable(), eligibleTargets: z.array(z.string()),
-        burstLevel: z.int().min(0).max(3).default(0), apCost: z.int().nonnegative().default(0), available: z.boolean().default(true)
-    }).refine(option => option.policy === 'unrestricted' ? option.count === null :
-        option.policy === 'none' ? option.count === 0 : option.count !== null))
+const actionOption = z.object({
+    skillId: z.string(), policy: z.enum(['none', 'unrestricted', 'select']),
+    count: z.int().nonnegative().nullable(), eligibleTargets: z.array(z.string()),
+    burstLevel: z.int().min(0).max(3).default(0), apCost: z.int().nonnegative().default(0), available: z.boolean().default(true)
 });
+export const decisionSchema = z.object({
+    actorId: z.string(), turnSource: z.string(), turn: natural,
+    options: z.array(actionOption.refine(option => option.policy === 'unrestricted' ? option.count === null :
+        option.policy === 'none' ? option.count === 0 : option.count !== null)),
+    presentation: z.array(actionOption.extend({
+        order: z.int(), slot: z.int().nullable(), name: z.string().nullable(), cooldown: z.int(),
+        reason: z.enum(['cooldown', 'locked', 'ap', 'targets']).nullable(),
+        extraTurn: z.boolean(), pureHeal: z.boolean(), recommendedTargets: z.array(z.string())
+    })).optional()
+});
+const observations = z.array(z.object({ afterEvent: z.int().positive(), kind: z.enum(['action', 'settled']), state: stateSchema })).optional();
 const dataSchema = z.discriminatedUnion('kind', [
     catalog, analysis,
+    z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
     z.object({ kind: z.enum(['decision', 'input_required']), decisionId: handle, state: stateSchema,
-        decision, events: z.array(eventSchema).optional(), decisionEvents: z.array(eventSchema) }),
+        decision: decisionSchema, events: z.array(eventSchema).optional(), decisionEvents: z.array(eventSchema), observations }),
     z.object({ kind: z.enum(['prepared', 'turn_advanced', 'simulation']), simulationId: handle, state: stateSchema,
-        outcome: outcomeSchema, events: z.array(eventSchema).optional() }),
+        outcome: outcomeSchema, events: z.array(eventSchema).optional(), observations, engine: z.string().optional() }),
     z.object({ kind: z.enum(['simulation_ended', 'turn_limit']), simulationId: handle.optional(), state: stateSchema,
-        outcome: outcomeSchema, events: z.array(eventSchema) })
+        outcome: outcomeSchema, events: z.array(eventSchema), observations })
 ]);
 const errorSchema = z.object({ code: z.string().min(1), message: z.string(),
     location: z.object({ file: z.string(), line: natural, column: natural }).nullable() });
@@ -85,17 +97,18 @@ export type State = z.infer<typeof stateSchema>;
 export type Unit = State['units'][number];
 export type Event = z.infer<typeof eventSchema>;
 export type Outcome = z.infer<typeof outcomeSchema>;
-export type Decision = z.infer<typeof decision>;
+export type Decision = z.infer<typeof decisionSchema>;
 export type Data = z.infer<typeof dataSchema>;
 export type RuntimeError = z.infer<typeof errorSchema>;
 export type Response = z.infer<typeof responseSchema>;
 export type Handle = string;
 export type Request =
     | { op: 'ping' }
-    | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[] }
+    | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }
-    | { op: 'advance'; simulationId: Handle }
-    | { op: 'submit'; decisionId: Handle; skillId: string; targets: string[]; burstLevel?: number }
+    | { op: 'analyze_prefix'; documents: Document[]; prefix: number; depth: number }
+    | { op: 'advance'; simulationId: Handle; observe?: boolean }
+    | { op: 'submit'; decisionId: Handle; skillId: string; targets: string[]; burstLevel?: number; observe?: boolean }
     | { op: 'inspect' | 'release'; id: Handle };
 export type WorkerRequest = { requestId: number; request: Request };
 export type WorkerResponse = { requestId: number } &

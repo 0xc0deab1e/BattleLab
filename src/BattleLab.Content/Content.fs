@@ -157,6 +157,14 @@ type SkillOption =
       Policy: InputTargetPolicy
       EligibleTargets: string list }
 
+type SkillPresentation =
+    { Option: SkillOption
+      Cooldown: int
+      Unavailable: string option
+      ExtraTurn: bool
+      PureHeal: bool
+      RecommendedTargets: string list }
+
 type Simulation =
     private
         { Current: BattleState
@@ -165,7 +173,7 @@ type Simulation =
           Rules: BattleRules
           Triggers: BattleTriggers
           Contract: ActionContract
-          Describe: ActionDecision -> SkillOption list
+          Describe: bool -> ActionDecision -> SkillPresentation list
           MaxTurns: int
           Turns: int
           Outcome: BattleOutcome }
@@ -179,7 +187,8 @@ type Simulation =
 type SimulationDecision =
     private { Simulation: Simulation; Engine: ActionDecision }
     member decision.Action = decision.Engine
-    member decision.Options = decision.Simulation.Describe decision.Engine
+    member decision.Options = decision.Simulation.Describe false decision.Engine |> List.map _.Option
+    member decision.Presentation = decision.Simulation.Describe true decision.Engine
     member internal decision.SettledSimulation = decision.Simulation
 
 type SimulationStep =
@@ -279,9 +288,14 @@ module Scenario =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
               BurstCost = burstCost
               InputTargets = inputTargets }
-        let describe (decision: ActionDecision) =
+        let describe presentation (decision: ActionDecision) =
             let actor = decision.Turn.ActorId
-            decision.SkillIds |> List.collect (fun id ->
+            let state = decision.State
+            let owner = state.Units[actor]
+            let skills =
+                if presentation then units[actor].Skills |> Map.toList |> List.choose (fun (id, skill) -> if skill.Selectable then Some id else None)
+                else decision.SkillIds
+            skills |> List.collect (fun id ->
                 let skill = units[actor].Skills[id]
                 (0 :: (skill.Burst |> List.map _.Cost)) |> List.mapi (fun level cost ->
                     let candidates = decision.TargetCandidates(id, level)
@@ -291,26 +305,70 @@ module Scenario =
                         |> Result.defaultValue NoInput
                     let currentCost =
                         contract.BurstCost decision.State actor id level |> Option.defaultValue cost
-                    { SkillId = id; BurstLevel = level; ApCost = currentCost; Available = candidates.IsSome
-                      Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }))
+                    let option =
+                        { SkillId = id; BurstLevel = level; ApCost = currentCost; Available = candidates.IsSome
+                          Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }
+                    let cooldown = owner.Cooldowns |> Map.tryFind id |> Option.defaultValue 0
+                    let reason =
+                        if option.Available then None
+                        elif cooldown > 0 then Some "cooldown"
+                        elif (contract.BurstCost state actor id level).IsNone then Some "locked"
+                        elif currentCost > owner.ActionPoints then Some "ap"
+                        else Some "targets"
+                    let effects = if presentation then (variant actor choice).Effects |> List.map snd else []
+                    let operations = List.collect EffectEvaluator.allOperations effects
+                    let pureHeal =
+                        not operations.IsEmpty && operations |> List.forall (function RestoreHp _ -> true | _ -> false)
+                    let attacks =
+                        operations |> List.exists (function
+                            | MarkUnquantifiedHit _ | MarkResponseProtectedHit | DealDamage _ | DealCriticalDamage _
+                            | DealDamageWith _ | DealScaledDamage _ | DealScaledDamageWith _ -> true
+                            | _ -> false)
+                    let restores = operations |> List.exists (function RestoreHp _ -> true | _ -> false)
+                    let inParticipantOrder ids =
+                        let eligible = Set.ofList ids
+                        state.Order |> List.filter (fun id -> Set.contains id eligible)
+                    let targets =
+                        match candidates with
+                        | Some(Some 1, ids) when attacks && (ids |> List.forall (fun target -> state.Units[target].Team <> owner.Team)) ->
+                            inParticipantOrder ids |> List.sortWith (fun left right ->
+                                Rational.compare (EffectiveStats.value state state.Units[right] AttackStat) (EffectiveStats.value state state.Units[left] AttackStat))
+                            |> List.truncate 1
+                        | Some(Some 1, ids) when restores && (ids |> List.forall (fun target -> state.Units[target].Team = owner.Team)) ->
+                            inParticipantOrder ids |> List.sortBy (fun id ->
+                                let target = state.Units[id]
+                                decimal target.Hp / decimal target.MaxHp)
+                            |> List.truncate 1
+                        | Some(Some count, ids) -> List.truncate count ids
+                        | Some(None, _) | None -> []
+                    let extraTurn =
+                        if not option.Available then false
+                        else
+                            let action = selectionAction actor { choice with Targets = targets }
+                            effects |> List.exists (fun effect ->
+                                EffectEvaluator.possibleOperations state action effect |> List.contains ExtraTurn)
+                    { Option = option; Cooldown = cooldown; Unavailable = reason; ExtraTurn = extraTurn
+                      PureHeal = pureHeal; RecommendedTargets = targets }))
         initial
         |> Result.map (fun initial ->
             { Current = initial; BeforeEntry = initial; EntryEvents = []; Rules = rules; Triggers = triggers; Contract = contract; Describe = describe
               MaxTurns = scenario.MaxTurns; Turns = 0; Outcome = Battle.outcome initial })
 
-    let private enter (simulation: Simulation) =
-        Battle.prepareEntry simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+    let private enter observe (simulation: Simulation) =
+        Battle.prepareEntryObserved observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
         |> Result.mapError (sprintf "%A")
         |> Result.map (fun (state, events) ->
             { simulation with Current = state; EntryEvents = events; Outcome = Battle.outcome state })
 
-    let prepare scenario = build scenario |> Result.bind enter
+    let prepareObserved observe scenario = build scenario |> Result.bind (enter observe)
+
+    let prepare scenario = prepareObserved None scenario
 
     let private mapRandom map (simulation: Simulation) =
         { simulation with Current = { simulation.Current with Random = map simulation.Current.Random } }
 
     let internal enterReplay cursor simulation =
-        enter (mapRandom (BattleRandom.attach cursor) simulation)
+        enter None (mapRandom (BattleRandom.attach cursor) simulation)
         |> Result.map (mapRandom BattleRandom.detach)
 
     let private progress simulation = function
@@ -319,13 +377,15 @@ module Scenario =
             TurnAdvanced({ simulation with Current = state; Turns = simulation.Turns + 1; Outcome = outcome },events)
         | BattleEnded outcome -> SimulationEnded(simulation,outcome)
 
-    let advance simulation =
+    let advanceObserved observe simulation =
         match simulation.Outcome with
         | Ongoing when simulation.Turns >= simulation.MaxTurns -> Ok(TurnLimitReached simulation)
         | Ongoing ->
-            Battle.advanceWithContract simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+            Battle.advanceObserved observe simulation.Contract simulation.Rules simulation.Triggers simulation.Current
             |> Result.map (progress simulation)
         | outcome -> Ok(SimulationEnded(simulation,outcome))
+
+    let advance simulation = advanceObserved None simulation
 
     let internal advanceThrough latest simulation =
         match latest, simulation.Outcome with
@@ -341,8 +401,10 @@ module Scenario =
                 | step -> Ok(step, List.rev history |> List.concat))
         loop [] simulation
 
-    let submit choice decision =
-        Battle.resume choice decision.Engine |> Result.map (progress decision.Simulation)
+    let submitObserved observe choice decision =
+        Battle.resumeObserved observe choice decision.Engine |> Result.map (progress decision.Simulation)
+
+    let submit choice decision = submitObserved None choice decision
 
     let private detachStep = function
         | InputRequired decision ->

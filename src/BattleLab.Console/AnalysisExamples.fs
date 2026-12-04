@@ -273,6 +273,65 @@ let runExpectiminimax actor attack defense attemptCap splitCap limits (scenario:
                 for message in report.Statistics.ErrorMessages do eprintfn "Execution error: %s" message
                 if code <> 0 then code elif report.IsProvenOptimal then 0 else 3) 0
 
+let runRecordedPlan mode scope count depth (scenario: Scenario) =
+    let prefix = defaultArg count scenario.Actions.Length
+    if prefix > scenario.Actions.Length || (mode = "decision" && scope <> "all")
+       || (scope <> "all" && not (scenario.Units |> List.exists (fun unit -> unit.Input.Participant.Combatant.Id = scope))) then
+        eprintfn "Check the plan prefix length and actor scope. Restored decisions require the global prefix."
+        2
+    else
+        let scope = if scope = "all" then PolicyScope.Battle else PolicyScope.Actor scope
+        let fixedPlan = count.IsNone && scope = PolicyScope.Battle
+        let afterward = if fixedPlan then ActionPolicy.Filtered(fun _ -> false) else ActionPolicy.Exhaustive
+        let policy = RecordedPlan.binding scope (List.take prefix scenario.Actions) afterward
+        let limits = { MaxDepth = depth; MaxNodes = Some 50000 }
+        let settings = { SearchSettings.Default with Policies = [policy] }
+        let select (context: PolicyContext) = Seq.tryHead context.Choices
+        let goal =
+            { Scope = EvaluationScope.Final; InWindow = fun _ -> true
+              Predicate = fun context -> context.End <> Some PathEnd.PolicyRejected && (not fixedPlan || context.Actions.Length = prefix) }
+        let metric (context: EvaluationContext) = decimal context.Depth
+        let print result =
+            match result with
+            | Error error -> eprintfn "%s" error; 2
+            | Ok (report: SearchReport) ->
+                printfn "Paths=%d Rejected=%d Nodes=%d Complete=%b" report.CompletedPaths report.RejectedPaths.Length report.VisitedNodes report.IsComplete
+                if report.IsComplete then 0 else 3
+        match mode with
+        | "decision" ->
+            RecordedPlan.restoreDecision prefix scenario
+            |> Result.bind (fun (decision, prior) ->
+                Search.runWith { SearchSettings.Default with PriorHistory = prior } limits (SearchStart.Decision decision)
+                |> Result.mapError (sprintf "%A"))
+            |> print
+        | "exact" ->
+            let request =
+                { Settings = settings; Mode = (if fixedPlan then ExactMode.Single select else ExactMode.AllChoices); Limits = limits
+                  Budget = { MaxAttempts = Some 50000; MaxSplits = Some 5000 }; Goal = goal
+                  Constraints = []; Metric = metric; RetainLeaves = true }
+            match ExactAnalysis.run request scenario with
+            | Error error -> eprintfn "%s" error; 2
+            | Ok report ->
+                for leaf in report.Leaves do printfn "Weight=%A %A %A" leaf.Weight leaf.Disposition leaf.Route
+                report.Summary |> Option.iter (fun summary ->
+                    printfn "Success=%A Rejected=%A Failure=%A" summary.Success summary.PolicyRejected summary.Failure)
+                printfn "Attempts=%d Splits=%d" report.Attempts report.Splits
+                if report.Leaves |> List.exists (fun leaf -> match leaf.Disposition with ExactDisposition.Unexplored _ | ExactDisposition.ExecutionError _ -> true | _ -> false) then 3 else 0
+        | "seeds" ->
+            let request =
+                { Seeds = SeedSet.Generated(scenario.Seed, 16); MaxSeeds = None
+                  Mode = (if fixedPlan then SeedMode.Single select else SeedMode.Paths)
+                  Policies = settings.Policies; Window = None; Limits = limits; Goal = goal; Constraints = []
+                  Objective = { Metric = metric; Direction = OptimizationDirection.Maximize }; Quantiles = [] }
+            match SeedAnalysis.run request scenario with
+            | Error error -> eprintfn "%s" error; 2
+            | Ok report ->
+                printfn "Seeds=%A Executable=%A Exists=%A Complete=%b" report.Seeds report.Executable report.Exists report.Complete
+                if report.Complete then 0 else 3
+        | _ ->
+            Scenario.prepare scenario |> Result.bind (fun state ->
+                Search.runWith settings limits (SearchStart.Simulation state) |> Result.mapError (sprintf "%A")) |> print
+
 let private orderSeeds strategy mode seeds maxSeeds limits =
     let policies, request = orderRequest (Some strategy) limits None
     { Seeds = seeds; MaxSeeds = maxSeeds; Mode = mode; Policies = policies; Window = request.Window

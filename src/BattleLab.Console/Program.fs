@@ -27,6 +27,7 @@ let private usage =
     + "       BattleLab.Console --exact single|all ACTOR MAX_DEPTH MAX_ATTEMPTS|unlimited MAX_SPLITS|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --expectimax score|goal|ame ACTOR MAX_DEPTH MAX_ATTEMPTS|unlimited MAX_SPLITS|unlimited FILE [CONTENT ...]\n"
     + "       BattleLab.Console --expectiminimax ACTOR MAX_TEAM MIN_TEAM MAX_DEPTH MAX_ATTEMPTS|unlimited MAX_SPLITS|unlimited FILE [CONTENT ...]\n"
+    + "       BattleLab.Console --record-plan paths|decision|exact|seeds all|ACTOR PREFIX|all DEPTH FILE [CONTENT ...]\n"
     + "With no --actor arguments, runs the A/B/C example. Default turns: 8.\nUse --battle-demo, --status-demo, --damage-demo, --random-demo, --formula-demo, --application-demo or --modifier-demo to run an engine example."
 
 let private tryParseExactDecimal (input: string) =
@@ -803,6 +804,11 @@ let main args =
         | Some maxDepth, Some attempts, Some splits ->
             let limits: BattleLab.Content.SearchLimits = { MaxDepth = maxDepth; MaxNodes = None }
             withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runExpectimax mode actor attempts splits limits)
+        | _ -> eprintfn "%s" usage; 2
+    | "--record-plan" :: mode :: scope :: prefix :: depth :: path :: content
+        when List.contains mode ["paths"; "decision"; "exact"; "seeds"] ->
+        match (if prefix = "all" then Some None else parseCount prefix |> Option.map Some), parseCount depth with
+        | Some prefix, Some depth -> withScenario (path :: content) (BattleLab.ConsoleAnalysisExamples.runRecordedPlan mode scope prefix depth)
         | _ -> eprintfn "%s" usage; 2
     | "--expectiminimax" :: actor :: attack :: defense :: depth :: attempts :: splits :: path :: content ->
         let splitCap = if splits = "unlimited" then Some None else parseCount splits |> Option.map Some

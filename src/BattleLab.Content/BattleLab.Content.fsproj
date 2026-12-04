@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Include="Content.fs" />
     <Compile Include="Search.fs" />
+    <Compile Include="RecordedPlan.fs" />
     <Compile Include="Analysis.fs" />
     <Compile Include="Sweep.fs" />
     <Compile Include="SeedAnalysis.fs" />

@@ -81,6 +81,19 @@ const applicationFields = [
     ['activationRate','기본 발동률'], ['resistancePassRate','저항 통과율']
 ];
 type Row = { event: Event; index: number; turn: number; preview: boolean };
+const summaries = new Set(['damage_applied', 'unquantified_attack_hit', 'healed', 'died', 'revived',
+    'status_applied', 'status_removed', 'status_replaced', 'status_refreshed', 'status_stacks_changed',
+    'action_points_changed', 'gauge_changed', 'extra_turn_granted', 'action_finished']);
+
+export function ActionSummary({ events, changes = [] }: { events: Event[]; changes?: string[] }) {
+    const highlights = events.filter(event => summaries.has(event.kind));
+    return <section className="action-summary" aria-label="행동 요약">
+        <h3>행동 요약</h3>
+        {highlights.length || changes.length ? <ul>{highlights.map((event, index) =>
+            <li key={index}><strong>{names[event.kind] ?? event.kind}</strong> {summary(event)}</li>)}
+            {changes.map(change => <li key={change}>{change}</li>)}</ul> : <p className="muted">주요 변화 없음</p>}
+    </section>;
+}
 const PAGE = 60;
 export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0 }: {
     events: Event[]; preview: Event[]; eventOffset?: number; turnOffset?: number;

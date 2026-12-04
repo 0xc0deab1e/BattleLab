@@ -6,6 +6,7 @@
  (passive (trigger luna-entry entered_battle owner 1
    (targets self (apply demiurge-luna-white-night))))
  (skill heavens-fall
+   (slot 1) (display_name 헤븐즈 폴)
   (input_targets enemies 1)
   (effect before-attack (sequence))
   (effect attack (targets chosen (attack_contact)))
@@ -22,6 +23,7 @@
     (effect attack (targets enemies (attack_contact)))
     (effect burst-three (targets self (apply outerplane-immortality)))))
  (skill abraxas
+   (slot 2) (display_name 아브락사스)
   (input_targets none) (cooldown 5)
   (effect shift (if (has_status actor demiurge-luna-white-night)
     (each self (force_remove demiurge-luna-white-night) (apply demiurge-luna-polar-night))
@@ -32,6 +34,7 @@
   (level 4 (cooldown 3))
   (level 5 (effect extend (targets self (extend_buffs 1)))))
  (skill moonlight-heralding-dawn
+   (slot 3) (display_name 문라이트 헤럴딩 던)
   (input_targets (if (has_status actor demiurge-luna-polar-night) (targets none) (targets enemies 1)))
   (cooldown 6) (cooldown_before_effects true)
   (effect attack (if (has_status actor demiurge-luna-polar-night)

@@ -12,7 +12,8 @@ open BattleLab.Engine
 type private Metadata =
     { Definitions: Map<string,string>
       Seed: uint64
-      Limit: int }
+      Limit: int
+      Presentation: Map<string, (string * int option * string option) list> option }
 
 type private Stored =
     | SimulationValue of Metadata * Simulation
@@ -29,6 +30,10 @@ type RuntimeSession() =
     let maxTurns = 250
     let maxUnits = 32
     let maxSourceChars = 250000
+    let engineVersion =
+        [ typeof<BattleState>.Module; typeof<Scenario>.Module; typeof<BattleLab.Dsl.Catalog>.Module; typeof<RuntimeSession>.Module ]
+        |> List.map (fun moduleInfo -> moduleInfo.ModuleVersionId.ToString("N"))
+        |> String.concat "."
 
     let fail code message = raise(RequestError(code,message,null))
 
@@ -78,9 +83,9 @@ type RuntimeSession() =
         | Ok value -> value
         | Error err -> fail (engineCode err) (sprintf "%A" err)
 
-    let metadata (scenario: Scenario) =
+    let metadata presentation (scenario: Scenario) =
         { Definitions = scenario.Units |> List.map (fun u -> u.Input.Participant.Combatant.Id,u.DefinitionId) |> Map.ofList
-          Seed = scenario.Seed; Limit = scenario.MaxTurns }
+          Seed = scenario.Seed; Limit = scenario.MaxTurns; Presentation = presentation }
 
     let documents (request: JsonObject) =
         let documents = items "documents" request
@@ -172,6 +177,34 @@ type RuntimeSession() =
 
     let battle meta state = Projection.state meta.Definitions meta.Seed meta.Limit state
 
+    let describe meta (decision: SimulationDecision) =
+        let ordering =
+            meta.Presentation |> Option.map (fun units ->
+                units |> Map.tryFind meta.Definitions[decision.Action.Turn.ActorId] |> Option.defaultValue [])
+        Projection.decision ordering decision
+
+    let observed (request: JsonObject) =
+        match request["observe"] with
+        | :? JsonValue as value -> value.TryGetValue<bool>() = (true, true)
+        | _ -> false
+
+    let capture enabled offset =
+        let points = ResizeArray<int * string * BattleState>()
+        let mutable index = offset
+        let observe event state =
+            index <- index + 1
+            match event with
+            | ActionFinished _ -> points.Add(index, "action", state)
+            | Died _ -> points.Add(index, "settled", state)
+            | _ -> ()
+        (if enabled then Some observe else None), points
+
+    let attach meta enabled points (frame: JsonNode) =
+        if enabled then
+            frame["observations"] <- Projection.array (fun (index, kind, state) ->
+                Projection.obj ["afterEvent",Projection.intNode index; "kind",Projection.str kind; "state",battle meta state]) points
+        frame
+
     let simulationFrame kind (meta: Metadata) (simulation: Simulation) events =
         let id = save (SimulationValue(meta,simulation))
         Projection.obj ["kind",Projection.str kind; "simulationId",Projection.str id
@@ -181,7 +214,7 @@ type RuntimeSession() =
     let decisionFrame (meta: Metadata) (decision: SimulationDecision) events =
         let id = save (DecisionValue(meta,decision))
         Projection.obj ["kind",Projection.str "input_required"; "decisionId",Projection.str id
-                        "state",battle meta decision.Action.State; "decision",Projection.decision decision
+                        "state",battle meta decision.Action.State; "decision",describe meta decision
                         "events",Projection.array Projection.event events
                         "decisionEvents",Projection.array Projection.event decision.Action.Events]
 
@@ -211,6 +244,27 @@ type RuntimeSession() =
                     | "ping" -> Projection.obj ["kind",Projection.str "ready"]
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "analyze_prefix" ->
+                        let scenario = measure "parseMs" (fun () -> load request)
+                        let count (key: string) maximum =
+                            match request[key] with
+                            | :? JsonValue as value ->
+                                match value.TryGetValue<int>() with
+                                | true, number when number >= 0 && number <= maximum -> number
+                                | _ -> fail "invalid_request" $"Invalid {key}."
+                            | _ -> fail "invalid_request" $"Expected integer {key}."
+                        let prefix = count "prefix" scenario.Actions.Length
+                        let depth = count "depth" 5
+                        let decision, prior =
+                            RecordedPlan.restoreDecision prefix scenario
+                            |> function Ok restored -> restored | Error message -> fail "recorded_plan_mismatch" message
+                        let result =
+                            Search.runWith { SearchSettings.Default with PriorHistory = prior }
+                                { MaxDepth = depth; MaxNodes = Some 5000 } (SearchStart.Decision decision)
+                            |> function Ok report -> report | Error error -> fail "search_error" (sprintf "%A" error)
+                        Projection.obj ["kind",Projection.str "prefix_analysis"; "actor",Projection.str decision.Action.Turn.ActorId
+                                        "visited",Projection.str(string result.VisitedNodes); "paths",Projection.intNode result.CompletedPaths
+                                        "complete",Projection.flag result.IsComplete]
                     | "validate" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         Projection.obj ["kind",Projection.str "validated"; "seed",Projection.str(string scenario.Seed)
@@ -232,22 +286,33 @@ type RuntimeSession() =
                                     fail code (Scenario.describeRunError error))
                         measure "projectionMs" (fun () ->
                             Projection.obj ["kind",Projection.str (if result.Outcome = Ongoing then "turn_limit" else "simulation_ended")
-                                            "state",battle (metadata scenario) result.State
+                                            "state",battle (metadata None scenario) result.State
                                             "outcome",Projection.outcome result.Outcome
                                             "events",Projection.array Projection.event result.Events])
                     | "prepare" ->
                         let scenario = measure "parseMs" (fun () -> load request)
+                        let enabled = observed request
+                        let presentation = if enabled then Some(documents request |> Dsl.skillPresentation |> compile) else None
+                        let meta = metadata presentation scenario
+                        let observe, points = capture enabled 0
                         let simulation =
                             measure "prepareMs" (fun () ->
-                                match Scenario.prepare scenario with
+                                match Scenario.prepareObserved observe scenario with
                                 | Ok value -> value
                                 | Error message -> fail "prepare_error" message)
-                        measure "projectionMs" (fun () -> simulationFrame "prepared" (metadata scenario) simulation simulation.InitialEvents)
+                        measure "projectionMs" (fun () ->
+                            let result = simulationFrame "prepared" meta simulation simulation.InitialEvents |> attach meta enabled points
+                            if enabled then result["engine"] <- Projection.str engineVersion
+                            result)
                     | "advance" ->
                         match get (text "simulationId" request) with
                         | SimulationValue(meta,simulation) ->
-                            let step,automatic = measure "executeMs" (fun () -> Scenario.advanceUntilInput simulation |> engine)
-                            measure "projectionMs" (fun () -> frame meta automatic step)
+                            let enabled = observed request
+                            let observe, points = capture enabled 0
+                            let step,automatic = measure "executeMs" (fun () ->
+                                if enabled then (Scenario.advanceObserved observe simulation |> engine), []
+                                else Scenario.advanceUntilInput simulation |> engine)
+                            measure "projectionMs" (fun () -> frame meta automatic step |> attach meta enabled points)
                         | _ -> fail "wrong_handle_type" "Expected a simulation handle."
                     | "submit" ->
                         match get (text "decisionId" request) with
@@ -270,8 +335,10 @@ type RuntimeSession() =
                                     | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
                                 | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
                             let choice = { SkillId = text "skillId" request; BurstLevel = burst; Targets = targets }
-                            let step = measure "executeMs" (fun () -> Scenario.submit choice decision |> engine)
-                            measure "projectionMs" (fun () -> frame meta [] step)
+                            let enabled = observed request
+                            let observe, points = capture enabled (if enabled then decision.Action.Events.Length else 0)
+                            let step = measure "executeMs" (fun () -> Scenario.submitObserved observe choice decision |> engine)
+                            measure "projectionMs" (fun () -> frame meta [] step |> attach meta enabled points)
                         | _ -> fail "wrong_handle_type" "Expected a decision handle."
                     | "inspect" ->
                         let id = text "id" request
@@ -281,7 +348,7 @@ type RuntimeSession() =
                                             "state",battle meta simulation.State; "outcome",Projection.outcome simulation.Result]
                         | DecisionValue(meta,decision) ->
                             Projection.obj ["kind",Projection.str "decision"; "decisionId",Projection.str id
-                                            "state",battle meta decision.Action.State; "decision",Projection.decision decision
+                                            "state",battle meta decision.Action.State; "decision",describe meta decision
                                             "decisionEvents",Projection.array Projection.event decision.Action.Events]
                     | "release" ->
                         let id = text "id" request
