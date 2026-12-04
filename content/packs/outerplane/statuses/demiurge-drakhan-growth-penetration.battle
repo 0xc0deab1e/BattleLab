@@ -1,0 +1,3 @@
+(status demiurge-drakhan-growth-penetration
+ (category unique) (dispellable false) (stacking add_stacks 3)
+ (modifier penetration flat 1/10 always dynamic))

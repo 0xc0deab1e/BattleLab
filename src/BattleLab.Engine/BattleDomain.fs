@@ -69,16 +69,23 @@ type Modifier =
 
 type DamageKind = AttackDamageKind | PeriodicDamage | AdditionalDamage | SharedDamage
 
+type DamagePolicy = { IsArea: bool; PreventsRevival: bool; PenetrationBonus: Rational }
+
+[<RequireQualifiedAccess>]
+module DamagePolicy =
+    let standard = { IsArea = false; PreventsRevival = false; PenetrationBonus = Rational.ofInt 0 }
+
 type DamageProfile =
     { Kind: DamageKind
       IsAttackHit: bool
       IsCritical: bool
-      CanKill: bool }
+      CanKill: bool
+      Policy: DamagePolicy }
 
 [<RequireQualifiedAccess>]
 module DamageProfile =
-    let attack critical = { Kind = AttackDamageKind; IsAttackHit = true; IsCritical = critical; CanKill = true }
-    let additional = { Kind = AdditionalDamage; IsAttackHit = false; IsCritical = false; CanKill = true }
+    let attack critical = { Kind = AttackDamageKind; IsAttackHit = true; IsCritical = critical; CanKill = true; Policy = DamagePolicy.standard }
+    let additional = { Kind = AdditionalDamage; IsAttackHit = false; IsCritical = false; CanKill = true; Policy = DamagePolicy.standard }
     let periodic = { additional with Kind = PeriodicDamage }
 
 type DamageBasis = FixedAmount | StatFormula | SharedAllocation
@@ -91,6 +98,7 @@ type DamageCondition =
     | DamageBasisIs of DamageBasis
     | DamageIsAttackHit of bool
     | DamageIsCritical of bool
+    | DamageIsArea of bool
     | DamageAtLeast of int
     | AllDamageConditions of DamageCondition list
 
@@ -99,6 +107,7 @@ type DamageIntervention =
     | ScaleDamage of Rational
     | BlockDamage
     | ShareDamage of Rational
+    | ShareDamageByMaxHp of Rational
     | AbsorbWithStatusValue
     | RetainHp of minimum: int
 
@@ -207,6 +216,7 @@ type BattleUnit =
       BattleType: string option
       ActionPoints: int
       IsDead: bool
+      RevivalProhibited: bool
       Speed: Rational
       Gauge: Rational
       Cooldowns: Map<string, int>
@@ -266,11 +276,12 @@ module LifeFilter =
 type ReactionEligibility =
     { Life: LifeFilter
       RequiresAction: bool
-      RequiresCooldown: bool }
+      RequiresCooldown: bool
+      RequiresRevivalAllowed: bool }
 
 [<RequireQualifiedAccess>]
 module ReactionEligibility =
-    let standard = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true }
+    let standard = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true; RequiresRevivalAllowed = false }
 
 type CooldownPolicy =
     | FromSkillEffect
@@ -469,6 +480,8 @@ type BattleEvent =
     | StatusStacksChanged of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRemoved of targetId: string * statusId: string * StatusInstance * StatusRemoval
     | Died of targetId: string
+    | RevivalProhibited of DamageContext
+    | RevivalAttemptBlocked of targetId: string * PendingAction option
     | Defeated of targetId: string * cause: string * ActionTrace option
     | AttackVariantDeclared of ActionTrace * variant: string
     | Revived of targetId: string
@@ -533,7 +546,7 @@ type BattleOperation =
     | Damage of targetId: string * amount: int
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
-    | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy
+    | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
     | Defeat of targetId: string * cause: string

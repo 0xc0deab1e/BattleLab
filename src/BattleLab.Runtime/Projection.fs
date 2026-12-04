@@ -89,6 +89,7 @@ module internal Projection =
              "actionId",optional (fun (trace: ActionTrace) -> actionId trace.Id) row.Origin
              "basis",label row.Basis; "kind",label row.Profile.Kind; "attackHit",flag row.Profile.IsAttackHit
              "critical",flag row.Profile.IsCritical; "canKill",flag row.Profile.CanKill
+             "isArea",flag row.Profile.Policy.IsArea; "preventsRevival",flag row.Profile.Policy.PreventsRevival
              "requested",intNode row.Requested; "currentAmount",intNode row.CurrentAmount
              "transfer",optional (fun t -> obj ["parentId",damageId t.ParentId; "fromTargetId",str t.FromTargetId]) row.Transfer]
     let private damage (row: DamageResult) =
@@ -194,6 +195,9 @@ module internal Projection =
             | StatusStacksChanged(id,key,before,x) -> "status_stacks_changed",statusEvent id key x (Some before) None
             | StatusRemoved(id,key,x,reason) -> "status_removed",statusEvent id key x None (Some reason)
             | Died id -> "died",obj ["targetId",str id]
+            | RevivalProhibited context -> "revival_prohibited",obj ["context",damageContext context; "targetId",str context.TargetId]
+            | RevivalAttemptBlocked(id, attempted) ->
+                "revival_attempt_blocked",obj ["targetId",str id; "action",optional action attempted]
             | Defeated(id,cause,origin) ->
                 "defeated",obj ["targetId",str id; "cause",str cause; "origin",optional actionTrace origin]
             | AttackVariantDeclared(trace,variant) ->
@@ -220,6 +224,7 @@ module internal Projection =
                  "battleType",optional str item.BattleType
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
                  "deathCount",str (string item.DeathCount)
+                 "revivalProhibited",flag item.RevivalProhibited
                  "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
                  "element",label (EffectiveStats.element item)

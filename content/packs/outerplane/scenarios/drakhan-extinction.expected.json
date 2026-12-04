@@ -1,0 +1,8 @@
+{
+  "seed": "20260224",
+  "turns": "2",
+  "outcome": { "kind": "ongoing" },
+  "hp": { "drakhan": 9312, "ward": 954, "attacker": 1000, "astei": 0 },
+  "skills": ["barrage", "conquerors-fang"],
+  "bursts": [{ "skillId": "conquerors-fang", "burstLevel": 2 }]
+}

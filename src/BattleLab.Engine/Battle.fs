@@ -157,6 +157,7 @@ module Battle =
                           BattleType = p.BattleType
                           ActionPoints = 0
                           IsDead = false
+                          RevivalProhibited = false
                           Speed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
                           Cooldowns = Map.empty
@@ -262,7 +263,7 @@ module Battle =
 
         let target =
             match event with
-            | Hit(id, _, _) | Died id | Revived id | Defeated(id, _, _)
+            | Hit(id, _, _) | Died id | Revived id | Defeated(id, _, _) | RevivalAttemptBlocked(id, _)
             | EffectResisted { TargetId = id } -> Some id
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
@@ -482,8 +483,8 @@ module Battle =
 
     let private emit rules origin = emitWithDamage rules origin None
 
-    let private confirmDeath unit =
-        { unit with Hp = 0; IsDead = true; DeathCount = unit.DeathCount + 1L }
+    let private confirmDeath prohibitsRevival unit =
+        { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
     let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
         match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
@@ -616,7 +617,7 @@ module Battle =
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
 
-    let private applyScaledDamage rules (origin: ActionTrace option) source execution id input rate policy =
+    let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) rate policy damagePolicy =
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
             let probability =
@@ -635,7 +636,8 @@ module Battle =
             match BattleRandom.rollAt site probability random with
             | Error error -> { execution with Failure = Some(CriticalRollFailed error) }
             | Ok(decision, updated) ->
-                match DamageFormula.calculate decision.Succeeded input with
+                let adjusted = { input with Penetration = Rational.add input.Penetration damagePolicy.PenetrationBonus }
+                match DamageFormula.calculate decision.Succeeded adjusted with
                 | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
                 | Ok calculation ->
                     let randomTrace =
@@ -648,7 +650,8 @@ module Battle =
                           ActionId = actionId; Calculation = calculation }
                     let current = useRandom updated [ randomTrace ] execution
                     let traced = logEvent (DamageCalculated calculated) current
-                    applyDamageWithBasis rules origin source traced id calculation.RequestedDamage (DamageProfile.attack decision.Succeeded) StatFormula
+                    let profile = { DamageProfile.attack decision.Succeeded with Policy = damagePolicy }
+                    applyDamageWithBasis rules origin source traced id calculation.RequestedDamage profile StatFormula
         | _ -> execution
 
     let private apply rules (origin: ActionTrace option) execution operation =
@@ -666,7 +669,7 @@ module Battle =
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
-        | ApplyScaledDamage(id, input, rate, policy) -> applyScaledDamage rules origin source execution id input rate policy
+        | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp
@@ -681,6 +684,8 @@ module Battle =
         | Heal _ -> execution
         | Revive(id, hp) ->
             match Map.tryFind id execution.State.Units with
+            | Some unit when unit.IsDead && unit.RevivalProhibited && hp > 0 ->
+                emit rules origin (RevivalAttemptBlocked(id, origin |> Option.map _.Action)) execution
             | Some unit when not (alive unit) && hp > 0 ->
                 let restored = min hp unit.MaxHp
                 execution
@@ -692,7 +697,7 @@ module Battle =
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 ->
                 execution
-                |> updateUnit id confirmDeath
+                |> updateUnit id (confirmDeath false)
                 |> emit rules origin (Defeated(id, cause, origin))
                 |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = 0; MaxHp = unit.MaxHp })
                 |> emit rules origin (Died id)
@@ -874,11 +879,15 @@ module Battle =
         let settled =
             deaths
             |> List.fold (fun current (context: DamageContext) ->
-                updateUnit context.TargetId confirmDeath current)
+                updateUnit context.TargetId (confirmDeath context.Profile.Policy.PreventsRevival) current)
                 { execution with PendingDeaths = [] }
 
         deaths |> List.fold (fun current context ->
-            emitWithDamage rules context.Origin (Some context) (Died context.TargetId) current) settled
+            let withPolicy =
+                if context.Profile.Policy.PreventsRevival then
+                    emitWithDamage rules context.Origin (Some context) (RevivalProhibited context) current
+                else current
+            emitWithDamage rules context.Origin (Some context) (Died context.TargetId) withPolicy) settled
 
     let private targetsMatch (count, candidates) ids =
         List.distinct ids = ids
@@ -910,6 +919,9 @@ module Battle =
             && (not (PendingAction.usesSkill action && eligibility.RequiresCooldown) || readySkill action.Choice.SkillId unit)
 
         match Map.tryFind action.ActorId state.Units with
+        | Some unit when ownerEligible && canExecute unit && action.Eligibility.RequiresRevivalAllowed && unit.RevivalProhibited ->
+            let cause = pending.Trigger |> Option.bind (fun (_, signal) -> signal.Origin)
+            Ok(None, emit rules cause (RevivalAttemptBlocked(unit.Id, Some action)) execution)
         | Some unit when action.Choice.BurstLevel = 0 && ownerEligible && canExecute unit ->
             let skill = PendingAction.usesSkill action
             let contract = execution.ActionContract

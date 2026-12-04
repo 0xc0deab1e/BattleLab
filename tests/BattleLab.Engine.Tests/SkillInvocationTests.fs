@@ -8,8 +8,8 @@ let private eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(
 let private ok = function Ok value -> value | Error error -> failwithf "%A" error
 let private r = Rational.ofInt
 let private apply source op = ForTargets(Target.create source, op)
-let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
-let private strict = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false }
+let private strict = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true; RequiresRevivalAllowed = false }
 let private choice id targets = { SkillId = id; BurstLevel = 0; Targets = targets }
 let private pass = choice "pass" []
 let private skill1 = choice "s1" [ "low" ]
@@ -62,7 +62,7 @@ let ``invocations use skill defaults or an override and do not consume the perfo
 [<TestCase(false,true)>]
 let ``action and cooldown policies are evaluated independently at the invocation boundary`` requiresAction requiresCooldown =
     let call = choice "call" []
-    let eligibility = { Life = LivingOnly; RequiresAction = requiresAction; RequiresCooldown = requiresCooldown }
+    let eligibility = { Life = LivingOnly; RequiresAction = requiresAction; RequiresCooldown = requiresCooldown; RequiresRevivalAllowed = false }
     let ability = apply OtherAllies (InvokeSkill("s1", None, eligibility))
     let state = initial ()
     let ally = state.Units["ally"]

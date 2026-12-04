@@ -346,7 +346,7 @@ module Dsl =
                 | "attack" -> AttackDamageKind | "additional" -> AdditionalDamage
                 | "periodic" -> PeriodicDamage | "shared" -> SharedDamage
                 | _ -> fail kind "Unknown damage kind"
-            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal },value statuses true amount)
+            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal; Policy = DamagePolicy.standard },value statuses true amount)
         | "extra_turn", [] -> ExtraTurn
         | _ -> fail n "Unsupported operation or target selection inside a single-target scope"
 
@@ -510,8 +510,10 @@ module Dsl =
                 match Map.tryFind "eligibility" options with
                 | None -> plan.Eligibility
                 | Some [filter; action; cooldown] ->
-                    { Life = life filter; RequiresAction = boolean action; RequiresCooldown = boolean cooldown }
-                | _ -> fail n "Expected eligibility LIFE ACTION COOLDOWN"
+                    { Life = life filter; RequiresAction = boolean action; RequiresCooldown = boolean cooldown; RequiresRevivalAllowed = false }
+                | Some [filter; action; cooldown; revival] ->
+                    { Life = life filter; RequiresAction = boolean action; RequiresCooldown = boolean cooldown; RequiresRevivalAllowed = boolean revival }
+                | _ -> fail n "Expected eligibility LIFE ACTION COOLDOWN [REVIVAL_ALLOWED]"
             let contract =
                 match arg n "target_contract" options |> Option.map atom with
                 | None | Some "preserve" -> PreserveInputContract
@@ -561,15 +563,16 @@ module Dsl =
                     let factor = ratio rate
                     if factor.Numerator < 0I then fail rate "Scale cannot be negative"
                     ScaleDamage factor
-                | "share", [ rate ] when scope = OtherAllyIncoming ->
+                | ("share" | "share_by_max_hp") as policy, [ rate ] when scope = OtherAllyIncoming ->
                     let factor = ratio rate
                     if factor.Numerator < 0I || factor.Numerator > factor.Denominator then fail rate "Share must be in 0..1"
-                    ShareDamage factor
+                    if policy = "share_by_max_hp" then ShareDamageByMaxHp factor else ShareDamage factor
                 | _ -> fail effect "Unsupported intervention or scope"
             let condition x =
                 match parts x with
                 | "critical", [b] -> DamageIsCritical(boolean b)
                 | "attack_hit", [b] -> DamageIsAttackHit(boolean b)
+                | "area", [b] -> DamageIsArea(boolean b)
                 | "minimum", [amount] -> DamageAtLeast(natural amount)
                 | "basis", [basis] ->
                     match atom basis with
@@ -707,7 +710,8 @@ module Dsl =
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
-                | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ] -> None
+                | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
+                | "equipment_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
@@ -732,11 +736,29 @@ module Dsl =
                 SelectTargets(selected,natural count)
             | _ -> fail item "Expected none, unrestricted, or a selector and count"
         let inputPolicy item = policy (snd(parts item)) item
+        let damagePolicy item =
+            match snd(parts item) with
+            | scope :: revival :: extra ->
+                let isArea = match atom scope with "area" -> true | "single" -> false | _ -> fail scope "Expected single or area"
+                let blocks = match atom revival with
+                             | "block_revival" -> true | "allow_revival" -> false
+                             | _ -> fail revival "Expected allow_revival or block_revival"
+                let penetration =
+                    match extra with
+                    | [] -> Rational.ofInt 0
+                    | [amount] ->
+                        let bonus = ratio amount
+                        if bonus.Numerator < 0I then fail amount "Penetration bonus cannot be negative"
+                        bonus
+                    | _ -> fail item "Expected at most one penetration bonus"
+                { IsArea = isArea; PreventsRevival = blocks; PenetrationBonus = penetration }
+            | _ -> fail item "Expected damage_policy SCOPE REVIVAL [PENETRATION_BONUS]"
         let change item =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)
             | "input_targets", _ -> SetInputTargets(inputPolicy item)
             | "application_bonus", [amount] -> SetApplicationBonus(value statuses true amount)
+            | "damage_policy", _ -> SetDamagePolicy(damagePolicy item)
             | "effect", [key;body] -> PutEffect(atom key,whole statuses skills body)
             | "disable", [key] -> RemoveEffect(atom key)
             | "trigger", _ -> PutTrigger(trigger statuses skills item)
@@ -747,6 +769,7 @@ module Dsl =
                 let mutable cooldown = None
                 let mutable inputTargets = None
                 let mutable cooldownBeforeEffects = None
+                let mutable damage = None
                 let mutable selectable = None
                 let mutable levels = []
                 let mutable tiers = []
@@ -771,8 +794,8 @@ module Dsl =
                         | _ -> ()
                         let patches = changes |> List.map (fun row ->
                             match fst(parts row) with
-                            | "effect" | "input_targets" -> change row
-                            | _ -> fail row "Burst can override an effect or the target policy")
+                            | "effect" | "input_targets" | "damage_policy" -> change row
+                            | _ -> fail row "Burst can override an effect, target policy or damage policy")
                         tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
                     | "slot",[value] when slot.IsNone -> slot <- Some(integer 1 3 value)
@@ -783,13 +806,14 @@ module Dsl =
                     | "selectable",[flag] when selectable.IsNone -> selectable <- Some(boolean flag)
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
+                    | "damage_policy",_ when damage.IsNone -> damage <- Some(damagePolicy item)
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
                     | "trigger", _ -> triggers <- triggers @ [trigger statuses skills item]
                     | _ -> fail item "Invalid or duplicate base skill field"
                 unique "effect" effects |> ignore
                 { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
-                           Selectable = defaultArg selectable true; ApplicationBonus = None
+                           Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =
@@ -837,6 +861,14 @@ module Dsl =
             Map.tryFind "growth_range" profile |> Option.map (function
                 | [minimum; maximum] -> let low = natural minimum in low, integer low Int32.MaxValue maximum
                 | _ -> fail n "Expected growth_range MIN MAX")
+        let equipmentMaxHp =
+            children |> List.choose (fun row ->
+                match parts row with
+                | "equipment_max_hp", [id; amount] ->
+                    let bonus = ratio amount
+                    if bonus.Numerator < 0I then fail amount "Maximum HP equipment bonus cannot be negative"
+                    Some(atom id, id, bonus)
+                | _ -> None) |> unique "equipment HP bonus"
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
             |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
@@ -847,7 +879,8 @@ module Dsl =
                 | "battle_type", _ -> fail item "Expected battle_type NAME"
                 | _ -> None)
         if children |> List.filter (fun item -> fst(parts item) = "battle_type") |> List.length > 1 then fail n "Duplicate battle_type"
-        { Id = id; GrowthRange = growthRange; Defaults = defaults; Element = arg n "element" profile |> Option.map element
+        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentMaxHp
+          Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }

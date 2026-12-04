@@ -150,7 +150,7 @@ let private runBattleDemo () =
             Target = EffectAst.Enemy
             Condition = Some EffectAst.EventWasCritical
             Limit = EffectAst.Activation.perTurns 1 1
-            Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false } }
+            Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false } }
     let triggers = TriggerEvaluator.compile [ "dray", dray ]
 
     let rules =
@@ -205,7 +205,7 @@ let private runStatusDemo () =
     let skill2 = { SkillId = "s2"; BurstLevel = 0; Targets = [] }
     let pass = { SkillId = "pass"; BurstLevel = 0; Targets = [] }
     let highest = { target EffectAst.Enemies with RankBy = Some(EffectAst.Attack, EffectAst.Highest); Limit = Some 1 }
-    let passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
+    let passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false }
 
     let reaction =
         { EffectAst.Trigger.useSkill "mandala" EffectAst.OnTurnEnded "s1" KeepCooldown with
@@ -330,7 +330,7 @@ let private runDamageDemo () =
         { EffectAst.Trigger.create "recovery" EffectAst.OnDeath
             (EffectAst.ForTargets(EffectAst.Target.create EffectAst.Allies, EffectAst.RestoreHp(EffectAst.number 20))) with
             Target = EffectAst.OtherAlly
-            Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
+            Eligibility = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false }
             Limit = PerBattle 1 }
     let triggers = TriggerEvaluator.compileWithStatuses [ shield; immortal; guard ] [ "a", healing ]
     let participant id team hp =

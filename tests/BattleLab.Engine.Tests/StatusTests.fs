@@ -10,7 +10,7 @@ let private r = Rational.ofInt
 let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
 let private choice skill = { SkillId = skill; BurstLevel = 0; Targets = [] }
-let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false }
 let private participant id team speed =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = 0m }
       Team = team

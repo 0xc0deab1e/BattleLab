@@ -37,6 +37,8 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 유닛의 `deathCount`는 확정 사망의 누적 횟수를 10진 문자열로 제공한다. 부활로 초기화되지 않으며 현재 사망 여부는 `isDead`에서 확인한다. `defeated` 사건은 직접 사망의 원인과 발동 행동을 제공하고 일반 `died` 사건이 뒤따른다. `attack_variant_declared`는 행동과 공격 형태를 연결한다.
 
+유닛의 `revivalProhibited`는 현재 사망에 연결된 부활 차단 여부다. `revival_prohibited`는 원인 피해 문맥을, `revival_attempt_blocked`는 대상과 시도한 행동을 기록한다. 피해 문맥의 `isArea`는 선언된 공격 범위이며 `preventsRevival`은 해당 피해가 사망을 확정할 때 사용할 정책이다.
+
 `catalog`와 `analyze_turn_order`는 핸들을 생성하지 않는다. `catalog`는 정의 ID, 출처의 파일·행·열, 기본 스탯, 스킬의 기본 쿨타임과 대상 정책·강화 범위, 성장 및 장비 조건과 상태 정의를 제공한다. 생성 시나리오와 합쳐 사용할 수 있도록 기존 시나리오 선언의 위치를 공백으로 보존한 콘텐츠 문서를 함께 반환한다.
 
 `analyze_turn_order`의 속도와 게이지는 정확 소수 문자열이다. 기존 TurnSimulator의 참가자 제한 1~8개를 사용하고, 요청마다 0~250행동을 분석할 수 있다. 반환되는 시각, 행동 간격, 전후 게이지와 다음 준비 시간은 Rational DTO다. 상태와 상태 관련 사건에는 `duration: {kind, event, tick}`가 추가되며 `remainingTurns`의 의미는 유지된다. `event`는 `until_event`에서 종료 사건을 제공한다.

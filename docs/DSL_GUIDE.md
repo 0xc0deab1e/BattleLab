@@ -110,6 +110,10 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상태의 `(ends_on_holder_death true)`는 기존 지속시간에 사망 종료 조건을 추가한다. `(event_status_expired STATUS)`는 해당 상태가 기한에 만료된 제거 사건을 구분한다. `(defeat CAUSE)`는 피해 계산을 거치지 않고 원인과 발동 행동을 기록한 뒤 일반 사망 및 사망 반응을 처리한다. [아스테 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-astei.md)
 
+`(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
+
+유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
+
 ## 데미우르고스 델타 예제의 추가 계약
 
 콘텐츠 DSL은 유닛 기본값으로 `battle_type`과 피해·효과 적용 스탯을 지정할 수 있다. 조건의 `(battle_type target healer)` 및 `(element_is target dark)`는 다른 캐릭터를 하드코딩하지 않고 역할을 필터링한다. `(clear_debuffs 2)`와 `(clear_debuffs all)`은 해제 가능한 약화 효과를 순서대로 제거한다.

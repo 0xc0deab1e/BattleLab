@@ -16,6 +16,7 @@ type Skill =
       InputTargets: InputTargetPolicy
       Selectable: bool
       ApplicationBonus: Value option
+      DamagePolicy: DamagePolicy
       Effects: (string * Effect) list
       Triggers: Trigger list
       Burst: BurstTier list }
@@ -29,6 +30,7 @@ and SkillChange =
     | SetSkillCooldown of int
     | SetInputTargets of InputTargetPolicy
     | SetApplicationBonus of Value
+    | SetDamagePolicy of DamagePolicy
     | PutEffect of string * Effect
     | RemoveEffect of string
     | PutTrigger of Trigger
@@ -46,6 +48,7 @@ type BaseStats =
 type UnitDefinition =
     { Id: string
       GrowthRange: (int * int) option
+      EquipmentMaxHp: Map<string, Rational>
       Defaults: BaseStats option
       Element: Element option
       BattleType: string option
@@ -71,6 +74,7 @@ type ConfiguredUnit =
     { Definition: UnitDefinition
       UltimateSkill: string option
       Input: UnitConfig
+      EquippedHp: int * int
       Skills: Map<string, Skill>
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
@@ -86,6 +90,7 @@ module Content =
         | SetSkillCooldown n -> { skill with Cooldown = n }
         | SetInputTargets policy -> { skill with InputTargets = policy }
         | SetApplicationBonus value -> { skill with ApplicationBonus = Some value }
+        | SetDamagePolicy policy -> { skill with DamagePolicy = policy }
         | PutEffect(id, effect) -> { skill with Effects = put id effect skill.Effects }
         | RemoveEffect id -> { skill with Effects = List.filter (fst >> (<>) id) skill.Effects }
         | PutTrigger trigger ->
@@ -102,6 +107,12 @@ module Content =
     let private duplicate ids = Set.count (Set.ofList ids) <> List.length ids
 
     let configure (definition: UnitDefinition) (input: UnitConfig) =
+        let hpRate =
+            definition.EquipmentMaxHp |> Map.fold (fun rate id bonus ->
+                if Set.contains id input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
+        let scaleHp hp = bigint (hp: int) * hpRate.Numerator / hpRate.Denominator
+        let maxHp = scaleHp input.Participant.MaxHp
+        let initialHp = scaleHp input.InitialHp
         let invalidLevel =
             input.Levels |> Map.toList |> List.tryFind (fun (id, level) ->
                 match Map.tryFind id definition.Skills with
@@ -113,6 +124,8 @@ module Content =
             Error $"Growth {input.Growth} for {definition.Id} is outside {minimum}–{maximum}."
         | _, Some(id, level), _ -> Error $"Invalid level {level} for skill {id}"
         | _, _, Some(_, id, _) -> Error $"Unknown unlock skill {id}"
+        | _ when maxHp > bigint System.Int32.MaxValue || initialHp > bigint System.Int32.MaxValue ->
+            Error "Maximum or initial HP with equipment exceeds the supported range"
         | _ ->
             let enabled = function Growth level -> input.Growth >= level | Equipment id -> Set.contains id input.Equipment
             let configureSkill id (skill: SkillDefinition) =
@@ -140,7 +153,9 @@ module Content =
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
-                    Ok { Definition = definition; UltimateSkill = definition.UltimateSkill; Input = { input with Application = application }; Skills = skills; Triggers = triggers })
+                    Ok { Definition = definition; UltimateSkill = definition.UltimateSkill
+                         Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
+                         Skills = skills; Triggers = triggers })
 
 type Scenario =
     { Seed: uint64
@@ -211,7 +226,10 @@ type ScenarioRunError =
 [<RequireQualifiedAccess>]
 module Scenario =
     let internal build (scenario: Scenario) =
-        let inputs = scenario.Units |> List.map _.Input
+        let inputs =
+            scenario.Units |> List.map (fun unit ->
+                let maxHp, initialHp = unit.EquippedHp
+                { unit.Input with Participant = { unit.Input.Participant with MaxHp = maxHp }; InitialHp = initialHp })
         let byUnit get = inputs |> List.map (fun input -> input.Participant.Combatant.Id, get input) |> Map.ofList
         let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit) |> Map.ofList
         let triggers =
@@ -270,7 +288,7 @@ module Scenario =
                 let cooldown = ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown))
                 let body = skill.Effects |> List.map snd
                 let effects = Sequence(if skill.SetCooldownBeforeEffects then cooldown :: body else body @ [cooldown])
-                EffectEvaluator.stepsWithApplicationBonus skill.ApplicationBonus action effects
+                EffectEvaluator.stepsWithPolicies skill.ApplicationBonus skill.DamagePolicy action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
             Battle.initializeWithApplicationStats scenario.Seed (byUnit _.Attack) (byUnit _.Defense)

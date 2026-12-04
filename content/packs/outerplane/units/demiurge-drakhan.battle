@@ -1,0 +1,50 @@
+(unit demiurge-drakhan
+ (growth_range 3 6)
+ (equipment_max_hp demiurge-drakhan-ee-plus10 35%)
+ (stats (speed 111) (max_hp 9406) (attack 2033) (defense 1764)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 80) (resilience 209))
+ (element light)
+ (battle_type defender)
+ (ultimate dragon-rulers-breath)
+ (skill conquerors-fang (slot 1) (display_name 정복자의 송곳니) (input_targets enemies 1)
+   (effect form (sequence))
+   (effect contact (targets chosen (attack_contact)))
+   (effect fixed (targets chosen (additional_damage (* (stat target max_hp) 2%))))
+   (level 2) (level 3) (level 4) (level 5)
+   (burst 1 80 0 (damage_policy single allow_revival 30%))
+   (burst 2 120 0 (damage_policy single block_revival 30%))
+   (burst 3 160 5
+     (effect form (targets self (attack_variant enhanced)))
+     (effect reset (targets self (clear_cooldown dragon-rulers-breath)))))
+ (skill doom-heralding-cry (slot 2) (display_name 멸망을 부르는 함성) (input_targets none) (cooldown 3)
+   (effect loyalty (each self (apply demiurge-drakhan-loyalty) (extend_status demiurge-drakhan-loyalty 1)))
+   (effect bonuses (each allies (apply outerplane-penetration-up) (apply outerplane-defense-up)))
+   (level 2) (level 3 (cooldown 2)) (level 4)
+   (level 5 (effect extra (targets self (extra_turn)))))
+ (skill dragon-rulers-breath (slot 3) (display_name 용왕의 숨결) (input_targets enemies 1)
+   (cooldown 5) (damage_policy single block_revival)
+   (effect contact (targets chosen (attack_contact)))
+   (level 2) (level 3 (cooldown 4)) (level 4) (level 5))
+ (unlock (growth 3) doom-heralding-cry
+   (trigger entry-area-protection entered_battle owner unlimited
+     (targets allies (apply demiurge-drakhan-area-protection))))
+ (unlock (growth 4) doom-heralding-cry
+   (trigger ally-critical attack_hit ally (per_turns all 1 1)
+     (when (event_critical))
+     (targets self (gauge 25%p))))
+ (unlock (growth 5) doom-heralding-cry
+   (trigger entry-ap entered_battle owner unlimited (targets self (ap 50))))
+ (unlock (growth 5) doom-heralding-cry
+   (trigger entry-loyalty entered_battle owner unlimited (targets self (apply demiurge-drakhan-loyalty))))
+ (unlock (growth 6) doom-heralding-cry
+   (trigger ally-hit attack_contact enemy (per_action 1) (target ally)
+     (targets self (apply demiurge-drakhan-growth-penetration))))
+ (unlock (equipment demiurge-drakhan-ee) dragon-rulers-breath
+   (trigger ancestry-heal attack_hit owner (per_action 1)
+     (when (and (event_skill dragon-rulers-breath) (event_critical)))
+     (each allies (heal (* (stat target max_hp) 15%)))))
+ (unlock (equipment demiurge-drakhan-ee-plus10) dragon-rulers-breath
+   (trigger ancestry-heal attack_hit owner (per_action 1)
+     (when (and (event_skill dragon-rulers-breath) (event_critical)))
+     (each allies (heal (* (stat target max_hp) 15%))))))

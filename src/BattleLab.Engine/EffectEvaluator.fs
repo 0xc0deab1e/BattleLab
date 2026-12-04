@@ -376,7 +376,7 @@ module EffectEvaluator =
                               FinalDamageIncrease = attackerStat FinalDamageIncreaseStat
                               FinalDamageReduction = defenderStat FinalDamageReductionStat }
                         addDamageBonuses context input (attackerStat CriticalRateStat) bonuses
-                        |> Result.map (fun (adjusted, rate) -> ApplyScaledDamage(target.Id, adjusted, rate, skill.Critical)))))
+                        |> Result.map (fun (adjusted, rate) -> ApplyScaledDamage(target.Id, adjusted, rate, skill.Critical, DamagePolicy.standard)))))
 
     let private operation context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
@@ -630,7 +630,15 @@ module EffectEvaluator =
         | OnTarget of targetId: string * TargetEffect
 
     /// Adapt a data-only skill to the engine's existing action callback.
-    let stepsWithApplicationBonus applicationBonus action effect : EffectStep list =
+    let stepsWithPolicies applicationBonus damagePolicy action effect : EffectStep list =
+        let withDamagePolicy operation =
+            if damagePolicy = DamagePolicy.standard then operation
+            else
+                match operation with
+                | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = damagePolicy })
+                | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = damagePolicy })
+                | ApplyScaledDamage(id, input, rate, critical, _) -> ApplyScaledDamage(id, input, rate, critical, damagePolicy)
+                | _ -> operation
         let rec program (context: Context) work =
             EffectProgram(fun runtime state -> evaluateNext runtime { context with State = state; Roles = runtime.Roles } work)
 
@@ -652,7 +660,7 @@ module EffectEvaluator =
 
             let execute current ids command random traces rest =
                 ids
-                |> traverse (fun id -> operation current current.State.Units[id] command)
+                |> traverse (fun id -> operation current current.State.Units[id] command |> Result.map withDamagePolicy)
                 |> Result.map (fun operations ->
                     batch random traces operations (fun events ->
                         let next =
@@ -709,4 +717,4 @@ module EffectEvaluator =
                   ActionId = None; TriggerId = None }
             [ RunEffectProgram(program { initial action state events roles with ApplicationBonus = applicationBonus } [ Whole effect ]) ] ]
 
-    let steps action effect = stepsWithApplicationBonus None action effect
+    let steps action effect = stepsWithPolicies None DamagePolicy.standard action effect

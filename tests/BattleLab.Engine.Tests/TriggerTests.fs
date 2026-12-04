@@ -12,7 +12,7 @@ let private target = Target.create
 let private apply source operation = ForTargets(target source, operation)
 let private choice id targets = { SkillId = id; BurstLevel = 0; Targets = targets }
 let private cast = choice "cast" []
-let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false }
 
 let private participant id team speed initial =
     { Combatant = { Id = id; Name = id; Speed = speed; InitialGauge = initial }
@@ -505,7 +505,7 @@ let ``a blocked owner may trigger a passive and delegate an action to a ready al
     let delegated =
         { onCast "delegate" (PerBattle 1) with
             Performer = EventSource
-            Eligibility = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true } }
+            Eligibility = { Life = LivingOnly; RequiresAction = true; RequiresCooldown = true; RequiresRevivalAllowed = false } }
     let initial =
         Battle.initialize
             [ participant "a" "red" 100m 100m; participant "owner" "red" 100m 0m; participant "e" "blue" 100m 0m ]

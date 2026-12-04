@@ -17,7 +17,7 @@ module internal Damage =
     let valid (rule: DamageInterceptor) =
         match rule.Intervention with
         | ScaleDamage factor -> Rational.compare factor zero >= 0
-        | ShareDamage factor ->
+        | ShareDamage factor | ShareDamageByMaxHp factor ->
             Rational.compare factor zero >= 0 && Rational.compare factor (Rational.ofInt 1) <= 0
             && rule.Scope = OtherAllyIncoming
         | RetainHp floor -> floor >= 0
@@ -31,6 +31,7 @@ module internal Damage =
             | DamageBasisIs basis -> context.Basis = basis
             | DamageIsAttackHit expected -> context.Profile.IsAttackHit = expected
             | DamageIsCritical expected -> context.Profile.IsCritical = expected
+            | DamageIsArea expected -> context.Profile.Policy.IsArea = expected
             | DamageAtLeast threshold -> amount >= threshold
             | AllDamageConditions conditions -> List.forall matches conditions
         matches
@@ -99,13 +100,23 @@ module internal Damage =
         let share =
             if stopped || context.Transfer.IsSome || context.Profile.Kind = SharedDamage then None
             else
-                rules |> List.tryPick (fun (instance, rule) ->
-                    match rule.Intervention with
-                    | ShareDamage factor when condition context available rule.Condition ->
-                        let owner = state.Units[instance.HolderId]
-                        let amount = scale available factor
-                        if owner.Hp > 0 && amount > 0 then Some(owner.Id, amount) else None
-                    | _ -> None)
+                let candidates =
+                    rules |> List.choose (fun (instance, rule) ->
+                        let offer ranked factor =
+                            let owner = state.Units[instance.HolderId]
+                            let amount = scale available factor
+                            if owner.Hp > 0 && amount > 0 then Some(owner, amount, ranked) else None
+                        if not (condition context available rule.Condition) then None
+                        else
+                            match rule.Intervention with
+                            | ShareDamage factor -> offer false factor
+                            | ShareDamageByMaxHp factor -> offer true factor
+                            | _ -> None)
+                let ranked =
+                    if candidates |> List.exists (fun (_, _, ranked) -> ranked) then
+                        candidates |> List.sortBy (fun (owner, _, _) -> -owner.MaxHp, List.findIndex ((=) owner.Id) state.Order)
+                    else candidates
+                ranked |> List.tryHead |> Option.map (fun (owner, amount, _) -> owner.Id, amount)
         let shared = share |> Option.map snd |> Option.defaultValue 0
         let hpAttempted, _, absorbed =
             rules

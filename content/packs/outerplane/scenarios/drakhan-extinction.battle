@@ -1,0 +1,13 @@
+; The area attack is synthetic. Both branches use Drakhan's confirmed fixed damage.
+(unit fixture-area-attacker
+ (stats (speed 120) (max_hp 1000))
+ (skill barrage (input_targets none) (damage_policy area allow_revival)
+   (effect hit (targets enemies (damage 100)))))
+(scenario
+ (seed 20260224) (max_turns 2)
+ (fighter drakhan demiurge-drakhan blue (growth 6) (gauge 99) (ap 120))
+ (fighter ward fixture-area-attacker blue)
+ (fighter attacker fixture-area-attacker red (gauge 100))
+ (fighter astei demiurge-astei red (max_hp 1000) (hp 20))
+ (act attacker barrage)
+ (act drakhan conquerors-fang (burst 2) astei))

@@ -1,0 +1,5 @@
+(status demiurge-drakhan-loyalty
+ (category unique) (dispellable false)
+ (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration) (ends_on_holder_death true)
+ (interceptor other_ally_incoming 0 (share_by_max_hp 35%)))

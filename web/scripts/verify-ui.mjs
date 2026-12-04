@@ -166,7 +166,69 @@ async function checkAsteiRecording() {
     } finally { await at.close(); }
 }
 
+async function checkDrakhanRecording() {
+    const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    try {
+        const files = ['units/demiurge-drakhan', 'units/demiurge-astei',
+            'statuses/demiurge-drakhan-loyalty', 'statuses/demiurge-drakhan-area-protection',
+            'statuses/demiurge-drakhan-growth-penetration', 'statuses/outerplane-penetration-up', 'statuses/outerplane-defense-up',
+            'statuses/demiurge-astei-caretaker', 'statuses/demiurge-astei-martyrdom', 'statuses/demiurge-astei-growth-critical',
+            'statuses/outerplane-speed-up', 'statuses/outerplane-debuff-immunity', 'scenarios/drakhan-extinction'];
+        const sources = await Promise.all(files.map(file =>
+            readFile(new URL(`../../content/packs/outerplane/${file}.battle`, import.meta.url), 'utf8')));
+        const fixture = sources.pop();
+        const scenario = fixture.slice(0, fixture.indexOf(' (act attacker')) + ')';
+        await at.goto(url);
+        await button('고급 DSL 편집', at).click();
+        await at.getByRole('textbox', { name: 'DSL 원문' }).fill([...sources, scenario].join('\n'));
+        await button('전투 준비', at).click();
+        await at.getByTestId('unit-drakhan').waitFor();
+        await decision(at);
+        await at.getByRole('radio', { name: 'barrage', exact: true }).check();
+        await button('행동 제출', at).click();
+        await at.locator('.decision-heading').filter({ hasText: /^drakhan/ }).waitFor();
+        const first = await record(at);
+        const parent = first.live.parent;
+        const afterArea = first.transitions[parent].frames.at(-1).state;
+        assert.equal(afterArea.units.find(unit => unit.id === 'ward').hp, 954);
+        assert.equal(afterArea.units.find(unit => unit.id === 'drakhan').hp, 9312);
+        assert.equal(afterArea.units.find(unit => unit.id === 'drakhan').statuses.find(status =>
+            status.id === 'demiurge-drakhan-growth-penetration').stacks, 1);
+        assert(first.nodes[parent].frames.flatMap(frame => frame.events).some(event => event.kind === 'damage_shared' && event.data.shared === 24));
+        const submitBurst = async (tier, cost) => {
+            await at.getByRole('radio', { name: `정복자의 송곳니 · 버스트 ${tier} · AP ${cost}`, exact: true }).check();
+            await at.getByRole('checkbox', { name: 'astei', exact: true }).check();
+            await button('행동 제출', at).click();
+            await at.getByTestId('playback-position').filter({ hasText: /^안전 한도 도달$/ }).waitFor();
+            return record(at);
+        };
+        const blocked = await submitBurst(2, 120);
+        const extinct = blocked.nodes[blocked.live.parent];
+        assert(extinct.frames.flatMap(frame => frame.events).some(event => event.kind === 'revival_attempt_blocked'));
+        assert.equal(extinct.frames.at(-1).state.units.find(unit => unit.id === 'astei').revivalProhibited, true);
+        await at.locator(`[data-node-id="${parent}"] .kifu-action`).click();
+        const revived = await submitBurst(1, 80);
+        assert(revived.nodes[revived.live.parent].frames.flatMap(frame => frame.events).some(event => event.kind === 'revived'));
+        assert.equal(revived.nodes[revived.live.parent].frames.at(-1).state.units.find(unit => unit.id === 'astei').hp, 200);
+        const saved = JSON.parse(await readDownload(at, '전체 기보 저장'));
+        for (const cursor of [blocked.live, revived.live]) {
+            await button('Worker 종료', at).click();
+            await upload({ ...saved, live: cursor }, at);
+            await at.waitForFunction(owner => {
+                const session = JSON.parse(sessionStorage.getItem('battlelab.kifu.v1'));
+                const output = document.querySelector('[data-testid="playback-position"]');
+                return session?.live.parent === owner && output?.dataset.owner === owner && Number(output.dataset.index) >= 0;
+            }, cursor.parent);
+            assert.equal(await at.getByTestId('runtime-error').count(), 0);
+            const restored = await record(at);
+            assert.deepEqual(restored.nodes, saved.nodes);
+            assert.deepEqual(restored.transitions[parent], saved.transitions[parent]);
+        }
+    } finally { await at.close(); }
+}
+
 try {
+    await checkDrakhanRecording();
     await checkAsteiRecording();
     await checkFullActionChoices();
     await page.goto(url);

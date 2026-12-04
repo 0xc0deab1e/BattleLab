@@ -15,6 +15,7 @@ const names: Record<string, string> = {
     damage_shared: '피해 분담', damage_consequence: '피해 후속 사건', shield_absorbed: '실드 흡수', hp_changed: 'HP 변경',
     random_decision: '난수 판정', effect_application_checked: '효과 사전 판정', status_applied: '상태 부여',
     defeated: '조건부 사망', attack_variant_declared: '공격 형태',
+    revival_prohibited: '부활·소생 금지', revival_attempt_blocked: '부활 시도 차단',
     status_removed: '상태 제거', status_refreshed: '상태 갱신', status_duration_extended: '지속시간 연장',
     status_replaced: '상태 교체', status_stacks_changed: '중첩 변경'
 };
@@ -40,7 +41,7 @@ function belongs(kind: string, filter: typeof filters[number]) {
         case '턴·행동': return kind.startsWith('turn_') || actionKinds.has(kind) || kind === 'entered_battle' || kind === 'action_points_changed';
         case '피해·회복': return kind === 'damage_resolved' || kind === 'healed' || kind === 'unquantified_attack_hit';
         case '상태 변화': return kind.startsWith('status_');
-        case '사망·부활': return kind === 'died' || kind === 'revived' || kind === 'defeated';
+        case '사망·부활': return ['died', 'revived', 'defeated', 'revival_prohibited', 'revival_attempt_blocked'].includes(kind);
         case '확률·판정': return kind === 'random_decision' || kind === 'effect_application_checked';
         case '상세 진단': return details.has(kind);
     }
@@ -84,7 +85,7 @@ const applicationFields = [
     ['activationRate','기본 발동률'], ['resistancePassRate','저항 통과율']
 ];
 type Row = { event: Event; index: number; turn: number; preview: boolean; current: boolean; future: boolean };
-const summaries = new Set(['damage_applied', 'unquantified_attack_hit', 'healed', 'died', 'revived', 'defeated',
+const summaries = new Set(['damage_applied', 'unquantified_attack_hit', 'healed', 'died', 'revived', 'defeated', 'revival_prohibited', 'revival_attempt_blocked',
     'status_applied', 'status_removed', 'status_replaced', 'status_refreshed', 'status_stacks_changed',
     'action_points_changed', 'gauge_changed', 'extra_turn_granted', 'action_finished']);
 

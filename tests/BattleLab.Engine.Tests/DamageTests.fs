@@ -8,7 +8,7 @@ let private eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(
 let private ok = function Ok value -> value | Error error -> failwithf "Expected success: %A" error
 let private r = Rational.ofInt
 let private apply source operation = ForTargets(Target.create source, operation)
-let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false }
+let private passive = { Life = LivingOnly; RequiresAction = false; RequiresCooldown = false; RequiresRevivalAllowed = false }
 
 let private participant id team hp =
     { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }

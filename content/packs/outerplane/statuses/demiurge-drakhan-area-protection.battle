@@ -1,0 +1,3 @@
+(status demiurge-drakhan-area-protection
+ (category unique) (dispellable false)
+ (interceptor incoming 0 (scale 70%) (kind attack) (area true)))

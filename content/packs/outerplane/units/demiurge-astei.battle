@@ -41,7 +41,7 @@
    (level 2) (level 3 (cooldown 4)) (level 4) (level 5))
  (passive
    (trigger self-revival death any unlimited (target owner) (kind death_reaction)
-     (eligibility dead false true)
+     (eligibility dead false true true)
      (use_skill the-people-on-earth effect)))
  (passive
    (trigger martyrdom-deadline status_removed any unlimited (target owner)

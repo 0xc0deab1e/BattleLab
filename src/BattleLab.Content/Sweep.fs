@@ -100,7 +100,8 @@ module Sweep =
             Ok { input with Participant = { participant with Combatant = { participant.Combatant with InitialGauge = value } } }
         | InputField.InitialGauge -> Error "Initial gauge must be nonnegative."
         | InputField.Equipment id ->
-            if not (definition.Unlocks |> List.exists (fun (gate, _, _) -> gate = Equipment id)) then
+            if not (Map.containsKey id definition.EquipmentMaxHp ||
+                    (definition.Unlocks |> List.exists (fun (gate, _, _) -> gate = Equipment id))) then
                 Error $"Unknown equipment effect {id}."
             elif value = 0m then Ok { input with Equipment = Set.remove id input.Equipment }
             elif value = 1m then Ok { input with Equipment = Set.add id input.Equipment }

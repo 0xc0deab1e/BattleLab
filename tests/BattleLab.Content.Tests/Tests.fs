@@ -11,9 +11,9 @@ let ok = function Ok x -> x | Error e -> failwithf "%A" e
 [<Test>]
 let ``configuration applies cumulative ordered patches independently per instance`` () =
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
-    let baseSkill = { Id = "cast"; Cooldown = 5; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Selectable = true; ApplicationBonus = None; Effects = ["hit",hit 10; "old",hit 1]; Triggers = []; Burst = [] }
+    let baseSkill = { Id = "cast"; Cooldown = 5; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Selectable = true; ApplicationBonus = None; DamagePolicy = DamagePolicy.standard; Effects = ["hit",hit 10; "old",hit 1]; Triggers = []; Burst = [] }
     let definition =
-        { Id = "unit"; GrowthRange = None; Defaults = None; Element = None; BattleType = None; UltimateSkill = None; InnateImmunities = Set.empty
+        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; UltimateSkill = None; InnateImmunities = Set.empty
           Skills =
             Map [ "cast",{ Base = baseSkill; Levels = [[SetSkillCooldown 3; PutEffect("hit",hit 20)];[RemoveEffect "old"]] }
                   "other",{ Base = { baseSkill with Id = "other" }; Levels = [] } ]
@@ -41,10 +41,10 @@ let ``configuration applies cumulative ordered patches independently per instanc
 [<TestCase("(effect)", true)>]
 [<TestCase("(trigger)", false)>]
 let ``configuration rejects absent patch removal`` label effect =
-    let skill = { Id = "cast"; Cooldown = 0; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Selectable = true; ApplicationBonus = None; Effects = []; Triggers = []; Burst = [] }
+    let skill = { Id = "cast"; Cooldown = 0; SetCooldownBeforeEffects = false; InputTargets = Unrestricted; Selectable = true; ApplicationBonus = None; DamagePolicy = DamagePolicy.standard; Effects = []; Triggers = []; Burst = [] }
     let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
     let definition =
-        { Id = "unit"; GrowthRange = None; Defaults = None; Element = None; BattleType = None; UltimateSkill = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
+        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; UltimateSkill = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
           Passive = []; Unlocks = [] }
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}

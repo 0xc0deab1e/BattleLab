@@ -5,7 +5,7 @@
  (trigger revive-on-death death any unlimited
    (target owner)
    (kind death_reaction)
-   (eligibility any false false)
+   (eligibility any false false true)
    (sequence
      (targets (life self dead) (remove outerplane-revival))
      (targets (life self dead) (revive 1)))))
