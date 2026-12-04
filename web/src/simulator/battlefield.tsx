@@ -3,6 +3,8 @@ import { Activity, ChevronDown, Skull, Zap } from 'lucide-react';
 import type { Rational, State, Unit } from '../contracts/protocol';
 import { Badge } from '../shared/ui';
 import { decimal, exact, gaugeOverflow, gaugePercent } from './model';
+import { PolicySelect, type SetPolicy } from './PolicySelect';
+import type { Settings } from './kifu';
 
 export const amount = (value: Rational | undefined) => value ? decimal(value) : '–';
 export const percentHp = (unit: Unit) => Math.max(0, Math.min(100, unit.hp / unit.maxHp * 100));
@@ -32,9 +34,10 @@ export function UnitDetails({ unit }: { unit: Unit }) {
     </div>;
 }
 
-export const Battlefield = memo(function Battlefield({ state, actor, eligible, targets, onTarget, displayName }: {
+export const Battlefield = memo(function Battlefield({ state, actor, eligible, targets, onTarget, displayName, settings, setPolicy }: {
     state?: State; actor?: string; eligible?: string[]; targets: string[]; onTarget: (id: string) => void;
     displayName?: (id: string) => string;
+    settings?: Settings; setPolicy: SetPolicy;
 }) {
     const [expanded, setExpanded] = useState<string>();
     if (!state) return <div className="empty battle-empty"><Activity size={24}/><strong>전투 준비 대기</strong><p>시나리오 빌더에서 편성하거나 저장한 기보를 불러오세요.</p></div>;
@@ -45,8 +48,9 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
         grouped.set(unit.team, team);
     }
     return <div className="teams">
-        {[...grouped].map(([team, units], index) => <section key={team} className="team-group" data-side={index % 2}>
+        {[...grouped].map(([team, units], index) => <section key={team} className="team-group" data-side={index}>
             <div className="team-heading"><span className="team-marker" />{team}<span className="muted ml-auto">{units.filter(x => !x.isDead).length}/{units.length} 생존</span></div>
+            {settings && <PolicySelect scope="teams" id={team} team={team} settings={settings} setPolicy={setPolicy} label={`팀 ${team} 행동 선택`}/>}
             {units.map(unit => {
                 const overflow = gaugeOverflow(unit.gauge);
                 const gauge = gaugePercent(unit.gauge);
@@ -62,6 +66,7 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                         <button type="button" aria-label={`${unit.id} 상세 스탯`} aria-expanded={expanded === unit.id}
                             className="small-button" onClick={() => setExpanded(expanded === unit.id ? undefined : unit.id)}><ChevronDown size={15}/></button>
                     </div>
+                    {settings && <PolicySelect scope="actors" id={unit.id} team={unit.team} settings={settings} setPolicy={setPolicy} label={`${unit.id} 행동 선택`}/>}
                     <div className="meter-label"><span>HP</span><code>{unit.hp} / {unit.maxHp}</code></div>
                     <div className="meter hp" role="progressbar" aria-label={`${unit.id} HP`} aria-valuenow={percentHp(unit)}><span style={{ width: percentHp(unit) + '%' }}/></div>
                     <div className="meter-label"><span>행동 게이지</span><code title={exact(unit.gauge)}>{amount(unit.gauge)}{overflow && <span className="gauge-overflow"> +{amount(overflow)} 초과</span>}</code></div>

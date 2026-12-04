@@ -1,4 +1,5 @@
 import type { Decision, State } from '../contracts/protocol';
+import { validChoice } from './kifu';
 
 export function displayOptions(decision: Decision) {
     return [...(decision.presentation ?? [])].sort((a, b) =>
@@ -10,12 +11,23 @@ export function chooseAutomatic(decision: Decision, state: State) {
     const owner = state.units.find(unit => unit.id === decision.actorId);
     const full = owner && state.units.filter(unit => unit.team === owner.team && !unit.isDead).every(unit => unit.hp === unit.maxHp);
     const options = displayOptions(decision);
-    const priority = (option: typeof options[number]) =>
-        full && option.pureHeal ? 0 : option.extraTurn ? 9 : option.burstLevel > 0 ? 5 + option.burstLevel
-            : option.slot ?? 1;
-    const available = options.filter(option => option.available);
-    const best = available.reduce<typeof options[number] | undefined>((best, option) =>
-        !best || priority(option) > priority(best) ? option : best, undefined);
-    if (!best) return undefined;
-    return { skillId: best.skillId, burstLevel: best.burstLevel, targets: best.recommendedTargets };
+    const priority = (option: typeof options[number]) => [
+        Number(!(full && option.pureHeal)),
+        Number(option.extraTurn),
+        // Chain attacks have no decision contract yet.
+        option.burstLevel,
+        option.slot ?? 0
+    ];
+    const ranked = options
+        .map(option => ({ choice: { skillId: option.skillId, burstLevel: option.burstLevel, targets: option.recommendedTargets },
+            priority: priority(option) }))
+        .filter(row => validChoice(decision, row.choice))
+        .sort((left, right) => {
+            for (const [index, value] of left.priority.entries()) {
+                const difference = right.priority[index] - value;
+                if (difference) return difference;
+            }
+            return 0;
+        });
+    return ranked[0]?.choice;
 }

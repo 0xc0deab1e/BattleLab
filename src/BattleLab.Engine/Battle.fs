@@ -124,12 +124,18 @@ module Battle =
     let private zero = Rational.ofInt 0
     let private pendingActionLimit = 1024
 
+    /// Low-level states may represent one side. Authored battles require both sides.
+    let validateTeams requireBoth (teams: TeamId seq) =
+        let count = teams |> Seq.distinct |> Seq.length
+        if count > 2 || (requireBoth && count <> 2) then Error(InvalidTeamCount count) else Ok()
+
     let initializeWithApplicationStats seed (attackByUnit: Map<string, int>) (defenseByUnit: Map<string, int>)
         (damageByUnit: Map<string, DamageStats>) (applicationByUnit: Map<string, ApplicationProfile>) (participants: BattleParticipant list) =
         participants
         |> List.map (fun participant -> participant.Combatant)
         |> TurnSimulator.initialize
         |> Result.mapError ScheduleError
+        |> Result.bind (fun _ -> validateTeams false (participants |> Seq.map _.Team))
         |> Result.bind (fun _ ->
             match participants |> List.tryFind (fun p -> System.String.IsNullOrWhiteSpace p.Team || p.MaxHp <= 0) with
             | Some p when System.String.IsNullOrWhiteSpace p.Team -> Error(InvalidTeam p.Combatant.Id)

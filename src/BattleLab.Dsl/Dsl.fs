@@ -947,6 +947,9 @@ module Dsl =
                     | "fighter", _ -> fail n "Expected fighter ID DEFINITION TEAM"
                     | _ -> None)
             if units.IsEmpty then fail loc "Scenario must contain a fighter"
+            match Battle.validateTeams true (units |> Seq.map (fun (_, _, unit) -> unit.Input.Participant.Team)) with
+            | Result.Error(InvalidTeamCount count) -> failWith "invalid_team_count" loc $"A battle requires exactly two teams with participants. Found {count}."
+            | _ -> ()
             let byId = unique "fighter" units
             let known = byId |> Map.keys |> Set.ofSeq
             let actions =

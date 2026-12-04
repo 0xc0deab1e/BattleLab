@@ -26,6 +26,14 @@ let private participant id team gauge =
 let private battle a b =
     Battle.initialize [ participant "a" "red" a; participant "b" "blue" b ] |> unwrap
 
+[<Test>]
+let battleAcceptsArbitraryTeamIdsAndRejectsThreeSides () =
+    let left = participant "a" "expedition" 0m
+    let right = participant "b" "sentinels" 0m
+    equal (Error(InvalidTeamCount 3)) (Battle.initialize [left; right; participant "c" "rivals" 0m])
+    equal Ongoing (Battle.initialize [left; right] |> unwrap |> Battle.outcome)
+    equal (Victory "expedition") (Battle.initialize [left] |> unwrap |> Battle.outcome)
+
 let private skill id targets = { SkillId = id; BurstLevel = 0; Targets = targets }
 let private basic = skill "basic" []
 let private other = skill "other" []

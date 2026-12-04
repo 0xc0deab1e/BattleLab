@@ -21,7 +21,7 @@ const store = makeStore(new BattleLabClient(), sessionStorageOrNone());
 const fixturesSchema = z.record(z.string(), z.array(documentSchema).min(1).max(32));
 const workerLabels = { uninitialized: '초기화 전', loading: '초기화 중', ready: '실행 가능', failed: 'Worker 오류', terminated: 'Worker 종료' };
 const errorLabels: Record<string, string> = {
-    dsl_syntax: 'DSL 구문 오류', dsl_semantic: 'DSL 의미 오류', prepare_error: '전투 준비 실패',
+    dsl_syntax: 'DSL 구문 오류', dsl_semantic: 'DSL 의미 오류', prepare_error: '전투 준비 실패', invalid_team_count: '전투에는 두 진영이 필요합니다',
     missing_action: '행동 계획 누락', action_order_mismatch: '행동 순서 불일치', unconsumed_action: '남은 행동 계획',
     unknown_skill: '미보유 스킬', unavailable_skill: '사용 불가 스킬', invalid_action: '잘못된 행동 또는 대상',
     input_target_evaluation_failed: '대상 선정 오류', pending_action_limit: '예약 행동 한도',

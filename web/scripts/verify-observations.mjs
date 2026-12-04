@@ -6,7 +6,7 @@ export async function verifyObservations(browser, url, finished) {
     try {
         await page.goto(url);
         const result = await page.evaluate(async ({ finished, tactical }) => {
-            const { adjacentObservation, observationsAt, lastObservation, lineFrom, root, validChoice } = await import('/src/simulator/kifu.ts');
+            const { adjacentObservation, observationsAt, lastObservation, lineFrom, root, validChoice, effectiveMode } = await import('/src/simulator/kifu.ts');
             const { makeStore } = await import('/src/simulator/store.ts');
             const { BattleLabClient } = await import('/src/wasm/client.ts');
             const equal = (actual, expected) => {
@@ -79,8 +79,10 @@ export async function verifyObservations(browser, url, finished) {
             const opening = { skillId: 'opening', burstLevel: 0, targets: [] };
             equal(validChoice(point().decision, opening), true);
             equal(validChoice(point().decision, { ...opening, targets: ['b'] }), false);
-            await store.submit(opening);
+            await store.submit(opening, 'auto-once');
             const original = view().cursor.owner;
+            equal(store.getState().record.nodes[original].action.selectedBy, 'auto');
+            equal(store.getState().record.settings, initial.settings);
             await store.completeView();
             let random = 0x48ac;
             for (let iteration = 0; iteration < 63; iteration++) {
@@ -109,6 +111,13 @@ export async function verifyObservations(browser, url, finished) {
                     } else if (iteration % 7 === 4) {
                         store.viewAt(choices[random % choices.length]);
                         await store.completeView();
+                        const previous = view();
+                        const settings = { ...data.settings, teams: { blue: 'auto' }, actors: { a: 'manual' } };
+                        store.setSettings(settings);
+                        equal(effectiveMode(settings, 'a', 'blue'), 'manual');
+                        equal(effectiveMode(settings, 'ally', 'blue'), 'auto');
+                        equal(view(), previous);
+                        store.setSettings(data.settings);
                     } else {
                         store.move(random % 2 ? -1 : 1);
                         equal(store.getState().record, data);

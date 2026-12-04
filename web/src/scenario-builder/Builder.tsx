@@ -139,7 +139,7 @@ export function Builder(props: Props) {
             setDraft(emptyDraft); setSelected(0); setSide(0); setWarning('');
         }}>새 편성</Button></div>
         {warning && <p className="notice" role="status">{warning}</p>}
-        {unsupported && <p className="notice" role="alert">이 초안은 기본 편성의 두 진영 또는 진영당 네 명을 초과합니다. 원래 팀과 참가자는 보존됩니다. 생성 DSL을 고급 편집에서 열 수 있습니다.</p>}
+        {unsupported && <p className="notice" role="alert">기본 편성은 두 진영과 진영당 최대 네 명을 지원합니다. 원래 팀과 참가자는 보존됩니다.</p>}
         <div className="builder-grid">
             <section className="panel">
                 <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>

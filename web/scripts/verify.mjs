@@ -85,6 +85,16 @@ try {
         outcomes[name] = { outcome: frame.outcome.kind, events: frame.events.length };
     }
     console.log('Seven Native/WASM batch comparisons passed');
+    const threeTeams = [{ file: 'third-team.battle', source: tactical.replace('(fighter c dummy red', '(fighter c dummy green') }];
+    for (const op of ['validate', 'prepare', 'batch', 'analyze_prefix']) {
+        const request = { op, documents: threeTeams, prefix: 0, depth: 1 };
+        const browserReply = (await wasm(request)).response;
+        assert.equal(browserReply.error?.code, 'invalid_team_count');
+        assert.deepEqual(browserReply.error, (await native(request)).error);
+    }
+    const grouping = { op: 'analyze_turn_order', actionCount: 3,
+        participants: ['expedition', 'sentinels', 'reinforcements'].map((team, id) => ({ id: String(id), team, speed: '100', gauge: '0' })) };
+    assert.deepEqual(data((await wasm(grouping)).response), data(await native(grouping)));
     console.log('Library Native/WASM comparisons', await verifyLibrary(native, async request => (await wasm(request)).response));
     const bothData = async request => {
         const browserData = data((await wasm(request)).response);

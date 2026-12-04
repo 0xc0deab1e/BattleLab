@@ -82,6 +82,8 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
         }
         return '  (fighter ' + [word(p.id), word(p.definition), word(p.team), ...fields].join(' ') + ')';
     });
+    if (new Set(draft.participants.map(row => row.team)).size !== 2)
+        throw new Error('전투를 구성하려면 참가자가 있는 진영이 정확히 두 개여야 합니다.');
     const acts = draft.actions.map(action => {
         const targets = action.targets.trim() ? action.targets.trim().split(/\s+/).map(word) : [];
         if (!ids.has(action.actor) || targets.some(target => !ids.has(target)) || new Set(targets).size !== targets.length)

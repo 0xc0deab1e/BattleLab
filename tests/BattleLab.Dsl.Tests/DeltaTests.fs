@@ -77,7 +77,8 @@ let defaultProfileAndEntryGrowthAreAppliedWithoutAddingTheDisplayedSpeedBonusTwi
         (unit delta-test-healer (stats (speed 80) (max_hp 1000)) (battle_type healer) (skill wait (input_targets none)))
         (scenario (seed 730) (max_turns 0)
           (fighter delta demiurge-delta blue (growth 6))
-          (fighter ally delta-test-healer blue))
+          (fighter ally delta-test-healer blue)
+          (fighter enemy delta-test-healer red))
         """ |> Scenario.run |> ok
     let delta = sim.State.Units["delta"]
     let ally = sim.State.Units["ally"]

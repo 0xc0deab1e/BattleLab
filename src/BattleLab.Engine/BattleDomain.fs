@@ -610,6 +610,7 @@ type ActionContract =
 type BattleError =
     | ScheduleError of SimulationError
     | InvalidTeam of actorId: string
+    | InvalidTeamCount of actual: int
     | InvalidMaxHp of actorId: string
     | InvalidChoice of ActionChoice
     | UnknownSkill of actorId: string * skillId: string

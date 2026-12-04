@@ -420,7 +420,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
                     set({ view: { ...view, cursor: { owner: cursor.owner, index } } });
             });
         },
-        submit(choice: Choice, selectedBy: RecordedAction['selectedBy'] = 'manual', jumpToEnd = false) {
+        submit(choice: Choice, source: 'manual' | 'auto' | 'auto-once' = 'manual', jumpToEnd = false) {
             return perform('행동 제출', async token => {
                 const record = current().record;
                 if (!record) return;
@@ -430,10 +430,10 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 const decision = point?.decision;
                 if (!decision || !validChoice(decision, choice)) return;
                 const unit = point.state.units.find(item => item.id === decision.actorId);
-                if (selectedBy === 'auto' && (!unit || effectiveMode(record.settings, unit.id, unit.team) !== 'auto')) return;
+                if (source === 'auto' && (!unit || effectiveMode(record.settings, unit.id, unit.team) !== 'auto')) return;
                 const option = decision.presentation?.find(row => row.skillId === choice.skillId && row.burstLevel === choice.burstLevel);
                 const action: RecordedAction = { actor: decision.actorId, turn: decision.turn, skill: choice.skillId,
-                    burstLevel: choice.burstLevel, targets: choice.targets, selectedBy,
+                    burstLevel: choice.burstLevel, targets: choice.targets, selectedBy: source === 'manual' ? 'manual' : 'auto',
                     displayName: option?.name ?? undefined, slot: option?.slot ?? undefined };
                 const existing = children(record, parent).find(node => sameAction(node.action, action));
                 if (existing) {

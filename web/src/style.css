@@ -186,6 +186,11 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
 }
 
 .mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.timeline-node + .timeline-node { border-top: 1px solid var(--border); }
+.timeline-node-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; text-align: start; }
+.timeline-node-toggle[aria-expanded="true"] { background: var(--editor); color: var(--primary); }
+.event-row[data-current-observation="true"] { box-shadow: inset 3px 0 var(--primary); }
+.event-row[data-future="true"] { opacity: .6; }
 .builder-grid { display: grid; grid-template-columns: minmax(210px, 0.95fr) minmax(230px, 1fr) minmax(310px, 1.35fr); align-items: start; gap: 12px; }
 .analysis-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .builder-body { display: grid; gap: 10px; padding: 12px; }

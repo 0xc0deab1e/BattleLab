@@ -80,7 +80,7 @@ const applicationFields = [
     ['effect','효과'], ['targetId','대상'], ['ignoresImmunity','면역 무시'], ['checksResistance','저항 검사'],
     ['activationRate','기본 발동률'], ['resistancePassRate','저항 통과율']
 ];
-type Row = { event: Event; index: number; turn: number; preview: boolean };
+type Row = { event: Event; index: number; turn: number; preview: boolean; current: boolean; future: boolean };
 const summaries = new Set(['damage_applied', 'unquantified_attack_hit', 'healed', 'died', 'revived',
     'status_applied', 'status_removed', 'status_replaced', 'status_refreshed', 'status_stacks_changed',
     'action_points_changed', 'gauge_changed', 'extra_turn_granted', 'action_finished']);
@@ -95,22 +95,27 @@ export function ActionSummary({ events, changes = [] }: { events: Event[]; chang
     </section>;
 }
 const PAGE = 60;
-export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0 }: {
+export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0, range }: {
     events: Event[]; preview: Event[]; eventOffset?: number; turnOffset?: number;
+    range?: { start: number; end: number };
 }) {
     const [filter, choose] = useState<typeof filters[number]>('전체');
-    const [page, setPage] = useState<number | null>(null);
+    const [page, setPage] = useState<{ index: number; start?: number; end?: number } | null>(null);
     const [selected, select] = useState<Row | null>(null);
     const rows = useMemo(() => {
         let turn = turnOffset;
         return [...events, ...preview].map((event, index) => {
             if (event.kind === 'turn_acquired') turn++;
-            return { event, index, turn, preview: index >= events.length };
+            return { event, index, turn, preview: index >= events.length,
+                current: !!range && index >= range.start && index < range.end, future: !!range && index >= range.end };
         });
-    }, [events, preview, turnOffset]);
+    }, [events, preview, turnOffset, range]);
     const filtered = useMemo(() => rows.filter(row => belongs(row.event.kind, filter)), [rows, filter]);
     const max = Math.max(0, Math.ceil(filtered.length / PAGE) - 1);
-    const actual = page === null ? max : Math.min(page, max);
+    const focused = range ? filtered.findIndex(row => row.index >= range.start) : -1;
+    const automaticPage = focused < 0 ? max : Math.floor(focused / PAGE);
+    const actual = page && page.start === range?.start && page.end === range?.end ? Math.min(page.index, max) : automaticPage;
+    const goTo = (index: number) => setPage({ index, start: range?.start, end: range?.end });
     const visible = filtered.slice(actual * PAGE, (actual + 1) * PAGE);
     const detail = selected && rows[selected.index]?.event === selected.event ? selected.event : null;
     const linked = useMemo(() => {
@@ -121,7 +126,7 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
     const fieldList = detail?.kind === 'damage_resolved' ? damageFields : detail?.kind === 'damage_calculated'
         ? formulaFields : detail?.kind === 'effect_application_checked' ? applicationFields : [];
     return <>
-        <div className="panel-head"><h2><Radio/>전투 타임라인</h2><Badge>{eventOffset ? '최근 ' : ''}{rows.length}건</Badge></div>
+        {!range && <div className="panel-head"><h2><Radio/>전투 타임라인</h2><Badge>{eventOffset ? '최근 ' : ''}{rows.length}건</Badge></div>}
         <label className="timeline-filter"><ListFilter size={15}/><select aria-label="사건 분류" value={filter} onChange={e => {
             choose(e.target.value as typeof filter); setPage(null);
         }}>{filters.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -130,15 +135,16 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
             {visible.map((row, i) => <div key={row.index}>
                 {(i === 0 || visible[i - 1].turn !== row.turn) && <div className="turn-label">{row.turn ? `TURN ${String(row.turn).padStart(2,'0')}` : '준비'}</div>}
                 <button type="button" className="event-row" data-active={selected?.event === row.event} onClick={() => select(row)}
-                    data-kind={row.event.kind}>
+                    data-kind={row.event.kind} data-current-observation={row.current} data-future={row.future}>
                     <code>{String(eventOffset + row.index + 1).padStart(3, '0')}</code><span><strong>{names[row.event.kind] ?? row.event.kind}</strong>
                         <small>{summary(row.event)}</small></span>
-                    {row.preview ? <Badge tone="warning">선택 전</Badge> : details.has(row.event.kind) && <span title="진단 기록" className="event-marker"/>}
+                    {row.future ? <Badge>이후</Badge> : row.preview ? <Badge tone="warning">선택 전</Badge>
+                        : details.has(row.event.kind) && <span title="진단 기록" className="event-marker"/>}
                 </button>
             </div>)}
         </div>
-        {max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => setPage(actual - 1)}>이전</Button>
-            <code>{actual + 1} / {max + 1}</code><Button variant="ghost" size="compact" disabled={actual === max} onClick={() => setPage(actual + 1)}>다음</Button></div>}
+        {max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => goTo(actual - 1)}>이전</Button>
+            <code>{actual + 1} / {max + 1}</code><Button variant="ghost" size="compact" disabled={actual === max} onClick={() => goTo(actual + 1)}>다음</Button></div>}
         <div className="event-details">
             <h3><Terminal size={15}/>사건 상세</h3>
             {!detail ? <p className="muted">사건을 선택하면 연결된 기록과 원본 DTO를 볼 수 있습니다.</p> : <>
