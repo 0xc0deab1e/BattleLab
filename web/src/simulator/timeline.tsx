@@ -95,9 +95,35 @@ export function ActionSummary({ events, changes = [] }: { events: Event[]; chang
     </section>;
 }
 const PAGE = 60;
-export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0, range }: {
+export type TimelineDisplay = { height: 'fixed' | 'auto'; diagnostics: boolean };
+const displayKey = 'battlelab.timeline-display';
+export function useTimelineDisplay() {
+    const [display, setDisplay] = useState<TimelineDisplay>(() => {
+        try {
+            const value = JSON.parse(localStorage.getItem(displayKey) ?? '{}');
+            return { height: value.height === 'auto' ? 'auto' : 'fixed', diagnostics: value.diagnostics !== false };
+        } catch { return { height: 'fixed', diagnostics: true }; }
+    });
+    function update(value: TimelineDisplay) {
+        setDisplay(value);
+        try { localStorage.setItem(displayKey, JSON.stringify(value)); } catch { /* A blocked store still permits session settings. */ }
+    }
+    return { display, update };
+}
+export function TimelineDisplaySettings({ display, update }: ReturnType<typeof useTimelineDisplay>) {
+    return <div className="timeline-settings">
+        <label>타임라인 높이 <select value={display.height} onChange={event =>
+            update({ ...display, height: event.target.value === 'auto' ? 'auto' : 'fixed' })}>
+            <option value="fixed">고정 높이</option><option value="auto">자동 높이</option>
+        </select></label>
+        <label><input type="checkbox" checked={display.diagnostics} onChange={event =>
+            update({ ...display, diagnostics: event.target.checked })}/> 상세 진단 사건</label>
+    </div>;
+}
+export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0, range, display }: {
     events: Event[]; preview: Event[]; eventOffset?: number; turnOffset?: number;
     range?: { start: number; end: number };
+    display: TimelineDisplay;
 }) {
     const [filter, choose] = useState<typeof filters[number]>('전체');
     const [page, setPage] = useState<{ index: number; start?: number; end?: number } | null>(null);
@@ -110,27 +136,28 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
                 current: !!range && index >= range.start && index < range.end, future: !!range && index >= range.end };
         });
     }, [events, preview, turnOffset, range]);
-    const filtered = useMemo(() => rows.filter(row => belongs(row.event.kind, filter)), [rows, filter]);
+    const filtered = useMemo(() => rows.filter(row => (display.diagnostics || !details.has(row.event.kind)) &&
+        belongs(row.event.kind, filter)), [rows, filter, display.diagnostics]);
     const max = Math.max(0, Math.ceil(filtered.length / PAGE) - 1);
     const focused = range ? filtered.findIndex(row => row.index >= range.start) : -1;
     const automaticPage = focused < 0 ? max : Math.floor(focused / PAGE);
     const actual = page && page.start === range?.start && page.end === range?.end ? Math.min(page.index, max) : automaticPage;
     const goTo = (index: number) => setPage({ index, start: range?.start, end: range?.end });
-    const visible = filtered.slice(actual * PAGE, (actual + 1) * PAGE);
-    const detail = selected && rows[selected.index]?.event === selected.event ? selected.event : null;
+    const visible = display.height === 'auto' ? filtered : filtered.slice(actual * PAGE, (actual + 1) * PAGE);
+    const detail = selected && filtered.some(row => row.event === selected.event) ? selected.event : null;
     const linked = useMemo(() => {
         if (!detail) return [];
         const keys = links(detail);
-        return keys.length ? rows.filter(row => row.event !== detail && links(row.event).some(key => keys.includes(key))) : [];
-    }, [detail, rows]);
+        return keys.length ? rows.filter(row => row.event !== detail &&
+            (display.diagnostics || !details.has(row.event.kind)) && links(row.event).some(key => keys.includes(key))) : [];
+    }, [detail, rows, display.diagnostics]);
     const fieldList = detail?.kind === 'damage_resolved' ? damageFields : detail?.kind === 'damage_calculated'
         ? formulaFields : detail?.kind === 'effect_application_checked' ? applicationFields : [];
     return <>
-        {!range && <div className="panel-head"><h2><Radio/>전투 타임라인</h2><Badge>{eventOffset ? '최근 ' : ''}{rows.length}건</Badge></div>}
         <label className="timeline-filter"><ListFilter size={15}/><select aria-label="사건 분류" value={filter} onChange={e => {
             choose(e.target.value as typeof filter); setPage(null);
         }}>{filters.map(item => <option key={item}>{item}</option>)}</select></label>
-        <div className="timeline-list" data-testid="timeline">
+        <div className="timeline-list" data-testid="timeline" data-height={display.height}>
             {!visible.length && <div className="empty"><Radio size={20}/><strong>표시할 사건 없음</strong><p>전투를 실행하면 시간 순서대로 표시됩니다.</p></div>}
             {visible.map((row, i) => <div key={row.index}>
                 {(i === 0 || visible[i - 1].turn !== row.turn) && <div className="turn-label">{row.turn ? `TURN ${String(row.turn).padStart(2,'0')}` : '준비'}</div>}
@@ -143,7 +170,7 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
                 </button>
             </div>)}
         </div>
-        {max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => goTo(actual - 1)}>이전</Button>
+        {display.height === 'fixed' && max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => goTo(actual - 1)}>이전</Button>
             <code>{actual + 1} / {max + 1}</code><Button variant="ghost" size="compact" disabled={actual === max} onClick={() => goTo(actual + 1)}>다음</Button></div>}
         <div className="event-details">
             <h3><Terminal size={15}/>사건 상세</h3>

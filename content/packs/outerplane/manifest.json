@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "entries": [
     {
       "id": "mystic-sage-ame",
@@ -428,7 +428,7 @@
           "level": "Hypothesis"
         },
         {
-          "rule": "5성 입장 AP +25 및 3·5성 버스트 단계 해금",
+          "rule": "5성 입장 AP +25 및 B3 해금. B1·B2의 추가 초월 조건 없음",
           "level": "SourceDerived"
         },
         {

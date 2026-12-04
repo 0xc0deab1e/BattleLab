@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Library } from 'lucide-react';
 import { Badge, Button } from '../shared/ui';
+import { notifyFailure } from '../shared/FailureToasts';
 import { readIndex } from './library';
 import type { LibraryIndex } from './manifest';
 
@@ -18,7 +19,11 @@ export function LibraryPicker({ busy, selected, select, remove }: {
         if (index || loading) return;
         setLoading(true); setError('');
         try { setIndex(await readIndex()); }
-        catch (problem) { setError(problem instanceof Error ? problem.message : String(problem)); }
+        catch (problem) {
+            const message = problem instanceof Error ? problem.message : String(problem);
+            setError(message);
+            notifyFailure(message);
+        }
         finally { setLoading(false); }
     }
     const query = search.trim().toLocaleLowerCase();
@@ -46,9 +51,8 @@ export function LibraryPicker({ busy, selected, select, remove }: {
                     {entry.profile && <p>{entry.profile.element} · {entry.profile.battleType} · {entry.profile.subclass} · {entry.profile.rarity}★ · 초월 {entry.profile.growth.join('~')} · {entry.profile.released}</p>}
                     <div className="builder-tools"><Badge tone={entry.implementation === 'Implemented' ? 'success' : 'warning'}>{entry.implementation}</Badge>
                         <Badge>{entry.verification}</Badge></div>
-                    {(entry.implementation !== 'Implemented' || entry.limitations.length > 0) &&
-                        <p className="library-warning">{entry.limitations.join(' ') || '현재 구현 범위를 확인하세요.'}</p>}
                     <details><summary>출처 및 구현 범위</summary><p>{entry.baseline} · {entry.scope}</p>
+                        {entry.limitations.length > 0 && <p className="library-warning">{entry.limitations.join(' ')}</p>}
                         <ul>{entry.sources.map(source => <li key={source}>{source}</li>)}</ul>
                         {entry.observations?.map(record => <p key={record}>관측 기록 · {record}</p>)}
                         {entry.evidence.map(({ rule, level }) => <p key={rule}>{rule} · {level}</p>)}

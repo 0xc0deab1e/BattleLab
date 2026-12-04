@@ -1,7 +1,9 @@
 export const tactical = `
 (status stun (category debuff) (duration owner_turn_end 1) (blocks_action true))
+(status mark (category buff) (duration owner_turn_end 1))
 (unit striker (stats (speed 100) (max_hp 100) (attack 15))
   (skill opening (slot 3) (input_targets none) (cooldown 5)
+    (effect mark (targets self (apply mark)))
     (effect extra (targets self (extra_turn))))
   (skill jab (slot 1) (input_targets enemies 1)
     (effect hit (each chosen (chance 50% (damage 20) (damage 25))))
@@ -9,6 +11,7 @@ export const tactical = `
     (burst 1 10 0 (effect hit (targets chosen (damage 30)))))
   (skill heal (slot 2) (input_targets allies 1)
     (effect aid (targets chosen (heal 25))))
+  (skill survey (input_targets enemies 2))
   (skill echo (selectable false) (input_targets none)
     (effect buff (targets self (ap 1)))))
 (unit guard (stats (speed 95) (max_hp 80) (attack 30))

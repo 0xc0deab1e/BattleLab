@@ -102,6 +102,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 스킬에 `(burst 1 100 3 (effect bonus ...))`를 추가하면 성장 3 이상에서 100 AP를 내고 해당 단계를 선택할 수 있다. 순서대로 선언한 각 단계는 하위 단계의 변경을 포함한다. 같은 효과 이름을 사용하면 기존 실행 위치의 효과를 교체한다. `(act luna heavens-fall (burst 3))`으로 광역 버스트를 지정할 수 있으며 `(burst LEVEL)` 생략 시 일반 스킬을 사용한다.
 
+유닛의 선택적 `(growth_range MIN MAX)`는 편성 시 허용되는 성장 범위와 생략 시의 기본 `MIN`을 지정한다. 범위가 없는 정의는 기존과 같이 성장 생략 시 0을 사용한다. 버스트의 성장 조건은 별도로 선언하며, 조건 0은 추가 성장 요구가 없음을 뜻한다. 현재 OUTERPLANE 팩의 네 유닛은 성장 3~6을 사용하며 B1/B2에는 별도 해금 조건이 없다. 태생 1~2성의 규칙과 B3의 해금 조건은 실제 자료 확보 후 재검증한다.
+
 `(input_targets (if (has_status actor FORM) (targets none) (targets enemies 1)))`은 결정 시점 상태에서 입력 계약을 선택한다. 실제 자동 광역 공격은 스킬 효과에 선언한다. `(if CONDITION THEN ELSE)`는 조건을 한 번 평가한다. `(attack_contact)`는 피해 계수 미확인 공격 접촉, `(attack_contact prevent_counter)`는 해당 대상의 반격 제한을 동반한 접촉이다. `(contacts action)`은 현재 행동에서 공격 접촉을 기록한 서로 다른 대상의 수를 반환한다. `(extend_buffs 1)`은 현재 대상의 유한 Buff를 연장한다. [실행 경계](adr/0021-entry-burst-and-unquantified-attacks.md)
 
 ## 데미우르고스 델타 예제의 추가 계약

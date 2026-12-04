@@ -7,6 +7,7 @@ import { mergeDocuments } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, saveDraft, statFields, type Draft, type Participant } from './draft';
 import { exact } from '../simulator/model';
+import { notifyFailure } from '../shared/FailureToasts';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -18,10 +19,17 @@ type Props = {
     importGenerated: (documents: Document[], library?: LibraryUse) => void;
 };
 export function download(file: string, source: string) {
-    const href = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = href; link.download = file; link.click();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    try {
+        const href = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+        const link = document.createElement('a');
+        link.href = href; link.download = file; link.click();
+        return '';
+    } catch {
+        const message = `${file}을 내보내지 못했습니다. 브라우저의 다운로드 설정을 확인하세요.`;
+        notifyFailure(message);
+        return message;
+    }
 }
 function checkValue(values: string[], value: string, active: boolean) {
     return active ? [...values, value] : values.filter(item => item !== value);
@@ -32,6 +40,7 @@ export function Builder(props: Props) {
     const [saved] = useState(openDraft);
     const [draft, setDraft] = useState(saved.draft);
     const [warning, setWarning] = useState(saved.warning);
+    function reportFailure(message: string) { setWarning(message); notifyFailure(message); }
     const [catalog, setCatalog] = useState<Catalog>();
     const [from, setFrom] = useState<Document[]>();
     const [library, setLibrary] = useState<LibraryUse>();
@@ -53,14 +62,22 @@ export function Builder(props: Props) {
     const current = draft.participants[selected];
     const detail = catalog?.units.find(unit => unit.id === definition);
     const config = catalog?.units.find(unit => unit.id === current?.definition);
-    const stale = from !== props.documents || loadedRoots !== JSON.stringify(roots);
+    const stale = !from || from.length !== props.documents.length || !from.every((doc, index) =>
+        doc.file === props.documents[index].file && doc.source === props.documents[index].source) || loadedRoots !== JSON.stringify(roots);
     const projection = useMemo(() => {
         if (!catalog) return {};
-        try { return { doc: generateScenario(draft, catalog, props.documents.map(doc => doc.file)) }; }
-        catch (error) { return { problem: (error as Error).message }; }
+        try {
+            const reserved = props.documents.map(doc => doc.file);
+            const doc = generateScenario({ ...draft, actions: [] }, catalog, reserved);
+            if (!draft.actions.length) return { doc };
+            try { return { doc, plan: generateScenario(draft, catalog, reserved) }; }
+            catch (error) { return { doc, planProblem: (error as Error).message }; }
+        } catch (error) { return { problem: (error as Error).message }; }
     }, [draft, catalog, props.documents]);
-    const generated = projection.doc;
-    const executionSet = generated && catalog && !stale && catalog.documents.length < 32 ? [...catalog.documents, generated] : undefined;
+    const generated = projection.plan ?? projection.doc;
+    const canGenerate = catalog && !stale && catalog.documents.length < 32;
+    const executionSet = canGenerate && projection.doc ? [...catalog.documents, projection.doc] : undefined;
+    const planSet = canGenerate && projection.plan ? [...catalog.documents, projection.plan] : undefined;
     const isValidated = executionSet && props.validated?.length === executionSet.length && executionSet.every((row, i) =>
         row.file === props.validated?.[i].file && row.source === props.validated?.[i].source);
 
@@ -84,16 +101,17 @@ export function Builder(props: Props) {
             setDefinition(selectedUnit?.entry.id ?? (reply.units.some(unit => unit.id === definition) ? definition : reply.units[0]?.id ?? ''));
             if (selectedRef) {
                 const updated = { ...latest.current, libraryRoots: nextRoots };
-                if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id);
+                if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id, undefined,
+                    reply.units.find(unit => unit.id === selectedUnit.entry.id)?.growthRange?.[0]);
                 else setDraft(updated);
             }
-        } catch (error) { setWarning(error instanceof Error ? error.message : String(error)); }
+        } catch (error) { reportFailure(error instanceof Error ? error.message : String(error)); }
         finally { inFlight.current = false; setLoading(false); }
     }
     function patch(next: Partial<Participant>) {
         setDraft(old => ({ ...old, participants: old.participants.map((p, i) => i === selected ? { ...p, ...next } : p) }));
     }
-    function append(base: Draft, definitionId: string, source?: Participant) {
+    function append(base: Draft, definitionId: string, source?: Participant, minimumGrowth?: number) {
         const destination = source?.team ?? team;
         if (unsupported || base.participants.filter(row => row.team === destination).length >= 4) {
             setDraft(base); setWarning('진영마다 최대 네 명까지 편성할 수 있습니다.'); return;
@@ -103,10 +121,12 @@ export function Builder(props: Props) {
         while (used.has('fighter-' + n)) n++;
         const id = 'fighter-' + n;
         setSelected(base.participants.length);
-        setDraft({ ...base, teams, participants: [...base.participants, source ? { ...source, id } : emptyParticipant(id, definitionId, destination)] });
+        const participant = emptyParticipant(id, definitionId, destination);
+        if (minimumGrowth !== undefined) participant.stats.growth = String(minimumGrowth);
+        setDraft({ ...base, teams, participants: [...base.participants, source ? { ...source, id } : participant] });
     }
     function add(source?: Participant) {
-        if (source || detail) append(draft, definition, source);
+        if (source || detail) append(draft, definition, source, detail?.growthRange?.[0]);
     }
     function move(delta: number) {
         const list = [...draft.participants];
@@ -123,7 +143,7 @@ export function Builder(props: Props) {
     const defaults = config?.defaults;
     const defaultStats: Partial<Record<typeof statFields[number][0], string>> = {
         speed: defaults?.speed, max_hp: defaults?.maxHp.toString(), hp: current?.stats.max_hp || defaults?.maxHp.toString(),
-        attack: defaults?.attack.toString() ?? '0', defense: defaults?.defense.toString() ?? '0', gauge: '0', ap: '0', growth: '0',
+        attack: defaults?.attack.toString() ?? '0', defense: defaults?.defense.toString() ?? '0', gauge: '0', ap: '0', growth: String(config?.growthRange?.[0] ?? 0),
         effectiveness: exact(defaults?.effectiveness), resilience: exact(defaults?.resilience),
         critical_rate: exact(defaults?.criticalRate), critical_damage: exact(defaults?.criticalDamage),
         penetration: exact(defaults?.penetration), damage_increase: exact(defaults?.damageIncrease),
@@ -149,9 +169,11 @@ export function Builder(props: Props) {
                         <label className="builder-file">콘텐츠 불러오기<input aria-label="콘텐츠 파일" type="file" multiple accept=".battle,.txt" onChange={async e => {
                             const files = Array.from(e.currentTarget.files ?? []);
                             e.currentTarget.value = '';
-                            if (files.reduce((sum, f) => sum + f.size, 0) > 1_000_000) { setWarning('콘텐츠 파일 합계는 1 MB까지 가져올 수 있습니다.'); return; }
-                            try { setWarning(props.importContent(await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() }))))); }
-                            catch { setWarning('콘텐츠 파일을 읽을 수 없습니다.'); }
+                            if (files.reduce((sum, f) => sum + f.size, 0) > 1_000_000) { reportFailure('콘텐츠 파일 합계는 1 MB까지 가져올 수 있습니다.'); return; }
+                            try {
+                                const problem = props.importContent(await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() }))));
+                                if (problem) reportFailure(problem); else setWarning('');
+                            } catch { reportFailure('콘텐츠 파일을 읽을 수 없습니다.'); }
                         }}/></label>
                     </div>
                     <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
@@ -224,6 +246,21 @@ export function Builder(props: Props) {
                     <div className="builder-fields">{statFields.map(([key, label]) => {
                         const inherited = defaultStats[key];
                         const required = !inherited && (key === 'speed' || key === 'max_hp');
+                        if (key === 'growth' && config?.growthRange) {
+                            const [minimum, maximum] = config.growthRange;
+                            const value = current.stats.growth || String(minimum);
+                            const chooseGrowth = (growth: string) => patch({ stats: { ...current.stats, growth } });
+                            if (maximum - minimum > 30) {
+                                return <label key={key}>{label}<input aria-label={label} type="number" min={minimum} max={maximum}
+                                    value={value} onChange={e => chooseGrowth(e.target.value)}/><small>편성 범위 {minimum}~{maximum}성</small></label>;
+                            }
+                            const choices = Array.from({ length: maximum - minimum + 1 }, (_, index) => String(minimum + index));
+                            return <label key={key}>{label}<select aria-label={label} value={value} aria-invalid={!choices.includes(value)}
+                                onChange={e => chooseGrowth(e.target.value)}>
+                                {!choices.includes(value) && <option value={value} disabled>{value} · 범위 초과</option>}
+                                {choices.map(level => <option key={level} value={level}>{level}성</option>)}
+                            </select><small>태생 {minimum}성</small></label>;
+                        }
                         return <label key={key}>{label}<input required={required} value={current.stats[key] ?? ''} placeholder={required ? '필수' : inherited ?? '생략'}
                             onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/>
                             <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
@@ -268,7 +305,11 @@ export function Builder(props: Props) {
                     </div>)}
                     <Button size="compact" variant="outline" disabled={draft.actions.length === 250}
                         onClick={() => setDraft({ ...draft, actions: [...draft.actions, { actor: '', skill: '', burst: '0', targets: '' }] })}>행동 추가</Button>
+                    {projection.planProblem && <p className="notice" role="status">{projection.planProblem} · 일괄 실행에 필요한 행동을 완성하거나 지우세요. 현재 DSL에는 편성만 포함됩니다.</p>}
+                    {!draft.actions.length && <p className="muted">일괄 실행에는 행동 계획이 필요합니다.</p>}
                 </details>
+                {busy && <p className="muted">요청 처리 중입니다. 완료 후 다시 조작할 수 있습니다.</p>}
+                {stale && <p className="muted">콘텐츠 검증을 실행하거나 라이브러리에서 정의를 불러오세요.</p>}
                 {projection.problem && <p className="muted">{projection.problem}</p>}
                 {(catalog?.documents.length ?? 0) >= 32 && <p className="notice">생성 문서를 포함해 전체 문서를 32개 이하로 줄이세요.</p>}
                 {!stale && library?.entries.some(row => row.implementation !== 'Implemented' || row.limitations.length) &&
@@ -279,17 +320,17 @@ export function Builder(props: Props) {
                     <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate', library)}>편성 검증</Button>
                     <Button size="compact" disabled={busy || !executionSet || unsupported || new Set(draft.participants.map(row => row.team)).size !== 2}
                         onClick={() => executionSet && props.execute(executionSet, 'prepare', library)}>전투 시작</Button>
-                    <Button variant="outline" size="compact" disabled={busy || !executionSet || !draft.actions.length} onClick={() => executionSet && props.execute(executionSet, 'batch', library)}>계획 일괄 실행</Button>
-                    <Button variant="outline" size="compact" disabled={!generated || stale} onClick={() => generated && download(generated.file, generated.source)}>DSL 내보내기</Button>
-                    <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.importGenerated(executionSet, library)}>DSL 편집기로 열기</Button>
-                    <Button variant="ghost" size="compact" onClick={() => download('scenario-draft.json', JSON.stringify(draft, null, 2))}>초안 저장</Button>
+                    <Button variant="outline" size="compact" disabled={busy || !planSet} onClick={() => planSet && props.execute(planSet, 'batch', library)}>계획 일괄 실행</Button>
+                    <Button variant="outline" size="compact" disabled={!generated || !canGenerate} onClick={() => generated && setWarning(download(generated.file, generated.source))}>DSL 내보내기</Button>
+                    <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.importGenerated(planSet ?? executionSet, library)}>DSL 편집기로 열기</Button>
+                    <Button variant="ghost" size="compact" onClick={() => setWarning(download('scenario-draft.json', JSON.stringify(draft, null, 2)))}>초안 저장</Button>
                     <label className="builder-file">초안 열기<input aria-label="초안 파일" type="file" accept=".json" onChange={async e => {
                         const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
                         if (!file) return;
                         try {
                             if (file.size > 1_000_000) throw new Error('oversized');
                             setDraft(draftSchema.parse(JSON.parse(await file.text()))); setSelected(0); setWarning('');
-                        } catch { setWarning('지원되는 빌더 초안 파일을 선택하세요.'); }
+                        } catch { reportFailure('지원되는 빌더 초안 파일을 선택하세요.'); }
                     }}/></label>
                 </div>
                 <p className="muted">빌더 실행은 검증한 콘텐츠와 생성한 DSL을 사용합니다. DSL 편집기로 연 문서는 독립적으로 편집됩니다.</p>

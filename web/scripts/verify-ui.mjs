@@ -32,6 +32,14 @@ const position = page.getByTestId('playback-position');
 const rows = page.locator('.kifu-row');
 const row = skill => rows.filter({ has: page.getByRole('button', { name: new RegExp(`\\b${skill}\\b`) }) });
 const selected = skill => page.getByRole('radio', { name: skill, exact: true });
+const layout = at => at.evaluate(() => Object.fromEntries([
+    '.teams', '.unit', '.action-panel .kifu-controls', '.action-panel .kifu-controls button',
+    '.action-panel .kifu-controls select', '.skill-options', '.target-options', '.action-panel > button',
+    '.action-summary', '.kifu-panel .panel-head'
+].map(selector => [selector, [...document.querySelectorAll(selector)].map(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return [x + scrollX, y + scrollY, width, height].map(Math.round);
+})])));
 const decision = async (at = page) => {
     await button('즉시 진행', at).click();
     await at.locator('.skill-options input:enabled').first().waitFor();
@@ -45,6 +53,7 @@ try {
     await editor.fill('(scenario');
     await button('DSL 검증').click();
     await page.getByTestId('runtime-error').waitFor();
+    await page.getByTestId('failure-toast').filter({ hasText: /DSL 구문 오류/ }).waitFor();
     await button('오류 위치 열기').click();
     assert(await editor.evaluate(node => node === document.activeElement));
     await editor.fill(tactical);
@@ -55,7 +64,7 @@ try {
     await button('초기 상태').click();
     assert.equal(await selected('opening').isVisible(), true, 'The starting node must expose the first decision');
     assert.deepEqual(await page.getByRole('radio').all().then(radios => Promise.all(radios.map(radio => radio.getAttribute('aria-label')))),
-        ['jab', 'jab · 버스트 1 · AP 10', 'heal', 'opening']);
+        ['jab', 'jab · 버스트 1 · AP 10', 'heal', 'opening', 'survey']);
 
     const boundary = async (owner, label = '행동 직전') => {
         await page.waitForFunction(({ owner, label }) => {
@@ -74,17 +83,35 @@ try {
         if (nextActor) await page.locator('.action-panel h3').filter({ hasText: new RegExp('^' + nextActor + ' ?') }).waitFor();
     };
     await boundary('root');
+    const baselineLayout = await layout(page);
+    await selected('jab').check();
+    assert.deepEqual(await layout(page), baselineLayout, 'Choosing a targeted skill must keep the same layout');
+    await selected('survey').check();
+    await page.getByRole('checkbox', { name: 'b', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'c', exact: true }).check();
+    assert.deepEqual(await layout(page), baselineLayout, 'Selecting ordered multiple targets must keep the same layout');
+    await selected('opening').check();
     const originalSettings = (await record()).settings;
     await button('이번 행동만 자동 선택').click();
     await page.locator('.kifu-action').first().waitFor();
     const opening = await node('opening');
     await boundary(opening.id);
+    assert.deepEqual(await layout(page), baselineLayout, 'The status and added turn must keep the same layout');
+    assert((await record()).nodes[opening.id].frames.flatMap(frame => frame.events).some(event => event.kind === 'status_applied'));
     assert.deepEqual((await record()).settings, originalSettings);
     assert.equal(opening.action.selectedBy, 'auto');
     assert.equal(await selected('opening').isDisabled(), true);
     await submit('jab', 'b', 'b');
     const jab = await node('jab');
     await boundary(jab.id);
+    assert.deepEqual(await layout(page), baselineLayout, 'Actor, skills and summaries can change without moving controls');
+    await page.setViewportSize({ width: 430, height: 850 });
+    const narrowLayout = await layout(page);
+    await button('←').click();
+    assert.deepEqual(await layout(page), narrowLayout, 'Intermediate observations keep a stable narrow layout');
+    await button('→').click();
+    await boundary(jab.id);
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const expandedTimeline = page.locator('[data-timeline-owner] button[aria-expanded="true"]');
     const timelineNode = id => page.locator(`[data-timeline-owner="${id}"]`);
     assert.equal(await expandedTimeline.count(), 1);
@@ -92,6 +119,30 @@ try {
     const opened = await record();
     const jabEvents = [...opened.nodes[jab.id].frames, ...opened.transitions[jab.id].frames].flatMap(frame => frame.events);
     assert.equal(await timelineNode(jab.id).locator('.event-row').count(), jabEvents.length);
+    const jabHeader = timelineNode(jab.id).locator('.timeline-node-toggle');
+    const jabBoundary = await position.getAttribute('data-index');
+    await jabHeader.click();
+    assert.equal(await expandedTimeline.count(), 0);
+    assert.equal(await position.getAttribute('data-index'), jabBoundary);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await expandedTimeline.count(), 0);
+    assert.deepEqual(await layout(page), baselineLayout, 'Intermediate observations keep the controls in place');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await position.getAttribute('data-index'), jabBoundary);
+    await jabHeader.click();
+    assert.equal(await expandedTimeline.count(), 1);
+    const positionsBeforeFilter = await record();
+    await page.getByLabel('타임라인 높이').selectOption('auto');
+    assert.equal(await timelineNode(jab.id).getByTestId('timeline').evaluate(node => getComputedStyle(node).overflowY), 'visible');
+    const allEventIds = await timelineNode(jab.id).locator('.event-row code').allTextContents();
+    await page.getByLabel('상세 진단 사건').uncheck();
+    const filteredIds = await timelineNode(jab.id).locator('.event-row code').allTextContents();
+    assert(filteredIds.length < allEventIds.length);
+    assert.deepEqual(filteredIds, allEventIds.filter(id => filteredIds.includes(id)));
+    assert.deepEqual(await record(), positionsBeforeFilter);
+    assert.equal(await position.getAttribute('data-index'), jabBoundary);
+    await page.getByLabel('상세 진단 사건').check();
+    await jabHeader.focus();
     for (const label of ['턴 정산', /counter/, /echo/, /jab/]) {
         await page.keyboard.press('ArrowLeft');
         assert.match(await position.textContent(), typeof label === 'string' ? new RegExp(label) : label);
@@ -118,6 +169,7 @@ try {
     assert.equal(Object.keys((await record()).nodes).length, 2);
     await submit('finish', 'a');
     await page.getByText('red 승리', { exact: true }).waitFor();
+    assert.deepEqual(await layout(page), baselineLayout, 'Victory must retain the battle layout');
     const main = await record();
     const mainEnd = main.live.parent;
     await button('초기 상태').click();
@@ -152,9 +204,13 @@ try {
     await boundary('root');
     await button('즉시 진행').click();
     await page.getByText('red 승리', { exact: true }).waitFor();
+    assert.deepEqual(await layout(page), baselineLayout, 'Replaying a completed path must keep the layout');
     assert.deepEqual(await record(), beforePlayback);
     await button('Worker 종료').click();
+    await page.getByLabel('상세 진단 사건').uncheck();
     await page.reload();
+    assert.equal(await page.getByLabel('타임라인 높이').inputValue(), 'auto');
+    assert.equal(await page.getByLabel('상세 진단 사건').isChecked(), false);
     await page.locator(`[data-node-id="${opening.id}"] .kifu-action`).click();
     await boundary(opening.id);
     await submit('jab', 'c', 'b');
@@ -168,6 +224,26 @@ try {
     const wrongEngine = { ...unfinished, engine: 'different-build' };
     await upload(wrongEngine);
     await page.getByTestId('runtime-error').getByText(/현재 실행 환경과 다릅니다/).waitFor();
+    await page.getByTestId('failure-toast').filter({ hasText: /기보 엔진 버전 불일치/ }).waitFor();
+    await button('현재 엔진에서 기록 재실행').waitFor();
+    await button('초기 편성으로 새 전투').waitFor();
+    assert.deepEqual(JSON.parse(await readDownload(page, '이전 기보 저장')), wrongEngine);
+    assert.equal((await record()).engine, unfinished.engine);
+    const incompatibilityToast = page.getByTestId('failure-toast').filter({ hasText: /기보 엔진 버전 불일치/ });
+    await incompatibilityToast.getByRole('button', { name: '알림 닫기' }).click();
+    assert.equal(await incompatibilityToast.count(), 0);
+    await page.getByText(/엔진 버전이 달라 이전 기보를 정확히 복원할 수 없습니다/).waitFor();
+    const importPage = await browser.newPage();
+    try {
+        await importPage.goto(url);
+        await upload(wrongEngine, importPage);
+        await button('현재 엔진에서 기록 재실행', importPage).click();
+        await importPage.waitForFunction(() => {
+            const stored = JSON.parse(sessionStorage.getItem('battlelab.kifu.v1'));
+            return stored?.engine && stored.engine !== 'different-build' && Object.keys(stored.nodes).length === 2;
+        });
+        assert.deepEqual(JSON.parse(await readDownload(importPage, '이전 기보 저장')), wrongEngine);
+    } finally { await importPage.close(); }
     await verifyObservations(browser, dev.resolvedUrls.local[0], finished);
     await page.locator(`[data-node-id="${opening.id}"] .kifu-action`).click();
     await boundary(opening.id);
@@ -205,10 +281,15 @@ try {
     await builder.getByText('콘텐츠 라이브러리', { exact: true }).click();
     const search = builder.getByLabel('캐릭터 검색');
     await search.fill('mystic-sage-ame');
+    const ameEntry = builder.locator('.library-entry').filter({ hasText: 'mystic-sage-ame' });
+    await ameEntry.getByText('Partial', { exact: true }).waitFor();
+    assert.equal(await ameEntry.locator('details').getAttribute('open'), null);
     const add = count => builder.waitForFunction(count => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants.length === count, count);
     await button('라이브러리 참가 추가', builder).click(); await add(1);
     await builder.getByLabel('속도', { exact: false }).first().fill('210');
-    await builder.getByLabel('초월 단계', { exact: false }).first().fill('5');
+    const growth = builder.getByLabel('초월 단계', { exact: true }).first();
+    assert.equal(await growth.inputValue(), '3');
+    await growth.selectOption('5');
     await builder.getByLabel('초기 AP', { exact: false }).first().fill('160');
     for (const count of [2, 3, 4]) { await button('객체 복제', builder).click(); await add(count); }
     assert(await button('객체 복제', builder).isDisabled());
@@ -216,6 +297,14 @@ try {
     await search.fill('demiurge-luna');
     await button('라이브러리 참가 추가', builder).click(); await add(5);
     for (const count of [6, 7, 8]) { await button('객체 복제', builder).click(); await add(count); }
+    await builder.getByText('일괄 실행용 행동 계획 0개', { exact: true }).click();
+    const regular = ['편성 검증', '전투 시작', 'DSL 내보내기'].map(name => button(name, builder));
+    assert.deepEqual(await Promise.all(regular.map(control => control.isEnabled())), [true, true, true]);
+    await button('행동 추가', builder).click();
+    const whileIncomplete = await Promise.all(regular.map(control => control.isEnabled()));
+    await builder.getByRole('button', { name: '행동 1 제거' }).click();
+    assert.deepEqual(await Promise.all(regular.map(control => control.isEnabled())), [true, true, true]);
+    assert.deepEqual(whileIncomplete, [true, true, true], 'An incomplete batch action must not disable lineup controls');
     const lastSpeed = builder.getByLabel('속도', { exact: false }).first();
     await lastSpeed.fill('0');
     await builder.getByText(/fighter-8의 속도에 양수/).waitFor();
@@ -223,6 +312,11 @@ try {
     await lastSpeed.fill('');
     await button('편성 검증', builder).click();
     await builder.getByText(/검증 완료 · 8개 객체/).waitFor();
+    await button('행동 추가', builder).click();
+    await builder.getByText(/검증 완료 · 8개 객체/).waitFor();
+    assert(await button('계획 일괄 실행', builder).isDisabled());
+    await builder.getByRole('button', { name: '행동 1 제거' }).click();
+    assert(await button('전투 시작', builder).isEnabled());
     await button('전투 시작', builder).click();
     await builder.getByTestId('unit-fighter-8').waitFor();
     assert.deepEqual(await builder.locator('.team-group').evaluateAll(groups => groups.map(group => group.querySelectorAll('.unit').length)), [4, 4]);

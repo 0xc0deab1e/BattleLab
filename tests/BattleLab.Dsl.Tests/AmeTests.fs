@@ -57,6 +57,35 @@ let private cast actor skill targets sim = sim |> decision |> submit actor skill
 let private has (state: BattleState) actor status = Map.containsKey status state.Units[actor].Statuses
 let private stat (state: BattleState) actor key = EffectiveStats.value state state.Units[actor] key
 
+[<TestCase("mystic-sage-ame", "time-of-enlightenment", 80, 120, 160)>]
+[<TestCase("demiurge-luna", "heavens-fall", 100, 150, 200)>]
+[<TestCase("demiurge-delta", "code-purifier", 60, 90, 120)>]
+[<TestCase("demiurge-vlada", "twin-mega-cannon", 50, 75, 100)>]
+let packGrowthAndBurstRequirementsAreIndependent unitId skillId b1 b2 b3 =
+    let sources =
+        Path.Combine(root, "units", unitId + ".battle")
+        :: (Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") |> Array.toList)
+        |> List.map (fun file -> file, File.ReadAllText file)
+    let configure growth ap =
+        let source = $"(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+                       (scenario (seed 1) (max_turns 1) (fighter actor {unitId} blue {growth} (gauge 100) (ap {ap}))
+                                          (fighter dummy dummy red))"
+        Dsl.loadMany (sources @ ["growth.battle", source])
+    let options growth ap =
+        let input = configure growth ap |> ok |> Scenario.prepare |> ok |> decision
+        input.Presentation
+        |> List.filter (fun row -> row.Option.SkillId = skillId && row.Option.BurstLevel > 0)
+        |> List.map (fun row -> row.Option.ApCost, row.Unavailable)
+    eq [b1, None; b2, None; b3, Some "locked"] (options "" 1000)
+    eq [b1, Some "ap"; b2, Some "ap"; b3, Some "locked"] (options "(growth 3)" 0)
+    eq [b1, None; b2, None; b3, None] (options "(growth 5)" 1000)
+    for growth in [2; 7] do
+        match configure $"(growth {growth})" 1000 with
+        | Error _ -> ()
+        | Ok value -> match Scenario.prepare value with
+                      | Error _ -> ()
+                      | Ok _ -> Assert.Fail($"Growth {growth} was accepted")
+
 [<TestCase(3, 1, 80, 25)>]
 [<TestCase(3, 2, 120, 35)>]
 [<TestCase(5, 3, 160, 35)>]

@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react';
 import { ZodError } from 'zod';
 import { Button } from '../shared/ui';
 import { download } from '../scenario-builder/Builder';
+import { notifyFailure } from '../shared/FailureToasts';
 import { children, compactRecord, kifuSchema, lineFrom, pathRecord, pathTo, planDocuments, root, type Kifu, type KifuNode, type RecordedAction } from './kifu';
 
 type Props = {
-    record: Kifu | null; selection: string; viewing?: string; busy: boolean;
-    onView: (id: string, path?: string) => void; onLoad: (record: Kifu) => void;
-    onRevise: (documents: Kifu['documents'], actions: RecordedAction[]) => void;
+    record: Kifu | null; selection: string; viewing?: string; busy: boolean; incompatibleStored: boolean;
+    onView: (id: string, path?: string) => void; onLoad: (record: Kifu) => Promise<string | undefined>;
+    onRevise: (documents: Kifu['documents'], actions: RecordedAction[], source?: Kifu) => void;
     onName: (id: string, name?: string) => void; onDelete: (id: string) => void;
     onAnalyze: (documents: Kifu['documents'], prefix: number) => Promise<string | undefined>;
     actorName: (actor: string) => string;
 };
-export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, onRevise, onName, onDelete, onAnalyze, actorName }: Props) {
+export function KifuPanel({ record, selection, viewing, busy, incompatibleStored, onView, onLoad, onRevise, onName, onDelete, onAnalyze, actorName }: Props) {
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [editing, setEditing] = useState<{ id: string; name: string }>();
     const [plan, setPlan] = useState<RecordedAction[]>();
@@ -20,12 +21,20 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
     const [documents, setDocuments] = useState<Kifu['documents']>([]);
     const [problem, setProblem] = useState('');
     const [analysis, setAnalysis] = useState('');
+    const [incompatible, setIncompatible] = useState<{ record: Kifu; source: string }>();
+    const previous = incompatible?.record ?? (incompatibleStored ? record : null);
+    function report(message: string) {
+        setProblem(message);
+        notifyFailure(message);
+    }
     const selected = record && (selection === root || record.nodes[selection]) ? selection : root;
     const path = record ? lineFrom(record, selected) : [];
     const activePath = new Set(path.map(node => node.id));
     function saveFile(file: string, value: Kifu) {
-        const json = JSON.stringify(value);
-        download(file, json.length < 16_000_000 ? json : JSON.stringify(compactRecord(value)));
+        try {
+            const json = JSON.stringify(value);
+            setProblem(download(file, json.length < 16_000_000 ? json : JSON.stringify(compactRecord(value))));
+        } catch (error) { report(String(error)); }
     }
     useEffect(() => {
         if (!record || !viewing || viewing === root) return;
@@ -88,11 +97,30 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
                     if (!file) return;
                     try {
                         if (file.size > 64_000_000) throw new Error('기보 파일이 64 MB를 초과합니다.');
-                        onLoad(kifuSchema.parse(JSON.parse(await file.text())));
-                        setProblem(''); setPlan(undefined);
-                    } catch (error) { setProblem(error instanceof ZodError ? '지원되는 기보 버전과 필수 기록을 확인하세요.' : String(error)); }
+                        const source = await file.text();
+                        const imported = kifuSchema.parse(JSON.parse(source));
+                        const error = await onLoad(imported);
+                        if (error === 'incompatible_engine') setIncompatible({ record: imported, source });
+                        if (!error) { setIncompatible(undefined); setPlan(undefined); }
+                        setProblem('');
+                    } catch (error) { report(error instanceof ZodError ? '지원되는 기보 버전과 필수 기록을 확인하세요.' : String(error)); }
                 }}/></label>
         </div>
+        {previous && <div className="notice">
+            <p>엔진 버전이 달라 이전 기보를 정확히 복원할 수 없습니다. 이전 기보를 저장할 수 있습니다. 재실행은 현재 엔진에서 새 결과를 생성하며, 행동이 일치하지 않으면 해당 위치에서 중단합니다.</p>
+            <div className="kifu-controls">
+                <Button size="compact" variant="outline" onClick={() => setProblem(download('battlelab-incompatible-kifu.json', incompatible?.source ?? JSON.stringify(previous)))}>이전 기보 저장</Button>
+                <Button size="compact" variant="outline" disabled={busy} onClick={() => {
+                    setIncompatible(old => old ?? { record: previous, source: JSON.stringify(previous) });
+                    onRevise(previous.documents, [], previous);
+                }}>초기 편성으로 새 전투</Button>
+                <Button size="compact" variant="outline" disabled={busy} onClick={() =>
+                    {
+                        setIncompatible(old => old ?? { record: previous, source: JSON.stringify(previous) });
+                        onRevise(previous.documents, pathTo(previous, previous.live.parent).map(node => node.action), previous);
+                    }}>현재 엔진에서 기록 재실행</Button>
+            </div>
+        </div>}
         {record && <>
             <div className="kifu-controls">
                 <Button size="compact" variant={viewing === root ? 'default' : 'outline'} aria-current={viewing === root ? 'step' : undefined}
@@ -106,7 +134,7 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
                 <Button size="compact" variant="outline" onClick={() => saveFile('battlelab-path.json', pathRecord(record, selected))}>선택 경로 저장</Button>
                 <Button size="compact" variant="outline" onClick={() => {
                     try { download('battlelab-path.battle', planDocuments(record.documents, path.map(node => node.action)).map(doc => doc.source).join('\n\n')); }
-                    catch (error) { setProblem(String(error)); }
+                    catch (error) { report(String(error)); }
                 }}>선택 경로 DSL</Button>
                 <Button size="compact" variant="outline" onClick={() => {
                     setPlan(path.map(node => node.action)); setSeed(record.seed); setDocuments(record.documents); setProblem('');
@@ -116,7 +144,7 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
                     try {
                         setAnalysis(await onAnalyze(planDocuments(record.documents, path.map(node => node.action)),
                             viewing && viewing !== root ? pathTo(record, viewing).length : 0) ?? '');
-                    } catch (error) { setProblem(String(error)); }
+                    } catch (error) { report(String(error)); }
                 }}>접두부 고정 탐색</Button>
             </div>
             {analysis && <p role="status" className="notice">{analysis}</p>}
@@ -148,7 +176,7 @@ export function KifuPanel({ record, selection, viewing, busy, onView, onLoad, on
                     const actions = plan.map(action => ({ ...action, targets: action.targets.join(' ').trim().split(/\s+/).filter(Boolean) }));
                     onRevise(planDocuments(documents, [], seed), actions); setProblem('');
                 }
-                catch (error) { setProblem(String(error)); }
+                catch (error) { report(String(error)); }
             }}>행동 계획 재실행</Button>
         </div>}
         {problem && <p role="alert" className="notice">{problem}</p>}

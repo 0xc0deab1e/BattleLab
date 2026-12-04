@@ -61,6 +61,7 @@ module internal Projection =
                     | Equipment id -> "equipment",str id
                 obj ["kind",str kind; "value",value; "skillId",str skillId]
             obj ["id",str row.Id; "location",location p; "skills",array skill (Map.toList row.Skills)
+                 "growthRange",optional (fun (minimum, maximum) -> array intNode [minimum; maximum]) row.GrowthRange
                  "battleType",optional str row.BattleType
                  "defaults",optional (fun (stats: BaseStats) ->
                     obj ["speed",str(stats.Speed.ToString(System.Globalization.CultureInfo.InvariantCulture))

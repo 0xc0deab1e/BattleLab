@@ -45,6 +45,7 @@ type BaseStats =
       Application: ApplicationProfile }
 type UnitDefinition =
     { Id: string
+      GrowthRange: (int * int) option
       Defaults: BaseStats option
       Element: Element option
       BattleType: string option
@@ -107,9 +108,11 @@ module Content =
                 | None -> true
                 | Some skill -> level < 1 || level > 1 + skill.Levels.Length)
         let unknownUnlock = definition.Unlocks |> List.tryFind (fun (_, id, _) -> not (Map.containsKey id definition.Skills))
-        match invalidLevel, unknownUnlock with
-        | Some(id, level), _ -> Error $"Invalid level {level} for skill {id}"
-        | _, Some(_, id, _) -> Error $"Unknown unlock skill {id}"
+        match definition.GrowthRange, invalidLevel, unknownUnlock with
+        | Some(minimum, maximum), _, _ when input.Growth < minimum || input.Growth > maximum ->
+            Error $"Growth {input.Growth} for {definition.Id} is outside {minimum}–{maximum}."
+        | _, Some(id, level), _ -> Error $"Invalid level {level} for skill {id}"
+        | _, _, Some(_, id, _) -> Error $"Unknown unlock skill {id}"
         | _ ->
             let enabled = function Growth level -> input.Growth >= level | Equipment id -> Set.contains id input.Equipment
             let configureSkill id (skill: SkillDefinition) =

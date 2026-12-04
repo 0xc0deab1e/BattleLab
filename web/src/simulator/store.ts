@@ -14,6 +14,8 @@ type Live = { snapshot: Snapshot; simulation?: Handle; input?: Input; prelude?: 
 type SourceFrame = { live: Live; frames: PlaybackFrame[]; engine?: string };
 type Fixtures = Record<string, Document[]>;
 type Problem = RuntimeError & { freshLocation?: boolean; source?: Document };
+class IncompatibleEngine extends Error {}
+class InvalidChoice extends Error {}
 type Session = {
     documents: Document[]; active: number; fixtures: Fixtures; fixture: string; dirty: boolean;
     theme: 'light' | 'dark'; storageWarning: string;
@@ -95,11 +97,15 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 const worker = client.status;
                 if (worker === 'failed' || worker === 'terminated') clearRuntime(true);
                 const previous = current().error;
-                const code = previous?.code ?? (worker === 'failed' || worker === 'terminated' ? 'transport_error' : 'replay_error');
+                const code = previous?.code ?? (error instanceof IncompatibleEngine ? 'incompatible_engine'
+                    : error instanceof InvalidChoice ? 'invalid_action'
+                    : worker === 'failed' || worker === 'terminated' ? 'transport_error' : 'replay_error');
                 set({ worker, error: { code, message: message(error), location: previous?.location ?? null,
                     freshLocation: previous?.freshLocation, source: previous?.source } });
                 const record = current().record;
-                if (record && (label === '다음 턴' || label === '행동 제출')) updateRecord({ ...record, termination: 'error' });
+                if (record && code !== 'invalid_action' && code !== 'incompatible_engine' &&
+                    (label === '다음 턴' || label === '행동 제출' || label === '자동 행동 선택'))
+                    updateRecord({ ...record, termination: 'error' });
             }
         } finally {
             if (token === epoch) set({ worker: client.status, pending: null });
@@ -164,7 +170,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
             const initial = await prepareRecord(revised ?? record.documents, token);
             track(initial);
             const engine = initial.engine;
-            if (!revised && (!record.engine || record.engine !== engine)) throw new Error('저장된 기보의 엔진 버전이 없거나 현재 실행 환경과 다릅니다.');
+            if (!revised && (!record.engine || record.engine !== engine)) throw new IncompatibleEngine('저장된 기보의 엔진 버전이 없거나 현재 실행 환경과 다릅니다.');
             const initialCheck = await fingerprint(initial.frames);
             if (!revised && initialCheck !== record.initialCheck) throw new Error('초기 상태와 사건이 기보와 일치하지 않습니다.');
             let restored: Kifu = revised
@@ -421,14 +427,14 @@ export function makeStore(client: Runtime, storage?: Storage) {
             });
         },
         submit(choice: Choice, source: 'manual' | 'auto' | 'auto-once' = 'manual', jumpToEnd = false) {
-            return perform('행동 제출', async token => {
+            return perform(source === 'manual' ? '행동 제출' : '자동 행동 선택', async token => {
                 const record = current().record;
                 if (!record) return;
                 const view = readView(record);
                 const parent = view.cursor.owner;
                 const point = observationsAt(record, parent).at(view.cursor.index);
                 const decision = point?.decision;
-                if (!decision || !validChoice(decision, choice)) return;
+                if (!decision || !validChoice(decision, choice)) throw new InvalidChoice('현재 결정에서 제출할 수 없는 행동입니다. 스킬과 대상을 다시 선택하세요.');
                 const unit = point.state.units.find(item => item.id === decision.actorId);
                 if (source === 'auto' && (!unit || effectiveMode(record.settings, unit.id, unit.team) !== 'auto')) return;
                 const option = decision.presentation?.find(row => row.skillId === choice.skillId && row.burstLevel === choice.burstLevel);

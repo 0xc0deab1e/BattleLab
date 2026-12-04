@@ -703,7 +703,7 @@ module Dsl =
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
-                | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] -> None
+                | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
             |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
@@ -827,8 +827,12 @@ module Dsl =
                        Attack = read "attack"; Defense = read "defense"; Damage = damage; Application = application }
             | _ -> fail n "Duplicate base stats"
         let profile =
-            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate"])
-            |> byName ["element";"innate_immunity";"ultimate"]
+            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate";"growth_range"])
+            |> byName ["element";"innate_immunity";"ultimate";"growth_range"]
+        let growthRange =
+            Map.tryFind "growth_range" profile |> Option.map (function
+                | [minimum; maximum] -> let low = natural minimum in low, integer low Int32.MaxValue maximum
+                | _ -> fail n "Expected growth_range MIN MAX")
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
             |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
@@ -839,7 +843,7 @@ module Dsl =
                 | "battle_type", _ -> fail item "Expected battle_type NAME"
                 | _ -> None)
         if children |> List.filter (fun item -> fst(parts item) = "battle_type") |> List.length > 1 then fail n "Duplicate battle_type"
-        { Id = id; Defaults = defaults; Element = arg n "element" profile |> Option.map element
+        { Id = id; GrowthRange = growthRange; Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
@@ -940,7 +944,8 @@ module Dsl =
                                     Resilience = stat "resilience" (decimalNumber >> Rational.ofDecimal) defaultApplication.Resilience
                                     InnateImmunities = Set.union defaultApplication.InnateImmunities immunity
                                     Restrictions = args "restriction" |> List.map (reference knownStatuses >> StatusEffect) |> Set.ofList }
-                              Growth = stat "growth" natural 0; Equipment = args "equipment" |> List.map atom |> Set.ofList; Levels = levels }
+                              Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
+                              Equipment = args "equipment" |> List.map atom |> Set.ofList; Levels = levels }
                         match Content.configure content input with
                         | Result.Ok unit -> Some(unitId,id,unit)
                         | Result.Error error -> fail n error

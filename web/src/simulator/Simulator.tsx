@@ -11,7 +11,8 @@ import { z } from 'zod';
 import { makeStore } from './store';
 import { RecordedBattle } from './RecordedBattle';
 import { DslEditor } from './editor';
-import { Builder } from '../scenario-builder/Builder';
+import { Builder, download } from '../scenario-builder/Builder';
+import { FailureToasts, notifyFailure } from '../shared/FailureToasts';
 import { TurnOrder } from '../turn-analysis/TurnOrder';
 
 function sessionStorageOrNone() {
@@ -26,17 +27,9 @@ const errorLabels: Record<string, string> = {
     unknown_skill: '미보유 스킬', unavailable_skill: '사용 불가 스킬', invalid_action: '잘못된 행동 또는 대상',
     input_target_evaluation_failed: '대상 선정 오류', pending_action_limit: '예약 행동 한도',
     unknown_handle: '실행 값 만료', store_limit: '실행 값 보관 한도', transport_error: 'Worker 통신 오류',
-    recorded_plan_mismatch: '행동 계획 불일치', replay_error: '기보 복원 실패', unavailable_burst: '버스트 사용 불가'
+    recorded_plan_mismatch: '행동 계획 불일치', replay_error: '기보 복원 실패', incompatible_engine: '기보 엔진 버전 불일치',
+    unavailable_burst: '버스트 사용 불가'
 };
-
-function download(doc: Document) {
-    const url = URL.createObjectURL(new Blob([doc.source], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = doc.file.split(/[\\/]/).at(-1) || 'scenario.battle';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function Simulator() {
     const s = useStore(store);
@@ -65,6 +58,14 @@ export function Simulator() {
     useEffect(() => {
         document.documentElement.classList.toggle('dark', s.theme === 'dark');
     }, [s.theme]);
+    useEffect(() => {
+        if (!s.pending && s.error) notifyFailure(`${errorLabels[s.error.code] ?? s.error.code} · ${s.error.message}`);
+    }, [s.pending, s.error]);
+
+    function fileFailure(problem: string) {
+        setNotice(problem);
+        if (problem) notifyFailure(problem);
+    }
 
     function workspace(fixture: string) {
         if (s.dirty && !window.confirm('현재 DSL 편집 내용을 바꾸시겠습니까? 필요한 문서는 먼저 내보낼 수 있습니다.')) return;
@@ -77,13 +78,13 @@ export function Simulator() {
         event.target.value = '';
         if (!files.length) return;
         if (files.reduce((sum, file) => sum + file.size, 0) > 1_000_000) {
-            setNotice('한 번에 가져올 수 있는 파일은 합계 1 MB까지입니다.'); return;
+            fileFailure('한 번에 가져올 수 있는 파일은 합계 1 MB까지입니다.'); return;
         }
         try {
             const docs = await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() })));
-            setNotice(store.addDocuments(docs));
+            fileFailure(store.addDocuments(docs));
             setName(undefined);
-        } catch { setNotice('선택한 파일을 읽을 수 없습니다.'); }
+        } catch { fileFailure('선택한 파일을 읽을 수 없습니다.'); }
     }
     function saveName() {
         if (name === undefined) return;
@@ -102,6 +103,7 @@ export function Simulator() {
     };
 
     return <div className="application">
+        <FailureToasts/>
         <header className="topbar">
             <div className="brand"><span className="brand-icon"><Workflow size={20}/></span>Battle<span className="brand-accent">Lab</span></div>
             <nav className="mode-tabs" aria-label="도구 선택">
@@ -218,7 +220,8 @@ export function Simulator() {
                         <Button variant="ghost" size="icon" aria-label="새 문서" onClick={() => setNotice(store.addDocuments([{ file: 'scenario.battle', source: '' }]))}><Plus/></Button>
                         <Button variant="ghost" size="icon" aria-label="문서 이름 변경" onClick={() => setName(doc.file)}><Pencil/></Button>
                         <label className="file-button" aria-label="DSL 파일 가져오기"><Upload size={16}/><input type="file" multiple accept=".battle,.txt" onChange={e => void loadFiles(e)}/></label>
-                        <Button variant="ghost" size="icon" aria-label="현재 문서 내보내기" onClick={() => download(doc)}><ArrowDownToLine/></Button>
+                        <Button variant="ghost" size="icon" aria-label="현재 문서 내보내기"
+                            onClick={() => setNotice(download(doc.file.split(/[\\/]/).at(-1) || 'scenario.battle', doc.source))}><ArrowDownToLine/></Button>
                         <Button variant="ghost" size="icon" aria-label="현재 문서 제거" onClick={() => {
                             if (doc.source && !window.confirm(`${doc.file} 문서를 제거하시겠습니까?`)) return;
                             setName(undefined); store.removeDocument(s.active);

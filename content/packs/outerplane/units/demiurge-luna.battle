@@ -1,5 +1,6 @@
 ; Displayed Lv.120 / six-star / Geas ON reference. Scenario statistics override these inputs.
 (unit demiurge-luna
+ (growth_range 3 6)
  (stats (speed 124) (max_hp 7597) (attack 2683) (defense 1224))
  (element light)
  (ultimate moonlight-heralding-dawn)
@@ -14,10 +15,10 @@
     (targets self (apply outerplane-attack-up))
     (targets self (gauge 20%p))))
   (level 2) (level 3) (level 4) (level 5)
-  (burst 1 100 3 (effect burst-one (if (has_status actor demiurge-luna-polar-night)
+  (burst 1 100 0 (effect burst-one (if (has_status actor demiurge-luna-polar-night)
     (targets self (gauge 20%p))
     (targets self (apply outerplane-attack-up)))))
-  (burst 2 150 3 (effect before-attack (targets self (apply outerplane-critical-up))))
+  (burst 2 150 0 (effect before-attack (targets self (apply outerplane-critical-up))))
   (burst 3 200 5
     (input_targets none)
     (effect attack (targets enemies (attack_contact)))

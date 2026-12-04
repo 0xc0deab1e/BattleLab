@@ -1,5 +1,6 @@
 ; Reference display values for Lv.120, 6 stars, Geas ON. Scenario statistics can override them.
 (unit mystic-sage-ame
+ (growth_range 3 6)
  (stats (speed 162) (max_hp 6526) (attack 2115) (defense 1382))
  (element light)
  (ultimate sacred-paw)
@@ -30,8 +31,8 @@
   (level 3 (cooldown 3))
   (level 4 (effect allies-gauge (targets other_allies (gauge 15%p))))
   (level 5 (effect allies-gauge (targets other_allies (gauge 25%p))))
-  (burst 1 80 3)
-  (burst 2 120 3
+  (burst 1 80 0)
+  (burst 2 120 0
     (effect burst-gauge (targets other_allies (gauge 10%p)))
     (effect burst-attack (targets allies (apply outerplane-attack-up))))
   (burst 3 160 5

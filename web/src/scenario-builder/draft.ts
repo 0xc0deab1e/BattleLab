@@ -51,6 +51,11 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     const fighters = draft.participants.map(p => {
         const def = catalog.units.find(unit => unit.id === p.definition);
         if (!def) throw new Error(`${p.id}의 캐릭터 정의 ${p.definition}이 없습니다. 라이브러리에서 추가하거나 콘텐츠 파일을 가져오세요.`);
+        if (def.growthRange && p.stats.growth) {
+            const [minimum, maximum] = def.growthRange;
+            if (!nat.test(p.stats.growth) || Number(p.stats.growth) < minimum || Number(p.stats.growth) > maximum)
+                throw new Error(`${p.id}의 초월 단계는 ${minimum}~${maximum} 중에서 선택하세요.`);
+        }
         if (!teams.has(p.team)) throw new Error(`${p.id}의 진영 ${p.team}을 찾을 수 없습니다. 편성의 진영 설정을 확인하세요.`);
         const maxHp = p.stats.max_hp || def.defaults?.maxHp;
         if (!maxHp || Number(maxHp) <= 0) throw new Error(`${p.id}의 최대 HP에 양수를 입력하세요.`);

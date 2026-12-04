@@ -1,4 +1,5 @@
 (unit demiurge-delta
+ (growth_range 3 6)
  (stats (speed 109) (max_hp 10059) (attack 1572) (defense 1981)
    (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
    (penetration 0%) (damage_increase 0%) (effectiveness 120) (resilience 246))
@@ -23,8 +24,8 @@
    (level 5 (effect support (each (lowest allies hp_ratio)
      (heal (* (stat actor max_hp) 15%))
      (gauge 20%p))))
-   (burst 1 60 1 (effect burst-ap (each previous (ap 70))))
-   (burst 2 90 3 (effect burst-resistance
+   (burst 1 60 0 (effect burst-ap (each previous (ap 70))))
+   (burst 2 90 0 (effect burst-resistance
      (each previous (apply outerplane-effect-resistance 2))))
    (burst 3 120 5
      (effect burst-cooldowns (each previous (clear_all_cooldowns)))))

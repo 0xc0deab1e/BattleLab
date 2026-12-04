@@ -60,11 +60,13 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                     <div className="unit-top">
                         <span className="unit-avatar" title={unit.id}>{unit.isDead ? <Skull size={15}/> : unit.id.slice(0, 2).toUpperCase()}</span>
                         <div className="min-w-0 flex-1"><strong className="block truncate" title={unit.definitionId}>{displayName?.(unit.id) || unit.definitionId}</strong></div>
+                        <button type="button" aria-label={`${unit.id} 상세 스탯`} aria-expanded={expanded === unit.id}
+                            className="small-button" onClick={() => setExpanded(expanded === unit.id ? undefined : unit.id)}><ChevronDown size={15}/></button>
+                    </div>
+                    <div className="unit-badges">
                         {unit.id === actor && <Badge tone="success">행동자</Badge>}
                         {unit.isDead && <Badge tone="danger">사망</Badge>}
                         {state.extraTurn === unit.id && <Badge tone="warning"><Zap size={11}/>추가 턴</Badge>}
-                        <button type="button" aria-label={`${unit.id} 상세 스탯`} aria-expanded={expanded === unit.id}
-                            className="small-button" onClick={() => setExpanded(expanded === unit.id ? undefined : unit.id)}><ChevronDown size={15}/></button>
                     </div>
                     {settings && <PolicySelect scope="actors" id={unit.id} team={unit.team} settings={settings} setPolicy={setPolicy} label={`${unit.id} 행동 선택`}/>}
                     <div className="meter-label"><span>HP</span><code>{unit.hp} / {unit.maxHp}</code></div>
@@ -75,8 +77,8 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                     <div className="unit-foot"><span title={exact(unit.effectiveStats.speed)}>SPD <code>{amount(unit.effectiveStats.speed)}</code></span>
                         <span>AP <code>{unit.actionPoints}</code></span>
                         <span>{unit.statuses.length ? `상태 ${unit.statuses.length}` : ''}</span>
-                        {eligible?.includes(unit.id) && <button type="button" className="target-mini" aria-pressed={selected}
-                            onClick={() => onTarget(unit.id)}>{selected ? '선택됨' : '대상 선택'}</button>}
+                        <button type="button" className="target-mini" aria-pressed={selected}
+                            disabled={!eligible?.includes(unit.id)} onClick={() => onTarget(unit.id)}>대상 선택</button>
                     </div>
                     {expanded === unit.id && <UnitDetails unit={unit}/>}
                 </article>;

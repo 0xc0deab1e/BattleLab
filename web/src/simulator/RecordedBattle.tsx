@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { Badge, Button } from '../shared/ui';
 import { Battlefield } from './battlefield';
-import { Timeline, ActionSummary } from './timeline';
+import { Timeline, ActionSummary, TimelineDisplaySettings, useTimelineDisplay } from './timeline';
+import { notifyFailure } from '../shared/FailureToasts';
 import { PathTimeline } from './PathTimeline';
 import { PolicySelect, type SetPolicy, type PolicyScope } from './PolicySelect';
 import { KifuPanel } from './KifuPanel';
@@ -24,6 +25,7 @@ export function RecordedBattle({ store, active, start }: {
 }) {
     const s = useStore(store);
     const { record, live } = s;
+    const timeline = useTimelineDisplay();
 
     const [playback, setPlayback] = useState<Playback>('paused');
     const [speed, setSpeed] = useState(1);
@@ -65,7 +67,8 @@ export function RecordedBattle({ store, active, start }: {
     };
     const automaticChoice = input && state ? chooseAutomatic(input, state) : undefined;
     function selectAutomatically(scope?: PolicyScope) {
-        if (busy || !actor || !automaticChoice) return;
+        if (busy || !actor) return;
+        if (!automaticChoice) { notifyFailure('현재 결정에 자동으로 선택할 수 있는 행동이 없습니다.'); return; }
         pause();
         if (scope) setPolicy(scope, scope === 'actors' ? actor.id : actor.team, 'auto');
         void store.submit(automaticChoice, 'auto-once', true);
@@ -106,7 +109,10 @@ export function RecordedBattle({ store, active, start }: {
         if (!input) { await store.advance(); return; }
         const automatic = mode === 'auto' ? chooseAutomatic(input, current.state) : undefined;
         if (automatic) await store.submit(automatic, 'auto');
-        else pause();
+        else {
+            pause();
+            if (mode === 'auto') notifyFailure('현재 결정에 자동으로 선택할 수 있는 행동이 없습니다.');
+        }
     }
     useEffect(() => {
         if (playback === 'paused' || busy || resolving || !active) return;
@@ -179,14 +185,14 @@ export function RecordedBattle({ store, active, start }: {
                     {state?.units.map(unit => <label key={unit.id}>{actorName(unit.id)} <PolicySelect
                         scope="actors" id={unit.id} team={unit.team} settings={record.settings} setPolicy={setPolicy} label={`상세 ${unit.id} 행동 선택`}/></label>)}
                 </details>
-                {input && <><h3>{actorName(input.actorId)} · {input.turn}턴 · {mode === 'auto' ? '자동' : '수동'}</h3>
-                    <div className="kifu-controls">
+                <h3 className="decision-heading">{input ? `${actorName(input.actorId)} · ${input.turn}턴 · ${mode === 'auto' ? '자동' : '수동'}` : '이 관측 위치에서는 행동을 선택할 수 없습니다.'}</h3>
+                    <div className="kifu-controls quick-actions">
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically()}>이번 행동만 자동 선택</Button>
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('actors')}>이 캐릭터 자동 선택</Button>
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('teams')}>이 팀 자동 선택</Button>
                     </div>
-                    <fieldset className="skill-options" disabled={busy}><legend>스킬 선택</legend>
-                        {[...new Set(displayOptions(input).map(row => row.skillId))].map(id => <div className="skill-group" key={id}>
+                    <fieldset className="skill-options" disabled={busy || !input}><legend>스킬 선택</legend>
+                        <div className="option-list">{input && [...new Set(displayOptions(input).map(row => row.skillId))].map(id => <div className="skill-group" key={id}>
                             {displayOptions(input).filter(row => row.skillId === id).map(row => {
                                 const label = row.name ?? row.skillId;
                                 const name = row.burstLevel ? `${label} · 버스트 ${row.burstLevel} · AP ${row.apCost}` : label;
@@ -198,21 +204,22 @@ export function RecordedBattle({ store, active, start }: {
                                     <small>{row.reason ? unavailable[row.reason] : '사용 가능'}{row.cooldown > 0 ? ` · ${row.cooldown}턴` : ''}</small>
                                 </label>;
                             })}
-                        </div>)}
+                        </div>)}</div>
                     </fieldset>
-                    {option?.policy !== 'none' && option && <fieldset className="target-options" disabled={busy}>
-                        <legend>대상 {choice.targets.length} / {option.count ?? '자유'}</legend>
-                        {option.eligibleTargets.map(id => <label key={id}><input type="checkbox" checked={choice.targets.includes(id)}
-                            aria-label={id} onChange={() => toggleTarget(id)}/>{actorName(id)}{choice.targets.includes(id) ? ` · ${choice.targets.indexOf(id) + 1}` : ''}</label>)}
-                    </fieldset>}
+                    <fieldset className="target-options" disabled={busy || !option || option.policy === 'none'}>
+                        <legend>{option && option.policy !== 'none' ? `대상 ${choice.targets.length} / ${option.count ?? '자유'}` : '대상 선택'}</legend>
+                        <div className="option-list">{option && option.policy !== 'none' ? option.eligibleTargets.map(id => <label key={id}><input type="checkbox" checked={choice.targets.includes(id)}
+                            aria-label={id} onChange={() => toggleTarget(id)}/>{actorName(id)}{choice.targets.includes(id) ? ` · ${choice.targets.indexOf(id) + 1}` : ''}</label>)
+                            : <p className="muted">{option ? '대상이 자동으로 결정됩니다.' : '선택할 대상이 없습니다.'}</p>}</div>
+                    </fieldset>
                     <Button size="compact" disabled={!ready || busy || Boolean(ended)} onClick={() => { pause(); void store.submit(choice, 'manual', true); }}>행동 제출</Button>
-                </>}
             </div>}
             <ActionSummary events={currentEvents} changes={changes}/>
-            <KifuPanel record={record} selection={pathId} viewing={viewing} busy={busy} onView={(id, path) => { pause(); store.viewAt(id, path); }}
-                onLoad={value => { pause(); void store.restore(value); }} onName={store.editBranch}
+            <KifuPanel record={record} selection={pathId} viewing={viewing} busy={busy} incompatibleStored={s.error?.code === 'incompatible_engine'}
+                onView={(id, path) => { pause(); store.viewAt(id, path); }}
+                onLoad={async value => { pause(); await store.restore(value); return store.getState().error?.code; }} onName={store.editBranch}
                 onDelete={id => { pause(); void store.deleteBranch(id); }}
-                onRevise={(documents, actions) => { if (record) { pause(); void store.revise(record, documents, actions); } }} onAnalyze={async (documents, prefix) => {
+                onRevise={(documents, actions, source = record ?? undefined) => { if (source) { pause(); void store.revise(source, documents, actions); } }} onAnalyze={async (documents, prefix) => {
                     const reply = await store.query({ op: 'analyze_prefix', documents, prefix, depth: 1 });
                     return reply?.kind === 'prefix_analysis'
                         ? `접두부 ${prefix}개 · 다음 행동자 ${actorName(reply.actor)} · ${reply.paths}개 경로 · ${reply.visited}개 노드${reply.complete ? '' : ' · 한도 도달'}`
@@ -220,9 +227,12 @@ export function RecordedBattle({ store, active, start }: {
                 }} actorName={actorName}/>
             {!record && !snapshot && <Button size="compact" variant="ghost" disabled={busy} onClick={() => start('prepare')}>DSL 문서로 전투 준비</Button>}
         </section>
-        <aside className="panel timeline-panel" aria-label="사건 이력">{record && cursor
-            ? <PathTimeline record={record} path={pathId} cursor={cursor} actorName={actorName} onView={id => { pause(); store.viewAt(id); }}/>
+        <aside className="panel timeline-panel" aria-label="사건 이력">
+            <div className="panel-head"><h2>전투 타임라인</h2></div>
+            <TimelineDisplaySettings {...timeline}/>
+            {record && cursor
+            ? <PathTimeline record={record} path={pathId} cursor={cursor} actorName={actorName} onView={id => { pause(); store.viewAt(id); }} display={timeline.display}/>
             : <Timeline events={currentEvents} preview={snapshot?.preview ?? emptyEvents}
-                eventOffset={snapshot?.eventOffset} turnOffset={snapshot?.turnOffset}/>}</aside>
+                eventOffset={snapshot?.eventOffset} turnOffset={snapshot?.turnOffset} display={timeline.display}/>}</aside>
     </>;
 }

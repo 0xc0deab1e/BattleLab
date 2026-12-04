@@ -79,6 +79,16 @@ export async function verifyObservations(browser, url, finished) {
             const opening = { skillId: 'opening', burstLevel: 0, targets: [] };
             equal(validChoice(point().decision, opening), true);
             equal(validChoice(point().decision, { ...opening, targets: ['b'] }), false);
+            const beforeInvalid = view();
+            await store.submit({ ...opening, targets: ['b'] });
+            equal(Boolean(store.getState().error), true);
+            equal(store.getState().record, initial);
+            equal(view(), beforeInvalid);
+            await store.restore({ ...initial, engine: 'older-engine' });
+            equal(store.getState().error?.code, 'incompatible_engine');
+            equal(store.getState().record, initial);
+            equal(view(), beforeInvalid);
+            equal(handles.size <= 1, true);
             await store.submit(opening, 'auto-once');
             const original = view().cursor.owner;
             equal(store.getState().record.nodes[original].action.selectedBy, 'auto');

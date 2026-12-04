@@ -14,6 +14,7 @@ export const durationSchema = z.object({
     tick: z.enum(['TickOnBoundary', 'SkipHolderGrantTurn'])
 });
 const unitDefinition = z.object({
+    growthRange: z.tuple([z.int(), z.int()]).nullish(),
     id: z.string(), location: locationSchema, defaults: z.object({
         speed: z.string(), maxHp: z.int(), attack: z.int(), defense: z.int(),
         effectiveness: rationalSchema.optional(), resilience: rationalSchema.optional(),
