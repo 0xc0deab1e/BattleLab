@@ -1,0 +1,7 @@
+{
+  "seed": "42",
+  "turns": "2",
+  "outcome": { "kind": "victory", "team": "red" },
+  "hp": { "astei": 0, "enemy": 1000 },
+  "skills": ["strike", "the-people-on-earth", "sanctuary-for-all"]
+}

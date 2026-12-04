@@ -1,0 +1,16 @@
+; Synthetic damage for testing two branches. Astei's published attacks remain unquantified.
+(status fixture-fatal-s1
+ (trigger finish attack_contact owner unlimited (target enemy)
+   (when (event_skill the-gods-in-heaven))
+   (targets (role event_target) (damage 1000))))
+(unit fixture-attacker
+ (stats (speed 120) (max_hp 1000))
+ (skill strike (input_targets enemies 1)
+   (effect fixture (targets chosen (apply fixture-fatal-s1)))
+   (effect hit (targets chosen (damage 10000)))))
+(scenario
+ (seed 42) (max_turns 2)
+ (fighter astei demiurge-astei blue (gauge 90) (levels (the-people-on-earth 5)))
+ (fighter enemy fixture-attacker red (gauge 100))
+ (act enemy strike astei)
+ (act astei sanctuary-for-all))

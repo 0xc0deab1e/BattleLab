@@ -1,0 +1,4 @@
+(status demiurge-astei-caretaker
+ (category unique) (dispellable false)
+ (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (ends_on_holder_death true) (stacking refresh_duration))

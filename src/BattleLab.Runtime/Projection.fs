@@ -194,6 +194,10 @@ module internal Projection =
             | StatusStacksChanged(id,key,before,x) -> "status_stacks_changed",statusEvent id key x (Some before) None
             | StatusRemoved(id,key,x,reason) -> "status_removed",statusEvent id key x None (Some reason)
             | Died id -> "died",obj ["targetId",str id]
+            | Defeated(id,cause,origin) ->
+                "defeated",obj ["targetId",str id; "cause",str cause; "origin",optional actionTrace origin]
+            | AttackVariantDeclared(trace,variant) ->
+                "attack_variant_declared",obj ["trace",actionTrace trace; "variant",str variant]
             | Revived id -> "revived",obj ["targetId",str id]
         obj ["kind",str kind; "data", data]
 
@@ -215,6 +219,7 @@ module internal Projection =
             obj ["id",str id; "definitionId",str (Map.find id definitions); "team",str item.Team
                  "battleType",optional str item.BattleType
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
+                 "deathCount",str (string item.DeathCount)
                  "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
                  "element",label (EffectiveStats.element item)

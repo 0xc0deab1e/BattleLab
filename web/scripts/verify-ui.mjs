@@ -106,7 +106,68 @@ async function checkFullActionChoices() {
     } finally { await at.close(); }
 }
 
+async function checkAsteiRecording() {
+    const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    try {
+        const files = ['units/demiurge-astei', 'statuses/demiurge-astei-caretaker', 'statuses/demiurge-astei-martyrdom',
+            'statuses/demiurge-astei-growth-critical', 'statuses/outerplane-speed-up', 'statuses/outerplane-debuff-immunity',
+            'scenarios/astei-martyrdom'];
+        const sources = await Promise.all(files.map(file =>
+            readFile(new URL(`../../content/packs/outerplane/${file}.battle`, import.meta.url), 'utf8')));
+        const fixture = sources.pop();
+        const scenario = fixture.slice(0, fixture.indexOf(' (act enemy')) + ')';
+        await at.goto(url);
+        await button('고급 DSL 편집', at).click();
+        await at.getByRole('textbox', { name: 'DSL 원문' }).fill([...sources, scenario].join('\n'));
+        await button('전투 준비', at).click();
+        await at.getByTestId('unit-astei').waitFor();
+        await decision(at);
+        await at.getByRole('radio', { name: 'strike', exact: true }).check();
+        await at.getByRole('checkbox', { name: 'astei', exact: true }).check();
+        await button('행동 제출', at).click();
+        await at.locator('.decision-heading').filter({ hasText: /^astei/ }).waitFor();
+        assert.equal(await at.getByRole('radio', { name: '땅에는 인간이', exact: true }).count(), 0);
+        const parent = (await record(at)).live.parent;
+        const parentFrame = (await record(at)).transitions[parent].frames.at(-1);
+        assert.equal(parentFrame.state.units.find(unit => unit.id === 'astei').deathCount, '1');
+        assert(parentFrame.state.units.find(unit => unit.id === 'astei').statuses.some(status => status.id === 'demiurge-astei-martyrdom'));
+
+        await at.getByRole('radio', { name: '만물에게 안식을', exact: true }).check();
+        await button('행동 제출', at).click();
+        await at.getByText('red 승리', { exact: true }).waitFor();
+        const failed = await record(at);
+        const failedNode = failed.nodes[failed.live.parent];
+        const failedFrames = [...failedNode.frames, ...(failed.transitions[failedNode.id]?.frames ?? [])];
+        assert.equal(failedFrames.at(-1).state.units.find(unit => unit.id === 'astei').deathCount, '2');
+        assert(failedFrames.flatMap(frame => frame.events).some(event => event.kind === 'defeated' && event.data.cause === 'martyrdom-expired'));
+
+        await at.locator(`[data-node-id="${parent}"] .kifu-action`).click();
+        await at.getByRole('radio', { name: '하늘에는 신이', exact: true }).check();
+        await at.getByRole('checkbox', { name: 'enemy', exact: true }).check();
+        await button('행동 제출', at).click();
+        await at.getByText('blue 승리', { exact: true }).waitFor();
+        const complete = JSON.parse(await readDownload(at, '전체 기보 저장'));
+        assert.deepEqual(complete.nodes[failedNode.id], failedNode);
+        await button('Worker 종료', at).click();
+        await upload(complete, at);
+        await at.getByText('blue 승리', { exact: true }).waitFor();
+        await button('Worker 종료', at).click();
+        await upload({ ...complete, live: failed.live, termination: failed.termination }, at);
+        await at.waitForFunction(parent => {
+            const saved = JSON.parse(sessionStorage.getItem('battlelab.kifu.v1'));
+            return saved?.live.parent === parent;
+        }, failedNode.id);
+        await at.locator(`[data-node-id="${failedNode.id}"] .kifu-action`).click();
+        await at.getByText('red 승리', { exact: true }).waitFor();
+        const restored = await record(at);
+        assert.deepEqual(restored.nodes, complete.nodes);
+        const observedTransitions = tree => Object.entries(tree.transitions).filter(([, transition]) => transition.advances > 0);
+        assert.deepEqual(observedTransitions(restored), observedTransitions(complete));
+    } finally { await at.close(); }
+}
+
 try {
+    await checkAsteiRecording();
     await checkFullActionChoices();
     await page.goto(url);
     assert.equal(await page.getByRole('textbox', { name: 'DSL 원문' }).count(), 0);

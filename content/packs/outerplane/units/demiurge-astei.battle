@@ -1,0 +1,64 @@
+(unit demiurge-astei
+ (growth_range 3 6)
+ (stats (speed 124) (max_hp 7597) (attack 2683) (defense 1224)
+   (critical_rate 15%) (critical_damage 180%) (effectiveness 140) (resilience 130))
+ (element dark)
+ (battle_type mage)
+ (ultimate sanctuary-for-all)
+ (skill the-gods-in-heaven (slot 1) (display_name 하늘에는 신이) (input_targets enemies 1)
+   (effect form
+     (if (has_status actor demiurge-astei-caretaker)
+       (targets self (attack_variant enhanced)) (sequence)))
+   (effect contact (targets chosen (attack_contact)))
+   (effect ap (targets self (ap 30)))
+   (level 2) (level 3) (level 4)
+   (level 5 (effect sanctuary-cooldown
+     (if (has_status actor demiurge-astei-caretaker)
+       (targets self (lower_cooldown sanctuary-for-all 1)) (sequence))))
+   (burst 1 80 0 (effect caretaker-duration (targets self (extend_status demiurge-astei-caretaker 1))))
+   (burst 2 120 0)
+   (burst 3 160 5
+     (effect reset (targets self (clear_all_cooldowns)))
+     (effect speed (targets self (apply outerplane-speed-up)))))
+ (skill the-people-on-earth (slot 2) (display_name 땅에는 인간이)
+   (selectable false) (input_targets none) (cooldown 9)
+   (effect revive (targets (life self dead)
+     (revive (if (< (stat actor max_hp) 5) 1 (* (stat actor max_hp) 20%)))))
+   (effect states (each self
+     (apply demiurge-astei-caretaker)
+     (apply demiurge-astei-martyrdom)))
+   (level 2 (cooldown 8))
+   (level 3 (effect gauge (targets self (gauge 80%p))))
+   (level 4 (cooldown 7)
+     (effect revive (targets (life self dead)
+       (revive (if (< (stat actor max_hp) 3) 1 (* (stat actor max_hp) 35%))))))
+   (level 5
+     (effect revive (targets (life self dead)
+       (revive (if (< (stat actor max_hp) 2) 1 (* (stat actor max_hp) 50%)))))
+     (effect sanctuary-reset (targets self (clear_cooldown sanctuary-for-all)))))
+ (skill sanctuary-for-all (slot 3) (display_name 만물에게 안식을) (input_targets none) (cooldown 5)
+   (effect contact (targets enemies (attack_contact)))
+   (level 2) (level 3 (cooldown 4)) (level 4) (level 5))
+ (passive
+   (trigger self-revival death any unlimited (target owner) (kind death_reaction)
+     (eligibility dead false true)
+     (use_skill the-people-on-earth effect)))
+ (passive
+   (trigger martyrdom-deadline status_removed any unlimited (target owner)
+     (eligibility living false false)
+     (when (event_status_expired demiurge-astei-martyrdom))
+     (targets self (defeat martyrdom-expired))))
+ (unlock (growth 4) the-gods-in-heaven
+   (trigger entry-ap entered_battle owner unlimited (targets self (ap 50))))
+ (unlock (growth 4) the-gods-in-heaven
+   (trigger entry-critical entered_battle owner unlimited (targets allies (apply demiurge-astei-growth-critical))))
+ (unlock (growth 5) the-gods-in-heaven
+   (trigger entry-caretaker entered_battle owner unlimited (targets self (apply demiurge-astei-caretaker))))
+ (unlock (growth 6) the-gods-in-heaven
+   (trigger entry-immunity entered_battle owner unlimited (targets self (apply outerplane-debuff-immunity))))
+ (unlock (equipment demiurge-astei-ee) sanctuary-for-all
+   (effect equipment-duration (targets self (extend_status demiurge-astei-caretaker 1))))
+ (unlock (equipment demiurge-astei-ee-plus10) sanctuary-for-all
+   (effect equipment-duration (targets self (extend_status demiurge-astei-caretaker 1))))
+ (unlock (equipment demiurge-astei-ee-plus10) sanctuary-for-all
+   (effect equipment-ap (targets self (ap 30)))))

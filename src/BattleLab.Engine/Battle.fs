@@ -162,6 +162,7 @@ module Battle =
                           Cooldowns = Map.empty
                           UltimateSkill = None
                           Statuses = Map.empty
+                          DeathCount = 0L
                           TurnsConsumed = 0L })
 
                 Ok
@@ -250,7 +251,7 @@ module Battle =
         let source =
             match event with
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
-            | SkillUsed trace | EffectActivated trace -> trace.Action.ActorId
+            | SkillUsed trace | EffectActivated trace | AttackVariantDeclared(trace, _) -> trace.Action.ActorId
             | EnteredBattle id -> id
             | EffectResisted check -> check.SourceId
             | UnquantifiedAttackHit(trace, _, _) -> trace.Action.ActorId
@@ -261,7 +262,7 @@ module Battle =
 
         let target =
             match event with
-            | Hit(id, _, _) | Died id | Revived id
+            | Hit(id, _, _) | Died id | Revived id | Defeated(id, _, _)
             | EffectResisted { TargetId = id } -> Some id
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
@@ -463,6 +464,7 @@ module Battle =
 
         let ends (status: StatusInstance) =
             match status.Definition.Duration, event with
+            | _, Died id when status.Definition.EndsOnHolderDeath && status.HolderId = id -> true
             | UntilEvent HolderDied, Died id -> status.HolderId = id
             | UntilEvent SourceDied, Died id -> status.SourceId = id
             | UntilEvent HolderRevived, Revived id -> status.HolderId = id
@@ -479,6 +481,9 @@ module Battle =
         | _ -> observed
 
     let private emit rules origin = emitWithDamage rules origin None
+
+    let private confirmDeath unit =
+        { unit with Hp = 0; IsDead = true; DeathCount = unit.DeathCount + 1L }
 
     let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
         match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
@@ -654,6 +659,10 @@ module Battle =
             | Some trace, Some target when alive target ->
                 observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
             | _ -> execution
+        | DeclareAttackVariant variant ->
+            match origin with
+            | Some trace -> emit rules origin (AttackVariantDeclared(trace, variant)) execution
+            | None -> execution
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
@@ -678,6 +687,15 @@ module Battle =
                 |> updateUnit id (fun target -> { target with Hp = restored; IsDead = false })
                 |> emit rules origin (Revived id)
                 |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = restored; MaxHp = unit.MaxHp })
+            | _ -> execution
+        | Defeat(id, cause) ->
+            match Map.tryFind id execution.State.Units with
+            | Some unit when alive unit && unit.Hp > 0 ->
+                execution
+                |> updateUnit id confirmDeath
+                |> emit rules origin (Defeated(id, cause, origin))
+                |> emit rules origin (HpChanged { TargetId = id; Before = unit.Hp; After = 0; MaxHp = unit.MaxHp })
+                |> emit rules origin (Died id)
             | _ -> execution
         | ModifyActionPoints(id, delta) ->
             let before = execution.State.Units[id].ActionPoints
@@ -856,7 +874,7 @@ module Battle =
         let settled =
             deaths
             |> List.fold (fun current (context: DamageContext) ->
-                updateUnit context.TargetId (fun unit -> { unit with IsDead = true }) current)
+                updateUnit context.TargetId confirmDeath current)
                 { execution with PendingDeaths = [] }
 
         deaths |> List.fold (fun current context ->

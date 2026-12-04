@@ -121,6 +121,7 @@ type StatusPolicy =
       TurnStartDamage: int
       Duration: Duration
       DurationTick: DurationTickPolicy
+      EndsOnHolderDeath: bool
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       ModifierRefresh: ModifierRefreshPolicy
@@ -140,6 +141,7 @@ module StatusPolicy =
           TurnStartDamage = 0
           Duration = Permanent
           DurationTick = TickOnBoundary
+          EndsOnHolderDeath = false
           StackPolicy = Replace
           Modifiers = []
           ModifierRefresh = KeepApplicationConditions
@@ -210,6 +212,7 @@ type BattleUnit =
       Cooldowns: Map<string, int>
       UltimateSkill: string option
       Statuses: Map<string, StatusInstance list>
+      DeathCount: int64
       TurnsConsumed: int64 }
 
 type BattleState =
@@ -466,6 +469,8 @@ type BattleEvent =
     | StatusStacksChanged of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRemoved of targetId: string * statusId: string * StatusInstance * StatusRemoval
     | Died of targetId: string
+    | Defeated of targetId: string * cause: string * ActionTrace option
+    | AttackVariantDeclared of ActionTrace * variant: string
     | Revived of targetId: string
     | TurnEnding of BattleTurn
     | TurnConsumed of BattleTurn
@@ -531,6 +536,8 @@ type BattleOperation =
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
+    | Defeat of targetId: string * cause: string
+    | DeclareAttackVariant of variant: string
     | ModifyActionPoints of targetId: string * delta: int
     | ModifyGauge of targetId: string * delta: Rational
     | SetGauge of targetId: string * value: Rational

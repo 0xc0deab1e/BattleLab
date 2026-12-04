@@ -1,0 +1,3 @@
+(status demiurge-astei-growth-critical
+ (category unique) (dispellable false)
+ (modifier critical_rate flat 6/100 always dynamic))

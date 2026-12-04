@@ -6,6 +6,7 @@
   <Compile Include="LunaTests.fs" />
   <Compile Include="DeltaTests.fs" />
   <Compile Include="VladaTests.fs" />
+  <Compile Include="AsteiTests.fs" />
   <Compile Include="SearchTests.fs" />
   <Compile Include="AnalysisTests.fs" />
   <Compile Include="WindowSweepTests.fs" />

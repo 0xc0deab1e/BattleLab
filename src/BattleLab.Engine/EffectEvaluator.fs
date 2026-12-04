@@ -214,6 +214,8 @@ module EffectEvaluator =
             resolveUnit context reference
             |> Result.map (fun unit -> Rational.divideByPositive (stat context.State Hp unit) (stat context.State MaxHp unit))
         | TargetCount target -> select context target |> Result.map (List.length >> Rational.ofInt)
+        | DeathCount target ->
+            select context target |> Result.map (List.sumBy (fun unit -> bigint unit.DeathCount) >> Rational.ofBigInt)
         | BurstLevel -> Ok(Rational.ofInt context.Action.Choice.BurstLevel)
         | DispelledEnemyBuffCount scope ->
             let actor = context.State.Units[context.Action.ActorId]
@@ -268,6 +270,10 @@ module EffectEvaluator =
             | Some(StatusRefreshed(_, actual, _, _))
             | Some(StatusDurationExtended(_, actual, _, _))
             | Some(StatusStacksChanged(_, actual, _, _)) -> Ok(actual = id)
+            | _ -> Ok false
+        | EventStatusExpired id ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
         | EventSkillIs skillId -> eventAction |> Option.exists (PendingAction.usesSkillId skillId) |> Ok
@@ -387,6 +393,7 @@ module EffectEvaluator =
 
         match effect with
         | MarkResponseProtectedHit -> Ok(RecordUnquantifiedHit(target.Id, true, true))
+        | MarkAttackVariant variant -> Ok(DeclareAttackVariant variant)
         | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter, false))
         | ChangeActionPoints value ->
             evaluate current value |> Result.bind (fun amount ->
@@ -402,6 +409,7 @@ module EffectEvaluator =
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
+        | DefeatTarget cause -> Ok(Defeat(target.Id, cause))
         | ChangeGauge value -> evaluate current value |> Result.map (fun delta -> ModifyGauge(target.Id, delta))
         | AssignGauge value -> evaluate current value |> Result.map (fun gauge -> SetGauge(target.Id, gauge))
         | ExtraTurn -> Ok(GrantExtraTurn target.Id)

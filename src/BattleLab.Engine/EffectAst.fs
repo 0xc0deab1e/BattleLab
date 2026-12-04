@@ -53,6 +53,7 @@ module EffectAst =
         | StatusStacksAtEvent
         | HpRatio of UnitReference
         | TargetCount of Target
+        | DeathCount of Target
         | BurstLevel
         | DispelledEnemyBuffCount of HitScope
         | ContactCount of HitScope
@@ -77,6 +78,7 @@ module EffectAst =
         | SkillIs of skillId: string
         | EventWasCritical
         | EventStatusIs of statusId: string
+        | EventStatusExpired of statusId: string
         | EventActionKindIs of ActionKind
         | BattleTypeIs of UnitReference * string
         | ElementIs of UnitReference * Element
@@ -112,7 +114,7 @@ module EffectAst =
         and private validValue scoped = function
             | Number _ -> true
             | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
-            | TargetCount target -> validTarget scoped target
+            | TargetCount target | DeathCount target -> validTarget scoped target
             | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->
                 validValue scoped a && validValue scoped b
             | IfValue(test,a,b) ->
@@ -146,6 +148,7 @@ module EffectAst =
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
         | MarkResponseProtectedHit
+        | MarkAttackVariant of variant: string
         | ExtendBuffs of Value
         | ChangeActionPoints of Value
         | DealDamage of Value
@@ -155,6 +158,7 @@ module EffectAst =
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | RestoreHp of Value
         | Resurrect of Value
+        | DefeatTarget of cause: string
         | ChangeGauge of Value
         | AssignGauge of Value
         | ExtraTurn

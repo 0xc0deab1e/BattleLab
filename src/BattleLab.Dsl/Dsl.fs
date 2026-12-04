@@ -143,10 +143,10 @@ module Dsl =
             match parts n with
             | "stat", [ who; key ] -> StatOf(readRole statuses scoped who,stat key)
             | "base_stat", [who; key] -> BaseStatOf(readRole statuses scoped who,modifierStat key)
-            | "target_count", [selector] ->
+            | ("target_count" | "death_count") as kind, [selector] ->
                 let selected = target statuses selector
                 if selected.RandomOrder then fail selector "Random selection is not available in value expressions"
-                TargetCount selected
+                if kind = "death_count" then DeathCount selected else TargetCount selected
             | "if", [test; yes; no] -> IfValue(condition statuses scoped test,value statuses scoped yes,value statuses scoped no)
             | "hp_ratio", [who] -> HpRatio(readRole statuses scoped who)
             | "hits", [scope] -> HitCount(hitScope scope)
@@ -163,6 +163,7 @@ module Dsl =
         | "element_advantage", [a;b] -> HasElementAdvantage(readRole statuses scoped a, readRole statuses scoped b)
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
+        | "event_status_expired", [ id ] -> EventStatusExpired(reference statuses id)
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
         | "event_critical", [] -> EventWasCritical
@@ -335,6 +336,8 @@ module Dsl =
         | "clear_cooldown", [id] -> ClearCooldown(reference skills id)
         | "clear_all_cooldowns", [] -> ClearAllCooldowns
         | "revive", [hp] -> Resurrect(value statuses true hp)
+        | "defeat", [cause] -> DefeatTarget(atom cause)
+        | "attack_variant", [variant] -> MarkAttackVariant(atom variant)
         | "force_remove", [id] -> ForceClearStatus(reference statuses id)
         | "additional_damage", [amount] -> DealDamageWith(DamageProfile.additional, value statuses true amount)
         | "profile_damage", [kind; hit; critical; lethal; amount] ->
@@ -593,7 +596,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -683,6 +686,7 @@ module Dsl =
                 Duration = duration; StackPolicy = stacking; ModifierRefresh = refresh
                 Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier
                 DurationTick = tick; Immunities = immunity; ElementOverride = element
+                EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0

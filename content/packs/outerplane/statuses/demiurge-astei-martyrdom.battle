@@ -1,0 +1,7 @@
+(status demiurge-astei-martyrdom
+ (category unique) (dispellable false)
+ (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (ends_on_holder_death true)
+ (trigger martyrdom-fulfilled death owner unlimited (target enemy)
+   (eligibility living false false)
+   (targets self (force_remove demiurge-astei-martyrdom))))
