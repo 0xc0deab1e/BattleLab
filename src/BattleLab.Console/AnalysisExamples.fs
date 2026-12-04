@@ -229,6 +229,50 @@ let runExpectimax mode actor attemptCap splitCap limits scenario =
                 | Error error -> eprintfn "%s: %s" strategy error
         if report.IsProvenOptimal then 0 else 3
 
+let runExpectiminimax actor attack defense attemptCap splitCap limits (scenario: Scenario) =
+    let exists predicate = scenario.Units |> List.exists (fun unit -> predicate unit.Input.Participant)
+    if attack = defense || not (exists (fun participant -> participant.Combatant.Id = actor))
+       || not (exists (fun participant -> participant.Team = attack))
+       || not (exists (fun participant -> participant.Team = defense)) then
+        eprintfn "Provide a known score actor and two distinct scenario teams."
+        2
+    else
+        let ap (context: EvaluationContext) = decimal context.State.Units[actor].ActionPoints
+        let maxTeam = { Scope = PolicyScope.Team attack; Role = RolePolicy.Max }
+        let minTeam = { Scope = PolicyScope.Team defense; Role = RolePolicy.Min }
+        let baseRequest: ExpectiminimaxRequest =
+            { Settings = SearchSettings.Default; Roles = []; Other = fun context -> Seq.tryHead context.Choices
+              Limits = limits; Budget = { MaxAttempts = attemptCap; MaxSplits = splitCap }
+              Goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = fun view -> ap view >= 100m }
+              Constraints = []
+              Purpose = ExpectimaxPurpose.Metric({ Metric = ap; Direction = OptimizationDirection.Maximize }, 0m, 0m, None) }
+        let fraction (value: Rational) = $"{value.Numerator}/{value.Denominator}"
+        let show = Option.map fraction >> Option.defaultValue "unknown"
+        let configurations =
+            ["Fixed/Fixed", []; "MAX/Fixed", [maxTeam]; "Fixed/MIN", [minTeam]; "MAX/MIN", [maxTeam; minTeam]]
+        configurations |> List.fold (fun code (label, roles) ->
+            match Expectiminimax.run { baseRequest with Roles = roles } scenario with
+            | Error message -> eprintfn "%s %s" label message; 2
+            | Ok report ->
+                let bounds (node: ExpectimaxNode) = $"[{show node.Bounds.Lower},{show node.Bounds.Upper}]"
+                printfn "%s AP=%s Bounds=%s Proven=%b Complete=%b Attempts=%d Nodes=%d Splits=%d ElapsedMs=%.3f"
+                    label (show report.Selected.Expectation) (bounds report.Root) report.IsProvenOptimal report.ExplorationComplete
+                    report.Statistics.Attempts report.Statistics.ChoiceNodes report.Statistics.Splits report.Statistics.Elapsed.TotalMilliseconds
+                for point in report.FirstDecisions do
+                    printfn "  %A %s selected=%A ties=%A observed-prefix=%A" point.Role point.Turn.ActorId point.Selected point.Tied point.Route
+                    for choice, child in point.Candidates do
+                        printfn "    %s burst=%d targets=%A value=%s bounds=%s" choice.SkillId choice.BurstLevel choice.Targets (show child.SelectedValue) (bounds child)
+                let selected = report.Selected
+                printfn "  Success=%s Failure=%s Rejected=%s Excluded=%s Unexplored=%s Error=%s Distribution=%A"
+                    (fraction selected.Success) (fraction selected.Failure) (fraction selected.Rejected) (fraction selected.Excluded)
+                    (fraction selected.Unexplored) (fraction selected.Error)
+                    (selected.Scores |> List.map (fun (score, weight) -> score, fraction weight))
+                for leaf in selected.Leaves |> List.distinctBy _.Disposition |> List.truncate 4 do
+                    printfn "  Representative %s %A" (fraction leaf.Weight) leaf.Disposition
+                    leaf.History |> Option.iter (fun history -> printActions history.Path.Actions)
+                for message in report.Statistics.ErrorMessages do eprintfn "Execution error: %s" message
+                if code <> 0 then code elif report.IsProvenOptimal then 0 else 3) 0
+
 let private orderSeeds strategy mode seeds maxSeeds limits =
     let policies, request = orderRequest (Some strategy) limits None
     { Seeds = seeds; MaxSeeds = maxSeeds; Mode = mode; Policies = policies; Window = request.Window

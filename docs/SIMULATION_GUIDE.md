@@ -178,6 +178,28 @@ dotnet run --project src/BattleLab.Console -- --exact single a 1 5 unlimited exa
 
 콘솔 예제의 지표는 지정 캐릭터의 최종 AP이고 성공 조건은 AP가 0보다 큰 것이다. 저항 예제에서 AP가 0이 되는 확률 3/5는 효과 적용에 해당하며, AP가 남는 확률 2/5에는 발동 실패와 저항이 포함된다. 마지막 명령은 제한으로 종료 코드 3을 반환하며, 성공 질량 1/2와 미탐색 질량 1/2를 보고한다.
 
+### Expectiminimax 적대적 정책 탐색
+
+`Expectiminimax.run`과 `Expectimax.run`은 같은 탐색기를 거친다. 기존 행동 제약을 적용한 뒤 실제 행동권을 얻은 캐릭터의 역할로 다음 행동을 결정한다. 역할 지정 우선순위는 캐릭터, 팀, 전체 전투 순이며 동일 범위에 역할을 중복 지정하면 오류를 반환한다. 역할이 지정되지 않은 캐릭터는 요청의 `Other` 선택 함수를 사용한다. MAX와 MIN은 하나의 점수를 각각 최대화·최소화한다. `Metric`의 `Objective.Direction`은 기존 Expectimax에서 최적화 방향을 지정하며, Expectiminimax에서는 각 행동 주체의 역할이 방향을 정한다.
+
+Chance는 결과별 조건부 확률로 가중 합산하고, MAX와 MIN은 후보별 하한과 상한에 각각 최댓값과 최솟값을 적용한다. 미탐색 또는 오류 분기의 범위는 점수 범위가 주어진 경우에만 한정된다. `Selected.Expectation`은 현재 선택된 정책 쌍을 실행했을 때의 값이고, `Root.Bounds`는 양측 최적 대응을 고려한 값의 범위다. `OptimalValue`는 선택 정책의 최적성이 증명됐을 때 제공한다. 후보를 모두 방문했는지는 `ExplorationComplete`로 따로 확인한다.
+
+보고서의 각 Decision에는 역할, 관측 이력, 후보별 값과 범위, 선택 행동, 확인된 동률 후보가 들어 있다. `Selected.Leaves`에는 선택된 정책의 성공·실패·정책 불충족 경로와 확률이 보존된다. `Expectiminimax.replay`는 보고서에 기록된 공동 정책을 `ExactAnalysis`에서 실행한다. `tryRoleSelector`는 지정한 편의 선택 함수를 추출하며, 탐색한 상대의 대안 행동에 대한 대응도 포함한다. 해당 함수는 기록된 관측에만 응답하므로 제한된 탐색이나 다른 입력에서 관측이 누락되면 정책 불충족이 발생할 수 있다. `evaluateFixed`로 서로 다른 상대 정책과 조합해 평가할 수 있다.
+
+`sweep`은 입력 조합마다 양측을 재최적화하고, `sweepFixed`는 같은 선택 함수를 모든 입력에 적용한다. 목표 확률 분석의 `meetsGoalThreshold`는 게임 값의 하한이 기준 이상이면 충족, 상한이 기준 미만이면 미충족, 그 외에는 미판정으로 반환한다.
+
+```powershell
+dotnet run --project src/BattleLab.Console -- --expectiminimax a blue red 2 unlimited unlimited examples/analysis/expectiminimax-pvp.battle
+```
+
+[합성 PvP 사례](../examples/analysis/expectiminimax-pvp.battle)는 공격팀의 최종 AP를 평가하며 고정 정책에는 첫 유효 행동을 사용한다. 양측 고정과 공격팀만 최적화한 경우 `risky`의 기대 AP는 100이다. 방어팀만 최적화하면 방어팀의 버스트로 AP가 확률 3/4에서 25, 확률 1/4에서 0이 되어 기대 AP가 18.75로 떨어진다. 양측 최적화에서는 공격팀이 `safe`로 AP 60을 확보한다. 이 결과는 해당 전투 모델과 분석 구간에 적용된다.
+
+위 Native 분석 사례의 `$defs`를 사용하면 아메와 데미우르고스 루나가 포함된 기존 시나리오도 실행할 수 있다. 선택 깊이 3에서 아메의 최종 AP는 네 역할 구성 모두 120이었다.
+
+```powershell
+dotnet run --project $console -- --expectiminimax ame blue red 3 unlimited unlimited examples/analysis/ame-order-sweep.battle @defs
+```
+
 ### Expectimax 정책 탐색
 
 `Expectimax.run`은 `ExactAnalysis`의 입장·턴 진행·행동 제출 실행 경계를 공유한다. 각 Decision에서 전투·팀·캐릭터 정책을 먼저 적용한다. 최적화 범위 안에서는 남은 행동의 기대값을 비교하고, 범위 밖에서는 지정한 단일 선택 함수만 사용한다. Chance는 조건부 확률로 후속 값을 가중 합산한다. Terminal은 분석 구간에 도달한 경로의 기존 조건·지표를 평가한다. Decision을 먼저 결정하는 구조이므로 그 행동이 일으킬 미래 판정에 따라 해당 행동을 바꿀 수 없다.

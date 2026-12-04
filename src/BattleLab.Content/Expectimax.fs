@@ -19,6 +19,32 @@ type ExpectimaxRequest =
       Constraints: Constraint list
       Purpose: ExpectimaxPurpose }
 
+[<RequireQualifiedAccess>]
+type DecisionRole =
+    | Max
+    | Min
+    | Fixed
+
+[<RequireQualifiedAccess>]
+type RolePolicy =
+    | Max
+    | Min
+    | Fixed of (PolicyContext -> ActionChoice option)
+
+type RoleAssignment =
+    { Scope: PolicyScope
+      Role: RolePolicy }
+
+type ExpectiminimaxRequest =
+    { Settings: SearchSettings
+      Roles: RoleAssignment list
+      Other: PolicyContext -> ActionChoice option
+      Limits: SearchLimits
+      Budget: ExactLimits
+      Goal: Constraint
+      Constraints: Constraint list
+      Purpose: ExpectimaxPurpose }
+
 type ValueBounds =
     { Lower: Rational option
       Upper: Rational option }
@@ -41,11 +67,12 @@ and ExpectimaxDecision =
       Prior: SearchPriorHistory
       History: SearchPriorHistory
       Route: ExactStep list
-      Optimized: bool
+      Role: DecisionRole
       Candidates: (ActionChoice * ExpectimaxNode) list
       Selected: ActionChoice
       Tied: ActionChoice list
       IsChoiceProven: bool }
+    member point.Optimized = point.Role <> DecisionRole.Fixed
 
 type PolicyEvaluation =
     { Expectation: Rational option
@@ -58,21 +85,28 @@ type PolicyEvaluation =
       Error: Rational
       Leaves: ExactLeaf list }
 
-type ExpectimaxReport =
+type PolicySearchReport<'Request> =
     { Root: ExpectimaxNode
       FirstDecisions: ExpectimaxDecision list
       FirstOptimizedDecisions: ExpectimaxDecision list
       Selected: PolicyEvaluation
       Statistics: ExactReport
-      Request: ExpectimaxRequest }
+      Request: 'Request }
     member report.IsProvenOptimal = report.Root.IsProven
     member report.ExplorationComplete = report.Root.IsFullyEvaluated
+    member report.OptimalValue = if report.IsProvenOptimal then report.Root.SelectedValue else None
 
-type ExpectimaxSweep =
+type ExpectimaxReport = PolicySearchReport<ExpectimaxRequest>
+type ExpectiminimaxReport = PolicySearchReport<ExpectiminimaxRequest>
+
+type PolicySearchSweep<'Report> =
     { Candidates: (InputVariable * decimal list) list
       TotalCombinations: bigint
-      Combinations: (decimal list * Result<ExpectimaxReport, string>) list
+      Combinations: (decimal list * Result<'Report, string>) list
       Untested: seq<decimal list> }
+
+type ExpectimaxSweep = PolicySearchSweep<ExpectimaxReport>
+type ExpectiminimaxSweep = PolicySearchSweep<ExpectiminimaxReport>
 
 [<RequireQualifiedAccess>]
 module Expectimax =
@@ -101,7 +135,7 @@ module Expectimax =
         | ExactDisposition.ConstraintExcluded -> Some excluded
         | ExactDisposition.Unexplored _ | ExactDisposition.ExecutionError _ -> None
 
-    let private exactRequest request mode =
+    let private exactRequest (request: ExpectiminimaxRequest) mode =
         let metric, _, _, _, _ = purpose request.Purpose
         { Settings = request.Settings; Mode = mode; Limits = request.Limits; Budget = request.Budget
           Goal = request.Goal; Constraints = request.Constraints; Metric = metric; RetainLeaves = true }
@@ -165,23 +199,34 @@ module Expectimax =
         if List.forall Option.isSome options then List.choose id options |> aggregate
         else None
 
-    let run (request: ExpectimaxRequest) (scenario: Scenario) =
-        let _, direction, rejected, excluded, range = purpose request.Purpose
-        let greater = direction = OptimizationDirection.Maximize
+    let internal solve (request: ExpectiminimaxRequest) (scenario: Scenario) =
+        let _, _, rejected, excluded, range = purpose request.Purpose
         let allowed value = range |> Option.forall (fun (low, high) -> low <= value && value <= high)
         let participants = scenario.Units |> List.map (fun unit -> unit.Input.Participant)
-        let validTarget =
-            match request.Optimize with
+        let validScope = function
             | PolicyScope.Battle -> true
             | PolicyScope.Actor id -> participants |> List.exists (fun participant -> participant.Combatant.Id = id)
             | PolicyScope.Team team -> participants |> List.exists (fun participant -> participant.Team = team)
-        if not validTarget then Error "Unknown optimization actor or team."
+        let priority = function PolicyScope.Actor _ -> 0 | PolicyScope.Team _ -> 1 | PolicyScope.Battle -> 2
+        let assignments = request.Roles |> List.sortBy (fun assignment -> priority assignment.Scope)
+        let policy (context: PolicyContext) =
+            assignments |> List.tryPick (fun assignment ->
+                if ActionPolicy.inScope assignment.Scope context.State context.Turn.ActorId then Some assignment.Role
+                else None)
+            |> Option.defaultValue (RolePolicy.Fixed request.Other)
+        let role = function
+            | RolePolicy.Max -> DecisionRole.Max
+            | RolePolicy.Min -> DecisionRole.Min
+            | RolePolicy.Fixed _ -> DecisionRole.Fixed
+        if assignments |> List.exists (fun assignment -> not (validScope assignment.Scope)) then
+            Error "Unknown optimization actor or team."
+        elif assignments |> List.countBy _.Scope |> List.exists (fun (_, count) -> count > 1) then
+            Error "Multiple roles assigned to the same scope."
         elif not (allowed rejected && allowed excluded) then Error "Invalid objective range or penalty outside the range."
         else
             let records = ResizeArray<ExactStep list * Recorded>()
-            let targeted (context: PolicyContext) = ActionPolicy.inScope request.Optimize context.State context.Turn.ActorId
             let observe: ExactObserver =
-                { SelectFor = fun context -> if targeted context then None else Some request.Other
+                { SelectFor = fun context -> match policy context with RolePolicy.Fixed select -> Some select | _ -> None
                   Decision = fun route context choices -> records.Add(route, Decision(context, choices))
                   Chance = fun route point -> records.Add(route, Chance point)
                   Leaf = fun leaf -> records.Add(leaf.Route, Terminal leaf) }
@@ -209,8 +254,6 @@ module Expectimax =
                     | true, node -> node
                     | _ -> terminal { Route = key; Weight = zero; History = None; Disposition = ExactDisposition.Unexplored budget }
 
-                let better order = if greater then order > 0 else order < 0
-                let maxOrMin = extrema better
                 let find range get = range |> List.map (fun (_, (node: ExpectimaxNode)) -> get node.Bounds)
                 let weighted outcomes get =
                     let terms = outcomes |> List.map (fun (_, weight, child) -> get child |> Option.map (mul weight))
@@ -233,6 +276,10 @@ module Expectimax =
                               IsProven = outcomes |> List.forall (fun (_, _, child) -> child.IsProven)
                               Step = ExpectimaxStep.Chance(point, outcomes) }
                         | Decision(context, choices) ->
+                            let decisionRole = role (policy context)
+                            let greater = decisionRole <> DecisionRole.Min
+                            let better order = if greater then order > 0 else order < 0
+                            let maxOrMin = extrema better
                             let candidates =
                                 choices |> List.map (fun choice ->
                                     choice, lookup (route @ [ExactStep.Action { ActorId = context.Turn.ActorId; Choice = choice }]))
@@ -270,7 +317,7 @@ module Expectimax =
                               IsProven = firstProven && selected.IsProven
                               Step = ExpectimaxStep.Decision
                                 { State = context.State; Turn = context.Turn; Prior = context.Prior
-                                  History = context.SinceStart; Route = route; Optimized = targeted context
+                                  History = context.SinceStart; Route = route; Role = decisionRole
                                   Candidates = candidates; Selected = chosen; Tied = tied; IsChoiceProven = firstProven } }
                     built.Add(route, node)
 
@@ -281,8 +328,8 @@ module Expectimax =
                     Ok { Root = root; FirstDecisions = firstDecisions false root; FirstOptimizedDecisions = firstDecisions true root
                          Selected = evaluate request.Purpose (selectedLeaves root); Statistics = statistics; Request = request })
 
-    let trySelector (report: ExpectimaxReport) =
-        if report.Selected.Unexplored <> zero || report.Selected.Error <> zero then
+    let internal selectorFor requestedRole (report: PolicySearchReport<'Request>) =
+        if requestedRole = None && (report.Selected.Unexplored <> zero || report.Selected.Error <> zero) then
             Error "The selected policy has unexplored or erroneous branches."
         else
             let choices = Dictionary<BattleState * BattleTurn * SearchPriorHistory * SearchPriorHistory, ActionChoice>()
@@ -295,12 +342,16 @@ module Expectimax =
                 | ExpectimaxStep.Chance(_, outcomes) ->
                     for _, _, child in outcomes do pending.Push child
                 | ExpectimaxStep.Decision decision ->
-                    let key = decision.State, decision.Turn, decision.Prior, decision.History
-                    match choices.TryGetValue key with
-                    | true, action when action <> decision.Selected -> conflict <- true
-                    | true, _ -> ()
-                    | _ -> choices.Add(key, decision.Selected)
-                    pending.Push(selectedChild decision)
+                    if requestedRole |> Option.forall ((=) decision.Role) then
+                        let key = decision.State, decision.Turn, decision.Prior, decision.History
+                        match choices.TryGetValue key with
+                        | true, action when action <> decision.Selected -> conflict <- true
+                        | true, _ -> ()
+                        | _ -> choices.Add(key, decision.Selected)
+                    match requestedRole with
+                    | None -> pending.Push(selectedChild decision)
+                    | Some _ ->
+                        for _, child in decision.Candidates do pending.Push child
             if conflict then Error "Different selected actions share the same observed decision."
             else
                 Ok(fun (context: PolicyContext) ->
@@ -308,17 +359,73 @@ module Expectimax =
                     | true, choice -> Some choice
                     | _ -> None)
 
+    let internal fixedEvaluation request selector scenario =
+        ExactAnalysis.run (exactRequest request (ExactMode.Single selector)) scenario
+        |> Result.map (fun exact -> evaluate request.Purpose exact.Leaves)
+
+    let private asGame (request: ExpectimaxRequest) : ExpectiminimaxRequest =
+        let _, direction, _, _, _ = purpose request.Purpose
+        let role = if direction = OptimizationDirection.Maximize then RolePolicy.Max else RolePolicy.Min
+        { Settings = request.Settings; Roles = [{ Scope = request.Optimize; Role = role }]; Other = request.Other
+          Limits = request.Limits; Budget = request.Budget; Goal = request.Goal; Constraints = request.Constraints
+          Purpose = request.Purpose }
+
+    let run request scenario : Result<ExpectimaxReport, string> =
+        solve (asGame request) scenario
+        |> Result.map (fun report ->
+            { Root = report.Root; FirstDecisions = report.FirstDecisions
+              FirstOptimizedDecisions = report.FirstOptimizedDecisions; Selected = report.Selected
+              Statistics = report.Statistics; Request = request })
+
+    let trySelector (report: ExpectimaxReport) = selectorFor None report
+
     let replay (report: ExpectimaxReport) scenario =
         trySelector report
-        |> Result.bind (fun selector ->
-            ExactAnalysis.run (exactRequest report.Request (ExactMode.Single selector)) scenario
-            |> Result.map (fun exact -> evaluate report.Request.Purpose exact.Leaves))
+        |> Result.bind (fun selector -> fixedEvaluation (asGame report.Request) selector scenario)
 
-    let sweep variables maxInputs request scenario =
+    let internal sweepWith evaluateInput variables maxInputs scenario =
         Sweep.inputSpace variables maxInputs scenario
         |> Result.map (fun (candidates, total, all, selected) ->
             let rows =
                 selected |> Seq.map (fun values ->
-                    values, (Sweep.configureScenario variables values scenario |> Result.bind (run request))) |> Seq.toList
+                    values, (Sweep.configureScenario variables values scenario |> Result.bind evaluateInput)) |> Seq.toList
             { Candidates = candidates; TotalCombinations = total; Combinations = rows
               Untested = Seq.skip rows.Length all })
+
+    let sweep variables maxInputs request scenario : Result<ExpectimaxSweep, string> =
+        sweepWith (run request) variables maxInputs scenario
+
+[<RequireQualifiedAccess>]
+module Expectiminimax =
+    let run request scenario : Result<ExpectiminimaxReport, string> = Expectimax.solve request scenario
+
+    let trySelector (report: ExpectiminimaxReport) = Expectimax.selectorFor None report
+
+    /// Includes observed decisions reached by alternative opposing actions in the explored tree.
+    let tryRoleSelector direction (report: ExpectiminimaxReport) =
+        let role = if direction = OptimizationDirection.Maximize then DecisionRole.Max else DecisionRole.Min
+        Expectimax.selectorFor (Some role) report
+
+    let evaluateFixed request selector scenario = Expectimax.fixedEvaluation request selector scenario
+
+    let replay (report: ExpectiminimaxReport) scenario =
+        trySelector report |> Result.bind (fun selector -> evaluateFixed report.Request selector scenario)
+
+    let sweep variables maxInputs request scenario : Result<ExpectiminimaxSweep, string> =
+        Expectimax.sweepWith (run request) variables maxInputs scenario
+
+    let sweepFixed variables maxInputs request selector scenario =
+        Expectimax.sweepWith (evaluateFixed request selector) variables maxInputs scenario
+
+    /// Classifies a threshold using the game value bounds, including interrupted analyses.
+    let meetsGoalThreshold threshold (report: ExpectiminimaxReport) =
+        match report.Request.Purpose with
+        | ExpectimaxPurpose.Metric _ -> invalidArg (nameof report) "Requires a goal probability objective."
+        | ExpectimaxPurpose.GoalProbability ->
+            if Rational.compare threshold (Rational.ofInt 0) < 0 || Rational.compare threshold (Rational.ofInt 1) > 0 then
+                invalidArg (nameof threshold) "Probability threshold must be between zero and one."
+            let bounds = report.Root.Bounds
+            match bounds.Lower, bounds.Upper with
+            | Some lower, _ when Rational.compare lower threshold >= 0 -> Some true
+            | _, Some upper when Rational.compare upper threshold < 0 -> Some false
+            | _ -> None

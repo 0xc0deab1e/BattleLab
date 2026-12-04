@@ -1,0 +1,12 @@
+; Synthetic two-team PvP. Risky grants the defender AP for a stochastic burst.
+(unit offense (stats (speed 100) (max_hp 100))
+ (skill risky (input_targets enemies 1)
+   (effect payoff (sequence (targets self (ap 100)) (targets chosen (ap 10)))))
+ (skill safe (input_targets none) (effect payoff (targets self (ap 60)))))
+(unit defense (stats (speed 1) (max_hp 100))
+ (skill guard (input_targets enemies 1)
+   (burst 1 10 0
+     (effect punish (each chosen (chance 75% (ap -75) (ap -100)))))))
+(scenario (seed 0) (max_turns 2)
+ (fighter a offense blue (gauge 101))
+ (fighter b defense red (gauge 100)))
