@@ -29,3 +29,21 @@ export const tactical = `
   (fighter b guard red (gauge 95))
   (fighter c dummy red (gauge 0)))
 `;
+
+export const fullActionChoices = `
+(unit layout-actor (stats (speed 150) (max_hp 100))
+  (skill wide (slot 1) (display_name Deliberately Lengthy Skill Name For Testing Single Line Labels)
+    (input_targets unrestricted)
+    (burst 1 10 0) (burst 2 80 0) (burst 3 100 5))
+  (skill aimed (slot 2) (input_targets enemies 1)
+    (burst 1 10 0) (burst 2 20 0) (burst 3 30 0))
+  (skill rest (slot 3) (input_targets none)
+    (burst 1 10 0) (burst 2 20 0) (burst 3 30 0)))
+(unit layout-dummy (stats (speed 100) (max_hp 100)) (skill idle (input_targets none)))
+(scenario (seed 42) (max_turns 2)
+  (fighter actor layout-actor blue (gauge 100) (ap 30) (growth 3))
+  (fighter ally-1 layout-actor blue (gauge 99) (ap 100) (growth 5))
+  (fighter ally-2 layout-dummy blue) (fighter ally-3 layout-dummy blue)
+  (fighter enemy-1 layout-dummy red) (fighter enemy-2 layout-dummy red)
+  (fighter enemy-3 layout-dummy red) (fighter enemy-4 layout-dummy red))
+`;

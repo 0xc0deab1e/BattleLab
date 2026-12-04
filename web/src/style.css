@@ -75,8 +75,6 @@ h1 { margin: 0 0 4px; font-size: clamp(22px,3vw,28px); line-height: 1.2; font-we
 .kifu-action { width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 8px; }
 .kifu-row[data-main="true"] .kifu-action code { color: var(--primary); }
 .kifu-branch-tools { display: flex; flex-wrap: wrap; align-items: center; margin-inline-start: 12px; font-size: .8rem; }
-.skill-group { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
-.skill-group label small { color: var(--muted-foreground); }
 .action-summary { block-size: clamp(6rem, 13vh, 9rem); overflow: auto; padding: 10px 14px; border-top: 1px solid var(--border); }
 .action-summary li { font-size: .8rem; }
 .action-panel details label { display: block; margin: 5px 0; }
@@ -143,12 +141,35 @@ h1 { margin: 0 0 4px; font-size: clamp(22px,3vw,28px); line-height: 1.2; font-we
 .action-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; justify-content: flex-end; }
 .decision-heading { line-height: 1.5rem; block-size: 1.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .skill-options, .target-options { min-inline-size: 0; margin-top: 5px; }
-.option-list { display: flex; align-content: start; flex-wrap: wrap; gap: 5px; overflow: auto; scrollbar-gutter: stable; }
-.skill-options .option-list { block-size: clamp(5rem, 11vh, 8rem); }
-.target-options .option-list { block-size: clamp(2.5rem, 6vh, 4.5rem); }
 .skill-options legend, .target-options legend { color: var(--muted-foreground); font-size: 11px; }
-.skill-options label, .target-options label { display: inline-flex; padding: 3px 6px; gap: 4px; align-items: center; border-radius: 4px; border: 1px solid var(--border); background: var(--editor); cursor: pointer; }
-.skill-options label[data-active="true"] { border-color: var(--primary); color: var(--primary); }
+.skill-grid { display: grid; gap: 4px; }
+.skill-grid-row { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) repeat(3, clamp(2.8rem, 16%, 6rem)); gap: 4px; block-size: 2.75rem; }
+.skill-slot, .skill-empty { align-content: center; text-align: center; color: var(--muted-foreground); font: 11px var(--font-mono); }
+.skill-empty { border: 1px dashed var(--border); border-radius: 4px; }
+.skill-cell, .target-grid label { min-inline-size: 0; display: flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--editor); cursor: pointer; }
+.skill-cell input, .target-grid input { flex: none; }
+.skill-cell-text { min-inline-size: 0; }
+.skill-cell :is(strong, small), .target-name, .target-name :is(strong, small), .extra-skills > small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skill-cell small { color: var(--muted-foreground); line-height: 1.15; }
+.skill-cell[data-burst="true"] { position: relative; }
+.skill-cell[data-burst="true"] input { position: absolute; inset: 5px 5px auto auto; }
+.skill-cell[data-burst="true"] strong { padding-inline-end: 14px; }
+.skill-cell[data-unavailable="true"] { color: var(--muted-foreground); cursor: default; }
+.skill-cell[data-unavailable="true"] small { color: var(--warning); }
+.skill-cell[data-active="true"], .target-grid label[data-active="true"] { border-color: var(--primary); background: var(--selection); }
+.extra-skills { position: relative; display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.extra-skill-list { position: absolute; z-index: 4; inset: auto 0 100%; max-block-size: 17rem; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); box-shadow: 0 4px 14px #0004; }
+.chain-options { display: flex; align-items: center; gap: 8px; block-size: 2rem; margin-top: 5px; }
+.target-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1.9rem; align-content: start; gap: 4px; block-size: calc(3.8rem + 4px); }
+.target-grid[data-overflow="true"] { overflow: auto; }
+.target-grid p { grid-column: 1 / -1; }
+.target-name { flex: 1; line-height: 1.05; }
+.target-name small { color: var(--muted-foreground); }
+.target-grid code { flex: none; color: var(--primary); }
+@media (max-width: 540px) {
+    .skill-cell, .target-grid label { gap: 3px; padding-inline: 3px; }
+    .skill-cell small { font-size: 10px; }
+}
 input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
 .metrics { font-size: 10px; color: var(--muted-foreground); margin-top: 7px; text-align: right; }
 .timeline-filter { display: flex; align-items: center; padding: 8px 10px; gap: 7px; color: var(--muted-foreground); }

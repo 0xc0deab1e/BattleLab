@@ -7,7 +7,8 @@ import { notifyFailure } from '../shared/FailureToasts';
 import { PathTimeline } from './PathTimeline';
 import { PolicySelect, type SetPolicy, type PolicyScope } from './PolicySelect';
 import { KifuPanel } from './KifuPanel';
-import { chooseAutomatic, displayOptions } from './automatic';
+import { chooseAutomatic } from './automatic';
+import { ActionChoices } from './ActionChoices';
 import { adjacentObservation, effectiveMode, lineFrom, observationsAt, root, validChoice, type Choice, type PlaybackFrame } from './kifu';
 import { decimal, exact } from './model';
 import { ExecutionSource } from './provenance';
@@ -18,7 +19,6 @@ const emptyEvents: [] = [];
 const labels: Record<PlaybackFrame['kind'], string> = {
     entry: '전투 입장', decision: '행동 직전', action: '행동 완료', settled: '턴 정산', victory: '전투 종료', limit: '안전 한도 도달'
 };
-const unavailable = { cooldown: '쿨타임', locked: '초월 해금 전', ap: 'AP 부족', targets: '유효 대상 부족' };
 
 export function RecordedBattle({ store, active, start }: {
     store: ReturnType<typeof makeStore>; active: boolean; start: (op: 'prepare' | 'batch') => void;
@@ -123,9 +123,12 @@ export function RecordedBattle({ store, active, start }: {
         return () => window.clearTimeout(timer);
     });
 
-    function actorName(id: string) {
+    function actorDisplayName(id: string) {
         const unit = state?.units.find(row => row.id === id);
-        const display = record?.library?.entries.find(row => row.kind === 'unit' && row.id === unit?.definitionId)?.name;
+        return record?.library?.entries.find(row => row.kind === 'unit' && row.id === unit?.definitionId)?.name;
+    }
+    function actorName(id: string) {
+        const display = actorDisplayName(id);
         return display ? `${display} · ${id}` : id;
     }
     const currentEvents = current?.events ?? snapshot?.events ?? emptyEvents;
@@ -191,27 +194,8 @@ export function RecordedBattle({ store, active, start }: {
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('actors')}>이 캐릭터 자동 선택</Button>
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('teams')}>이 팀 자동 선택</Button>
                     </div>
-                    <fieldset className="skill-options" disabled={busy || !input}><legend>스킬 선택</legend>
-                        <div className="option-list">{input && [...new Set(displayOptions(input).map(row => row.skillId))].map(id => <div className="skill-group" key={id}>
-                            {displayOptions(input).filter(row => row.skillId === id).map(row => {
-                                const label = row.name ?? row.skillId;
-                                const name = row.burstLevel ? `${label} · 버스트 ${row.burstLevel} · AP ${row.apCost}` : label;
-                                const selected = choice.skillId === row.skillId && choice.burstLevel === row.burstLevel;
-                                return <label key={row.burstLevel} data-active={selected}>
-                                    <input type="radio" name="skill" aria-label={name} checked={selected} disabled={!row.available}
-                                        onChange={() => changeChoice({ skillId: row.skillId, burstLevel: row.burstLevel, targets: [] })}/>
-                                    <span>{row.slot && <small>S{row.slot} </small>}{name}</span>
-                                    <small>{row.reason ? unavailable[row.reason] : '사용 가능'}{row.cooldown > 0 ? ` · ${row.cooldown}턴` : ''}</small>
-                                </label>;
-                            })}
-                        </div>)}</div>
-                    </fieldset>
-                    <fieldset className="target-options" disabled={busy || !option || option.policy === 'none'}>
-                        <legend>{option && option.policy !== 'none' ? `대상 ${choice.targets.length} / ${option.count ?? '자유'}` : '대상 선택'}</legend>
-                        <div className="option-list">{option && option.policy !== 'none' ? option.eligibleTargets.map(id => <label key={id}><input type="checkbox" checked={choice.targets.includes(id)}
-                            aria-label={id} onChange={() => toggleTarget(id)}/>{actorName(id)}{choice.targets.includes(id) ? ` · ${choice.targets.indexOf(id) + 1}` : ''}</label>)
-                            : <p className="muted">{option ? '대상이 자동으로 결정됩니다.' : '선택할 대상이 없습니다.'}</p>}</div>
-                    </fieldset>
+                    <ActionChoices input={input} option={option} choice={choice} busy={busy}
+                        onChoose={changeChoice} onTarget={toggleTarget} actorDisplayName={actorDisplayName}/>
                     <Button size="compact" disabled={!ready || busy || Boolean(ended)} onClick={() => { pause(); void store.submit(choice, 'manual', true); }}>행동 제출</Button>
             </div>}
             <ActionSummary events={currentEvents} changes={changes}/>

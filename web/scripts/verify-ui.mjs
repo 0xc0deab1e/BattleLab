@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer, preview } from 'vite';
-import { tactical } from './kifu-fixture.mjs';
+import { fullActionChoices, tactical } from './kifu-fixture.mjs';
 import { verifyObservations } from './verify-observations.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 
@@ -35,7 +35,7 @@ const selected = skill => page.getByRole('radio', { name: skill, exact: true });
 const layout = at => at.evaluate(() => Object.fromEntries([
     '.teams', '.unit', '.action-panel .kifu-controls', '.action-panel .kifu-controls button',
     '.action-panel .kifu-controls select', '.skill-options', '.target-options', '.action-panel > button',
-    '.action-summary', '.kifu-panel .panel-head'
+    '.chain-options', '.action-summary', '.kifu-panel .panel-head'
 ].map(selector => [selector, [...document.querySelectorAll(selector)].map(node => {
     const { x, y, width, height } = node.getBoundingClientRect();
     return [x + scrollX, y + scrollY, width, height].map(Math.round);
@@ -45,7 +45,69 @@ const decision = async (at = page) => {
     await at.locator('.skill-options input:enabled').first().waitFor();
 };
 
+async function checkFullActionChoices() {
+    const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    try {
+        await at.goto(url);
+        await button('고급 DSL 편집', at).click();
+        await at.getByRole('textbox', { name: 'DSL 원문' }).fill(fullActionChoices);
+        await button('전투 준비', at).click();
+        await at.getByTestId('unit-actor').waitFor();
+        await decision(at);
+        const rows = at.locator('.skill-options > .skill-grid > .skill-grid-row');
+        assert.deepEqual(await rows.locator('.skill-slot').allTextContents(), ['S1', 'S2', 'S3']);
+        assert.deepEqual(await rows.evaluateAll(list => list.map(row => [...row.querySelectorAll('strong')].slice(1).map(cell => cell.textContent))),
+            Array.from({ length: 3 }, () => ['B1', 'B2', 'B3']));
+        assert.equal(await rows.getByRole('radio').count(), 12);
+        assert(await button('체인 공격', at).isDisabled());
+        await at.getByRole('group', { name: '체인 공격' }).getByText('미구현').waitFor();
+        const cost = at.getByRole('radio', { name: /Lengthy.*버스트 2/ });
+        const locked = at.getByRole('radio', { name: /Lengthy.*버스트 3/ });
+        assert(await cost.isDisabled());
+        assert.match(await cost.getAttribute('aria-description'), /AP 80.*AP 부족/);
+        assert(await locked.isDisabled());
+        assert.match(await locked.getAttribute('aria-description'), /AP 100.*초월 조건 미충족/);
+        const noInternalScroll = async selector => {
+            assert(await at.locator(selector).evaluate(panel => {
+                const box = panel.getBoundingClientRect();
+                return panel.scrollHeight <= panel.clientHeight + 1 && panel.scrollWidth <= panel.clientWidth + 1 &&
+                    [...panel.querySelectorAll('input')].every(input => {
+                        const rect = input.getBoundingClientRect();
+                        return rect.top >= box.top && rect.bottom <= box.bottom && rect.left >= box.left && rect.right <= box.right;
+                    });
+            }), selector + ' must show every option without internal scrolling');
+        };
+        for (const width of [1440, 430]) {
+            await at.setViewportSize({ width, height: 1000 });
+            const wide = at.getByRole('radio', { name: /Lengthy.*버스트 1/ });
+            await wide.check();
+            const before = await layout(at);
+            await noInternalScroll('.skill-options > .skill-grid');
+            await noInternalScroll('.target-grid');
+            const targets = at.locator('.target-grid').getByRole('checkbox');
+            assert.equal(await targets.count(), 8);
+            for (const target of await targets.all()) await target.check();
+            assert.equal(await at.locator('.target-grid input:checked').count(), 8);
+            assert.deepEqual(await layout(at), before);
+            await at.getByRole('radio', { name: 'aimed', exact: true }).check();
+            assert.equal(await targets.count(), 4);
+            assert.deepEqual(await layout(at), before);
+            await at.getByRole('radio', { name: 'rest', exact: true }).check();
+            assert.equal(await targets.count(), 0);
+            assert.deepEqual(await layout(at), before);
+        }
+        const beforeSubmit = await layout(at);
+        await button('행동 제출', at).click();
+        await at.locator('.kifu-action').getByText('rest', { exact: false }).waitFor();
+        await at.locator('.decision-heading').filter({ hasText: /^ally-1/ }).waitFor();
+        assert(await cost.isEnabled());
+        assert(await locked.isEnabled());
+        assert.deepEqual(await layout(at), beforeSubmit, 'AP and unlock changes must keep the controls in place');
+    } finally { await at.close(); }
+}
+
 try {
+    await checkFullActionChoices();
     await page.goto(url);
     assert.equal(await page.getByRole('textbox', { name: 'DSL 원문' }).count(), 0);
     await button('고급 DSL 편집').click();
@@ -64,7 +126,7 @@ try {
     await button('초기 상태').click();
     assert.equal(await selected('opening').isVisible(), true, 'The starting node must expose the first decision');
     assert.deepEqual(await page.getByRole('radio').all().then(radios => Promise.all(radios.map(radio => radio.getAttribute('aria-label')))),
-        ['jab', 'jab · 버스트 1 · AP 10', 'heal', 'opening', 'survey']);
+        ['jab', 'jab · 버스트 1 · AP 10', 'heal', 'opening']);
 
     const boundary = async (owner, label = '행동 직전') => {
         await page.waitForFunction(({ owner, label }) => {
@@ -86,6 +148,7 @@ try {
     const baselineLayout = await layout(page);
     await selected('jab').check();
     assert.deepEqual(await layout(page), baselineLayout, 'Choosing a targeted skill must keep the same layout');
+    await button('추가 스킬 1').click();
     await selected('survey').check();
     await page.getByRole('checkbox', { name: 'b', exact: true }).check();
     await page.getByRole('checkbox', { name: 'c', exact: true }).check();
