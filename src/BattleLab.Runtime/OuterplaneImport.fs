@@ -44,6 +44,7 @@ module internal OuterplaneImport =
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
               (2000005, None), ("lisha", ["meow-meow-zap"; "lightning-bolt"; "meowteor-shower"])
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
+              (2000003, Some 2700003), ("core-fusion-snow", ["icicle-arrow"; "snow-break"; "glacial-rain"])
               (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
               (2000051, None), ("orox", ["shoulder-tackle"; "sturdy-body"; "pressure-festival"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])

@@ -1,0 +1,83 @@
+{
+  "entries": [
+    {
+      "id": "core-fusion-snow",
+      "kind": "unit",
+      "name": "Core Fusion Snow",
+      "localizedNames": {
+        "ko": "코어 융합 스노우"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          5,
+          6
+        ],
+        "released": "2026-02-24"
+      },
+      "file": "units/core-fusion-snow.battle",
+      "dependencies": [
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-snow",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_en/",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700003.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "GV 1.11.702 원본 및 Lv.120 6★ 기아스 ON 비장착 도감 스냅샷",
+      "scope": "빙결, 화속 게이지, 속도 증가, B3 광역 전환과 필살기 초기화, 6★ 입장 AP",
+      "observations": [
+        "observations/core-fusion-snow.md"
+      ],
+      "evidence": [
+        {
+          "rule": "융합 식별·단계별 발동률, 게이지, 빙결, 버스트 AP와 광역",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "화속 감소 판정 수와 누적 버스트·빙결 연장 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "피해를 계산하지 않고 제어와 턴 순서를 검증한다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해와 WG·체인",
+          "specification": "속도·빙결·상성·보스 조건으로 피해 증가, 슬롯 및 체인 조건 WG 감소",
+          "missing": "피해 계수, 보스 및 모드 구분, 체인 규칙",
+          "required": "재현 가능한 게임 내 측정과 엔진 경계 검증",
+          "impact": "체력·처치·약점 결과 산정 불가",
+          "observation": "observations/core-fusion-snow.md"
+        },
+        {
+          "subject": "융합 상시 성장과 장비",
+          "specification": "융합 상시 스탯과 프로스트 노바 효과 적중 및 속성/보스 보정",
+          "missing": "수동 입력 성장별 재조립, 장비 조건별 실제 보정 순서",
+          "required": "조립 입력 경계를 동일 스탯으로 비교하고 조건별 실측",
+          "impact": "조립 또는 도감 수동 입력을 사용하고 장비 자동 보정은 하지 않음",
+          "observation": "observations/core-fusion-snow.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "core-fusion-snow-frozen-sweep",
+      "file": "scenarios/core-fusion-snow-frozen-sweep.battle",
+      "definitions": [
+        "outerplane/core-fusion-snow"
+      ],
+      "description": "B3 applies two-turn freeze to both high-resilience enemies and consumes 160 AP."
+    }
+  ]
+}
