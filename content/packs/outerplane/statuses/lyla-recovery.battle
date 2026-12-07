@@ -1,0 +1,5 @@
+(status lyla-recovery
+ (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (trigger recovery-tick turn_started owner unlimited
+   (targets self (heal (* (stat actor max_hp) 15%)))))
