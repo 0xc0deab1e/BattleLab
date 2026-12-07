@@ -50,6 +50,7 @@
   <Compile Include="CindyTests.fs" />
   <Compile Include="SearchTests.fs" />
   <Compile Include="AnalysisTests.fs" />
+  <Compile Include="ViellaTests.fs" />
   <Compile Include="WindowSweepTests.fs" />
   <Compile Include="PolicyTests.fs" />
   <Compile Include="SeedAnalysisTests.fs" />

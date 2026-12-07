@@ -61,6 +61,7 @@ module internal OuterplaneImport =
               (2000023, None), ("saeran", ["power-of-light"; "gaze-upon-us"; "arise"])
               (2000054, None), ("mene", ["shark-attack"; "sharks-are-friends"; "wakey-wakey"])
               (2000036, None), ("tio", ["simple-self-defense"; "basic-first-aid"; "this-shot-wont-hurt"])
+              (2000108, None), ("viella", ["time-for-treatment"; "frail-but-deadly"; "pain-is-truth"])
               (2000122, None), ("titia", ["perfect-rebuttal"; "incisive-reasoning"; "closing-argument"])
               (2000022, None), ("noa", ["kaizer-knuckle"; "kaizer-cannon"; "noa-kaizer-x"])
               (2000048, None), ("ritri", ["double-thump-smash"; "ritri-will-protect-you"; "triple-thump-smash"])

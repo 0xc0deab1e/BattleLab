@@ -1,0 +1,111 @@
+{
+  "entries": [
+    {
+      "id": "viella",
+      "kind": "unit",
+      "name": "Viella",
+      "localizedNames": {
+        "ko": "비엘라"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-10-23"
+      },
+      "file": "units/viella.battle",
+      "dependencies": [
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/viella-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/viella",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000108.json",
+        "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 초월 속도 분리",
+      "scope": "회복, 반격, 팀 약화 정화·면역·지속성 게이지, 버스트 AP와 초월",
+      "observations": [
+        "observations/viella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단계별 회복·쿨타임·면역·초월·버스트 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "최저 비율, 수신자 체력 기준과 반격 접촉",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "실제 게임 대조 미실시. 팀 지원 모델이며 독과 실드 없음."
+      ],
+      "omissions": [
+        {
+          "subject": "중독·조건 협공 및 일반 공격",
+          "specification": "S2 저항 무시 단계와 중독 조건 S1 협공",
+          "missing": "정량 피해·독 규칙 및 계수",
+          "required": "인게임 관측과 관련 엔진 지원 검증",
+          "impact": "중독 시너지와 생존 예측 미지원",
+          "observation": "observations/viella.md"
+        },
+        {
+          "subject": "장비·실드 및 B3",
+          "specification": "수신자 HP 비례 2턴 실드, B3 회복 증가, 장비 속성 HP/중독 피해",
+          "missing": "실드·회복 실제 비율 및 속성 HP 장비 정책",
+          "required": "인게임 관측과 관련 엔진 지원 검증",
+          "impact": "팀 보호와 상시 HP 변화 미적용",
+          "observation": "observations/viella.md"
+        },
+        {
+          "subject": "별도 협공·WG·체인",
+          "specification": "별도 13% 협공 회복 및 약점 공략",
+          "missing": "별도 협공 적용 방식과 WG·체인 계약",
+          "required": "인게임 관측과 관련 엔진 지원 검증",
+          "impact": "별도 협공 및 게이지 피해 미반영",
+          "observation": "observations/viella.md"
+        }
+      ]
+    },
+    {
+      "id": "viella-growth-speed",
+      "kind": "status",
+      "name": "비엘라 아군 초월 속도",
+      "file": "statuses/viella-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000108.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "4·6성 아군 속도 각각 +5; 조립된 자기 속도는 보존",
+      "evidence": [
+        {
+          "rule": "공개 초월 단계",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "viella-truth",
+      "file": "scenarios/viella-truth.battle",
+      "definitions": [
+        "outerplane/viella"
+      ],
+      "description": "Viella clears an earlier enemy debuff and heals Earth and Light allies at Lv5."
+    }
+  ]
+}

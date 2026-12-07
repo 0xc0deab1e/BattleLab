@@ -1,0 +1,17 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "e": 1000,
+    "v": 750,
+    "a": 750,
+    "b": 750
+  },
+  "skills": [
+    "slash",
+    "pain-is-truth"
+  ]
+}

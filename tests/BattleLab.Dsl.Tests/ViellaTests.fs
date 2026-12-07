@@ -1,0 +1,124 @@
+module BattleLab.Dsl.ViellaTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private read name = name, File.ReadAllText(Path.Combine(root, name))
+let private pack = [
+    read "units/viella.battle"
+    read "statuses/viella-growth-speed.battle"
+    read "statuses/outerplane-debuff-immunity.battle"
+]
+let private run source =
+    Dsl.loadMany (("viella-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+
+[<TestCase(1, 0, 3, 0, 7, 0)>]
+[<TestCase(2, 1, 3, 70, 7, 0)>]
+[<TestCase(3, 2, 3, 105, 10, 50)>]
+[<TestCase(4, 2, 3, 105, 10, 50)>]
+[<TestCase(5, 3, 5, 140, 13, 50)>]
+let treatmentUsesLevelAndCumulativeBurst (level: int) burst (growth: int) (ap: int) percent teamAp =
+    let suffix = if burst > 0 then $"(burst {burst})" else ""
+    let result = run $"""
+    (unit patient (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v viella blue (max_hp 1000) (hp 800) (gauge 100)
+       (growth {growth}) (ap {ap}) (levels (time-for-treatment {level})))
+      (fighter a patient blue (max_hp 200) (hp 100))
+      (fighter b patient blue (hp 250))
+      (fighter e patient red)
+      (act v time-for-treatment {suffix} e))
+    """
+    let u = result.State.Units
+    eq (if burst = 0 then 800 else 800 + 10 * percent) u["v"].Hp
+    eq (if burst = 0 then 100 else 100 + 2 * percent) u["a"].Hp
+    eq (250 + 10 * percent) u["b"].Hp
+    eq 1000 u["e"].Hp
+    eq 0 u["v"].ActionPoints
+    eq teamAp u["a"].ActionPoints
+    eq teamAp u["b"].ActionPoints
+
+[<TestCase(1, false, 10, 4)>]
+[<TestCase(3, false, 10, 3)>]
+[<TestCase(4, false, 20, 3)>]
+[<TestCase(5, true, 0, 0)>]
+let counterHealsOnlyWhenAllowed (level: int) protectedHit percent cooldown =
+    let option = if protectedHit then "prevent_counter" else ""
+    let result = run $"""
+    (unit patient (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit attacker (stats (speed 1) (max_hp 1000))
+      (skill strike (input_targets enemies 1) (effect touch (targets chosen (attack_contact {option})))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v viella blue (max_hp 2000) (hp 1000) (levels (frail-but-deadly {level})))
+      (fighter a patient blue (hp 300))
+      (fighter e attacker red (gauge 100))
+      (fighter f attacker red)
+      (act e strike v))
+    """
+    let u = result.State.Units
+    let counters = result.Events |> List.choose (function
+        | SkillUsed trace when trace.Action.Kind = Counter -> Some trace.Action.Choice.SkillId
+        | _ -> None)
+    let contacts = result.Events |> List.choose (function
+        | UnquantifiedAttackHit(trace, target, _) when trace.Action.Kind = Counter -> Some target
+        | _ -> None)
+    eq (if protectedHit then [] else ["frail-but-deadly"]) counters
+    eq (if protectedHit then [] else ["e"; "f"]) (List.sort contacts)
+    eq (1000 + 20 * percent) u["v"].Hp
+    eq (300 + 10 * percent) u["a"].Hp
+    eq cooldown (Map.tryFind "frail-but-deadly" u["v"].Cooldowns |> Option.defaultValue 0)
+
+[<TestCase(1, 15, 2, 4)>]
+[<TestCase(2, 15, 3, 4)>]
+[<TestCase(3, 15, 3, 3)>]
+[<TestCase(4, 25, 3, 3)>]
+[<TestCase(5, 35, 3, 3)>]
+let truthCleansesBeforeHealingAndOnlyEarthGainsGauge (level: int) percent duration cooldown =
+    let result = run $"""
+    (status illness (category debuff) (duration owner_turn_end 3) (blocks_healing true))
+    (unit patient (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none))
+      (passive (trigger enter entered_battle owner 1 (targets self (apply illness)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v viella blue (max_hp 1000) (hp 400) (gauge 100) (levels (pain-is-truth {level})))
+      (fighter a patient blue (element earth) (hp 300))
+      (fighter b patient blue (element light) (hp 300))
+      (fighter e patient red)
+      (act v pain-is-truth))
+    """
+    let u = result.State.Units
+    for id in ["a"; "b"] do
+        eq (300 + 10 * percent) u[id].Hp
+        eq false (Map.containsKey "illness" u[id].Statuses)
+    for id in ["v"; "a"; "b"] do
+        eq (Some duration) u[id].Statuses["outerplane-debuff-immunity"].Head.RemainingTurns
+    eq (Rational.ofInt 15) u["a"].Gauge
+    eq (Rational.ofInt 0) u["b"].Gauge
+    eq (Rational.ofInt 15) u["v"].Gauge
+    eq cooldown u["v"].Cooldowns["pain-is-truth"]
+
+[<TestCase(3, false, 112, 80, 0)>]
+[<TestCase(4, false, 117, 85, 0)>]
+[<TestCase(6, false, 122, 90, 25)>]
+[<TestCase(6, true, 122, 90, 25)>]
+let entryGrowthDoesNotRepeatAssembledOwnerSpeed (growth: int) assembled ownSpeed allySpeed ap =
+    let stats =
+        if assembled then
+            "(stat_source assembled) (max_hp 1000) (speed 122) (attack 0) (defense 0) (effectiveness 0) (resilience 0) (critical_rate 15%) (critical_damage 180%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"
+        else ""
+    let result = run $"""
+    (unit patient (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v viella blue (growth {growth}) {stats})
+      (fighter a patient blue)
+      (fighter e patient red (gauge 100))
+      (act e wait))
+    """
+    let u = result.State.Units
+    eq (Rational.ofInt ownSpeed) (EffectiveStats.value result.State u["v"] SpeedStat)
+    eq (Rational.ofInt allySpeed) (EffectiveStats.value result.State u["a"] SpeedStat)
+    eq ap u["v"].ActionPoints
