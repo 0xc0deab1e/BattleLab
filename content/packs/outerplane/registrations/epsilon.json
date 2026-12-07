@@ -1,0 +1,156 @@
+{
+  "entries": [
+    {
+      "id": "epsilon",
+      "kind": "unit",
+      "name": "Epsilon",
+      "localizedNames": {
+        "ko": "엡실론"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-11-21"
+      },
+      "file": "units/epsilon.battle",
+      "dependencies": [
+        "outerplane/epsilon-defense-short",
+        "outerplane/epsilon-growth-defense",
+        "outerplane/outerplane-invincibility"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/epsilon",
+        "https://outerpedia.com/characters/epsilon",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000070.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "GV 1.11.702: 단계별 원본 JSON",
+      "observations": [
+        "observations/epsilon.md"
+      ],
+      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 장비 +10, 아군 성장 보정",
+      "evidence": [
+        {
+          "rule": "레벨별 발동률·AP·CT와 대상 범위, 버스트 비용, 장비와 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "AP 감소·해제의 대상별 판정과 효과 처리 순서",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "S1 1턴 방어 상승은 공용 2턴 상태와 별도 ID를 사용합니다. 동일 계통의 교체·중첩은 미검증입니다.",
+        "자신의 성장 스탯은 입력값에 포함된 것으로 보고 중복 가산하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 공격 피해",
+          "specification": "실드 상대 피해 증가 및 버스트 피해 강화",
+          "missing": "피해 계수와 실드 조건 확인",
+          "required": "인게임 통제 관측",
+          "impact": "접촉은 추적하지만 HP를 감소시키지 않습니다.",
+          "observation": "observations/epsilon.md"
+        },
+        {
+          "subject": "S3 타격당 AP",
+          "specification": "피해 대상마다 AP +35",
+          "missing": "실제 피해를 처리할 계수와 차단 경계",
+          "required": "실드·무적 조건별 피해 및 AP 관측",
+          "impact": "접촉을 피해로 간주하지 않으므로 AP 수급을 재현하지 않습니다.",
+          "observation": "observations/epsilon.md"
+        },
+        {
+          "subject": "기본 전용장비",
+          "specification": "광역 피격 시 AG +50%/턴, 명속성 대상 피해 증가",
+          "missing": "광역 피격 트리거 분류 및 피해 계산",
+          "required": "전용장비의 동일 행동·추가타 조건 관측",
+          "impact": "장비는 +10의 S3 AP -60만 반영합니다.",
+          "observation": "observations/epsilon.md"
+        },
+        {
+          "subject": "체인·WG·협공 피해",
+          "specification": "공격 후 약점 공략, WG 감소, 실드 대상 협공 피해",
+          "missing": "체인/WG·피해 모델",
+          "required": "체인·협공 및 WG 처리 검증",
+          "impact": "체인·WG·협공 피해 계산에는 사용할 수 없습니다.",
+          "observation": "observations/epsilon.md"
+        }
+      ]
+    },
+    {
+      "kind": "status",
+      "id": "epsilon-defense-short",
+      "name": "Epsilon one-turn Defense Up",
+      "file": "statuses/epsilon-defense-short.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/epsilon",
+        "https://outerpedia.com/characters/epsilon",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000070.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "GV 1.11.702: 단계별 원본 JSON",
+      "observations": [
+        "observations/epsilon.md"
+      ],
+      "scope": "엡실론 S1 방어력 증가 1턴",
+      "evidence": [
+        {
+          "rule": "엡실론 S1 방어력 증가 1턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "kind": "status",
+      "id": "epsilon-growth-defense",
+      "name": "Epsilon growth Defense",
+      "file": "statuses/epsilon-growth-defense.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/epsilon",
+        "https://outerpedia.com/characters/epsilon",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000070.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "GV 1.11.702: 단계별 원본 JSON",
+      "observations": [
+        "observations/epsilon.md"
+      ],
+      "scope": "4/6성 아군 방어력 증가 각 5%",
+      "evidence": [
+        {
+          "rule": "4/6성 아군 방어력 증가 각 5%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "epsilon-ap-denial",
+      "file": "scenarios/epsilon-ap-denial.battle",
+      "definitions": [
+        "outerplane/epsilon"
+      ],
+      "description": "Tracks cumulative burst dispel, two enemy AP drains, self-heal, and level-five invulnerability."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+(status epsilon-seed-buff-a (category buff))
+(status epsilon-seed-buff-b (category buff))
+(unit epsilon-seed-dummy (stats (speed 1) (max_hp 1000))
+ (skill wait (input_targets none))
+ (passive (trigger setup entered_battle owner 1
+   (each self (apply epsilon-seed-buff-a) (apply epsilon-seed-buff-b)))))
+(scenario (seed 17) (max_turns 2)
+ (fighter e epsilon blue (growth 5) (gauge 100) (effectiveness 999) (max_hp 1000) (hp 500) (ap 180)
+   (levels (automaton-of-rupture 5) (the-world-is-ours 5)) (equipment epsilon-ee-plus10))
+ (fighter a epsilon-seed-dummy red (ap 150))
+ (fighter b epsilon-seed-dummy red (ap 150))
+ (act e automaton-of-rupture (burst 3))
+ (act e the-world-is-ours))

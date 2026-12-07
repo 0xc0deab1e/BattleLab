@@ -1,0 +1,47 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "e": 700,
+    "a": 1000,
+    "b": 1000
+  },
+  "skills": [
+    "automaton-of-rupture",
+    "the-world-is-ours"
+  ],
+  "bursts": [
+    {
+      "skillId": "automaton-of-rupture",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "automaton-of-rupture": 1,
+        "the-world-is-ours": 3
+      },
+      "statuses": [
+        "outerplane-invincibility"
+      ]
+    },
+    "a": {
+      "actionPoints": 50,
+      "gauge": "50/51",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "b": {
+      "actionPoints": 50,
+      "gauge": "50/51",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}
