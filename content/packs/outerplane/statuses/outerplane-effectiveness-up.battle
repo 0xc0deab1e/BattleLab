@@ -1,3 +1,3 @@
 (status outerplane-effectiveness-up
  (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn)
- (stacking refresh_duration) (modifier effectiveness flat 50 always dynamic))
+ (stacking refresh_duration) (modifier effectiveness flat 100 always dynamic))

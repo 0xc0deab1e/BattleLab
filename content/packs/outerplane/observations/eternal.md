@@ -4,6 +4,7 @@
 - 공식 [12/30 밸런스](https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/) 및 [1/27 변경](https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/), [현행 스킬표](https://kr.outerpedia.com/characters/eternal) 대조. S1 방어력 감소 70/85/100%; S2 해제 1→2개, 화상 표시, 지속성 상대 공격력 감소; S3는 선택한 두 대상 타격과 적 전체 약화를 구분.
 - S2의 B1은 단일 대상·공격 전 효과 적중 증가. B2는 태생 3성에서, B3는 5성에서 사용할 수 있다. B3는 강화형과 추가 턴을 반영하되 강탈을 단순 해제로 바꾸지 않는다.
 - 전용장비는 S3/사형 선고(B3) 사용 뒤 추가 턴. +10 효과 적중은 12/30 공식 값 +50%와 현재 Outerpedia +100%가 달라, 현재 수치 +100%를 잠정 적용. 대상이 지속성인 경우 장비의 효과 적중 보정 +30은 공식 패치 기준. +10의 증가는 입력 스탯에 이미 포함되어 있지 않다고 가정.
+- 공통 속도/공격력 감소 -30% 및 효과 적중 증가 +100%는 [공개 상태 카탈로그](https://games.mtlv.tech/outerplane/) 기준으로 보정했다. 효과 적중 버프는 기존 효과 저항 버프와 같은 표시 포인트로 해석했다.
 - 4/6성 아군 효과 적중 +3씩과 6성 입장 AP +25. '아군'은 자신 포함으로 모델링했다. 수동 참조 스탯은 Outerpedia Lv.120 장비 없음, 표시된 기아스 증가분을 합산하고 전투 중 아군 초월 보너스를 별도로 적용한다.
 - 일반 이터널 정의 ID 2000043은 [Gear Solver 파생 데이터](https://github.com/Sevih/gear-solver/blob/0a5ac15fca28bf42fd9d7dd9fbcfebb5a1c50e57/data/derived/characters.json)에서 확인. 융합 ID 2700043은 매핑하지 않음.
 
