@@ -76,7 +76,7 @@ let burstThreeContactsBothEnemiesAndClearsUltimate () =
 """
     let contacts =
         result.Events |> List.choose (function
-            | UnquantifiedAttackHit (trace, id, _, _) when trace.Action.Choice.SkillId = "pulse-release" -> Some id
+            | UnquantifiedAttackHit (trace, id, _) when trace.Action.Choice.SkillId = "pulse-release" -> Some id
             | _ -> None)
     eq [ "e"; "f" ] (List.sort contacts)
     eq 0 result.State.Units["r"].ActionPoints
