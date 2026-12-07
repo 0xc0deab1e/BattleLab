@@ -1,0 +1,8 @@
+(unit ember-spar-target (stats (speed 50) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 3)
+ (fighter ember summer-knights-dream-ember blue (growth 5) (gauge 100) (ap 70)
+   (speed 100) (max_hp 1000) (levels (dolphin-charge 5) (sudden-strike 5)))
+ (fighter target ember-spar-target red (gauge 90))
+ (act ember dolphin-charge (burst 3))
+ (act target wait)
+ (act ember sudden-strike))

@@ -1,0 +1,2 @@
+(status summer-ember-team-cover (category unique) (dispellable false)
+ (duration until source_died) (stacking refresh_duration) (interceptor incoming 15 (scale 90%)))

@@ -1,0 +1,29 @@
+{
+  "seed": "17",
+  "turns": "3",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ember": 1000,
+    "target": 600
+  },
+  "skills": [
+    "dolphin-charge",
+    "wait",
+    "sudden-strike"
+  ],
+  "checks": {
+    "ember": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {
+        "sudden-strike": 4
+      },
+      "statuses": [
+        "summer-ember-growth-guard",
+        "summer-ember-team-cover"
+      ]
+    }
+  }
+}
