@@ -1,0 +1,53 @@
+(unit hilde
+ (growth_range 3 6)
+ (equipment_max_hp hilde-ee 35%)
+ (equipment_max_hp hilde-ee-plus10 35%)
+ (stats (speed 110) (max_hp 11168) (attack 1646) (defense 2096)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 4%)
+   (effectiveness 80) (resilience 209))
+ (element dark) (battle_type defender) (ultimate for-pandemonium)
+ (innate_immunity outerplane-stun)
+
+ (skill leave-it-to-me (slot 1) (display_name "마, 맡겨주세요") (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect assist (when (and (= burst_level 0) (<= (stat (single chosen) max_hp) (stat actor max_hp)))
+     (chance 75% (targets (highest other_allies attack) (assist)) (sequence))))
+   (level 2)
+   (level 3 (effect assist (when (and (= burst_level 0) (<= (stat (single chosen) max_hp) (stat actor max_hp)))
+     (chance 85% (targets (highest other_allies attack) (assist)) (sequence)))))
+   (level 4)
+   (level 5 (effect assist (when (and (= burst_level 0) (<= (stat (single chosen) max_hp) (stat actor max_hp)))
+     (targets (highest other_allies attack) (assist)))))
+   (burst 1 60 0 (effect burst-assist (targets (highest other_allies attack) (assist))))
+   (burst 2 90 3 (effect team-accuracy
+     (each allies (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1))))
+   (burst 3 120 5 (effect burst-assist (targets (highest other_allies attack 2) (assist)))))
+
+ (skill come-here-hound (slot 2) (display_name "와줘, 하운드") (selectable false)
+   (input_targets enemies 1) (cooldown 4) (cooldown_before_effects true)
+   (effect hit (targets chosen (attack_contact)))
+   (effect petrify (each chosen (attempt outerplane-petrify 75% normal check (apply outerplane-petrify))))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4 (effect petrify (each chosen (attempt outerplane-petrify 85% normal check (apply outerplane-petrify)))))
+   (level 5 (effect petrify (each chosen (attempt outerplane-petrify 100% normal check (apply outerplane-petrify))))))
+ (passive (trigger hilde-team-mitigation entered_battle owner 1 (targets allies (apply hilde-area-protection))))
+ (passive (trigger hilde-sharing entered_battle owner 1 (targets self (apply hilde-damage-sharing))))
+ (passive (trigger hilde-hound attack_contact enemy (per_action 1)
+     (target owner) (targets (lowest enemies max_hp)) (kind counter)
+     (use_skill come-here-hound effect)))
+
+ (skill for-pandemonium (slot 3) (display_name "판데모니움을 위해!") (input_targets enemies 1) (cooldown 5)
+   (effect hit (targets chosen (attack_contact)))
+   (level 2) (level 3 (cooldown 4)) (level 4) (level 5))
+
+ (unlock (growth 4 manual) leave-it-to-me
+   (trigger hilde-damage-reduction-4 entered_battle owner 1 (targets allies (apply hilde-growth-reduction))))
+ (unlock (growth 4 assembled) leave-it-to-me
+   (trigger hilde-damage-reduction-4 entered_battle owner 1 (targets other_allies (apply hilde-growth-reduction))))
+ (unlock (growth 6 manual) leave-it-to-me
+   (trigger hilde-damage-reduction-6 entered_battle owner 1 (targets allies (apply hilde-growth-reduction))))
+ (unlock (growth 6 assembled) leave-it-to-me
+   (trigger hilde-damage-reduction-6 entered_battle owner 1 (targets other_allies (apply hilde-growth-reduction))))
+ (unlock (growth 6) leave-it-to-me
+   (trigger hilde-entry-ap entered_battle owner 1 (targets self (ap 25)))))

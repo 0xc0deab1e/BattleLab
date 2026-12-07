@@ -1,0 +1,38 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 900,
+    "a": 1000,
+    "enemy": 1000,
+    "low": 700
+  },
+  "skills": [
+    "probe-hit",
+    "come-here-hound"
+  ],
+  "checks": {
+    "h": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "come-here-hound": 3
+      },
+      "statuses": [
+        "hilde-area-protection",
+        "hilde-damage-sharing"
+      ]
+    },
+    "low": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-petrify"
+      ]
+    }
+  }
+}

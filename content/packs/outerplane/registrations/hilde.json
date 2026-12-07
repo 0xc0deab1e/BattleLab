@@ -1,0 +1,175 @@
+{
+  "entries": [
+    {
+      "id": "hilde",
+      "kind": "unit",
+      "name": "Hilde",
+      "file": "units/hilde.battle",
+      "dependencies": [
+        "outerplane/hilde-area-protection",
+        "outerplane/hilde-damage-sharing",
+        "outerplane/hilde-growth-reduction",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-petrify",
+        "outerplane/outerplane-effectiveness-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/hilde",
+        "https://outerpedia.com/characters/hilde",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json"
+      ],
+      "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
+      "scope": "최대 체력 조건 협공과 버스트, 스턴 면역, 광역 보호와 피해 분담, 반격 석화, 전용장비 체력 및 초월 지원",
+      "observations": [
+        "observations/hilde.md"
+      ],
+      "evidence": [
+        {
+          "rule": "핀 고정 원본에서 강화별 수치, 선택 대상과 발동 조건을 대조",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공격 유형·분담 순서·수명·협공 버스트 우선순위",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "15% 광역 감소→30% 분담의 순서는 파이프라인 가설입니다. 정량 공격을 대상으로 한 단독 분담자 경로만 검증했습니다. 타 제공자와 효과가 경합하는 경우와 비공격 피해는 범위 밖입니다.",
+        "버스트 1단계는 체력 조건도 대체하며 B3이 상위 공격력 아군 두 명을 고르는 것으로 가정합니다. PvP 직접 관측은 없습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "최대 체력 피해, 방어 무시, 피해 장비 옵션",
+          "specification": "S1~S3 최대 체력 비례 피해, S3 단계별 방어 무시 및 장비 +10 피해 증가",
+          "missing": "공격 계수와 목표별 장비 효과 경계",
+          "required": "동일 조건의 수치 피해·장비 관측",
+          "impact": "공격은 접촉으로 추적하며 적 HP 감소량을 예측하지 않습니다.",
+          "observation": "observations/hilde.md"
+        },
+        {
+          "subject": "S3 강화 지속 감소 및 체인",
+          "specification": "공격 전에 대상 버프를 한 턴 단축, 체인 효과 적중/WG",
+          "missing": "강화 카테고리 감소 연산과 체인 화력 모델",
+          "required": "공통 연산과 적용 순서 검증",
+          "impact": "CT와 접촉만 추적하며 강화 수명과 WG가 유지됩니다.",
+          "observation": "observations/hilde.md"
+        },
+        {
+          "subject": "공용 제어 충돌·분담 우선순위",
+          "specification": "석화·빙결·기절 경합 및 가장 높은 분담만 적용",
+          "missing": "상호 배제 제어와 서로 다른 분담률 간 우선순위",
+          "required": "동시 제어·분담 제공자, 사망·부활·피해종류 인게임 확인",
+          "impact": "독립 석화와 단일 힐데의 공격 피해 분담만 지원합니다.",
+          "observation": "observations/hilde.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "힐데"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "방어형",
+        "subclass": "팔랑크스",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-11-19"
+      }
+    },
+    {
+      "id": "hilde-area-protection",
+      "kind": "status",
+      "name": "Hilde Area Protection",
+      "file": "statuses/hilde-area-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/hilde",
+        "https://outerpedia.com/characters/hilde",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json"
+      ],
+      "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
+      "scope": "명시적 광역 공격 피해 15% 감소",
+      "observations": [
+        "observations/hilde.md"
+      ],
+      "evidence": [
+        {
+          "rule": "핀 고정 원본에서 강화별 수치, 선택 대상과 발동 조건을 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "hilde-damage-sharing",
+      "kind": "status",
+      "name": "Hilde Damage Sharing",
+      "file": "statuses/hilde-damage-sharing.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/hilde",
+        "https://outerpedia.com/characters/hilde",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json"
+      ],
+      "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
+      "scope": "다른 아군의 공격 피해를 단일 생존 힐데가 30% 분담",
+      "observations": [
+        "observations/hilde.md"
+      ],
+      "evidence": [
+        {
+          "rule": "핀 고정 원본에서 강화별 수치, 선택 대상과 발동 조건을 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "hilde-growth-reduction",
+      "kind": "status",
+      "name": "Hilde Growth Mitigation",
+      "file": "statuses/hilde-growth-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/hilde",
+        "https://outerpedia.com/characters/hilde",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json"
+      ],
+      "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
+      "scope": "4성 및 6성의 아군 피해 감소를 각 2.4%p 가산",
+      "observations": [
+        "observations/hilde.md"
+      ],
+      "evidence": [
+        {
+          "rule": "핀 고정 원본에서 강화별 수치, 선택 대상과 발동 조건을 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "hilde-hound-reaction",
+      "file": "scenarios/hilde-hound-reaction.battle",
+      "definitions": [
+        "outerplane/hilde"
+      ],
+      "description": "A direct attack on Hilde queues Hound against the lowest-max-HP enemy, not necessarily the attacker."
+    }
+  ]
+}

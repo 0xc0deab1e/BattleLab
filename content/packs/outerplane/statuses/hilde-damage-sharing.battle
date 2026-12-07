@@ -1,0 +1,3 @@
+(status hilde-damage-sharing
+ (category unique) (dispellable false)
+ (interceptor other_ally_incoming 0 (share 30%) (kind attack)))

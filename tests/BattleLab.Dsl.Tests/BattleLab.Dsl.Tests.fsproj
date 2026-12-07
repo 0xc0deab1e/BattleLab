@@ -32,6 +32,7 @@
   <Compile Include="ReyTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
+  <Compile Include="HildeTests.fs" />
   <Compile Include="LishaTests.fs" />
   <Compile Include="EternalTests.fs" />
   <Compile Include="RitriTests.fs" />
