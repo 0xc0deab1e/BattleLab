@@ -1,0 +1,58 @@
+module BattleLab.Dsl.PrimineTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private pack =
+    [ yield "primine.battle", File.ReadAllText(Path.Combine(root, "units/primine.battle"))
+      for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
+          yield file, File.ReadAllText file ]
+let private run source = Dsl.loadMany (("primine-fixture.battle",source) :: pack) |> ok |> Scenario.run |> ok
+let private uses id events =
+    events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = id -> Some trace | _ -> None)
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let swiftResponseRespectsSeal sealedFirst =
+    let result = run ("""
+    (unit striker (stats (speed 200) (max_hp 1000))
+      (skill hit (input_targets enemies 1)
+        BEFORE
+        (effect contact (targets chosen (attack_contact)))))
+    (unit helper (stats (speed 80) (max_hp 1000))
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter foe striker red (gauge 100))
+      (fighter p primine blue (max_hp 1000) (levels (grant-mercy 5)))
+      (fighter ally helper blue (hp 400))
+      (act foe hit p))
+    """.Replace("BEFORE", if sealedFirst then "(effect seal (targets chosen (apply outerplane-extra-skill-seal)))" else ""))
+    eq (if sealedFirst then 400 else 550) result.State.Units["ally"].Hp
+    eq (if sealedFirst then Rational.ofInt 0 else Rational.ofInt 20) result.State.Units["ally"].Gauge
+    eq (if sealedFirst then 0 else 1) (uses "grant-mercy" result.Events).Length
+    eq 0L result.State.Units["p"].TurnsConsumed
+    eq 1L result.State.TurnsConsumed
+
+[<TestCase(3, false, 1000, 1000)>]
+[<TestCase(4, false, 1050, 1050)>]
+[<TestCase(6, false, 1100, 1100)>]
+[<TestCase(6, true, 1000, 1100)>]
+let growthHpIsCumulativeWithoutDoubleApplyingAssembled growth assembled expectedSelf expectedAlly =
+    let source = if assembled then "(stat_source assembled)" else ""
+    let result = run $"""
+    (unit helper (stats (speed 80) (max_hp 1000))
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter p primine blue (gauge 100) (max_hp 1000) (growth {growth}) {source})
+      (fighter ally helper blue)
+      (fighter foe helper red)
+      (act p heavenly-punishment))
+    """
+    eq expectedSelf result.State.Units["p"].MaxHp
+    eq expectedAlly result.State.Units["ally"].MaxHp
+    eq 1000 result.State.Units["foe"].MaxHp
