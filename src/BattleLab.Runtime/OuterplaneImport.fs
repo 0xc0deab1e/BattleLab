@@ -26,6 +26,7 @@ module internal OuterplaneImport =
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
               (2000065, None), ("ame", ["blooming"; "pruning"; "flower-charm"])
               (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
+              (2000055, None), ("aer", ["whatever"; "to-the-beach"; "gone-surfing"])
               (2000100, None), ("demiurge-delta", ["code-purifier"; "code-icarus"; "code-reverse"])
               (2000011, None), ("lily", ["snow-rabbit-pursuit"; "fox-hunt"; "bear-hunt"])
               (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])

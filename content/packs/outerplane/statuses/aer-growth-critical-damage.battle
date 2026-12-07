@@ -1,0 +1,3 @@
+(status aer-growth-critical-damage
+ (category unique) (duration permanent) (dispellable false)
+ (stacking add_stacks 2) (modifier critical_damage flat 0.04 always dynamic))

@@ -1,0 +1,35 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 7618,
+    "d": 1000
+  },
+  "skills": [
+    "gone-surfing",
+    "to-the-beach"
+  ],
+  "bursts": [
+    {
+      "skillId": "to-the-beach",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "to-the-beach": 3
+      }
+    },
+    "d": {
+      "actionPoints": 0,
+      "gauge": "95",
+      "cooldowns": {}
+    }
+  }
+}
