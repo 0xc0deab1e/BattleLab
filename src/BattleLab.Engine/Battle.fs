@@ -470,7 +470,22 @@ module Battle =
                 else
                     let roles =
                         { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
-                    match plan.Observe execution.State roles with
+                    let resolveBasic (action: PendingAction) =
+                        if not plan.UsesBasicCounter then Some action
+                        else
+                            match signal.Origin, signal.SourceId, signal.TargetId with
+                            | Some attack, Some attacker, Some target when
+                                attack.Action.Kind <> Counter && target = plan.OwnerId &&
+                                action.ActorId = plan.OwnerId && attacker <> target &&
+                                (match signal.Event with
+                                 | UnquantifiedAttackHit _ | CriticalAttackContact _ -> true
+                                 | AttackHit hit | DamageApplied hit -> hit.Result.Context.Profile.IsAttackHit
+                                 | _ -> false) ->
+                                execution.ActionContract
+                                |> Option.bind (fun contract -> contract.BasicSkill target)
+                                |> Option.map (fun skill -> { action with Choice = { action.Choice with SkillId = skill; Targets = [attacker] } })
+                            | _ -> None
+                    match plan.Observe execution.State roles |> Result.map (Option.bind resolveBasic) with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
                     | Ok(Some action) when permitsReaction preventsOtherResponses execution.State origin event action ->
                         match tryReserve plan signal current with
@@ -517,17 +532,33 @@ module Battle =
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
-    let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
-        match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
-        | Some unit, Some value ->
+    let private logBuffRestriction (origin: ActionTrace option) holder source id change execution =
+        let trace =
+            { Id = { CauseAction = origin |> Option.map _.Id; AttemptOrdinal = execution.NextApplicationOrdinal }
+              Kind = StatusEffect id; SourceId = source; TargetId = holder
+              TriggerId = origin |> Option.bind _.TriggerId
+              ChecksActivation = false; ChecksResistance = false; IgnoresImmunity = false
+              ActivationRate = None; Effectiveness = None; Resilience = None; ResistancePassRate = None
+              Result = RestrictedApplication(BuffApplicationBlocked change) }
+        { execution with NextApplicationOrdinal = execution.NextApplicationOrdinal + 1L }
+        |> logEvent (EffectApplicationChecked trace)
+
+    let private applyStatus rules origin holder source (definition: StatusPolicy) value durationOverride execution =
+        let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, BuffApplication.application unit definition)
+        match target, Damage.normalizeStatusValue definition value with
+        | Some (_, Some change), Some _ ->
+            logBuffRestriction origin holder source definition.Id change execution
+        | Some (unit, None), Some value ->
             let id = definition.Id
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
             let captured () = EffectiveStats.captureApplicationModifiers execution.State unit definition
+            let duration = durationOverride |> Option.orElseWith (fun () -> StatusInstance.duration definition.Duration)
             let fresh previous event =
                 let next = execution.State.NextStatusId
                 let instance =
                     { StatusInstance.create next source holder definition value with
+                        RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
@@ -553,7 +584,7 @@ module Battle =
                     { prior with
                         ActiveApplicationModifiers = activeModifiers
                         Stacks = stacks
-                        RemainingTurns = StatusInstance.duration definition.Duration
+                        RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn }
                 let event =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
@@ -561,12 +592,12 @@ module Battle =
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
         | _ -> execution
 
-    let private reduceDebuffDurations rules origin holder turns execution =
+    let private reduceDurations rules origin holder category turns execution =
         if turns <= 0 then execution
         else
             execution.State.Units[holder].Statuses
             |> StatusInstance.all
-            |> Seq.filter (fun status -> status.Definition.Category = Debuff && status.RemainingTurns.IsSome)
+            |> Seq.filter (fun status -> status.Definition.Category = category && status.RemainingTurns.IsSome)
             |> Seq.toList
             |> List.fold (fun current status ->
                 let id = status.Definition.Id
@@ -584,7 +615,7 @@ module Battle =
                     | None -> current
                 | None -> current) execution
 
-    let private extendStatusDuration rules origin holder id turns execution =
+    let private extendStatusDuration rules (origin: ActionTrace option) holder id turns execution =
         match execution.State.Units |> Map.tryFind holder |> Option.bind (fun unit -> Map.tryFind id unit.Statuses) with
         | Some instances when turns > 0 ->
             let apply current binding =
@@ -598,9 +629,14 @@ module Battle =
                         let group =
                             statuses[id] |> List.map (fun instance ->
                                 if instance.InstanceId = prior.InstanceId then extended else instance)
-                        current
-                        |> setStatusGroup holder id group
-                        |> emit rules origin (StatusDurationExtended(holder, id, prior, extended))
+                        match BuffApplication.blocked current.State.Units[holder] prior.Definition.Category (Set.singleton ExtendBuffDuration) with
+                        | Some change ->
+                            let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue current.Turn.ActorId
+                            logBuffRestriction origin holder source id change current
+                        | None ->
+                            current
+                            |> setStatusGroup holder id group
+                            |> emit rules origin (StatusDurationExtended(holder, id, prior, extended))
                     | _ -> current
                 | None -> current
             List.fold apply execution instances
@@ -611,6 +647,10 @@ module Battle =
             if turns > 0 then Map.add skillId turns unit.Cooldowns else Map.remove skillId unit.Cooldowns
 
         { unit with Cooldowns = cooldowns }
+
+    let private increaseCooldown turns skill unit =
+        let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
+        setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit
 
     let private nextDamageId execution: DamageId =
         { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
@@ -814,21 +854,30 @@ module Battle =
             | _ -> execution
         | ApplyStatus(id, statusId, status) when status.RemainingTurns > 0 && status.TurnStartDamage >= 0 ->
             let definition = (StatusInstance.legacy 0L source id statusId status).Definition
-            applyStatus rules origin id source definition zero execution
+            applyStatus rules origin id source definition zero None execution
         | ApplyStatus _ -> execution
         | ApplyDefinedStatus(id, statusId, source, value) ->
             match Map.tryFind statusId execution.StatusDefinitions with
-            | Some definition -> applyStatus rules origin id source definition.Policy value execution
+            | Some definition -> applyStatus rules origin id source definition.Policy value None execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
-        | ExtendFiniteBuffs(id, turns) ->
+        | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
+            match Map.tryFind statusId execution.StatusDefinitions with
+            | Some definition ->
+                match StatusInstance.duration definition.Policy.Duration with
+                | Some _ when turns > 0 -> applyStatus rules origin id source definition.Policy value (Some turns) execution
+                | _ -> { execution with Failure = Some(InvalidStatusDurationOverride statusId) }
+            | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | ExtendFiniteBuffs(id, turns) | ExtendFiniteDebuffs(id, turns) ->
+            let category = match operation with ExtendFiniteBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
             |> Map.toList
             |> List.fold (fun current (statusId, instances) ->
-                if instances |> List.exists (fun status -> status.Definition.Category = Buff && status.RemainingTurns.IsSome) then
+                if instances |> List.exists (fun status -> status.Definition.Category = category && status.RemainingTurns.IsSome) then
                     extendStatusDuration rules origin id statusId turns current
                 else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
-        | ReduceDebuffDurations(id, turns) -> reduceDebuffDurations rules origin id turns execution
+        | ReduceDebuffDurations(id, turns) -> reduceDurations rules origin id Debuff turns execution
+        | ReduceBuffDurations(id, turns) -> reduceDurations rules origin id Buff turns execution
         | RemoveDebuffs(id, count) | RemoveBuffs(id, count) ->
             let category = match operation with RemoveBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
@@ -867,10 +916,19 @@ module Battle =
                 let skill = match operation with IncreaseCooldown(_, skill, _) -> Some skill | _ -> unit.UltimateSkill
                 match skill with
                 | None -> unit
-                | Some skill ->
-                    let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
-                    setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit)
+                | Some skill -> increaseCooldown turns skill unit)
         | IncreaseCooldown _ | IncreaseUltimateCooldown _ -> execution
+        | IncreaseAllCooldowns(id, turns, includeReady) when turns > 0 ->
+            execution |> updateUnit id (fun unit ->
+                let skills =
+                    match execution.ActionContract with
+                    | Some contract -> contract.CooldownSkills id
+                    | None when not includeReady -> unit.Cooldowns |> Map.toList |> List.map fst
+                    | None -> []
+                skills |> List.fold (fun current skill ->
+                    if includeReady || Map.containsKey skill unit.Cooldowns then increaseCooldown turns skill current
+                    else current) unit)
+        | IncreaseAllCooldowns _ -> execution
         | ResetCooldown(id, skill) -> execution |> updateUnit id (setCooldown skill 0)
         | ResetAllCooldowns id -> execution |> updateUnit id (fun unit -> { unit with Cooldowns = Map.empty })
         | QueueFollowUp(id, choice) ->
@@ -946,7 +1004,7 @@ module Battle =
         and runProgram current (EffectProgram evaluate) =
             let runtime =
                 { Roles = roles
-                  StatusCategoryOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map (fun status -> status.Policy.Category)
+                  StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
                   NextApplicationOrdinal = current.NextApplicationOrdinal }
             evaluate runtime current.State
             |> Result.mapError (fun error -> EffectFailed(action, error))
@@ -1055,6 +1113,10 @@ module Battle =
                 let defaultTargets () = Ok(rules.ResolveTargets state action, execution)
                 let resolved =
                     match pending.Trigger with
+                    | Some(plan, _) when plan.UsesBasicCounter ->
+                        let targets =
+                            action.Choice.Targets |> List.filter (fun id -> Map.tryFind id state.Units |> Option.exists alive)
+                        Ok((if List.isEmpty targets then None else Some targets), execution)
                     | Some(plan, signal) ->
                         match plan.Targets with
                         | Some select ->

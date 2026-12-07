@@ -347,6 +347,10 @@ module Scenario =
               SkillMetadata = fun actor choice ->
                 let skill = variant actor choice
                 skill.DamagePolicy.IsArea, skill.Classification
+              CooldownSkills = fun actor ->
+                let unit = units[actor]
+                unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->
+                    if skill.Selectable && skill.Cooldown > 0 && unit.Definition.BasicSkill <> Some id then Some id else None)
               PreventsEnemyResponses = fun actor id -> getSkill actor id |> Option.exists _.PreventsEnemyResponses
               BurstCost = burstCost
               InputTargets = inputTargets }
