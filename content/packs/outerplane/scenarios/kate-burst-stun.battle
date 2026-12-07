@@ -1,0 +1,5 @@
+(unit kate-fixture-foe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+  (fighter k kate blue (growth 5) (gauge 100) (max_hp 1000) (ap 160) (effectiveness 999) (levels (walk-off-grand-slam 5)))
+  (fighter e kate-fixture-foe red (gauge 70))
+  (act k walk-off-grand-slam (burst 3) e))
