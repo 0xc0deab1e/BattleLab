@@ -163,6 +163,8 @@ module EffectAst =
         | MarkCriticalContact of preventsCounter: bool * preventsOtherResponses: bool * criticalBonuses: Value list
         | MarkAttackVariant of variant: string
         | ExtendBuffs of Value
+        | ExtendDebuffs of Value
+        | ShortenBuffs of Value
         | ChangeActionPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
@@ -178,6 +180,7 @@ module EffectAst =
         | ExtraTurn
         | AddStatus of statusId: string * turns: Value * blocksAction: bool * turnStartDamage: Value
         | ApplyDefined of statusId: string * value: Value
+        | ApplyDefinedFor of statusId: string * value: Value * turns: Value
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ShortenDebuffs of turns: Value
         | ClearStatus of statusId: string
@@ -248,6 +251,7 @@ module EffectAst =
     type TriggerPayload =
         | IndependentEffect of Effect
         | ReferencedSkill of skillId: string * CooldownPolicy
+        | BasicCounter
 
     type Trigger =
         { Id: string
@@ -289,6 +293,7 @@ module EffectAst =
 
         let create id event effect = define id event (IndependentEffect effect)
         let useSkill id event skillId cooldown = define id event (ReferencedSkill(skillId, cooldown))
+        let basicCounter id event = define id event BasicCounter
 
     type StatusDefinition =
         { Policy: StatusPolicy

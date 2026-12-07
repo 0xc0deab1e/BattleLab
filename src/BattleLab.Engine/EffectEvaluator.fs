@@ -453,6 +453,8 @@ module EffectEvaluator =
                     Error(InvalidEffectValue("AP change", amount))
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
         | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
+        | ExtendDebuffs value -> integerValue "debuff extension" 0 value (fun turns -> ExtendFiniteDebuffs(target.Id, turns))
+        | ShortenBuffs value -> integerValue "buff duration reduction" 0 value (fun turns -> ReduceBuffDurations(target.Id, turns))
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
@@ -473,6 +475,10 @@ module EffectEvaluator =
                         { RemainingTurns = duration; BlocksAction = blocksAction; TurnStartDamage = amount })))
         | ApplyDefined(id, value) ->
             evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
+        | ApplyDefinedFor(id, value, duration) ->
+            integer current "status duration" 1 duration |> Result.bind (fun turns ->
+                evaluate current value |> Result.map (fun amount ->
+                    ApplyDefinedStatusFor(target.Id, id, context.Roles.OwnerId, amount, turns)))
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ShortenDebuffs turns ->
@@ -545,7 +551,7 @@ module EffectEvaluator =
             policy.DebuffImmunityApplies
             |> Option.defaultWith (fun () ->
                 match policy.Kind with
-                | StatusEffect id -> runtime.StatusCategoryOf id = Some Debuff
+                | StatusEffect id -> runtime.StatusPolicyOf id |> Option.exists (fun status -> status.Category = Debuff)
                 | _ -> false)
 
         let matches rules =
@@ -614,6 +620,11 @@ module EffectEvaluator =
                         if passes then resist activated updated [ item ]
                         else Ok({ activated with Result = ActivationFailed }, updated, [ item ])))
 
+        let blockedBuff =
+            match policy.Kind with
+            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (BuffApplication.application target)
+            | _ -> None
+
         if not (LifeFilter.matches policy.TargetLife target) then stop (RestrictedApplication InvalidApplicationTarget)
         elif Set.contains policy.Kind target.Application.Restrictions then stop (RestrictedApplication TargetRestriction)
         else
@@ -625,7 +636,10 @@ module EffectEvaluator =
             |> Result.bind (fun allowed ->
                 if not allowed then stop (RestrictedApplication FailedRequirement)
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
-                else activate ())
+                else
+                    match blockedBuff with
+                    | Some change -> stop (RestrictedApplication(BuffApplicationBlocked change))
+                    | None -> activate ())
 
     /// Inspect possible effects against the current decision without consuming random draws.
     let possibleOperations state action effect =
