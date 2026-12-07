@@ -1,0 +1,80 @@
+{
+  "entries": [
+    {
+      "id": "snow",
+      "kind": "unit",
+      "name": "Snow",
+      "localizedNames": {
+        "ko": "스노우"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/snow.battle",
+      "dependencies": [
+        "outerplane/outerplane-freeze"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/snow",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000003.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
+      "scope": "S1 화속 대상 게이지, S2 강화·버스트 빙결, S3 광역 게이지, 6성 입장 AP, 전용장비 게이지",
+      "observations": [
+        "observations/snow.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화 단계·버스트·초월 입장 AP·전용장비",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "화속 추가 게이지 감소를 한 저항 판정으로 합산, 버스트 확률 합산과 상한",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해와 일부 성장·전용장비 수치 미지원; 게임 실측 대조 없음."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해",
+          "specification": "모든 공격은 시전자 속도에 비례하여 피해 증가. 스킬 강화와 B3에 피해 증가.",
+          "missing": "피해 기초 계수, 속도 환산 계수, B3 수치",
+          "required": "게임 내 재현 가능한 피해 측정과 계수 검증",
+          "impact": "공격 접촉만 발생하므로 DPS, 치명, 처치, 브레이크 결과에는 사용 불가.",
+          "observation": "observations/snow.md"
+        },
+        {
+          "subject": "성장·장비 메인 스탯·체인",
+          "specification": "개인 성장에 따른 ATK/DEF/HP·피해 증가, 화속 대상 효과 적중, WG·체인·협공 피해 스케일",
+          "missing": "성장별 기본 스탯 재조립, 장비 효과 적중의 실제 수치 및 WG/CP 엔진",
+          "required": "계정 조립 스탯 또는 수동 스탯 사용, 장비 수치와 경계 실측, 범용 WG/CP 지원",
+          "impact": "수동 기본값은 고정된 6성 기준이며, 화속 대상 저항 판정에서 EE 메인 스탯과 체인 자원을 계산하지 않음.",
+          "observation": "observations/snow.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "snow-fire-priority",
+      "file": "scenarios/snow-fire-priority.battle",
+      "definitions": [
+        "outerplane/snow"
+      ],
+      "description": "Verify the Lv5 Frostblow fire bonus, +10 Glacial Bow, and 6★ entry AP."
+    }
+  ]
+}

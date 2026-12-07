@@ -1,0 +1,34 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "s": 7412,
+    "f": 1000,
+    "w": 1000
+  },
+  "skills": [
+    "frostblow"
+  ],
+  "checks": {
+    "s": {
+      "actionPoints": 25,
+      "gauge": "40",
+      "cooldowns": {
+        "frostblow": 3
+      }
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "35",
+      "cooldowns": {}
+    },
+    "w": {
+      "actionPoints": 0,
+      "gauge": "45",
+      "cooldowns": {}
+    }
+  }
+}

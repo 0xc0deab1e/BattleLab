@@ -1,0 +1,7 @@
+(unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter s snow blue (growth 6) (gauge 100) (effectiveness 999)
+   (levels (frostblow 5)) (equipment snow-ee-plus10))
+ (fighter f dummy red (element fire) (gauge 70))
+ (fighter w dummy red (element water) (gauge 70))
+ (act s frostblow))
