@@ -114,6 +114,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
 
+`(integer_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(marked)`, `(final_reduction PERMILLE)`를 지원한다.
+
 유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
 
 `fighter`의 `(stat_source assembled)`는 이미 조립한 기본 스탯을 사용한다. 이 경우 속도, 최대 HP, 공격력, 방어력, 효과 적중·저항 및 조립 대상 피해 관련 비율을 명시한다. `equipment_max_hp`는 수동 스탯에만 적용한다. 장비 조건과 버스트 해금은 두 스탯 출처에서 모두 평가한다. `unlock`의 성장 조건에 `(growth 5 manual)` 또는 `(growth 5 assembled)`를 사용하면 출처에 따라 다른 전투 효과를 지정할 수 있다. [OUTERPLANE Import 적용 경계](OUTERPLANE_IMPORT.md)

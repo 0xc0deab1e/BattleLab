@@ -8,6 +8,7 @@
     <InternalsVisibleTo Include="BattleLab.Content" />
     <Compile Include="Rational.fs" />
     <Compile Include="DamageFormula.fs" />
+    <Compile Include="QuantifiedDamage.fs" />
     <Compile Include="EffectResistance.fs" />
     <Compile Include="BattleRandom.fs" />
     <Compile Include="TurnSimulator.fs" />
