@@ -1,0 +1,2 @@
+(status sterope-divine-retribution (category unique) (dispellable false) (stacking add_stacks 15)
+ (modifier damage_increase flat 0.04 always dynamic))

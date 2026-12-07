@@ -47,6 +47,7 @@ module internal OuterplaneImport =
               (2000009, None), ("eva", ["firing-lens"; "healing"; "generating-boundary"])
               (2000074, None), ("dianne", ["hubby-captured"; "not-letting-you-go"; "blessed-wedding-road"])
               (2000043, None), ("eternal", ["feast-of-the-dead"; "fools-paradise"; "cannot-live-forever"])
+              (2000057, None), ("sterope", ["shatter"; "begin-the-crusade"; "fight-ferociously"])
               (2000087, None), ("rey", ["blade-dance"; "pulse-release"; "faster-than-bullets"])
               (2000042, None), ("leo", ["justices-quad-strike"; "courageous-protection"; "loving-justice-dive"])
               (2000023, None), ("saeran", ["power-of-light"; "gaze-upon-us"; "arise"])

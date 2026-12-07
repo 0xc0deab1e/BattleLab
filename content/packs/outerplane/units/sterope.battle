@@ -1,0 +1,53 @@
+(unit sterope
+ (growth_range 3 6)
+ (stats (speed 111) (max_hp 9406) (attack 2033) (defense 1764)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 80) (resilience 209))
+ (element dark) (battle_type defender) (ultimate fight-ferociously)
+ (skill shatter (slot 1) (display_name 부서져라!) (input_targets enemies 1)
+   (effect pre (when (> (status_count actor buff) 0)
+     (targets self (apply sterope-shatter-pending))))
+   (effect contact (each chosen
+     (when (= burst_level 3) (attack_variant enhanced))
+     (attack_contact)))
+   (effect retribution (when (has_status actor sterope-shatter-pending)
+     (sequence
+       (each self (force_remove sterope-shatter-pending) (follow_up shatter-echo chosen))
+       (when (< burst_level 3) (targets allies (apply sterope-divine-retribution))))))
+   (level 2) (level 3) (level 4) (level 5)
+   (burst 1 60 0)
+   (burst 2 80 3 (effect burst-speed (targets self (apply outerplane-speed-up))))
+   (burst 3 120 5
+     (effect enhanced-retribution (each allies
+       (apply sterope-divine-retribution) (apply sterope-divine-retribution)
+       (apply sterope-divine-retribution) (apply sterope-divine-retribution)
+       (apply sterope-divine-retribution)))))
+ (skill begin-the-crusade (slot 2) (display_name 성전 개시) (input_targets none) (selectable false)
+   (trigger crusade-unhealable entered_battle owner 1
+     (each enemies (attempt outerplane-heal-block skip normal check
+       (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1)))))
+   (level 2) (level 3) (level 4) (level 5))
+ (skill fight-ferociously (slot 3) (display_name 용맹하게 싸워라!) (input_targets none) (cooldown 5)
+   (effect team-up (each allies (apply outerplane-defense-up) (apply outerplane-effectiveness-up)))
+   (effect unhealable (each enemies (attempt outerplane-heal-block skip normal check (apply outerplane-heal-block))))
+   (level 2 (effect team-ct (targets other_allies (lower_all_cooldowns 1))))
+   (level 3 (cooldown 4))
+   (level 4
+     (effect team-up (each allies
+       (apply outerplane-defense-up) (extend_status outerplane-defense-up 1)
+       (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1)))
+     (effect unhealable (each enemies (attempt outerplane-heal-block skip normal check
+       (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1))))))
+   (level 5 (effect team-ct (targets other_allies (lower_all_cooldowns 2)))))
+ (skill shatter-echo (display_name 부서져라!추가타) (input_targets enemies 1) (selectable false)
+   (effect contact (targets chosen (attack_contact))))
+ (unlock (growth 4 manual) shatter
+   (trigger sterope-guard-4 entered_battle owner 1 (targets allies (apply sterope-growth-guard))))
+ (unlock (growth 4 assembled) shatter
+   (trigger sterope-guard-4 entered_battle owner 1 (targets other_allies (apply sterope-growth-guard))))
+ (unlock (growth 6 manual) shatter
+   (trigger sterope-guard-6 entered_battle owner 1 (targets allies (apply sterope-growth-guard))))
+ (unlock (growth 6 assembled) shatter
+   (trigger sterope-guard-6 entered_battle owner 1 (targets other_allies (apply sterope-growth-guard))))
+ (unlock (growth 6) shatter
+   (trigger sterope-entry-ap entered_battle owner 1 (targets self (ap 25)))))

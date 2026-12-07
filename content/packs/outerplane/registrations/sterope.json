@@ -1,0 +1,168 @@
+{
+  "entries": [
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/sterope",
+        "https://outerpedia.com/characters/sterope",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000057.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON; 초월 피해 감소를 분리한 기준",
+      "observations": [
+        "observations/sterope.md"
+      ],
+      "verification": "Tested",
+      "id": "sterope",
+      "kind": "unit",
+      "name": "Sterope",
+      "localizedNames": {
+        "ko": "스테로페"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-08-16"
+      },
+      "file": "units/sterope.battle",
+      "implementation": "Partial",
+      "scope": "공격 전 강화 보유에 따른 추가타·팀 피해 누적, 입장 회복 불가, S3 팀 지원과 초월",
+      "dependencies": [
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-heal-block",
+        "outerplane/outerplane-speed-up",
+        "outerplane/sterope-shatter-pending",
+        "outerplane/sterope-divine-retribution",
+        "outerplane/sterope-growth-guard"
+      ],
+      "evidence": [
+        {
+          "rule": "레벨별 지속·CT·초월과 S1 조건·신의 천벌 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "B3 스택 대체, 강화 보유 검사 경계, 상태 재부여 및 팀 지급 범위",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "팀 스택은 발동 시 생존 아군에 부여하는 모형입니다. 사망·부활이나 같은 캐릭터 중복 시 상태 동기화는 미검증입니다.",
+        "S3의 원본 mono 표기는 실효 대상이 모두 팀 전체인 본문에 맞춰 입력 선택 없음으로 처리했습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "성전 개시의 반응 대응",
+          "specification": "Lv.2+ 적 반응 시 적 전체 강화 지속시간 감소 및 Lv.3/4/5의 팀 피해 감소 10/20/30%",
+          "missing": "강화 일괄 단축 및 피해가 반응 행동에서 유래했는지를 제한하는 DSL",
+          "required": "반응 타입별 발동 순서와 선행 피해 경계 확인",
+          "impact": "반격·복수·신속 대응 상대의 피해 경감과 강화 소모 예측에서 제외됩니다.",
+          "observation": "observations/sterope.md"
+        },
+        {
+          "subject": "정량 피해, 장비 및 WG",
+          "specification": "공격·추가타 피해, 선행 피해/B1과 B3 피해, HP 비례 장비와 WG·체인",
+          "missing": "피해 계수 및 장비·체인 조합 규칙",
+          "required": "계수 및 조립 적용 경계 관측",
+          "impact": "팀 피해 보정 스탯은 반영하되, 자체 피해와 브레이크는 계산하지 않습니다. 전용장비 정적 스탯은 조립 입력으로만 받습니다.",
+          "observation": "observations/sterope.md"
+        }
+      ]
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/sterope",
+        "https://outerpedia.com/characters/sterope",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000057.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON; 초월 피해 감소를 분리한 기준",
+      "observations": [
+        "observations/sterope.md"
+      ],
+      "verification": "Tested",
+      "id": "sterope-shatter-pending",
+      "kind": "status",
+      "name": "sterope-shatter-pending",
+      "file": "statuses/sterope-shatter-pending.battle",
+      "implementation": "Implemented",
+      "scope": "부서져라!의 공격 전 강화 보유 캡처",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "부서져라!의 공격 전 강화 보유 캡처",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/sterope",
+        "https://outerpedia.com/characters/sterope",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000057.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON; 초월 피해 감소를 분리한 기준",
+      "observations": [
+        "observations/sterope.md"
+      ],
+      "verification": "Tested",
+      "id": "sterope-divine-retribution",
+      "kind": "status",
+      "name": "sterope-divine-retribution",
+      "file": "statuses/sterope-divine-retribution.battle",
+      "implementation": "Implemented",
+      "scope": "아군 피해 +4%p/스택 최대 15",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "아군 피해 +4%p/스택 최대 15",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/sterope",
+        "https://outerpedia.com/characters/sterope",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000057.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON; 초월 피해 감소를 분리한 기준",
+      "observations": [
+        "observations/sterope.md"
+      ],
+      "verification": "Tested",
+      "id": "sterope-growth-guard",
+      "kind": "status",
+      "name": "sterope-growth-guard",
+      "file": "statuses/sterope-growth-guard.battle",
+      "implementation": "Implemented",
+      "scope": "성급별 피해 감소 +2.4%p",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "성급별 피해 감소 +2.4%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "sterope-team-support",
+      "file": "scenarios/sterope-team-support.battle",
+      "definitions": [
+        "outerplane/sterope"
+      ],
+      "description": "6성 입장 AP 및 S3 Lv.5의 아군 CT·버프·적 회복 불가 경계"
+    }
+  ]
+}
