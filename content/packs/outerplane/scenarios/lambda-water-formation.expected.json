@@ -24,7 +24,6 @@
       },
       "statuses": [
         "lambda-growth-crit",
-        "lambda-growth-crit",
         "lambda-water-attack-max"
       ]
     },
@@ -36,7 +35,6 @@
       },
       "statuses": [
         "lambda-growth-crit",
-        "lambda-growth-crit",
         "lambda-water-attack-max"
       ]
     },
@@ -46,7 +44,6 @@
       "cooldowns": {},
       "statuses": [
         "lambda-growth-crit",
-        "lambda-growth-crit",
         "lambda-water-attack-max"
       ]
     },
@@ -55,7 +52,6 @@
       "gauge": "0",
       "cooldowns": {},
       "statuses": [
-        "lambda-growth-crit",
         "lambda-growth-crit",
         "lambda-water-attack-max"
       ]
