@@ -127,6 +127,7 @@ type StatusPolicy =
       Category: StatusCategory
       BlocksAction: bool
       BlocksReactionSkills: bool
+      SelectBasicSkillOnly: bool
       BlocksHealing: bool
       TurnStartDamage: int
       Duration: Duration
@@ -148,6 +149,7 @@ module StatusPolicy =
           Category = Unique
           BlocksAction = false
           BlocksReactionSkills = false
+          SelectBasicSkillOnly = false
           BlocksHealing = false
           TurnStartDamage = 0
           Duration = Permanent

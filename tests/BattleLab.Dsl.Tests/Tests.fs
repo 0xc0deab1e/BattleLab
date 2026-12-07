@@ -47,6 +47,48 @@ let selectionConditionDoesNotRestrictTriggeredUse () =
     let prepared = source |> load |> ok |> Scenario.prepare |> ok
     eq 7 prepared.State.Units["a"].ActionPoints
 
+[<TestCase(false)>]
+[<TestCase(true)>]
+let silenceLimitsChoiceUntilExpiredOrDispelled dispelled =
+    let source = """
+(status silence (category debuff) (duration owner_turn_end DURATION) (basic_skill_only true))
+(unit enemy (stats (speed 1) (max_hp 100))
+ (skill wait (input_targets none))
+ (passive (trigger open entered_battle owner 1 (targets enemies (apply silence)))))
+(unit test (stats (speed 150) (max_hp 100))
+ (skill special (slot 2) (input_targets none))
+ (skill basic (slot 1) (input_targets none) OPTIONAL))
+(scenario (seed 0) (max_turns 2)
+ (fighter a test blue (gauge 100)) (fighter b enemy red)
+ (act a basic) (act a special))
+"""
+    let scenario =
+        source.Replace("DURATION", if dispelled then "3" else "1")
+            .Replace("OPTIONAL", if dispelled then "(effect dispel (targets self (remove silence)))" else "")
+        |> load |> ok
+    match scenario |> Scenario.prepare |> ok |> Scenario.advanceUntilInput |> ok |> fst with
+    | InputRequired decision ->
+        eq ["basic"] (Battle.enumerateChoices decision.Action |> Seq.map _.SkillId |> Seq.toList)
+        eq (Some "condition") ((decision.Presentation |> List.find (fun row -> row.Option.SkillId = "special")).Unavailable)
+    | _ -> Assert.Fail("Expected the basic skill choice")
+    let result = Scenario.run scenario |> ok
+    eq ["basic"; "special"] (result.Events |> List.choose (function SkillUsed row -> Some row.Action.Choice.SkillId | _ -> None))
+
+[<Test>]
+let silenceDoesNotSubstituteForAnUnavailableBasicSkill () =
+    let source = """
+(status silence (category debuff) (duration owner_turn_end 2) (basic_skill_only true))
+(unit enemy (stats (speed 1) (max_hp 100))
+ (skill wait (input_targets none))
+ (passive (trigger open entered_battle owner 1 (targets enemies (apply silence)))))
+(unit test (stats (speed 150) (max_hp 100))
+ (skill basic (slot 1) (selectable false) (input_targets none))
+ (skill special (slot 2) (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a test blue (gauge 100)) (fighter b enemy red))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq true (result.Events |> List.exists (function ActionSkipped(turn,NoAvailableSkill) -> turn.ActorId = "a" | _ -> false))
+
 [<TestCase(false, 70)>]
 [<TestCase(true, 50)>]
 let healingRespectsActiveStatus blocked expectedHp =
