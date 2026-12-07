@@ -1,0 +1,27 @@
+{
+  "seed": "1",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "o": 7585,
+    "e": 1000
+  },
+  "skills": [
+    "pressure-festival",
+    "jab"
+  ],
+  "checks": {
+    "o": {
+      "actionPoints": 25,
+      "gauge": "21",
+      "cooldowns": {
+        "pressure-festival": 2
+      },
+      "statuses": [
+        "outerplane-effect-resistance"
+      ]
+    }
+  }
+}
