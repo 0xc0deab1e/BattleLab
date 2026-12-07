@@ -28,6 +28,7 @@ module internal OuterplaneImport =
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
               (2000084, None), ("monad-eva", ["moving-clockwork"; "time-dilation"; "a-wish-for-you"])
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
+              (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000068, None), ("dahlia", ["icicle-lance"; "absolute-zero"; "diamond-dust"])
               (2000074, None), ("dianne", ["hubby-captured"; "not-letting-you-go"; "blessed-wedding-road"])
