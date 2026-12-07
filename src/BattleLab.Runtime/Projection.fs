@@ -126,6 +126,11 @@ module internal Projection =
              "drawsBefore",str (string row.DrawsBefore); "drawsAfter",str (string row.DrawsAfter); "result", randomOutcome row.Outcome]
 
     let event row =
+        let contact (trace: ActionTrace) id prevented fields =
+            "unquantified_attack_hit",
+            obj (["targetId",str id; "sourceId",str trace.Action.ActorId
+                  "skillId",str trace.Action.Choice.SkillId; "actionId",actionId trace.Id
+                  "preventsCounter",flag prevented] @ fields)
         let kind, data =
             match row with
             | RandomDecision x -> "random_decision", rng x
@@ -157,12 +162,8 @@ module internal Projection =
             | ActionPointsChanged(id,before,after) ->
                 "action_points_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after]
             | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
-            | UnquantifiedAttackHit(trace,id,prevented,critical) ->
-                let fields = ["targetId",str id; "sourceId",str trace.Action.ActorId
-                              "skillId",str trace.Action.Choice.SkillId; "actionId",actionId trace.Id
-                              "preventsCounter",flag prevented]
-                "unquantified_attack_hit",
-                obj (match critical with Some value -> fields @ ["critical",flag value] | None -> fields)
+            | UnquantifiedAttackHit(trace,id,prevented) -> contact trace id prevented []
+            | CriticalAttackContact(trace,id,prevented,critical) -> contact trace id prevented ["critical",flag critical]
             | TurnAcquired x -> "turn_acquired",turn x
             | TurnStarted x -> "turn_started",turn x
             | TurnEnding x -> "turn_ending",turn x

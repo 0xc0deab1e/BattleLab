@@ -143,6 +143,7 @@ module Dsl =
             match parts n with
             | "stat", [ who; key ] -> StatOf(readRole statuses scoped who,stat key)
             | "base_stat", [who; key] -> BaseStatOf(readRole statuses scoped who,modifierStat key)
+            | "status_stacks", [who; id] -> StatusStacksOf(readRole statuses scoped who,reference statuses id)
             | "status_count", [who; category] ->
                 let kind =
                     match atom category with
@@ -627,7 +628,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -720,6 +721,8 @@ module Dsl =
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksReactionSkills = arg n "blocks_reaction_skills" opts |> Option.map boolean |> Option.defaultValue false
+                SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false
+                ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
                 BurstCostReduction =
@@ -801,6 +804,7 @@ module Dsl =
                 let mutable preventsResponses = None
                 let mutable damage = None
                 let mutable selectable = None
+                let mutable selectionCondition = None
                 let mutable levels = []
                 let mutable tiers = []
                 let mutable effects = []
@@ -835,6 +839,10 @@ module Dsl =
                     | "cooldown_before_effects",[flag] when cooldownBeforeEffects.IsNone -> cooldownBeforeEffects <- Some(boolean flag)
                     | "prevents_enemy_responses",[flag] when preventsResponses.IsNone -> preventsResponses <- Some(boolean flag)
                     | "selectable",[flag] when selectable.IsNone -> selectable <- Some(boolean flag)
+                    | "select_when",[test] when selectionCondition.IsNone ->
+                        let predicate = condition statuses false test
+                        if not (Target.isInputCondition predicate) then fail test "Skill availability requires a deterministic pre-action condition"
+                        selectionCondition <- Some predicate
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
                     | "damage_policy",_ when damage.IsNone -> damage <- Some(damagePolicy item)
@@ -846,6 +854,7 @@ module Dsl =
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
                            PreventsEnemyResponses = defaultArg preventsResponses false
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
+                           SelectionCondition = selectionCondition
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =
