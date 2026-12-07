@@ -48,6 +48,7 @@ module internal OuterplaneImport =
               (2000051, None), ("orox", ["shoulder-tackle"; "sturdy-body"; "pressure-festival"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000019, None), ("rin", ["requiem"; "shura-slash"; "doujikiri-yasutsuna"])
+              (2000082, None), ("roxie", ["chilling-isnt-it"; "help-me-sis"; "twin-tornado"])
               (2000031, None), ("cindy", ["shooting-crystal"; "shine-crystal"; "storm-crystal"])
               (2000006, None), ("sofia", ["lunge"; "quick-assault"; "noble-strike"])
               (2000038, None), ("shu", ["dropping-the-beat"; "lets-get-the-party-started"; "its-party-time"])

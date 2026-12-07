@@ -1,0 +1,115 @@
+{
+  "entries": [
+    {
+      "id": "roxie",
+      "kind": "unit",
+      "name": "Roxie",
+      "localizedNames": {
+        "ko": "록시"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-08-27"
+      },
+      "file": "units/roxie.battle",
+      "dependencies": [
+        "outerplane/roxie-growth-crit",
+        "outerplane/outerplane-effectiveness-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/roxie",
+        "https://outerpedia.com/characters/roxie",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000082.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/04/20/260421_update_kr/"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치확 분리",
+      "scope": "속도형 아군 공격 접촉의 추가타, 역할별 효과 적중, 게이지, 버스트 쿨타임과 초월",
+      "observations": [
+        "observations/roxie.md"
+      ],
+      "evidence": [
+        {
+          "rule": "속도형 아군 공격→적 최고 속도 대상 추가타, 단계별 게이지·CT, 장비와 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "접촉한 공격당 한 번, 동속 대상 정책, EE +10 누적과 저항 적용",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격 접촉과 턴 순환만 모델링. 감전의 행동 및 피해 영향은 포함하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "감전·약화 연장",
+          "specification": "S1·S3의 2턴 감전 부여와 S1 버스트 감전·약화 지속 증가",
+          "missing": "검증된 감전 피해/AP 규칙과 적용 단위, 약화 연장 연산",
+          "required": "감전 복수 인스턴스, 지급 AP, 저항과 B2 적용 범위 관측",
+          "impact": "감전으로 인한 피해·AP 및 약화 지속 효과는 계산하지 않음.",
+          "observation": "observations/roxie.md"
+        },
+        {
+          "subject": "정량 피해·상성",
+          "specification": "S1 강화 보유 피해 증가, S3 약화 수 비례와 항상 상성 우위, EE 화속 상대 치확",
+          "missing": "기본/조건별 피해 계수와 상성 강제의 정확한 경계",
+          "required": "스탯 및 상태 수를 통제한 실측",
+          "impact": "대상 체력·피해 반응·장비 치확 우위는 비교하지 않음.",
+          "observation": "observations/roxie.md"
+        },
+        {
+          "subject": "체인·협공",
+          "specification": "체인·협공 감전, WG/CP",
+          "missing": "체인·WG/CP 시스템 및 감전",
+          "required": "행동 경계와 정량 효과 검증",
+          "impact": "턴 순환 외 체인 분석은 적용되지 않음.",
+          "observation": "observations/roxie.md"
+        }
+      ]
+    },
+    {
+      "id": "roxie-growth-crit",
+      "kind": "status",
+      "name": "Roxie Team Critical Rate",
+      "file": "statuses/roxie-growth-crit.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/roxie",
+        "https://outerpedia.com/characters/roxie",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000082.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/04/20/260421_update_kr/"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "초월당 아군 치명 확률 +3%p 상태",
+      "evidence": [
+        {
+          "rule": "4성 및 6성 아군 치명 확률 각 +3%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "roxie-ranger-response",
+      "file": "scenarios/roxie-ranger-response.battle",
+      "definitions": [
+        "outerplane/roxie"
+      ],
+      "description": "One Ranger action makes two contacts but queues one Roxie follow-up on the fastest enemy."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "seed": "147",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ranger": 900,
+    "mage": 800,
+    "roxie": 7597,
+    "slow": 700,
+    "fast": 600
+  },
+  "skills": [
+    "ranger-opener",
+    "help-me-sis"
+  ],
+  "checks": {
+    "roxie": {
+      "actionPoints": 25,
+      "gauge": "40",
+      "cooldowns": {
+        "help-me-sis": 3
+      },
+      "statuses": [
+        "outerplane-effectiveness-up",
+        "roxie-growth-crit",
+        "roxie-growth-crit"
+      ]
+    },
+    "fast": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {}
+    }
+  }
+}

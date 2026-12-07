@@ -1,0 +1,3 @@
+(status roxie-growth-crit
+ (category unique) (dispellable false) (stacking independent)
+ (modifier critical_rate flat 0.03 always dynamic))
