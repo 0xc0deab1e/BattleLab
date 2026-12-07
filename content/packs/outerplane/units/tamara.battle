@@ -1,0 +1,68 @@
+; Lv.120 6★ Geas-on manual sheet; 10% displayed damage increase less two +2% team growth bonuses.
+(unit tamara
+ (growth_range 3 6) (element water) (battle_type ranger) (ultimate maximum-range-fire)
+ (stats (speed 162) (max_hp 8172) (attack 1907) (defense 1540)
+  (critical_rate 15%) (critical_damage 180%) (damage_increase 6%) (effectiveness 190) (resilience 144))
+ (skill fire-and-reposition (slot 1) (display_name 기동 사격) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact roll_critical)))
+   (trigger tamara-critical-assist attack_contact owner (per_action 1)
+     (when (and (and (event_skill fire-and-reposition) (event_action_kind selected)) (event_critical)))
+     (chance 70% (targets (highest other_allies attack) (assist)) (sequence)))
+   (level 2)
+   (level 3
+     (trigger tamara-critical-assist attack_contact owner (per_action 1)
+       (when (and (and (event_skill fire-and-reposition) (event_action_kind selected)) (event_critical)))
+       (chance 85% (targets (highest other_allies attack) (assist)) (sequence))))
+   (level 4)
+   (level 5
+     (trigger tamara-critical-assist attack_contact owner (per_action 1)
+       (when (and (and (event_skill fire-and-reposition) (event_action_kind selected)) (event_critical)))
+       (targets (highest other_allies attack) (assist)))))
+ (skill smoke-screen (slot 2) (display_name 연막산탄) (input_targets enemies 1) (cooldown 5)
+   (effect team-crit (chance 80% (targets allies (apply outerplane-critical-up)) (sequence)))
+   (effect contact (targets chosen (attack_contact roll_critical)))
+   (trigger tamara-critical-silence attack_contact owner (per_action 1)
+     (when (and (event_skill smoke-screen) (event_critical)))
+     (each (role event_target) (attempt outerplane-silence 80% normal check (apply outerplane-silence))))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4)
+   (level 5
+     (effect team-crit (each allies (apply outerplane-critical-up) (extend_status outerplane-critical-up 1)))
+     (trigger tamara-critical-silence attack_contact owner (per_action 1)
+       (when (and (event_skill smoke-screen) (event_critical)))
+       (each (role event_target) (attempt outerplane-silence 100% normal check
+         (sequence (apply outerplane-silence) (extend_status outerplane-silence 1))))))
+   (burst 1 60 0
+     (effect burst-crit-damage (each allies
+       (apply outerplane-critical-damage-up) (extend_status outerplane-critical-damage-up 1))))
+   (burst 2 90 3
+     (effect burst-effectiveness (each allies
+       (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1))))
+   (burst 3 120 5 (effect burst-turn (targets self (extra_turn)))))
+ (skill maximum-range-fire (slot 3) (display_name 최장 거리 사격) (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect defense-down (chance 70%
+      (each enemies (attempt outerplane-defense-down skip normal check (apply outerplane-defense-down))) (sequence)))
+   (level 2)
+   (level 3 (effect defense-down (chance 85%
+      (each enemies (attempt outerplane-defense-down skip normal check (apply outerplane-defense-down))) (sequence))))
+   (level 4 (cooldown 4))
+   (level 5 (effect defense-down (each enemies
+      (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down))))))
+ (unlock (growth 4 manual) fire-and-reposition
+   (trigger tamara-growth-4 entered_battle owner 1 (targets allies (apply tamara-growth-damage))))
+ (unlock (growth 4 assembled) fire-and-reposition
+   (trigger tamara-growth-4 entered_battle owner 1 (targets other_allies (apply tamara-growth-damage))))
+ (unlock (growth 6 manual) fire-and-reposition
+   (trigger tamara-growth-6 entered_battle owner 1 (targets allies (apply tamara-growth-damage))))
+ (unlock (growth 6 assembled) fire-and-reposition
+   (trigger tamara-growth-6 entered_battle owner 1 (targets other_allies (apply tamara-growth-damage))))
+ (unlock (growth 6) fire-and-reposition
+   (trigger tamara-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment tamara-ee) fire-and-reposition
+   (trigger tamara-gear-ap entered_battle owner 1 (targets self (ap 60))))
+ (unlock (equipment tamara-ee-plus10) fire-and-reposition
+   (trigger tamara-gear-ap entered_battle owner 1 (targets self (ap 60))))
+ )

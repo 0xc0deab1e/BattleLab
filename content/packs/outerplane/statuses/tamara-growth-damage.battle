@@ -1,0 +1,2 @@
+(status tamara-growth-damage (category unique) (duration permanent) (dispellable false)
+ (stacking add_stacks 2) (modifier damage_increase flat 0.02 always dynamic))
