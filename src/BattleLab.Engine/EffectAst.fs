@@ -67,6 +67,9 @@ module EffectAst =
         | EventHpAfter
         | EventHpBeforeRatio
         | EventHpAfterRatio
+        | ShieldRemaining of UnitReference
+        | EventAbsorbedDamage
+        | EventHpLost
         | Add of Value * Value
         | Subtract of Value * Value
         | Multiply of Value * Value
@@ -79,6 +82,9 @@ module EffectAst =
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
         | EventWasCritical
+        | EventWasArea
+        | EventSkillClassifiedAs of SkillClassification
+        | EventWasAttackDefeat
         | EventStatusIs of statusId: string
         | EventStatusExpired of statusId: string
         | EventActionKindIs of ActionKind
@@ -116,7 +122,7 @@ module EffectAst =
         and private validValue scoped = function
             | Number _ -> true
             | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
-            | StatusStacksOf(role,_) -> validRole scoped role
+            | StatusStacksOf(role,_) | ShieldRemaining role -> validRole scoped role
             | StatusCount(role,_) -> validRole scoped role
             | TargetCount target | DeathCount target -> validTarget scoped target
             | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->
@@ -163,6 +169,8 @@ module EffectAst =
         | MarkCriticalContact of preventsCounter: bool * preventsOtherResponses: bool * criticalBonuses: Value list
         | MarkAttackVariant of variant: string
         | ExtendBuffs of Value
+        | ExtendDebuffs of Value
+        | ShortenBuffs of Value
         | ChangeActionPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
@@ -179,6 +187,7 @@ module EffectAst =
         | AddStatus of statusId: string * turns: Value * blocksAction: bool * turnStartDamage: Value
         | ApplyDefined of statusId: string * value: Value
         | InvertBuff of buff: string * debuff: string * value: Value
+        | ApplyDefinedFor of statusId: string * value: Value * turns: Value
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ShortenDebuffs of turns: Value
         | ClearStatus of statusId: string
@@ -189,6 +198,7 @@ module EffectAst =
         | LowerCooldown of skillId: string * turns: Value
         | LowerAllCooldowns of turns: Value
         | RaiseCooldown of skillId: string * turns: Value
+        | RaiseAllCooldowns of turns: Value * includeReady: bool
         | RaiseUltimateCooldown of turns: Value
         | ClearCooldown of skillId: string
         | ClearAllCooldowns
@@ -248,6 +258,7 @@ module EffectAst =
     type TriggerPayload =
         | IndependentEffect of Effect
         | ReferencedSkill of skillId: string * CooldownPolicy
+        | BasicCounter
 
     type Trigger =
         { Id: string
@@ -289,6 +300,7 @@ module EffectAst =
 
         let create id event effect = define id event (IndependentEffect effect)
         let useSkill id event skillId cooldown = define id event (ReferencedSkill(skillId, cooldown))
+        let basicCounter id event = define id event BasicCounter
 
     type StatusDefinition =
         { Policy: StatusPolicy

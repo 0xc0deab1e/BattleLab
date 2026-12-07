@@ -138,6 +138,8 @@ module Dsl =
         | Atom(_, "event_hp_after") -> EventHpAfter
         | Atom(_, "event_hp_before_ratio") -> EventHpBeforeRatio
         | Atom(_, "event_hp_after_ratio") -> EventHpAfterRatio
+        | Atom(_, "event_absorbed_damage") -> EventAbsorbedDamage
+        | Atom(_, "event_hp_lost") -> EventHpLost
         | Atom _ -> literal n
         | _ ->
             match parts n with
@@ -156,6 +158,7 @@ module Dsl =
                 if kind = "death_count" then DeathCount selected else TargetCount selected
             | "if", [test; yes; no] -> IfValue(condition statuses scoped test,value statuses scoped yes,value statuses scoped no)
             | "hp_ratio", [who] -> HpRatio(readRole statuses scoped who)
+            | "shield_remaining", [who] -> ShieldRemaining(readRole statuses scoped who)
             | "hits", [scope] -> HitCount(hitScope scope)
             | "contacts", [scope] -> ContactCount(hitScope scope)
             | "dispelled_enemy_buffs", [scope] -> DispelledEnemyBuffCount(hitScope scope)
@@ -174,6 +177,14 @@ module Dsl =
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
         | "event_critical", [] -> EventWasCritical
+        | "event_area", [] -> EventWasArea
+        | "event_skill_class", [kind] ->
+            match atom kind with
+            | "attack" -> EventSkillClassifiedAs AttackSkill
+            | "non_attack" -> EventSkillClassifiedAs NonAttackSkill
+            | _ -> fail kind "Expected attack or non_attack"
+        | "event_attack_defeat", [] -> EventWasAttackDefeat
+        | "has_shield", [who] -> Compare(ShieldRemaining(readRole statuses scoped who), Greater, number 0)
         | "event_action_kind", [name] ->
             let kind =
                 match atom name with
@@ -306,6 +317,8 @@ module Dsl =
             MarkCriticalContact(protection.IsSome, (protection = Some "prevent_responses"), bonuses)
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
+        | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
+        | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
         | "damage", [ amount ] -> DealDamage(value statuses true amount)
         | "scaled_damage", scaling :: multiplier :: options ->
             let mutable skill = { Scaling = value statuses true scaling; Multiplier = value statuses true multiplier; BaseBonus = None; Critical = RollCritical }
@@ -354,6 +367,8 @@ module Dsl =
         | "invert_buff", buff :: debuff :: amounts when amounts.Length <= 1 ->
             let amount = List.tryHead amounts |> Option.map (value statuses true) |> Option.defaultValue (number 0)
             InvertBuff(reference statuses buff, reference statuses debuff, amount)
+        | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
+        | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
@@ -380,6 +395,11 @@ module Dsl =
         | "lower_all_cooldowns", [amount] -> LowerAllCooldowns(turns amount)
         | "raise_ultimate_cooldown", [amount] -> RaiseUltimateCooldown(turns amount)
         | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
+        | "raise_all_cooldowns", [scope; amount] ->
+            match atom scope with
+            | "active" -> RaiseAllCooldowns(turns amount, false)
+            | "configured" -> RaiseAllCooldowns(turns amount, true)
+            | _ -> fail scope "Expected active or configured"
         | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
         | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
         | "clear_cooldown", [id] -> ClearCooldown(reference skills id)
@@ -555,6 +575,10 @@ module Dsl =
                     let skill =
                         if Set.isEmpty skills || performer <> EffectOwner then atom key else reference skills key
                     Trigger.useSkill (atom id) eventKind skill cooldown
+                | "counter_basic", [] ->
+                    match eventKind with
+                    | OnAttackContact | OnAttackHit | OnDamageApplied -> Trigger.basicCounter (atom id) eventKind
+                    | _ -> fail body "counter_basic requires an attack contact, hit or damage event"
                 | _ -> Trigger.create (atom id) eventKind (whole statuses skills body)
             let read key convert fallback =
                 arg n key options |> Option.map convert |> Option.defaultValue fallback
@@ -651,7 +675,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -748,6 +772,17 @@ module Dsl =
                 SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false
                 ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
+                BlockedBuffChanges =
+                    Map.tryFind "block_buffs" opts
+                    |> Option.defaultValue []
+                    |> List.map (fun node ->
+                        match atom node with
+                        | "new" -> NewBuff
+                        | "refresh" -> RefreshBuff
+                        | "stack" -> AddBuffStack
+                        | "extend" -> ExtendBuffDuration
+                        | _ -> fail node "Expected new, refresh, stack or extend")
+                    |> Set.ofList
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
                 BurstCostReduction =
                     arg n "burst_cost_reduction" opts
@@ -827,6 +862,7 @@ module Dsl =
                 let mutable cooldownBeforeEffects = None
                 let mutable preventsResponses = None
                 let mutable damage = None
+                let mutable classification = None
                 let mutable selectable = None
                 let mutable selectionCondition = None
                 let mutable levels = []
@@ -870,6 +906,11 @@ module Dsl =
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
                     | "damage_policy",_ when damage.IsNone -> damage <- Some(damagePolicy item)
+                    | "skill_class", [kind] when classification.IsNone ->
+                        classification <-
+                            match atom kind with
+                            | "attack" -> Some AttackSkill | "non_attack" -> Some NonAttackSkill
+                            | _ -> fail kind "Expected attack or non_attack"
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
                     | "trigger", _ -> triggers <- triggers @ [trigger statuses skills item]
                     | _ -> fail item "Invalid or duplicate base skill field"
@@ -879,6 +920,7 @@ module Dsl =
                            PreventsEnemyResponses = defaultArg preventsResponses false
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
                            SelectionCondition = selectionCondition
+                           Classification = classification
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =

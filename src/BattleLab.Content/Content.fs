@@ -19,6 +19,7 @@ type Skill =
       SelectionCondition: Condition option
       ApplicationBonus: Value option
       DamagePolicy: DamagePolicy
+      Classification: SkillClassification option
       Effects: (string * Effect) list
       Triggers: Trigger list
       Burst: BurstTier list }
@@ -343,6 +344,13 @@ module Scenario =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
+              SkillMetadata = fun actor choice ->
+                let skill = variant actor choice
+                skill.DamagePolicy.IsArea, skill.Classification
+              CooldownSkills = fun actor ->
+                let unit = units[actor]
+                unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->
+                    if skill.Selectable && skill.Cooldown > 0 && unit.Definition.BasicSkill <> Some id then Some id else None)
               PreventsEnemyResponses = fun actor id -> getSkill actor id |> Option.exists _.PreventsEnemyResponses
               BurstCost = burstCost
               InputTargets = inputTargets }
