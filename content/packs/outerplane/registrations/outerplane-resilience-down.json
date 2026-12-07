@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/tamamo-no-mae",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000080.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/effects/debuffs.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702, 2026-12-07 한국어/고정 레벨 원본 및 공식 조정",
+      "observations": [
+        "observations/tamamo-no-mae.md"
+      ],
+      "dependencies": [],
+      "verification": "Tested",
+      "evidence": [
+        {
+          "rule": "한국어 원본의 단계별 확률, 지속시간, 쿨타임, AP 및 공식 효과 종류",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "아군 피격 대상 범위와 팀 효과 적중의 비율 적용 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "id": "outerplane-resilience-down",
+      "name": "효과 저항 감소",
+      "scope": "공용 기본 1턴 효과 저항 100% 감소",
+      "kind": "status",
+      "file": "statuses/outerplane-resilience-down.battle",
+      "implementation": "Implemented"
+    }
+  ]
+}
