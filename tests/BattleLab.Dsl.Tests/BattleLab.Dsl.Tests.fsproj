@@ -48,6 +48,7 @@
   <Compile Include="LeoTests.fs" />
   <Compile Include="ReyTests.fs" />
   <Compile Include="KappaTests.fs" />
+  <Compile Include="LylaTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
   <Compile Include="HildeTests.fs" />

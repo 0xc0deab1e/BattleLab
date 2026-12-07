@@ -1,0 +1,4 @@
+(status lyla-area-guard-10
+ (category unique) (dispellable false) (duration permanent)
+ (interceptor incoming 10 (scale 90%) (area true) (kind attack))
+ (interceptor other_ally_incoming 10 (scale 90%) (area true) (kind attack)))

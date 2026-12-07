@@ -1,0 +1,13 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"f": 1000, "l": 9140, "a": 1150},
+  "skills": ["sweep", "united-hearts"],
+  "bursts": [],
+  "checks": {
+    "f": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "l": {"actionPoints": 0, "gauge": "0", "cooldowns": {"united-hearts": 1}, "statuses": ["lyla-area-guard-15", "lyla-recovery"]},
+    "a": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["lyla-recovery"]}
+  }
+}
