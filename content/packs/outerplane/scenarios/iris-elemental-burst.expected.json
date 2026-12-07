@@ -1,0 +1,12 @@
+{
+  "seed": "89", "turns": "2", "outcome": {"kind": "ongoing"},
+  "hp": {"a": 5000, "i": 6624, "d": 7868, "e": 8360},
+  "skills": ["marker", "elemental-burst"],
+  "bursts": [],
+  "checks": {
+    "a": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "i": {"actionPoints": 0, "gauge": "0", "cooldowns": {"elemental-burst": 2}, "statuses": []},
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["eternal-burn-marker"]},
+    "e": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []}
+  }
+}
