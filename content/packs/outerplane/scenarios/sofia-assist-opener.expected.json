@@ -1,0 +1,35 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "s": 6862,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "quick-assault",
+    "partner-strike"
+  ],
+  "bursts": [
+    {
+      "skillId": "quick-assault",
+      "burstLevel": 1
+    }
+  ],
+  "checks": {
+    "s": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "quick-assault": 1
+      },
+      "statuses": [
+        "outerplane-speed-up",
+        "sofia-growth-critical"
+      ]
+    }
+  }
+}

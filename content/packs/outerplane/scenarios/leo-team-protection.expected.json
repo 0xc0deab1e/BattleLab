@@ -1,0 +1,43 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "l": 11168,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "courageous-protection",
+    "loving-justice-dive"
+  ],
+  "checks": {
+    "l": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "courageous-protection": 1,
+        "loving-justice-dive": 3
+      },
+      "statuses": [
+        "leo-barrier",
+        "leo-resilience-up-short",
+        "outerplane-defense-up",
+        "outerplane-invincibility"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "10/11",
+      "cooldowns": {},
+      "statuses": [
+        "leo-barrier",
+        "leo-resilience-up-short",
+        "outerplane-defense-up",
+        "outerplane-invincibility"
+      ]
+    }
+  }
+}

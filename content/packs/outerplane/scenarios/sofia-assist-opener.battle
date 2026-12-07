@@ -1,0 +1,12 @@
+(unit sofia-test-partner
+ (stats (speed 90) (max_hp 1000))
+ (skill partner-strike (slot 1) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))))
+(unit sofia-test-defender
+ (stats (speed 80) (max_hp 1000))
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter s sofia blue (growth 6) (levels (quick-assault 5)) (gauge 100) (ap 55))
+ (fighter a sofia-test-partner blue)
+ (fighter e sofia-test-defender red)
+ (act s quick-assault (burst 1) e))

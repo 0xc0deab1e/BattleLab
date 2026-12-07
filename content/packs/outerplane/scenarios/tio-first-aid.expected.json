@@ -1,0 +1,32 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "t": 1100,
+    "a": 500,
+    "p": 1000
+  },
+  "skills": [
+    "contaminate",
+    "basic-first-aid"
+  ],
+  "checks": {
+    "t": {
+      "actionPoints": 25,
+      "gauge": "20",
+      "cooldowns": {
+        "basic-first-aid": 2
+      },
+      "statuses": []
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

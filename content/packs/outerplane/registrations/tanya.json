@@ -1,0 +1,149 @@
+{
+  "entries": [
+    {
+      "id": "tanya",
+      "kind": "unit",
+      "name": "Tanya",
+      "file": "units/tanya.battle",
+      "scope": "방어 증가·광역 스턴·공격력 감소의 수준별 규칙, 버스트, 6성 입장 AP, 전용장비의 스킬 사용 면역",
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 타니아 Lv.120 6성 도감 표시값",
+      "dependencies": [
+        "outerplane/tanya-defense-up-short",
+        "outerplane/tanya-attack-down-short",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-debuff-immunity"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/tanya",
+        "https://outerpedia.com/characters/tanya",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000016.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "observations": [
+        "observations/tanya.md"
+      ],
+      "evidence": [
+        {
+          "rule": "방어 증가·광역 스턴·공격력 감소의 수준별 규칙, 버스트, 6성 입장 AP, 전용장비의 스킬 사용 면역",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "대상별 저항 및 공통 상태 적용/연장 모델",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "비정량 접촉이며 인게임 직접 대조는 하지 않았습니다.",
+        "1턴 능력치 변화는 공통 2턴 상태와 ID를 분리했으므로 두 ID가 겹치는 조합의 재부여·중첩은 검증 범위 밖입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해와 체인",
+          "specification": "방어력 비례 S1/S2/S3 피해, 버스트 1단계 피해 증가, 체인/협공 고유 효과와 WG",
+          "missing": "기본 피해/방어력 계수, 버스트 피해량, 체인/WG 실행",
+          "required": "계수 관측과 체인/WG 모델",
+          "impact": "제어·면역과 AP/CT 흐름을 볼 수 있지만 피해·처치·브레이크는 예측하지 않습니다.",
+          "observation": "observations/tanya.md"
+        },
+        {
+          "subject": "스탯과 동종 상태 합성",
+          "specification": "초월 스탯, 전용장비 +10 효과 적중 및 수속성 피해 감소, 같은 효과의 지속시간 선택",
+          "missing": "수동 스탯 자동 조립, 같은 상태 ID의 1턴 적용",
+          "required": "조립된 스탯 입력과 상태 지속시간의 개별 적용 정책",
+          "impact": "수동 스탯은 도감값 또는 명시값을 사용하며, 장비/초월 상시 스탯을 중복 부여하지 않습니다. 동종 상태가 함께 적용되는 조합은 제한됩니다.",
+          "observation": "observations/tanya.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "타니아"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "tanya-defense-up-short",
+      "kind": "status",
+      "name": "타니아 방어력 증가 (1턴)",
+      "file": "statuses/tanya-defense-up-short.battle",
+      "scope": "바위 가르기 Lv.1~2 방어력 +50%, 1턴",
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 타니아 Lv.120 6성 도감 표시값",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/tanya",
+        "https://outerpedia.com/characters/tanya",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000016.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "observations": [
+        "observations/tanya.md"
+      ],
+      "evidence": [
+        {
+          "rule": "바위 가르기 Lv.1~2 방어력 +50%, 1턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "공유 2턴 변형과 동종 ID 재부여·중첩을 모델링하지 않습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "tanya-attack-down-short",
+      "kind": "status",
+      "name": "타니아 공격력 감소 (1턴)",
+      "file": "statuses/tanya-attack-down-short.battle",
+      "scope": "경호 종료 공격력 -30%, 1턴",
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 타니아 Lv.120 6성 도감 표시값",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/tanya",
+        "https://outerpedia.com/characters/tanya",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000016.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "observations": [
+        "observations/tanya.md"
+      ],
+      "evidence": [
+        {
+          "rule": "경호 종료 공격력 -30%, 1턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "공유 2턴 변형과 동종 ID 재부여·중첩을 모델링하지 않습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "tanya-burst-stun",
+      "file": "scenarios/tanya-burst-stun.battle",
+      "definitions": [
+        "outerplane/tanya"
+      ],
+      "description": "Verify area contact, Lv5/B3 stun and single-target stun immunity, AP spend and cooldown."
+    }
+  ]
+}

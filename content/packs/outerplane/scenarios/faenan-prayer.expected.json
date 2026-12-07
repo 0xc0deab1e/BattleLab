@@ -1,0 +1,22 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "f": 700,
+    "a": 1100,
+    "b": 400,
+    "e": 1000
+  },
+  "skills": [
+    "healing-prayer"
+  ],
+  "bursts": [
+    {
+      "skillId": "healing-prayer",
+      "burstLevel": 3
+    }
+  ]
+}
