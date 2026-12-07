@@ -27,13 +27,14 @@ let private fixture = """
 [<TestCase(4, 500)>]
 [<TestCase(5, 550)>]
 let nobleMountainHealsBothAlliesFromCastersMaxHp level expected =
-    let result = run (fixture + $"""
-(scenario (seed 51) (max_turns 1)
-  (fighter f flamberge blue (gauge 100) (max_hp 1000) (hp 200) (levels (like-a-noble-mountain {level})))
-  (fighter a flamberge-ally blue (hp 200))
-  (fighter e flamberge-foe red)
-  (act f like-a-noble-mountain))
-""")
+    let result = run (String.concat "\n" [
+        fixture
+        "(scenario (seed 51) (max_turns 1)"
+        $"  (fighter f flamberge blue (gauge 100) (max_hp 1000) (hp 200) (levels (like-a-noble-mountain {level})))"
+        "  (fighter a flamberge-ally blue (hp 200))"
+        "  (fighter e flamberge-foe red)"
+        "  (act f like-a-noble-mountain))"
+    ])
     eq expected result.State.Units["f"].Hp
     eq expected result.State.Units["a"].Hp
     eq 1000 result.State.Units["e"].Hp
@@ -43,15 +44,16 @@ let nobleMountainHealsBothAlliesFromCastersMaxHp level expected =
 [<TestCase("(equipment flamberge-ee-plus10)", "critical", 650, 2, 20)>]
 [<TestCase("(equipment flamberge-ee-plus10)", "normal", 450, 3, 0)>]
 let onlyCriticalDamageEnablesForestAndEquipment equipment strike hp cooldown ap =
-    let result = run (fixture + $"""
-(scenario (seed 51) (max_turns 2)
-  (fighter f flamberge blue (gauge 100) (max_hp 1000) (hp 200) (damage_reduction 0%)
-    {equipment} (levels (like-a-peaceful-forest 5) (like-a-noble-mountain 5)))
-  (fighter a flamberge-ally blue (hp 200))
-  (fighter e flamberge-foe red (gauge 99))
-  (act f like-a-noble-mountain)
-  (act e {strike} f))
-""")
+    let result = run (String.concat "\n" [
+        fixture
+        "(scenario (seed 51) (max_turns 2)"
+        "  (fighter f flamberge blue (gauge 100) (max_hp 1000) (hp 200) (damage_reduction 0%)"
+        $"    {equipment} (levels (like-a-peaceful-forest 5) (like-a-noble-mountain 5)))"
+        "  (fighter a flamberge-ally blue (hp 200))"
+        "  (fighter e flamberge-foe red (gauge 99))"
+        "  (act f like-a-noble-mountain)"
+        $"  (act e {strike} f))"
+    ])
     let subject = result.State.Units["f"]
     eq hp subject.Hp
     eq cooldown subject.Cooldowns["like-a-noble-mountain"]
@@ -61,13 +63,14 @@ let onlyCriticalDamageEnablesForestAndEquipment equipment strike hp cooldown ap 
 [<TestCase(2, 120, 2, 0)>]
 [<TestCase(3, 160, 2, 50)>]
 let burstUsesSingleSupportTargetWithoutNarrowingTeamHeal tier cost speed ap =
-    let result = run (fixture + $"""
-(scenario (seed 51) (max_turns 1)
-  (fighter f flamberge blue (growth 5) (gauge 100) (ap {cost}) (max_hp 1000) (hp 200))
-  (fighter a flamberge-ally blue (hp 200))
-  (fighter e flamberge-foe red)
-  (act f like-a-noble-mountain (burst {tier}) a))
-""")
+    let result = run (String.concat "\n" [
+        fixture
+        "(scenario (seed 51) (max_turns 1)"
+        $"  (fighter f flamberge blue (growth 5) (gauge 100) (ap {cost}) (max_hp 1000) (hp 200))"
+        "  (fighter a flamberge-ally blue (hp 200))"
+        "  (fighter e flamberge-foe red)"
+        $"  (act f like-a-noble-mountain (burst {tier}) a))"
+    ])
     let caster = result.State.Units["f"]
     let ally = result.State.Units["a"]
     eq 400 caster.Hp
