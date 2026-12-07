@@ -517,7 +517,7 @@ module Battle =
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
-    let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
+    let private prepareStatus holder source (definition: StatusPolicy) value execution =
         match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
         | Some unit, Some value ->
             let id = definition.Id
@@ -531,9 +531,7 @@ module Battle =
                         LastGrantedOnHolderTurn = grantTurn
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
-                allocated
-                |> setStatusGroup holder id (previous @ [ instance ])
-                |> emit rules origin (event instance)
+                Some(setStatusGroup holder id (previous @ [ instance ]) allocated, event instance)
 
             match definition.StackPolicy, existing with
             | _, [] -> fresh [] (fun instance -> StatusApplied(holder, id, instance))
@@ -558,7 +556,31 @@ module Battle =
                 let event =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
                     else StatusRefreshed(holder, id, prior, refreshed)
-                execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
+                Some(setStatusGroup holder id (refreshed :: rest) execution, event)
+        | _ -> None
+
+    let private applyStatus rules origin holder source definition value execution =
+        match prepareStatus holder source definition value execution with
+        | Some (updated, event) -> emit rules origin event updated
+        | None -> execution
+
+    let private invertBuff rules origin holder buff debuff source value execution =
+        match Map.tryFind holder execution.State.Units, Map.tryFind debuff execution.StatusDefinitions with
+        | Some unit, Some definition when alive unit && definition.Policy.Category = Debuff ->
+            let selected =
+                Map.tryFind buff unit.Statuses |> Option.defaultValue []
+                |> List.filter (fun instance -> instance.Definition.Category = Buff && instance.Definition.Dispellable)
+                |> List.sortBy _.InstanceId |> List.tryHead
+            match selected with
+            | Some instance ->
+                let removed = deleteStatus instance execution
+                match prepareStatus holder source definition.Policy value removed with
+                | Some (updated, event) ->
+                    updated
+                    |> emit rules origin (StatusRemoved(holder, buff, instance, Inverted))
+                    |> emit rules origin event
+                | None -> execution
+            | None -> execution
         | _ -> execution
 
     let private reduceDebuffDurations rules origin holder turns execution =
@@ -820,6 +842,8 @@ module Battle =
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition -> applyStatus rules origin id source definition.Policy value execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | InvertBuffInstance(holder, buff, debuff, source, value) ->
+            invertBuff rules origin holder buff debuff source value execution
         | ExtendFiniteBuffs(id, turns) ->
             execution.State.Units[id].Statuses
             |> Map.toList

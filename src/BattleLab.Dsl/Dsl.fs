@@ -351,6 +351,9 @@ module Dsl =
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
+        | "invert_buff", buff :: debuff :: amounts when amounts.Length <= 1 ->
+            let amount = List.tryHead amounts |> Option.map (value statuses true) |> Option.defaultValue (number 0)
+            InvertBuff(reference statuses buff, reference statuses debuff, amount)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
