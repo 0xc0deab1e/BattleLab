@@ -1,0 +1,3 @@
+(status sofia-tempest-priority
+ (category unique) (duration permanent) (dispellable false)
+ (modifier gauge_gain_rate flat 0.30 always dynamic))
