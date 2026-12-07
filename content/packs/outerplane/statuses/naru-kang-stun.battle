@@ -1,0 +1,2 @@
+(status naru-kang-stun (category debuff) (duration owner_turn_end 1)
+ (stacking refresh_duration) (ends_on_source_death true) (blocks_action true))

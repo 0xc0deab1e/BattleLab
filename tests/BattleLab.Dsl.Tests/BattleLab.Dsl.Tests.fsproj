@@ -53,6 +53,7 @@
   <Compile Include="AisWallensteinTests.fs" />
   <Compile Include="LeoTests.fs" />
   <Compile Include="ReyTests.fs" />
+    <Compile Include="NaruKangTests.fs" />
   <Compile Include="KappaTests.fs" />
   <Compile Include="LylaTests.fs" />
     <Compile Include="LaplaceTests.fs" />
