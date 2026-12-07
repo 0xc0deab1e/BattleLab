@@ -1,0 +1,5 @@
+(status outerplane-sustained-recovery
+ (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (trigger sustained-recovery-tick turn_started owner unlimited
+   (targets self (heal (* (stat target max_hp) 15%)))))
