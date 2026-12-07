@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "id": "core-fusion-eternal",
+      "kind": "unit",
+      "name": "Core Fusion Eternal",
+      "localizedNames": {
+        "ko": "코어 융합 이터널"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 3,
+        "growth": [
+          5,
+          6
+        ],
+        "released": "2026-04-21"
+      },
+      "file": "units/core-fusion-eternal.battle",
+      "dependencies": [
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-heal-block",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/04/20/pne0420/",
+        "https://kr.outerpedia.com/characters/core-fusion-eternal",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700043.json"
+      ],
+      "baseline": "Lv.120 6성 장비 없음 참조, 융합 최소 5성",
+      "scope": "2인 공격 접촉, 적 전체 약화, 게이지·해제·버스트와 융합 패시브",
+      "observations": [
+        "observations/core-fusion-eternal.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단계별 상태 확률·기간, 대상 범위, 쿨타임·버스트",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "게이지·저항 판정 분리와 상태 연장 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해·화상·강탈·미확인 실드 및 원래 장비 미산정. 패시브 Lv2는 수동 설정만 제공."
+      ],
+      "omissions": [
+        {
+          "subject": "피해, 화상, 실드 및 강탈",
+          "specification": "계수와 현행 특수 동작",
+          "missing": "일반 피해 계수, 실드율 및 활성 상태 이전",
+          "required": "직접 관측과 범용 엔진 검증",
+          "impact": "정량 피해와 장비·강탈 세부 제외",
+          "observation": "observations/core-fusion-eternal.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "fusion-eternal-death-sentence",
+      "file": "scenarios/fusion-eternal-death-sentence.battle",
+      "definitions": [
+        "outerplane/core-fusion-eternal"
+      ],
+      "description": "Two contacts, global debuffs, highest-ATK priority reduction and the Lv2 fusion passive extra turn."
+    }
+  ]
+}

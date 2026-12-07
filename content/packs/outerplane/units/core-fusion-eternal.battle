@@ -1,0 +1,57 @@
+; Lv.120 / 6★ / no equipment / Geas ON reference; no extra permanent Effectiveness is applied.
+(unit core-fusion-eternal
+ (growth_range 5 6)
+ (stats (speed 138) (max_hp 7326) (attack 1819) (defense 1228)
+   (critical_rate 15%) (critical_damage 180%) (effectiveness 190) (resilience 130))
+ (element fire) (battle_type mage) (ultimate death-sentence)
+ (skill peaceful-death (slot 1) (display_name "안락한 죽음") (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect contact (targets chosen (attack_contact)))
+   (effect defense (each (contacts action) (attempt outerplane-defense-down 70% normal check (apply outerplane-defense-down))))
+   (level 2)
+   (level 3 (effect defense (each (contacts action) (attempt outerplane-defense-down 85% normal check (apply outerplane-defense-down)))))
+   (level 4)
+   (level 5 (effect defense (each (contacts action) (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down))))))
+ (skill guiding-lantern (slot 2) (display_name "인도하는 등불") (cooldown 4) (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect contact (targets chosen (attack_contact)))
+   (effect dispel (when (< burst_level 3) (each (contacts action) (attempt buff_dispel 85% normal check (clear_buffs 1)))))
+   (effect earth-attack-down (each (where (contacts action) (element_is target earth))
+     (attempt outerplane-attack-down skip normal check (apply outerplane-attack-down))))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4 (effect dispel (when (< burst_level 3) (each (contacts action) (attempt buff_dispel 85% normal check (clear_buffs 2))))))
+   (level 5 (effect dispel (when (< burst_level 3) (each (contacts action) (attempt buff_dispel 100% normal check (clear_buffs 2))))))
+   (burst 1 70 0 (input_targets enemies 1))
+   (burst 2 105 3)
+   (burst 3 140 5 (effect contact (each chosen (attack_variant enhanced) (attack_contact)))))
+ (skill death-sentence (slot 3) (display_name "사형 선고") (cooldown 5) (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect contact (targets chosen (attack_contact)))
+   (effect debuffs (each enemies
+     (chance 85% (sequence
+       (attempt outerplane-defense-down skip normal check (sequence (apply outerplane-defense-down) ))
+       (attempt outerplane-speed-down skip normal check (sequence (apply outerplane-speed-down) ))) (sequence))
+     (attempt outerplane-heal-block 85% normal check (sequence (apply outerplane-heal-block) ))))
+   (effect gauge (each (highest enemies attack) (attempt gauge_reduction skip normal check (gauge -20%p))))
+   (effect fusion-attack (each self (apply outerplane-attack-up) (extend_status outerplane-attack-up 1)))
+   (level 2)
+   (level 3 (effect debuffs (each enemies
+     (chance 100% (sequence
+       (attempt outerplane-defense-down skip normal check (sequence (apply outerplane-defense-down) ))
+       (attempt outerplane-speed-down skip normal check (sequence (apply outerplane-speed-down) ))) (sequence))
+     (attempt outerplane-heal-block 100% normal check (sequence (apply outerplane-heal-block) )))))
+   (level 4 (cooldown 4))
+   (level 5 (effect debuffs (each enemies
+     (chance 100% (sequence
+       (attempt outerplane-defense-down skip normal check (sequence (apply outerplane-defense-down) (extend_status outerplane-defense-down 1)))
+       (attempt outerplane-speed-down skip normal check (sequence (apply outerplane-speed-down) (extend_status outerplane-speed-down 1)))) (sequence))
+     (attempt outerplane-heal-block 100% normal check (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1)))))))
+ (skill eternal-fusion-passive (display_name "코어 융합 패시브") (selectable false) (input_targets none)
+   (level 2
+     (trigger eternal-fusion-extra action_finished owner (per_action 1)
+       (when (and (event_skill death-sentence) (event_action_kind selected)))
+       (targets self (extra_turn)))))
+ (unlock (growth 5) peaceful-death
+   (trigger fusion-eternal-entry-speed entered_battle owner 1 (targets self (apply outerplane-speed-up))))
+ (unlock (growth 6) peaceful-death
+   (trigger fusion-eternal-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-eternal-ee-plus10) death-sentence
+   (effect contact (targets chosen (attack_contact prevent_responses)))))
