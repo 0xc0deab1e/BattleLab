@@ -1,0 +1,173 @@
+{
+  "entries": [
+    {
+      "id": "notia",
+      "kind": "unit",
+      "name": "Notia",
+      "localizedNames": {
+        "ko": "노티아"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-08-01"
+      },
+      "file": "units/notia.battle",
+      "implementation": "Partial",
+      "verification": "Tested",
+      "scope": "약화 성공 추가타, 매서운 공세, 게이지, 침묵 및 초월",
+      "sources": [
+        "https://kr.outerpedia.com/characters/notia",
+        "https://outerpedia.com/characters/notia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000056.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/03/23/260324_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 원본 레벨별 명세와 공식 비교표",
+      "dependencies": [
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-silence",
+        "outerplane/notia-fierce-offensive",
+        "outerplane/notia-attack-down-short",
+        "outerplane/notia-growth-attack"
+      ],
+      "evidence": [
+        {
+          "rule": "약화 성공 추가타, 매서운 공세, 게이지, 침묵 및 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "지속시간·쿨타임·반응 경계는 관측 미확인 부분을 기록함",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공세 중 중독과 정량 피해는 모델링하지 않습니다. 1/2턴 공격력 감소가 다른 캐릭터와 경합할 때는 별도 관측이 필요합니다."
+      ],
+      "omissions": [
+        {
+          "subject": "중독·피해·장비·체인",
+          "specification": "매서운 공세 또는 B1의 중독, 공격/버스트 피해, 속성 대상 피해와 협공/WG",
+          "missing": "실제 DoT·공격 계수와 체인 모델",
+          "required": "상태 틱과 피해 계수 검증 및 범용 계약",
+          "impact": "해당 효과의 피해·약화 연계를 계산하지 않으며 게이지·침묵·공격력 감소만 분석",
+          "observation": "observations/notia.md"
+        }
+      ],
+      "observations": [
+        "observations/notia.md"
+      ]
+    },
+    {
+      "id": "notia-fierce-offensive",
+      "kind": "status",
+      "name": "매서운 공세",
+      "file": "statuses/notia-fierce-offensive.battle",
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "scope": "기민한 검무 팀 게이지 및 결정 쇄도 침묵 조건",
+      "sources": [
+        "https://kr.outerpedia.com/characters/notia",
+        "https://outerpedia.com/characters/notia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000056.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/03/23/260324_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 원본 레벨별 명세와 공식 비교표",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "기민한 검무 팀 게이지 및 결정 쇄도 침묵 조건",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "지속시간·쿨타임·반응 경계는 관측 미확인 부분을 기록함",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/notia.md"
+      ]
+    },
+    {
+      "id": "notia-attack-down-short",
+      "kind": "status",
+      "name": "공격력 감소 (1턴)",
+      "file": "statuses/notia-attack-down-short.battle",
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "scope": "결정 쇄도 Lv.1–2의 짧은 공격력 감소",
+      "sources": [
+        "https://kr.outerpedia.com/characters/notia",
+        "https://outerpedia.com/characters/notia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000056.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/03/23/260324_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 원본 레벨별 명세와 공식 비교표",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "결정 쇄도 Lv.1–2의 짧은 공격력 감소",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "지속시간·쿨타임·반응 경계는 관측 미확인 부분을 기록함",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/notia.md"
+      ]
+    },
+    {
+      "id": "notia-growth-attack",
+      "kind": "status",
+      "name": "노티아 초월 공격력",
+      "file": "statuses/notia-growth-attack.battle",
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "scope": "4·6성 팀 공격력 증가",
+      "sources": [
+        "https://kr.outerpedia.com/characters/notia",
+        "https://outerpedia.com/characters/notia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000056.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/03/23/260324_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 원본 레벨별 명세와 공식 비교표",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "4·6성 팀 공격력 증가",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "지속시간·쿨타임·반응 경계는 관측 미확인 부분을 기록함",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/notia.md"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "notia-crystal-assist",
+      "file": "scenarios/notia-crystal-assist.battle",
+      "definitions": [
+        "outerplane/notia"
+      ],
+      "description": "아군이 한 행동에서 두 약화를 적용해도 결정 쇄도는 한 번만 발생하며 회복형에만 침묵을 부여합니다."
+    }
+  ]
+}

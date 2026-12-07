@@ -1,0 +1,65 @@
+; Lv120 / 6★ / Geas ON reference. Displayed 2316 ATK includes 10% team growth (2106 + 210).
+(unit notia
+ (stats (speed 162) (max_hp 6526) (attack 2106) (defense 1382)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 190) (resilience 144))
+ (element earth) (battle_type ranger) (growth_range 3 6) (ultimate crystalline-waltz)
+
+ (passive (trigger notia-crystal-storm debuff_applied ally (per_action 1)
+   (target enemy) (when (event_action_kind selected))
+   (targets self (follow_up swift-support))))
+
+ (skill nimble-dance (slot 1) (display_name 기민한 검무) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect priority (if (has_status actor notia-fierce-offensive)
+     (targets allies (gauge 10%p)) (targets self (gauge 10%p))))
+   (level 2 (effect priority (if (has_status actor notia-fierce-offensive)
+     (targets allies (gauge 15%p)) (targets self (gauge 15%p)))))
+   (level 3) (level 4)
+   (level 5 (effect priority (if (has_status actor notia-fierce-offensive)
+     (targets allies (gauge 20%p)) (targets self (gauge 20%p)))))
+   (burst 1 80 0 (effect extend-form (targets self (extend_status notia-fierce-offensive 1))))
+   (burst 2 120 3)
+   (burst 3 160 5
+     (input_targets none) (damage_policy area allow_revival)
+     (effect contact (each enemies (attack_variant enhanced) (attack_contact)))))
+
+ (skill swift-support (slot 2) (display_name 결정 쇄도) (input_targets none)
+   (selectable false) (damage_policy area allow_revival) (cooldown 4)
+   (effect contact (targets enemies (attack_contact)))
+   (effect attack-down (each (where enemies (not (has_status target outerplane-attack-down)))
+     (attempt notia-attack-down-short skip normal check (apply notia-attack-down-short))))
+   (effect silence (when (has_status actor notia-fierce-offensive)
+     (each (where enemies (battle_type target healer))
+       (attempt outerplane-silence skip normal check (apply outerplane-silence)))))
+   (level 2 (cooldown 3))
+   (level 3 (effect attack-down (each enemies
+     (attempt outerplane-attack-down skip normal check
+       (sequence (force_remove notia-attack-down-short) (apply outerplane-attack-down))))))
+   (level 4)
+   (level 5 (cooldown 2)))
+
+ (skill crystalline-waltz (slot 3) (display_name 수정의 왈츠) (input_targets none)
+   (damage_policy area allow_revival) (cooldown 5)
+   (effect contact (targets enemies (attack_contact)))
+   (effect priority (targets self (gauge 30%p)))
+   (effect form (each self (apply notia-fierce-offensive) (extend_status notia-fierce-offensive 1)))
+   (level 2 (cooldown 4)) (level 3) (level 4)
+   (level 5 (effect form (each self (apply notia-fierce-offensive) (extend_status notia-fierce-offensive 2)))))
+
+ (unlock (equipment notia-ee) nimble-dance
+   (trigger notia-entry-ee entered_battle owner 1 (targets self (apply notia-fierce-offensive))))
+ (unlock (equipment notia-ee-plus10) nimble-dance
+   (trigger notia-entry-ee entered_battle owner 1 (targets self (apply notia-fierce-offensive))))
+ (unlock (equipment notia-ee-plus10) swift-support
+   (effect gear-gauge (targets self (gauge 20%p))))
+
+ (unlock (growth 4 manual) nimble-dance (trigger notia-team-atk-four entered_battle owner 1
+   (targets allies (apply notia-growth-attack))))
+ (unlock (growth 4 assembled) nimble-dance (trigger notia-team-atk-four entered_battle owner 1
+   (targets other_allies (apply notia-growth-attack))))
+ (unlock (growth 6 manual) nimble-dance (trigger notia-team-atk-six entered_battle owner 1
+   (targets allies (apply notia-growth-attack))))
+ (unlock (growth 6 assembled) nimble-dance (trigger notia-team-atk-six entered_battle owner 1
+   (targets other_allies (apply notia-growth-attack))))
+ (unlock (growth 6) nimble-dance (trigger notia-entry-ap entered_battle owner 1 (targets self (ap 25)))))
