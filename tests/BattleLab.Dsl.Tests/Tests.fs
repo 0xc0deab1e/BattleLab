@@ -121,6 +121,45 @@ let unknownStatusCountCategoryIsRejected () =
     | Error error -> eq "Expected buff, debuff or unique" error.Message
     | Ok _ -> Assert.Fail("Expected a category diagnostic")
 
+[<TestCase("expiry")>]
+[<TestCase("dispel")>]
+[<TestCase("source-death")>]
+[<TestCase("extra")>]
+let provocationForcesBasicAndSourceThroughTheExistingChoiceContract ending =
+    let template = """
+(status provoke (category debuff) (duration owner_turn_end DURATION) (provoke_to_source true))
+(unit provoke-source (stats (speed 1) (max_hp 100))
+ (skill dummy (input_targets none))
+ (passive (trigger open entered_battle owner 1 (sequence (targets enemies (apply provoke)) DEATH))))
+(unit test (stats (speed 150) (max_hp 100))
+ (skill special (slot 2) (input_targets none))
+ (skill basic (slot 1) (input_targets unrestricted) OPTIONAL))
+(scenario (seed 0) (max_turns 2)
+ (fighter a test blue (gauge 100)) (fighter b provoke-source red) (fighter c test red (speed 1))
+ (act a basic TARGET) (act a special))
+"""
+    let extra = ending = "extra"
+    let dead = ending = "source-death"
+    let expiry = ending = "expiry"
+    let source =
+        template.Replace("DURATION", if expiry then "1" else "3")
+            .Replace("DEATH", if dead then "(targets self (defeat fixture))" else "")
+            .Replace("OPTIONAL", if ending = "dispel" then "(effect clear (targets self (remove provoke)))"
+                                 elif extra then "(effect extra (targets self (extra_turn)))" else "")
+            .Replace("TARGET", if dead then "c" else "b")
+    let scenario = source |> load |> ok
+    match scenario |> Scenario.prepare |> ok |> Scenario.advanceUntilInput |> ok |> fst with
+    | InputRequired decision when not dead ->
+        eq [{ SkillId = "basic"; BurstLevel = 0; Targets = ["b"] }] (Battle.enumerateChoices decision.Action |> Seq.toList)
+        eq (Some(Some 1,["b"])) (decision.Action.TargetCandidates("basic",0))
+        match Battle.resume { SkillId = "basic"; BurstLevel = 0; Targets = ["c"] } decision.Action with
+        | Error(InvalidActionTargets _) -> ()
+        | _ -> Assert.Fail("Expected rejection of an alternate target")
+    | InputRequired decision -> eq true (decision.Action.SkillIds |> List.contains "special")
+    | _ -> Assert.Fail("Expected input")
+    let result = Scenario.run scenario |> ok
+    eq 2L result.State.TurnsConsumed
+
 [<TestCase(false, 70)>]
 [<TestCase(true, 50)>]
 let healingRespectsActiveStatus blocked expectedHp =

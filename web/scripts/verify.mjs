@@ -313,6 +313,23 @@ try {
             await errorCode({ op: 'batch', documents }, 'unavailable_skill');
         }
     }
+    const provocation = [{ file: 'provocation.battle', source: `
+        (status provoke (category debuff) (duration owner_turn_end 1) (provoke_to_source true))
+        (unit source (stats (speed 1) (max_hp 100))
+          (skill wait (input_targets none))
+          (passive (trigger cast entered_battle owner 1 (targets enemies (apply provoke)))))
+        (unit actor (stats (speed 150) (max_hp 100))
+          (skill basic (slot 1) (input_targets unrestricted))
+          (skill special (slot 2) (input_targets none)))
+        (scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
+          (fighter b source red) (fighter c actor red (speed 1))
+          (act a basic b))` }];
+    const provoked = await advance(await both({ op: 'prepare', documents: provocation }));
+    assert.deepEqual(provoked.a.decision.options.map(option => [option.skillId, option.eligibleTargets]), [['basic', ['b']]]);
+    const wrongProvocationTarget = decisionId => ({ op: 'submit', decisionId, skillId: 'basic', targets: ['c'] });
+    await errorCode(wrongProvocationTarget(provoked.a.decisionId), 'invalid_action', wrongProvocationTarget(provoked.b.decisionId));
+    await submit(provoked, 'basic', ['b']);
+    await bothData({ op: 'batch', documents: provocation });
     await errorCode({ op: 'batch', documents: edits('(act b mend d)', '') }, 'missing_action');
     await errorCode({ op: 'batch', documents: edits('(act a focus c)', '(act b mend d)') }, 'action_order_mismatch');
     const unknownPlan = edits('(act a focus c)', '(act a unknown c)');
