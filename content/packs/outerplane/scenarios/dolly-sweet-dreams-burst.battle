@@ -1,0 +1,13 @@
+(status rehearsal-buff (category buff) (duration owner_turn_end 4))
+(status rehearsal-other-buff (category buff) (duration owner_turn_end 4))
+(unit dolly-rehearsal (stats (speed 80) (max_hp 1000))
+ (skill rehearsal-basic (slot 1) (input_targets none))
+ (skill rehearsal-special (slot 2) (input_targets none))
+ (passive (trigger enter entered_battle owner 1
+   (each self (apply rehearsal-buff) (apply rehearsal-other-buff)))))
+(scenario (seed 17) (max_turns 1)
+ (fighter a dolly blue (gauge 100) (growth 5) (ap 160) (effectiveness 999) (max_hp 1000)
+   (levels (sweet-dreams 5)))
+ (fighter e dolly-rehearsal red (gauge 70))
+ (fighter f dolly-rehearsal red (gauge 60))
+ (act a sweet-dreams (burst 3)))

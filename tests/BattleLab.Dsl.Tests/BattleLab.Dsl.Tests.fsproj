@@ -43,6 +43,7 @@
   <Compile Include="StandardEvaTests.fs" />
   <Compile Include="NellaTests.fs" />
   <Compile Include="AlphaTests.fs" />
+  <Compile Include="DollyTests.fs" />
   <Compile Include="DahliaTests.fs" />
   <Compile Include="CindyTests.fs" />
   <Compile Include="SearchTests.fs" />
