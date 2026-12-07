@@ -1,0 +1,55 @@
+(unit midnight-rush-skadi
+ (stats (speed 102) (max_hp 13293) (attack 2431) (defense 2314)
+   (critical_rate 20%) (critical_damage 180%) (damage_reduction 2%)
+   (effectiveness 120) (resilience 248))
+ (element fire) (battle_type striker) (growth_range 3 6) (ultimate catch-me-if-you-can)
+
+ (skill hit-and-hit (slot 1) (display_name "히트&히트") (input_targets enemies 1)
+   (effect contact (if (has_status actor midnight-skadi-rush)
+     (targets chosen (attack_contact prevent_responses))
+     (targets chosen (attack_contact))))
+   (effect priority (each chosen (attempt gauge_reduction skip ignore check (gauge -10%p))))
+   (trigger midnight-skadi-assist action_finished owner (per_action 1)
+     (when (and (event_skill hit-and-hit) (event_action_kind assist)))
+     (targets self (gauge 20%p)))
+   (level 2)
+   (level 3 (effect priority (each chosen (attempt gauge_reduction skip ignore check (gauge -15%p)))))
+   (level 4)
+   (level 5 (effect priority (each chosen (attempt gauge_reduction skip ignore check (gauge -20%p))))))
+
+ (skill sweetie-driver (slot 2) (display_name "스위티 드라이버") (input_targets none)
+   (cooldown 4) (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect priority (if (has_status actor midnight-skadi-rush)
+     (each enemies (attempt gauge_reduction skip ignore check (gauge -40%p)))
+     (each enemies (attempt gauge_reduction skip ignore check (gauge -20%p)))))
+   (level 2) (level 3 (cooldown 3)) (level 4) (level 5)
+   (burst 1 100 0)
+   (burst 2 150 3)
+   (burst 3 200 5
+     (effect reset (targets self (clear_cooldown catch-me-if-you-can)))
+     (effect next (targets self (extra_turn)))))
+
+ (skill catch-me-if-you-can (slot 3) (display_name "나우 유 캔 체이스 미")
+   (input_targets enemies 1) (cooldown 5)
+   (effect rush (each self (apply midnight-skadi-rush) (extend_status midnight-skadi-rush 1)))
+   (effect contact (targets chosen (attack_contact)))
+   (effect chase (targets self (follow_up hit-and-hit (lowest enemies hp))))
+   (level 2) (level 3 (cooldown 4))
+   (level 4 (effect rush (each self (apply midnight-skadi-rush) (extend_status midnight-skadi-rush 2))))
+   (level 5))
+
+ (passive (trigger midnight-skadi-passive entered_battle owner 1
+   (targets self (apply midnight-skadi-passive-protection))))
+ (unlock (growth 4) hit-and-hit
+   (trigger midnight-skadi-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (growth 5) hit-and-hit
+   (trigger midnight-skadi-entry-rush entered_battle owner 1 (targets self (apply midnight-skadi-rush))))
+ (unlock (equipment midnight-rush-skadi-ee) hit-and-hit
+   (trigger midnight-skadi-ee-priority attack_contact enemy (per_turns owner 3 1) (target owner)
+     (targets self (gauge 30%p))))
+ (unlock (equipment midnight-rush-skadi-ee-plus10) hit-and-hit
+   (trigger midnight-skadi-ee-priority attack_contact enemy (per_turns owner 3 1) (target owner)
+     (targets self (gauge 30%p))))
+ (unlock (equipment midnight-rush-skadi-ee-plus10) hit-and-hit
+   (trigger midnight-skadi-ee-brief turn_started owner 1 (targets self (shorten_debuffs 1)))))

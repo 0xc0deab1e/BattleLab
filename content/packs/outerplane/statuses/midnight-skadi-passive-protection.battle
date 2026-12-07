@@ -1,0 +1,4 @@
+(status midnight-skadi-passive-protection
+ (category unique) (dispellable false) (duration permanent)
+ (immunity outerplane-silence gauge_reduction)
+ (interceptor incoming 21 (scale 50%) (kind periodic)))

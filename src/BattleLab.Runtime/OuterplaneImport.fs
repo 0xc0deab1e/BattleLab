@@ -23,6 +23,7 @@ module internal OuterplaneImport =
         Map [ (2000110, None), ("mystic-sage-ame", ["repent"; "time-of-enlightenment"; "sacred-paw"])
               (2000050, None), ("flamberge", ["like-a-fierce-whirlwind"; "like-a-peaceful-forest"; "like-a-noble-mountain"])
               (2000101, None), ("skadi", ["close-range-fire"; "mid-range-acrobatic-shooting"; "voltaic-arrowstorm"])
+              (2000114, None), ("midnight-rush-skadi", ["hit-and-hit"; "sweetie-driver"; "catch-me-if-you-can"])
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
               (2000065, None), ("ame", ["blooming"; "pruning"; "flower-charm"])
               (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
