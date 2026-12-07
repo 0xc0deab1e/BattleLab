@@ -1,0 +1,58 @@
+; Lv.120 / 6★ / Geas ON reference; owner's displayed DEF is not given another team-growth modifier.
+(unit ais-wallenstein
+ (growth_range 3 6)
+ (stats (speed 136) (max_hp 7618) (attack 2665) (defense 1455)
+   (critical_rate 20%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 144))
+ (element light) (battle_type striker) (ultimate gale-of-sword-princess)
+
+ (skill swift-strike (slot 1) (display_name 신속한 일격) (input_targets enemies 1)
+   (effect strike (targets chosen (attack_contact)))
+   (trigger ais-swift-cooldown action_finished owner (per_action 1)
+     (when (event_skill swift-strike))
+     (probability (if (event_action_kind assist) 100% 70%))
+     (targets self (lower_cooldown gale-of-sword-princess 1)))
+   (level 2)
+   (level 3 (trigger ais-swift-cooldown action_finished owner (per_action 1)
+     (when (event_skill swift-strike))
+     (probability (if (event_action_kind assist) 100% 85%))
+     (targets self (lower_cooldown gale-of-sword-princess 1))))
+   (level 4)
+   (level 5 (trigger ais-swift-cooldown action_finished owner (per_action 1)
+     (when (event_skill swift-strike))
+     (targets self (lower_cooldown gale-of-sword-princess 1))))
+   (burst 1 80 0 (effect ariel (targets self (apply ais-ariel))))
+   (burst 2 120 3 (effect gale-reset (targets self (clear_cooldown gale-of-sword-princess))))
+   (burst 3 160 5
+     (effect strike (each chosen (attack_variant enhanced-swift-strike) (attack_contact)))
+     (effect extra-turn (targets self (extra_turn)))))
+
+ (skill tempest (slot 2) (display_name 템페스트) (selectable false) (input_targets none)
+   (level 2) (level 3) (level 4) (level 5))
+
+ (skill gale-of-sword-princess (slot 3) (display_name 검희의 바람)
+   (input_targets (if (has_status actor ais-ariel) (targets none) (targets enemies 1)))
+   (cooldown 5)
+   (effect gale (if (has_status actor ais-ariel)
+     (sequence (targets self (attack_variant lil-rafaga)) (targets enemies (attack_contact)))
+     (sequence (targets chosen (attack_contact)) (targets self (apply ais-ariel)))))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4 (effect gale (if (has_status actor ais-ariel)
+     (sequence (targets self (attack_variant lil-rafaga)) (targets enemies (attack_contact)))
+     (sequence (targets chosen (attack_contact))
+       (each self (apply ais-ariel) (extend_status ais-ariel 1))))))
+   (level 5))
+
+ (unlock (growth 4) swift-strike
+   (trigger ais-entry-ariel entered_battle owner 1 (targets self (apply ais-ariel))))
+ (unlock (growth 5) swift-strike
+   (trigger ais-growth-defense entered_battle owner 1 (targets other_allies (apply ais-growth-defense))))
+ (unlock (growth 6) swift-strike
+   (trigger ais-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment ais-wallenstein-ee) tempest
+   (trigger ais-gear-priority attack_contact enemy (per_turns owner 2 1)
+     (target owner) (targets self (gauge 25%p))))
+ (unlock (equipment ais-wallenstein-ee-plus10) tempest
+   (trigger ais-gear-priority attack_contact enemy (per_turns owner 2 1)
+     (target owner) (targets self (gauge 50%p)))))

@@ -1,0 +1,100 @@
+module BattleLab.Dsl.AisWallensteinTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private read file = file, File.ReadAllText(Path.Combine(root, file))
+let private pack =
+    [ read "units/ais-wallenstein.battle"
+      read "statuses/ais-ariel.battle"
+      read "statuses/ais-growth-defense.battle" ]
+let private run source = Dsl.loadMany (("ais-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+
+let private fixture =
+    String.concat "\n"
+        [ "(unit foe (stats (speed 80) (max_hp 1000))"
+          " (skill jab (slot 1) (input_targets enemies 1)"
+          "   (effect strike (targets chosen (attack_contact)))))" ]
+let private cases lines = String.concat "\n" (fixture :: lines) |> run
+
+let private contacts result =
+    result.Events |> List.choose (function
+        | UnquantifiedAttackHit(trace, id, _) when trace.Action.Choice.SkillId = "gale-of-sword-princess" -> Some id
+        | _ -> None)
+
+[<TestCase(1, 1, 4)>]
+[<TestCase(3, 1, 3)>]
+[<TestCase(4, 2, 3)>]
+[<TestCase(5, 2, 3)>]
+let untransformedGaleHitsOnlyChosenTargetThenGrantsAriel level turns cooldown =
+    let result =
+        cases
+            [ "(scenario (seed 17) (max_turns 1)"
+              $" (fighter a ais-wallenstein blue (growth 3) (gauge 100) (levels (gale-of-sword-princess {level})))"
+              " (fighter e foe red) (fighter f foe red)"
+              " (act a gale-of-sword-princess e))" ]
+    let ais = result.State.Units["a"]
+    eq ["e"] (contacts result)
+    eq (Some turns) ais.Statuses["ais-ariel"].Head.RemainingTurns
+    eq cooldown ais.Cooldowns["gale-of-sword-princess"]
+
+[<TestCase(4, 0)>]
+[<TestCase(5, 0)>]
+[<TestCase(6, 25)>]
+let firstGaleAtFourStarsUsesNoTargetAndAttacksAllEnemies growth ap =
+    let result =
+        cases
+            [ "(scenario (seed 17) (max_turns 1)"
+              $" (fighter a ais-wallenstein blue (growth {growth}) (gauge 100))"
+              " (fighter ally foe blue) (fighter e foe red) (fighter f foe red)"
+              " (act a gale-of-sword-princess))" ]
+    eq ["e"; "f"] (contacts result)
+    eq ap result.State.Units["a"].ActionPoints
+    eq (growth >= 5) (result.State.Units["ally"].Statuses.ContainsKey "ais-growth-defense")
+    eq false (result.State.Units["a"].Statuses.ContainsKey "ais-growth-defense")
+
+[<TestCase(1, 80, 2)>]
+[<TestCase(2, 120, 0)>]
+let swiftBurstGrantsArielAndSecondTierClearsGale burst ap expected =
+    let result =
+        cases
+            [ "(scenario (seed 17) (max_turns 2)"
+              $" (fighter a ais-wallenstein blue (growth 3) (speed 100) (gauge 100) (ap {ap}) (levels (swift-strike 5)))"
+              " (fighter e foe red (speed 1))"
+              " (act a gale-of-sword-princess e)"
+              $" (act a swift-strike (burst {burst}) e))" ]
+    let ais = result.State.Units["a"]
+    eq 0 ais.ActionPoints
+    eq expected (ais.Cooldowns |> Map.tryFind "gale-of-sword-princess" |> Option.defaultValue 0)
+    eq ["e"] (contacts result)
+
+[<Test>]
+let burstThreeCarriesArielIntoImmediateUntargetedGale () =
+    let result =
+        cases
+            [ "(scenario (seed 17) (max_turns 2)"
+              " (fighter a ais-wallenstein blue (growth 5) (gauge 100) (ap 160))"
+              " (fighter e foe red (gauge 99)) (fighter f foe red)"
+              " (act a swift-strike (burst 3) e)"
+              " (act a gale-of-sword-princess))" ]
+    let skills = result.Events |> List.choose (function SkillUsed trace -> Some trace.Action.Choice.SkillId | _ -> None)
+    eq ["swift-strike"; "gale-of-sword-princess"] skills
+    eq ["e"; "f"] (contacts result)
+    eq 0 result.State.Units["a"].ActionPoints
+
+[<TestCase("", 0)>]
+[<TestCase("(equipment ais-wallenstein-ee)", 25)>]
+[<TestCase("(equipment ais-wallenstein-ee ais-wallenstein-ee-plus10)", 50)>]
+let gearAppliesOneRateAcrossTwoHitsBeforeAisActs gear priority =
+    let result =
+        cases
+            [ "(scenario (seed 17) (max_turns 2)"
+              $" (fighter a ais-wallenstein blue (speed 1) {gear})"
+              " (fighter e foe red (gauge 101)) (fighter f foe red (gauge 100))"
+              " (act e jab a) (act f jab a))" ]
+    eq (Rational.ofInt priority) result.State.Units["a"].Gauge

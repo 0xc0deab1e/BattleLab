@@ -54,6 +54,7 @@ module internal OuterplaneImport =
               (2000068, None), ("dahlia", ["icicle-lance"; "absolute-zero"; "diamond-dust"])
               (2000009, None), ("eva", ["firing-lens"; "healing"; "generating-boundary"])
               (2000074, None), ("dianne", ["hubby-captured"; "not-letting-you-go"; "blessed-wedding-road"])
+              (2000096, None), ("ais-wallenstein", ["swift-strike"; "tempest"; "gale-of-sword-princess"])
               (2000043, None), ("eternal", ["feast-of-the-dead"; "fools-paradise"; "cannot-live-forever"])
               (2000057, None), ("sterope", ["shatter"; "begin-the-crusade"; "fight-ferociously"])
               (2000087, None), ("rey", ["blade-dance"; "pulse-release"; "faster-than-bullets"])

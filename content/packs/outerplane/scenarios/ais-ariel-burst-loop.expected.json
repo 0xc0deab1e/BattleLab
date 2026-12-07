@@ -1,0 +1,22 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 7618,
+    "e": 1000,
+    "f": 1000
+  },
+  "skills": [
+    "swift-strike",
+    "gale-of-sword-princess"
+  ],
+  "bursts": [
+    {
+      "skillId": "swift-strike",
+      "burstLevel": 3
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "entries": [
+    {
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ais-wallenstein",
+        "https://outerpedia.com/characters/ais-wallenstein",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000096.json"
+      ],
+      "observations": [
+        "observations/ais-wallenstein.md"
+      ],
+      "verification": "Tested",
+      "id": "ais-wallenstein",
+      "kind": "unit",
+      "name": "Ais Wallenstein",
+      "localizedNames": {
+        "ko": "아이즈 발렌슈타인"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-03-25"
+      },
+      "file": "units/ais-wallenstein.battle",
+      "scope": "에어리얼에 따른 S3 단일/광역 전환, S1 쿨타임·버스트, 초월·장비 행동 게이지",
+      "dependencies": [
+        "outerplane/ais-ariel",
+        "outerplane/ais-growth-defense"
+      ],
+      "implementation": "Partial",
+      "evidence": [
+        {
+          "rule": "에어리얼이 활성일 때 기존 S3 대신 릴 라파가를 사용한다.",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "동일 이벤트에서 에어리얼 재부여/소비 및 장비 2턴 발동 제한은 문서화한 가설 범위다.",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공개 툴팁을 바탕으로 한 교체기·행동 순서 모델이며 정량 피해가 아닙니다."
+      ],
+      "omissions": [
+        {
+          "subject": "템페스트 연속 스탯 및 피해",
+          "specification": "HP 감소 비례 ATK/치확, 보스 피해 및 일반·강화 공격 피해, 릴 라파가 방어 무시",
+          "missing": "동적 HP 비례 상시 Modifier와 보스 분류, 세부 피해 공식",
+          "required": "원본 산식 또는 게임 관측과 범용 엔진 기능",
+          "impact": "추가 턴과 쿨타임/범위만 분석할 수 있고 피해·치명 수치 분석은 지원하지 않습니다.",
+          "observation": "observations/ais-wallenstein.md"
+        },
+        {
+          "subject": "조립 스탯과 기타 장비·체인",
+          "specification": "장비의 암속성 피해 감소 수치와 피격 AP 옵션, 성장 보스 피해, WG 및 체인",
+          "missing": "장비 옵션의 귀속·장착과 WG/체인 지원",
+          "required": "수치·기능 검증",
+          "impact": "장비로부터는 피격 시 행동 게이지만 반영합니다. 시전자 자신의 방어력은 도감 참조에 두고 별도 보정을 적용하지 않습니다.",
+          "observation": "observations/ais-wallenstein.md"
+        }
+      ]
+    },
+    {
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ais-wallenstein",
+        "https://outerpedia.com/characters/ais-wallenstein",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000096.json"
+      ],
+      "observations": [
+        "observations/ais-wallenstein.md"
+      ],
+      "verification": "Tested",
+      "id": "ais-ariel",
+      "kind": "status",
+      "name": "Ariel",
+      "file": "statuses/ais-ariel.battle",
+      "scope": "검희의 바람 교체 조건",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "에어리얼 상태가 검희의 바람의 교체 조건이며, S1 B1과 4성 입장 및 기본 S3에서 획득할 수 있다.",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "대신 사용하는 릴 라파가가 상태를 별도 소비하거나 재부여하지 않는다고 가정합니다."
+      ],
+      "omissions": []
+    },
+    {
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ais-wallenstein",
+        "https://outerpedia.com/characters/ais-wallenstein",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000096.json"
+      ],
+      "observations": [
+        "observations/ais-wallenstein.md"
+      ],
+      "verification": "Tested",
+      "id": "ais-growth-defense",
+      "kind": "status",
+      "name": "Ais Ally Defense",
+      "file": "statuses/ais-growth-defense.battle",
+      "scope": "5성 다른 아군 방어력 +10%",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "5성 아군 방어력 +10%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "이미 반영된 도감/조립 자기 스탯에 재적용하지 않습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ais-ariel-burst-loop",
+      "file": "scenarios/ais-ariel-burst-loop.battle",
+      "definitions": [
+        "outerplane/ais-wallenstein"
+      ],
+      "description": "Ais B3 grants Ariel and an immediate extra turn; the second selection activates the untargeted Lil Rafaga replacement."
+    }
+  ]
+}
