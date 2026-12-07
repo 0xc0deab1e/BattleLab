@@ -10,6 +10,53 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase("source_death")>]
+[<TestCase("expires")>]
+[<TestCase("dispel")>]
+[<TestCase("replacement")>]
+[<TestCase("legacy")>]
+let finiteStatusLifetimePreservesReasonAndSnapshot mode =
+    let expiry = if mode = "expires" then "1" else "2"
+    let flag = if mode = "legacy" then "" else "(ends_on_source_death true)"
+    let effect =
+        match mode with
+        | "source_death" | "legacy" -> "(targets enemies (damage 100))"
+        | "dispel" -> "(targets self (clear_debuffs 1))"
+        | "replacement" -> "(targets self (apply mark))"
+        | _ -> "(targets self (ap 1))"
+    let source = $"""
+(status mark (category debuff) (duration owner_turn_end {expiry}) (stacking replace) {flag})
+(unit caster (stats (speed 120) (max_hp 100))
+ (skill cast (input_targets enemies 1) (effect mark (targets chosen (apply mark)))))
+(unit holder (stats (speed 100) (max_hp 100))
+ (skill react (input_targets none) (effect result {effect})))
+(scenario (seed 0) (max_turns 2)
+ (fighter caster caster blue (gauge 100))
+ (fighter holder holder red (gauge 100))
+ (act caster cast holder) (act holder react))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let removals = result.Events |> List.choose (function StatusRemoved("holder", "mark", instance, reason) -> Some (instance, reason) | _ -> None)
+    let expected =
+        match mode with
+        | "source_death" -> [SourceDeath]
+        | "expires" -> [Expired]
+        | "dispel" -> [Dispelled]
+        | _ -> []
+    eq expected (removals |> List.map snd)
+    removals |> List.iter (fun (instance, _) ->
+        eq "caster" instance.SourceId
+        eq "holder" instance.HolderId)
+    if mode = "source_death" then
+        let death = result.Events |> List.findIndex (function Died "caster" -> true | _ -> false)
+        let removal = result.Events |> List.findIndex (function StatusRemoved("holder", "mark", _, SourceDeath) -> true | _ -> false)
+        Assert.That(removal, Is.GreaterThan death)
+    if mode = "replacement" then
+        let previous, current = result.Events |> List.pick (function StatusReplaced("holder", "mark", previous, current) -> Some (previous, current) | _ -> None)
+        eq "caster" previous.SourceId
+        eq "holder" current.SourceId
+        eq "holder" current.HolderId
+
 [<TestCase(0, false)>]
 [<TestCase(4, false)>]
 [<TestCase(5, true)>]

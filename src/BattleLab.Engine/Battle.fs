@@ -489,22 +489,27 @@ module Battle =
     let rec private emitWithDamage rules origin damage event execution =
         let observed = observeEvent rules origin damage false event execution
 
-        let ends (status: StatusInstance) =
+        let removal (status: StatusInstance) =
             match status.Definition.Duration, event with
-            | _, Died id when status.Definition.EndsOnHolderDeath && status.HolderId = id -> true
-            | UntilEvent HolderDied, Died id -> status.HolderId = id
-            | UntilEvent SourceDied, Died id -> status.SourceId = id
-            | UntilEvent HolderRevived, Revived id -> status.HolderId = id
-            | _ -> false
+            | _, Died id when status.Definition.EndsOnSourceDeath && status.SourceId = id -> Some SourceDeath
+            | _, Died id when status.Definition.EndsOnHolderDeath && status.HolderId = id -> Some EndCondition
+            | UntilEvent HolderDied, Died id when status.HolderId = id -> Some EndCondition
+            | UntilEvent SourceDied, Died id when status.SourceId = id -> Some EndCondition
+            | UntilEvent HolderRevived, Revived id when status.HolderId = id -> Some EndCondition
+            | _ -> None
 
         match event, observed.Failure with
         | (Died _ | Revived _), None ->
             observed.State.Order
-            |> List.collect (fun id -> observed.State.Units[id].Statuses |> StatusInstance.all |> Seq.filter ends |> Seq.toList)
-            |> List.fold (fun current status ->
+            |> List.collect (fun id ->
+                observed.State.Units[id].Statuses
+                |> StatusInstance.all
+                |> Seq.choose (fun status -> removal status |> Option.map (fun reason -> status, reason))
+                |> Seq.toList)
+            |> List.fold (fun current (status, reason) ->
                 current
                 |> deleteStatus status
-                |> emitWithDamage rules origin damage (StatusRemoved(status.HolderId, status.Definition.Id, status, EndCondition))) observed
+                |> emitWithDamage rules origin damage (StatusRemoved(status.HolderId, status.Definition.Id, status, reason))) observed
         | _ -> observed
 
     let private emit rules origin = emitWithDamage rules origin None

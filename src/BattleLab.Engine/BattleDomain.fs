@@ -134,6 +134,7 @@ type StatusPolicy =
       Duration: Duration
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
+      EndsOnSourceDeath: bool
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       ModifierRefresh: ModifierRefreshPolicy
@@ -157,6 +158,7 @@ module StatusPolicy =
           Duration = Permanent
           DurationTick = TickOnBoundary
           EndsOnHolderDeath = false
+          EndsOnSourceDeath = false
           StackPolicy = Replace
           Modifiers = []
           ModifierRefresh = KeepApplicationConditions
@@ -389,7 +391,7 @@ type HpChange =
 
 type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
 
-type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted
+type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath
 
 type DamageConsequence =
     | DamageHpChanged of HpChange
