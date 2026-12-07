@@ -5,7 +5,7 @@
   "bursts": [],
   "checks": {
     "m": {"actionPoints": 0, "gauge": "0", "cooldowns": {"tea-service": 4}, "statuses": []},
-    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["marian-curse"]},
-    "e": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["marian-curse"]}
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["marian-curse", "marian-curse", "marian-curse"]},
+    "e": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["marian-curse", "marian-curse", "marian-curse"]}
   }
 }
