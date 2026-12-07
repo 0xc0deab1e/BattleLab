@@ -2,8 +2,83 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "entries": [
+    {
+      "id": "primine",
+      "kind": "unit",
+      "name": "Primine",
+      "localizedNames": {
+        "ko": "프리미네"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "회복형",
+        "subclass": "릴리버",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-02-10"
+      },
+      "file": "units/primine.battle",
+      "dependencies": [
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-silence"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/primine",
+        "https://annoucements.outerplane.major7.kr/2026/02/09/260210_update_jp/"
+      ],
+      "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
+      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·침묵 상태·초월 HP·AP 및 전용장비 +10",
+      "observations": [
+        "observations/primine.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공개 스킬 및 강화 단계, 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "협공·회복의 조건, B3 대상과 면역, 신속 대응 경계, 전용장비 +10 지급 대상",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "실드 및 일반 침묵의 행동 제한은 미구현이다. 실제 게임과의 대조는 수행하지 않았다."
+      ],
+      "omissions": [
+        {
+          "subject": "실드와 레테",
+          "specification": "S3 실드 및 실드 아군 피해 증가, 속성 조건부 피해 감소",
+          "missing": "실드 계수와 조건부 피해 모델",
+          "required": "실드 수치 관측 및 장비 규칙 확인",
+          "impact": "실드 생존 효과와 피해 보너스 제외",
+          "observation": "observations/primine.md"
+        },
+        {
+          "subject": "일반 침묵",
+          "specification": "침묵 중 사용 가능 스킬 제한",
+          "missing": "행동 선택 제한",
+          "required": "침묵 규칙 모델링",
+          "impact": "상태와 면역만 처리",
+          "observation": "observations/primine.md"
+        },
+        {
+          "subject": "피해 및 체인",
+          "specification": "S1 피해 및 WG·CP·체인, 협공 시 별도 회복",
+          "missing": "피해 계수와 체인 패시브",
+          "required": "실측 및 체인 모델",
+          "impact": "공격 접촉과 기본 스킬 효과만 처리",
+          "observation": "observations/primine.md"
+        }
+      ]
+    },
     {
       "id": "monad-eva",
       "kind": "unit",
@@ -1362,6 +1437,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "primine-assist",
+      "file": "scenarios/primine-assist.battle",
+      "definitions": [
+        "outerplane/primine"
+      ],
+      "description": "Verify Lv5 S1 healing and assist without consuming an ally turn."
+    },
     {
       "id": "eva-assist-support",
       "file": "scenarios/eva-assist-support.battle",
