@@ -23,6 +23,7 @@
   <Compile Include="LeoTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
+  <Compile Include="LishaTests.fs" />
   <Compile Include="EternalTests.fs" />
   <Compile Include="TitiaTests.fs" />
   <Compile Include="StandardEvaTests.fs" />

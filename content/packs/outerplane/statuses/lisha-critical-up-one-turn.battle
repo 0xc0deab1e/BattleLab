@@ -1,0 +1,4 @@
+(status lisha-critical-up-one-turn
+ (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (modifier critical_rate flat 0.5 always dynamic))
