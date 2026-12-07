@@ -1,0 +1,139 @@
+{
+  "entries": [
+    {
+      "id": "noa",
+      "kind": "unit",
+      "name": "Noa",
+      "localizedNames": {
+        "ko": "노아"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/noa.battle",
+      "dependencies": [
+        "outerplane/noa-kaizer-energy",
+        "outerplane/noa-growth-critical",
+        "outerplane/outerplane-critical-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/noa",
+        "https://outerpedia.com/characters/noa",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000022.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치명 피해 분리",
+      "scope": "자기 턴 기본 치명 접촉의 광역 추가타, 고유 자원, 카이저X, 버스트 및 초월",
+      "observations": [
+        "observations/noa.md"
+      ],
+      "evidence": [
+        {
+          "rule": "자기 턴 치명 추가타, 자원 소모 기준, 카이저X 치확과 직접 확인되는 AP·CT",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "자원 상한 5, 적용·소비 순서, 유효 치확 기준 접촉",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해와 강화별 피해 차이는 계산하지 않음.",
+        "비정량 접촉은 명중 및 치명 면역을 추정하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "스킬 피해·카이저 에너지 5개 피해 보너스",
+          "specification": "카이저 캐논과 에너지 소모 카이저X의 대상 최대 체력 비례 피해, 일반 스킬 피해 및 강화 피해 증가",
+          "missing": "기본·대상 체력 비례 피해 계수",
+          "required": "대상 HP가 다른 두 개 이상의 통제 실측과 단계별 계수",
+          "impact": "접촉·턴 순환만 계산하며 피해, 처치, 피해 기반 반응의 우위를 예측할 수 없음.",
+          "observation": "observations/noa.md"
+        },
+        {
+          "subject": "전용장비",
+          "specification": "카이저X의 대상 수 비례 피해 보정, +10 한 대상 30% 관통 및 수속성 대상 피해 증가",
+          "missing": "대상 수별 계수 및 검증된 카이저X 정량 피해",
+          "required": "대상 수·속성·방어력이 다른 실측 및 장비 +0/+10 대조",
+          "impact": "전용장비의 피해량 변화는 계산하지 않음.",
+          "observation": "observations/noa.md"
+        },
+        {
+          "subject": "WG·체인·협공 피해",
+          "specification": "체인 마무리 CP +25, 강화·초월 WG 및 협공의 대상 HP 비례 피해",
+          "missing": "WG/CP 시스템과 협공 피해 계수",
+          "required": "체인 행동 및 정량 피해 모델",
+          "impact": "협공에서 노아가 기본 접촉을 할 수 있으나 추가 피해·WG는 계산하지 않음.",
+          "observation": "observations/noa.md"
+        }
+      ]
+    },
+    {
+      "id": "noa-kaizer-energy",
+      "kind": "status",
+      "name": "Kaizer Energy",
+      "file": "statuses/noa-kaizer-energy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/noa",
+        "https://outerpedia.com/characters/noa",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000022.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "노아의 자체 자원 카운터, 상한 5",
+      "evidence": [
+        {
+          "rule": "노아의 자체 자원 카운터, 상한 5",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "noa-growth-critical",
+      "kind": "status",
+      "name": "Noa Team Critical Damage",
+      "file": "statuses/noa-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/noa",
+        "https://outerpedia.com/characters/noa",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000022.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "한 인스턴스당 아군 치명 피해 +4%p",
+      "evidence": [
+        {
+          "rule": "한 인스턴스당 아군 치명 피해 +4%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "noa-kaizer-cycle",
+      "file": "scenarios/noa-kaizer-cycle.battle",
+      "definitions": [
+        "outerplane/noa"
+      ],
+      "description": "Own-turn critical S1 queues one AoE Cannon, then S3 consumes five Kaizer Energy without inventing damage."
+    }
+  ]
+}
