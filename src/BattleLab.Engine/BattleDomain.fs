@@ -350,12 +350,16 @@ type ActionId =
     { TurnNumber: int64
       Ordinal: int }
 
+type SkillClassification = AttackSkill | NonAttackSkill
+
 type ActionTrace =
     { Id: ActionId
       Action: PendingAction
       ParentAction: ActionId option
       TriggerId: string option
-      PreventsEnemyResponses: bool }
+      PreventsEnemyResponses: bool
+      IsArea: bool
+      SkillClassification: SkillClassification option }
 
 type DamageId =
     { TurnNumber: int64
@@ -677,6 +681,7 @@ type ActionContract =
     { HasSkill: string -> string -> bool
       SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
+      SkillMetadata: string -> ActionChoice -> bool * SkillClassification option
       CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option

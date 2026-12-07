@@ -10,6 +10,25 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase("area", "attack", "(targets enemies (attack_contact))", 5)>]
+[<TestCase("single", "attack", "(targets enemies (attack_contact))", 1)>]
+[<TestCase("single", "non_attack", "(targets self (heal 1))", 2)>]
+let attackClassificationDoesNotDependOnTargetCountOrDamage scope kind effect expectedAp =
+    let source = $"""
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets none) (damage_policy {scope} allow_revival) (skill_class {kind})
+    (effect main {effect}))
+  (passive (trigger attack-kind skill_used owner 1 (when (event_skill_class attack)) (targets self (ap 1))))
+  (passive (trigger support-kind skill_used owner 1 (when (event_skill_class non_attack)) (targets self (ap 2))))
+  (passive (trigger area-kind attack_contact owner 1 (when (event_area)) (targets self (ap 4)))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq expectedAp result.State.Units["a"].ActionPoints
+    eq 100 result.State.Units["b"].Hp
+    eq 0I result.State.Random.DrawCount
+
 [<Test>]
 let readsShieldAndActualDamageFromTheirOwnSources () =
     let source = """

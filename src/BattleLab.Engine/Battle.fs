@@ -955,9 +955,16 @@ module Battle =
 
     let private runAction (rules: BattleRules) execution action parent (trigger: (TriggerPlan * TriggerEvent) option) =
         let ordinal = execution.NextActionOrdinal + 1
+        let area, classification =
+            if PendingAction.usesSkill action then
+                execution.ActionContract
+                |> Option.map (fun contract -> contract.SkillMetadata action.ActorId action.Choice)
+                |> Option.defaultValue (false, None)
+            else false, None
         let trace: ActionTrace =
             { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent
               TriggerId = trigger |> Option.map (fst >> _.Id)
+              IsArea = area; SkillClassification = classification
               PreventsEnemyResponses =
                 PendingAction.usesSkill action &&
                 (execution.ActionContract |> Option.exists (fun contract -> contract.PreventsEnemyResponses action.ActorId action.Choice.SkillId)) }

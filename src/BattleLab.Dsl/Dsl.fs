@@ -177,6 +177,12 @@ module Dsl =
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
         | "event_critical", [] -> EventWasCritical
+        | "event_area", [] -> EventWasArea
+        | "event_skill_class", [kind] ->
+            match atom kind with
+            | "attack" -> EventSkillClassifiedAs AttackSkill
+            | "non_attack" -> EventSkillClassifiedAs NonAttackSkill
+            | _ -> fail kind "Expected attack or non_attack"
         | "event_attack_defeat", [] -> EventWasAttackDefeat
         | "has_shield", [who] -> Compare(ShieldRemaining(readRole statuses scoped who), Greater, number 0)
         | "event_action_kind", [name] ->
@@ -853,6 +859,7 @@ module Dsl =
                 let mutable cooldownBeforeEffects = None
                 let mutable preventsResponses = None
                 let mutable damage = None
+                let mutable classification = None
                 let mutable selectable = None
                 let mutable selectionCondition = None
                 let mutable levels = []
@@ -896,6 +903,11 @@ module Dsl =
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
                     | "damage_policy",_ when damage.IsNone -> damage <- Some(damagePolicy item)
+                    | "skill_class", [kind] when classification.IsNone ->
+                        classification <-
+                            match atom kind with
+                            | "attack" -> Some AttackSkill | "non_attack" -> Some NonAttackSkill
+                            | _ -> fail kind "Expected attack or non_attack"
                     | "effect",[id;body] -> effects <- effects @ [atom id,id,whole statuses skills body]
                     | "trigger", _ -> triggers <- triggers @ [trigger statuses skills item]
                     | _ -> fail item "Invalid or duplicate base skill field"
@@ -905,6 +917,7 @@ module Dsl =
                            PreventsEnemyResponses = defaultArg preventsResponses false
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
                            SelectionCondition = selectionCondition
+                           Classification = classification
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =

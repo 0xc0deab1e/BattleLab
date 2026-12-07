@@ -308,6 +308,14 @@ module EffectEvaluator =
                 match signal.Event, signal.Damage with
                 | Died _, Some damage -> damage.Profile.IsAttackHit
                 | _ -> false) |> Ok
+        | EventWasArea ->
+            context.Roles.TriggerEvent |> Option.exists (fun signal ->
+                match signal.Damage with
+                | Some damage -> damage.Profile.Policy.IsArea
+                | None -> signal.Origin |> Option.exists _.IsArea) |> Ok
+        | EventSkillClassifiedAs classification ->
+            context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.bind _.SkillClassification
+            |> (=) (Some classification) |> Ok
         | EventStatusExpired id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)

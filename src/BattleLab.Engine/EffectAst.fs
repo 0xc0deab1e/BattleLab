@@ -82,6 +82,8 @@ module EffectAst =
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
         | EventWasCritical
+        | EventWasArea
+        | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat
         | EventStatusIs of statusId: string
         | EventStatusExpired of statusId: string
