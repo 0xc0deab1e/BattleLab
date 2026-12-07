@@ -1,0 +1,11 @@
+{
+ "seed": "89", "turns": "1", "outcome": {"kind": "ongoing"},
+ "hp": {"a": 4000, "l": 2000, "d": 3000, "e": 3000},
+ "skills": ["area", "stellar-blessing"], "bursts": [],
+ "checks": {
+  "a": {"actionPoints": 0, "gauge": "0", "cooldowns": {"area": 4}, "statuses": ["liselotte-astral-shield", "outerplane-defense-up"]},
+  "l": {"actionPoints": 0, "gauge": "0", "cooldowns": {"stellar-blessing": 3}, "statuses": ["liselotte-astral-shield", "outerplane-defense-up"]},
+  "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+  "e": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []}
+ }
+}

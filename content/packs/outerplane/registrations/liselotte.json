@@ -1,0 +1,143 @@
+{
+  "entries": [
+    {
+      "id": "liselotte",
+      "kind": "unit",
+      "name": "Liselotte",
+      "localizedNames": {
+        "ko": "리젤로테"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-06-17"
+      },
+      "file": "units/liselotte.battle",
+      "dependencies": [
+        "outerplane/liselotte-astral-shield",
+        "outerplane/liselotte-team-speed-5",
+        "outerplane/liselotte-team-speed-10",
+        "outerplane/outerplane-defense-up"
+      ],
+      "implementation": "Partial",
+      "scope": "최저 체력 비율 회복·누적 버스트, 아군 전체 공격 반응 실드, 정화·쿨타임 감소, 초월 속도",
+      "observations": [
+        "observations/liselotte.md"
+      ],
+      "limitations": [
+        "전체 공격 실패·실드 교체 우선순위는 인게임 미대조."
+      ],
+      "omissions": [
+        {
+          "subject": "실드 조건부 전용장비와 WG/체인",
+          "specification": "실드 보유 아군의 피해 감소 및 +10 피해 증가, WG/체인/협공",
+          "missing": "범용 실드 조건 병합, 장비 정확 수치, 별도 전투 규칙",
+          "required": "공용 기능 및 원본 장비 수치 검증",
+          "impact": "장비 피해 보정 및 체인 성능 미예측",
+          "observation": "observations/liselotte.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/liselotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "liselotte-astral-shield",
+      "kind": "status",
+      "name": "liselotte-astral-shield",
+      "file": "statuses/liselotte-astral-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "피격 피해 흡수; 대상 최대 체력에 비례",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/liselotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "liselotte-team-speed-5",
+      "kind": "status",
+      "name": "liselotte-team-speed-5",
+      "file": "statuses/liselotte-team-speed-5.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4~5성 아군 속도 +5",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/liselotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "liselotte-team-speed-10",
+      "kind": "status",
+      "name": "liselotte-team-speed-10",
+      "file": "statuses/liselotte-team-speed-10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 아군 속도 +10",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/liselotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "liselotte-stellar-blessing",
+      "file": "scenarios/liselotte-stellar-blessing.battle",
+      "definitions": [
+        "outerplane/liselotte"
+      ],
+      "description": "Liselotte responds once to an allied area attack and protects both allies."
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+(status liselotte-team-speed-10 (category unique) (duration permanent)
+ (dispellable false) (stacking independent) (modifier speed flat 10 always dynamic))
