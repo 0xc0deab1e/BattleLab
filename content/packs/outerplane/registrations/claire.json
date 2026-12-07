@@ -1,0 +1,220 @@
+{
+  "entries": [
+    {
+      "id": "claire",
+      "kind": "unit",
+      "name": "Claire",
+      "localizedNames": {
+        "ko": "클레어"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 1,
+        "growth": [
+          1,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/claire.battle",
+      "dependencies": [
+        "outerplane/claire-barrier",
+        "outerplane/claire-prayer-5",
+        "outerplane/claire-prayer-75",
+        "outerplane/claire-prayer-10",
+        "outerplane/claire-speed-5",
+        "outerplane/claire-speed-10",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-sustained-recovery"
+      ],
+      "implementation": "Partial",
+      "scope": "공격력 증가·스킬 레벨별 패시브, 최저 HP 아군 지속 회복, 버스트 AP·해제, 공격력 비례 실드, 장비 치명타 CT 환급 및 치명 버프",
+      "observations": [
+        "observations/claire.md"
+      ],
+      "limitations": [
+        "자신이 체력 비율 최저일 때의 S2 선택과 장비 치명타 발동 단위는 실전 관측 필요."
+      ],
+      "omissions": [
+        {
+          "subject": "전용장비 주옵션 및 체인·협공",
+          "specification": "지속성 피해 주옵션과 별도 WG/체인/협공",
+          "missing": "주옵션 정확한 수치 및 체인·별도 협공 모델",
+          "required": "장비 수치 확인 및 범용 모델 검증",
+          "impact": "장비 주옵션 수치 및 독립 협공·체인 효과 미예측",
+          "observation": "observations/claire.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "claire-barrier",
+      "kind": "status",
+      "name": "claire-barrier",
+      "file": "statuses/claire-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "공격력 비례 2턴 실드",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "claire-prayer-5",
+      "kind": "status",
+      "name": "claire-prayer-5",
+      "file": "statuses/claire-prayer-5.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S2 Lv2 패시브 공격력 +5%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "claire-prayer-75",
+      "kind": "status",
+      "name": "claire-prayer-75",
+      "file": "statuses/claire-prayer-75.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S2 Lv3 패시브 공격력 +7.5%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "claire-prayer-10",
+      "kind": "status",
+      "name": "claire-prayer-10",
+      "file": "statuses/claire-prayer-10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S2 Lv4 이상 패시브 공격력 +10%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "claire-speed-5",
+      "kind": "status",
+      "name": "claire-speed-5",
+      "file": "statuses/claire-speed-5.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4성 수동 속도 +5",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "claire-speed-10",
+      "kind": "status",
+      "name": "claire-speed-10",
+      "file": "statuses/claire-speed-10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 수동 속도 +10",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/claire",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 효과 ID, 장비 효과 및 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "claire-quo-vadis",
+      "file": "scenarios/claire-quo-vadis.battle",
+      "definitions": [
+        "outerplane/claire"
+      ],
+      "description": "Claire uses her mastered prayer attack bonus to shield her team and grant sustained recovery."
+    }
+  ]
+}

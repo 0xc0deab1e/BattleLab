@@ -69,6 +69,7 @@
   <Compile Include="NellaTests.fs" />
   <Compile Include="AlphaTests.fs" />
   <Compile Include="DollyTests.fs" />
+  <Compile Include="ClaireTests.fs" />
   <Compile Include="DahliaTests.fs" />
   <Compile Include="CindyTests.fs" />
   <Compile Include="AdelieTests.fs" />
