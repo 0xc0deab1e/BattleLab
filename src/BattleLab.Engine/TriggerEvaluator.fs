@@ -62,8 +62,10 @@ module TriggerEvaluator =
             match trigger.Payload with
             | IndependentEffect effect -> trigger.Id, ExecuteEffect, Some(fun action -> EffectEvaluator.steps action effect)
             | ReferencedSkill(skillId, cooldown) -> skillId, UseSkill cooldown, None
+            | BasicCounter -> trigger.Id, UseSkill KeepCooldown, None
+        let usesBasic = match trigger.Payload with BasicCounter -> true | _ -> false
         let action =
-            { PendingAction.create owner trigger.Kind { SkillId = id; BurstLevel = 0; Targets = [] } payload with
+            { PendingAction.create owner (if usesBasic then Counter else trigger.Kind) { SkillId = id; BurstLevel = 0; Targets = [] } payload with
                 Eligibility = trigger.Eligibility }
         let defaultOwnerLife = if trigger.Kind = DeathReaction then DeadOnly else LivingOnly
         let ownerLife = defaultArg trigger.OwnerLife defaultOwnerLife
@@ -72,6 +74,7 @@ module TriggerEvaluator =
           Id = trigger.Id
           Action = action
           Limit = trigger.Limit
+          UsesBasicCounter = usesBasic
           Boundary = trigger.Boundary
           Status = None
           RequiresStatus = trigger.RequiresStatus

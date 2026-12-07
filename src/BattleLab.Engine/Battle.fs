@@ -470,7 +470,22 @@ module Battle =
                 else
                     let roles =
                         { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
-                    match plan.Observe execution.State roles with
+                    let resolveBasic (action: PendingAction) =
+                        if not plan.UsesBasicCounter then Some action
+                        else
+                            match signal.Origin, signal.SourceId, signal.TargetId with
+                            | Some attack, Some attacker, Some target when
+                                attack.Action.Kind <> Counter && target = plan.OwnerId &&
+                                action.ActorId = plan.OwnerId && attacker <> target &&
+                                (match signal.Event with
+                                 | UnquantifiedAttackHit _ | CriticalAttackContact _ -> true
+                                 | AttackHit hit | DamageApplied hit -> hit.Result.Context.Profile.IsAttackHit
+                                 | _ -> false) ->
+                                execution.ActionContract
+                                |> Option.bind (fun contract -> contract.BasicSkill target)
+                                |> Option.map (fun skill -> { action with Choice = { action.Choice with SkillId = skill; Targets = [attacker] } })
+                            | _ -> None
+                    match plan.Observe execution.State roles |> Result.map (Option.bind resolveBasic) with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
                     | Ok(Some action) when permitsReaction preventsOtherResponses execution.State origin event action ->
                         match tryReserve plan signal current with
@@ -528,7 +543,7 @@ module Battle =
         { execution with NextApplicationOrdinal = execution.NextApplicationOrdinal + 1L }
         |> logEvent (EffectApplicationChecked trace)
 
-    let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
+    let private applyStatus rules origin holder source (definition: StatusPolicy) value durationOverride execution =
         let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, BuffApplication.application unit definition)
         match target, Damage.normalizeStatusValue definition value with
         | Some (_, Some change), Some _ ->
@@ -538,10 +553,12 @@ module Battle =
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
             let captured () = EffectiveStats.captureApplicationModifiers execution.State unit definition
+            let duration = durationOverride |> Option.orElseWith (fun () -> StatusInstance.duration definition.Duration)
             let fresh previous event =
                 let next = execution.State.NextStatusId
                 let instance =
                     { StatusInstance.create next source holder definition value with
+                        RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
@@ -567,7 +584,7 @@ module Battle =
                     { prior with
                         ActiveApplicationModifiers = activeModifiers
                         Stacks = stacks
-                        RemainingTurns = StatusInstance.duration definition.Duration
+                        RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn }
                 let event =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
@@ -597,12 +614,12 @@ module Battle =
                     |> emit rules origin (StatusApplied(recipient, id, moved))
         | _ -> execution
 
-    let private reduceDebuffDurations rules origin holder turns execution =
+    let private reduceDurations rules origin holder category turns execution =
         if turns <= 0 then execution
         else
             execution.State.Units[holder].Statuses
             |> StatusInstance.all
-            |> Seq.filter (fun status -> status.Definition.Category = Debuff && status.RemainingTurns.IsSome)
+            |> Seq.filter (fun status -> status.Definition.Category = category && status.RemainingTurns.IsSome)
             |> Seq.toList
             |> List.fold (fun current status ->
                 let id = status.Definition.Id
@@ -855,22 +872,31 @@ module Battle =
             | _ -> execution
         | ApplyStatus(id, statusId, status) when status.RemainingTurns > 0 && status.TurnStartDamage >= 0 ->
             let definition = (StatusInstance.legacy 0L source id statusId status).Definition
-            applyStatus rules origin id source definition zero execution
+            applyStatus rules origin id source definition zero None execution
         | ApplyStatus _ -> execution
         | ApplyDefinedStatus(id, statusId, source, value) ->
             match Map.tryFind statusId execution.StatusDefinitions with
-            | Some definition -> applyStatus rules origin id source definition.Policy value execution
+            | Some definition -> applyStatus rules origin id source definition.Policy value None execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
         | TransferBuff(holder, recipient, id) -> transferBuff rules origin holder recipient id execution
-        | ExtendFiniteBuffs(id, turns) ->
+        | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
+            match Map.tryFind statusId execution.StatusDefinitions with
+            | Some definition ->
+                match StatusInstance.duration definition.Policy.Duration with
+                | Some _ when turns > 0 -> applyStatus rules origin id source definition.Policy value (Some turns) execution
+                | _ -> { execution with Failure = Some(InvalidStatusDurationOverride statusId) }
+            | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | ExtendFiniteBuffs(id, turns) | ExtendFiniteDebuffs(id, turns) ->
+            let category = match operation with ExtendFiniteBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
             |> Map.toList
             |> List.fold (fun current (statusId, instances) ->
-                if instances |> List.exists (fun status -> status.Definition.Category = Buff && status.RemainingTurns.IsSome) then
+                if instances |> List.exists (fun status -> status.Definition.Category = category && status.RemainingTurns.IsSome) then
                     extendStatusDuration rules origin id statusId turns current
                 else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
-        | ReduceDebuffDurations(id, turns) -> reduceDebuffDurations rules origin id turns execution
+        | ReduceDebuffDurations(id, turns) -> reduceDurations rules origin id Debuff turns execution
+        | ReduceBuffDurations(id, turns) -> reduceDurations rules origin id Buff turns execution
         | RemoveDebuffs(id, count) | RemoveBuffs(id, count) ->
             let category = match operation with RemoveBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
@@ -1090,6 +1116,10 @@ module Battle =
                 let defaultTargets () = Ok(rules.ResolveTargets state action, execution)
                 let resolved =
                     match pending.Trigger with
+                    | Some(plan, _) when plan.UsesBasicCounter ->
+                        let targets =
+                            action.Choice.Targets |> List.filter (fun id -> Map.tryFind id state.Units |> Option.exists alive)
+                        Ok((if List.isEmpty targets then None else Some targets), execution)
                     | Some(plan, signal) ->
                         match plan.Targets with
                         | Some select ->

@@ -453,6 +453,8 @@ module EffectEvaluator =
                     Error(InvalidEffectValue("AP change", amount))
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
         | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
+        | ExtendDebuffs value -> integerValue "debuff extension" 0 value (fun turns -> ExtendFiniteDebuffs(target.Id, turns))
+        | ShortenBuffs value -> integerValue "buff duration reduction" 0 value (fun turns -> ReduceBuffDurations(target.Id, turns))
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
@@ -473,6 +475,10 @@ module EffectEvaluator =
                         { RemainingTurns = duration; BlocksAction = blocksAction; TurnStartDamage = amount })))
         | ApplyDefined(id, value) ->
             evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
+        | ApplyDefinedFor(id, value, duration) ->
+            integer current "status duration" 1 duration |> Result.bind (fun turns ->
+                evaluate current value |> Result.map (fun amount ->
+                    ApplyDefinedStatusFor(target.Id, id, context.Roles.OwnerId, amount, turns)))
         | StealBuff id -> Ok(TransferBuff(target.Id, context.Action.ActorId, id))
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
