@@ -1,0 +1,3 @@
+(status charlotte-team-damage-2
+ (category unique) (duration permanent) (dispellable false) (stacking independent)
+ (modifier damage_increase flat 2/100 always dynamic))

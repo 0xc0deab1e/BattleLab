@@ -29,6 +29,7 @@ module internal OuterplaneImport =
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
               (2000056, None), ("notia", ["nimble-dance"; "swift-support"; "crystalline-waltz"])
               (2000065, None), ("ame", ["blooming"; "pruning"; "flower-charm"])
+              (2000066, None), ("charlotte", ["secure-the-culprit"; "thinking-time"; "found-the-culprit"])
               (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
               (2000034, None), ("fenrir", ["wolf-kings-fangs"; "cowards-must-die"; "finish-them"])
               (2000055, None), ("aer", ["whatever"; "to-the-beach"; "gone-surfing"])

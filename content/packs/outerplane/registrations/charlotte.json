@@ -1,0 +1,120 @@
+{
+  "entries": [
+    {
+      "id": "charlotte",
+      "kind": "unit",
+      "name": "Charlotte",
+      "localizedNames": {
+        "ko": "샬롯"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-01-16"
+      },
+      "file": "units/charlotte.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/charlotte-team-damage-2",
+        "outerplane/charlotte-team-damage-4"
+      ],
+      "implementation": "Partial",
+      "scope": "전체 공격 반응, 마법형 대상 행동 게이지와 AP, 치명 강화 및 쿨타임 감소",
+      "observations": [
+        "observations/charlotte.md"
+      ],
+      "limitations": [
+        "전체 공격의 명중 실패와 전용장비 개별 원본 검증은 인게임 미대조."
+      ],
+      "omissions": [
+        {
+          "subject": "부가 장비와 WG·체인",
+          "specification": "수속성 대상 효과 적중, WG와 체인/협공의 별도 효과",
+          "missing": "전투 조건과 데이터 대조",
+          "required": "정확한 수속성 대상 장비 수치 및 공용 체인 선택 도입",
+          "impact": "수속성 장비 적중과 체인 데미지 예측 미지원",
+          "observation": "observations/charlotte.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/charlotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "charlotte-team-damage-2",
+      "kind": "status",
+      "name": "charlotte-team-damage-2",
+      "file": "statuses/charlotte-team-damage-2.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "아군 피해 증가 2%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/charlotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "charlotte-team-damage-4",
+      "kind": "status",
+      "name": "charlotte-team-damage-4",
+      "file": "statuses/charlotte-team-damage-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "아군 피해 증가 4%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/charlotte",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "charlotte-thinking-time",
+      "file": "scenarios/charlotte-thinking-time.battle",
+      "definitions": [
+        "outerplane/charlotte"
+      ],
+      "description": "Charlotte responds once to her own area attack and advances the mage ally."
+    }
+  ]
+}
