@@ -16,6 +16,13 @@ let private run source = Dsl.loadMany (("primine-fixture.battle",source) :: pack
 let private uses id events =
     events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = id -> Some trace | _ -> None)
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/primine.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(false)>]
 [<TestCase(true)>]
 let swiftResponseRespectsSeal sealedFirst =
@@ -87,3 +94,28 @@ let burstThreeExtendsExistingImmunityInsteadOfResettingIt () =
     eq 50 result.State.Units["ally"].ActionPoints
     eq 50 result.State.Units["other"].ActionPoints
     eq 0 result.State.Units["p"].ActionPoints
+
+[<TestCase(1,0,86)>]
+[<TestCase(2,0,86)>]
+[<TestCase(3,0,86)>]
+[<TestCase(4,0,86)>]
+[<TestCase(5,0,86)>]
+[<TestCase(1,1,86)>]
+[<TestCase(5,1,86)>]
+[<TestCase(1,2,86)>]
+[<TestCase(5,2,86)>]
+[<TestCase(1,3,86)>]
+[<TestCase(5,3,86)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor primine blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (last-warning {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor last-warning {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
