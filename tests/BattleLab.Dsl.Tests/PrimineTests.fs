@@ -59,3 +59,31 @@ let growthHpIsCumulativeWithoutDoubleApplyingAssembled growth assembled expected
     eq expectedSelf result.State.Units["p"].MaxHp
     eq expectedAlly result.State.Units["ally"].MaxHp
     eq 1000 result.State.Units["foe"].MaxHp
+
+
+[<Test>]
+let burstThreeExtendsExistingImmunityInsteadOfResettingIt () =
+    let result = run """
+    (unit helper (stats (speed 80) (max_hp 1000))
+      (skill basic (slot 1) (input_targets enemies 1)
+        (effect contact (targets chosen (attack_contact)))))
+    (unit warded (stats (speed 80) (max_hp 1000))
+      (skill basic (slot 1) (input_targets enemies 1))
+      (passive (trigger ward entered_battle owner 1
+        (each self (apply outerplane-debuff-immunity)
+          (extend_status outerplane-debuff-immunity 2)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter p primine blue (growth 5) (gauge 100) (ap 140)
+        (levels (last-warning 5)))
+      (fighter ally warded blue (attack 300))
+      (fighter other helper blue (attack 100))
+      (fighter foe helper red)
+      (act p last-warning (burst 3) foe))
+    """
+    let duration id = result.State.Units[id].Statuses["outerplane-debuff-immunity"].Head.RemainingTurns
+    eq (Some 4) (duration "ally")
+    eq (Some 1) (duration "other")
+    eq (Some 1) (duration "p")
+    eq 50 result.State.Units["ally"].ActionPoints
+    eq 50 result.State.Units["other"].ActionPoints
+    eq 0 result.State.Units["p"].ActionPoints
