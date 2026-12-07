@@ -1,0 +1,10 @@
+{
+ "seed": "89", "turns": "1", "outcome": {"kind":"ongoing"},
+ "hp": {"c":4703,"a":10000,"d":8700},
+ "skills":["found-the-culprit","thinking-time"], "bursts":[],
+ "checks":{
+  "c":{"actionPoints":0,"gauge":"0","cooldowns":{"found-the-culprit":3,"thinking-time":3},"statuses":["outerplane-attack-up","outerplane-critical-damage-up","outerplane-critical-up"]},
+  "a":{"actionPoints":0,"gauge":"25","cooldowns":{},"statuses":["outerplane-attack-up","outerplane-critical-damage-up","outerplane-critical-up"]},
+  "d":{"actionPoints":0,"gauge":"0","cooldowns":{},"statuses":[]}
+ }
+}
