@@ -1,0 +1,154 @@
+module BattleLab.Dsl.SaeranTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private pack =
+    [ yield "saeran.battle", File.ReadAllText(Path.Combine(root, "units/saeran.battle"))
+      for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
+          yield file, File.ReadAllText file ]
+let private run source = Dsl.loadMany (("saeran-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
+let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
+
+[<Test>]
+let basicMaxLevelHealsAndCleansesAll () =
+    let result = run """
+    (status bruise (category debuff) (duration owner_turn_end 3))
+    (unit helper (stats (speed 80) (max_hp 1000))
+      (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply bruise)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (levels (power-of-light 5)))
+      (fighter a helper blue (hp 200))
+      (fighter b helper blue (hp 300))
+      (fighter e helper red)
+      (act s power-of-light e))
+    """
+    eq 450 result.State.Units["a"].Hp
+    eq 300 result.State.Units["b"].Hp
+    for id in ["a";"b"] do eq false (has "bruise" result.State.Units[id])
+
+[<TestCase(1,350,2)>]
+[<TestCase(2,400,2)>]
+[<TestCase(3,450,2)>]
+[<TestCase(4,550,2)>]
+[<TestCase(5,550,1)>]
+let teamRecoveryElementScopeAndCooldown level healing cooldown =
+    let result = run $"""
+    (status bruise (category debuff) (duration owner_turn_end 3))
+    (unit helper (stats (speed 80) (max_hp 2000))
+      (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply bruise)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (levels (gaze-upon-us {level})))
+      (fighter a helper blue (element earth) (hp 200))
+      (fighter b helper blue (element water) (hp 200))
+      (fighter e helper red)
+      (act s gaze-upon-us))
+    """
+    for id in ["a";"b"] do
+        eq (200 + healing) result.State.Units[id].Hp
+        eq 25 result.State.Units[id].ActionPoints
+    eq 0 result.State.Units["s"].ActionPoints
+    eq false (has "bruise" result.State.Units["a"])
+    eq true (has "bruise" result.State.Units["b"])
+    eq (Some 1) (duration "outerplane-sustained-recovery" result.State.Units["a"])
+    eq false (has "outerplane-sustained-recovery" result.State.Units["b"])
+    eq (Some cooldown) (Map.tryFind "gaze-upon-us" result.State.Units["s"].Cooldowns)
+
+[<Test>]
+let sustainedRecoveryUsesHolderMaxHpAtNextTurn () =
+    let result = run """
+    (unit helper (stats (speed 80) (max_hp 2000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter s saeran blue (gauge 100) (max_hp 1000))
+      (fighter a helper blue (element earth) (hp 200) (gauge 99))
+      (fighter e helper red)
+      (act s gaze-upon-us) (act a wait))
+    """
+    eq 850 result.State.Units["a"].Hp
+    eq false (has "outerplane-sustained-recovery" result.State.Units["a"])
+
+[<TestCase(1,1000,2,100,4)>]
+[<TestCase(5,1450,3,150,3)>]
+let ultimateSupportRespectsElementAndUpgrade level healing reduction gauge cooldown =
+    let result = run $"""
+    (status bruise (category debuff) (duration owner_turn_end 3))
+    (unit helper (stats (speed 80) (max_hp 2000))
+      (skill wait (input_targets none) (cooldown 5))
+      (passive (trigger entry entered_battle owner 1
+        (each self (set_cooldown wait 5) (apply bruise)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (levels (arise {level})))
+      (fighter a helper blue (element earth) (hp 200))
+      (fighter b helper blue (element water) (hp 200))
+      (fighter e helper red)
+      (act s arise a))
+    """
+    let a = result.State.Units["a"]
+    eq (200 + healing) a.Hp
+    eq (Some (5-reduction)) (Map.tryFind "wait" a.Cooldowns)
+    eq false (has "bruise" a)
+    eq (Rational.ofInt gauge) a.Gauge
+    eq (Some 2) (duration "outerplane-invincibility" a)
+    eq (Some 2) (duration "outerplane-attack-up" a)
+    eq true (has "bruise" result.State.Units["b"])
+    eq (Some cooldown) (Map.tryFind "arise" result.State.Units["s"].Cooldowns)
+
+[<TestCase(3,1,80,false,false)>]
+[<TestCase(3,2,120,true,false)>]
+[<TestCase(5,3,160,true,true)>]
+let burstStagesAreCumulative growth burst cost cleanseAll revival =
+    let result = run $"""
+    (status bruise (category debuff) (duration owner_turn_end 3))
+    (unit helper (stats (speed 80) (max_hp 2000))
+      (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply bruise)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (growth {growth}) (ap {cost}))
+      (fighter a helper blue (element water) (hp 200))
+      (fighter e helper red)
+      (act s gaze-upon-us (burst {burst})))
+    """
+    let ownHp = result.State.Units["s"].MaxHp
+    eq (200 + ownHp / 2) result.State.Units["a"].Hp
+    eq 25 result.State.Units["s"].ActionPoints
+    eq 50 result.State.Units["a"].ActionPoints
+    eq (not cleanseAll) (has "bruise" result.State.Units["a"])
+    eq revival (has "outerplane-revival" result.State.Units["a"])
+
+[<TestCase("saeran-ee",10)>]
+[<TestCase("saeran-ee saeran-ee-plus10",20)>]
+let equipmentGaugeDoesNotStack equipment points =
+    let result = run $"""
+    (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (equipment {equipment}))
+      (fighter a helper blue)
+      (fighter e helper red)
+      (act s gaze-upon-us))
+    """
+    for id in ["s";"a"] do eq (Rational.ofInt points) result.State.Units[id].Gauge
+
+[<TestCase(3,1000,0)>]
+[<TestCase(4,1050,0)>]
+[<TestCase(6,1100,25)>]
+let growthHpIsCumulative growth hp ap =
+    let result = run $"""
+    (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (growth {growth}))
+      (fighter a helper blue)
+      (fighter e helper red)
+      (act s gaze-upon-us))
+    """
+    eq hp result.State.Units["s"].MaxHp
+    eq hp result.State.Units["a"].MaxHp
+    eq 1000 result.State.Units["e"].MaxHp
+    eq ap result.State.Units["s"].ActionPoints
