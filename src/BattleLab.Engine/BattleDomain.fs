@@ -123,6 +123,7 @@ module DamageInterceptor =
         { Scope = Incoming; Condition = AnyDamage; Priority = 0; Intervention = intervention }
 
 type DotTiming = DotTurnStart | DotTurnEnd
+type DotSelector = DotStatus of string | DotFamily of string
 
 type DotBasis =
     | DotConstant of int
@@ -422,7 +423,7 @@ type HpChange =
 
 type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
 
-type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath
+type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath | Detonated
 
 type DamageConsequence =
     | DamageHpChanged of HpChange
@@ -598,6 +599,7 @@ type BattleOperation =
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
     | ApplyIntegerDamage of targetId: string * IntegerDamagePlan * DamagePolicy
     | ApplyDotDamage of targetId: string * DotDamageInput
+    | DetonateDots of targetId: string * DotSelector * permille: int * consume: bool * shorten: int
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
     | Defeat of targetId: string * cause: string

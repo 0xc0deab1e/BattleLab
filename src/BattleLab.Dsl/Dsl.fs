@@ -362,6 +362,17 @@ module Dsl =
             DealIntegerDamage { skill with RateBonuses = List.rev skill.RateBonuses; Hits = List.rev skill.Hits }
         | "dot_damage", [stat; rate] -> DealDotDamage(value statuses true stat, value statuses true rate, number 0)
         | "dot_damage", [stat; rate; flat] -> DealDotDamage(value statuses true stat, value statuses true rate, value statuses true flat)
+        | "explode_dot", selector :: factor :: consumption :: reduction when reduction.Length <= 1 ->
+            let selection =
+                match parts selector with
+                | "status", [id] -> DotStatus(reference statuses id)
+                | "family", [id] -> DotFamily(atom id)
+                | _ -> fail selector "Expected (status ID) or (family ID)"
+            let consume =
+                match atom consumption with
+                | "consume" -> true | "keep" -> false
+                | _ -> fail consumption "Expected consume or keep"
+            ExplodeDots(selection, value statuses true factor, consume, List.tryHead reduction |> Option.map turns |> Option.defaultValue (number 0))
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
