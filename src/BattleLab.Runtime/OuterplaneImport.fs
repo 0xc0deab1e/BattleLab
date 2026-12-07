@@ -37,6 +37,7 @@ module internal OuterplaneImport =
               (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])
               (2000037, None), ("veronica", ["battlefield-commander"; "commanders-resolve"; "endurance-cannon"])
               (2000026, None), ("yuri", ["i-cant-do-it"; "no-i-really-cant"; "yiiiiiiiiikes"])
+              (2000025, None), ("beth", ["scissor-alert"; "surprise"; "gift-for-you"])
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
               (2000058, None), ("astei", ["the-stars-in-heaven"; "the-flowers-on-earth"; "the-love-in-our-hearts"])
               (2000021, None), ("hanbyul-lee", ["max-heart-catch"; "splash-star"; "twinkle-twinkle"])

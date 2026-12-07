@@ -1,0 +1,7 @@
+(unit beth-fixture-enemy (stats (speed 1) (max_hp 10000) (defense 0))
+ (element water) (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 1)
+ (fighter b beth blue (growth 5) (gauge 100) (ap 160) (attack 1000) (critical_rate 0%)
+  (damage_increase 0%) (levels (surprise 5)))
+ (fighter d beth-fixture-enemy red) (fighter e beth-fixture-enemy red)
+ (act b surprise (burst 3)))

@@ -1,0 +1,2 @@
+(status beth-team-crit-8 (category unique) (duration permanent) (dispellable false) (stacking independent)
+ (modifier critical_damage flat 8/100 always dynamic))
