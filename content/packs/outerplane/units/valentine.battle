@@ -11,7 +11,7 @@
    (level 5 (effect support (each (highest allies attack)
      (gauge 30%p) (apply outerplane-speed-up))))
    (burst 1 80 0 (effect team-gauge (targets allies (gauge 10%p))))
-   (burst 2 120 4 (effect team-speed (targets allies (apply outerplane-speed-up))))
+   (burst 2 120 3 (effect team-speed (targets allies (apply outerplane-speed-up))))
    (burst 3 160 5 (effect burst-assist (targets (highest other_allies attack 2) (assist)))))
  (skill lucky-or-die (slot 2) (display_name Lucky or Die) (input_targets none) (cooldown 4)
    (effect critical (each allies (apply outerplane-critical-up)
