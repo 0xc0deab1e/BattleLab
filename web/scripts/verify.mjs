@@ -11,6 +11,7 @@ import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
+const { maxDocuments } = JSON.parse(await readFile(new URL('../../contracts/dsl-limits.json', import.meta.url), 'utf8'));
 const publicDir = process.env.BATTLELAB_WEB_PUBLIC ?? path.join(web, 'public');
 const fixtures = JSON.parse(await readFile(path.join(publicDir, 'fixtures.json'), 'utf8'));
 const relay = fixtures['relay.battle'];
@@ -51,7 +52,7 @@ try {
         if (pathname.includes('/wasm/_framework/')) resources.set(pathname, response);
     });
     await page.goto(url);
-    await page.waitForFunction(() => document.querySelector('#fixture').options.length === 8);
+    await page.waitForFunction(() => document.querySelector('#fixture')?.options.length === 8);
     assert.equal(resources.size, 0, 'WASM must not load before first request');
     const init = await page.evaluate(async () => {
         const { BattleLabClient } = await import('/src/wasm/client.ts');
@@ -101,6 +102,35 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const boundaryDocuments = Array.from({ length: maxDocuments + 1 }, (_, index) =>
+        ({ file: `limit-${index}.battle`, source: `(status limit-${index})` }));
+    const boundaryCatalog = await bothData({ op: 'catalog', documents: boundaryDocuments.slice(0, maxDocuments) });
+    assert.equal(boundaryCatalog.documents.length, maxDocuments);
+    const boundaryScenario = { file: 'boundary-scenario.battle', source:
+        '(unit limit-fighter (stats (speed 100) (max_hp 100)) (skill wait (input_targets none)))' +
+        '(scenario (seed 1) (max_turns 1) (fighter a limit-fighter blue) (fighter b limit-fighter red))' };
+    const boundaryBattle = await bothData({ op: 'validate', documents: [...boundaryDocuments.slice(1, maxDocuments), boundaryScenario] });
+    assert.equal(boundaryBattle.unitCount, 2);
+    for (const [documents, message] of [
+        [boundaryDocuments, `1–${maxDocuments}`],
+        [[{ file: 'size.battle', source: ' '.repeat(250_001) }], '250,000 characters'],
+        [[{ file: 'depth.battle', source: '('.repeat(129) + ')'.repeat(129) }], '128 levels']
+    ]) {
+        const request = { op: 'catalog', documents };
+        const response = (await wasm(request)).response;
+        assert.equal(response.error?.code, 'document_limit');
+        assert(response.error.message.includes(message));
+        assert.deepEqual(response.error, (await native(request)).error);
+    }
+    const oversizedRoster = Array.from({ length: 33 }, (_, index) =>
+        `(fighter unit-${index} test-unit ${index % 2 ? 'blue' : 'red'})`).join(' ');
+    const oversizedBattle = { op: 'validate', documents: [{ file: 'roster.battle', source:
+        `(unit test-unit (stats (speed 100) (max_hp 100)) (skill wait (input_targets none)))
+         (scenario (seed 1) (max_turns 1) ${oversizedRoster})` }] };
+    const rosterError = (await wasm(oversizedBattle)).response.error;
+    assert.equal(rosterError?.code, 'scenario_limit');
+    assert.deepEqual(rosterError, (await native(oversizedBattle)).error);
+    console.log(`DSL accepts ${maxDocuments} documents and retains text size, nesting and participant limits`);
     const projection = ({ simulationId, decisionId, observations, engine, ...frame }) => {
         if (frame.decision) {
             const { presentation, ...decision } = frame.decision;

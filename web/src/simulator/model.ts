@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { libraryUseSchema } from '../content-library/library';
-import { documentSchema, eventSchema, outcomeSchema, stateSchema, type Rational } from '../contracts/protocol';
+import { documentListSchema, documentSchema, eventSchema, outcomeSchema, stateSchema, type Rational } from '../contracts/protocol';
 
 export const submittedSchema = z.object({ actor: z.string(), turn: z.string(), skill: z.string(), burstLevel: z.int().min(0).max(3).default(0), targets: z.array(z.string()) });
 export const provenanceSchema = z.object({
@@ -43,7 +43,7 @@ export function gaugeOverflow(r: Rational) {
 }
 
 const workspaceSchema = z.object({
-    version: z.literal(1), fixture: z.string(), documents: z.array(documentSchema).min(1).max(32),
+    version: z.literal(1), fixture: z.string(), documents: documentListSchema,
     active: z.int().nonnegative(), theme: z.enum(['dark', 'light']),
     last: snapshotSchema.nullable(), branches: z.array(branchSchema).max(4)
 }).refine(data => data.active < data.documents.length && new Set(data.documents.map(doc => doc.file)).size === data.documents.length);

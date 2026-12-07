@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Include="Projection.fs" />
     <Compile Include="Runtime.fs" />
+    <EmbeddedResource Include="../../contracts/dsl-limits.json" LogicalName="BattleLab.Runtime.dsl-limits.json" />
     <ProjectReference Include="../BattleLab.Dsl/BattleLab.Dsl.fsproj" />
   </ItemGroup>
 </Project>

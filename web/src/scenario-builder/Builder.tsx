@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
-import type { Catalog, Document } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { mergeDocuments } from '../content-library/manifest';
@@ -75,7 +75,8 @@ export function Builder(props: Props) {
         } catch (error) { return { problem: (error as Error).message }; }
     }, [draft, catalog, props.documents]);
     const generated = projection.plan ?? projection.doc;
-    const canGenerate = catalog && !stale && catalog.documents.length < 32;
+    const exceedsGeneratedLimit = Boolean(catalog && catalog.documents.length + 1 > maxDslDocuments);
+    const canGenerate = catalog && !stale && !exceedsGeneratedLimit;
     const executionSet = canGenerate && projection.doc ? [...catalog.documents, projection.doc] : undefined;
     const planSet = canGenerate && projection.plan ? [...catalog.documents, projection.plan] : undefined;
     const isValidated = executionSet && props.validated?.length === executionSet.length && executionSet.every((row, i) =>
@@ -311,7 +312,7 @@ export function Builder(props: Props) {
                 {busy && <p className="muted">요청 처리 중입니다. 완료 후 다시 조작할 수 있습니다.</p>}
                 {stale && <p className="muted">콘텐츠 검증을 실행하거나 라이브러리에서 정의를 불러오세요.</p>}
                 {projection.problem && <p className="muted">{projection.problem}</p>}
-                {(catalog?.documents.length ?? 0) >= 32 && <p className="notice">생성 문서를 포함해 전체 문서를 32개 이하로 줄이세요.</p>}
+                {exceedsGeneratedLimit && <p className="notice">생성 시나리오를 포함해 전체 DSL 문서를 {maxDslDocuments}개 이하로 줄이세요.</p>}
                 {!stale && library?.entries.some(row => row.implementation !== 'Implemented' || row.limitations.length) &&
                     <p className="library-warning" role="note">이 시나리오에는 구현 제약이 있는 정의가 포함됩니다. 실행 결과의 콘텐츠 정보를 확인할 수 있습니다.</p>}
                 {isValidated && <p className="notice" role="status">{props.validation}</p>}

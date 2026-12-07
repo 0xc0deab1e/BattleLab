@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Catalog, Document } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document } from '../contracts/protocol';
 
 export const statFields = [
     ['speed', '속도'], ['max_hp', '최대 HP'], ['hp', '초기 HP'], ['attack', '공격력'],
@@ -16,7 +16,7 @@ const participant = z.object({
     immunity: z.array(z.string()), restrictions: z.array(z.string())
 }).strict();
 export const draftSchema = z.object({
-    libraryRoots: z.array(z.string()).max(32).optional(),
+    libraryRoots: z.array(z.string()).max(maxDslDocuments).optional(),
     version: z.literal(1), seed: z.string(), limit: z.string(), teams: z.array(z.string()).min(1).max(32),
     participants: z.array(participant).max(32),
     actions: z.array(z.object({ actor: z.string(), skill: z.string(), burst: z.enum(['0','1','2','3']).default('0'), targets: z.string() }).strict()).max(250)

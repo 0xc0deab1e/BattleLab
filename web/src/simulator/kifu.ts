@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decisionSchema, documentSchema, eventSchema, outcomeSchema, stateSchema, type Data, type Document, type Event, type Decision } from '../contracts/protocol';
+import { decisionSchema, documentListSchema, eventSchema, outcomeSchema, stateSchema, type Data, type Document, type Event, type Decision } from '../contracts/protocol';
 import { libraryUseSchema } from '../content-library/library';
 import { submittedSchema } from './model';
 
@@ -31,7 +31,7 @@ const cursorSchema = z.object({ parent: parentId, advances: z.int().min(0).max(2
 export type Cursor = z.infer<typeof cursorSchema>;
 export const kifuSchema = z.object({
     format: z.literal('battlelab-kifu'), version: z.literal(1), engine: z.string().optional(),
-    documents: z.array(documentSchema).min(1).max(32), seed: z.string().regex(/^\d+$/), library: libraryUseSchema.optional(),
+    documents: documentListSchema, seed: z.string().regex(/^\d+$/), library: libraryUseSchema.optional(),
     settings: settingsSchema, initial: z.array(frameSchema), initialCheck: z.string(),
     nodes: z.record(nodeId, nodeSchema), main: z.record(parentId, nodeId),
     transitions: z.record(parentId, transitionSchema), live: cursorSchema,

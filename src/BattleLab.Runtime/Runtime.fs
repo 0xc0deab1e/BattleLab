@@ -21,6 +21,12 @@ type private Stored =
 
 exception private RequestError of code: string * message: string * location: JsonNode
 
+module private DslLimits =
+    let maxDocuments =
+        use stream = typeof<Metadata>.Assembly.GetManifestResourceStream("BattleLab.Runtime.dsl-limits.json")
+        use limits = JsonDocument.Parse(stream)
+        limits.RootElement.GetProperty("maxDocuments").GetInt32()
+
 /// One store per host instance. Calls are synchronous and serialized by the host.
 type RuntimeSession() =
     let values = Dictionary<string,Stored>()
@@ -89,7 +95,8 @@ type RuntimeSession() =
 
     let documents (request: JsonObject) =
         let documents = items "documents" request
-        if documents.IsEmpty || documents.Length > 32 then fail "document_limit" "Supply 1–32 documents."
+        if documents.IsEmpty || documents.Length > DslLimits.maxDocuments then
+            fail "document_limit" $"Supply 1–{DslLimits.maxDocuments} documents."
         let sources =
             documents |> List.map (fun item ->
                 let node = asObject item

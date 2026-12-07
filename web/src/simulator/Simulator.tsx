@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Button, Badge } from '../shared/ui';
 import { BattleLabClient } from '../wasm/client';
-import { documentSchema, type Catalog, type Document } from '../contracts/protocol';
+import { documentListSchema, maxDslDocuments, type Catalog, type Document } from '../contracts/protocol';
 import { z } from 'zod';
 import { makeStore } from './store';
 import { RecordedBattle } from './RecordedBattle';
@@ -19,7 +19,7 @@ function sessionStorageOrNone() {
     try { return window.sessionStorage; } catch { return undefined; }
 }
 const store = makeStore(new BattleLabClient(), sessionStorageOrNone());
-const fixturesSchema = z.record(z.string(), z.array(documentSchema).min(1).max(32));
+const fixturesSchema = z.record(z.string(), documentListSchema);
 const workerLabels = { uninitialized: '초기화 전', loading: '초기화 중', ready: '실행 가능', failed: 'Worker 오류', terminated: 'Worker 종료' };
 const errorLabels: Record<string, string> = {
     dsl_syntax: 'DSL 구문 오류', dsl_semantic: 'DSL 의미 오류', prepare_error: '전투 준비 실패', invalid_team_count: '전투에는 두 진영이 필요합니다',
@@ -28,7 +28,7 @@ const errorLabels: Record<string, string> = {
     input_target_evaluation_failed: '대상 선정 오류', pending_action_limit: '예약 행동 한도',
     unknown_handle: '실행 값 만료', store_limit: '실행 값 보관 한도', transport_error: 'Worker 통신 오류',
     recorded_plan_mismatch: '행동 계획 불일치', replay_error: '기보 복원 실패', incompatible_engine: '기보 엔진 버전 불일치',
-    unavailable_burst: '버스트 사용 불가'
+    unavailable_burst: '버스트 사용 불가', document_limit: 'DSL 입력 한도 초과'
 };
 
 export function Simulator() {
@@ -164,7 +164,9 @@ export function Simulator() {
                     }}
                     importContent={store.addDocuments}
                     importGenerated={(documents, library) => {
-                        if (documents.length > 32) { setNotice('콘텐츠와 시나리오를 합쳐 최대 32개 문서까지 열 수 있습니다.'); return; }
+                        if (documents.length > maxDslDocuments) {
+                            fileFailure(`콘텐츠와 시나리오를 합쳐 최대 ${maxDslDocuments}개 문서까지 열 수 있습니다.`); return;
+                        }
                         if (s.dirty && !window.confirm('현재 편집 작업을 생성한 DSL로 교체하시겠습니까?')) return;
                         void store.loadWorkspace('', documents, library);
                         setEditorOpen(true);

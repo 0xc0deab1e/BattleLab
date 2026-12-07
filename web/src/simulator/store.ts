@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { LibraryUse } from '../content-library/library';
-import { type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
+import { maxDslDocuments, type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
 import { BattleLabClient, type WorkerState } from '../wasm/client';
 import { type Provenance, type Snapshot, restore, save } from './model';
 import { adjacentObservation, children, defaultSettings, effectiveMode, fingerprint, frames, lastObservation, lineFrom,
@@ -300,7 +300,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
         },
         addDocuments(input: Document[]) {
             const state = current();
-            if (state.documents.length + input.length > 32) return 'DSL 문서는 최대 32개까지 추가할 수 있습니다.';
+            if (state.documents.length + input.length > maxDslDocuments)
+                return `DSL 문서는 최대 ${maxDslDocuments}개까지 추가할 수 있습니다.`;
             const used = new Set(state.documents.map(doc => doc.file));
             const docs = input.map(doc => {
                 let file = doc.file;

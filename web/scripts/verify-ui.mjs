@@ -45,6 +45,65 @@ const decision = async (at = page) => {
     await at.locator('.skill-options input:enabled').first().waitFor();
 };
 
+async function checkFullLibraryWorkspace() {
+    const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    try {
+        const index = await (await at.request.get(new URL('library/index.json', url).href)).json();
+        const roots = index.packs.flatMap(pack => pack.entries.map(entry => `${pack.id}/${entry.id}`));
+        assert(roots.length > 32, 'Full library regression must exceed the old limit');
+        await at.addInitScript(({ roots }) => {
+            const key = 'battlelab.builder.v1';
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem('battlelab.workspace.v1', JSON.stringify({
+                version: 1, fixture: '', documents: [{ file: 'scenario.battle', source: '' }],
+                active: 0, theme: 'dark', last: null, branches: []
+            }));
+            const fighter = (id, team, definition) => ({ id, team, definition,
+                stats: {}, element: '', levels: {}, equipment: [], immunity: [], restrictions: [] });
+            sessionStorage.setItem(key, JSON.stringify({
+                version: 1, seed: '42', limit: '250', teams: ['blue', 'red'], actions: [], libraryRoots: roots,
+                participants: [fighter('astei', 'blue', 'demiurge-astei'), fighter('drakhan', 'red', 'demiurge-drakhan')]
+            }));
+        }, { roots });
+        await at.goto(url);
+        await button('시나리오 빌더', at).click();
+        await button('콘텐츠 검증', at).click();
+        await button('편성 검증', at).click();
+        await at.getByText(/검증 완료 · 2개 객체/).waitFor();
+        await button('전투 시작', at).click();
+        await at.getByTestId('unit-astei').waitFor();
+        await decision(at);
+        const saved = JSON.parse(await readDownload(at, '전체 기보 저장'));
+        assert.equal(saved.documents.length, roots.length + 1);
+        assert.equal(saved.library.entries.length, roots.length);
+        const source = saved.documents.at(-1).source;
+        assert.match(source, /\(fighter astei demiurge-astei blue\)/);
+        assert.match(source, /\(fighter drakhan demiurge-drakhan red\)/);
+        await button('Worker 종료', at).click();
+        await upload(saved, at);
+        await at.locator('#status').filter({ hasText: /^실행 가능$/ }).waitFor();
+        await at.getByTestId('playback-position').filter({ hasText: /^행동 직전$/ }).waitFor();
+        assert.equal(await at.getByTestId('runtime-error').count(), 0);
+        await at.reload();
+        await at.getByTestId('unit-drakhan').waitFor();
+        assert.deepEqual((await record(at)).documents, saved.documents);
+
+        await button('시나리오 빌더', at).click();
+        await button('콘텐츠 검증', at).click();
+        at.once('dialog', dialog => dialog.accept());
+        await button('DSL 편집기로 열기', at).click();
+        await at.getByRole('textbox', { name: 'DSL 원문' }).waitFor();
+        const documentsInWorkspace = () => at.evaluate(() =>
+            JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')).documents.length);
+        assert.equal(await documentsInWorkspace(), saved.documents.length);
+        await at.reload();
+        await button('고급 DSL 편집', at).click();
+        assert.match(await at.getByRole('textbox', { name: 'DSL 원문' }).textContent(), /demiurge-drakhan/);
+        assert.equal(await documentsInWorkspace(), saved.documents.length);
+        console.log(`Chromium loaded ${roots.length} registered definitions and prepared a ${saved.documents.length}-document battle`);
+    } finally { await at.close(); }
+}
+
 async function checkFullActionChoices() {
     const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     try {
@@ -228,6 +287,7 @@ async function checkDrakhanRecording() {
 }
 
 try {
+    await checkFullLibraryWorkspace();
     await checkDrakhanRecording();
     await checkAsteiRecording();
     await checkFullActionChoices();

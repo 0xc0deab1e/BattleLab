@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import dslLimits from '../../../contracts/dsl-limits.json';
 
 const decimal = z.string().regex(/^-?\d+$/);
 const natural = z.string().regex(/^\d+$/);
 export const rationalSchema = z.object({ numerator: decimal, denominator: z.string().regex(/^[1-9]\d*$/) });
 export const documentSchema = z.object({ file: z.string().min(1), source: z.string() });
+export const maxDslDocuments = dslLimits.maxDocuments;
+export const documentListSchema = z.array(documentSchema).min(1).max(maxDslDocuments);
 const handle = z.string().min(1);
 const integers = z.record(z.string(), z.int());
 const stats = z.record(z.string(), rationalSchema);
