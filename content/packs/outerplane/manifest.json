@@ -224,6 +224,98 @@
       "omissions": []
     },
     {
+      "id": "mene",
+      "kind": "unit",
+      "name": "Mene",
+      "localizedNames": {
+        "ko": "메네"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-07-18"
+      },
+      "file": "units/mene.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/mene-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/mene",
+        "https://outerpedia.com/characters/mene",
+        "https://outerplane.fandom.com/wiki/Mene",
+        "https://gamewith.jp/outerplane-jp/528298",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
+      "scope": "회복, 약화 지속 감소, AP, 생존 아군 공격 증가, 사망 아군 부활 및 CT 초기화, 초월 속도와 입장 AP",
+      "observations": [
+        "observations/mene.md"
+      ],
+      "evidence": [
+        {
+          "rule": "현행 스킬 강화 수치 및 버스트 비용, 3/5성 해금과 4/6성 속도",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "시전자 최대 HP 회복 기준, 소생 초기 HP 1, B2 자기 포함, Import ID",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해 미산정, 실제 게임 대조 미실시. 부활 직후 HP 1은 잠정 모델."
+      ],
+      "omissions": [
+        {
+          "subject": "강화 부활 및 B3 회복 강화",
+          "specification": "부활 시 고유 스택 초기화, B3 회복량 추가 강화",
+          "missing": "고유 자원 초기화 계약, 정확한 추가 회복 계수",
+          "required": "실제 게임 관측과 해당 자원 모델",
+          "impact": "부활 이후 자원 및 B3 회복량 차이",
+          "observation": "observations/mene.md"
+        },
+        {
+          "subject": "전용장비 및 피해·체인",
+          "specification": "HP 비례 속도, 화속 피해 감소, WG 및 공격·협공·체인 효과",
+          "missing": "속도 산식, 조건부 피해 및 체인 모델",
+          "required": "장비 관측 및 피해·WG·체인 모델",
+          "impact": "장비 착용 시 행동 순서와 피해, 별도 협공 회복 미반영",
+          "observation": "observations/mene.md"
+        }
+      ]
+    },
+    {
+      "id": "mene-growth-speed",
+      "kind": "status",
+      "name": "메네 초월 속도",
+      "file": "statuses/mene-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://outerplane.fandom.com/wiki/Mene",
+        "https://gamewith.jp/outerplane-jp/528298"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "4성/6성 아군 속도 +5씩 합산",
+      "evidence": [
+        {
+          "rule": "공개 단계표의 속도 +5/+5",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
       "id": "dianne",
       "kind": "unit",
       "name": "Dianne",
@@ -1869,6 +1961,14 @@
         "outerplane/eternal"
       ],
       "description": "Verify S3 contacts only the selected two without dealing unmodeled attack damage."
+    },
+    {
+      "id": "mene-recovery",
+      "file": "scenarios/mene-recovery.battle",
+      "definitions": [
+        "outerplane/mene"
+      ],
+      "description": "Verify Lv5 S2 recovery at 1000 caster maximum HP."
     },
     {
       "id": "dianne-team-support",
