@@ -12,6 +12,7 @@
   <Compile Include="TanyaTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="SofiaTests.fs" />
+  <Compile Include="YuriTests.fs" />
   <Compile Include="AsteiTests.fs" />
   <Compile Include="TioTests.fs" />
   <Compile Include="DrakhanTests.fs" />

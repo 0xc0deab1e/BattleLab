@@ -1,0 +1,16 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "y": 9027,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "i-cant-do-it",
+    "enemy-strike"
+  ]
+}

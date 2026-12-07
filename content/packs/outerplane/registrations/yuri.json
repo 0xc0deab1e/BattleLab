@@ -1,0 +1,114 @@
+{
+  "entries": [
+    {
+      "id": "yuri",
+      "kind": "unit",
+      "name": "Yuri",
+      "localizedNames": {
+        "ko": "유리"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "방어형",
+        "subclass": "팔랑크스",
+        "rarity": 1,
+        "growth": [
+          1,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/yuri.battle",
+      "scope": "도발, 장비별 기본 공격 도발, 방어력 증가·자가 정화, 버스트 협공 및 입장 보정",
+      "baseline": "Outerpedia GV 1.11.702 및 고정 원본, Lv.120 6성 도감 표시값",
+      "dependencies": [
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-defense-up",
+        "outerplane/yuri-growth-resilience"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/yuri",
+        "https://outerpedia.com/characters/yuri",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000026.json"
+      ],
+      "observations": [
+        "observations/yuri.md"
+      ],
+      "evidence": [
+        {
+          "rule": "스킬 강화 단계별 확률과 쿨타임, 정화 수, 방어력 증가 지속, 버스트 AP 및 전용장비 도발",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "유일한 협공 후보, 방어력 증가의 같은 ID 연장, 도발 타이밍과 강제 대상으로 공통 엔진 정책 적용",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "직접 전투 관측이 아닌 공개 명세 기반이며, 일반 공격 접촉은 정량 피해를 생성하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해와 WG/체인",
+          "specification": "최대 체력 비례 기본 공격·협공, B2 피해 증가, 장비 대상 수속성 경감, WG/체인 AP",
+          "missing": "공개되지 않은 정량 피해/장비 경감 계수 및 WG/체인 모델",
+          "required": "실게임 관측과 체인 모델",
+          "impact": "도발·지원 분석에는 사용 가능하지만 피해·브레이크 예측에 사용할 수 없습니다.",
+          "observation": "observations/yuri.md"
+        },
+        {
+          "subject": "복수 아군 협공 대상",
+          "specification": "B3는 아군 1명과 협공",
+          "missing": "복수 아군 후보에서 원래 선택 규칙",
+          "required": "복수 후보에서 관측",
+          "impact": "유일한 다른 생존 아군이 없거나 후보가 복수면 협공 예약을 생략합니다.",
+          "observation": "observations/yuri.md"
+        }
+      ]
+    },
+    {
+      "id": "yuri-growth-resilience",
+      "kind": "status",
+      "name": "Yuri Growth Resilience",
+      "localizedNames": {
+        "ko": "유리 초월 효과 저항"
+      },
+      "file": "statuses/yuri-growth-resilience.battle",
+      "scope": "수동 입력의 4성·6성 상시 효과 저항 보정",
+      "baseline": "Outerpedia GV 1.11.702 및 고정 원본, Lv.120 6성 도감 표시값",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/yuri",
+        "https://outerpedia.com/characters/yuri",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000026.json"
+      ],
+      "observations": [
+        "observations/yuri.md"
+      ],
+      "evidence": [
+        {
+          "rule": "4성·6성 각 +3%, 6성 도감의 두 효과 합계 +12 저항 점수",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "조립 스탯에 중복 적용하지 않습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "yuri-taunt-guard",
+      "file": "scenarios/yuri-taunt-guard.battle",
+      "definitions": [
+        "outerplane/yuri"
+      ],
+      "description": "Use Yuri's +10 basic-attack taunt and accept only the taunted enemy's basic attack against Yuri."
+    }
+  ]
+}

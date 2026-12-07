@@ -28,6 +28,7 @@ module internal OuterplaneImport =
               (2000100, None), ("demiurge-delta", ["code-purifier"; "code-icarus"; "code-reverse"])
               (2000011, None), ("lily", ["snow-rabbit-pursuit"; "fox-hunt"; "bear-hunt"])
               (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])
+              (2000026, None), ("yuri", ["i-cant-do-it"; "no-i-really-cant"; "yiiiiiiiiikes"])
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
               (2000010, None), ("idith", ["triple-slash"; "antipathy"; "noble-swordcraft"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
