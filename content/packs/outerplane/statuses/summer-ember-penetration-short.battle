@@ -1,0 +1,2 @@
+(status summer-ember-penetration-short (category buff) (duration owner_turn_end 1)
+ (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (modifier penetration flat 3/10 always dynamic))

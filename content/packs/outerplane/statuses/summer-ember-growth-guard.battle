@@ -1,0 +1,2 @@
+(status summer-ember-growth-guard (category unique) (dispellable false)
+ (duration until source_died) (stacking refresh_duration) (modifier damage_reduction flat 0.048 always dynamic))

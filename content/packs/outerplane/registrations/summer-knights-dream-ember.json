@@ -1,0 +1,237 @@
+{
+  "entries": [
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
+        "https://outerpedia.com/characters/summer-knights-dream-ember",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+      ],
+      "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "verification": "Tested",
+      "id": "summer-knights-dream-ember",
+      "kind": "unit",
+      "name": "Summer Knight's Dream Ember",
+      "localizedNames": {
+        "ko": "청운의 꿈 엠버"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-10-01"
+      },
+      "file": "units/summer-knights-dream-ember.battle",
+      "implementation": "Partial",
+      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월",
+      "dependencies": [
+        "outerplane/summer-ember-azure-will",
+        "outerplane/summer-ember-team-cover",
+        "outerplane/summer-ember-growth-guard",
+        "outerplane/summer-ember-defense-short",
+        "outerplane/summer-ember-penetration-short",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-penetration-up"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 레벨별 고정 피해·게이지·해제 확률과 자원 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "버스트 3단계 범위 및 자원 발동·피해 감소 정산 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "버스트 3단계의 원문 multi 범위를 전체 적으로 해석했습니다. S3 CT는 원본 cd 5를 사용했습니다.",
+        "1턴 지원은 별도 상태이며 다른 제공자의 2턴 상태와 겹치지 않는 조건에서만 검증했습니다.",
+        "적 행동 완료와 공격 접촉을 자원·CT 트리거의 모델 경계로 사용했습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해 상한과 일반 공격",
+          "specification": "유일한 방어형 조건의 S2 피해 상한 및 세 스킬의 일반 HP 비례 피해",
+          "missing": "공격·협공·추가타 범위를 합산하는 피해 상한 및 일반 공격 계수",
+          "required": "동일 최대 체력·방어 조건의 단타, 협공 및 추가타 분리 관측",
+          "impact": "고정 피해와 방어 지원만 반영하며 총 피해·생존을 예측하지 못합니다.",
+          "observation": "observations/summer-knights-dream-ember.md"
+        },
+        {
+          "subject": "보스 전용 피해와 장비",
+          "specification": "S3의 보스 최대 체력 8% 비치명 고정 피해, 수속성 아군의 전용장비 보스 피해 및 화속성 대상 주 스탯",
+          "missing": "보스 분류·후속 피해 규칙 및 장비 계수",
+          "required": "보스 잔여 HP 경계와 전용장비 +0/+10 비교",
+          "impact": "일반 적의 전투 흐름과 +10 자원 획득만 지원합니다.",
+          "observation": "observations/summer-knights-dream-ember.md"
+        },
+        {
+          "subject": "초월 최대 HP와 WG·체인",
+          "specification": "4성 자기 최대 HP 증가 +35%의 자동 재조립 및 관련 WG·체인·협공 동작",
+          "missing": "초월의 수동 최대 HP 조립 계약/단계별 기준값과 WG 이벤트",
+          "required": "기아스·초월별 동일 장비의 최종 HP 및 구성 요소 대조",
+          "impact": "수동 기본 HP는 6성 도감 수치입니다. 저초월 연구는 직접 HP 입력을 권장합니다. WG·체인 및 협공의 별도 해제 정책은 지원하지 않습니다.",
+          "observation": "observations/summer-knights-dream-ember.md"
+        }
+      ]
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
+        "https://outerpedia.com/characters/summer-knights-dream-ember",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+      ],
+      "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "verification": "Tested",
+      "id": "summer-ember-azure-will",
+      "kind": "status",
+      "name": "summer-ember-azure-will",
+      "file": "statuses/summer-ember-azure-will.battle",
+      "implementation": "Implemented",
+      "scope": "푸른 열정 카운터와 소비",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "푸른 열정 카운터와 소비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
+        "https://outerpedia.com/characters/summer-knights-dream-ember",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+      ],
+      "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "verification": "Tested",
+      "id": "summer-ember-team-cover",
+      "kind": "status",
+      "name": "summer-ember-team-cover",
+      "file": "statuses/summer-ember-team-cover.battle",
+      "implementation": "Implemented",
+      "scope": "S2 기본 팀 피해 경감",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "S2 기본 팀 피해 경감",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
+        "https://outerpedia.com/characters/summer-knights-dream-ember",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+      ],
+      "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "verification": "Tested",
+      "id": "summer-ember-growth-guard",
+      "kind": "status",
+      "name": "summer-ember-growth-guard",
+      "file": "statuses/summer-ember-growth-guard.battle",
+      "implementation": "Implemented",
+      "scope": "4성 팀 피해 감소 보정",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "4성 팀 피해 감소 보정",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
+        "https://outerpedia.com/characters/summer-knights-dream-ember",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+      ],
+      "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "verification": "Tested",
+      "id": "summer-ember-defense-short",
+      "kind": "status",
+      "name": "summer-ember-defense-short",
+      "file": "statuses/summer-ember-defense-short.battle",
+      "implementation": "Implemented",
+      "scope": "저강화 S2의 1턴 방어력 증가",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "저강화 S2의 1턴 방어력 증가",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
+        "https://outerpedia.com/characters/summer-knights-dream-ember",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+      ],
+      "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "verification": "Tested",
+      "id": "summer-ember-penetration-short",
+      "kind": "status",
+      "name": "summer-ember-penetration-short",
+      "file": "statuses/summer-ember-penetration-short.battle",
+      "implementation": "Implemented",
+      "scope": "저강화 S2의 1턴 관통력 증가",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "저강화 S2의 1턴 관통력 증가",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "summer-ember-azure-will",
+      "file": "scenarios/summer-ember-azure-will.battle",
+      "definitions": [
+        "outerplane/summer-knights-dream-ember"
+      ],
+      "description": "6성 미만 버스트·적 행동으로 자원 5개를 만든 뒤 S3 배율과 적 HP·자기 게이지 확인"
+    }
+  ]
+}

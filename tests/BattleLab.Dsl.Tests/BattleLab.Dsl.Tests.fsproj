@@ -22,6 +22,7 @@
   <Compile Include="EvaTests.fs" />
   <Compile Include="IdithTests.fs" />
   <Compile Include="EpsilonTests.fs" />
+  <Compile Include="SummerEmberTests.fs" />
   <Compile Include="PhiliaTests.fs" />
   <Compile Include="FlambergeTests.fs" />
   <Compile Include="SkadiTests.fs" />

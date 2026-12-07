@@ -34,6 +34,7 @@ module internal OuterplaneImport =
               (2000058, None), ("astei", ["the-stars-in-heaven"; "the-flowers-on-earth"; "the-love-in-our-hearts"])
               (2000010, None), ("idith", ["triple-slash"; "antipathy"; "noble-swordcraft"])
               (2000070, None), ("epsilon", ["killing-machine"; "automaton-of-rupture"; "the-world-is-ours"])
+              (2000106, None), ("summer-knights-dream-ember", ["dolphin-charge"; "master-spike"; "sudden-strike"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
               (2000007, None), ("alpha", ["wailing-rhapsody"; "valiant-concerto"; "night-at-the-opera"])
               (2000013, None), ("dolly", ["i-sleepwalk"; "still-drowsy"; "sweet-dreams"])

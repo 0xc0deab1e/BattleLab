@@ -1,0 +1,99 @@
+(unit summer-knights-dream-ember
+ (growth_range 3 6)
+ (stats (speed 111) (max_hp 12519) (attack 2033) (defense 1764)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 80) (resilience 209))
+ (element water) (battle_type defender) (ultimate sudden-strike)
+ (passive (trigger ember-team-cover entered_battle owner 1 (targets allies (apply summer-ember-team-cover))))
+
+ (skill dolphin-charge (slot 1) (display_name "돌핀 차징!") (input_targets enemies 1)
+   (effect fixed (targets chosen (additional_damage (* (stat actor max_hp) 10%))))
+   (effect contact (targets chosen (attack_contact)))
+   (effect strip (sequence
+     (when (= burst_level 0) (each chosen (attempt buff_dispel 30% normal check (clear_buffs 1))))
+     (when (and (> burst_level 0) (< burst_level 3))
+       (each chosen (attempt buff_dispel 80% ignore check (clear_buffs 1))))
+     (when (= burst_level 3) (each enemies (attempt buff_dispel 80% ignore check (clear_buffs 1))))))
+   (effect will (targets self (apply summer-ember-azure-will)))
+   (level 2)
+   (level 3 (effect strip (sequence
+     (when (= burst_level 0) (each chosen (attempt buff_dispel 40% normal check (clear_buffs 1))))
+     (when (and (> burst_level 0) (< burst_level 3))
+       (each chosen (attempt buff_dispel 90% ignore check (clear_buffs 1))))
+     (when (= burst_level 3) (each enemies (attempt buff_dispel 90% ignore check (clear_buffs 1)))))))
+   (level 4 (effect strip (sequence
+     (when (= burst_level 0) (each chosen (attempt buff_dispel 50% normal check (clear_buffs 1))))
+     (when (and (> burst_level 0) (< burst_level 3))
+       (each chosen (attempt buff_dispel 100% ignore check (clear_buffs 1))))
+     (when (= burst_level 3) (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 1)))))))
+   (level 5 (effect will (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
+   (burst 1 60 0)
+   (burst 2 90 3)
+   (burst 3 120 5 (input_targets none) (damage_policy area allow_revival)
+     (effect fixed (targets enemies (additional_damage (* (stat actor max_hp) 10%))))
+     (effect contact (sequence (targets self (attack_variant enhanced)) (targets enemies (attack_contact))))
+     (effect more-will (targets self (apply summer-ember-azure-will)))))
+
+ (skill master-spike (slot 2) (display_name "스승님, 스파이크!") (input_targets none)
+   (damage_policy area allow_revival) (cooldown 4)
+   (effect support (each allies
+     (when (not (has_status target outerplane-defense-up)) (apply summer-ember-defense-short))
+     (when (not (has_status target outerplane-penetration-up)) (apply summer-ember-penetration-short))))
+   (effect contact (targets enemies (attack_contact)))
+   (effect momentum (targets self (gauge 20%p)))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4 (effect support (each allies
+     (remove summer-ember-defense-short) (remove summer-ember-penetration-short)
+     (apply outerplane-defense-up) (apply outerplane-penetration-up))))
+   (level 5))
+
+ (skill sudden-strike (slot 3) (display_name "예상치 못한 일격!") (input_targets none)
+   (damage_policy area allow_revival) (cooldown 5)
+   (effect fixed (each enemies
+     (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 10%)))
+     (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 5%)))))
+   (effect contact (targets enemies (attack_contact)))
+   (effect team-momentum (each allies
+     (when (>= (status_stacks actor summer-ember-azure-will) 5) (gauge 20%p))
+     (when (< (status_stacks actor summer-ember-azure-will) 5) (gauge 10%p))))
+   (effect spend (when (>= (status_stacks actor summer-ember-azure-will) 5)
+     (targets self (force_remove summer-ember-azure-will))))
+   (level 2)
+   (level 3 (effect fixed (each enemies
+     (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 20%)))
+     (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 10%))))))
+   (level 4 (effect fixed (each enemies
+     (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 30%)))
+     (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 15%))))))
+   (level 5
+     (effect team-momentum (each allies
+     (when (>= (status_stacks actor summer-ember-azure-will) 5) (gauge 40%p))
+     (when (< (status_stacks actor summer-ember-azure-will) 5) (gauge 20%p))))))
+
+ (unlock (growth 4 manual) dolphin-charge
+   (trigger ember-grow-guard entered_battle owner 1 (targets allies (apply summer-ember-growth-guard))))
+ (unlock (growth 4 assembled) dolphin-charge
+   (trigger ember-grow-guard entered_battle owner 1 (targets other_allies (apply summer-ember-growth-guard))))
+ (unlock (growth 4) dolphin-charge
+   (trigger ember-response-gauge skill_used enemy unlimited
+     (when (or (event_action_kind counter) (or (event_action_kind revenge) (event_action_kind swift_response))))
+     (targets self (gauge 30%p))))
+ (unlock (growth 5) dolphin-charge
+   (trigger ember-entry-ap entered_battle owner 1 (targets self (ap 50))))
+ (unlock (growth 5) dolphin-charge
+   (trigger ember-enemy-action action_finished enemy (per_turns all 1 1)
+     (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
+ (unlock (growth 6) dolphin-charge
+   (trigger ember-entry-will entered_battle owner 1
+     (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
+ (unlock (growth 6) dolphin-charge
+   (trigger ember-response-gauge skill_used enemy unlimited
+     (when (or (event_action_kind counter) (or (event_action_kind revenge) (event_action_kind swift_response))))
+     (targets self (gauge 40%p))))
+ (unlock (growth 6) dolphin-charge
+   (trigger ember-hit-cd attack_contact enemy (per_turns all 1 1) (target owner)
+     (targets self (lower_all_cooldowns 2))))
+ (unlock (equipment summer-ember-ee-plus10) dolphin-charge
+   (trigger ember-gear-will attack_contact enemy (per_turns all 1 1) (target ally)
+     (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will)))))
