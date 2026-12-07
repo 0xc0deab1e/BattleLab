@@ -663,7 +663,45 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"turn_start_damage";"periodic_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let periodic =
+            match Map.tryFind "periodic_damage" opts with
+            | None -> None
+            | Some (family :: boundary :: basis :: coefficient :: calculation :: stacking :: options) ->
+                let timing =
+                    match atom boundary with
+                    | "owner_turn_start" -> DotTurnStart | "owner_turn_end" -> DotTurnEnd
+                    | _ -> fail boundary "Expected owner_turn_start or owner_turn_end"
+                let scaling =
+                    match basis with
+                    | Form _ ->
+                        match parts basis with
+                        | "fixed", [amount] -> DotConstant(natural amount)
+                        | _ -> fail basis "Expected (fixed AMOUNT)"
+                    | _ ->
+                        match atom basis with
+                        | "value" -> DotValue | "remaining_turns" -> DotRemainingTurns
+                        | "source_attack" -> DotSourceAttack | "source_max_hp" -> DotSourceMaxHp
+                        | "holder_max_hp" -> DotHolderMaxHp
+                        | _ -> fail basis "Unknown periodic damage basis"
+                let snapshot =
+                    match atom calculation with
+                    | "snapshot" -> true | "dynamic" -> false
+                    | _ -> fail calculation "Expected snapshot or dynamic"
+                let perStack =
+                    match atom stacking with
+                    | "per_stack" -> true | "once" -> false
+                    | _ -> fail stacking "Expected per_stack or once"
+                let layers =
+                    options |> List.map (fun node ->
+                        match atom node with
+                        | "defense" | "pierce" | "reduction" as layer -> layer
+                        | _ -> fail node "Expected defense, pierce or reduction") |> Set.ofList
+                Some {
+                    Family = atom family; Timing = timing; Basis = scaling; Factor = natural coefficient
+                    PerStack = perStack; Snapshot = snapshot; UseDefense = Set.contains "defense" layers
+                    UsePierce = Set.contains "pierce" layers; UseReduction = Set.contains "reduction" layers }
+            | Some _ -> fail n "Expected periodic_damage FAMILY BOUNDARY BASIS FACTOR EVALUATION STACKING [LAYERS...]"
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -761,6 +799,7 @@ module Dsl =
                 ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
+                PeriodicDamage = periodic
                 BurstCostReduction =
                     arg n "burst_cost_reduction" opts
                     |> Option.map (fun value ->

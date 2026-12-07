@@ -517,6 +517,23 @@ module Battle =
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
+    let private dotStats (state: BattleState) (holder: BattleUnit) source (policy: StatusDotPolicy) =
+        let toInteger (value: Rational) = value.Numerator / value.Denominator
+        let unitsOfPermille value = toInteger (Rational.multiply value (Rational.ofInt 1000))
+        let sourceUnit = Map.tryFind source state.Units
+        let sourceValue read = sourceUnit |> Option.map read |> Option.defaultValue 0I
+        let basis =
+            match policy.Basis with
+            | DotConstant value -> bigint value
+            | DotSourceAttack -> sourceValue (fun unit -> EffectiveStats.value state unit AttackStat |> toInteger)
+            | DotSourceMaxHp -> sourceValue (fun unit -> bigint unit.MaxHp)
+            | DotHolderMaxHp -> bigint holder.MaxHp
+            | DotValue | DotRemainingTurns -> 0I
+        { Basis = basis
+          Defense = if policy.UseDefense then EffectiveStats.value state holder DefenseStat |> toInteger else 0I
+          Penetration = if policy.UsePierce then sourceValue (fun unit -> EffectiveStats.value state unit PenetrationStat |> unitsOfPermille) else 0I
+          Reduction = if policy.UseReduction then EffectiveStats.value state holder DamageReductionStat |> unitsOfPermille else 0I }
+
     let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
         match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
         | Some unit, Some value ->
@@ -529,6 +546,10 @@ module Battle =
                 let instance =
                     { StatusInstance.create next source holder definition value with
                         LastGrantedOnHolderTurn = grantTurn
+                        DotSnapshot =
+                            definition.PeriodicDamage
+                            |> Option.filter _.Snapshot
+                            |> Option.map (dotStats execution.State unit source)
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
                 allocated
@@ -670,6 +691,36 @@ module Battle =
 
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
+
+    let private applyStatusDot rules origin (status: StatusInstance) (policy: StatusDotPolicy) execution =
+        let holder = execution.State.Units[status.HolderId]
+        let stats = status.DotSnapshot |> Option.defaultWith (fun () -> dotStats execution.State holder status.SourceId policy)
+        let basis =
+            match policy.Basis with
+            | DotValue -> status.Value.Numerator / status.Value.Denominator
+            | DotRemainingTurns -> bigint (defaultArg status.RemainingTurns 0)
+            | _ -> stats.Basis
+        let stacks = if policy.PerStack then bigint status.Stacks else 1I
+        let input =
+            { StatValue = basis * stacks; AttackRate = bigint policy.Factor
+              Defense = stats.Defense; PiercePowerRate = stats.Penetration; FlatPiercePower = 0I
+              DamageReduction = stats.Reduction }
+        match QuantifiedDamage.calculateDot input |> QuantifiedDamage.toRequest with
+        | Error error -> { execution with Failure = Some(DamageCalculationFailed(holder.Id, error)) }
+        | Ok amount -> applyDamageWithBasis rules origin status.SourceId execution holder.Id amount DamageProfile.periodic StatFormula
+
+    let private tickStatusDots timing rules holder execution =
+        execution.State.Units[holder].Statuses
+        |> StatusInstance.all
+        |> Seq.toList
+        |> List.fold (fun current binding ->
+            let unit = current.State.Units[holder]
+            match current.Failure, unit.IsDead, StatusInstance.tryFind binding unit.Statuses with
+            | None, false, Some status ->
+                match status.Definition.PeriodicDamage with
+                | Some policy when policy.Timing = timing -> applyStatusDot rules None status policy current
+                | _ -> current
+            | _ -> current) execution
 
     let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) rate policy damagePolicy =
         match Map.tryFind id execution.State.Units with
@@ -1225,6 +1276,7 @@ module Battle =
         execution
         |> emit rules None (TurnEnding execution.Turn)
         |> drain rules
+        |> Result.bind (fun ending -> ending |> tickStatusDots DotTurnEnd rules execution.Turn.ActorId |> drain rules)
         |> Result.bind (fun ending ->
             let actorId = execution.Turn.ActorId
             { ending with State = { ending.State with TurnsConsumed = ending.State.TurnsConsumed + 1L } }
@@ -1306,6 +1358,7 @@ module Battle =
                                 if status.Definition.TurnStartDamage > 0 then
                                     applyDamage rules None status.SourceId current turn.ActorId status.Definition.TurnStartDamage DamageProfile.periodic
                                 else current) started
+                            |> tickStatusDots DotTurnStart rules turn.ActorId
                             |> drain rules)
                         |> Result.bind (fun started ->
                             let actor = started.State.Units[turn.ActorId]

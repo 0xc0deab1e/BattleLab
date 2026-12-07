@@ -122,6 +122,33 @@ module DamageInterceptor =
     let incoming intervention =
         { Scope = Incoming; Condition = AnyDamage; Priority = 0; Intervention = intervention }
 
+type DotTiming = DotTurnStart | DotTurnEnd
+
+type DotBasis =
+    | DotConstant of int
+    | DotValue
+    | DotRemainingTurns
+    | DotSourceAttack
+    | DotSourceMaxHp
+    | DotHolderMaxHp
+
+type StatusDotPolicy =
+    { Family: string
+      Timing: DotTiming
+      Basis: DotBasis
+      Factor: int
+      PerStack: bool
+      Snapshot: bool
+      UseDefense: bool
+      UsePierce: bool
+      UseReduction: bool }
+
+type StatusDotStats =
+    { Basis: bigint
+      Defense: bigint
+      Penetration: bigint
+      Reduction: bigint }
+
 type StatusPolicy =
     { Id: string
       Category: StatusCategory
@@ -131,6 +158,7 @@ type StatusPolicy =
       ProvokeToSource: bool
       BlocksHealing: bool
       TurnStartDamage: int
+      PeriodicDamage: StatusDotPolicy option
       Duration: Duration
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
@@ -155,6 +183,7 @@ module StatusPolicy =
           ProvokeToSource = false
           BlocksHealing = false
           TurnStartDamage = 0
+          PeriodicDamage = None
           Duration = Permanent
           DurationTick = TickOnBoundary
           EndsOnHolderDeath = false
@@ -178,6 +207,7 @@ type StatusInstance =
       ActiveApplicationModifiers: Set<int>
       Stacks: int
       Value: Rational
+      DotSnapshot: StatusDotStats option
       Activations: Map<string, ActivationUsage> }
 
 [<RequireQualifiedAccess>]
@@ -196,6 +226,7 @@ module StatusInstance =
           ActiveApplicationModifiers = Set.empty
           Stacks = 1
           Value = value
+          DotSnapshot = None
           Activations = Map.empty }
 
     let legacy instanceId source holder statusId (status: BattleStatus) =

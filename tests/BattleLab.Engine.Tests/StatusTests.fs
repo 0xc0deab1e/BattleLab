@@ -58,6 +58,32 @@ let private actions events =
     events |> List.choose (function ActionStarted action -> Some(action.Choice.SkillId, action.ActorId) | _ -> None)
 
 [<Test>]
+let ``periodic instances use their own sources and snapshots and retain the legacy random stream`` () =
+    let policy =
+        { Family = "synthetic-burn"; Timing = DotTurnEnd; Basis = DotSourceAttack; Factor = 100
+          PerStack = false; Snapshot = true; UseDefense = false; UsePierce = false; UseReduction = false }
+    let poison = definition "poison" (fun p ->
+        { p with Category = Debuff; Duration = OwnerTurnEnd 1; StackPolicy = Independent; PeriodicDamage = Some policy })
+    let haste = definition "boost" (fun p ->
+        { p with Modifiers = [ { Stat = AttackStat; Amount = Flat(r 100); Condition = Always } ] })
+    let dynamic = definition "dynamic" (fun p ->
+        { p with Duration = OwnerTurnEnd 1; PeriodicDamage = Some { policy with Snapshot = false } })
+    let triggers = TriggerEvaluator.compileWithStatuses [poison; haste; dynamic] []
+    let before, _ =
+        turn "b" "setup" [grant "e" "poison" "a" 0; grant "e" "poison" "b" 0
+                          grant "e" "dynamic" "a" 0; grant "a" "boost" "a" 0; grant "b" "boost" "b" 0] triggers (fresh ())
+    let after, events = turn "e" "wait" [] triggers before
+    eq 70 after.Units["e"].Hp
+    eq before.Random after.Random
+    eq [ "a", 20; "a", 10; "b", 0 ]
+        (events |> List.choose (function
+            | DamageResolved row when row.Context.Profile.Kind = PeriodicDamage ->
+                Some(row.Context.SourceId, row.Context.Requested)
+            | _ -> None))
+    eq [] (events |> List.choose (function AttackHit hit -> Some hit | _ -> None))
+    eq Map.empty after.Units["e"].Statuses
+
+[<Test>]
 let ``flat and additive rates are applied in order and leave base stats intact`` () =
     let flat stat amount = { Stat = stat; Amount = Flat(r amount); Condition = Always }
     let rate stat amount = { Stat = stat; Amount = Rate(Rational.ofDecimal amount); Condition = Always }
