@@ -1,0 +1,23 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "e": 1000,
+    "n": 1000,
+    "a": 700
+  },
+  "skills": [
+    "hit",
+    "oath-of-darkness"
+  ],
+  "checks": {
+    "a": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {}
+    }
+  }
+}
