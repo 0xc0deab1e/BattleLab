@@ -102,6 +102,21 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const sourceLifetime = await bothData({ op: 'batch', documents: [{
+        file: 'source-lifetime.battle', source: `
+        (status mark (category debuff) (duration owner_turn_end 2) (ends_on_source_death true))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1) (effect mark (targets chosen (apply mark)))))
+        (unit holder (stats (speed 100) (max_hp 100))
+          (skill react (input_targets none) (effect strike (targets enemies (damage 100)))))
+        (scenario (seed 0) (max_turns 2) (fighter a caster blue (gauge 100))
+          (fighter b holder red (gauge 100)) (act a cast b) (act b react))`,
+    }] });
+    const sourceDeath = sourceLifetime.events.find(event => event.kind === 'status_removed');
+    assert.equal(sourceDeath?.data.reason, 'SourceDeath');
+    assert.equal(sourceDeath.data.status.sourceId, 'a');
+    assert.equal(sourceDeath.data.status.holderId, 'b');
+
     const contactBattle = { op: 'batch', documents: [{ file: 'contact-critical.battle', source: `
         (unit a (stats (speed 100) (max_hp 100) (critical_rate 25%))
           (skill strike (input_targets enemies 1)
@@ -299,6 +314,51 @@ try {
         assert.equal((await wasm(request)).response.error?.code, expected);
         assert.equal((await native(nativeRequest)).error?.code, expected);
     }
+    for (const [stacks, silenced, available] of [[4, false, false], [5, false, true], [5, true, false]]) {
+        const documents = [{ file: 'selection-conditions.battle', source: `
+            (status resource (stacking independent))
+            (status silence (category debuff) (duration owner_turn_end 2) (basic_skill_only true))
+            (unit actor (stats (speed 150) (max_hp 100))
+              (passive (trigger ready entered_battle owner 1 (each self
+                ${'(apply resource) '.repeat(stacks)} ${silenced ? '(apply silence)' : ''})))
+              (skill basic (slot 1) (input_targets none))
+              (skill special (slot 3) (input_targets none)
+                (select_when (>= (status_stacks actor resource) 5))))
+            (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+            (scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
+              (fighter b dummy red) (act a special))` }];
+        const request = { op: 'prepare', documents, observe: true };
+        const opened = { a: data((await wasm(request)).response), b: data(await native(request)) };
+        const choice = await advance(opened);
+        const special = choice.a.decision.presentation.find(option => option.skillId === 'special');
+        assert.equal(special.available, available);
+        assert.equal(special.reason, available ? null : 'condition');
+        if (available) {
+            await submit(choice, 'special', []);
+            await bothData({ op: 'batch', documents });
+        } else {
+            const attempt = decisionId => ({ op: 'submit', decisionId, skillId: 'special', targets: [] });
+            await errorCode(attempt(choice.a.decisionId), 'unavailable_skill', attempt(choice.b.decisionId));
+            await errorCode({ op: 'batch', documents }, 'unavailable_skill');
+        }
+    }
+    const provocation = [{ file: 'provocation.battle', source: `
+        (status provoke (category debuff) (duration owner_turn_end 1) (provoke_to_source true))
+        (unit source (stats (speed 1) (max_hp 100))
+          (skill wait (input_targets none))
+          (passive (trigger cast entered_battle owner 1 (targets enemies (apply provoke)))))
+        (unit actor (stats (speed 150) (max_hp 100))
+          (skill basic (slot 1) (input_targets unrestricted))
+          (skill special (slot 2) (input_targets none)))
+        (scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
+          (fighter b source red) (fighter c actor red (speed 1))
+          (act a basic b))` }];
+    const provoked = await advance(await both({ op: 'prepare', documents: provocation }));
+    assert.deepEqual(provoked.a.decision.options.map(option => [option.skillId, option.eligibleTargets]), [['basic', ['b']]]);
+    const wrongProvocationTarget = decisionId => ({ op: 'submit', decisionId, skillId: 'basic', targets: ['c'] });
+    await errorCode(wrongProvocationTarget(provoked.a.decisionId), 'invalid_action', wrongProvocationTarget(provoked.b.decisionId));
+    await submit(provoked, 'basic', ['b']);
+    await bothData({ op: 'batch', documents: provocation });
     await errorCode({ op: 'batch', documents: edits('(act b mend d)', '') }, 'missing_action');
     await errorCode({ op: 'batch', documents: edits('(act a focus c)', '(act b mend d)') }, 'action_order_mismatch');
     const unknownPlan = edits('(act a focus c)', '(act a unknown c)');

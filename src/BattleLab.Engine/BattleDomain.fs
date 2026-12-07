@@ -127,11 +127,14 @@ type StatusPolicy =
       Category: StatusCategory
       BlocksAction: bool
       BlocksReactionSkills: bool
+      SelectBasicSkillOnly: bool
+      ProvokeToSource: bool
       BlocksHealing: bool
       TurnStartDamage: int
       Duration: Duration
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
+      EndsOnSourceDeath: bool
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       ModifierRefresh: ModifierRefreshPolicy
@@ -148,11 +151,14 @@ module StatusPolicy =
           Category = Unique
           BlocksAction = false
           BlocksReactionSkills = false
+          SelectBasicSkillOnly = false
+          ProvokeToSource = false
           BlocksHealing = false
           TurnStartDamage = 0
           Duration = Permanent
           DurationTick = TickOnBoundary
           EndsOnHolderDeath = false
+          EndsOnSourceDeath = false
           StackPolicy = Replace
           Modifiers = []
           ModifierRefresh = KeepApplicationConditions
@@ -385,7 +391,7 @@ type HpChange =
 
 type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
 
-type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted
+type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath
 
 type DamageConsequence =
     | DamageHpChanged of HpChange
@@ -471,7 +477,8 @@ type BattleEvent =
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
     | Hit of targetId: string * damage: int * hpLost: int
-    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool * critical: bool option
+    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool
+    | CriticalAttackContact of ActionTrace * targetId: string * preventsCounter: bool * critical: bool
     | AttackHit of DamageInfo
     | DamageApplied of DamageInfo
     | DamageResolved of DamageResult
@@ -636,12 +643,15 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
+      SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 
 type BattleError =
+    | SkillAvailabilityEvaluationFailed of actorId: string * skillId: string * EffectEvaluationError
+    | UnsupportedProvocation of actorId: string * sources: string list
     | ScheduleError of SimulationError
     | InvalidTeam of actorId: string
     | InvalidTeamCount of actual: int

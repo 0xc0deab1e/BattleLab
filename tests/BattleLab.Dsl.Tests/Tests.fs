@@ -10,6 +10,132 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase("source_death")>]
+[<TestCase("expires")>]
+[<TestCase("dispel")>]
+[<TestCase("replacement")>]
+[<TestCase("legacy")>]
+let finiteStatusLifetimePreservesReasonAndSnapshot mode =
+    let expiry = if mode = "expires" then "1" else "2"
+    let flag = if mode = "legacy" then "" else "(ends_on_source_death true)"
+    let effect =
+        match mode with
+        | "source_death" | "legacy" -> "(targets enemies (damage 100))"
+        | "dispel" -> "(targets self (clear_debuffs 1))"
+        | "replacement" -> "(targets self (apply mark))"
+        | _ -> "(targets self (ap 1))"
+    let source = $"""
+(status mark (category debuff) (duration owner_turn_end {expiry}) (stacking replace) {flag})
+(unit caster (stats (speed 120) (max_hp 100))
+ (skill cast (input_targets enemies 1) (effect mark (targets chosen (apply mark)))))
+(unit holder (stats (speed 100) (max_hp 100))
+ (skill react (input_targets none) (effect result {effect})))
+(scenario (seed 0) (max_turns 2)
+ (fighter caster caster blue (gauge 100))
+ (fighter holder holder red (gauge 100))
+ (act caster cast holder) (act holder react))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let removals = result.Events |> List.choose (function StatusRemoved("holder", "mark", instance, reason) -> Some (instance, reason) | _ -> None)
+    let expected =
+        match mode with
+        | "source_death" -> [SourceDeath]
+        | "expires" -> [Expired]
+        | "dispel" -> [Dispelled]
+        | _ -> []
+    eq expected (removals |> List.map snd)
+    removals |> List.iter (fun (instance, _) ->
+        eq "caster" instance.SourceId
+        eq "holder" instance.HolderId)
+    if mode = "source_death" then
+        let death = result.Events |> List.findIndex (function Died "caster" -> true | _ -> false)
+        let removal = result.Events |> List.findIndex (function StatusRemoved("holder", "mark", _, SourceDeath) -> true | _ -> false)
+        Assert.That(removal, Is.GreaterThan death)
+    if mode = "replacement" then
+        let previous, current = result.Events |> List.pick (function StatusReplaced("holder", "mark", previous, current) -> Some (previous, current) | _ -> None)
+        eq "caster" previous.SourceId
+        eq "holder" current.SourceId
+        eq "holder" current.HolderId
+
+[<TestCase(0, false)>]
+[<TestCase(4, false)>]
+[<TestCase(5, true)>]
+let stateDependentSelectionUsesTheSameCandidatesForSearchAndSubmission stacks allowed =
+    let template = """
+(status resource (stacking independent))
+(unit tester (stats (speed 150) (max_hp 100))
+ (passive (trigger init entered_battle owner 1 (each self REPEAT)))
+ (skill wait (input_targets none))
+ (skill gated (input_targets none)
+   (select_when (>= (status_stacks actor resource) 5))))
+(scenario (seed 0) (max_turns 1) (fighter a tester blue (gauge 100))
+ (fighter b tester red) (act a gated))
+"""
+    let applications = if stacks = 0 then "(ap 0)" else String.replicate stacks "(apply resource) "
+    let scenario = template.Replace("REPEAT", applications) |> load |> ok
+    let simulation = Scenario.prepare scenario |> ok
+    match Scenario.advanceUntilInput simulation |> ok |> fst with
+    | InputRequired decision ->
+        eq allowed (Battle.enumerateChoices decision.Action |> Seq.exists (fun choice -> choice.SkillId = "gated"))
+        eq allowed (match Battle.resume { SkillId = "gated"; BurstLevel = 0; Targets = [] } decision.Action with Ok _ -> true | Error _ -> false)
+    | _ -> Assert.Fail("Expected a choice")
+    eq allowed (match Scenario.runDetailed scenario with Ok _ -> true | Error _ -> false)
+
+[<Test>]
+let selectionConditionDoesNotRestrictTriggeredUse () =
+    let source = """
+(unit tester (stats (speed 150) (max_hp 100))
+ (passive (trigger init entered_battle owner 1 (use_skill gated keep)))
+ (skill wait (input_targets none))
+ (skill gated (input_targets none) (select_when (= 0 1))
+   (effect automatic (targets self (ap 7)))))
+(scenario (seed 0) (max_turns 1) (fighter a tester blue) (fighter b tester red))
+"""
+    let prepared = source |> load |> ok |> Scenario.prepare |> ok
+    eq 7 prepared.State.Units["a"].ActionPoints
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let silenceLimitsChoiceUntilExpiredOrDispelled dispelled =
+    let source = """
+(status silence (category debuff) (duration owner_turn_end DURATION) (basic_skill_only true))
+(unit enemy (stats (speed 1) (max_hp 100))
+ (skill wait (input_targets none))
+ (passive (trigger open entered_battle owner 1 (targets enemies (apply silence)))))
+(unit test (stats (speed 150) (max_hp 100))
+ (skill special (slot 2) (input_targets none))
+ (skill basic (slot 1) (input_targets none) OPTIONAL))
+(scenario (seed 0) (max_turns 2)
+ (fighter a test blue (gauge 100)) (fighter b enemy red)
+ (act a basic) (act a special))
+"""
+    let scenario =
+        source.Replace("DURATION", if dispelled then "3" else "1")
+            .Replace("OPTIONAL", if dispelled then "(effect dispel (targets self (remove silence)))" else "")
+        |> load |> ok
+    match scenario |> Scenario.prepare |> ok |> Scenario.advanceUntilInput |> ok |> fst with
+    | InputRequired decision ->
+        eq ["basic"] (Battle.enumerateChoices decision.Action |> Seq.map _.SkillId |> Seq.toList)
+        eq (Some "condition") ((decision.Presentation |> List.find (fun row -> row.Option.SkillId = "special")).Unavailable)
+    | _ -> Assert.Fail("Expected the basic skill choice")
+    let result = Scenario.run scenario |> ok
+    eq ["basic"; "special"] (result.Events |> List.choose (function SkillUsed row -> Some row.Action.Choice.SkillId | _ -> None))
+
+[<Test>]
+let silenceDoesNotSubstituteForAnUnavailableBasicSkill () =
+    let source = """
+(status silence (category debuff) (duration owner_turn_end 2) (basic_skill_only true))
+(unit enemy (stats (speed 1) (max_hp 100))
+ (skill wait (input_targets none))
+ (passive (trigger open entered_battle owner 1 (targets enemies (apply silence)))))
+(unit test (stats (speed 150) (max_hp 100))
+ (skill basic (slot 1) (selectable false) (input_targets none))
+ (skill special (slot 2) (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a test blue (gauge 100)) (fighter b enemy red))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq true (result.Events |> List.exists (function ActionSkipped(turn,NoAvailableSkill) -> turn.ActorId = "a" | _ -> false))
+
 let criticalContactFixture = """
 (unit tester (stats (speed 150) (max_hp 100) (critical_rate RATE))
  (passive (trigger gain attack_contact owner unlimited
@@ -36,7 +162,11 @@ let criticalContactIsSharedAndPreservesTheDamagePipeline (rate: string) (options
     let result = Scenario.run scenario |> ok
     eq result (Scenario.run scenario |> ok)
     eq (bigint draws) result.State.Random.DrawCount
-    let contact = result.Events |> List.pick (function UnquantifiedAttackHit(_,_,_,critical) -> Some critical | _ -> None)
+    let contact =
+        result.Events |> List.pick (function
+            | UnquantifiedAttackHit(_,_,_) -> Some None
+            | CriticalAttackContact(_,_,_,critical) -> Some (Some critical)
+            | _ -> None)
     eq (if options.StartsWith("roll_critical") then Some succeeds else None) contact
     eq (if succeeds then 18 else 0) result.State.Units["a"].ActionPoints
     eq succeeds (result.Events |> List.exists (function SkillUsed row -> row.Action.Kind = FollowUp | _ -> false))
@@ -74,6 +204,67 @@ let unknownStatusCountCategoryIsRejected () =
     match Dsl.loadCatalog ["invalid.battle", "(unit u (skill s (effect count (targets self (ap (status_count target unknown))))))"] with
     | Error error -> eq "Expected buff, debuff or unique" error.Message
     | Ok _ -> Assert.Fail("Expected a category diagnostic")
+
+[<TestCase("expiry")>]
+[<TestCase("dispel")>]
+[<TestCase("source-death")>]
+[<TestCase("extra")>]
+let provocationForcesBasicAndSourceThroughTheExistingChoiceContract ending =
+    let template = """
+(status provoke (category debuff) (duration owner_turn_end DURATION) (provoke_to_source true))
+(unit provoke-source (stats (speed 1) (max_hp 100))
+ (skill dummy (input_targets none))
+ (passive (trigger open entered_battle owner 1 (sequence (targets enemies (apply provoke)) DEATH))))
+(unit test (stats (speed 150) (max_hp 100))
+ (skill special (slot 2) (input_targets none))
+ (skill basic (slot 1) (input_targets unrestricted) OPTIONAL))
+(scenario (seed 0) (max_turns 2)
+ (fighter a test blue (gauge 100)) (fighter b provoke-source red) (fighter c test red (speed 1))
+ (act a basic TARGET) (act a special))
+"""
+    let extra = ending = "extra"
+    let dead = ending = "source-death"
+    let expiry = ending = "expiry"
+    let source =
+        template.Replace("DURATION", if expiry then "1" else "3")
+            .Replace("DEATH", if dead then "(targets self (defeat fixture))" else "")
+            .Replace("OPTIONAL", if ending = "dispel" then "(effect clear (targets self (remove provoke)))"
+                                 elif extra then "(effect extra (targets self (extra_turn)))" else "")
+            .Replace("TARGET", if dead then "c" else "b")
+    let scenario = source |> load |> ok
+    match scenario |> Scenario.prepare |> ok |> Scenario.advanceUntilInput |> ok |> fst with
+    | InputRequired decision when not dead ->
+        eq [{ SkillId = "basic"; BurstLevel = 0; Targets = ["b"] }] (Battle.enumerateChoices decision.Action |> Seq.toList)
+        eq (Some(Some 1,["b"])) (decision.Action.TargetCandidates("basic",0))
+        match Battle.resume { SkillId = "basic"; BurstLevel = 0; Targets = ["c"] } decision.Action with
+        | Error(InvalidActionTargets _) -> ()
+        | _ -> Assert.Fail("Expected rejection of an alternate target")
+    | InputRequired decision -> eq true (decision.Action.SkillIds |> List.contains "special")
+    | _ -> Assert.Fail("Expected input")
+    let result = Scenario.run scenario |> ok
+    eq 2L result.State.TurnsConsumed
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let provocationReportsUnsupportedTargetingWithoutChoosingAnAlternate ambiguous =
+    let targetPolicy = if ambiguous then "enemies 1" else "none"
+    let secondDefinition = if ambiguous then "provoker" else "idle"
+    let fixture = $"""
+(status provoke (category debuff) (duration owner_turn_end 2)
+ (stacking independent) (provoke_to_source true))
+(unit provoker (stats (speed 1) (max_hp 100))
+ (passive (trigger open entered_battle owner 1 (targets enemies (apply provoke))))
+ (skill wait (input_targets none)))
+(unit idle (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(unit actor (stats (speed 150) (max_hp 100))
+ (skill basic (slot 1) (input_targets {targetPolicy})))
+(scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
+ (fighter b provoker red) (fighter c {secondDefinition} red))
+"""
+    let setup = fixture |> load |> ok |> Scenario.prepare |> ok
+    match Scenario.advanceUntilInput setup with
+    | Error(UnsupportedProvocation("a", sources)) -> eq (if ambiguous then set ["b";"c"] else set ["b"]) (Set.ofList sources)
+    | result -> Assert.Fail(sprintf "Expected unsupported provocation, got %A" result)
 
 [<TestCase(false, 70)>]
 [<TestCase(true, 50)>]

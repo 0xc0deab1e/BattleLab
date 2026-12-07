@@ -110,6 +110,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상태의 `(ends_on_holder_death true)`는 기존 지속시간에 사망 종료 조건을 추가한다. `(event_status_expired STATUS)`는 해당 상태가 기한에 만료된 제거 사건을 구분한다. `(defeat CAUSE)`는 피해 계산을 거치지 않고 원인과 발동 행동을 기록한 뒤 일반 사망 및 사망 반응을 처리한다. [아스테 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-astei.md)
 
+`(status marked (duration owner_turn_end 2) (ends_on_source_death true))`는 보유자 턴으로 2턴을 세면서 해당 인스턴스의 부여자가 사망하면 즉시 종료한다. 사망 사건 이후 `status_removed`에 `SourceDeath`와 제거 당시의 보유자·부여자 스냅샷을 남긴다. 기한 만료와 해제는 각각 `Expired`와 `Dispelled`를 유지하고, 재부여에 의한 교체는 이전·현재 인스턴스를 담는 `status_replaced`를 유지한다. 자기 부여 상태에서 사망 조건이 동시에 충족되면 명시적 부여자 사망 조건을 기록한다. 기존 `until_event source_died`는 `EndCondition`을 유지한다.
+
 `(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
 
 유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
@@ -119,6 +121,12 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 `(ally_growth_max_hp 4 20%)`는 성장 조건을 충족하는 유닛이 자기 진영의 초기 최대 HP를 올린다. 조립 스탯을 사용하는 제공자의 자기 보정은 생략한다. `(equipment_defense ID 20%)`는 수동 스탯에서 장비에 따른 초기 방어력을 보정한다.
 
 ### 반응 스킬과 협공
+
+상태의 `(basic_skill_only true)`는 자발적 선택을 유닛의 기존 기본 스킬 정의로 제한한다. 기본 스킬이 없으면 후보도 없다. 버스트는 기존 기본 스킬의 변형으로 취급하고 자동 반응은 이 선택 제한과 별개의 규칙을 사용한다. 침묵의 실제 버스트·반응 범위는 관측이 필요하다. [돌리 공개 스킬 자료](https://kr.outerpedia.com/characters/dolly)
+
+`(provoke_to_source true)`는 일반 턴에 선택 가능한 기본 스킬의 대상을 단일 생존 부여자로 좁힌다. 만료·해제되거나 부여자가 사망하면 제한이 끝난다. 서로 다른 생존 부여자가 여럿이거나 기본 스킬이 해당 대상을 받을 수 없다면 명시적 `unsupported_provocation` 오류로 보고한다. 이 경우의 게임 정책과 추가 턴·자동 반응에 대한 도발의 효과는 미확인이다. [베로니카 스킬](https://kr.outerpedia.com/characters/veronica) · [케이 스킬](https://kr.outerpedia.com/characters/k)
+
+스킬의 `(select_when (>= (status_stacks actor black-sun) 5))`는 선택 시점에 순수 조건을 평가한다. 특정 활성 상태의 모든 독립 인스턴스의 스택을 합산하며, 보유하지 않으면 0이다. 직접 선택, 일괄 실행 및 탐색이 같은 후보를 사용한다. 자동 예약 스킬은 기존 자동 실행 자격을 사용한다. [모나드 요타 공식 예시](https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/)
 
 `(attack_contact roll_critical (critical_rate 20%))`는 피해량을 계산하지 않고 해당 접촉의 치명 여부만 판정한다. 보정값은 선택 항목이며, `event_critical`을 구독하는 리스너가 같은 결과를 읽는다. [비정량 공격 계약](adr/0021-entry-burst-and-unquantified-attacks.md)
 

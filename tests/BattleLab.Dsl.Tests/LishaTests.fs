@@ -16,7 +16,7 @@ let private pack =
 
 let private run source = Dsl.loadMany (("lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
-    events |> List.choose (function UnquantifiedAttackHit(_, target, _, _) -> Some target | _ -> None)
+    events |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
 let private duration key (unit: BattleUnit) = unit.Statuses[key].Head.RemainingTurns
 
 [<TestCase(1, 3)>]
