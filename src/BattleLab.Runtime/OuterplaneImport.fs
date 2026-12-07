@@ -27,7 +27,8 @@ module internal OuterplaneImport =
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
               (2000084, None), ("monad-eva", ["moving-clockwork"; "time-dilation"; "a-wish-for-you"])
-              (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"]) ]
+              (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
+              (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"]) ]
 
     let private diagnostic (item: Diagnostic) =
         obj ["code",str item.Code; "impact",str (string item.Impact)]
