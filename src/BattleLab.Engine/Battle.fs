@@ -533,6 +533,23 @@ module Battle =
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
+    let private dotStats (state: BattleState) (holder: BattleUnit) source (policy: StatusDotPolicy) =
+        let toInteger (value: Rational) = value.Numerator / value.Denominator
+        let unitsOfPermille value = toInteger (Rational.multiply value (Rational.ofInt 1000))
+        let sourceUnit = Map.tryFind source state.Units
+        let sourceValue read = sourceUnit |> Option.map read |> Option.defaultValue 0I
+        let basis =
+            match policy.Basis with
+            | DotConstant value -> bigint value
+            | DotSourceAttack -> sourceValue (fun unit -> EffectiveStats.value state unit AttackStat |> toInteger)
+            | DotSourceMaxHp -> sourceValue (fun unit -> bigint unit.MaxHp)
+            | DotHolderMaxHp -> bigint holder.MaxHp
+            | DotValue | DotRemainingTurns -> 0I
+        { Basis = basis
+          Defense = if policy.UseDefense then EffectiveStats.value state holder DefenseStat |> toInteger else 0I
+          Penetration = if policy.UsePierce then sourceValue (fun unit -> EffectiveStats.value state unit PenetrationStat |> unitsOfPermille) else 0I
+          Reduction = if policy.UseReduction then EffectiveStats.value state holder DamageReductionStat |> unitsOfPermille else 0I }
+
     let private logBuffRestriction (origin: ActionTrace option) holder source id change execution =
         let trace =
             { Id = { CauseAction = origin |> Option.map _.Id; AttemptOrdinal = execution.NextApplicationOrdinal }
@@ -559,6 +576,10 @@ module Battle =
                     { StatusInstance.create next source holder definition value with
                         RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn
+                        DotSnapshot =
+                            definition.PeriodicDamage
+                            |> Option.filter _.Snapshot
+                            |> Option.map (dotStats execution.State unit source)
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
                 Some(setStatusGroup holder id (previous @ [ instance ]) allocated, event instance)
@@ -617,6 +638,58 @@ module Battle =
                     |> emit rules origin event
                 | None -> execution
             | None -> execution
+        | _ -> execution
+
+    let private transferBuff rules origin holder recipient id execution =
+        match Map.tryFind holder execution.State.Units, Map.tryFind recipient execution.State.Units with
+        | Some source, Some target when holder <> recipient && alive source && alive target &&
+                                         not (Map.containsKey id target.Statuses) ->
+            let selected =
+                Map.tryFind id source.Statuses |> Option.defaultValue []
+                |> List.filter (fun status -> status.Definition.Category = Buff && status.Definition.Dispellable)
+                |> List.sortBy _.InstanceId |> List.tryHead
+            match selected with
+            | None -> execution
+            | Some status ->
+                match BuffApplication.application target status.Definition with
+                | Some blocked -> logBuffRestriction origin recipient recipient id blocked execution
+                | None ->
+                    let moved = { status with HolderId = recipient }
+                    execution
+                    |> deleteStatus status
+                    |> setStatusGroup recipient id [moved]
+                    |> emit rules origin (StatusRemoved(holder, id, status, Transferred))
+                    |> emit rules origin (StatusApplied(recipient, id, moved))
+        | _ -> execution
+
+    let private copyBuffs rules origin holder recipient duration execution =
+        let copy current (status: StatusInstance) =
+            let target = current.State.Units[recipient]
+            let id = status.Definition.Id
+            let existing = Map.tryFind id target.Statuses |> Option.defaultValue []
+            let compatibleDuration = duration |> Option.forall (fun turns -> turns > 0 && status.RemainingTurns.IsSome)
+            if not compatibleDuration || (not existing.IsEmpty && status.Definition.StackPolicy <> Independent) then current
+            else
+                match BuffApplication.application target status.Definition with
+                | Some change -> logBuffRestriction origin recipient holder id change current
+                | None ->
+                    let next = current.State.NextStatusId
+                    let cloned =
+                        { status with
+                            InstanceId = next
+                            HolderId = recipient
+                            RemainingTurns = duration |> Option.orElse status.RemainingTurns
+                            LastGrantedOnHolderTurn = if recipient = current.Turn.ActorId then Some current.Number else None
+                            Activations = Map.empty }
+                    { current with State = { current.State with NextStatusId = next + 1L } }
+                    |> setStatusGroup recipient id (existing @ [cloned])
+                    |> emit rules origin (StatusApplied(recipient, id, cloned))
+        match Map.tryFind holder execution.State.Units, Map.tryFind recipient execution.State.Units with
+        | Some source, Some target when holder <> recipient && alive source && alive target ->
+            source.Statuses |> StatusInstance.all
+            |> Seq.filter (fun status -> status.Definition.Category = Buff)
+            |> Seq.sortBy _.InstanceId
+            |> Seq.fold copy execution
         | _ -> execution
 
     let private reduceDurations rules origin holder category turns execution =
@@ -738,6 +811,77 @@ module Battle =
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
 
+    let private applyStatusDot rules origin (status: StatusInstance) (policy: StatusDotPolicy) (factor: int) execution =
+        let holder = execution.State.Units[status.HolderId]
+        let stats = status.DotSnapshot |> Option.defaultWith (fun () -> dotStats execution.State holder status.SourceId policy)
+        let basis =
+            match policy.Basis with
+            | DotValue -> status.Value.Numerator / status.Value.Denominator
+            | DotRemainingTurns -> bigint (defaultArg status.RemainingTurns 0)
+            | _ -> stats.Basis
+        let stacks = if policy.PerStack then bigint status.Stacks else 1I
+        let input =
+            { StatValue = basis * stacks; AttackRate = bigint policy.Factor
+              Defense = stats.Defense; PiercePowerRate = stats.Penetration; FlatPiercePower = 0I
+              DamageReduction = stats.Reduction }
+        let amount = QuantifiedDamage.calculateDot input * bigint factor / 1000I
+        match QuantifiedDamage.toRequest amount with
+        | Error error -> { execution with Failure = Some(DamageCalculationFailed(holder.Id, error)) }
+        | Ok amount -> applyDamageWithBasis rules origin status.SourceId execution holder.Id amount DamageProfile.periodic StatFormula
+
+    let private tickStatusDots timing rules holder execution =
+        execution.State.Units[holder].Statuses
+        |> StatusInstance.all
+        |> Seq.toList
+        |> List.fold (fun current binding ->
+            let unit = current.State.Units[holder]
+            match current.Failure, unit.IsDead || unit.Hp <= 0, StatusInstance.tryFind binding unit.Statuses with
+            | None, false, Some status ->
+                match status.Definition.PeriodicDamage with
+                | Some policy when policy.Timing = timing -> applyStatusDot rules None status policy 1000 current
+                | _ -> current
+            | _ -> current) execution
+
+    let private detonateDots rules origin id selector factor consume shorten execution =
+        let matches (status: StatusInstance) (policy: StatusDotPolicy) =
+            match selector with DotStatus name -> status.Definition.Id = name | DotFamily name -> policy.Family = name
+        let shortenInstance current (status: StatusInstance) =
+            let key = status.Definition.Id
+            match status.RemainingTurns with
+            | Some remaining when shorten >= remaining ->
+                None, (current |> deleteStatus status |> emit rules origin (StatusRemoved(id, key, status, Expired)))
+            | Some remaining when shorten > 0 ->
+                let changed = { status with RemainingTurns = Some(remaining - shorten) }
+                let group = current.State.Units[id].Statuses[key] |> List.map (fun active ->
+                    if active.InstanceId = status.InstanceId then changed else active)
+                Some changed,
+                    (current |> setStatusGroup id key group |> emit rules origin (StatusDurationReduced(id, key, status, changed)))
+            | _ -> Some status, current
+        execution.State.Units[id].Statuses
+        |> StatusInstance.all
+        |> Seq.choose (fun status ->
+            status.Definition.PeriodicDamage
+            |> Option.filter (matches status)
+            |> Option.map (fun policy -> status, policy))
+        |> Seq.toList
+        |> List.fold (fun current (binding, policy) ->
+            let unit = current.State.Units[id]
+            match current.Failure, StatusInstance.tryFind binding unit.Statuses with
+            | None, Some status when unit.Hp > 0 && not unit.IsDead ->
+                let adjusted, prepared = shortenInstance current status
+                match adjusted, prepared.Failure with
+                | Some active, None ->
+                    let damaged = applyStatusDot rules origin active policy factor prepared
+                    if consume && damaged.Failure.IsNone then
+                        match StatusInstance.tryFind active damaged.State.Units[id].Statuses with
+                        | Some remaining ->
+                            damaged |> deleteStatus remaining
+                            |> emit rules origin (StatusRemoved(id, remaining.Definition.Id, remaining, Detonated))
+                        | None -> damaged
+                    else damaged
+                | _ -> prepared
+            | _ -> current) execution
+
     let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) rate policy damagePolicy =
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
@@ -773,6 +917,66 @@ module Battle =
                     let traced = logEvent (DamageCalculated calculated) current
                     let profile = { DamageProfile.attack decision.Succeeded with Policy = damagePolicy }
                     applyDamageWithBasis rules origin source traced id calculation.RequestedDamage profile StatFormula
+        | _ -> execution
+
+    let private applyIntegerDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: IntegerDamagePlan) policy =
+        let request next amount outcome =
+            match QuantifiedDamage.toRequest amount with
+            | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
+            | Ok amount ->
+                let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
+                applyDamageWithBasis rules origin source next id amount profile StatFormula
+        match Map.tryFind id execution.State.Units with
+        | Some target when alive target ->
+            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit
+            else
+                let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
+                let penetration = plan.Input.PiercePowerRate + bonus.Numerator / bonus.Denominator
+                let inputFor outcome factor =
+                    { plan.Input with
+                        PiercePowerRate = penetration; HitFactor = factor; Outcome = outcome
+                        DamageRate = if outcome = CriticalHit then plan.CriticalDamageRate else plan.Input.DamageRate }
+                let damageId = nextDamageId execution
+                let action = origin |> Option.map _.Id
+                let roll group kind chanceKind chance (current: TurnExecution) =
+                    let random = current.State.Random
+                    let site =
+                        { Kind = $"clip/{damageId.Index}/{group}/{kind}"; SourceId = source; TargetId = Some id
+                          Action = action |> Option.map (fun key -> key.TurnNumber, key.Ordinal)
+                          TriggerId = None; StatusInstanceId = None }
+                    BattleRandom.rollAt site (DamageFormula.clampRate chance) random
+                    |> Result.map (fun (decision, updated) ->
+                        let trace =
+                            { SourceId = source; TargetId = Some id; ActionId = action; TriggerId = None; StatusInstanceId = None
+                              DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
+                              Outcome = ChanceDecided(chanceKind, decision) }
+                        decision.Succeeded, useRandom updated [trace] current)
+                let decide group current = function
+                    | ResolveHitAs outcome -> Ok(outcome, current)
+                    | RollHit ->
+                        roll group "evade" (ClipEvadeChance(damageId, group)) plan.EvadeChance current
+                        |> Result.bind (fun (evaded, next) ->
+                            if evaded then Ok(MissedHit, next)
+                            else
+                                roll group "critical" (ClipCriticalChance(damageId, group)) plan.CriticalChance next
+                                |> Result.map (fun (critical, updated) -> (if critical then CriticalHit else NormalHit), updated))
+                let groups =
+                    if List.isEmpty plan.Hits then [1000, 1, None] else plan.Hits
+                let rec calculateGroups index previous current resolved = function
+                    | [] -> Ok(List.rev resolved, current)
+                    | (factor, count, choice) :: remaining ->
+                        let choice = choice |> Option.orElse (previous |> Option.map ResolveHitAs)
+                        decide index current (defaultArg choice plan.OpeningDecision)
+                        |> Result.bind (fun (outcome, next) ->
+                            let hit = inputFor outcome (bigint (factor: int)), max 1 count
+                            calculateGroups (index + 1) (Some outcome) next (hit :: resolved) remaining)
+                match calculateGroups 0 None execution [] groups with
+                | Error error -> { execution with Failure = Some(ClipRollFailed error) }
+                | Ok ((baseline, _) :: _ as hits, next) ->
+                    let clip = QuantifiedDamage.calculateClip baseline hits
+                    let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
+                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit)
+                | Ok ([], _) -> execution
         | _ -> execution
 
     let private apply rules (origin: ActionTrace option) execution operation =
@@ -812,14 +1016,17 @@ module Battle =
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
         | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
-        | ApplyIntegerDamage(id, input, policy) ->
-            let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
-            let input = { input with PiercePowerRate = input.PiercePowerRate + bonus.Numerator / bonus.Denominator }
-            match QuantifiedDamage.calculate input |> QuantifiedDamage.toRequest with
-            | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
-            | Ok amount ->
-                let profile = { DamageProfile.attack (input.Outcome = CriticalHit) with Policy = policy }
-                applyDamageWithBasis rules origin source execution id amount profile StatFormula
+        | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
+        | DetonateDots(id, selector, factor, consume, shorten) ->
+            detonateDots rules origin id selector factor consume shorten execution
+        | ApplyDotDamage(id, input) ->
+            match Map.tryFind id execution.State.Units with
+            | Some target when alive target ->
+                match QuantifiedDamage.calculateDot input |> QuantifiedDamage.toRequest with
+                | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
+                | Ok amount ->
+                    applyDamageWithBasis rules origin source execution id amount DamageProfile.periodic StatFormula
+            | _ -> execution
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp
@@ -901,6 +1108,8 @@ module Battle =
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
         | InvertBuffInstance(holder, buff, debuff, source, value) ->
             invertBuff rules origin holder buff debuff source value execution
+        | TransferBuff(holder, recipient, id) -> transferBuff rules origin holder recipient id execution
+        | CopyBuffInstances(holder, recipient, duration) -> copyBuffs rules origin holder recipient duration execution
         | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition ->
@@ -1274,6 +1483,7 @@ module Battle =
         execution
         |> emit rules None (TurnEnding execution.Turn)
         |> drain rules
+        |> Result.bind (fun ending -> ending |> tickStatusDots DotTurnEnd rules execution.Turn.ActorId |> drain rules)
         |> Result.bind (fun ending ->
             let actorId = execution.Turn.ActorId
             { ending with State = { ending.State with TurnsConsumed = ending.State.TurnsConsumed + 1L } }
@@ -1355,6 +1565,7 @@ module Battle =
                                 if status.Definition.TurnStartDamage > 0 then
                                     applyDamage rules None status.SourceId current turn.ActorId status.Definition.TurnStartDamage DamageProfile.periodic
                                 else current) started
+                            |> tickStatusDots DotTurnStart rules turn.ActorId
                             |> drain rules)
                         |> Result.bind (fun started ->
                             let actor = started.State.Units[turn.ActorId]

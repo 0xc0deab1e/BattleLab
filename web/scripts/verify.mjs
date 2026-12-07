@@ -102,6 +102,88 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const periodic = await bothData({ op: 'batch', documents: [{ file: 'periodic-status.battle', source: `
+        (status fire (category debuff) (duration owner_turn_end 3)
+          (periodic_damage fire owner_turn_end (fixed 12) 1000 snapshot once))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1)
+            (effect mark (targets chosen (apply fire)))
+            (effect blast (targets chosen (explode_dot (status fire) 1500 keep)))))
+        (unit dummy (stats (speed 100) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 4) (max_turns 2) (fighter a caster red (gauge 100))
+          (fighter b dummy blue (gauge 100)) (act a cast b) (act b wait))
+    ` }] });
+    assert.deepEqual(periodic.events.filter(event => event.kind === 'damage_resolved').map(({ data }) =>
+        [data.context.actorId, data.context.attackHit, data.hpLost]),
+    [['a', false, 18], ['a', false, 12]]);
+    assert.equal(periodic.state.drawCount, '0');
+    const integerClipBattle = { op: 'batch', documents: [{ file: 'integer-clip.battle', source: `
+        (unit caster (stats (speed 120) (max_hp 100) (attack 5000) (critical_damage 250%) (critical_rate 100%) (penetration 30%))
+          (skill cast (input_targets enemies 2)
+            (effect clip (targets chosen (integer_damage 3600 roll
+              (hit 50 6 reuse) (hit 200 0 reuse) (hit 50 10 reuse))))))
+        (unit target (stats (speed 1) (max_hp 50000)) (skill wait (input_targets none)))
+        (scenario (seed 2) (max_turns 1) (fighter a caster blue (gauge 100))
+          (fighter b target red (defense 2000)) (fighter c target red) (act a cast b c))
+    ` }] };
+    const integerClip = await bothData(integerClipBattle);
+    assert.equal(integerClip.state.drawCount, '0');
+    assert.equal(integerClip.events.filter(event => event.kind === 'random_decision').length, 4);
+    assert.deepEqual(integerClip.events
+        .filter(event => event.kind === 'damage_resolved')
+        .map(({ data }) => [data.context.targetId, data.context.requested, data.hpLost]),
+    [['b', 18750, 18750], ['c', 45000, 45000]]);
+    assert.deepEqual(await bothData(integerClipBattle), integerClip, 'Integer clip replay');
+    const randomClipBattle = { ...integerClipBattle, documents: integerClipBattle.documents.map(document => ({
+        ...document, source: document.source.replace('(critical_rate 100%)', '(critical_rate 50%)'),
+    })) };
+    const randomClip = await bothData(randomClipBattle);
+    assert.equal(randomClip.state.drawCount, '2');
+    assert.deepEqual(await bothData(randomClipBattle), randomClip, 'Integer clip replay with RNG draws');
+    const conditionalAndDot = await bothData({ op: 'batch', documents: [{ file: 'conditional-and-dot.battle', source: `
+        (unit caster (stats (speed 120) (max_hp 100) (attack 1000))
+          (skill cast (input_targets enemies 1)
+            (effect hit (targets chosen (integer_damage 100 critical
+              (stat_rate (stat target max_hp) 30)
+              (missing_targets_rate (target_count chosen) 200))))
+            (effect dot (targets chosen (dot_damage (stat target max_hp) 30)))))
+        (unit target (stats (speed 1) (max_hp 20000)) (skill wait (input_targets none)))
+        (scenario (seed 2) (max_turns 1) (fighter a caster blue (gauge 100))
+          (fighter b target red) (act a cast b))
+    ` }] });
+    assert.equal(conditionalAndDot.state.drawCount, '0');
+    assert.deepEqual(conditionalAndDot.events
+        .filter(event => event.kind === 'damage_resolved')
+        .map(({ data }) => [data.context.kind, data.context.attackHit, data.context.requested, data.hpLost]),
+    [['AttackDamageKind', true, 270, 270], ['PeriodicDamage', false, 600, 600]]);
+    const buffBattle = await bothData({ op: 'batch', documents: [{ file: 'transferred-buff.battle', source: `
+        (status boon (category buff) (duration owner_turn_end 4))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1)
+            (effect grant (targets chosen (apply boon 8)))
+            (effect change (targets chosen (steal_buff boon)))))
+        (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+          (fighter b dummy blue) (act a cast b))
+    ` }] });
+    const buffEvents = buffBattle.events.filter(event => event.kind === 'status_applied' || event.kind === 'status_removed');
+    assert.deepEqual(buffEvents.map(event => event.kind), ['status_applied', 'status_removed', 'status_applied']);
+    assert.equal(buffEvents[1].data.reason, 'Transferred');
+    assert.equal(buffBattle.state.drawCount, '0');
+    const copiedBuffBattle = await bothData({ op: 'batch', documents: [{ file: 'copied-buff.battle', source: `
+        (status boon (category buff) (duration owner_turn_end 4))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1)
+            (effect grant (targets self (apply boon 8)))
+            (effect change (targets chosen (copy_buffs 2)))))
+        (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+          (fighter b dummy blue) (act a cast b))
+    ` }] });
+    const copiedBuffEvents = copiedBuffBattle.events.filter(event => event.kind === 'status_applied' || event.kind === 'status_removed');
+    assert.equal(copiedBuffEvents.length, 2);
+    assert.notEqual(copiedBuffEvents[0].data.status.instanceId, copiedBuffEvents[1].data.status.instanceId);
+    assert.equal(copiedBuffBattle.state.drawCount, '0');
     const sourceLifetime = await bothData({ op: 'batch', documents: [{
         file: 'source-lifetime.battle', source: `
         (status mark (category debuff) (duration owner_turn_end 2) (ends_on_source_death true))

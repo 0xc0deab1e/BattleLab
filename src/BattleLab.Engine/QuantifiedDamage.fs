@@ -2,6 +2,8 @@ namespace BattleLab.Engine
 
 type HitOutcome = NormalHit | CriticalHit | MissedHit
 
+type HitDecision = ResolveHitAs of HitOutcome | RollHit
+
 type IntegerDamageInput =
     { AttackStat: bigint
       SkillFactor: bigint
@@ -14,6 +16,29 @@ type IntegerDamageInput =
       FinalReductions: bigint list
       Marked: bool
       Outcome: HitOutcome }
+
+type ClipDamage =
+    { TotalFactor: bigint
+      ReferenceDamage: bigint
+      RequestedDamage: bigint
+      HitRuns: (bigint * int) list
+      LastHitCorrection: bigint }
+
+type IntegerDamagePlan =
+    { Input: IntegerDamageInput
+      CriticalDamageRate: bigint
+      EvadeChance: Rational
+      CriticalChance: Rational
+      OpeningDecision: HitDecision
+      Hits: (int * int * HitDecision option) list }
+
+type DotDamageInput =
+    { StatValue: bigint
+      AttackRate: bigint
+      Defense: bigint
+      PiercePowerRate: bigint
+      FlatPiercePower: bigint
+      DamageReduction: bigint }
 
 [<RequireQualifiedAccess>]
 module QuantifiedDamage =
@@ -43,6 +68,27 @@ module QuantifiedDamage =
             let hit = if input.Outcome = MissedHit then elemental * 500I / 1000I else elemental
             let reduction = if List.isEmpty input.FinalReductions then 0I else List.max input.FinalReductions
             max 1I (hit * (1000I - reduction) / 1000I / 1000I)
+
+    /// HitRuns preserve execution order. Apply LastHitCorrection to the final positive-factor hit.
+    let calculateClip baseline (hits: (IntegerDamageInput * int) list) =
+        let factor = hits |> List.sumBy (fun (input, count) -> input.HitFactor * bigint count)
+        let reference = calculate { baseline with HitFactor = factor }
+        let runs = hits |> List.map (fun (input, count) -> calculate input, count)
+        let actual = runs |> List.sumBy (fun (damage, count) -> damage * bigint count)
+        let correction = max 0I (reference - actual)
+        { TotalFactor = factor; ReferenceDamage = reference; RequestedDamage = actual + correction
+          HitRuns = runs; LastHitCorrection = correction }
+
+    let statDamageRate (stat: bigint) factor = min 1000I (stat * factor / 1000I)
+
+    let missingTargetDamageRate (targetsHit: bigint) factor =
+        if targetsHit < 1I || targetsHit > 4I then None
+        else Some(factor * (4I - targetsHit))
+
+    let calculateDot (input: DotDamageInput) =
+        let raw = input.StatValue * input.AttackRate
+        let defended = afterDefense raw input.Defense input.PiercePowerRate input.FlatPiercePower
+        defended * (1000I - min 900I input.DamageReduction) / 1000I / 1000I
 
     let internal toRequest damage =
         if damage < 0I || damage > bigint System.Int32.MaxValue then

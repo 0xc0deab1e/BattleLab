@@ -103,6 +103,94 @@ let ``buff change restrictions preserve existing statuses and distinguish grant 
     run ExtendBuffDuration (ExtendStatusDuration("a", "refresh", 2)) "refresh"
 
 [<Test>]
+let ``periodic instances use their own sources and snapshots and retain the legacy random stream`` () =
+    let policy =
+        { Family = "synthetic-burn"; Timing = DotTurnEnd; Basis = DotSourceAttack; Factor = 100
+          PerStack = false; Snapshot = true; UseDefense = false; UsePierce = false; UseReduction = false }
+    let poison = definition "poison" (fun p ->
+        { p with Category = Debuff; Duration = OwnerTurnEnd 1; StackPolicy = Independent; PeriodicDamage = Some policy })
+    let haste = definition "boost" (fun p ->
+        { p with Modifiers = [ { Stat = AttackStat; Amount = Flat(r 100); Condition = Always } ] })
+    let dynamic = definition "dynamic" (fun p ->
+        { p with Duration = OwnerTurnEnd 1; PeriodicDamage = Some { policy with Snapshot = false } })
+    let triggers = TriggerEvaluator.compileWithStatuses [poison; haste; dynamic] []
+    let before, _ =
+        turn "b" "setup" [grant "e" "poison" "a" 0; grant "e" "poison" "b" 0
+                          grant "e" "dynamic" "a" 0; grant "a" "boost" "a" 0; grant "b" "boost" "b" 0] triggers (fresh ())
+    let after, events = turn "e" "wait" [] triggers before
+    eq 70 after.Units["e"].Hp
+    eq before.Random after.Random
+    eq [ "a", 20; "a", 10; "b", 0 ]
+        (events |> List.choose (function
+            | DamageResolved row when row.Context.Profile.Kind = PeriodicDamage ->
+                Some(row.Context.SourceId, row.Context.Requested)
+            | _ -> None))
+    eq [] (events |> List.choose (function AttackHit hit -> Some hit | _ -> None))
+    eq Map.empty after.Units["e"].Statuses
+
+[<Test>]
+let ``periodic instances respect lethal damage and source death endings`` () =
+    let damage amount boundary =
+        { Family = "test"; Timing = boundary; Basis = DotConstant amount; Factor = 1000
+          PerStack = false; Snapshot = false; UseDefense = false; UsePierce = false; UseReduction = false }
+    let lethal = definition "lethal" (fun p -> { p with PeriodicDamage = Some(damage 100 DotTurnEnd) })
+    let tail = definition "tail" (fun p -> { p with PeriodicDamage = Some(damage 5 DotTurnEnd) })
+    let tether = definition "tether" (fun p ->
+        { p with PeriodicDamage = Some(damage 10 DotTurnStart); EndsOnSourceDeath = true })
+    let triggers = TriggerEvaluator.compileWithStatuses [lethal; tail; tether] []
+    let seeded, _ =
+        turn "b" "grant" [grant "e" "lethal" "a" 0; grant "e" "tail" "b" 0; grant "b" "tether" "a" 0] triggers (fresh ())
+    let after, events = turn "e" "attack" [Strike("a", 100, false)] triggers seeded
+    eq true after.Units["e"].IsDead
+    eq false (after.Units["b"].Statuses.ContainsKey "tether")
+    eq [ "a", 100 ]
+        (events |> List.choose (function
+            | DamageResolved result when result.Context.Profile.Kind = PeriodicDamage ->
+                Some(result.Context.SourceId, result.HpLost)
+            | _ -> None))
+    eq [SourceDeath] (events |> List.choose (function StatusRemoved("b", "tether", _, reason) -> Some reason | _ -> None))
+
+[<Test>]
+let ``stealing preserves the instance and leaves the source untouched on duplicate or application block`` () =
+    let boost = definition "boost" (fun p ->
+        { p with Category = Buff; Duration = OwnerTurnEnd 5; StackPolicy = AddStacks 3 })
+    let block = definition "block" (fun p -> { p with BlockedBuffChanges = Set.singleton NewBuff })
+    let triggers = TriggerEvaluator.compileWithStatuses [boost; block] []
+    let seeded, _ =
+        turn "b" "grant" [grant "e" "boost" "b" 19; grant "e" "boost" "b" 19] triggers (fresh ())
+    let original = instance "e" "boost" seeded
+    let after, events = turn "b" "steal" [TransferBuff("e", "a", "boost")] triggers seeded
+    eq { original with HolderId = "a" } (instance "a" "boost" after)
+    eq false (after.Units["e"].Statuses.ContainsKey "boost")
+    eq [original] (events |> List.choose (function StatusRemoved("e", "boost", status, Transferred) -> Some status | _ -> None))
+    eq seeded.NextStatusId after.NextStatusId
+    for existing in ["boost"; "block"] do
+        let guarded, _ = turn "b" "grant" [grant "a" existing "b" 7] triggers seeded
+        let rejected, _ = turn "b" "steal" [TransferBuff("e", "a", "boost")] triggers guarded
+        eq guarded.Units["a"].Statuses rejected.Units["a"].Statuses
+        eq original (instance "e" "boost" rejected)
+
+[<Test>]
+let ``buff copies preserve effect state with a fresh identity and activation history`` () =
+    let boost = definition "boost" (fun p ->
+        { p with Category = Buff; Duration = OwnerTurnEnd 5; StackPolicy = AddStacks 3
+                 Modifiers = [{ Stat = AttackStat; Amount = Flat(r 10); Condition = OnApplication Always }] })
+    let trigger = TriggerEvaluator.compileWithStatuses [boost] []
+    let cast, _ =
+        turn "b" "apply" [grant "a" "boost" "b" 19; grant "a" "boost" "b" 19] trigger (fresh ())
+    let original = { instance "a" "boost" cast with Activations = Map ["sample", BattleActivationCount 1] }
+    let actor = cast.Units["a"]
+    let withHistory =
+        { cast with Units = cast.Units |> Map.add "a" { actor with Statuses = Map ["boost", [original]] } }
+    let after, _ = turn "b" "copy" [CopyBuffInstances("a", "e", Some 2)] trigger withHistory
+    eq original (instance "a" "boost" after)
+    eq { original with InstanceId = cast.NextStatusId; HolderId = "e"; RemainingTurns = Some 2; Activations = Map.empty }
+        (instance "e" "boost" after)
+    let rejected, _ = turn "b" "copy" [CopyBuffInstances("a", "e", Some 1)] trigger after
+    eq after.Units["e"].Statuses rejected.Units["e"].Statuses
+    eq after.NextStatusId rejected.NextStatusId
+
+[<Test>]
 let ``flat and additive rates are applied in order and leave base stats intact`` () =
     let flat stat amount = { Stat = stat; Amount = Flat(r amount); Condition = Always }
     let rate stat amount = { Stat = stat; Amount = Rate(Rational.ofDecimal amount); Condition = Always }

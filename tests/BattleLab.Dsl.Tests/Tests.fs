@@ -923,3 +923,33 @@ let ``catalog rejects missing references and duplicate definitions`` () =
     Dsl.loadCatalog ["actor.battle",unit] |> requireError "dsl_semantic"
     Dsl.loadCatalog ["status.battle","(status mark)"; "one.battle",unit; "two.battle",unit]
     |> requireError "dsl_semantic"
+
+[<TestCase("keep", 2)>]
+[<TestCase("consume", 0)>]
+let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =
+    let source = $"""
+(status burn (category debuff) (stacking independent) (duration owner_turn_end 3)
+  (periodic_damage fire owner_turn_end remaining_turns 10000 dynamic once))
+(status poison (category debuff) (duration owner_turn_end 3)
+  (periodic_damage poison owner_turn_end (fixed 7) 1000 dynamic once))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect burn-one (targets chosen (apply burn)))
+    (effect burn-two (targets chosen (apply burn)))
+    (effect poison (targets chosen (apply poison)))
+    (effect blast (targets chosen (explode_dot (family fire) 1500 {consumption} 1)))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq 40 result.State.Units["b"].Hp
+    let statuses = result.State.Units["b"].Statuses
+    eq (Some 3) statuses["poison"].Head.RemainingTurns
+    eq (List.replicate remaining (Some 2)) (Map.tryFind "burn" statuses |> Option.defaultValue [] |> List.map _.RemainingTurns)
+    eq [ "a", 30; "a", 30 ]
+        (result.Events |> List.choose (function
+            | DamageResolved row when row.Context.Profile.Kind = PeriodicDamage -> Some(row.Context.SourceId, row.HpLost)
+            | _ -> None))
+    eq (2 - remaining) (result.Events |> List.sumBy (function StatusRemoved(_, "burn", _, Detonated) -> 1 | _ -> 0))
+    eq 0I result.State.Random.DrawCount
+
