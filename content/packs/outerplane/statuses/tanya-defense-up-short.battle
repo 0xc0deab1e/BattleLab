@@ -1,0 +1,1 @@
+(status tanya-defense-up-short (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (modifier defense rate 50% always dynamic))

@@ -1,0 +1,1 @@
+(status tanya-attack-down-short (category debuff) (duration owner_turn_end 1) (stacking refresh_duration) (modifier attack rate -30% always dynamic))
