@@ -1,0 +1,7 @@
+(unit leo-dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter l leo blue (gauge 100) (growth 3) (levels (courageous-protection 5) (loving-justice-dive 5)))
+ (fighter a leo-dummy blue)
+ (fighter e leo-dummy red)
+ (act l courageous-protection)
+ (act l loving-justice-dive))

@@ -1,0 +1,46 @@
+(unit leo
+ (stats (speed 110) (max_hp 11168) (attack 1646) (defense 2096)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 4%)
+   (effectiveness 80) (resilience 209))
+ (element light) (battle_type defender) (growth_range 3 6) (ultimate loving-justice-dive)
+ (skill justices-quad-strike (slot 1) (display_name 정의의 사자사연격) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (level 2) (level 3) (level 4) (level 5))
+ (skill courageous-protection (slot 2) (display_name 용기의 수호영역) (input_targets none) (cooldown 4)
+   (effect defense-up (each allies
+     (when (not (has_status target outerplane-defense-up)) (apply leo-defense-up-short))))
+   (level 2 (effect barrier (targets allies (apply leo-barrier (* (stat actor defense) 50%)))))
+   (level 3 (cooldown 3))
+   (level 4 (effect barrier (targets allies (apply leo-barrier (stat actor defense)))))
+   (level 5
+     (effect defense-up (each allies (remove leo-defense-up-short) (apply outerplane-defense-up)))
+     (effect barrier (each allies (apply leo-barrier (stat actor defense)) (extend_status leo-barrier 1)))))
+ (skill loving-justice-dive (slot 3) (display_name 사랑의 저스티스 다이브) (input_targets none) (cooldown 5)
+   (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect protection (each allies (chance 70% (sequence
+     (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
+     (apply outerplane-invincibility)) (sequence))))
+   (level 2 (cooldown 4))
+   (level 3 (effect protection (each allies (chance 85% (sequence
+     (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
+     (apply outerplane-invincibility)) (sequence)))))
+   (level 4)
+   (level 5 (effect protection (each allies
+     (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
+     (apply outerplane-invincibility)))))
+ (unlock (growth 4 manual) justices-quad-strike
+   (trigger leo-team-resilience entered_battle owner 1 (targets allies (apply leo-growth-resilience))))
+ (unlock (growth 4 assembled) justices-quad-strike
+   (trigger leo-team-resilience entered_battle owner 1 (targets other_allies (apply leo-growth-resilience))))
+ (unlock (growth 6 manual) justices-quad-strike
+   (trigger leo-team-resilience-extra entered_battle owner 1 (targets allies (apply leo-growth-resilience))))
+ (unlock (growth 6 assembled) justices-quad-strike
+   (trigger leo-team-resilience-extra entered_battle owner 1 (targets other_allies (apply leo-growth-resilience))))
+ (unlock (growth 6) justices-quad-strike
+   (trigger leo-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment leo-ee-plus10) justices-quad-strike
+   (trigger leo-ee-revival death any (per_battle 1) (target owner) (kind death_reaction)
+     (eligibility dead false false true)
+     (targets (life self dead)
+       (revive (if (< (stat actor max_hp) 7) 1 (* (stat actor max_hp) 15%)))))))
