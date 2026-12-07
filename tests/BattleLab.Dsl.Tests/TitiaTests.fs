@@ -85,10 +85,11 @@ let s3FireTeamConditionAndReduction level element expectedCd reduction =
 [<TestCase(4,3,0)>]
 [<TestCase(6,6,25)>]
 let growthCriticalAndAp growth bonus ap =
+    let criticalRate = "10%"
     let result = run $"""
-    (unit helper (stats (speed 1) (max_hp 1000) (critical_rate 10%)) (skill wait (input_targets none)))
+    (unit helper (stats (speed 1) (max_hp 1000) (critical_rate {criticalRate})) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter t titia blue (gauge 100) (growth {{growth}}))
+      (fighter t titia blue (gauge 100) (growth {growth}))
       (fighter a helper blue) (fighter e helper red)
       (act t perfect-rebuttal e))
     """
