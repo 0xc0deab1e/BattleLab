@@ -1,0 +1,3 @@
+(status cf-veronica-growth-reduction
+ (category unique) (duration permanent) (dispellable false) (stacking add_stacks 2)
+ (modifier damage_reduction flat 3/125 always dynamic))

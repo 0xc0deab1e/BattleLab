@@ -1,0 +1,12 @@
+(unit cf-veronica-fixture-ally
+ (stats (speed 78) (max_hp 1000))
+ (skill ally-strike (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+(unit cf-veronica-fixture-enemy
+ (stats (speed 79) (max_hp 1000) (resilience 500))
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter v core-fusion-veronica blue (growth 6) (gauge 100) (ap 65) (levels (resolute-command 5)))
+ (fighter a cf-veronica-fixture-ally blue (attack 400))
+ (fighter b cf-veronica-fixture-ally blue (attack 200))
+ (fighter e cf-veronica-fixture-enemy red)
+ (act v resolute-command (burst 2) e))

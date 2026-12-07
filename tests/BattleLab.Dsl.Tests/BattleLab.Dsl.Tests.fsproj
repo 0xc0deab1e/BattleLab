@@ -38,6 +38,7 @@
   <Compile Include="MeneTests.fs" />
   <Compile Include="LishaTests.fs" />
   <Compile Include="EternalTests.fs" />
+  <Compile Include="CoreFusionVeronicaTests.fs" />
   <Compile Include="RitriTests.fs" />
   <Compile Include="KTests.fs" />
   <Compile Include="TitiaTests.fs" />

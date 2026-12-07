@@ -33,6 +33,7 @@ module internal OuterplaneImport =
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
               (2000058, None), ("astei", ["the-stars-in-heaven"; "the-flowers-on-earth"; "the-love-in-our-hearts"])
               (2000010, None), ("idith", ["triple-slash"; "antipathy"; "noble-swordcraft"])
+              (2000037, Some 2700037), ("core-fusion-veronica", ["resolute-command"; "sword-destroyer"; "guardian-sword-of-the-kingdom"])
               (2000070, None), ("epsilon", ["killing-machine"; "automaton-of-rupture"; "the-world-is-ours"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
               (2000007, None), ("alpha", ["wailing-rhapsody"; "valiant-concerto"; "night-at-the-opera"])

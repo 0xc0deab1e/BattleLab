@@ -1,0 +1,42 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "v": 9406,
+    "a": 1000,
+    "b": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "resolute-command",
+    "ally-strike"
+  ],
+  "bursts": [
+    {
+      "skillId": "resolute-command",
+      "burstLevel": 2
+    }
+  ],
+  "checks": {
+    "v": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "cf-veronica-growth-reduction",
+        "outerplane-critical-damage-up"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-taunt"
+      ]
+    }
+  }
+}

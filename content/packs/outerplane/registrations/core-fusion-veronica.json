@@ -1,0 +1,146 @@
+{
+  "entries": [
+    {
+      "id": "core-fusion-veronica",
+      "kind": "unit",
+      "name": "Core Fusion Veronica",
+      "localizedNames": {
+        "ko": "코어 융합 베로니카"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          5,
+          6
+        ],
+        "released": "2025-11-18"
+      },
+      "file": "units/core-fusion-veronica.battle",
+      "dependencies": [
+        "outerplane/cf-veronica-attack-down-short",
+        "outerplane/cf-veronica-growth-reduction",
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-critical-damage-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700037.json",
+        "https://annoucements.outerplane.major7.kr/2025/11/17/11-18%ED%99%94-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 fixed per-level source and official Core Fusion launch",
+      "evidence": [
+        {
+          "rule": "Level, listed effect, target, and action type cross-checked against pinned data, Korean page, and launch notes.",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "S1 taunt/assist and conditional ATK down, S2 start-of-turn cleanse and fastest-enemy counter, S3 pre-hit dispel and buffs, entry critical damage, growth reduction/AP, and +10 equipment priority.",
+      "observations": [
+        "observations/core-fusion-veronica.md"
+      ],
+      "limitations": [
+        "Attack contact only; no damage or shield. S2 targeting/event boundary and equipment reuse are DSL hypotheses. See rationale and omissions."
+      ],
+      "omissions": [
+        {
+          "subject": "Damage and shield",
+          "specification": "Normal and Burst 1 damage, counter shield and its damage scaling, boss-only DEF ignore, and equipment base damage",
+          "missing": "No verified coefficient or equivalent calibrated damage; no reliable boss classification applied here",
+          "required": "Controlled damage/shield measurements and boss-controlled comparison",
+          "impact": "Damage, shield, kill and boss outcomes cannot be inferred.",
+          "observation": "observations/core-fusion-veronica.md"
+        },
+        {
+          "subject": "Core Fusion passive level 2",
+          "specification": "Damage bonus for allies with increased DEF",
+          "missing": "Magnitude and stacking interaction unverified",
+          "required": "Damage tests with and without DEF up, on self and allies",
+          "impact": "Team damage bonus not represented.",
+          "observation": "observations/core-fusion-veronica.md"
+        },
+        {
+          "subject": "Burst 3 assist selection",
+          "specification": "Two assisting allies",
+          "missing": "Selection and order in full groups unverified",
+          "required": "Compare candidate selection with three eligible allies and differing ATK/speed",
+          "impact": "Two assists run only when there are exactly two eligible other allies.",
+          "observation": "observations/core-fusion-veronica.md"
+        },
+        {
+          "subject": "WG and chain",
+          "specification": "Weakness Gauge damage, chain and finisher and growth WG",
+          "missing": "Not represented",
+          "required": "WG/chain engine contract and observation of eligibility",
+          "impact": "Cannot forecast break/chain turns.",
+          "observation": "observations/core-fusion-veronica.md"
+        }
+      ]
+    },
+    {
+      "id": "cf-veronica-attack-down-short",
+      "kind": "status",
+      "name": "Core Fusion Veronica Short Attack Down",
+      "file": "statuses/cf-veronica-attack-down-short.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700037.json",
+        "https://annoucements.outerplane.major7.kr/2025/11/17/11-18%ED%99%94-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 fixed per-level source and official Core Fusion launch",
+      "evidence": [
+        {
+          "rule": "Level, listed effect, target, and action type cross-checked against pinned data, Korean page, and launch notes.",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "One-turn attack down, independent of the shared two-turn identifier.",
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "cf-veronica-growth-reduction",
+      "kind": "status",
+      "name": "Core Fusion Veronica Transcendence Reduction",
+      "file": "statuses/cf-veronica-growth-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700037.json",
+        "https://annoucements.outerplane.major7.kr/2025/11/17/11-18%ED%99%94-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 fixed per-level source and official Core Fusion launch",
+      "evidence": [
+        {
+          "rule": "Level, listed effect, target, and action type cross-checked against pinned data, Korean page, and launch notes.",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "2.4%p ally damage reduction per applicable grade (5★ inherited, 6★ additional).",
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "cf-veronica-command",
+      "file": "scenarios/cf-veronica-command.battle",
+      "definitions": [
+        "outerplane/core-fusion-veronica"
+      ],
+      "description": "6★ entry AP funds Burst 2 Resolve, which taunts a resistant enemy and brings the highest-ATK ally onto the same target."
+    }
+  ]
+}
