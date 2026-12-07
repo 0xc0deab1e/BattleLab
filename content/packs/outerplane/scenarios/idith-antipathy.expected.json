@@ -1,0 +1,23 @@
+{
+  "seed": "1",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "d": 1000,
+    "i": 8668
+  },
+  "skills": [
+    "provoke-test",
+    "antipathy"
+  ],
+  "checks": {
+    "i": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}
