@@ -1,0 +1,30 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "d": 1000,
+    "a": 700,
+    "e1": 1000,
+    "e2": 1000
+  },
+  "skills": [
+    "not-letting-you-go"
+  ],
+  "checks": {
+    "d": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {
+        "not-letting-you-go": 2
+      }
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {}
+    }
+  }
+}
