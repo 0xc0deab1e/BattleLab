@@ -197,6 +197,11 @@ module Battle =
 
     let private canAct unit = alive unit && not (isActionBlocked unit)
 
+    let selectionAllowed (contract: ActionContract) (state: BattleState) actor (choice: ActionChoice) =
+        let basicOnly = state.Units[actor].Statuses |> StatusInstance.all |> Seq.exists (_.Definition.SelectBasicSkillOnly)
+        if basicOnly && contract.BasicSkill actor <> Some choice.SkillId then Ok false
+        else contract.SelectionAllowed state actor choice
+
     let private readySkill skillId unit =
         (Map.tryFind skillId unit.Cooldowns |> Option.defaultValue 0) = 0
 
@@ -1209,7 +1214,7 @@ module Battle =
                                         result |> Result.bind (fun (available, candidates) ->
                                             if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
                                             else
-                                                c.SelectionAllowed started.State actor.Id choice
+                                                selectionAllowed c started.State actor.Id choice
                                                 |> Result.mapError (fun error -> SkillAvailabilityEvaluationFailed(actor.Id, choice.SkillId, error))
                                                 |> Result.bind (function
                                                     | false -> Ok(available, candidates)

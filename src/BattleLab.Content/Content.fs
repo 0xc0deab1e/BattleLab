@@ -372,7 +372,7 @@ module Scenario =
                         elif cooldown > 0 then Some "cooldown"
                         elif (contract.BurstCost state actor id level).IsNone then Some "locked"
                         elif currentCost > owner.ActionPoints then Some "ap"
-                        elif selectionAllowed state actor choice = Ok false then Some "condition"
+                        elif Battle.selectionAllowed contract state actor choice = Ok false then Some "condition"
                         else Some "targets"
                     let effects = if presentation then (variant actor choice).Effects |> List.map snd else []
                     let operations = List.collect EffectEvaluator.allOperations effects
