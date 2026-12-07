@@ -381,6 +381,11 @@ module Dsl =
         | "lower_all_cooldowns", [amount] -> LowerAllCooldowns(turns amount)
         | "raise_ultimate_cooldown", [amount] -> RaiseUltimateCooldown(turns amount)
         | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
+        | "raise_all_cooldowns", [scope; amount] ->
+            match atom scope with
+            | "active" -> RaiseAllCooldowns(turns amount, false)
+            | "configured" -> RaiseAllCooldowns(turns amount, true)
+            | _ -> fail scope "Expected active or configured"
         | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
         | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
         | "clear_cooldown", [id] -> ClearCooldown(reference skills id)
