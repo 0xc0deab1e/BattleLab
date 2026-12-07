@@ -1,0 +1,16 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "e": 9340,
+    "a": 1000,
+    "b": 1000,
+    "c": 1000
+  },
+  "skills": [
+    "cannot-live-forever"
+  ]
+}

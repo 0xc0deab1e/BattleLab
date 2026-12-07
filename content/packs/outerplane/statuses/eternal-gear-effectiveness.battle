@@ -1,0 +1,3 @@
+(status eternal-gear-effectiveness
+ (category unique) (duration permanent) (dispellable false)
+ (modifier effectiveness rate 100% always dynamic))

@@ -1,0 +1,8 @@
+(unit striker (stats (speed 200) (max_hp 1000))
+ (skill hit (input_targets enemies 1) (effect contact (targets chosen (attack_contact)))))
+(unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter e striker red (gauge 100))
+ (fighter n nella blue (max_hp 1000) (levels (oath-of-darkness 5)))
+ (fighter a helper blue (hp 400))
+ (act e hit n))

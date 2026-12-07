@@ -14,6 +14,9 @@
   <Compile Include="DianneTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
+  <Compile Include="EternalTests.fs" />
+  <Compile Include="TitiaTests.fs" />
+  <Compile Include="NellaTests.fs" />
   <Compile Include="DahliaTests.fs" />
   <Compile Include="SearchTests.fs" />
   <Compile Include="AnalysisTests.fs" />

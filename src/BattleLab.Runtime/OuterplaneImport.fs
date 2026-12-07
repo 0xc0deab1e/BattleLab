@@ -31,8 +31,11 @@ module internal OuterplaneImport =
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000068, None), ("dahlia", ["icicle-lance"; "absolute-zero"; "diamond-dust"])
               (2000074, None), ("dianne", ["hubby-captured"; "not-letting-you-go"; "blessed-wedding-road"])
+              (2000043, None), ("eternal", ["feast-of-the-dead"; "fools-paradise"; "cannot-live-forever"])
               (2000023, None), ("saeran", ["power-of-light"; "gaze-upon-us"; "arise"])
-              (2000054, None), ("mene", ["shark-attack"; "sharks-are-friends"; "wakey-wakey"]) ]
+              (2000054, None), ("mene", ["shark-attack"; "sharks-are-friends"; "wakey-wakey"])
+              (2000122, None), ("titia", ["perfect-rebuttal"; "incisive-reasoning"; "closing-argument"])
+              (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
         obj ["code",str item.Code; "impact",str (string item.Impact)]

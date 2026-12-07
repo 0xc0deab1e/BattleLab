@@ -1,0 +1,101 @@
+(unit eternal
+ (stats (speed 138) (max_hp 9340) (attack 2434) (defense 1535)
+   (critical_rate 15%) (critical_damage 180%) (effectiveness 200) (resilience 130))
+ (element fire) (battle_type mage) (growth_range 3 6) (ultimate cannot-live-forever)
+
+ (skill feast-of-the-dead (slot 1) (display_name 죽은 자의 연회)
+   (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect attack (targets chosen (attack_contact)))
+   (effect defense (each (contacts action) (attempt outerplane-defense-down 70% normal check (apply outerplane-defense-down))))
+   (level 2)
+   (level 3 (effect defense (each (contacts action) (attempt outerplane-defense-down 85% normal check (apply outerplane-defense-down)))))
+   (level 4)
+   (level 5 (effect defense (each (contacts action) (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down))))))
+
+ (skill fools-paradise (slot 2) (display_name 어리석은 자의 낙원) (cooldown 4)
+   (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect preattack (when (> burst_level 0) (targets self (apply outerplane-effectiveness-up))))
+   (effect attack (each chosen
+     (when (= burst_level 3) (attack_variant enhanced))
+     (attack_contact)))
+   (effect dispel (when (< burst_level 3) (each (contacts action)
+     (attempt buff_dispel 85% normal check (clear_buffs 1)))))
+   (effect burn (each (contacts action) (attempt eternal-burn-marker 85% normal check (apply eternal-burn-marker))))
+   (effect earth (each (where (contacts action) (element_is target earth))
+     (attempt outerplane-attack-down skip normal check (apply outerplane-attack-down))))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4 (effect dispel (when (< burst_level 3) (each (contacts action)
+     (attempt buff_dispel 85% normal check (clear_buffs 2))))))
+   (level 5 (effect dispel (when (< burst_level 3) (each (contacts action)
+     (attempt buff_dispel 100% normal check (clear_buffs 2)))))
+     (effect burn (each (contacts action) (attempt eternal-burn-marker 100% normal check (apply eternal-burn-marker)))))
+   (burst 1 80 0 (input_targets enemies 1))
+   (burst 2 120 3)
+   (burst 3 160 5 (input_targets enemies 1)))
+
+ (skill cannot-live-forever (slot 3) (display_name 영원히 살 수는 없어) (cooldown 5)
+   (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect attack (targets chosen (attack_contact)))
+   (effect debuffs (each enemies
+     (chance 85% (sequence
+       (attempt outerplane-defense-down skip normal check
+         (sequence (apply outerplane-defense-down)))
+       (attempt outerplane-speed-down skip normal check
+         (sequence (apply outerplane-speed-down))))
+       (sequence))
+     (attempt outerplane-heal-block 85% normal check
+       (sequence (apply outerplane-heal-block)))))
+   (level 2)
+   (level 3 (effect debuffs (each enemies
+     (chance 100% (sequence
+       (attempt outerplane-defense-down skip normal check
+         (sequence (apply outerplane-defense-down)))
+       (attempt outerplane-speed-down skip normal check
+         (sequence (apply outerplane-speed-down))))
+       (sequence))
+     (attempt outerplane-heal-block 100% normal check
+       (sequence (apply outerplane-heal-block))))))
+   (level 4 (cooldown 4))
+   (level 5 (effect debuffs (each enemies
+     (chance 100% (sequence
+       (attempt outerplane-defense-down skip normal check
+         (sequence (apply outerplane-defense-down) (extend_status outerplane-defense-down 1)))
+       (attempt outerplane-speed-down skip normal check
+         (sequence (apply outerplane-speed-down) (extend_status outerplane-speed-down 1))))
+       (sequence))
+     (attempt outerplane-heal-block 100% normal check
+       (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1)))))))
+
+ (unlock (growth 4) feast-of-the-dead
+   (trigger eternal-team-effectiveness entered_battle owner 1
+     (targets allies (apply eternal-growth-effectiveness))))
+ (unlock (growth 6) feast-of-the-dead
+   (trigger eternal-team-effectiveness-extra entered_battle owner 1
+     (targets allies (apply eternal-growth-effectiveness))))
+ (unlock (growth 6) feast-of-the-dead
+   (trigger eternal-entry-ap entered_battle owner 1 (targets self (ap 25))))
+
+ (unlock (equipment eternal-ee) feast-of-the-dead
+   (application_bonus (if (element_is target earth) 30 0)))
+ (unlock (equipment eternal-ee) fools-paradise
+   (application_bonus (if (element_is target earth) 30 0)))
+ (unlock (equipment eternal-ee) cannot-live-forever
+   (application_bonus (if (element_is target earth) 30 0)))
+ (unlock (equipment eternal-ee) cannot-live-forever
+   (effect gear-extra (targets self (extra_turn))))
+ (unlock (equipment eternal-ee) fools-paradise
+   (effect gear-extra (when (= burst_level 3) (targets self (extra_turn)))))
+ (unlock (equipment eternal-ee-plus10) feast-of-the-dead
+   (application_bonus (if (element_is target earth) 30 0)))
+ (unlock (equipment eternal-ee-plus10) fools-paradise
+   (application_bonus (if (element_is target earth) 30 0)))
+ (unlock (equipment eternal-ee-plus10) cannot-live-forever
+   (application_bonus (if (element_is target earth) 30 0)))
+ (unlock (equipment eternal-ee-plus10) cannot-live-forever
+   (effect gear-extra (targets self (extra_turn))))
+ (unlock (equipment eternal-ee-plus10) fools-paradise
+   (effect gear-extra (when (= burst_level 3) (targets self (extra_turn)))))
+ (unlock (equipment eternal-ee-plus10) feast-of-the-dead
+   (trigger eternal-gear-effectiveness entered_battle owner 1
+     (targets self (apply eternal-gear-effectiveness)))))
