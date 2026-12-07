@@ -1,0 +1,112 @@
+{
+  "entries": [
+    {
+      "id": "k",
+      "kind": "unit",
+      "name": "K",
+      "localizedNames": {
+        "ko": "케이"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/k.battle",
+      "dependencies": [
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-attack-down",
+        "outerplane/k-growth-damage-reduction"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/k",
+        "https://outerpedia.com/characters/k",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000001.json",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 레벨별 원본 및 공식 1/27 패치",
+      "evidence": [
+        {
+          "rule": "스킬 레벨·장비·버스트는 고정 원본과 한국어 명세를 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "강화 해제, 도발, 광역 공격력 감소, 제한된 협공, 초월 피해 감소와 AP",
+      "observations": [
+        "observations/k.md"
+      ],
+      "limitations": [
+        "이레귤러·피해·실드·WG·체인 및 복수 후보 협공 선택은 지원하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "이레귤러",
+          "specification": "S3 이레귤러 공격 피해 증가 및 아군 쿨타임 감소",
+          "missing": "몬스터 분류 미지원 및 피해량 미확인",
+          "required": "대상 분류, 피해 수치, 타깃 조건의 게임 관측",
+          "impact": "이레귤러 전용 팀 회전을 예측하지 않음",
+          "observation": "observations/k.md"
+        },
+        {
+          "subject": "피해·실드·WG·장비 기본 속성",
+          "specification": "정량 피해, 공격력 비례 B2 실드, 장비 속성 피해 감소, 체인 피니시",
+          "missing": "피해·실드·장비 속성 계수와 WG/체인 모형 미확인",
+          "required": "공식 수치 또는 통제된 관측, WG/체인 계약",
+          "impact": "피해·실드·체인 결과를 예측하지 않음",
+          "observation": "observations/k.md"
+        },
+        {
+          "subject": "협공 후보 선정",
+          "specification": "B1 한 명, B3 두 명 협공",
+          "missing": "후보 수가 다를 때 선택 정책 미확인",
+          "required": "복수 후보 편성으로 선택·순서 관측",
+          "impact": "후보 수가 정확할 때만 협공",
+          "observation": "observations/k.md"
+        }
+      ]
+    },
+    {
+      "id": "k-growth-damage-reduction",
+      "kind": "status",
+      "name": "K Transcendence Damage Reduction",
+      "file": "statuses/k-growth-damage-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/k",
+        "https://outerpedia.com/characters/k",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000001.json",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 레벨별 원본 및 공식 1/27 패치",
+      "evidence": [
+        {
+          "rule": "스킬 레벨·장비·버스트는 고정 원본과 한국어 명세를 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "수동 성장 4성/6성 피해 감소 각 2.4%p",
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "k-control-opener",
+      "file": "scenarios/k-control-opener.battle",
+      "definitions": [
+        "outerplane/k"
+      ],
+      "description": "K starts with 6★ AP and calls both allies on the original enemy through burst 3."
+    }
+  ]
+}
