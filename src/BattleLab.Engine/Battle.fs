@@ -470,7 +470,22 @@ module Battle =
                 else
                     let roles =
                         { effectRoles execution plan.OwnerId (Some signal) plan.Status with TriggerId = Some plan.Id }
-                    match plan.Observe execution.State roles with
+                    let resolveBasic (action: PendingAction) =
+                        if not plan.UsesBasicCounter then Some action
+                        else
+                            match signal.Origin, signal.SourceId, signal.TargetId with
+                            | Some attack, Some attacker, Some target when
+                                attack.Action.Kind <> Counter && target = plan.OwnerId &&
+                                action.ActorId = plan.OwnerId && attacker <> target &&
+                                (match signal.Event with
+                                 | UnquantifiedAttackHit _ | CriticalAttackContact _ -> true
+                                 | AttackHit hit | DamageApplied hit -> hit.Result.Context.Profile.IsAttackHit
+                                 | _ -> false) ->
+                                execution.ActionContract
+                                |> Option.bind (fun contract -> contract.BasicSkill target)
+                                |> Option.map (fun skill -> { action with Choice = { action.Choice with SkillId = skill; Targets = [attacker] } })
+                            | _ -> None
+                    match plan.Observe execution.State roles |> Result.map (Option.bind resolveBasic) with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
                     | Ok(Some action) when permitsReaction preventsOtherResponses execution.State origin event action ->
                         match tryReserve plan signal current with
@@ -1059,6 +1074,10 @@ module Battle =
                 let defaultTargets () = Ok(rules.ResolveTargets state action, execution)
                 let resolved =
                     match pending.Trigger with
+                    | Some(plan, _) when plan.UsesBasicCounter ->
+                        let targets =
+                            action.Choice.Targets |> List.filter (fun id -> Map.tryFind id state.Units |> Option.exists alive)
+                        Ok((if List.isEmpty targets then None else Some targets), execution)
                     | Some(plan, signal) ->
                         match plan.Targets with
                         | Some select ->

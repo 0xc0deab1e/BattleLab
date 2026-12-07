@@ -128,6 +128,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ### 반응 스킬과 협공
 
+`(counter_basic)`을 공격 접촉·타격·피해 트리거의 본문으로 지정하면 상태 보유자가 자신의 현재 기본기로 해당 공격자에게 반격을 예약한다. 예약 및 실행 시 기존 반격 차단, 스킬 봉인, 대상 계약과 상태 활성 조건을 사용한다. 공격자가 실행 전에 사망하면 반격을 건너뛴다. 이 동적 반격은 반격 행동에 응답하지 않는다. 접촉·타격·실제 HP 감소 중 어떤 조건을 사용할지는 효과별 근거에 맞춰 선택한다.
+
 상태의 `(basic_skill_only true)`는 자발적 선택을 유닛의 기존 기본 스킬 정의로 제한한다. 기본 스킬이 없으면 후보도 없다. 버스트는 기존 기본 스킬의 변형으로 취급하고 자동 반응은 이 선택 제한과 별개의 규칙을 사용한다. 침묵의 실제 버스트·반응 범위는 관측이 필요하다. [돌리 공개 스킬 자료](https://kr.outerpedia.com/characters/dolly)
 
 `(provoke_to_source true)`는 일반 턴에 선택 가능한 기본 스킬의 대상을 단일 생존 부여자로 좁힌다. 만료·해제되거나 부여자가 사망하면 제한이 끝난다. 서로 다른 생존 부여자가 여럿이거나 기본 스킬이 해당 대상을 받을 수 없다면 명시적 `unsupported_provocation` 오류로 보고한다. 이 경우의 게임 정책과 추가 턴·자동 반응에 대한 도발의 효과는 미확인이다. [베로니카 스킬](https://kr.outerpedia.com/characters/veronica) · [케이 스킬](https://kr.outerpedia.com/characters/k)

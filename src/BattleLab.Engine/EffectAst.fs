@@ -250,6 +250,7 @@ module EffectAst =
     type TriggerPayload =
         | IndependentEffect of Effect
         | ReferencedSkill of skillId: string * CooldownPolicy
+        | BasicCounter
 
     type Trigger =
         { Id: string
@@ -291,6 +292,7 @@ module EffectAst =
 
         let create id event effect = define id event (IndependentEffect effect)
         let useSkill id event skillId cooldown = define id event (ReferencedSkill(skillId, cooldown))
+        let basicCounter id event = define id event BasicCounter
 
     type StatusDefinition =
         { Policy: StatusPolicy
