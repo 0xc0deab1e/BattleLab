@@ -1,0 +1,2 @@
+(status lambda-water-attack-max (category unique) (dispellable false) (stacking add_stacks 3)
+ (modifier attack rate 5% always dynamic))

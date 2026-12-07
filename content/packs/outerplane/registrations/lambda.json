@@ -1,0 +1,193 @@
+{
+  "entries": [
+    {
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/07/27/patch_note_260728_en/",
+        "https://kr.outerpedia.com/characters/lambda",
+        "https://outerpedia.com/characters/lambda"
+      ],
+      "baseline": "2026-07-28 공식 출시 및 Outerpedia GV 1.11.702 단계별 변수",
+      "observations": [
+        "observations/lambda.md"
+      ],
+      "verification": "Tested",
+      "id": "lambda",
+      "kind": "unit",
+      "name": "Lambda",
+      "localizedNames": {
+        "ko": "람다"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-07-28"
+      },
+      "file": "units/lambda.battle",
+      "implementation": "Partial",
+      "scope": "수속성 편성 쿨타임 연계·아군 공격력 누적·실드·버스트·초월",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/lambda-barrier",
+        "outerplane/lambda-water-attack",
+        "outerplane/lambda-water-attack-max",
+        "outerplane/lambda-growth-crit"
+      ],
+      "evidence": [
+        {
+          "rule": "단계별 발동률, 쿨타임, 지속시간, 누적 상한과 버스트",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "4인 수속성의 사망 팀원 포함 및 실드 교체·연장 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "수속성 편성 수는 사망 팀원을 포함하고, 공격력 상승 수혜와 최고 공격력 선택은 생존 아군만 포함합니다.",
+        "고유 공격력 누적은 지속시간 표기가 없어 영속·해제 불가로 모형화했습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해·전용장비·WG",
+          "specification": "공격 및 강화 공격 피해, 보스 피해 및 관통, 화속성 대비 장비 효과와 WG",
+          "missing": "기본 피해 계수 및 보스/속성 계산 범위",
+          "required": "스킬별 계수와 대상 분류, 조합을 관측",
+          "impact": "피해·브레이크 예측 및 전용장비 피해 분석 제외",
+          "observation": "observations/lambda.md"
+        },
+        {
+          "subject": "체인 및 협공 실드",
+          "specification": "체인 때 팀 실드와 협공 때 시전자 실드의 별도 지속시간",
+          "missing": "체인 전용 실행·협공 시 실드 별도 타이밍",
+          "required": "시전 기준과 중복 적용 여부 관측",
+          "impact": "일반 공격과 버스트·정규 공격 실드만 지원",
+          "observation": "observations/lambda.md"
+        }
+      ]
+    },
+    {
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/07/27/patch_note_260728_en/",
+        "https://kr.outerpedia.com/characters/lambda",
+        "https://outerpedia.com/characters/lambda"
+      ],
+      "baseline": "2026-07-28 공식 출시 및 Outerpedia GV 1.11.702 단계별 변수",
+      "observations": [
+        "observations/lambda.md"
+      ],
+      "verification": "Tested",
+      "id": "lambda-barrier",
+      "kind": "status",
+      "name": "lambda-barrier",
+      "scope": "시전자 공격력 비례 실드",
+      "file": "statuses/lambda-barrier.battle",
+      "implementation": "Implemented",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "시전자 공격력 비례 실드",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/07/27/patch_note_260728_en/",
+        "https://kr.outerpedia.com/characters/lambda",
+        "https://outerpedia.com/characters/lambda"
+      ],
+      "baseline": "2026-07-28 공식 출시 및 Outerpedia GV 1.11.702 단계별 변수",
+      "observations": [
+        "observations/lambda.md"
+      ],
+      "verification": "Tested",
+      "id": "lambda-water-attack",
+      "kind": "status",
+      "name": "lambda-water-attack",
+      "scope": "수속성 아군 공격력 +2%/스택",
+      "file": "statuses/lambda-water-attack.battle",
+      "implementation": "Implemented",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "수속성 아군 공격력 +2%/스택",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/07/27/patch_note_260728_en/",
+        "https://kr.outerpedia.com/characters/lambda",
+        "https://outerpedia.com/characters/lambda"
+      ],
+      "baseline": "2026-07-28 공식 출시 및 Outerpedia GV 1.11.702 단계별 변수",
+      "observations": [
+        "observations/lambda.md"
+      ],
+      "verification": "Tested",
+      "id": "lambda-water-attack-max",
+      "kind": "status",
+      "name": "lambda-water-attack-max",
+      "scope": "수속성 아군 공격력 +5%/스택",
+      "file": "statuses/lambda-water-attack-max.battle",
+      "implementation": "Implemented",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "수속성 아군 공격력 +5%/스택",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/07/27/patch_note_260728_en/",
+        "https://kr.outerpedia.com/characters/lambda",
+        "https://outerpedia.com/characters/lambda"
+      ],
+      "baseline": "2026-07-28 공식 출시 및 Outerpedia GV 1.11.702 단계별 변수",
+      "observations": [
+        "observations/lambda.md"
+      ],
+      "verification": "Tested",
+      "id": "lambda-growth-crit",
+      "kind": "status",
+      "name": "lambda-growth-crit",
+      "scope": "성급별 아군 치명 확률 +3%p",
+      "file": "statuses/lambda-growth-crit.battle",
+      "implementation": "Implemented",
+      "dependencies": [],
+      "evidence": [
+        {
+          "rule": "성급별 아군 치명 확률 +3%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "lambda-water-formation",
+      "file": "scenarios/lambda-water-formation.battle",
+      "definitions": [
+        "outerplane/lambda"
+      ],
+      "description": "네 수속성 편성의 강화와 최고 공격력 아군 쿨타임 감소"
+    }
+  ]
+}
