@@ -165,6 +165,7 @@ module EffectAst =
         | AddStatus of statusId: string * turns: Value * blocksAction: bool * turnStartDamage: Value
         | ApplyDefined of statusId: string * value: Value
         | ExtendDefinedStatus of statusId: string * turns: Value
+        | ShortenDebuffs of turns: Value
         | ClearStatus of statusId: string
         | ClearDebuffs of count: int option
         | ClearBuffs of count: int option
@@ -180,6 +181,7 @@ module EffectAst =
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
+        | AssistAttack
 
     type ApplicationPolicy =
         { Kind: ApplicationKind
@@ -219,10 +221,11 @@ module EffectAst =
     type EventKind =
         | OnEnteredBattle | OnAttackContact
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
-        | OnActionStarted | OnActionFinished | OnActionCancelled
+        | OnActionStarted | OnActionFinished | OnActionCancelled | OnCounterSkillFinished
         | OnSkillUsed | OnEffectActivated
         | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
         | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusDurationExtended | OnStatusStacksChanged | OnStatusRemoved
+        | OnDebuffApplied | OnStatusDurationReduced
         | OnDeath | OnRevival | OnEffectResisted
 
     type EventSubject = AnySubject | Owner | Ally | OtherAlly | Enemy

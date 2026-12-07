@@ -1,0 +1,5 @@
+(status outerplane-extra-skill-seal
+ (category debuff) (duration owner_turn_end 1) (dispellable true)
+ (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (blocks_reaction_skills true))

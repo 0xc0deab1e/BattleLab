@@ -171,7 +171,7 @@ module Dsl =
             let kind =
                 match atom name with
                 | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
-                | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked
+                | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked | "assist" -> Assist
                 | "revenge" -> Revenge | "swift_response" -> SwiftResponse
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
@@ -209,8 +209,11 @@ module Dsl =
                 { selected with Filters = selected.Filters @ [condition statuses true test] }
             | "life", [selector; filter] -> { target statuses selector with Life = life filter }
             | "limit", [selector; count] -> { target statuses selector with Limit = Some(natural count) }
-            | ("highest" | "lowest") as direction, [selector; key] ->
-                { target statuses selector with RankBy = Some(stat key, if direction = "highest" then Highest else Lowest); Limit = Some 1 }
+            | ("highest" | "lowest") as direction, (selector :: key :: rest) when rest.Length <= 1 ->
+                let count = rest |> List.tryHead |> Option.map natural |> Option.defaultValue 1
+                { target statuses selector with
+                    RankBy = Some(stat key, if direction = "highest" then Highest else Lowest)
+                    Limit = Some count }
             | "random", [selector; count] -> { target statuses selector with RandomOrder = true; Limit = Some(natural count) }
             | _ -> fail n "Unsupported target selector"
 
@@ -312,6 +315,8 @@ module Dsl =
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
             if kind = "clear_buffs" then ClearBuffs limit else ClearDebuffs limit
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
+        | "shorten_debuffs", [amount] -> ShortenDebuffs(turns amount)
+        | "assist", [] -> AssistAttack
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with
@@ -463,6 +468,7 @@ module Dsl =
                 | "action_skipped" -> OnActionSkipped
                 | "action_started" -> OnActionStarted
                 | "action_finished" -> OnActionFinished
+                | "counter_skill_finished" -> OnCounterSkillFinished
                 | "action_cancelled" -> OnActionCancelled
                 | "skill_used" -> OnSkillUsed
                 | "effect_activated" -> OnEffectActivated
@@ -479,6 +485,8 @@ module Dsl =
                 | "status_replaced" -> OnStatusReplaced
                 | "status_refreshed" -> OnStatusRefreshed
                 | "status_duration_extended" -> OnStatusDurationExtended
+                | "status_duration_reduced" -> OnStatusDurationReduced
+                | "debuff_applied" -> OnDebuffApplied
                 | "status_stacks_changed" -> OnStatusStacksChanged
                 | "status_removed" -> OnStatusRemoved
                 | "death" -> OnDeath
@@ -599,7 +607,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -691,6 +699,7 @@ module Dsl =
                 DurationTick = tick; Immunities = immunity; ElementOverride = element
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
+                BlocksReactionSkills = arg n "blocks_reaction_skills" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
                 BurstCostReduction =
@@ -705,15 +714,15 @@ module Dsl =
           Triggers = plans }
 
     let private definition statuses n id children =
-        let declarations =
+        let orderedSkills =
             children |> List.choose (fun item ->
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
-                | "equipment_max_hp", [ _; _ ] -> None
+                | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
-            |> unique "skill"
+        let declarations = orderedSkills |> unique "skill"
         if Map.isEmpty declarations then fail n "Unit requires a skill"
         let skills = declarations |> Map.keys |> Set.ofSeq
         let rec policy args item =
@@ -769,6 +778,7 @@ module Dsl =
                 let mutable cooldown = None
                 let mutable inputTargets = None
                 let mutable cooldownBeforeEffects = None
+                let mutable preventsResponses = None
                 let mutable damage = None
                 let mutable selectable = None
                 let mutable levels = []
@@ -803,6 +813,7 @@ module Dsl =
                         words |> List.iter (atom >> ignore)
                         display <- true
                     | "cooldown_before_effects",[flag] when cooldownBeforeEffects.IsNone -> cooldownBeforeEffects <- Some(boolean flag)
+                    | "prevents_enemy_responses",[flag] when preventsResponses.IsNone -> preventsResponses <- Some(boolean flag)
                     | "selectable",[flag] when selectable.IsNone -> selectable <- Some(boolean flag)
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
@@ -813,6 +824,7 @@ module Dsl =
                 unique "effect" effects |> ignore
                 { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
+                           PreventsEnemyResponses = defaultArg preventsResponses false
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
@@ -866,14 +878,32 @@ module Dsl =
             Map.tryFind "growth_range" profile |> Option.map (function
                 | [minimum; maximum] -> let low = natural minimum in low, integer low Int32.MaxValue maximum
                 | _ -> fail n "Expected growth_range MIN MAX")
-        let equipmentMaxHp =
+        let equipmentStat field =
             children |> List.choose (fun row ->
                 match parts row with
-                | "equipment_max_hp", [id; amount] ->
+                | key, [id; amount] when key = field ->
                     let bonus = ratio amount
-                    if bonus.Numerator < 0I then fail amount "Maximum HP equipment bonus cannot be negative"
+                    if bonus.Numerator < 0I then fail amount "Equipment bonus cannot be negative"
                     Some(atom id, id, bonus)
-                | _ -> None) |> unique "equipment HP bonus"
+                | _ -> None) |> unique field
+        let allyGrowthMaxHp =
+            match children |> List.filter (fun item -> fst(parts item) = "ally_growth_max_hp") with
+            | [] -> None
+            | [row] ->
+                match snd(parts row) with
+                | [growth; amount] ->
+                    let bonus = ratio amount
+                    if bonus.Numerator < 0I then fail amount "Ally HP bonus cannot be negative"
+                    Some(natural growth, bonus)
+                | _ -> fail row "Expected ally_growth_max_hp GROWTH RATE"
+            | _ -> fail n "Duplicate ally_growth_max_hp"
+        let basic =
+            let selectable (key, _, _) = definitions[key].Base.Selectable
+            orderedSkills |> List.tryFind (fun (_, _, fields) -> fields |> List.exists (fun row ->
+                match parts row with "slot", [slot] -> natural slot = 1 | _ -> false))
+            |> Option.orElseWith (fun () -> List.tryFind selectable orderedSkills)
+            |> Option.filter selectable
+            |> Option.map (fun (key, _, _) -> key)
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
             |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
@@ -884,7 +914,8 @@ module Dsl =
                 | "battle_type", _ -> fail item "Expected battle_type NAME"
                 | _ -> None)
         if children |> List.filter (fun item -> fst(parts item) = "battle_type") |> List.length > 1 then fail n "Duplicate battle_type"
-        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentMaxHp
+        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"
+          EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)

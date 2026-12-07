@@ -1,0 +1,10 @@
+(unit partner
+ (stats (speed 80) (max_hp 1000) (attack 200))
+ (skill basic (slot 1) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))))
+
+(scenario (seed 17) (max_turns 1)
+ (fighter eva monad-eva blue (gauge 100) (max_hp 1000))
+ (fighter partner partner blue (hp 400))
+ (fighter foe partner red)
+ (act eva moving-clockwork foe))

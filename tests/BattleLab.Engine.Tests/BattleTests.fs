@@ -185,7 +185,7 @@ let ``follow-ups precede reactions and registered reactions recheck eligibility`
 [<Test>]
 let ``a counter can kill the original actor without undoing the original skill`` () =
     let counter = skillAction "b" Counter (skill "counter" [ "a" ])
-    let repeat = skillAction "b" Counter (skill "repeat" [])
+    let reply = skillAction "a" Counter (skill "reply" [ "b" ])
     let rules =
         { noRules with
             Effects = fun pending ->
@@ -195,11 +195,12 @@ let ``a counter can kill the original actor without undoing the original skill``
                 | _ -> []
             OnEvent = fun _ _ -> function
                 | Hit("b", 2, 2) -> [ counter ]
-                | Hit("a", 10, 10) -> [ repeat ]
+                | Hit("a", 10, 10) -> [ reply ]
                 | _ -> [] }
 
     let next, events, outcome = battle 100m 80m |> start rules |> choose basic
     equal [ skillAction "a" Selected basic; counter ] (actions events)
+    equal true (List.contains (ActionCancelled reply) events)
     equal (Victory "blue") outcome
     equal 0 next.Units["a"].Hp
     equal 8 next.Units["b"].Hp

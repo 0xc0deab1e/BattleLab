@@ -9,6 +9,10 @@
    (targets (highest enemies attack))
    (eligibility living true false)
    (use_skill repent keep))
+ (trigger ame-mandala-counter counter_skill_finished other_ally unlimited
+   (targets (highest enemies attack))
+   (eligibility living true false)
+   (use_skill repent keep))
  (trigger ame-mandala-gauge action_finished owner unlimited
    (when (and (event_skill repent) (event_action_kind reaction)))
    (targets self (gauge 40%p))))

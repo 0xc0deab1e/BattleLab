@@ -13,6 +13,7 @@ type Skill =
     { Id: string
       Cooldown: int
       SetCooldownBeforeEffects: bool
+      PreventsEnemyResponses: bool
       InputTargets: InputTargetPolicy
       Selectable: bool
       ApplicationBonus: Value option
@@ -49,10 +50,13 @@ type UnitDefinition =
     { Id: string
       GrowthRange: (int * int) option
       EquipmentMaxHp: Map<string, Rational>
+      EquipmentDefense: Map<string, Rational>
+      AllyGrowthMaxHp: (int * Rational) option
       Defaults: BaseStats option
       Element: Element option
       BattleType: string option
       UltimateSkill: string option
+      BasicSkill: string option
       InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
       Passive: Trigger list
@@ -230,10 +234,28 @@ type ScenarioRunError =
 [<RequireQualifiedAccess>]
 module Scenario =
     let internal build (scenario: Scenario) =
-        let inputs =
+        let scale value (rate: Rational) = bigint (value: int) * rate.Numerator / rate.Denominator
+        let configured =
             scenario.Units |> List.map (fun unit ->
                 let maxHp, initialHp = unit.EquippedHp
-                { unit.Input with Participant = { unit.Input.Participant with MaxHp = maxHp }; InitialHp = initialHp })
+                let owner = unit.Input.Participant
+                let hpRate =
+                    scenario.Units |> List.fold (fun rate source ->
+                        let actor = source.Input.Participant
+                        match source.Definition.AllyGrowthMaxHp with
+                        | Some(growth, bonus) when actor.Team = owner.Team && source.Input.Growth >= growth &&
+                                                         (actor.Combatant.Id <> owner.Combatant.Id || not unit.Input.AssembledStats) ->
+                            Rational.add rate bonus
+                        | _ -> rate) (Rational.ofInt 1)
+                let defenseRate =
+                    unit.Definition.EquipmentDefense |> Map.fold (fun rate id bonus ->
+                        if not unit.Input.AssembledStats && Set.contains id unit.Input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
+                let maximum, hp, defense = scale maxHp hpRate, scale initialHp hpRate, scale unit.Input.Defense defenseRate
+                if List.exists (fun value -> value > bigint System.Int32.MaxValue) [maximum; hp; defense] then
+                    Error "Initial stats with growth or equipment exceed the supported range"
+                else
+                    Ok { unit.Input with Participant = { owner with MaxHp = int maximum }; InitialHp = int hp; Defense = int defense })
+        let inputs = List.choose (function Ok input -> Some input | Error _ -> None) configured
         let byUnit get = inputs |> List.map (fun input -> input.Participant.Combatant.Id, get input) |> Map.ofList
         let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit) |> Map.ofList
         let triggers =
@@ -295,9 +317,12 @@ module Scenario =
                 EffectEvaluator.stepsWithPolicies skill.ApplicationBonus skill.DamagePolicy action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
-            Battle.initializeWithApplicationStats scenario.Seed (byUnit _.Attack) (byUnit _.Defense)
-                (byUnit _.Damage) (byUnit _.Application) (List.map _.Participant inputs)
-            |> Result.mapError (sprintf "%A")
+            (match configured |> List.tryPick (function Error error -> Some error | Ok _ -> None) with
+             | Some error -> Error error
+             | None ->
+                 Battle.initializeWithApplicationStats scenario.Seed (byUnit _.Attack) (byUnit _.Defense)
+                     (byUnit _.Damage) (byUnit _.Application) (List.map _.Participant inputs)
+                 |> Result.mapError (sprintf "%A"))
             |> Result.bind (fun state ->
                 let hp = byUnit _.InitialHp
                 let ap = byUnit _.InitialAp
@@ -311,6 +336,8 @@ module Scenario =
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
+              BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
+              PreventsEnemyResponses = fun actor id -> getSkill actor id |> Option.exists _.PreventsEnemyResponses
               BurstCost = burstCost
               InputTargets = inputTargets }
         let describe presentation (decision: ActionDecision) =

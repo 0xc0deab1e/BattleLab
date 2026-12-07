@@ -126,6 +126,7 @@ type StatusPolicy =
     { Id: string
       Category: StatusCategory
       BlocksAction: bool
+      BlocksReactionSkills: bool
       BlocksHealing: bool
       TurnStartDamage: int
       Duration: Duration
@@ -146,6 +147,7 @@ module StatusPolicy =
         { Id = id
           Category = Unique
           BlocksAction = false
+          BlocksReactionSkills = false
           BlocksHealing = false
           TurnStartDamage = 0
           Duration = Permanent
@@ -262,6 +264,7 @@ type ActionKind =
     | SwiftResponse
     | Reaction
     | DeathReaction
+    | Assist
 
 type LifeFilter = LivingOnly | DeadOnly | AnyLifeState
 
@@ -310,13 +313,18 @@ module PendingAction =
 
     let usesSkillId id action = usesSkill action && action.Choice.SkillId = id
 
+    let isAutomaticSkill action = usesSkill action && action.Kind <> Selected
+
 type ActionId =
     { TurnNumber: int64
       Ordinal: int }
 
 type ActionTrace =
     { Id: ActionId
-      Action: PendingAction }
+      Action: PendingAction
+      ParentAction: ActionId option
+      TriggerId: string option
+      PreventsEnemyResponses: bool }
 
 type DamageId =
     { TurnNumber: int64
@@ -477,6 +485,7 @@ type BattleEvent =
     | StatusReplaced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRefreshed of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusDurationExtended of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
+    | StatusDurationReduced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusStacksChanged of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
     | StatusRemoved of targetId: string * statusId: string * StatusInstance * StatusRemoval
     | Died of targetId: string
@@ -558,6 +567,7 @@ type BattleOperation =
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
+    | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
     | RemoveDebuffs of targetId: string * count: int option
     | RemoveBuffs of targetId: string * count: int option
@@ -573,6 +583,7 @@ type BattleOperation =
     | ResetAllCooldowns of targetId: string
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
+    | QueueAssist of actorId: string * targetId: string
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =
@@ -624,6 +635,8 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
+      BasicSkill: string -> string option
+      PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 

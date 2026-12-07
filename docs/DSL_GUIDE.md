@@ -116,6 +116,15 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `fighter`의 `(stat_source assembled)`는 이미 조립한 기본 스탯을 사용한다. 이 경우 속도, 최대 HP, 공격력, 방어력, 효과 적중·저항 및 조립 대상 피해 관련 비율을 명시한다. `equipment_max_hp`는 수동 스탯에만 적용한다. 장비 조건과 버스트 해금은 두 스탯 출처에서 모두 평가한다. `unlock`의 성장 조건에 `(growth 5 manual)` 또는 `(growth 5 assembled)`를 사용하면 출처에 따라 다른 전투 효과를 지정할 수 있다. [OUTERPLANE Import 적용 경계](OUTERPLANE_IMPORT.md)
 
+`(ally_growth_max_hp 4 20%)`는 성장 조건을 충족하는 유닛이 자기 진영의 초기 최대 HP를 올린다. 조립 스탯을 사용하는 제공자의 자기 보정은 생략한다. `(equipment_defense ID 20%)`는 수동 스탯에서 장비에 따른 초기 방어력을 보정한다.
+
+### 반응 스킬과 협공
+
+- 상태의 `(blocks_reaction_skills true)`는 자동 스킬의 예약과 실행에 적용한다. 독립 Trigger 효과는 일반 규칙으로 처리한다.
+- `counter_skill_finished`는 반격 스킬 완료에, `debuff_applied`는 성공한 약화 효과 적용·갱신에 대응한다. 스킬 자체의 `(prevents_enemy_responses true)`는 그 스킬의 사건으로부터 적의 반격·복수·신속 대응 예약을 차단한다.
+- `(targets (highest other_allies attack 2) (assist))`는 최대 두 아군의 기본 스킬을 원래 단일 대상에게 예약한다. 기본 스킬은 첫 슬롯의 선택 가능한 스킬을 사용하며, 슬롯을 지정하지 않으면 첫 선택 가능한 선언을 사용한다.
+- `(shorten_debuffs 2)`는 유한한 약화 효과의 남은 턴을 줄인다. 남은 턴이 0이 되면 만료 사건으로 처리한다. [전투 실행과 상태 규칙](game/GAME_RULES.md)
+
 ## 데미우르고스 델타 예제의 추가 계약
 
 콘텐츠 DSL은 유닛 기본값으로 `battle_type`과 피해·효과 적용 스탯을 지정할 수 있다. 조건의 `(battle_type target healer)` 및 `(element_is target dark)`는 다른 캐릭터를 하드코딩하지 않고 역할을 필터링한다. `(clear_debuffs 2)`와 `(clear_debuffs all)`은 해제 가능한 약화 효과를 순서대로 제거한다.

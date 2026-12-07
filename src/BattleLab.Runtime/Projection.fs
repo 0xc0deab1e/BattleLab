@@ -30,7 +30,9 @@ module internal Projection =
     let private action (row: PendingAction) =
         obj ["actorId",str row.ActorId; "actionKind",label row.Kind; "skillId",str row.Choice.SkillId
              "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
-    let private actionTrace (row: ActionTrace) = obj ["actionId",actionId row.Id; "action",action row.Action]
+    let private actionTrace (row: ActionTrace) =
+        obj ["actionId",actionId row.Id; "action",action row.Action
+             "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId]
 
     let duration (definition: StatusPolicy) =
         let kind, ending =
@@ -192,6 +194,7 @@ module internal Projection =
             | StatusReplaced(id,key,before,x) -> "status_replaced",statusEvent id key x (Some before) None
             | StatusRefreshed(id,key,before,x) -> "status_refreshed",statusEvent id key x (Some before) None
             | StatusDurationExtended(id,key,before,x) -> "status_duration_extended",statusEvent id key x (Some before) None
+            | StatusDurationReduced(id,key,before,x) -> "status_duration_reduced",statusEvent id key x (Some before) None
             | StatusStacksChanged(id,key,before,x) -> "status_stacks_changed",statusEvent id key x (Some before) None
             | StatusRemoved(id,key,x,reason) -> "status_removed",statusEvent id key x None (Some reason)
             | Died id -> "died",obj ["targetId",str id]

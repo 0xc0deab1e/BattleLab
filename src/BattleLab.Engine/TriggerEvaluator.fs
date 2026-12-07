@@ -30,6 +30,7 @@ module TriggerEvaluator =
         | StatusReplaced _ -> Some OnStatusReplaced
         | StatusRefreshed _ -> Some OnStatusRefreshed
         | StatusDurationExtended _ -> Some OnStatusDurationExtended
+        | StatusDurationReduced _ -> Some OnStatusDurationReduced
         | StatusStacksChanged _ -> Some OnStatusStacksChanged
         | StatusRemoved _ -> Some OnStatusRemoved
         | Died _ -> Some OnDeath
@@ -46,6 +47,15 @@ module TriggerEvaluator =
         | Ally -> sameTeam
         | OtherAlly -> sameTeam && id <> Some owner
         | Enemy -> Option.isSome actor && not sameTeam
+
+    let private debuffApplied = function
+        | StatusApplied(_, _, status) | StatusReplaced(_, _, _, status) | StatusRefreshed(_, _, _, status)
+        | StatusStacksChanged(_, _, _, status) -> status.Definition.Category = Debuff
+        | _ -> false
+
+    let private counterSkillFinished = function
+        | ActionFinished action -> action.Kind = Counter && PendingAction.usesSkill action
+        | _ -> false
 
     let private plan (owner, trigger: Trigger) =
         let id, payload, effects =
@@ -72,6 +82,8 @@ module TriggerEvaluator =
               let action = { action with ActorId = owner }
               match roles.TriggerEvent with
               | Some signal when (eventKind signal.Event = Some trigger.Event ||
+                                  (trigger.Event = OnDebuffApplied && debuffApplied signal.Event) ||
+                                  (trigger.Event = OnCounterSkillFinished && counterSkillFinished signal.Event) ||
                                   (trigger.Event = OnAttackContact && (match signal.Event with AttackHit hit -> hit.Result.Context.Profile.Kind = AttackDamageKind | _ -> false)))
                                  && subject state owner trigger.Source signal.SourceId
                                  && subject state owner trigger.Target signal.TargetId ->

@@ -423,6 +423,8 @@ module EffectEvaluator =
             evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
+        | ShortenDebuffs turns ->
+            integerValue "debuff duration reduction" 0 turns (fun duration -> ReduceDebuffDurations(target.Id, duration))
         | ClearStatus id -> Ok(RemoveStatus(target.Id, id))
         | ClearDebuffs count -> Ok(RemoveDebuffs(target.Id, count))
         | ClearBuffs count -> Ok(RemoveBuffs(target.Id, count))
@@ -447,6 +449,10 @@ module EffectEvaluator =
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; BurstLevel = 0; Targets = [] }))
         | InvokeSkill(id, targets, eligibility) -> invoke id targets eligibility PreserveInputContract
         | InvokeSkillWithContract(id, selector, eligibility, contract) -> invoke id (Some selector) eligibility contract
+        | AssistAttack ->
+            match context.Action.Choice.Targets with
+            | [id] -> Ok(QueueAssist(target.Id, id))
+            | ids -> Error(ExpectedSingleTarget ids.Length)
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
     let internal resolveTargetsWithRoles state action roles target =

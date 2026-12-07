@@ -21,6 +21,14 @@ public sealed class LocalInputTests
             version.GetProperty("hash").GetString()!));
         Assert.That(imported.Value, Is.Not.Null, string.Join("\n", imported.Diagnostics.Take(25)));
         var tables = imported.Value!;
+        var eva = Fixture.Account(tables, new
+        {
+            CharID = 2000084, CharUID = 101, FusionCharID = 0, FusionLevel = 0, Exp = 1996632,
+            TransStar = 3, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1
+        });
+        var evaBaseline = StatAssembly.Compose(tables, eva, 101).Stats!;
+        Assert.That((evaBaseline.Attack, evaBaseline.Defense, evaBaseline.MaxHp, evaBaseline.Speed,
+            evaBaseline.Effectiveness, evaBaseline.Resistance), Is.EqualTo((788, 589, 4329, 100, 60, 150)));
         using var anchorsDoc = JsonDocument.Parse(Read("reference", "source-anchors"));
         var anchors = anchorsDoc.RootElement;
         using var characters = JsonDocument.Parse(Read("static", "characters"));

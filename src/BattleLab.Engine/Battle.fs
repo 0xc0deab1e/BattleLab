@@ -6,6 +6,7 @@ type private GaugeChange =
 
 type private PendingReaction =
     { Action: PendingAction
+      ParentAction: ActionId option
       Trigger: (TriggerPlan * TriggerEvent) option
       Invocation: SkillInvocation option }
 
@@ -26,7 +27,7 @@ type private TurnExecution =
       Failure: BattleError option
       IsSettled: bool
       PendingDeaths: DamageContext list
-      FollowUps: PendingAction list
+      FollowUps: PendingReaction list
       Reactions: PendingReaction list
       PendingActionsProcessed: int }
 
@@ -224,29 +225,38 @@ module Battle =
             |> List.filter (fun instance -> instance.InstanceId <> status.InstanceId)
         setStatusGroup status.HolderId status.Definition.Id remaining execution
 
+    let private sealedSkill (state: BattleState) action =
+        PendingAction.isAutomaticSkill action &&
+        (Map.tryFind action.ActorId state.Units
+         |> Option.exists (fun unit -> unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksReactionSkills)))
+
     let private permitsReaction preventsOtherResponses (state: BattleState) (origin: ActionTrace option) event (action: PendingAction) =
+        let enemies source =
+            match Map.tryFind action.ActorId state.Units, Map.tryFind source state.Units with
+            | Some responder, Some attacker -> responder.Team <> attacker.Team
+            | _ -> false
         let protectedContact =
             match event with
             | UnquantifiedAttackHit(trace, target, true) ->
-                action.ActorId = target ||
-                (match Map.tryFind action.ActorId state.Units, Map.tryFind trace.Action.ActorId state.Units with
-                 | Some responder, Some attacker -> responder.Team <> attacker.Team
-                 | _ -> false)
+                action.ActorId = target || enemies trace.Action.ActorId
             | _ -> false
-        match action.Kind with
-        | Reaction -> true
-        | Revenge | SwiftResponse -> not (preventsOtherResponses && protectedContact)
-        | Counter when preventsOtherResponses && protectedContact -> false
-        | Counter ->
-            match event with
-            | ActionCancelled { Kind = Counter } -> false
-            | UnquantifiedAttackHit(_, target, true) when action.ActorId = target -> false
-            | _ -> origin |> Option.forall (fun parent -> parent.Action.Kind <> Counter)
-        | DeathReaction ->
-            match event with
-            | Died id -> id = action.ActorId
+        let protectedAction =
+            origin |> Option.exists (fun trace -> trace.PreventsEnemyResponses && enemies trace.Action.ActorId)
+        if sealedSkill state action then false
+        else
+            match action.Kind with
+            | Reaction | Assist -> true
+            | Revenge | SwiftResponse -> not (protectedAction || (preventsOtherResponses && protectedContact))
+            | Counter when protectedAction || (preventsOtherResponses && protectedContact) -> false
+            | Counter ->
+                match event with
+                | UnquantifiedAttackHit(_, target, true) when action.ActorId = target -> false
+                | _ -> true
+            | DeathReaction ->
+                match event with
+                | Died id -> id = action.ActorId
+                | _ -> false
             | _ -> false
-        | _ -> false
 
     let private describeEvent (turn: BattleTurn) (origin: ActionTrace option) (damage: DamageContext option) event =
         let source =
@@ -267,7 +277,7 @@ module Battle =
             | EffectResisted { TargetId = id } -> Some id
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
-            | StatusStacksChanged(id, _, _, _) -> Some id
+            | StatusDurationReduced(id, _, _, _) | StatusStacksChanged(id, _, _, _) -> Some id
             | UnquantifiedAttackHit(_, id, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
@@ -429,18 +439,14 @@ module Battle =
                 rules.OnEvent execution.State legacyOrigin event
                 |> List.filter (permitsReaction preventsOtherResponses execution.State origin event)
                 |> List.fold (fun current action ->
-                    { current with Reactions = { Action = action; Trigger = None; Invocation = None } :: current.Reactions }) logged
+                    { current with Reactions = { Action = action; ParentAction = origin |> Option.map _.Id
+                                                 Trigger = None; Invocation = None } :: current.Reactions }) logged
 
             execution.Triggers @ activeStatusPlans execution
             |> List.fold (fun current plan ->
                 let ownerAction = { plan.Action with ActorId = plan.OwnerId }
-                let eligibleKind =
-                    match event with
-                    | UnquantifiedAttackHit(_, _, true) -> origin |> Option.forall (fun trace -> trace.Action.Kind <> Counter || ownerAction.Kind <> Counter)
-                    | _ -> ownerAction.Kind <> Counter || permitsReaction preventsOtherResponses execution.State origin event ownerAction
                 if Option.isSome current.Failure
-                   || not (plan.OwnerEligible execution.State.Units[plan.OwnerId])
-                   || not eligibleKind then
+                   || not (plan.OwnerEligible execution.State.Units[plan.OwnerId]) then
                     current
                 else
                     let roles =
@@ -456,7 +462,8 @@ module Battle =
                             | Ok(false, rolled) -> rolled
                             | Ok(true, rolled) ->
                                 let reserved = consume rolled
-                                let reaction = { Action = action; Trigger = Some(plan, signal); Invocation = None }
+                                let reaction = { Action = action; ParentAction = origin |> Option.map _.Id
+                                                 Trigger = Some(plan, signal); Invocation = None }
                                 { reserved with Reactions = reaction :: reserved.Reactions }
                     | Ok _ -> current) scheduled
 
@@ -529,6 +536,29 @@ module Battle =
                     else StatusRefreshed(holder, id, prior, refreshed)
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
         | _ -> execution
+
+    let private reduceDebuffDurations rules origin holder turns execution =
+        if turns <= 0 then execution
+        else
+            execution.State.Units[holder].Statuses
+            |> StatusInstance.all
+            |> Seq.filter (fun status -> status.Definition.Category = Debuff && status.RemainingTurns.IsSome)
+            |> Seq.toList
+            |> List.fold (fun current status ->
+                let id = status.Definition.Id
+                let statuses = current.State.Units[holder].Statuses
+                match StatusInstance.tryFind status statuses with
+                | Some prior ->
+                    match prior.RemainingTurns with
+                    | Some remaining when remaining <= turns ->
+                        current |> deleteStatus prior |> emit rules origin (StatusRemoved(holder, id, prior, Expired))
+                    | Some remaining ->
+                        let shortened = { prior with RemainingTurns = Some(remaining - turns) }
+                        let group = statuses[id] |> List.map (fun instance ->
+                            if instance.InstanceId = prior.InstanceId then shortened else instance)
+                        current |> setStatusGroup holder id group |> emit rules origin (StatusDurationReduced(holder, id, prior, shortened))
+                    | None -> current
+                | None -> current) execution
 
     let private extendStatusDuration rules origin holder id turns execution =
         match execution.State.Units |> Map.tryFind holder |> Option.bind (fun unit -> Map.tryFind id unit.Statuses) with
@@ -745,6 +775,7 @@ module Battle =
                     extendStatusDuration rules origin id statusId turns current
                 else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
+        | ReduceDebuffDurations(id, turns) -> reduceDebuffDurations rules origin id turns execution
         | RemoveDebuffs(id, count) | RemoveBuffs(id, count) ->
             let category = match operation with RemoveBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
@@ -791,18 +822,34 @@ module Battle =
         | ResetAllCooldowns id -> execution |> updateUnit id (fun unit -> { unit with Cooldowns = Map.empty })
         | QueueFollowUp(id, choice) ->
             let action = PendingAction.create id FollowUp choice (UseSkill FromSkillEffect)
-            { execution with FollowUps = action :: execution.FollowUps }
+            let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
+            if sealedSkill execution.State action then execution
+            else { execution with FollowUps = pending :: execution.FollowUps }
         | QueueSkill invocation ->
             let action =
                 { PendingAction.create invocation.PerformerId Invoked { SkillId = invocation.SkillId; BurstLevel = 0; Targets = [] }
                     (UseSkill FromSkillEffect) with Eligibility = invocation.Eligibility }
-            let pending = { Action = action; Trigger = None; Invocation = Some invocation }
-            { execution with Reactions = pending :: execution.Reactions }
+            let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = Some invocation }
+            if sealedSkill execution.State action then execution
+            else { execution with Reactions = pending :: execution.Reactions }
+        | QueueAssist(actor, target) ->
+            match execution.ActionContract |> Option.bind (fun contract -> contract.BasicSkill actor) with
+            | None -> execution
+            | Some skill ->
+                let action = PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown)
+                let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
+                if sealedSkill execution.State action then execution
+                else { execution with Reactions = pending :: execution.Reactions }
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
-    let private runAction (rules: BattleRules) execution action (trigger: (TriggerPlan * TriggerEvent) option) =
+    let private runAction (rules: BattleRules) execution action parent (trigger: (TriggerPlan * TriggerEvent) option) =
         let ordinal = execution.NextActionOrdinal + 1
-        let trace: ActionTrace = { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action }
+        let trace: ActionTrace =
+            { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent
+              TriggerId = trigger |> Option.map (fst >> _.Id)
+              PreventsEnemyResponses =
+                PendingAction.usesSkill action &&
+                (execution.ActionContract |> Option.exists (fun contract -> contract.PreventsEnemyResponses action.ActorId action.Choice.SkillId)) }
         let origin = Some trace
         let roles =
             match trigger with
@@ -916,6 +963,7 @@ module Battle =
             let eligibility = action.Eligibility
             LifeFilter.matches eligibility.Life unit
             && (not eligibility.RequiresAction || not (isActionBlocked unit))
+            && not (sealedSkill state action)
             && (not (PendingAction.usesSkill action && eligibility.RequiresCooldown) || readySkill action.Choice.SkillId unit)
 
         match Map.tryFind action.ActorId state.Units with
@@ -997,14 +1045,14 @@ module Battle =
                 let counted = { current with PendingActionsProcessed = current.PendingActionsProcessed + 1 }
                 match preparePending rules counted pending with
                 | Error error -> Error error
-                | Ok(Some prepared, updated) -> runAction rules updated prepared pending.Trigger
+                | Ok(Some prepared, updated) -> runAction rules updated prepared pending.ParentAction pending.Trigger
                 | Ok(None, updated) -> Ok(emit rules None (ActionCancelled pending.Action) updated)
 
         let rec run followUps current =
             match current.Failure, followUps, current.FollowUps with
             | Some error, _, _ -> Error error
-            | None, action :: rest, _ ->
-                match execute current { Action = action; Trigger = None; Invocation = None } with
+            | None, pending :: rest, _ ->
+                match execute current pending with
                 | Ok next -> run rest next
                 | Error error -> Error error
             | None, [], _ :: _ -> run (List.rev current.FollowUps) { current with FollowUps = [] }
@@ -1308,7 +1356,7 @@ module Battle =
             let execution = { decision.Execution with Observe = observe }
             let execution = if cost = 0 then execution
                             else apply decision.Rules None execution (ModifyActionPoints(actor, -cost))
-            runAction decision.Rules execution action None
+            runAction decision.Rules execution action None None
             |> Result.bind (drain decision.Rules)
             |> Result.bind (consumeTurn decision.Rules))
 
