@@ -144,6 +144,12 @@ module Dsl =
             | "stat", [ who; key ] -> StatOf(readRole statuses scoped who,stat key)
             | "base_stat", [who; key] -> BaseStatOf(readRole statuses scoped who,modifierStat key)
             | "status_stacks", [who; id] -> StatusStacksOf(readRole statuses scoped who,reference statuses id)
+            | "status_count", [who; category] ->
+                let kind =
+                    match atom category with
+                    | "buff" -> Buff | "debuff" -> Debuff | "unique" -> Unique
+                    | _ -> fail category "Expected buff, debuff or unique"
+                StatusCount(readRole statuses scoped who, kind)
             | ("target_count" | "death_count") as kind, [selector] ->
                 let selected = target statuses selector
                 if selected.RandomOrder then fail selector "Random selection is not available in value expressions"

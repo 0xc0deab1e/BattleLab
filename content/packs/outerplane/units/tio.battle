@@ -1,0 +1,41 @@
+(unit tio
+ (stats (speed 104) (max_hp 9990) (attack 1401) (defense 1886)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
+   (effectiveness 120) (resilience 246))
+ (element fire) (battle_type healer) (growth_range 2 6) (ultimate this-shot-wont-hurt)
+
+ (skill simple-self-defense (slot 1) (display_name 간단한 호신술) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (level 2) (level 3) (level 4) (level 5))
+
+ (skill basic-first-aid (slot 2) (display_name 기본적인 응급처치)
+   (selectable false) (input_targets none) (cooldown 4) (cooldown_before_effects true)
+   (effect cleanse (targets allies (clear_debuffs 1)))
+   (effect heal (targets allies (heal (* (stat target max_hp) 15%))))
+   (level 2 (effect heal (targets allies (heal (* (stat target max_hp) 20%)))))
+   (level 3 (cooldown 3) (effect heal (targets allies (heal (* (stat target max_hp) 25%)))))
+   (level 4 (effect cleanse (targets allies (clear_debuffs 2))))
+   (level 5 (cooldown 2) (effect heal (targets allies (heal (* (stat target max_hp) 30%))))))
+ (passive (trigger tio-first-aid debuff_applied any (per_action 1)
+   (target ally) (kind swift_response) (use_skill basic-first-aid effect)))
+
+ (skill this-shot-wont-hurt (slot 3) (display_name 하나도 안 아픈 주사)
+   (input_targets allies 1) (cooldown 5) (cooldown_before_effects true)
+   (effect heal (targets chosen (heal (* (stat target max_hp) 40%))))
+   (level 2 (effect heal (targets chosen (heal (* (stat target max_hp) 55%)))))
+   (level 3 (cooldown 4))
+   (level 4 (effect defense (targets chosen (apply outerplane-defense-up))))
+   (level 5 (cooldown 3) (effect heal (targets chosen (heal (* (stat target max_hp) 70%)))))
+   (burst 1 60 0 (effect burst-cooldown (targets self (lower_cooldown this-shot-wont-hurt 1))))
+   (burst 2 90 3 (effect burst-ap (targets chosen (ap 75))))
+   (burst 3 120 5 (effect burst-immunity (targets chosen (apply outerplane-debuff-immunity)))))
+
+ (unlock (growth 6) simple-self-defense
+   (trigger tio-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment tio-ee) basic-first-aid
+   (effect ee-priority (targets allies (gauge 20%p))))
+ (unlock (equipment tio-ee-plus10) basic-first-aid
+   (effect ee-priority (targets allies (gauge 20%p))))
+ (unlock (equipment tio-ee-plus10) this-shot-wont-hurt
+   (effect ee-burst-heal (when (> burst_level 0)
+     (targets self (heal (* (stat actor max_hp) 15%)))))))

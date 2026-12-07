@@ -1,0 +1,117 @@
+{
+  "entries": [
+    {
+      "id": "eva",
+      "kind": "unit",
+      "name": "Eva",
+      "localizedNames": {
+        "ko": "에바"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "회복형",
+        "subclass": "릴리버",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/eva.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-down",
+        "outerplane/eva-boundary-shield"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eva",
+        "https://outerpedia.com/characters/eva",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000009.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 기본 표시값, 레벨별 원본 JSON",
+      "scope": "일반 에바의 회복·결계·AP 및 쿨타임 순환",
+      "observations": [
+        "observations/eva.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 단계별 회복·실드·확률·쿨타임, 버스트 비용과 전용장비",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "회복 최대 HP 기준, B2/B3 입력 계약, 실드 재부여 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격 피해를 계산하지 않는 지원 모델입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해와 WG/체인",
+          "specification": "평타 피해와 체인 피니시·협공은 별도 피해/실드와 약점 게이지 효과를 가집니다.",
+          "missing": "공격 계수·명중 및 체인 실드 계수·WG",
+          "required": "인게임 관측과 체인 구현",
+          "impact": "평타 접촉만 기록하고 체인과 WG를 평가하지 않습니다.",
+          "observation": "observations/eva.md"
+        },
+        {
+          "subject": "성장·장비 스탯",
+          "specification": "초월별 스탯과 전용장비 암속 상대 피격 감소",
+          "missing": "단계별 조립과 장비 주옵 적용 기준",
+          "required": "레벨·초월·스탯 관측",
+          "impact": "조립 스탯은 입력값을 그대로 사용합니다.",
+          "observation": "observations/eva.md"
+        }
+      ]
+    },
+    {
+      "id": "eva-boundary-shield",
+      "kind": "status",
+      "name": "Eva's Generating Boundary",
+      "localizedNames": {
+        "ko": "에바의 결계 실드"
+      },
+      "file": "statuses/eva-boundary-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eva",
+        "https://outerpedia.com/characters/eva",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000009.json"
+      ],
+      "baseline": "GV 1.11.702 S3",
+      "scope": "선언한 보호량을 피해에서 소모하는 2턴 강화 효과",
+      "observations": [
+        "observations/eva.md"
+      ],
+      "evidence": [
+        {
+          "rule": "2턴 및 레벨별 실드 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "같은 ID 재부여는 교체",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "실드 간 우선순위와 새 적용 시 교체는 인게임 미확인입니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "eva-boundary-absorption",
+      "file": "scenarios/eva-boundary-absorption.battle",
+      "definitions": [
+        "outerplane/eva"
+      ],
+      "description": "Eva's level 3 barrier heals two allies and absorbs a 500 damage hit."
+    }
+  ]
+}

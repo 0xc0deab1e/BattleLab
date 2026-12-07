@@ -1,0 +1,44 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "t": 1000,
+    "open": 1000,
+    "guarded": 1000
+  },
+  "skills": [
+    "break-surface"
+  ],
+  "bursts": [
+    {
+      "skillId": "break-surface",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "t": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "break-surface": 2
+      }
+    },
+    "open": {
+      "actionPoints": 0,
+      "gauge": "70",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-stun"
+      ]
+    },
+    "guarded": {
+      "actionPoints": 0,
+      "gauge": "60",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

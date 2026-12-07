@@ -286,6 +286,33 @@ try {
         assert.equal((await wasm(request)).response.error?.code, expected);
         assert.equal((await native(nativeRequest)).error?.code, expected);
     }
+    for (const [stacks, silenced, available] of [[4, false, false], [5, false, true], [5, true, false]]) {
+        const documents = [{ file: 'selection-conditions.battle', source: `
+            (status resource (stacking independent))
+            (status silence (category debuff) (duration owner_turn_end 2) (basic_skill_only true))
+            (unit actor (stats (speed 150) (max_hp 100))
+              (passive (trigger ready entered_battle owner 1 (each self
+                ${'(apply resource) '.repeat(stacks)} ${silenced ? '(apply silence)' : ''})))
+              (skill basic (slot 1) (input_targets none))
+              (skill special (slot 3) (input_targets none)
+                (select_when (>= (status_stacks actor resource) 5))))
+            (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+            (scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
+              (fighter b dummy red) (act a special))` }];
+        const opened = await both({ op: 'prepare', documents, observe: true });
+        const choice = await advance(opened);
+        const special = choice.a.decision.presentation.find(option => option.skillId === 'special');
+        assert.equal(special.available, available);
+        assert.equal(special.reason, available ? null : 'condition');
+        if (available) {
+            await submit(choice, 'special', []);
+            await bothData({ op: 'batch', documents });
+        } else {
+            const attempt = decisionId => ({ op: 'submit', decisionId, skillId: 'special', targets: [] });
+            await errorCode(attempt(choice.a.decisionId), 'unavailable_skill', attempt(choice.b.decisionId));
+            await errorCode({ op: 'batch', documents }, 'unavailable_skill');
+        }
+    }
     await errorCode({ op: 'batch', documents: edits('(act b mend d)', '') }, 'missing_action');
     await errorCode({ op: 'batch', documents: edits('(act a focus c)', '(act b mend d)') }, 'action_order_mismatch');
     const unknownPlan = edits('(act a focus c)', '(act a unknown c)');

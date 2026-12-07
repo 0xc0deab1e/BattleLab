@@ -1,0 +1,3 @@
+(status ritri-guard-strong
+ (category unique) (duration until source_died) (dispellable false) (stacking refresh_duration)
+ (interceptor incoming 0 (scale 92.5%)))

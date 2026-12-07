@@ -1,0 +1,50 @@
+(unit lisha
+ (stats (speed 119) (max_hp 6857) (attack 2460) (defense 1186)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 130))
+ (element fire) (battle_type mage) (growth_range 2 6) (ultimate meowteor-shower)
+
+ (skill meow-meow-zap (slot 1) (display_name 야옹야옹 빠직!) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect critical (each self (when (not (has_status target outerplane-critical-up))
+     (chance 50% (apply lisha-critical-up-one-turn) (sequence)))))
+   (level 2)
+   (level 3 (effect critical (each self (when (not (has_status target outerplane-critical-up))
+     (chance 75% (apply lisha-critical-up-one-turn) (sequence))))))
+   (level 4)
+   (level 5 (effect critical (each self (when (not (has_status target outerplane-critical-up))
+     (apply lisha-critical-up-one-turn)))))
+   (trigger lisha-assist-attack-up action_finished owner unlimited
+     (when (and (event_skill meow-meow-zap) (event_action_kind assist)))
+     (targets self (apply outerplane-attack-up))))
+
+ (skill lightning-bolt (slot 2) (display_name 커다란 번개입니다~!) (cooldown 4)
+   (input_targets (if (has_status actor outerplane-attack-up) (targets none)
+     (targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))))
+   (effect attack (if (or (= burst_level 3) (has_status actor outerplane-attack-up))
+     (each enemies (when (= burst_level 3) (attack_variant enhanced)) (attack_contact))
+     (targets chosen (attack_contact))))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4)
+   (level 5 (cooldown 2))
+   (burst 1 80 0)
+   (burst 2 120 3)
+   (burst 3 160 5 (input_targets none)))
+
+ (skill meowteor-shower (slot 3) (display_name 야옹자리 유성군) (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect attack (targets enemies (attack_contact)))
+   (effect self-attack (each self (apply outerplane-attack-up)
+     (extend_status outerplane-attack-up 1)))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4)
+   (level 5))
+
+ (unlock (growth 4 manual) meow-meow-zap
+   (trigger lisha-entry-critical entered_battle owner 1 (targets self (apply lisha-growth-critical))))
+ (unlock (growth 6 manual) meow-meow-zap
+   (trigger lisha-entry-critical-extra entered_battle owner 1 (targets self (apply lisha-growth-critical))))
+ (unlock (growth 6) meow-meow-zap
+   (trigger lisha-entry-ap entered_battle owner 1 (targets self (ap 25)))))

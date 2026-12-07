@@ -1,0 +1,3 @@
+(status sofia-growth-critical
+ (category unique) (duration permanent) (dispellable false) (stacking add_stacks 2)
+ (modifier critical_damage flat 4/100 always dynamic))

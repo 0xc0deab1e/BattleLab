@@ -1,0 +1,59 @@
+(unit eva
+ (stats (speed 104) (max_hp 9990) (attack 1401) (defense 1886)
+  (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
+  (effectiveness 120) (resilience 246))
+ (element light) (battle_type healer) (growth_range 2 6) (ultimate generating-boundary)
+ (skill firing-lens (slot 1) (display_name 렌즈를 날립니다.) (input_targets enemies 1)
+  (effect attack (targets chosen (attack_contact)))
+  (effect lower-attack (each chosen
+    (attempt outerplane-attack-down 30% normal check (apply outerplane-attack-down))))
+  (level 2) (level 3) (level 4)
+  (level 5 (effect lower-attack (each chosen
+    (attempt outerplane-attack-down 40% normal check (apply outerplane-attack-down))))))
+ (skill healing (slot 2) (display_name 치유합니다.) (input_targets allies 1)
+  (cooldown 4) (cooldown_before_effects true)
+   (effect recover (if (> burst_level 1)
+    (targets allies (heal (* (stat target max_hp) 20%)))
+    (targets chosen (heal (* (stat target max_hp) 20%)))))
+  (level 2
+   (effect recover (if (> burst_level 1)
+    (targets allies (heal (* (stat target max_hp) 25%)))
+    (targets chosen (heal (* (stat target max_hp) 25%))))))
+  (level 3
+   (effect recover (if (> burst_level 1)
+    (targets allies (heal (* (stat target max_hp) 30%)))
+    (targets chosen (heal (* (stat target max_hp) 30%))))))
+  (level 4
+   (effect recover (if (> burst_level 1)
+    (targets allies (heal (* (stat target max_hp) 35%)))
+    (targets chosen (heal (* (stat target max_hp) 35%))))))
+  (level 5 (cooldown 3)
+   (effect recover (if (> burst_level 1)
+    (targets allies (heal (* (stat target max_hp) 40%)))
+    (targets chosen (heal (* (stat target max_hp) 40%))))))
+  (burst 1 80 0 (effect share-ap (if (> burst_level 1)
+    (targets allies (ap 50))
+    (targets chosen (ap 50)))))
+  (burst 2 160 3)
+  (burst 3 200 5 (effect burst-recovery (targets self (lower_cooldown healing 2)))))
+ (skill generating-boundary (slot 3) (display_name 결계를 생성합니다.) (input_targets none) (cooldown 5)
+   (effect boundary (each allies
+    (heal (* (stat target max_hp) 20%)) (apply eva-boundary-shield 300)))
+  (level 2
+   (effect boundary (each allies
+    (heal (* (stat target max_hp) 23%)) (apply eva-boundary-shield 300))))
+  (level 3
+   (effect boundary (each allies
+    (heal (* (stat target max_hp) 26%)) (apply eva-boundary-shield 800))))
+  (level 4
+   (effect boundary (each allies
+    (heal (* (stat target max_hp) 30%)) (apply eva-boundary-shield 800))))
+  (level 5
+   (effect boundary (each allies
+    (heal (* (stat target max_hp) 35%)) (apply eva-boundary-shield 1500)))))
+ (unlock (growth 6) firing-lens
+   (trigger eva-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment eva-ee) generating-boundary
+   (effect gear-recovery (targets self (lower_cooldown healing 1))))
+ (unlock (equipment eva-ee-plus10) generating-boundary
+   (effect gear-recovery (targets self (clear_cooldown healing)))))
