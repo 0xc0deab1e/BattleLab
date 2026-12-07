@@ -127,6 +127,8 @@ type StatusPolicy =
       Category: StatusCategory
       BlocksAction: bool
       BlocksReactionSkills: bool
+      SelectBasicSkillOnly: bool
+      ProvokeToSource: bool
       BlocksHealing: bool
       TurnStartDamage: int
       Duration: Duration
@@ -149,6 +151,8 @@ module StatusPolicy =
           Category = Unique
           BlocksAction = false
           BlocksReactionSkills = false
+          SelectBasicSkillOnly = false
+          ProvokeToSource = false
           BlocksHealing = false
           TurnStartDamage = 0
           Duration = Permanent
@@ -639,12 +643,15 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
+      SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 
 type BattleError =
+    | SkillAvailabilityEvaluationFailed of actorId: string * skillId: string * EffectEvaluationError
+    | UnsupportedProvocation of actorId: string * sources: string list
     | ScheduleError of SimulationError
     | InvalidTeam of actorId: string
     | InvalidTeamCount of actual: int

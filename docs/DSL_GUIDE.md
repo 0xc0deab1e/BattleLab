@@ -122,6 +122,12 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ### 반응 스킬과 협공
 
+상태의 `(basic_skill_only true)`는 자발적 선택을 유닛의 기존 기본 스킬 정의로 제한한다. 기본 스킬이 없으면 후보도 없다. 버스트는 기존 기본 스킬의 변형으로 취급하고 자동 반응은 이 선택 제한과 별개의 규칙을 사용한다. 침묵의 실제 버스트·반응 범위는 관측이 필요하다. [돌리 공개 스킬 자료](https://kr.outerpedia.com/characters/dolly)
+
+`(provoke_to_source true)`는 일반 턴에 선택 가능한 기본 스킬의 대상을 단일 생존 부여자로 좁힌다. 만료·해제되거나 부여자가 사망하면 제한이 끝난다. 서로 다른 생존 부여자가 여럿이거나 기본 스킬이 해당 대상을 받을 수 없다면 명시적 `unsupported_provocation` 오류로 보고한다. 이 경우의 게임 정책과 추가 턴·자동 반응에 대한 도발의 효과는 미확인이다. [베로니카 스킬](https://kr.outerpedia.com/characters/veronica) · [케이 스킬](https://kr.outerpedia.com/characters/k)
+
+스킬의 `(select_when (>= (status_stacks actor black-sun) 5))`는 선택 시점에 순수 조건을 평가한다. 특정 활성 상태의 모든 독립 인스턴스의 스택을 합산하며, 보유하지 않으면 0이다. 직접 선택, 일괄 실행 및 탐색이 같은 후보를 사용한다. 자동 예약 스킬은 기존 자동 실행 자격을 사용한다. [모나드 요타 공식 예시](https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/)
+
 `(attack_contact roll_critical (critical_rate 20%))`는 피해량을 계산하지 않고 해당 접촉의 치명 여부만 판정한다. 보정값은 선택 항목이며, `event_critical`을 구독하는 리스너가 같은 결과를 읽는다. [비정량 공격 계약](adr/0021-entry-burst-and-unquantified-attacks.md)
 
 `(status_count target debuff)`는 대상의 활성 약화 효과 인스턴스 수다. `buff`와 `unique`도 사용할 수 있다. 내부 스택이 여러 개인 단일 인스턴스는 하나로 세고, 독립 인스턴스는 각각 센다. 해당 분류가 없으면 0을 반환한다. 이 집계 단위는 라플라스 효과를 모델링할 때 사용하는 가설이다. [라플라스 공개 스킬 자료](https://kr.outerpedia.com/characters/laplace)

@@ -82,6 +82,8 @@ type RuntimeSession() =
         | UnavailableSkill _ -> "unavailable_skill"
         | InvalidActionTargets _ | InvalidChoice _ -> "invalid_action"
         | InputTargetEvaluationFailed _ -> "input_target_evaluation_failed"
+        | SkillAvailabilityEvaluationFailed _ -> "skill_availability_evaluation_failed"
+        | UnsupportedProvocation _ -> "unsupported_provocation"
         | PendingActionLimitExceeded _ -> "pending_action_limit"
         | _ -> "engine_error"
 

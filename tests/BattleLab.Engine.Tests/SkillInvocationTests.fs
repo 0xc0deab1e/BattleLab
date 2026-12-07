@@ -318,6 +318,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
               [] }
     let contract =
         { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
+          SelectionAllowed = fun _ _ _ -> Ok true
           BasicSkill = fun _ -> None
           PreventsEnemyResponses = fun _ _ -> false
           BurstCost = fun _ _ _ level -> if level = 0 then Some 0 else None
