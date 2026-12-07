@@ -1,0 +1,162 @@
+{
+  "entries": [
+    {
+      "id": "kate",
+      "kind": "unit",
+      "name": "Kate",
+      "file": "units/kate.battle",
+      "scope": "팀 효과 적중·효과 저항, 장비 자가 회복, 단일 대상 기절·버스트와 입장 AP",
+      "baseline": "Outerpedia GV 1.11.702; 2026-12-07 공개 도감 Lv.120/6★ 및 원본 스킬 데이터",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kate",
+        "https://outerpedia.com/characters/kate",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000030.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "observations": [
+        "observations/kate.md"
+      ],
+      "verification": "Tested",
+      "dependencies": [
+        "outerplane/kate-effectiveness-short",
+        "outerplane/kate-resistance-short",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-effect-resistance",
+        "outerplane/outerplane-stun"
+      ],
+      "implementation": "Partial",
+      "evidence": [
+        {
+          "rule": "팀 효과 적중·효과 저항, 장비 자가 회복, 단일 대상 기절·버스트와 입장 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "아군 공통 발동 판정, 기절 적용 후 연장, 짧은 상태와 공통 상태의 우선순위",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "비정량 공격 접촉. 인게임 직접 관측 없음.",
+        "S2 실드 및 피해를 반영하지 않아 탱킹·생존력 분석에 사용하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "S2 팀 실드",
+          "specification": "케이트 최대 체력에 비례하고 2턴 유지되며 강화 시 증가",
+          "missing": "레벨별 실드 계수와 교체 경계",
+          "required": "레벨 및 HP를 달리한 인게임 관측",
+          "impact": "실드·흡수에 의존한 생존력과 상호작용은 분석할 수 없습니다.",
+          "observation": "observations/kate.md"
+        },
+        {
+          "subject": "피해와 체인",
+          "specification": "피해량, B2 피해 증가, WG·체인",
+          "missing": "피해 계수와 체인 실행",
+          "required": "피해 관측 및 체인/WG 모델",
+          "impact": "피해 및 브레이크 미산출.",
+          "observation": "observations/kate.md"
+        },
+        {
+          "subject": "상시 스탯",
+          "specification": "성장 스탯/효과 저항과 장비의 지속성 대상 피해 감소",
+          "missing": "수동 전체 성장과 대상 조건부 장비 스탯",
+          "required": "조립 스탯 입력 및 대상 속성 검증",
+          "impact": "도감 표시 스탯 또는 입력 조립값을 그대로 사용하고 동일 정적 보정을 추가하지 않습니다.",
+          "observation": "observations/kate.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "케이트"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "방어형",
+        "subclass": "팔랑크스",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "kate-effectiveness-short",
+      "kind": "status",
+      "name": "케이트 효과 적중 (1턴)",
+      "file": "statuses/kate-effectiveness-short.battle",
+      "scope": "공용 +100 효과의 1턴 변형",
+      "baseline": "Outerpedia GV 1.11.702; 2026-12-07 공개 도감 Lv.120/6★ 및 원본 스킬 데이터",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kate",
+        "https://outerpedia.com/characters/kate",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000030.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "observations": [
+        "observations/kate.md"
+      ],
+      "verification": "Tested",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "1턴",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공용 효과의 수치 및 만료 규칙 재사용",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "이후 외부 공용 버프가 들어오는 경합은 검증하지 않습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "kate-resistance-short",
+      "kind": "status",
+      "name": "케이트 효과 저항 (1턴)",
+      "file": "statuses/kate-resistance-short.battle",
+      "scope": "공용 +100 효과의 1턴 변형",
+      "baseline": "Outerpedia GV 1.11.702; 2026-12-07 공개 도감 Lv.120/6★ 및 원본 스킬 데이터",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kate",
+        "https://outerpedia.com/characters/kate",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000030.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "observations": [
+        "observations/kate.md"
+      ],
+      "verification": "Tested",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "1턴",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공용 효과의 수치 및 만료 규칙 재사용",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "이후 외부 공용 버프가 들어오는 경합은 검증하지 않습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "kate-burst-stun",
+      "file": "scenarios/kate-burst-stun.battle",
+      "definitions": [
+        "outerplane/kate"
+      ],
+      "description": "Verify Lv5/B3 control, exact AP consumption and effective ultimate cooldown without guessed damage."
+    }
+  ]
+}

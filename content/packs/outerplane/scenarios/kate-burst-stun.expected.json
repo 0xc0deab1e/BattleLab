@@ -1,0 +1,37 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "k": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "walk-off-grand-slam"
+  ],
+  "bursts": [
+    {
+      "skillId": "walk-off-grand-slam",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "k": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "walk-off-grand-slam": 2
+      }
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "70",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-stun"
+      ]
+    }
+  }
+}

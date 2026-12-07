@@ -1,0 +1,39 @@
+(unit kate
+ (stats (speed 105) (max_hp 10148) (attack 1465) (defense 2004)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 4%) (effectiveness 80) (resilience 221))
+ (element fire) (battle_type defender) (growth_range 2 6) (ultimate walk-off-grand-slam)
+ (skill hiya (slot 1) (display_name 으랏차차!) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect accuracy (chance 20%
+     (each allies (when (not (has_status target outerplane-effectiveness-up)) (apply kate-effectiveness-short)))
+     (sequence)))
+   (trigger kate-dual-accuracy attack_contact owner (per_action 1)
+     (when (and (event_skill hiya) (event_action_kind assist)))
+     (each self (remove kate-effectiveness-short) (apply outerplane-effectiveness-up)))
+   (level 2) (level 3) (level 4)
+   (level 5 (effect accuracy (chance 30%
+     (each allies (when (not (has_status target outerplane-effectiveness-up)) (apply kate-effectiveness-short)))
+     (sequence)))))
+ (skill let-the-forging-begin (slot 2) (display_name 단조 들어갑니다!) (input_targets none) (cooldown 4)
+   (level 2 (cooldown 3))
+   (level 3)
+   (level 4 (cooldown 2))
+   (level 5 (effect resistance
+     (each allies (when (not (has_status target outerplane-effect-resistance)) (apply kate-resistance-short))))))
+ (skill walk-off-grand-slam (slot 3) (display_name 9회말 역전 만루 홈런!) (input_targets enemies 1) (cooldown 5)
+   (effect contact (targets chosen (attack_contact)))
+   (effect stun (each chosen
+     (attempt outerplane-stun (if (>= burst_level 1) 100% 85%) normal check
+       (sequence (apply outerplane-stun)
+         (when (= burst_level 3) (extend_status outerplane-stun 1))))))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4)
+   (level 5 (cooldown 3))
+   (burst 1 80 0) (burst 2 120 3) (burst 3 160 5))
+ (unlock (growth 6) hiya
+   (trigger kate-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment kate-ee) let-the-forging-begin
+   (effect gear-heal (targets self (heal (* (stat actor max_hp) 10%)))))
+ (unlock (equipment kate-ee-plus10) let-the-forging-begin
+   (effect gear-heal (targets self (heal (* (stat actor max_hp) 20%))))))
