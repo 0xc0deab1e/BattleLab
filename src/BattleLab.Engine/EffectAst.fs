@@ -149,6 +149,14 @@ module EffectAst =
         | BonusDamageIncrease of Value
         | BonusFinalDamageIncrease of Value
 
+    type IntegerSkillDamage =
+        { AttackBasis: (Value * bool * Value) option
+          Factor: Value
+          FlatPierce: Value
+          Outcome: HitOutcome
+          Marked: bool
+          FinalReductions: Value list }
+
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
         | MarkResponseProtectedHit
@@ -161,6 +169,7 @@ module EffectAst =
         | DealDamageWith of DamageProfile * Value
         | DealScaledDamage of SkillDamage
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
+        | DealIntegerDamage of IntegerSkillDamage
         | RestoreHp of Value
         | Resurrect of Value
         | DefeatTarget of cause: string

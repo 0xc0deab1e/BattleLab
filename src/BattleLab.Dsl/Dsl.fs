@@ -327,6 +327,26 @@ module Dsl =
                 | _ -> fail node "Unsupported scaled damage option"
             let bonuses = List.choose bonus options
             if bonuses.IsEmpty then DealScaledDamage skill else DealScaledDamageWith(skill,bonuses)
+        | "integer_damage", factor :: outcome :: options ->
+            let read = value statuses true
+            let hit =
+                match atom outcome with
+                | "normal" -> NormalHit
+                | "critical" -> CriticalHit
+                | "missed" -> MissedHit
+                | _ -> fail outcome "Expected normal, critical or missed"
+            let initial =
+                { AttackBasis = None; Factor = read factor; FlatPierce = number 0
+                  Outcome = hit; Marked = false; FinalReductions = [] }
+            let update skill node =
+                match parts node with
+                | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
+                | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
+                | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
+                | "marked", [] -> { skill with Marked = true }
+                | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
+                | _ -> fail node "Unsupported integer damage option"
+            DealIntegerDamage(List.fold update initial options)
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)

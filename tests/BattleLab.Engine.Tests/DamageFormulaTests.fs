@@ -8,6 +8,38 @@ let private eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(
 let private ok = function Ok value -> value | Error error -> failwithf "Expected success: %A" error
 let private r = Rational.ofDecimal
 
+let private integerInput =
+    { AttackStat = 5000I; SkillFactor = 3600I; HitFactor = 1000I; Defense = 2000I
+      PiercePowerRate = 300I; FlatPiercePower = 0I; DamageRate = 2500I; ElementRate = 1000I
+      FinalReductions = []; Marked = false; Outcome = CriticalHit }
+
+[<Test>]
+let ``integer formula applies each layer in client order`` () =
+    let normal = { integerInput with DamageRate = 1000I; Outcome = NormalHit }
+    for parameters, expected in
+        [ integerInput, 18750I
+          normal, 7500I
+          { integerInput with FlatPiercePower = 400I }, 22500I
+          { integerInput with ElementRate = 1200I }, 22500I
+          { integerInput with ElementRate = 800I }, 15000I
+          { integerInput with Marked = true }, 21562I
+          { integerInput with FinalReductions = [200I; 300I] }, 13125I
+          { integerInput with DamageRate = 0I }, 0I
+          { integerInput with HitFactor = 0I }, 0I
+          { normal with Outcome = MissedHit }, 3750I ] do
+        eq expected (QuantifiedDamage.calculate parameters)
+
+[<Test>]
+let ``integer damage clamps defense and applies minimum after truncation`` () =
+    let tiny = { integerInput with AttackStat = 1I; SkillFactor = 1000I; DamageRate = 1000I; Outcome = NormalHit }
+    eq 1I (QuantifiedDamage.calculate tiny)
+    eq 1000I (QuantifiedDamage.calculate { tiny with PiercePowerRate = 1500I; FlatPiercePower = 2000I })
+    eq 300I (QuantifiedDamage.damageRate false CriticalHit 1500I 700I [] [600I])
+    eq 0I (QuantifiedDamage.damageRate true NormalHit 1500I 0I [2000I] [])
+    eq 1900I (QuantifiedDamage.damageRate false CriticalHit 1500I 100I [600I] [100I])
+    eq 4000I (QuantifiedDamage.replaceAttackStat true 20001I 200I)
+    eq 20101I (QuantifiedDamage.replaceAttackStat false 20001I 100I)
+
 let private input =
     { ScalingStat = r 1000m; SkillMultiplier = r 1m; BaseBonus = r 0m; Defense = r 0m
       Penetration = r 0m; CriticalDamage = r 1.5m; DamageIncrease = r 0m; DamageReduction = r 0m
@@ -109,6 +141,20 @@ let private skill critical = { Scaling = StatOf(ActionActor, Attack); Multiplier
 let private attack source critical = apply source (DealScaledDamage(skill critical))
 let private calculated events = events |> List.choose (function DamageCalculated trace -> Some trace | _ -> None)
 let private resolved events = events |> List.choose (function DamageResolved result -> Some result | _ -> None)
+
+[<Test>]
+let ``integer damage requests use the existing pipeline and preserve the random stream`` () =
+    let state = start 0UL [] [ "b", 1000 ]
+    let skill =
+        { AttackBasis = Some(StatOf(ActionActor, MaxHp), true, number 500)
+          Factor = number 1000; FlatPierce = number 0; Outcome = MissedHit
+          Marked = false; FinalReductions = [number 200; number 300] }
+    let after, events =
+        state |> awaitChoice (rules (apply Chosen (DealIntegerDamage skill))) (TriggerEvaluator.compile []) |> finish
+    eq [ StatFormula, 87, 87 ]
+        (resolved events |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.HpLost))
+    eq state.Random after.Random
+
 let private criticalRolls events =
     events |> List.choose (function
         | RandomDecision trace ->

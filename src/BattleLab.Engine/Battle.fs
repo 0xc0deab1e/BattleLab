@@ -745,6 +745,14 @@ module Battle =
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
         | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
+        | ApplyIntegerDamage(id, input, policy) ->
+            let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
+            let input = { input with PiercePowerRate = input.PiercePowerRate + bonus.Numerator / bonus.Denominator }
+            match QuantifiedDamage.calculate input |> QuantifiedDamage.toRequest with
+            | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
+            | Ok amount ->
+                let profile = { DamageProfile.attack (input.Outcome = CriticalHit) with Policy = policy }
+                applyDamageWithBasis rules origin source execution id amount profile StatFormula
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp

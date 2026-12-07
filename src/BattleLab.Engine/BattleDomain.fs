@@ -563,6 +563,7 @@ type BattleOperation =
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
+    | ApplyIntegerDamage of targetId: string * IntegerDamageInput * DamagePolicy
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
     | Defeat of targetId: string * cause: string
