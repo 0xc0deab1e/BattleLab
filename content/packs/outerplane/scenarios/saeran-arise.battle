@@ -1,0 +1,7 @@
+(unit helper (stats (speed 80) (max_hp 2000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter s saeran blue (growth 3) (gauge 100) (max_hp 1000)
+   (levels (arise 5)))
+ (fighter a helper blue (element earth) (hp 200))
+ (fighter e helper red)
+ (act s arise a))
