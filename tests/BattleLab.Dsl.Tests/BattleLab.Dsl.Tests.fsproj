@@ -54,6 +54,7 @@
   <Compile Include="TitiaTests.fs" />
   <Compile Include="NoaTests.fs" />
   <Compile Include="StandardEvaTests.fs" />
+  <Compile Include="TamamoNoMaeTests.fs" />
   <Compile Include="NellaTests.fs" />
   <Compile Include="AlphaTests.fs" />
   <Compile Include="DollyTests.fs" />

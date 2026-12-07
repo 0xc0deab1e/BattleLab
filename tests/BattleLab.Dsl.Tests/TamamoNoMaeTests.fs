@@ -1,0 +1,135 @@
+module BattleLab.Dsl.TamamoNoMaeTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private read file = file, File.ReadAllText(Path.Combine(root, file))
+let private pack =
+    [ read "units/tamamo-no-mae.battle"
+      read "statuses/tamamo-defense-down-short.battle"
+      read "statuses/tamamo-growth-effectiveness.battle"
+      read "statuses/outerplane-resilience-down.battle"
+      read "statuses/outerplane-sustained-recovery.battle" ]
+let private run source =
+    Dsl.loadMany (("tamamo-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+
+[<TestCase("earth", 1, true, 3, false)>]
+[<TestCase("earth", 4, true, 3, true)>]
+[<TestCase("earth", 5, true, 2, true)>]
+[<TestCase("water", 4, false, 3, false)>]
+let counterTargetsAttackerAndBypassesResistanceOnlyForEarth element level bypass cooldown active =
+    let source = read "scenarios/tamamo-earth-counter.battle" |> snd
+    let result =
+        source.Replace("element earth", "element " + element)
+              .Replace("nirvanas-inferno 4", $"nirvanas-inferno {level}") |> run
+    let actions =
+        result.Events |> List.choose (function
+            | SkillUsed trace when trace.Action.Choice.SkillId = "nirvanas-inferno" -> Some trace.Action
+            | _ -> None)
+    eq 1 actions.Length
+    eq Counter actions.Head.Kind
+    eq ["foe"] actions.Head.Choice.Targets
+    let foe = result.State.Units["foe"]
+    eq 900 result.State.Units["ally"].Hp
+    eq cooldown result.State.Units["t"].Cooldowns["nirvanas-inferno"]
+    let indexed = List.indexed result.Events
+    let contact = indexed |> List.pick (function
+        | index, UnquantifiedAttackHit(trace, "foe", _) when trace.Action.Choice.SkillId = "nirvanas-inferno" -> Some index
+        | _ -> None)
+    let checks = indexed |> List.choose (function
+        | index, EffectApplicationChecked report -> Some(index, report)
+        | _ -> None)
+    eq 2 checks.Length
+    eq [BuffDispel; StatusEffect "outerplane-resilience-down"] (checks |> List.map (fun (_, report) -> report.Kind))
+    for (index, report) in checks do
+        eq true (index < contact)
+        eq (if bypass then PassedApplication else ResistedApplication) report.Result
+    eq (not bypass) (Map.containsKey "tamamo-test-buff-a" foe.Statuses)
+    eq (not bypass) (Map.containsKey "tamamo-test-buff-b" foe.Statuses)
+    eq active (Map.containsKey "outerplane-resilience-down" foe.Statuses)
+    if active then eq (Some 1) foe.Statuses["outerplane-resilience-down"].Head.RemainingTurns
+
+let private dummy =
+    "(unit tamamo-fixture-dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
+
+[<TestCase(1, 0, 0, 30)>]
+[<TestCase(2, 1, 80, 80)>]
+[<TestCase(3, 0, 0, 40)>]
+[<TestCase(4, 2, 120, 90)>]
+[<TestCase(5, 2, 120, 100)>]
+let defenseChanceAndResistanceFollowLevelAndBurst level burst ap rate =
+    let choice = if burst = 0 then "" else $"(burst {burst})"
+    let source = $"""
+    {dummy}
+    (scenario (seed 17) (max_turns 1)
+      (fighter t tamamo-no-mae blue (growth 3) (gauge 100) (ap {ap}) (effectiveness 0) (levels (reign-of-terror {level})))
+      (fighter foe tamamo-fixture-dummy red (resilience 999))
+      (act t reign-of-terror {choice} foe))
+    """
+    let result = run source
+    let attempt = result.Events |> List.pick (function
+        | EffectApplicationChecked report when report.Kind = StatusEffect "tamamo-defense-down-short" -> Some report
+        | _ -> None)
+    eq (Some (Rational.ofDecimal (decimal rate / 100m))) attempt.ActivationRate
+    eq 0 result.State.Units["t"].ActionPoints
+    if burst = 2 then
+        eq PassedApplication attempt.Result
+        eq (Some 1) result.State.Units["foe"].Statuses["tamamo-defense-down-short"].Head.RemainingTurns
+
+[<Test>]
+let burstThreeClearsTheRemainingUltimateCooldownWithoutInventingDamage () =
+    let source = $"""
+    {dummy}
+    (scenario (seed 17) (max_turns 2)
+      (fighter t tamamo-no-mae blue (growth 5) (gauge 100) (ap 160) (speed 200)
+        (levels (eternal-enlightenment 3)))
+      (fighter foe tamamo-fixture-dummy red (resilience 999))
+      (act t eternal-enlightenment)
+      (act t reign-of-terror (burst 3) foe))
+    """
+    let result = run source
+    eq 0 (Map.tryFind "eternal-enlightenment" result.State.Units["t"].Cooldowns |> Option.defaultValue 0)
+    eq 0 result.State.Units["t"].ActionPoints
+    eq 1000 result.State.Units["foe"].Hp
+
+[<Test>]
+let plusTenAddsAnIndependentFiftyPercentAttemptOnlyOnTamamosAssist () =
+    let source = $"""
+    {dummy}
+    (unit tamamo-fixture-helper (stats (speed 1) (max_hp 1000)) (skill call (input_targets enemies 1)
+      (effect call (targets other_allies (assist)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t tamamo-no-mae blue (growth 3) (equipment tamamo-no-mae-ee-plus10))
+      (fighter h tamamo-fixture-helper blue (gauge 100))
+      (fighter foe tamamo-fixture-dummy red)
+      (act h call foe))
+    """
+    let result = run source
+    let attempts = result.Events |> List.choose (function
+        | EffectApplicationChecked report when report.Kind = StatusEffect "tamamo-defense-down-short" -> Some report.ActivationRate
+        | _ -> None)
+    eq [Some (Rational.ofDecimal 0.30m); Some (Rational.ofDecimal 0.50m)] attempts
+
+[<TestCase("", true)>]
+[<TestCase("(stat_source assembled) (speed 138) (attack 1819) (defense 1228) (effectiveness 190) (resilience 130) (critical_rate 15%) (critical_damage 180%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)", false)>]
+let teamRecoveryAndEntryGrowthRespectAssembledSelfStats input selfGrowth =
+    let source = $"""
+    {dummy}
+    (scenario (seed 17) (max_turns 2)
+      (fighter t tamamo-no-mae blue (growth 6) (gauge 105) (max_hp 1000) (hp 600) {input})
+      (fighter ally tamamo-fixture-dummy blue (gauge 100) (hp 600))
+      (fighter foe tamamo-fixture-dummy red)
+      (act t eternal-enlightenment)
+      (act ally wait))
+    """
+    let result = run source
+    eq 750 result.State.Units["ally"].Hp
+    eq 600 result.State.Units["t"].Hp
+    eq 25 result.State.Units["t"].ActionPoints
+    eq selfGrowth (Map.containsKey "tamamo-growth-effectiveness" result.State.Units["t"].Statuses)
+    eq true (Map.containsKey "tamamo-growth-effectiveness" result.State.Units["ally"].Statuses)
