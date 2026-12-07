@@ -119,6 +119,28 @@ try {
         .map(({ data }) => [data.context.targetId, data.context.requested, data.hpLost]),
     [['b', 18750, 18750], ['c', 45000, 45000]]);
     assert.deepEqual(await bothData(integerClipBattle), integerClip, 'Integer clip replay');
+    const randomClipBattle = { ...integerClipBattle, documents: integerClipBattle.documents.map(document => ({
+        ...document, source: document.source.replace('(critical_rate 100%)', '(critical_rate 50%)'),
+    })) };
+    const randomClip = await bothData(randomClipBattle);
+    assert.equal(randomClip.state.drawCount, '2');
+    assert.deepEqual(await bothData(randomClipBattle), randomClip, 'Integer clip replay with RNG draws');
+    const conditionalAndDot = await bothData({ op: 'batch', documents: [{ file: 'conditional-and-dot.battle', source: `
+        (unit caster (stats (speed 120) (max_hp 100) (attack 1000))
+          (skill cast (input_targets enemies 1)
+            (effect hit (targets chosen (integer_damage 100 critical
+              (stat_rate (stat target max_hp) 30)
+              (missing_targets_rate (target_count chosen) 200))))
+            (effect dot (targets chosen (dot_damage (stat target max_hp) 30)))))
+        (unit target (stats (speed 1) (max_hp 20000)) (skill wait (input_targets none)))
+        (scenario (seed 2) (max_turns 1) (fighter a caster blue (gauge 100))
+          (fighter b target red) (act a cast b))
+    ` }] });
+    assert.equal(conditionalAndDot.state.drawCount, '0');
+    assert.deepEqual(conditionalAndDot.events
+        .filter(event => event.kind === 'damage_resolved')
+        .map(({ data }) => [data.context.kind, data.context.attackHit, data.context.requested, data.hpLost]),
+    [['AttackDamageKind', true, 270, 270], ['PeriodicDamage', false, 600, 600]]);
     const sourceLifetime = await bothData({ op: 'batch', documents: [{
         file: 'source-lifetime.battle', source: `
         (status mark (category debuff) (duration owner_turn_end 2) (ends_on_source_death true))

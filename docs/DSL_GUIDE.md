@@ -118,6 +118,10 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(hit FACTOR COUNT OUTCOME)`를 실행 순서대로 붙이면 한 클립을 정의한다. 타격에 `reuse`를 지정하면 직전 타격의 결과를 사용하며 첫 타격은 클립의 `OUTCOME`을 사용한다. 반복 0은 1회다. 타격을 생략하면 계수 1000인 단일 타격을 처리한다.
 
+`(damage_rate PERMILLE)`, `(stat_rate STAT PERMILLE)`, `(missing_targets_rate COUNT PERMILLE)` 옵션은 합산 피해율을 높인다. `STAT`에는 값 식을 쓸 수 있다. 대상 HP 비례 예는 `(stat_rate (stat target max_hp) 30)`이다. `COUNT`는 해당 효과가 요구하는 적중 대상 수이며 1–4의 정수여야 한다.
+
+`(dot_damage STAT PERMILLE [FLAT_PIERCE])`는 스탯 비례 지속 피해를 즉시 한 번 정산한다. 독립적인 상태 주기가 필요하면 상태 트리거에서 이 연산을 호출한다.
+
 유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
 
 `fighter`의 `(stat_source assembled)`는 이미 조립한 기본 스탯을 사용한다. 이 경우 속도, 최대 HP, 공격력, 방어력, 효과 적중·저항 및 조립 대상 피해 관련 비율을 명시한다. `equipment_max_hp`는 수동 스탯에만 적용한다. 장비 조건과 버스트 해금은 두 스탯 출처에서 모두 평가한다. `unlock`의 성장 조건에 `(growth 5 manual)` 또는 `(growth 5 assembled)`를 사용하면 출처에 따라 다른 전투 효과를 지정할 수 있다. [OUTERPLANE Import 적용 경계](OUTERPLANE_IMPORT.md)

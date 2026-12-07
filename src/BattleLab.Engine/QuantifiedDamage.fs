@@ -32,6 +32,14 @@ type IntegerDamagePlan =
       OpeningDecision: HitDecision
       Hits: (int * int * HitDecision option) list }
 
+type DotDamageInput =
+    { StatValue: bigint
+      AttackRate: bigint
+      Defense: bigint
+      PiercePowerRate: bigint
+      FlatPiercePower: bigint
+      DamageReduction: bigint }
+
 [<RequireQualifiedAccess>]
 module QuantifiedDamage =
     let modelId = "stat-damage-v2"
@@ -70,6 +78,17 @@ module QuantifiedDamage =
         let correction = max 0I (reference - actual)
         { TotalFactor = factor; ReferenceDamage = reference; RequestedDamage = actual + correction
           HitRuns = runs; LastHitCorrection = correction }
+
+    let statDamageRate (stat: bigint) factor = min 1000I (stat * factor / 1000I)
+
+    let missingTargetDamageRate (targetsHit: bigint) factor =
+        if targetsHit < 1I || targetsHit > 4I then None
+        else Some(factor * (4I - targetsHit))
+
+    let calculateDot (input: DotDamageInput) =
+        let raw = input.StatValue * input.AttackRate
+        let defended = afterDefense raw input.Defense input.PiercePowerRate input.FlatPiercePower
+        defended * (1000I - min 900I input.DamageReduction) / 1000I / 1000I
 
     let internal toRequest damage =
         if damage < 0I || damage > bigint System.Int32.MaxValue then

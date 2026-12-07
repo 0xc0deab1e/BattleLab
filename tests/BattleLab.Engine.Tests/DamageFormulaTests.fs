@@ -148,7 +148,7 @@ let ``integer damage requests use the existing pipeline and preserve the random 
     let skill =
         { AttackBasis = Some(StatOf(ActionActor, MaxHp), true, number 500)
           Factor = number 1000; FlatPierce = number 0; Decision = ResolveHitAs MissedHit; EvadeChance = number 0
-          Marked = false; FinalReductions = [number 200; number 300]; Hits = [] }
+          Marked = false; FinalReductions = [number 200; number 300]; RateBonuses = []; Hits = [] }
     let after, events =
         state |> awaitChoice (rules (apply Chosen (DealIntegerDamage skill))) (TriggerEvaluator.compile []) |> finish
     eq [ StatFormula, 87, 87 ]
@@ -180,7 +180,7 @@ let ``each target settles one request and one reaction event for a multi-hit cli
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0
           Decision = ResolveHitAs NormalHit; EvadeChance = number 0
-          Marked = false; FinalReductions = []
+          Marked = false; FinalReductions = []; RateBonuses = []
           Hits = [200, 1, Some(ResolveHitAs CriticalHit); 100, 3, None; 500, 0, Some(ResolveHitAs MissedHit)] }
     let selector = { Target.create Enemies with Limit = Some 2 }
     let decision = state |> awaitChoice (rules (ForTargets(selector, DealIntegerDamage skill))) (TriggerEvaluator.compile [])
@@ -202,7 +202,7 @@ let ``each target settles one request and one reaction event for a multi-hit cli
 let ``clip rolls evade before critical and reuses the outcome for repeats`` () =
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; Decision = RollHit
-          EvadeChance = number 0; Marked = false; FinalReductions = []
+          EvadeChance = number 0; Marked = false; FinalReductions = []; RateBonuses = []
           Hits = [250, 1, None; 250, 3, None] }
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
     let execute cast = state |> awaitChoice (rules (apply Chosen (DealIntegerDamage cast))) (TriggerEvaluator.compile []) |> finish
@@ -227,12 +227,46 @@ let ``unconditional invulnerability makes the clip a zero request without rollin
           Triggers = [] }
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; Decision = RollHit
-          EvadeChance = percent 50m; Marked = false; FinalReductions = []; Hits = [] }
+          EvadeChance = percent 50m; Marked = false; FinalReductions = []; RateBonuses = []; Hits = [] }
     let spell = Sequence [apply Chosen (ApplyDefined("block", number 0)); apply Chosen (DealIntegerDamage skill)]
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
     let after, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [block] []) |> finish
     eq state.Random after.Random
     eq [0, 0] (resolved events |> List.map (fun row -> row.Context.Requested, row.HpLost))
+
+[<Test>]
+let ``each stat bonus has its own cap and target shortage uses the supplied count`` () =
+    eq 600I (QuantifiedDamage.statDamageRate 20000I 30I)
+    eq 1000I (QuantifiedDamage.statDamageRate 50000I 30I)
+    for count, expected in [4I, 0I; 3I, 200I; 2I, 400I; 1I, 600I] do
+        eq (Some expected) (QuantifiedDamage.missingTargetDamageRate count 200I)
+    eq None (QuantifiedDamage.missingTargetDamageRate 5I 200I)
+    eq None (QuantifiedDamage.missingTargetDamageRate 0I 200I)
+
+[<Test>]
+let ``periodic formula has its own reduction cap and can truncate to zero`` () =
+    let dot =
+        { StatValue = 20000I; AttackRate = 30I; Defense = 1000I; PiercePowerRate = 0I
+          FlatPiercePower = 0I; DamageReduction = 200I }
+    eq 240I (QuantifiedDamage.calculateDot dot)
+    eq 30I (QuantifiedDamage.calculateDot { dot with DamageReduction = 1000I })
+    eq 0I (QuantifiedDamage.calculateDot { dot with StatValue = 1I })
+    eq 480I (QuantifiedDamage.calculateDot { dot with PiercePowerRate = 500I; FlatPiercePower = 500I })
+
+[<Test>]
+let ``damage rate bonuses and periodic requests use separate pipeline profiles`` () =
+    let skill =
+        { AttackBasis = None; Factor = number 100; FlatPierce = number 0; Decision = ResolveHitAs CriticalHit
+          EvadeChance = number 0; Marked = false; FinalReductions = []; Hits = []
+          RateBonuses = [AddStatDamageRate(number 20000, number 30); AddMissingTargetsDamageRate(number 3, number 200)] }
+    let spell =
+        Sequence [apply Chosen (DealIntegerDamage skill); apply Chosen (DealDotDamage(number 20000, number 30, number 0))]
+    let state = start 2UL [] []
+    let after, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compile []) |> finish
+    eq [AttackDamageKind, 230, true; PeriodicDamage, 600, false]
+        (resolved events |> List.map (fun row -> row.Context.Profile.Kind, row.Context.Requested, row.Context.Profile.IsAttackHit))
+    eq 170 after.Units["b"].Hp
+    eq state.Random after.Random
 
 let private criticalRolls events =
     events |> List.choose (function

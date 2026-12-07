@@ -338,7 +338,8 @@ module Dsl =
                 | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
                 { AttackBasis = None; Factor = read factor; FlatPierce = number 0
-                  Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []; Hits = [] }
+                  Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
+                  RateBonuses = []; Hits = [] }
             let update skill node =
                 match parts node with
                 | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
@@ -347,13 +348,20 @@ module Dsl =
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
                 | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
+                | "damage_rate", [amount] -> { skill with RateBonuses = AddDamageRate(read amount) :: skill.RateBonuses }
+                | "stat_rate", [stat; factor] ->
+                    { skill with RateBonuses = AddStatDamageRate(read stat, read factor) :: skill.RateBonuses }
+                | "missing_targets_rate", [count; factor] ->
+                    { skill with RateBonuses = AddMissingTargetsDamageRate(read count, read factor) :: skill.RateBonuses }
                 | "hit", [factor; count; outcome] ->
                     let selected = if atom outcome = "reuse" then None else Some(hit outcome)
                     let group = integer 0 Int32.MaxValue factor, integer 0 Int32.MaxValue count, selected
                     { skill with Hits = group :: skill.Hits }
                 | _ -> fail node "Unsupported integer damage option"
             let skill = List.fold update initial options
-            DealIntegerDamage { skill with Hits = List.rev skill.Hits }
+            DealIntegerDamage { skill with RateBonuses = List.rev skill.RateBonuses; Hits = List.rev skill.Hits }
+        | "dot_damage", [stat; rate] -> DealDotDamage(value statuses true stat, value statuses true rate, number 0)
+        | "dot_damage", [stat; rate; flat] -> DealDotDamage(value statuses true stat, value statuses true rate, value statuses true flat)
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
