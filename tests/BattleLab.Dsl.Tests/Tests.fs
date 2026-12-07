@@ -27,6 +27,149 @@ let stateEndingEffectsReadThePriorInstance event ending operation =
     let result = source |> load |> ok |> Scenario.run |> ok
     eq 10 result.State.Units["b"].ActionPoints
 
+[<Test>]
+let combatTagsBranchPerTargetInMixedBattles () =
+    let source = """
+(unit caster (stats (speed 100) (max_hp 100) (attack 100))
+ (skill cast (input_targets none)
+  (effect damage (each enemies
+   (when (combat_tag target boss) (integer_damage 200 normal (flat_pierce 999) (ignore_defense)))
+   (when (not (combat_tag target boss)) (integer_damage 200 normal))))))
+(unit special (battle_type defender) (combat_tags boss irregular)
+ (stats (speed 1) (max_hp 100) (defense 1000)) (skill wait (input_targets none)))
+(unit normal (battle_type defender)
+ (stats (speed 1) (max_hp 100) (defense 1000)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+ (fighter b special blue) (fighter c normal blue) (act a cast))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq (80, 90) (result.State.Units["b"].Hp, result.State.Units["c"].Hp)
+    eq (Set.ofList [Boss; Irregular]) result.State.Units["b"].CombatTags
+    eq Set.empty result.State.Units["c"].CombatTags
+
+[<TestCase(false, true, true)>]
+[<TestCase(true, true, false)>]
+[<TestCase(false, false, false)>]
+let buffInversionIsAtomicAcrossApplicationChecks immune dispellable inverted =
+    let immunity = if immune then "(immunity debuff)" else ""
+    let dispelRule = if dispellable then "true" else "false"
+    let source = $"""
+(status boost (category buff) (dispellable {dispelRule}))
+(status slow (category debuff))
+(status guard {immunity})
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect buff (targets chosen (apply boost)))
+    (effect guard (targets chosen (apply guard)))
+    (effect invert (each chosen (attempt (status slow) skip ignore check (invert_buff boost slow 6))))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none))
+  (passive (trigger observe status_removed any 1 (target owner)
+    (when (has_status owner slow)) (targets self (ap 1)))))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let target = result.State.Units["b"]
+    eq (not inverted) (Map.containsKey "boost" target.Statuses)
+    eq inverted (Map.containsKey "slow" target.Statuses)
+    eq (if inverted then 1 else 0) target.ActionPoints
+    eq (if inverted then [Inverted] else [])
+        (result.Events |> List.choose (function StatusRemoved("b", "boost", _, reason) -> Some reason | _ -> None))
+    eq 0I result.State.Random.DrawCount
+
+[<TestCase("area", "attack", "(targets enemies (attack_contact))", 5)>]
+[<TestCase("single", "attack", "(targets enemies (attack_contact))", 1)>]
+[<TestCase("single", "non_attack", "(targets self (heal 1))", 2)>]
+let attackClassificationDoesNotDependOnTargetCountOrDamage scope kind effect expectedAp =
+    let source = $"""
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets none) (damage_policy {scope} allow_revival) (skill_class {kind})
+    (effect main {effect}))
+  (passive (trigger attack-kind skill_used owner 1 (when (event_skill_class attack)) (targets self (ap 1))))
+  (passive (trigger support-kind skill_used owner 1 (when (event_skill_class non_attack)) (targets self (ap 2))))
+  (passive (trigger area-kind attack_contact owner 1 (when (event_area)) (targets self (ap 4)))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq expectedAp result.State.Units["a"].ActionPoints
+    eq 100 result.State.Units["b"].Hp
+    eq 0I result.State.Random.DrawCount
+
+[<Test>]
+let readsShieldAndActualDamageFromTheirOwnSources () =
+    let source = """
+(status shell (category buff) (interceptor incoming 0 (shield)))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect shelter (targets chosen (apply shell 10)))
+    (effect inspect (each chosen (when (has_shield target) (ap (shield_remaining target)))))
+    (effect hit (targets chosen (damage 17))))
+  (passive (trigger measure attack_hit owner 1 (targets self (ap (* event_absorbed_damage event_hp_lost))))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq 70 result.State.Units["a"].ActionPoints
+    eq (10, 93) (result.State.Units["b"].ActionPoints, result.State.Units["b"].Hp)
+    eq false (Map.containsKey "shell" result.State.Units["b"].Statuses)
+
+[<TestCase("configured", false, 4, true)>]
+[<TestCase("active", false, 4, false)>]
+[<TestCase("configured", true, 2, false)>]
+let teamCooldownIncreaseUsesOneApplication scope immune expectedActive expectedReady =
+    let immunity = if immune then "(immunity cooldown_increase)" else ""
+    let source = $"""
+(status guarded {immunity})
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect delay (each chosen (attempt cooldown_increase skip ignore check (raise_all_cooldowns {scope} 2))))))
+(unit target (stats (speed 120) (max_hp 100))
+  (skill basic (slot 1) (cooldown 3) (input_targets none))
+  (skill warm (cooldown 3) (input_targets none) (effect protect (targets self (apply guarded))))
+  (skill ready (cooldown 3) (input_targets none))
+  (skill free (input_targets none)))
+(scenario (seed 0) (max_turns 2) (fighter a caster red (gauge 100)) (fighter b target blue (gauge 100))
+  (act b warm) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let cooldowns = result.State.Units["b"].Cooldowns
+    eq expectedActive cooldowns["warm"]
+    eq (if expectedReady then Some 2 else None) (Map.tryFind "ready" cooldowns)
+    eq false (Map.containsKey "basic" cooldowns || Map.containsKey "free" cooldowns)
+    eq [if immune then ImmuneApplication else PassedApplication]
+        (result.Events |> List.choose (function
+            | EffectApplicationChecked trace when trace.Kind = CooldownIncrease -> Some trace.Result
+            | _ -> None))
+    eq 0I result.State.Random.DrawCount
+
+[<TestCase("", 2)>]
+[<TestCase("prevent_counter", 0)>]
+let statusCounterUsesEachHoldersBasicSkill protection expected =
+    let source = $"""
+(status retaliate (duration owner_turn_end 2)
+  (trigger return-hit attack_contact enemy unlimited (counter_basic)))
+(unit attacker (stats (speed 100) (max_hp 100))
+  (skill assault (input_targets none)
+    (effect mark-self (targets self (apply retaliate)))
+    (effect mark (targets enemies (apply retaliate)))
+    (effect hit (targets enemies (attack_contact {protection})))))
+(unit one (stats (speed 2) (max_hp 100))
+  (skill alpha (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+(unit two (stats (speed 1) (max_hp 100))
+  (skill beta (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+(scenario (seed 0) (max_turns 1)
+  (fighter a attacker red (gauge 100)) (fighter b one blue) (fighter c two blue)
+  (act a assault))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let counters =
+        result.Events |> List.choose (function
+            | SkillUsed trace when trace.Action.Kind = Counter ->
+                Some(trace.Action.ActorId, trace.Action.Choice.SkillId, trace.Action.Choice.Targets)
+            | _ -> None)
+    eq (List.take expected ["b", "alpha", ["a"]; "c", "beta", ["a"]]) counters
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase("source_death")>]
 [<TestCase("expires")>]
 [<TestCase("dispel")>]

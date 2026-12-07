@@ -58,6 +58,51 @@ let private actions events =
     events |> List.choose (function ActionStarted action -> Some(action.Choice.SkillId, action.ActorId) | _ -> None)
 
 [<Test>]
+let ``duration override and symmetric edits preserve instance metadata`` () =
+    let buff = definition "buff" (fun p -> { p with Category = Buff; Duration = OwnerTurnEnd 5 })
+    let mark = definition "mark" (fun p ->
+        { p with Category = Debuff; Duration = OwnerTurnStart 3; EndsOnSourceDeath = true })
+    let permanent = definition "permanent" (fun p -> { p with Category = Buff; Duration = Permanent })
+    let triggers = TriggerEvaluator.compileWithStatuses [buff; mark; permanent] []
+    let initial, _ =
+        turn "b" "grant" [ApplyDefinedStatusFor("a", "buff", "b", r 9, 2)
+                          grant "a" "mark" "e" 7; grant "a" "permanent" "b" 0] triggers (fresh ())
+    let oldBuff = instance "a" "buff" initial
+    let oldMark = instance "a" "mark" initial
+    eq (Some 2) oldBuff.RemainingTurns
+    let state, events =
+        turn "b" "edit" [ExtendFiniteDebuffs("a", 2); ReduceBuffDurations("a", 2)] triggers initial
+    eq { oldMark with RemainingTurns = Some 5 } (instance "a" "mark" state)
+    eq (instance "a" "permanent" initial) (instance "a" "permanent" state)
+    eq false (state.Units["a"].Statuses.ContainsKey "buff")
+    eq [oldBuff] (events |> List.choose (function StatusRemoved("a", "buff", status, Expired) -> Some status | _ -> None))
+    eq initial.Random state.Random
+
+[<Test>]
+let ``buff change restrictions preserve existing statuses and distinguish grant refresh stacks and extension`` () =
+    let timed id stack =
+        definition id (fun p -> { p with Category = Buff; Duration = OwnerTurnEnd 3; StackPolicy = stack })
+    let refresh = timed "refresh" RefreshDuration
+    let stack = timed "stack" (AddStacks 3)
+    let newcomer = timed "new" Independent
+    let unique = definition "form" id
+    let run change operation expectedId =
+        let block = definition "block" (fun p -> { p with BlockedBuffChanges = Set.singleton change })
+        let triggers = TriggerEvaluator.compileWithStatuses [refresh; stack; newcomer; unique; block] []
+        let before, _ =
+            turn "b" "setup" [grant "a" "refresh" "b" 5; grant "a" "stack" "b" 6; grant "a" "block" "b" 0] triggers (fresh ())
+        let after, events = turn "b" "attempt" [operation; grant "a" "form" "b" 0] triggers before
+        eq before.Units["a"].Statuses (after.Units["a"].Statuses |> Map.remove "form")
+        eq true (after.Units["a"].Statuses.ContainsKey "form")
+        eq before.Random after.Random
+        eq [StatusEffect expectedId, RestrictedApplication(BuffApplicationBlocked change)]
+            (events |> List.choose (function EffectApplicationChecked trace -> Some(trace.Kind, trace.Result) | _ -> None))
+    run NewBuff (grant "a" "new" "b" 0) "new"
+    run RefreshBuff (grant "a" "refresh" "b" 0) "refresh"
+    run AddBuffStack (grant "a" "stack" "b" 0) "stack"
+    run ExtendBuffDuration (ExtendStatusDuration("a", "refresh", 2)) "refresh"
+
+[<Test>]
 let ``flat and additive rates are applied in order and leave base stats intact`` () =
     let flat stat amount = { Stat = stat; Amount = Flat(r amount); Condition = Always }
     let rate stat amount = { Stat = stat; Amount = Rate(Rational.ofDecimal amount); Condition = Always }

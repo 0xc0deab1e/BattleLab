@@ -32,7 +32,8 @@ module internal Projection =
              "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
     let private actionTrace (row: ActionTrace) =
         obj ["actionId",actionId row.Id; "action",action row.Action
-             "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId]
+             "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId
+             "isArea",flag row.IsArea; "skillClassification",optional label row.SkillClassification]
 
     let duration (definition: StatusPolicy) =
         let kind, ending =
@@ -130,7 +131,7 @@ module internal Projection =
             "unquantified_attack_hit",
             obj (["targetId",str id; "sourceId",str trace.Action.ActorId
                   "skillId",str trace.Action.Choice.SkillId; "actionId",actionId trace.Id
-                  "preventsCounter",flag prevented] @ fields)
+                  "preventsCounter",flag prevented; "isArea",flag trace.IsArea] @ fields)
         let kind, data =
             match row with
             | RandomDecision x -> "random_decision", rng x
@@ -229,6 +230,7 @@ module internal Projection =
             let stats read = fields |> List.map (fun (key,stat) -> key, rational (read item stat)) |> obj
             obj ["id",str id; "definitionId",str (Map.find id definitions); "team",str item.Team
                  "battleType",optional str item.BattleType
+                 "combatTags",array label item.CombatTags
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
                  "deathCount",str (string item.DeathCount)
                  "revivalProhibited",flag item.RevivalProhibited

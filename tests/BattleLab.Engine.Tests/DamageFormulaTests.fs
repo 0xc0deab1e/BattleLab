@@ -147,7 +147,7 @@ let ``integer damage requests use the existing pipeline and preserve the random 
     let state = start 0UL [] [ "b", 1000 ]
     let skill =
         { AttackBasis = Some(StatOf(ActionActor, MaxHp), true, number 500)
-          Factor = number 1000; FlatPierce = number 0; Outcome = MissedHit
+          Factor = number 1000; FlatPierce = number 0; IgnoreDefense = false; Outcome = MissedHit
           Marked = false; FinalReductions = [number 200; number 300] }
     let after, events =
         state |> awaitChoice (rules (apply Chosen (DealIntegerDamage skill))) (TriggerEvaluator.compile []) |> finish
