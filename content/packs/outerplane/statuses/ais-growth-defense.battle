@@ -1,0 +1,3 @@
+(status ais-growth-defense
+ (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+ (modifier defense rate 10% always dynamic))
