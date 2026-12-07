@@ -28,6 +28,63 @@ let readsShieldAndActualDamageFromTheirOwnSources () =
     eq (10, 93) (result.State.Units["b"].ActionPoints, result.State.Units["b"].Hp)
     eq false (Map.containsKey "shell" result.State.Units["b"].Statuses)
 
+[<TestCase("configured", false, 4, true)>]
+[<TestCase("active", false, 4, false)>]
+[<TestCase("configured", true, 2, false)>]
+let teamCooldownIncreaseUsesOneApplication scope immune expectedActive expectedReady =
+    let immunity = if immune then "(immunity cooldown_increase)" else ""
+    let source = $"""
+(status guarded {immunity})
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect delay (each chosen (attempt cooldown_increase skip ignore check (raise_all_cooldowns {scope} 2))))))
+(unit target (stats (speed 120) (max_hp 100))
+  (skill basic (slot 1) (cooldown 3) (input_targets none))
+  (skill warm (cooldown 3) (input_targets none) (effect protect (targets self (apply guarded))))
+  (skill ready (cooldown 3) (input_targets none))
+  (skill free (input_targets none)))
+(scenario (seed 0) (max_turns 2) (fighter a caster red (gauge 100)) (fighter b target blue (gauge 100))
+  (act b warm) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let cooldowns = result.State.Units["b"].Cooldowns
+    eq expectedActive cooldowns["warm"]
+    eq (if expectedReady then Some 2 else None) (Map.tryFind "ready" cooldowns)
+    eq false (Map.containsKey "basic" cooldowns || Map.containsKey "free" cooldowns)
+    eq [if immune then ImmuneApplication else PassedApplication]
+        (result.Events |> List.choose (function
+            | EffectApplicationChecked trace when trace.Kind = CooldownIncrease -> Some trace.Result
+            | _ -> None))
+    eq 0I result.State.Random.DrawCount
+
+[<TestCase("", 2)>]
+[<TestCase("prevent_counter", 0)>]
+let statusCounterUsesEachHoldersBasicSkill protection expected =
+    let source = $"""
+(status retaliate (duration owner_turn_end 2)
+  (trigger return-hit attack_contact enemy unlimited (counter_basic)))
+(unit attacker (stats (speed 100) (max_hp 100))
+  (skill assault (input_targets none)
+    (effect mark-self (targets self (apply retaliate)))
+    (effect mark (targets enemies (apply retaliate)))
+    (effect hit (targets enemies (attack_contact {protection})))))
+(unit one (stats (speed 2) (max_hp 100))
+  (skill alpha (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+(unit two (stats (speed 1) (max_hp 100))
+  (skill beta (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+(scenario (seed 0) (max_turns 1)
+  (fighter a attacker red (gauge 100)) (fighter b one blue) (fighter c two blue)
+  (act a assault))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let counters =
+        result.Events |> List.choose (function
+            | SkillUsed trace when trace.Action.Kind = Counter ->
+                Some(trace.Action.ActorId, trace.Action.Choice.SkillId, trace.Action.Choice.Targets)
+            | _ -> None)
+    eq (List.take expected ["b", "alpha", ["a"]; "c", "beta", ["a"]]) counters
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase("source_death")>]
 [<TestCase("expires")>]
 [<TestCase("dispel")>]

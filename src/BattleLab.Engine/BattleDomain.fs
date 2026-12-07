@@ -122,6 +122,8 @@ module DamageInterceptor =
     let incoming intervention =
         { Scope = Incoming; Condition = AnyDamage; Priority = 0; Intervention = intervention }
 
+type BuffChange = NewBuff | RefreshBuff | AddBuffStack | ExtendBuffDuration
+
 type StatusPolicy =
     { Id: string
       Category: StatusCategory
@@ -130,6 +132,7 @@ type StatusPolicy =
       SelectBasicSkillOnly: bool
       ProvokeToSource: bool
       BlocksHealing: bool
+      BlockedBuffChanges: Set<BuffChange>
       TurnStartDamage: int
       Duration: Duration
       DurationTick: DurationTickPolicy
@@ -154,6 +157,7 @@ module StatusPolicy =
           SelectBasicSkillOnly = false
           ProvokeToSource = false
           BlocksHealing = false
+          BlockedBuffChanges = Set.empty
           TurnStartDamage = 0
           Duration = Permanent
           DurationTick = TickOnBoundary
@@ -232,6 +236,27 @@ type BattleUnit =
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
       TurnsConsumed: int64 }
+
+[<RequireQualifiedAccess>]
+module internal BuffApplication =
+    let blocked (target: BattleUnit) category changes =
+        if category <> Buff then None
+        else
+            target.Statuses
+            |> StatusInstance.all
+            |> Seq.collect (fun status -> status.Definition.BlockedBuffChanges)
+            |> Set.ofSeq
+            |> Set.intersect changes
+            |> Seq.tryHead
+
+    let application (target: BattleUnit) (definition: StatusPolicy) =
+        let changes =
+            match definition.StackPolicy, Map.tryFind definition.Id target.Statuses with
+            | RefreshDuration, Some (_ :: _) -> Set.singleton RefreshBuff
+            | AddStacks limit, Some (prior :: _) when prior.Stacks < limit -> Set.ofList [RefreshBuff; AddBuffStack]
+            | AddStacks _, Some (_ :: _) -> Set.singleton RefreshBuff
+            | _ -> Set.singleton NewBuff
+        blocked target definition.Category changes
 
 type BattleState =
     { Units: Map<string, BattleUnit>
@@ -409,7 +434,7 @@ type ApplicationId =
     { CauseAction: ActionId option
       AttemptOrdinal: int64 }
 
-type ApplicationRestriction = InvalidApplicationTarget | TargetRestriction | FailedRequirement
+type ApplicationRestriction = InvalidApplicationTarget | TargetRestriction | FailedRequirement | BuffApplicationBlocked of BuffChange
 
 type ApplicationResult =
     | PassedApplication
@@ -575,12 +600,15 @@ type BattleOperation =
     | GrantExtraTurn of targetId: string
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
+    | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
     | RemoveDebuffs of targetId: string * count: int option
     | RemoveBuffs of targetId: string * count: int option
     | ExtendFiniteBuffs of targetId: string * turns: int
+    | ExtendFiniteDebuffs of targetId: string * turns: int
+    | ReduceBuffDurations of targetId: string * turns: int
     | RecordUnquantifiedHit of targetId: string * preventsCounter: bool * preventsOtherResponses: bool
     | RecordCriticalContact of targetId: string * preventsCounter: bool * preventsOtherResponses: bool * criticalRate: Rational
     | ForceRemoveStatus of targetId: string * statusId: string
@@ -588,6 +616,7 @@ type BattleOperation =
     | ReduceCooldown of targetId: string * skillId: string * turns: int
     | ReduceAllCooldowns of targetId: string * turns: int
     | IncreaseCooldown of targetId: string * skillId: string * turns: int
+    | IncreaseAllCooldowns of targetId: string * turns: int * includeReady: bool
     | IncreaseUltimateCooldown of targetId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | ResetAllCooldowns of targetId: string
@@ -602,7 +631,7 @@ and EffectProgram =
 and EffectRuntime =
     internal
         { Roles: EffectRoles
-          StatusCategoryOf: string -> StatusCategory option
+          StatusPolicyOf: string -> StatusPolicy option
           NextApplicationOrdinal: int64 }
 
 and EffectBatch =
@@ -620,6 +649,7 @@ type internal TriggerPlan =
       Id: string
       Action: PendingAction
       Limit: ActivationLimit
+      UsesBasicCounter: bool
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool
@@ -647,6 +677,7 @@ type ActionContract =
     { HasSkill: string -> string -> bool
       SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
+      CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
@@ -670,4 +701,5 @@ type BattleError =
     | DamageCalculationFailed of targetId: string * DamageFormulaError
     | InvalidTrigger of ownerId: string * triggerId: string
     | InvalidStatusDefinition of statusId: string
+    | InvalidStatusDurationOverride of statusId: string
     | UnknownStatusDefinition of statusId: string
