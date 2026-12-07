@@ -58,12 +58,16 @@ let luckyOrDieBuffsTeamAndFireAllies level turns =
 [<TestCase(5, 20, 30)>]
 let bloodyValentineIgnoresResistanceNotImmunity level earthRemaining waterRemaining =
     let result = run $"""
+    (status gauge-ward (immunity gauge_reduction))
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit warded (stats (speed 80) (max_hp 1000))
+      (skill wait (input_targets none))
+      (passive (trigger entry-ward entered_battle owner 1 (targets self (apply gauge-ward)))))
     (scenario (seed 17) (max_turns 1)
       (fighter v valentine blue (gauge 100) (levels (my-bloody-valentine {level})))
       (fighter earth helper red (element earth) (gauge 60) (resilience 999))
       (fighter water helper red (element water) (gauge 60) (resilience 999))
-      (fighter immune helper red (element earth) (gauge 60) (immunity gauge_reduction))
+      (fighter immune warded red (element earth) (gauge 60))
       (act v my-bloody-valentine))
     """
     eq (Rational.ofInt earthRemaining) result.State.Units["earth"].Gauge
