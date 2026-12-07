@@ -1,0 +1,8 @@
+(unit marian-fixture-enemy (stats (speed 1) (max_hp 10000) (defense 0)) (element water) (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 2)
+ (fighter m marian blue (growth 2) (gauge 110) (attack 1000) (critical_rate 0%) (effectiveness 1000)
+  (equipment marian-ee marian-ee-plus10) (levels (tea-service 3)))
+ (fighter d marian-fixture-enemy red (gauge 100))
+ (fighter e marian-fixture-enemy red)
+ (act m tea-service)
+ (act d wait))
