@@ -1,0 +1,49 @@
+(unit titia
+ (growth_range 3 6)
+ (stats (speed 124) (max_hp 7597) (attack 2683) (defense 1224)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 130))
+ (element fire) (battle_type mage) (ultimate closing-argument)
+ (skill perfect-rebuttal (slot 1) (display_name 빈틈 없는 반론) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect defense (each chosen
+     (attempt outerplane-defense-down skip ignore check (apply outerplane-defense-down))))
+   (level 2) (level 3) (level 4) (level 5))
+ (skill incisive-reasoning (slot 2) (display_name 날카로운 주장) (input_targets enemies 1) (cooldown 3)
+   (effect contact (targets chosen (attack_contact)))
+   (effect penetration (each allies (apply outerplane-penetration-up)
+     (extend_status outerplane-penetration-up 1)))
+   (effect earth-gauge (when (> (target_count (where chosen (element_is target earth))) 0)
+     (targets self (gauge 20%p))))
+   (level 2)
+   (level 3 (cooldown 2))
+   (level 4)
+   (level 5 (effect penetration (each allies (apply outerplane-penetration-up)
+     (extend_status outerplane-penetration-up 2))))
+   (burst 1 70 0)
+   (burst 2 105 0 (effect burst-gauge (targets self (gauge 10%p))))
+   (burst 3 140 5 (effect reset (targets self (clear_cooldown closing-argument)))))
+ (skill closing-argument (slot 3) (display_name 최후 변론) (input_targets enemies 1) (cooldown 4)
+   (effect contact (targets chosen (attack_contact)))
+   (effect reduction (each chosen
+     (attempt titia-reduction skip ignore check (apply titia-reduction))))
+   (effect team-cooldown (when (= (target_count (where (life allies any) (element_is target fire))) 4)
+     (targets allies (lower_all_cooldowns 1))))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4)
+   (level 5 (effect reduction (each chosen
+     (attempt titia-reduction-max skip ignore check (apply titia-reduction-max))))))
+ (unlock (growth 4 manual) perfect-rebuttal
+   (trigger titia-crit entered_battle owner 1 (targets allies (apply titia-growth-crit))))
+ (unlock (growth 4 assembled) perfect-rebuttal
+   (trigger titia-crit entered_battle owner 1 (targets other_allies (apply titia-growth-crit))))
+ (unlock (growth 6 manual) perfect-rebuttal
+   (trigger titia-crit-extra entered_battle owner 1 (targets allies (apply titia-growth-crit))))
+ (unlock (growth 6 assembled) perfect-rebuttal
+   (trigger titia-crit-extra entered_battle owner 1 (targets other_allies (apply titia-growth-crit))))
+ (unlock (growth 6) perfect-rebuttal
+   (trigger titia-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment titia-ee-plus10) perfect-rebuttal
+   (trigger titia-ee-damage action_finished owner unlimited
+     (targets (where allies (element_is target fire)) (apply titia-ee-damage)))))

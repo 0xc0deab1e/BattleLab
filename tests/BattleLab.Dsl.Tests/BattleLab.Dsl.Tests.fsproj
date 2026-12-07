@@ -12,6 +12,7 @@
   <Compile Include="PrimineTests.fs" />
   <Compile Include="ValentineTests.fs" />
   <Compile Include="DianneTests.fs" />
+  <Compile Include="TitiaTests.fs" />
   <Compile Include="SearchTests.fs" />
   <Compile Include="AnalysisTests.fs" />
   <Compile Include="WindowSweepTests.fs" />

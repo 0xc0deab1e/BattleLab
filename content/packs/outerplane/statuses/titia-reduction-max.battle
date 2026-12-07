@@ -1,0 +1,3 @@
+(status titia-reduction-max
+ (category unique) (duration permanent) (dispellable false) (stacking add_stacks 5)
+ (modifier damage_reduction flat -25/100 always dynamic))

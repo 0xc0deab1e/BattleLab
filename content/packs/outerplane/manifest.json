@@ -2,8 +2,183 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.13.0",
+  "version": "0.16.0",
   "entries": [
+    {
+      "id": "titia",
+      "kind": "unit",
+      "name": "Titia",
+      "localizedNames": {
+        "ko": "티티아"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-09-08"
+      },
+      "file": "units/titia.battle",
+      "dependencies": [
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-penetration-up",
+        "outerplane/titia-reduction",
+        "outerplane/titia-reduction-max",
+        "outerplane/titia-growth-crit",
+        "outerplane/titia-ee-damage"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/titia",
+        "https://outerpedia.com/characters/titia",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+      ],
+      "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값(자체 치명 초월 제외)",
+      "scope": "방어 감소, 관통 증가, AG, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 누적 피해 증가",
+      "observations": [
+        "observations/titia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "현재 스킬 수치 및 공식 초월/버스트 표",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "현행 표와 출시 공지 차이의 해석, 영속 상태, 화속 편성 및 행동 종료 범위, Import ID",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "스킬 레벨별 피해 감소 저하 상태 ID가 다르므로 혼합 레벨 중첩 한도 공유 미지원. 실제 게임 대조 없음."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해·조건부 피해·체인",
+          "specification": "스킬 피해, 보스 방어 무시, 지속성 상대 피해 증가, WG/CP/체인·협공",
+          "missing": "계수·보스 및 속성별 피해 계약·체인 모델",
+          "required": "게임 관측과 공통 기능",
+          "impact": "정량 피해와 해당 조건별 보정 제외",
+          "observation": "observations/titia.md"
+        }
+      ]
+    },
+    {
+      "id": "titia-reduction",
+      "kind": "status",
+      "name": "티티아 피해 감소 저하",
+      "file": "statuses/titia-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/titia",
+        "https://outerpedia.com/characters/titia",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+      ],
+      "baseline": "2026-12-07 조회",
+      "scope": "피해 감소 -15%p, 최대 5중첩",
+      "evidence": [
+        {
+          "rule": "수치 및 최대 중첩",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "영속 고유 상태 및 중첩 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "titia-reduction-max",
+      "kind": "status",
+      "name": "티티아 강화 피해 감소 저하",
+      "file": "statuses/titia-reduction-max.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/titia",
+        "https://outerpedia.com/characters/titia",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+      ],
+      "baseline": "2026-12-07 조회",
+      "scope": "피해 감소 -25%p, 최대 5중첩",
+      "evidence": [
+        {
+          "rule": "수치 및 최대 중첩",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "영속 고유 상태 및 중첩 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "titia-growth-crit",
+      "kind": "status",
+      "name": "티티아 초월 치명 확률",
+      "file": "statuses/titia-growth-crit.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/titia",
+        "https://outerpedia.com/characters/titia",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+      ],
+      "baseline": "2026-12-07 조회",
+      "scope": "치명 확률 +3%p, 최대 2중첩",
+      "evidence": [
+        {
+          "rule": "수치 및 최대 중첩",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "영속 고유 상태 및 중첩 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "titia-ee-damage",
+      "kind": "status",
+      "name": "티티아 아스트라이아 강화 효과",
+      "file": "statuses/titia-ee-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/titia",
+        "https://outerpedia.com/characters/titia",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+      ],
+      "baseline": "2026-12-07 조회",
+      "scope": "피해 증가 +15%p, 최대 4중첩",
+      "evidence": [
+        {
+          "rule": "수치 및 최대 중첩",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "영속 고유 상태 및 중첩 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
     {
       "id": "dianne",
       "kind": "unit",
@@ -1643,6 +1818,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "titia-earth-priority",
+      "file": "scenarios/titia-earth-priority.battle",
+      "definitions": [
+        "outerplane/titia"
+      ],
+      "description": "Verify Lv5 S2 Earth target priority gain and cooldown."
+    },
     {
       "id": "dianne-team-support",
       "file": "scenarios/dianne-team-support.battle",

@@ -1,0 +1,112 @@
+module BattleLab.Dsl.TitiaTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private pack =
+    [ yield "titia.battle", File.ReadAllText(Path.Combine(root, "units/titia.battle"))
+      for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
+          yield file, File.ReadAllText file ]
+let private run source = Dsl.loadMany (("titia-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
+let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
+let private cd skill (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
+
+[<Test>]
+let basicIgnoresResistanceButNotImmunity () =
+    let result = run """
+    (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit ward (stats (speed 1) (max_hp 1000)) (innate_immunity outerplane-defense-down)
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter t titia blue (gauge 100))
+      (fighter a helper red (resilience 99999))
+      (fighter b ward red)
+      (act t perfect-rebuttal a) (act t perfect-rebuttal b))
+    """
+    eq (Some 2) (duration "outerplane-defense-down" result.State.Units["a"])
+    eq false (has "outerplane-defense-down" result.State.Units["b"])
+
+[<TestCase(1,"earth",3,20,2)>]
+[<TestCase(5,"earth",4,20,1)>]
+[<TestCase(5,"water",4,0,1)>]
+let s2ElementAndDuration level element turns gauge cooldown =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t titia blue (gauge 100) (levels (incisive-reasoning {level})))
+      (fighter a helper blue) (fighter e helper red (element {element}))
+      (act t incisive-reasoning e))
+    """
+    eq (Some turns) (duration "outerplane-penetration-up" result.State.Units["a"])
+    eq (Rational.ofInt gauge) result.State.Units["t"].Gauge
+    eq cooldown (cd "incisive-reasoning" result.State.Units["t"])
+
+[<TestCase(3,1,70,20)>]
+[<TestCase(3,2,105,30)>]
+[<TestCase(5,3,140,30)>]
+let burstUnlockAndReset growth burst cost gauge =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter t titia blue (growth {growth}) (gauge 100) (ap {cost}))
+      (fighter e helper red (element earth))
+      (act t closing-argument e)
+      (act t incisive-reasoning (burst {burst}) e))
+    """
+    eq 0 result.State.Units["t"].ActionPoints
+    eq (Rational.ofInt gauge) result.State.Units["t"].Gauge
+    eq (if burst = 3 then 0 else 2) (cd "closing-argument" result.State.Units["t"])
+
+[<TestCase(1,"fire",3,15)>]
+[<TestCase(5,"fire",3,25)>]
+[<TestCase(5,"water",4,25)>]
+let s3FireTeamConditionAndReduction level element expectedCd reduction =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 1000))
+      (skill wait (input_targets none) (cooldown 4))
+      (passive (trigger entry entered_battle owner 1 (targets self (set_cooldown wait 4)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t titia blue (gauge 100) (levels (closing-argument {level})))
+      (fighter a helper blue (element fire)) (fighter b helper blue (element fire))
+      (fighter c helper blue (element {element})) (fighter e helper red (resilience 99999))
+      (act t closing-argument e))
+    """
+    eq expectedCd (cd "wait" result.State.Units["a"])
+    eq (Rational.ofDecimal (-decimal reduction / 100m))
+        (EffectiveStats.value result.State result.State.Units["e"] DamageReductionStat)
+
+[<TestCase(3,0,0)>]
+[<TestCase(4,3,0)>]
+[<TestCase(6,6,25)>]
+let growthCriticalAndAp growth bonus ap =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 1000) (critical_rate 10%)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t titia blue (gauge 100) (growth {growth}))
+      (fighter a helper blue) (fighter e helper red)
+      (act t perfect-rebuttal e))
+    """
+    eq (Rational.ofDecimal (decimal (15+bonus)/100m)) (EffectiveStats.value result.State result.State.Units["t"] CriticalRateStat)
+    eq (Rational.ofDecimal (decimal (10+bonus)/100m)) (EffectiveStats.value result.State result.State.Units["a"] CriticalRateStat)
+    eq ap result.State.Units["t"].ActionPoints
+
+[<Test>]
+let equipmentDamageStacksCapAtFourAndOnlyFire () =
+    let result = run """
+    (unit helper (stats (speed 1) (max_hp 1000) (damage_increase 0%)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 5)
+      (fighter t titia blue (gauge 100) (equipment titia-ee-plus10))
+      (fighter a helper blue (element fire)) (fighter b helper blue (element water))
+      (fighter e helper red)
+      (act t perfect-rebuttal e) (act t perfect-rebuttal e)
+      (act t perfect-rebuttal e) (act t perfect-rebuttal e) (act t perfect-rebuttal e))
+    """
+    eq 4 result.State.Units["a"].Statuses["titia-ee-damage"].Head.Stacks
+    eq (Rational.ofDecimal 0.6m) (EffectiveStats.value result.State result.State.Units["a"] DamageIncreaseStat)
+    eq false (has "titia-ee-damage" result.State.Units["b"])
