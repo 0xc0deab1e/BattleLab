@@ -1,0 +1,43 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "s": 13293,
+    "high": 1000,
+    "low": 500
+  },
+  "skills": [
+    "sweetie-driver",
+    "catch-me-if-you-can",
+    "hit-and-hit"
+  ],
+  "bursts": [
+    {
+      "skillId": "sweetie-driver",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "s": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "sweetie-driver": 1,
+        "catch-me-if-you-can": 3
+      }
+    },
+    "high": {
+      "actionPoints": 0,
+      "gauge": "55",
+      "cooldowns": {}
+    },
+    "low": {
+      "actionPoints": 0,
+      "gauge": "5",
+      "cooldowns": {}
+    }
+  }
+}

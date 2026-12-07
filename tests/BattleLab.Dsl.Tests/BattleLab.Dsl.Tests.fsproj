@@ -25,6 +25,7 @@
   <Compile Include="PhiliaTests.fs" />
   <Compile Include="FlambergeTests.fs" />
   <Compile Include="SkadiTests.fs" />
+  <Compile Include="MidnightRushSkadiTests.fs" />
   <Compile Include="PrimineTests.fs" />
   <Compile Include="ValentineTests.fs" />
   <Compile Include="RinTests.fs" />

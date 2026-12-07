@@ -1,0 +1,5 @@
+(status midnight-skadi-rush
+ (category buff) (dispellable false) (ends_on_holder_death true)
+ (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (interceptor incoming 20 (scale 50%)))

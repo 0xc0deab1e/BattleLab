@@ -1,0 +1,158 @@
+{
+  "entries": [
+    {
+      "id": "midnight-rush-skadi",
+      "kind": "unit",
+      "name": "Midnight Rush Skadi",
+      "file": "units/midnight-rush-skadi.battle",
+      "dependencies": [
+        "outerplane/outerplane-silence",
+        "outerplane/midnight-skadi-rush",
+        "outerplane/midnight-skadi-passive-protection"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/",
+        "https://kr.outerpedia.com/characters/midnight-rush-skadi",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000114.json"
+      ],
+      "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
+      "observations": [
+        "observations/midnight-rush-skadi.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화별 게이지 감소, 질주, 추가타, 버스트와 전용장비 주기",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "질주와 지속 피해 감소의 중첩, 전용장비 발동 턴 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "가시적인 턴 순서·받는 피해·반응만 분석하며 스킬 피해를 산출하지 않음"
+      ],
+      "scope": "질주·받는 피해·행동 게이지·반응 차단·추가타·버스트·장비",
+      "omissions": [
+        {
+          "subject": "정량 피해·실드",
+          "specification": "최대 체력 비례 공격, S1의 S3 피해 스택, S2/6성 실드 및 보스·속성·관통 보정",
+          "missing": "공격과 실드의 기본 계수 및 적 범주 계약",
+          "required": "게임 관측과 보스·원소별 규칙 확인",
+          "impact": "공격은 접촉만 발생하며 처치·실드 흡수·누적 피해를 분석하지 않음",
+          "observation": "observations/midnight-rush-skadi.md"
+        },
+        {
+          "subject": "강화 지속 감소·반격",
+          "specification": "S3의 낮은 최대 체력 대상 강화 −1턴 및 S2의 자체 반격",
+          "missing": "강화 지속 감소와 정확한 공용 반격 계약",
+          "required": "기존 상태 정책 및 게임 발동 경계 확인",
+          "impact": "대상 강화 유지와 반격으로 인한 후속 턴을 가정하지 않음",
+          "observation": "observations/midnight-rush-skadi.md"
+        },
+        {
+          "subject": "성장과 체인",
+          "specification": "4성 팀 방어, 5성 최대 HP 및 WG/체인 효과",
+          "missing": "공식 공지와 원본의 팀 방어 수치 차이 및 전투 스탯 조립 계층",
+          "required": "최신 패치/인게임 수치와 조립값 확인",
+          "impact": "수동 참조값 외 상시 스탯을 덧붙이지 않으며 WG/체인 미지원",
+          "observation": "observations/midnight-rush-skadi.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "미드나이트 러시 스카디"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-05-19"
+      }
+    },
+    {
+      "id": "midnight-skadi-rush",
+      "kind": "status",
+      "name": "질주",
+      "file": "statuses/midnight-skadi-rush.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/",
+        "https://kr.outerpedia.com/characters/midnight-rush-skadi",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000114.json"
+      ],
+      "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
+      "observations": [
+        "observations/midnight-rush-skadi.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화별 게이지 감소, 질주, 추가타, 버스트와 전용장비 주기",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "질주와 지속 피해 감소의 중첩, 전용장비 발동 턴 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "가시적인 턴 순서·받는 피해·반응만 분석하며 스킬 피해를 산출하지 않음"
+      ],
+      "scope": "받는 피해 50% 감소, 사망 시 종료하는 해제 불가 질주",
+      "omissions": []
+    },
+    {
+      "id": "midnight-skadi-passive-protection",
+      "kind": "status",
+      "name": "스위티 드라이버 보호",
+      "file": "statuses/midnight-skadi-passive-protection.battle",
+      "dependencies": [
+        "outerplane/outerplane-silence"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/",
+        "https://kr.outerpedia.com/characters/midnight-rush-skadi",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000114.json"
+      ],
+      "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
+      "observations": [
+        "observations/midnight-rush-skadi.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화별 게이지 감소, 질주, 추가타, 버스트와 전용장비 주기",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "질주와 지속 피해 감소의 중첩, 전용장비 발동 턴 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "가시적인 턴 순서·받는 피해·반응만 분석하며 스킬 피해를 산출하지 않음"
+      ],
+      "scope": "지속 피해 50% 감소, 침묵과 게이지 감소 면역",
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "midnight-skadi-rush-loop",
+      "file": "scenarios/midnight-skadi-rush-loop.battle",
+      "definitions": [
+        "outerplane/midnight-rush-skadi"
+      ],
+      "description": "Rush doubles the burst AoE priority reduction, then the ultimate's follow-up contacts the lowest-HP enemy."
+    }
+  ]
+}
