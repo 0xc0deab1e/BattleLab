@@ -18,6 +18,7 @@
   <Compile Include="TitiaTests.fs" />
   <Compile Include="NellaTests.fs" />
   <Compile Include="DahliaTests.fs" />
+  <Compile Include="CindyTests.fs" />
   <Compile Include="SearchTests.fs" />
   <Compile Include="AnalysisTests.fs" />
   <Compile Include="WindowSweepTests.fs" />

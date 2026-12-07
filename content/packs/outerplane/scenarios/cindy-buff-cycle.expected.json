@@ -1,0 +1,39 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 1000,
+    "c": 7412,
+    "e": 1000
+  },
+  "skills": [
+    "shine-crystal",
+    "storm-crystal"
+  ],
+  "checks": {
+    "c": {
+      "actionPoints": 25,
+      "gauge": "15",
+      "cooldowns": {
+        "shine-crystal": 2,
+        "storm-crystal": 3
+      },
+      "statuses": [
+        "outerplane-attack-up",
+        "outerplane-speed-up"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "100/157",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-attack-up",
+        "outerplane-speed-up"
+      ]
+    }
+  }
+}

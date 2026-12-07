@@ -1,0 +1,7 @@
+(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter c cindy blue (growth 6) (gauge 100) (levels (shine-crystal 4) (storm-crystal 5)) (equipment cindy-ee))
+ (fighter a dummy blue)
+ (fighter e dummy red)
+ (act c shine-crystal)
+ (act c storm-crystal))

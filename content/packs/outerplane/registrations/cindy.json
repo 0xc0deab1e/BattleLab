@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "id": "cindy",
+      "kind": "unit",
+      "name": "Cindy",
+      "localizedNames": {
+        "ko": "신디"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/cindy.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/cindy",
+        "https://outerpedia.com/characters/cindy",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000031.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/pn/"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 스킬 강화 수준별 원본 JSON",
+      "scope": "전원 공격·속도 증가, 전원 강화 효과 연장, 버스트 속도, 전용장비 게이지, 6성 입장 AP",
+      "observations": [
+        "observations/cindy.md"
+      ],
+      "evidence": [
+        {
+          "rule": "스킬 수준별 확률·쿨타임·버프 지속시간, AP·전용장비 행동 게이지",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "연장 1회 공용 판정, 버스트 속도의 대상과 처리 순서",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해와 체인을 계산하지 않는 턴 순환 모델입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "공격 피해 및 체인",
+          "specification": "속도 비례 일반 공격, 스톰 크리스탈 피해 및 B2/+10 보정, 체인·협공",
+          "missing": "피해 계수·속도 환산율과 WG/체인 모델",
+          "required": "인게임 관측 및 WG/체인 지원",
+          "impact": "공격 접촉만 기록하고 HP·WG를 줄이지 않습니다.",
+          "observation": "observations/cindy.md"
+        },
+        {
+          "subject": "성장·장비 스탯",
+          "specification": "초월별 장비 미착용 기본 스탯과 화속성 상대 장비 피해 감소",
+          "missing": "성장 단계별 스탯 조립과 장비 주옵 수치",
+          "required": "레벨·초월·장비 스탯 관측",
+          "impact": "수동 기본값은 6성 도감 값이며 조립된 입력에 중복 보정하지 않습니다.",
+          "observation": "observations/cindy.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "cindy-buff-cycle",
+      "file": "scenarios/cindy-buff-cycle.battle",
+      "definitions": [
+        "outerplane/cindy"
+      ],
+      "description": "Shine Crystal buffs the team; Storm Crystal extends both and grants 15 priority with exclusive equipment."
+    }
+  ]
+}
