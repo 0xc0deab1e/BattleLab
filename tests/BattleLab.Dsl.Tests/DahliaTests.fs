@@ -1,0 +1,116 @@
+module BattleLab.Dsl.DahliaTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private pack =
+    [ yield "dahlia.battle", File.ReadAllText(Path.Combine(root, "units/dahlia.battle"))
+      for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
+          yield file, File.ReadAllText file ]
+
+let private run source =
+    Dsl.loadMany (("dahlia-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+
+[<TestCase(1, 20)>]
+[<TestCase(4, 30)>]
+let icicleLanceRaisesOwnPriority level points =
+    let result = run $"""
+    (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (levels (icicle-lance {level})))
+      (fighter e dummy red)
+      (act d icicle-lance e))
+    """
+    eq (Rational.ofInt points) result.State.Units["d"].Gauge
+
+[<TestCase(1, true, 3)>]
+[<TestCase(5, false, 2)>]
+let absoluteZeroDispelsOneOrTwoOnlyFromUnfrozenTargets level secondBuffSurvives remainingCooldown =
+    let result = run $"""
+    (status red-buff (category buff))
+    (status blue-buff (category buff))
+    (unit dummy (stats (speed 80) (max_hp 1000))
+      (skill wait (input_targets none))
+      (passive (trigger buffs entered_battle owner 1
+        (each self (apply red-buff) (apply blue-buff)))))
+    (unit frozen-dummy (stats (speed 80) (max_hp 1000))
+      (skill wait (input_targets none))
+      (passive (trigger buffs entered_battle owner 1
+        (each self (apply red-buff) (apply outerplane-freeze)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (effectiveness 999) (levels (absolute-zero {level})))
+      (fighter e dummy red)
+      (fighter f frozen-dummy red)
+      (act d absolute-zero))
+    """
+    let enemy = result.State.Units["e"].Statuses
+    eq (if secondBuffSurvives then 1 else 0) enemy.Count
+    eq true (Map.containsKey "red-buff" result.State.Units["f"].Statuses)
+    eq remainingCooldown result.State.Units["d"].Cooldowns["absolute-zero"]
+
+[<TestCase(2, 3, 90)>]
+[<TestCase(3, 5, 120)>]
+let absoluteZeroBurstFreezesAtCorrectGrowthGate burst growth ap =
+    let result = run $"""
+    (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (growth {growth}) (gauge 100) (effectiveness 999) (ap {ap}))
+      (fighter e dummy red)
+      (act d absolute-zero (burst {burst})))
+    """
+    eq 0 result.State.Units["d"].ActionPoints
+    eq (Some 1) result.State.Units["e"].Statuses["outerplane-freeze"].Head.RemainingTurns
+
+[<Test>]
+let diamondDustAppliesBothEffectsAtMaxLevel () =
+    let result = run """
+    (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (effectiveness 999) (levels (diamond-dust 5)))
+      (fighter e dummy red)
+      (act d diamond-dust))
+    """
+    let statuses = result.State.Units["e"].Statuses
+    eq (Some 1) statuses["outerplane-freeze"].Head.RemainingTurns
+    eq (Some 2) statuses["outerplane-speed-down"].Head.RemainingTurns
+
+[<Test>]
+let entrySpeedAndAPAreAlreadyAppliedBeforeFirstAction () =
+    let result = run """
+    (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (growth 6) (equipment dahlia-ee-plus10))
+      (fighter e dummy red (gauge 100))
+      (act e wait))
+    """
+    eq 25 result.State.Units["d"].ActionPoints
+    eq (Some 1) result.State.Units["d"].Statuses["outerplane-speed-up"].Head.RemainingTurns
+
+[<TestCase("counter")>]
+[<TestCase("revenge")>]
+[<TestCase("swift_response")>]
+let diamondDustSuppressesEnemyResponseEvenIfFreezeFails kind =
+    let scenario skill = run $"""
+    (status ward (immunity debuff))
+    (unit foe (stats (speed 80) (max_hp 1000))
+      (skill reply (input_targets enemies 1) (effect hit (targets chosen (attack_contact))))
+      (passive (trigger enter entered_battle owner 1 (targets self (apply ward))))
+      (passive (trigger respond attack_contact enemy 1 (target owner) (kind {kind})
+        (targets (role event_source)) (use_skill reply effect))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (levels (diamond-dust 5)))
+      (fighter e foe red)
+      (act d {skill}))
+    """
+    let replies result =
+        result |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = "reply" -> Some trace | _ -> None)
+    let control = scenario "absolute-zero"
+    let protectedHit = scenario "diamond-dust"
+    eq 1 (replies control.Events).Length
+    eq 0 (replies protectedHit.Events).Length
+    eq false (Map.containsKey "outerplane-freeze" protectedHit.State.Units["e"].Statuses)
