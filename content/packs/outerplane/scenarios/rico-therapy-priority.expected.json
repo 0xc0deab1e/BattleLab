@@ -1,0 +1,31 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "r": 5283,
+    "e": 1000
+  },
+  "skills": [
+    "financial-therapy"
+  ],
+  "checks": {
+    "r": {
+      "actionPoints": 25,
+      "gauge": "50",
+      "cooldowns": {
+        "financial-therapy": 2
+      },
+      "statuses": [
+        "outerplane-effectiveness-up"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "70",
+      "cooldowns": {}
+    }
+  }
+}

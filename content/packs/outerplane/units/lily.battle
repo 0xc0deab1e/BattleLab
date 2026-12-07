@@ -1,0 +1,38 @@
+(unit lily
+ (stats (speed 154) (max_hp 6566) (attack 1545) (defense 1376)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%) (effectiveness 190) (resilience 144))
+ (element water) (battle_type speed) (growth_range 1 6) (ultimate bear-hunt)
+ (skill snow-rabbit-pursuit (slot 1) (display_name 눈토끼 쫓기) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect mark (each chosen (attempt lily-marked-marker 30% normal check (apply lily-marked-marker))))
+   (level 2)
+   (level 3 (effect mark (each chosen (attempt lily-marked-marker 40% normal check (apply lily-marked-marker)))))
+   (level 4)
+   (level 5 (effect mark (each chosen (attempt lily-marked-marker 50% normal check (apply lily-marked-marker))))))
+ (skill fox-hunt (slot 2) (display_name 여우 사냥) (input_targets enemies 1) (cooldown 4)
+   (effect attack (targets chosen (attack_contact)))
+   (effect assist (chance 35% (targets (highest other_allies attack) (assist)) (sequence)))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4 (effect assist (chance 50% (targets (highest other_allies attack) (assist)) (sequence))))
+   (level 5 (effect assist (chance 65% (targets (highest other_allies attack) (assist)) (sequence))))
+   (burst 1 80 0 (effect assist (targets (highest other_allies attack) (assist))))
+   (burst 2 120 3)
+   (burst 3 160 5 (effect priority (targets self (gauge 50%p)))))
+ (skill bear-hunt (slot 3) (display_name 곰잡이) (input_targets none) (cooldown 5)
+   (effect attack (targets enemies (attack_contact)))
+   (effect weaken (each enemies (attempt outerplane-attack-down 70% normal check (apply outerplane-attack-down))))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4 (effect weaken (each enemies (attempt outerplane-attack-down 85% normal check (apply outerplane-attack-down)))))
+   (level 5 (effect weaken (each enemies (attempt outerplane-attack-down 100% normal check (apply outerplane-attack-down))))))
+ (unlock (growth 4 manual) snow-rabbit-pursuit
+   (trigger lily-dmg-4 entered_battle owner 1 (targets self (apply lily-growth-damage))))
+ (unlock (growth 6 manual) snow-rabbit-pursuit
+   (trigger lily-dmg-6 entered_battle owner 1 (targets self (apply lily-growth-damage))))
+ (unlock (growth 6) snow-rabbit-pursuit
+   (trigger lily-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment lily-ee) bear-hunt
+   (effect gear-slow (each enemies (attempt lily-ee-speed-down 40% normal check (apply lily-ee-speed-down)))))
+ (unlock (equipment lily-ee-plus10) bear-hunt
+   (effect gear-slow (each enemies (attempt lily-ee-speed-down 70% normal check (apply lily-ee-speed-down))))))

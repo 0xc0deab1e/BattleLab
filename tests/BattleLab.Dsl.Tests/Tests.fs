@@ -10,6 +10,38 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<Test>]
+let statusCountCountsInstancesPerTargetThroughRemovalAndExpiry () =
+    let source = """
+(status stack (category debuff) (stacking add_stacks 3))
+(status copies (category debuff) (duration owner_turn_end 1) (stacking independent))
+(status ward (category buff))
+(status marker (category unique))
+(unit tally
+ (stats (speed 100) (max_hp 100))
+ (skill sample (input_targets none)
+   (effect test (each enemies (apply stack) (apply stack) (apply ward) (apply marker)))
+   (effect many (each (highest enemies attack) (apply copies) (apply copies)))
+   (effect award (targets enemies (ap (+ (status_count target debuff) (+ (* 10 (status_count target buff)) (* 100 (status_count target unique)))))))
+   (effect clear (each enemies (remove stack) (ap (status_count target debuff)))))
+ (skill check (input_targets none) (effect count (targets self (ap (status_count target debuff))))))
+(scenario (seed 0) (max_turns 3)
+ (fighter a tally blue (gauge 100))
+ (fighter b tally red (gauge 100) (attack 1))
+ (fighter c tally red (gauge 100))
+ (act a sample) (act b check) (act c check))
+"""
+    let result = load source |> ok |> Scenario.run |> ok
+    eq 117 result.State.Units["b"].ActionPoints
+    eq 111 result.State.Units["c"].ActionPoints
+    eq false (Map.containsKey "copies" result.State.Units["b"].Statuses)
+
+[<Test>]
+let unknownStatusCountCategoryIsRejected () =
+    match Dsl.loadCatalog ["invalid.battle", "(unit u (skill s (effect count (targets self (ap (status_count target unknown))))))"] with
+    | Error error -> eq "Expected buff, debuff or unique" error.Message
+    | Ok _ -> Assert.Fail("Expected a category diagnostic")
+
 [<TestCase(false, 70)>]
 [<TestCase(true, 50)>]
 let healingRespectsActiveStatus blocked expectedHp =
