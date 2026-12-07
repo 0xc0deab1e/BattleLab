@@ -5,6 +5,95 @@
   "version": "0.16.0",
   "entries": [
     {
+      "id": "saeran",
+      "kind": "unit",
+      "name": "Saeran",
+      "localizedNames": {
+        "ko": "세이란"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "회복형",
+        "subclass": "릴리버",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/saeran.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-revival",
+        "outerplane/outerplane-sustained-recovery"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/saeran",
+        "https://outerpedia.com/characters/saeran",
+        "https://annoucements.outerplane.major7.kr/2025/10/23/10-23%EF%BC%88%E6%9C%A8%EF%BC%89%E3%82%A2%E3%83%83%E3%83%97%E3%83%87%E3%83%BC%E3%83%88%E5%86%85%E5%AE%B9%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/",
+        "https://www.gacha.gg/outerplane/characters/saeran"
+      ],
+      "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값, HP 자기 초월 근사 역산",
+      "scope": "회복, 약화 해제, 지속 회복, AP, 소생, CT 감소, AG, 무적, 공격력 증가, 초월 HP 및 전용장비 AG",
+      "observations": [
+        "observations/saeran.md"
+      ],
+      "evidence": [
+        {
+          "rule": "현행 스킬 수치, 2025-10-23 공식 초월 및 전용장비 표",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "S1/S3 회복 기준, 발동 단위, B1 AP 합산, B2 전체 해제, 지속 회복 타이밍, 수동 HP 근사, Import ID",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "실제 게임 대조 미실시, 회복 기준과 수동 HP 근사 가설."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·체인·장비 속성 피해 감소",
+          "specification": "S1 피해 및 WG·CP·체인·협공 전용 효과, 수속성 대상 피해 감소",
+          "missing": "정량 피해 계수, 체인 계약 및 속성별 피해 보정",
+          "required": "관측 및 범용 기능 확장",
+          "impact": "해당 피해·체인·협공 효과 제외",
+          "observation": "observations/saeran.md"
+        }
+      ]
+    },
+    {
+      "id": "outerplane-sustained-recovery",
+      "kind": "status",
+      "name": "지속 회복",
+      "file": "statuses/outerplane-sustained-recovery.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://games.mtlv.tech/outerplane/",
+        "https://kr.outerpedia.com/characters/saeran"
+      ],
+      "baseline": "2026-12-07 조회",
+      "scope": "보유자 최대 HP 15% 턴 시작 회복, 1턴",
+      "evidence": [
+        {
+          "rule": "최대 HP 15% 회복",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "턴 시작 회복 및 차감 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
       "id": "mene",
       "kind": "unit",
       "name": "Mene",
@@ -1910,6 +1999,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "saeran-arise",
+      "file": "scenarios/saeran-arise.battle",
+      "definitions": [
+        "outerplane/saeran"
+      ],
+      "description": "Verify Lv5 Arise healing and +150 priority points."
+    },
     {
       "id": "mene-recovery",
       "file": "scenarios/mene-recovery.battle",
