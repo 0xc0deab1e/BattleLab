@@ -97,17 +97,19 @@ let growthCriticalAndAp growth bonus ap =
     eq (Rational.ofDecimal (decimal (10+bonus)/100m)) (EffectiveStats.value result.State result.State.Units["a"] CriticalRateStat)
     eq ap result.State.Units["t"].ActionPoints
 
-[<Test>]
-let equipmentDamageStacksCapAtFourAndOnlyFire () =
-    let result = run """
-    (unit helper (stats (speed 1) (max_hp 1000) (damage_increase 0%)) (skill wait (input_targets none)))
-    (scenario (seed 17) (max_turns 5)
+[<TestCase(1,1)>]
+[<TestCase(5,4)>]
+let equipmentDamageStacksCapAtFourAndOnlyFire actions expectedStacks =
+    let commands = List.replicate actions "(act t perfect-rebuttal e)" |> String.concat "\n"
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 1000) (damage_increase 0)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns {actions})
       (fighter t titia blue (gauge 100) (equipment titia-ee-plus10))
       (fighter a helper blue (element fire)) (fighter b helper blue (element water))
       (fighter e helper red)
-      (act t perfect-rebuttal e) (act t perfect-rebuttal e)
-      (act t perfect-rebuttal e) (act t perfect-rebuttal e) (act t perfect-rebuttal e))
+      {commands})
     """
-    eq 4 result.State.Units["a"].Statuses["titia-ee-damage"].Head.Stacks
-    eq (Rational.ofDecimal 0.6m) (EffectiveStats.value result.State result.State.Units["a"] DamageIncreaseStat)
+    eq expectedStacks result.State.Units["a"].Statuses["titia-ee-damage"].Head.Stacks
+    eq (Rational.ofDecimal (decimal expectedStacks * 0.15m))
+        (EffectiveStats.value result.State result.State.Units["a"] DamageIncreaseStat)
     eq false (has "titia-ee-damage" result.State.Units["b"])

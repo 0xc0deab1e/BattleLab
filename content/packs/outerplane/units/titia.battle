@@ -46,4 +46,6 @@
    (trigger titia-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment titia-ee-plus10) perfect-rebuttal
    (trigger titia-ee-damage action_finished owner unlimited
+     (when (or (event_skill perfect-rebuttal)
+       (or (event_skill incisive-reasoning) (event_skill closing-argument))))
      (targets (where allies (element_is target fire)) (apply titia-ee-damage)))))
