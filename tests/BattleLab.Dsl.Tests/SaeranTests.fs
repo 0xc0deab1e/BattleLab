@@ -152,3 +152,18 @@ let growthHpIsCumulative growth hp ap =
     eq hp result.State.Units["a"].MaxHp
     eq 1000 result.State.Units["e"].MaxHp
     eq ap result.State.Units["s"].ActionPoints
+
+[<TestCase(1,140)>]
+[<TestCase(2,140)>]
+[<TestCase(3,145)>]
+[<TestCase(4,155)>]
+[<TestCase(5,155)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a saeran blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (power-of-light {level})))
+      (fighter d coefficient-dummy red) (act a power-of-light d))"""
+    eq (10000-damage) result.State.Units["d"].Hp

@@ -31,7 +31,8 @@
         "https://kr.outerpedia.com/characters/saeran",
         "https://outerpedia.com/characters/saeran",
         "https://annoucements.outerplane.major7.kr/2025/10/23/10-23%EF%BC%88%E6%9C%A8%EF%BC%89%E3%82%A2%E3%83%83%E3%83%97%E3%83%87%E3%83%BC%E3%83%88%E5%86%85%E5%AE%B9%E3%81%AE%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/",
-        "https://www.gacha.gg/outerplane/characters/saeran"
+        "https://www.gacha.gg/outerplane/characters/saeran",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값, HP 자기 초월 근사 역산",
       "scope": "회복, 약화 해제, 지속 회복, AP, 소생, CT 감소, AG, 무적, 공격력 증가, 초월 HP 및 전용장비 AG",
@@ -46,6 +47,10 @@
         {
           "rule": "S1/S3 회복 기준, 발동 단위, B1 AP 합산, B2 전체 해제, 지속 회복 타이밍, 수동 HP 근사, Import ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 2301의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -53,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·체인·장비 속성 피해 감소",
-          "specification": "S1 피해 및 WG·CP·체인·협공 전용 효과, 수속성 대상 피해 감소",
-          "missing": "정량 피해 계수, 체인 계약 및 속성별 피해 보정",
-          "required": "관측 및 범용 기능 확장",
-          "impact": "해당 피해·체인·협공 효과 제외",
+          "subject": "체인·장비 속성 피해 감소",
+          "specification": "WG·CP·체인·협공 전용 효과, 수속성 대상 피해 감소",
+          "missing": "체인 계약 및 속성별 피해 보정",
+          "required": "별도 게임 관측 또는 공용 기능 검증",
+          "impact": "체인·협공 및 속성별 장비 피해 감소 미반영",
           "observation": "observations/saeran.md"
         }
       ]
