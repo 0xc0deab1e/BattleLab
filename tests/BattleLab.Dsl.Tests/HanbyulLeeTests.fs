@@ -62,3 +62,14 @@ let twinkleCooldownAndImmunity level cooldown immunity =
     let owner = result.State.Units["h"]
     eq cooldown owner.Cooldowns["twinkle-twinkle"]
     eq immunity (owner.Statuses.ContainsKey "outerplane-debuff-immunity")
+
+[<Test>]
+let bothOwnersWithCounterDoNotRecurse () =
+    let result =
+        [ "(scenario (seed 17) (max_turns 3)"
+          " (fighter h hanbyul-lee blue (growth 3) (speed 200) (gauge 100) (levels (max-heart-catch 5) (splash-star 5)))"
+          " (fighter e hanbyul-lee red (growth 3) (speed 100) (gauge 99) (levels (max-heart-catch 5) (splash-star 5)))"
+          " (act h splash-star) (act e splash-star) (act h max-heart-catch e))" ] |> String.concat "\n" |> run
+    let kinds =
+        result.Events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = "max-heart-catch" -> Some trace.Action.Kind | _ -> None)
+    eq [Selected; Counter] kinds
