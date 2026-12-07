@@ -619,6 +619,7 @@ type internal TriggerPlan =
       Id: string
       Action: PendingAction
       Limit: ActivationLimit
+      UsesBasicCounter: bool
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool

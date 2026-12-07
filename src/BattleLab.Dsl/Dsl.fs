@@ -552,6 +552,10 @@ module Dsl =
                     let skill =
                         if Set.isEmpty skills || performer <> EffectOwner then atom key else reference skills key
                     Trigger.useSkill (atom id) eventKind skill cooldown
+                | "counter_basic", [] ->
+                    match eventKind with
+                    | OnAttackContact | OnAttackHit | OnDamageApplied -> Trigger.basicCounter (atom id) eventKind
+                    | _ -> fail body "counter_basic requires an attack contact, hit or damage event"
                 | _ -> Trigger.create (atom id) eventKind (whole statuses skills body)
             let read key convert fallback =
                 arg n key options |> Option.map convert |> Option.defaultValue fallback
