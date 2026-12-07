@@ -7,7 +7,6 @@
   <Compile Include="DeltaTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="AsteiTests.fs" />
-  <Compile Include="LeoTests.fs" />
   <Compile Include="DrakhanTests.fs" />
   <Compile Include="EvaTests.fs" />
   <Compile Include="PhiliaTests.fs" />
@@ -15,6 +14,7 @@
   <Compile Include="ValentineTests.fs" />
   <Compile Include="SnowTests.fs" />
   <Compile Include="DianneTests.fs" />
+  <Compile Include="LeoTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
   <Compile Include="EternalTests.fs" />
