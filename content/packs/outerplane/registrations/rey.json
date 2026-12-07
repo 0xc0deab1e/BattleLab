@@ -1,0 +1,154 @@
+{
+  "entries": [
+    {
+      "id": "rey",
+      "kind": "unit",
+      "name": "Rey",
+      "localizedNames": {
+        "ko": "레이"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-11-05"
+      },
+      "file": "units/rey.battle",
+      "dependencies": [
+        "outerplane/rey-natural-talent",
+        "outerplane/rey-reset-pending",
+        "outerplane/rey-growth-critical"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rey",
+        "https://outerpedia.com/characters/rey",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000087.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치명 피해 분리",
+      "scope": "재능 적립·소모, 자턴 추가 턴, 대상 속성 AP, 버스트와 입장 치명 피해",
+      "observations": [
+        "observations/rey.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화별 자원, 쿨타임, 버스트 AP 및 초월 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "상한·소비 순서, B3 대상 확대 범위",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "피해·처치·생존 판정을 제공하지 않음.",
+        "공개 범위 확대 설명에 B3 최종 대상 수가 명시되지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·처치·장비",
+          "specification": "방어 무시, 보스 및 이레귤러 피해, 특정 대상 처치 시 부활·소생 불가, 소닉 블레이드",
+          "missing": "검증된 피해 계수, 보스·이레귤러 분류, WG와 확정 피해 시점",
+          "required": "원본 공식 또는 통제한 실측과 합성 피해·사망 검증",
+          "impact": "피해량, 사망·부활, WG 및 장비 우위를 예측하지 않음.",
+          "observation": "observations/rey.md"
+        },
+        {
+          "subject": "체인 및 협공",
+          "specification": "체인 스타터 전체 CT, 협공 AP +15와 성장 WG",
+          "missing": "체인/WG 및 별도 협공 패시브 적용 경계",
+          "required": "실제 행동 종류별 경로 관측",
+          "impact": "턴 순환에 체인·협공 보너스가 포함되지 않음.",
+          "observation": "observations/rey.md"
+        }
+      ]
+    },
+    {
+      "id": "rey-natural-talent",
+      "kind": "status",
+      "name": "Rey Natural Talent",
+      "file": "statuses/rey-natural-talent.battle",
+      "dependencies": [
+        "outerplane/rey-reset-pending"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rey",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000087.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "5 자원에서 S3 리셋을 요청하는 소모 상태",
+      "evidence": [
+        {
+          "rule": "5 자원에서 S3 리셋을 요청하는 소모 상태",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rey-reset-pending",
+      "kind": "status",
+      "name": "Rey reset pending",
+      "file": "statuses/rey-reset-pending.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rey",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000087.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "사용 직후 S3 리셋 요청을 한 번 전달하는 내부 상태",
+      "evidence": [
+        {
+          "rule": "사용 직후 S3 리셋 요청을 한 번 전달하는 내부 상태",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rey-growth-critical",
+      "kind": "status",
+      "name": "Rey Team Critical Damage",
+      "file": "statuses/rey-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rey",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000087.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "아군 치명 피해 +4%p 인스턴스",
+      "evidence": [
+        {
+          "rule": "아군 치명 피해 +4%p 인스턴스",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "rey-natural-talent",
+      "file": "scenarios/rey-natural-talent.battle",
+      "definitions": [
+        "outerplane/rey"
+      ],
+      "description": "Accumulate five Natural Talent, then reset S3 and use it in the granted extra turn."
+    }
+  ]
+}

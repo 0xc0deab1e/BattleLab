@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "id": "orox",
+      "kind": "unit",
+      "name": "Orox",
+      "localizedNames": {
+        "ko": "오록스"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 1,
+        "growth": [
+          1,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/orox.battle",
+      "dependencies": [
+        "outerplane/leo-resilience-up-short",
+        "outerplane/outerplane-effect-resistance"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/orox",
+        "https://outerpedia.com/characters/orox",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000051.json",
+        "https://annoucements.outerplane.major7.kr/2026/08/24/0825pnkr/"
+      ],
+      "baseline": "GV 1.11.702, Lv.120 6성 기아스 ON 표시값",
+      "scope": "광역 공격 접촉, 피격 우선도와 CT, 효과저항, 버스트 AP, 6성 입장 AP",
+      "observations": [
+        "observations/orox.md"
+      ],
+      "evidence": [
+        {
+          "rule": "레벨별 발동률, 쿨타임, 지속시간, 초월 및 버스트 비용",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공격 접촉의 피격 경계와 짧은/긴 상태의 교체",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격은 HP를 감소시키지 않으며 전용장비 효과를 시뮬레이션하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·WG",
+          "specification": "HP 비례 피해, B2 피해, B3 관통, WG·체인·협공",
+          "missing": "피해 계수와 체인 계약",
+          "required": "실전 계수 관측 및 WG 지원",
+          "impact": "HP·WG와 실제 피해량은 분석할 수 없습니다.",
+          "observation": "observations/orox.md"
+        },
+        {
+          "subject": "장비·성장 스탯",
+          "specification": "저HP 반격 및 +10 효과저항·초월별 방어력",
+          "missing": "HP별 발동식과 조립 입력 경계",
+          "required": "실측 반격 곡선 및 수동/조립 대조",
+          "impact": "EE로 생기는 반격과 보정은 수동 분석 범위 밖입니다.",
+          "observation": "observations/orox.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "orox-pressure-feedback",
+      "file": "scenarios/orox-pressure-feedback.battle",
+      "definitions": [
+        "outerplane/orox"
+      ],
+      "description": "A fixed-seed attack contact rolls Sturdy Body once to reduce Pressure Festival cooldown and grant 20 priority."
+    }
+  ]
+}

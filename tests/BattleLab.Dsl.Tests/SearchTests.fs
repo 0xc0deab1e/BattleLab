@@ -95,7 +95,7 @@ let terminalBattleAndScenarioTurnLimitAreReportedSeparately () =
 [<Test>]
 let automaticSkippedTurnsDoNotConsumeChoiceDepth () =
     let scenario =
-        synthetic.Replace("(unit blue", "(status skip (blocks_action true))\n(unit blue")
+        synthetic.ReplaceLineEndings("\n").Replace("(unit blue", "(status skip (blocks_action true))\n(unit blue")
                  .Replace("(skill wait (input_targets none))\n (skill attack",
                           "(passive (trigger entry entered_battle owner 1 (targets self (apply skip))))\n (skill wait (input_targets none))\n (skill attack")
                  .Replace("(max_turns 5)", "(max_turns 2)")

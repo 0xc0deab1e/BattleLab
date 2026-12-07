@@ -243,7 +243,8 @@ module Battle =
             | _ -> false
         let protectedContact =
             match event with
-            | UnquantifiedAttackHit(trace, target, true, _) ->
+            | UnquantifiedAttackHit(trace, target, true)
+            | CriticalAttackContact(trace, target, true, _) ->
                 action.ActorId = target || enemies trace.Action.ActorId
             | _ -> false
         let protectedAction =
@@ -256,7 +257,8 @@ module Battle =
             | Counter when protectedAction || (preventsOtherResponses && protectedContact) -> false
             | Counter ->
                 match event with
-                | UnquantifiedAttackHit(_, target, true, _) when action.ActorId = target -> false
+                | UnquantifiedAttackHit(_, target, true)
+                | CriticalAttackContact(_, target, true, _) when action.ActorId = target -> false
                 | _ -> true
             | DeathReaction ->
                 match event with
@@ -271,7 +273,7 @@ module Battle =
             | SkillUsed trace | EffectActivated trace | AttackVariantDeclared(trace, _) -> trace.Action.ActorId
             | EnteredBattle id -> id
             | EffectResisted check -> check.SourceId
-            | UnquantifiedAttackHit(trace, _, _, _) -> trace.Action.ActorId
+            | UnquantifiedAttackHit(trace, _, _) | CriticalAttackContact(trace, _, _, _) -> trace.Action.ActorId
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
@@ -284,7 +286,7 @@ module Battle =
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
             | StatusDurationReduced(id, _, _, _) | StatusStacksChanged(id, _, _, _) -> Some id
-            | UnquantifiedAttackHit(_, id, _, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
@@ -696,7 +698,7 @@ module Battle =
         | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses) ->
             match origin, Map.tryFind id execution.State.Units with
             | Some trace, Some target when alive target ->
-                observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter, None)) execution
+                observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
             | _ -> execution
         | RecordCriticalContact(id, preventsCounter, preventsOtherResponses, criticalRate) ->
             match origin, Map.tryFind id execution.State.Units with
@@ -714,7 +716,7 @@ module Battle =
                           TriggerId = None; StatusInstanceId = None
                           DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
                           Outcome = ChanceDecided(CriticalContactChance ordinal, decision) }
-                    let contact = UnquantifiedAttackHit(trace, id, preventsCounter, Some decision.Succeeded)
+                    let contact = CriticalAttackContact(trace, id, preventsCounter, decision.Succeeded)
                     { execution with NextContactOrdinal = ordinal }
                     |> useRandom updated [roll]
                     |> observeEvent rules origin None preventsOtherResponses contact

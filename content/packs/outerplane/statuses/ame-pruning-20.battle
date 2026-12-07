@@ -1,0 +1,3 @@
+(status ame-pruning-20
+ (category unique) (dispellable false) (duration permanent)
+ (modifier critical_rate flat 0.20 always dynamic))
