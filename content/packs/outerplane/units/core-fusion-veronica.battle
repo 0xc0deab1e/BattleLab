@@ -1,0 +1,69 @@
+(unit core-fusion-veronica
+ (growth_range 5 6)
+ (stats (speed 111) (max_hp 9406) (attack 2033) (defense 1764)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 80) (resilience 209))
+ (element water) (battle_type defender) (ultimate guardian-sword-of-the-kingdom)
+ (skill resolute-command (slot 1) (display_name 결사의 지휘) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect taunt (if (>= burst_level 2)
+       (each chosen (attempt outerplane-taunt 80% ignore check (apply outerplane-taunt)))
+       (each chosen (attempt outerplane-taunt 50% normal check (apply outerplane-taunt)))))
+   (effect call-assist (targets (highest other_allies attack) (assist)))
+   (effect weaken (when (has_status actor outerplane-defense-up)
+     (each chosen (attempt cf-veronica-attack-down-short 100% normal check
+       (when (not (has_status target outerplane-attack-down)) (apply cf-veronica-attack-down-short))))))
+   (level 2)
+   (level 3 (effect taunt (if (>= burst_level 2)
+       (each chosen (attempt outerplane-taunt 90% ignore check (apply outerplane-taunt)))
+       (each chosen (attempt outerplane-taunt 60% normal check (apply outerplane-taunt))))))
+   (level 4)
+   (level 5 (effect taunt (if (>= burst_level 2)
+       (each chosen (attempt outerplane-taunt 100% ignore check (apply outerplane-taunt)))
+       (each chosen (attempt outerplane-taunt 70% normal check (apply outerplane-taunt))))))
+   (burst 1 60 5)
+   (burst 2 90 5)
+   (burst 3 120 5
+     (effect call-assist (when (= (target_count other_allies) 2)
+       (targets other_allies (assist))))))
+ (skill sword-destroyer (slot 2) (display_name "소드 디스트로이어") (selectable false)
+   (input_targets enemies 1) (cooldown 4) (cooldown_before_effects true)
+   (trigger cleanse-on-turn turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 1)) (targets (lowest other_allies hp_ratio) (clear_debuffs 1))))
+   (trigger sword-counter attack_contact enemy (per_action 1)
+     (target owner) (targets (highest enemies speed)) (kind counter)
+     (use_skill sword-destroyer effect))
+   (effect contact (targets chosen (attack_contact)))
+   (effect taunt (each chosen (attempt outerplane-taunt 80% normal check (apply outerplane-taunt))))
+   (level 2)
+   (level 3 (effect taunt (each chosen (attempt outerplane-taunt 100% normal check (apply outerplane-taunt)))))
+   (level 4 (cooldown 3))
+   (level 5 (trigger cleanse-on-turn turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 2)) (targets (lowest other_allies hp_ratio) (clear_debuffs 2))))))
+ (skill guardian-sword-of-the-kingdom (slot 3) (display_name "왕국 수호의 검")
+   (input_targets none) (cooldown 5) (damage_policy area allow_revival)
+   (effect dispel (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 1))))
+   (effect contact (targets enemies (attack_contact)))
+   (effect defense (targets allies (apply outerplane-defense-up)))
+   (effect accuracy (targets self (apply outerplane-effectiveness-up)))
+   (level 2)
+   (level 3 (effect dispel (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 2)))))
+   (level 4)
+   (level 5
+     (effect defense (each allies (apply outerplane-defense-up) (extend_status outerplane-defense-up 1)))
+     (effect accuracy (each self (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1)))))
+ (passive (trigger cf-veronica-fusion-critical entered_battle owner 1
+   (targets self (apply outerplane-critical-damage-up))))
+ (unlock (growth 5 manual) resolute-command
+   (trigger cf-veronica-reduction-4 entered_battle owner 1 (targets allies (apply cf-veronica-growth-reduction))))
+ (unlock (growth 5 assembled) resolute-command
+   (trigger cf-veronica-reduction-4 entered_battle owner 1 (targets other_allies (apply cf-veronica-growth-reduction))))
+ (unlock (growth 6 manual) resolute-command
+   (trigger cf-veronica-reduction-6 entered_battle owner 1 (targets allies (apply cf-veronica-growth-reduction))))
+ (unlock (growth 6 assembled) resolute-command
+   (trigger cf-veronica-reduction-6 entered_battle owner 1 (targets other_allies (apply cf-veronica-growth-reduction))))
+ (unlock (growth 6) resolute-command
+   (trigger cf-veronica-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-veronica-ee-plus10) sword-destroyer
+   (trigger asphodel-priority attack_contact enemy (per_turns owner 2 1) (target owner)
+     (targets self (gauge 30%p)))))
