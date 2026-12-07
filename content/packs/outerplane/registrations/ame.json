@@ -1,0 +1,254 @@
+{
+  "entries": [
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame",
+      "file": "units/ame.battle",
+      "kind": "unit",
+      "name": "Ame",
+      "localizedNames": {
+        "ko": "아메"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-10-24"
+      },
+      "dependencies": [
+        "outerplane/ame-ume-ichirin",
+        "outerplane/ame-sakura-chiru",
+        "outerplane/ame-pruning-15",
+        "outerplane/ame-pruning-20",
+        "outerplane/ame-pruning-25",
+        "outerplane/ame-growth-critical"
+      ],
+      "implementation": "Partial",
+      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP",
+      "evidence": [
+        {
+          "rule": "S3 경계와 강화별 지속시간, S1 확률, AP와 치확",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "형태 상호 배제·부여 턴 스킵·B1 게이지 판정",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격은 비정량 접촉이며 정량 피해·피해 반응·WG·체인은 분석하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·속성·전용장비",
+          "specification": "사쿠라치루 속성 우위, 보스 및 저체력 대상 피해 증가, B2 피해·B3 관통, 장비 수속 피해 및 S3 관통",
+          "missing": "기본 공격 계수·수치 정책과 보스 분류 미확인",
+          "required": "직접 관측 및 피해 정책 확정",
+          "impact": "피해량·장비·보스 및 처치 결과 미산정",
+          "observation": "observations/ame.md"
+        },
+        {
+          "subject": "WG·CP·체인과 협공 범위",
+          "specification": "전정 WG와 S3 CP, 체인 CP, 형태 보유 시 협공 범위",
+          "missing": "WG·CP·체인 미지원, 형태에 따른 협공 공격 범위 미관측",
+          "required": "룸 직접 관측 및 공통 자원 지원",
+          "impact": "브레이크와 체인 경로를 재현하지 않음",
+          "observation": "observations/ame.md"
+        }
+      ]
+    },
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame-ume-ichirin",
+      "kind": "status",
+      "file": "statuses/ame-ume-ichirin.battle",
+      "name": "우메이치린",
+      "scope": "S3 대상 HP 90% 이하에서 활성화되는 형태",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "S3 대상 HP 90% 이하에서 활성화되는 형태",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame-sakura-chiru",
+      "kind": "status",
+      "file": "statuses/ame-sakura-chiru.battle",
+      "name": "사쿠라치루",
+      "scope": "S3 대상 HP 90% 초과에서 활성화되는 형태",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "S3 대상 HP 90% 초과에서 활성화되는 형태",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame-pruning-15",
+      "kind": "status",
+      "file": "statuses/ame-pruning-15.battle",
+      "name": "전정 치명 확률 +15%p",
+      "scope": "스킬 강화에 따른 전정 치확 +15%p",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "스킬 강화에 따른 전정 치확 +15%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame-pruning-20",
+      "kind": "status",
+      "file": "statuses/ame-pruning-20.battle",
+      "name": "전정 치명 확률 +20%p",
+      "scope": "스킬 강화에 따른 전정 치확 +20%p",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "스킬 강화에 따른 전정 치확 +20%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame-pruning-25",
+      "kind": "status",
+      "file": "statuses/ame-pruning-25.battle",
+      "name": "전정 치명 확률 +25%p",
+      "scope": "스킬 강화에 따른 전정 치확 +25%p",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "스킬 강화에 따른 전정 치확 +25%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/ame.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
+        "https://www.youtube.com/watch?v=JKHIYrgk3xY"
+      ],
+      "id": "ame-growth-critical",
+      "kind": "status",
+      "file": "statuses/ame-growth-critical.battle",
+      "name": "아메 초월 치명 확률",
+      "scope": "4/6성에서 진영 치확 +3%p씩",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "4/6성에서 진영 치확 +3%p씩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ame-flower-forms",
+      "file": "scenarios/ame-flower-forms.battle",
+      "definitions": [
+        "outerplane/ame"
+      ],
+      "description": "S3 대상 HP 90% 초과에서 사쿠라치루를 얻고 추가 턴의 S1이 전체 접촉으로 전환."
+    }
+  ]
+}

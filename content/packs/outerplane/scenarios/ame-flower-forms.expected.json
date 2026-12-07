@@ -1,0 +1,30 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 7597,
+    "first": 901,
+    "second": 900
+  },
+  "skills": [
+    "flower-charm",
+    "blooming"
+  ],
+  "checks": {
+    "a": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "flower-charm": 3
+      },
+      "statuses": [
+        "ame-growth-critical",
+        "ame-pruning-25",
+        "ame-sakura-chiru"
+      ]
+    }
+  }
+}
