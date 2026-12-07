@@ -1,0 +1,148 @@
+{
+  "entries": [
+    {
+      "id": "laplace",
+      "kind": "unit",
+      "name": "Laplace",
+      "localizedNames": {
+        "ko": "라플라스"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/laplace.battle",
+      "dependencies": [
+        "outerplane/laplace-barrier",
+        "outerplane/laplace-effectiveness",
+        "outerplane/laplace-growth-critical",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-speed-down"
+      ],
+      "implementation": "Partial",
+      "scope": "속도·공격력 감소, 피해 및 실드 강화 버스트, 공격 전 해제, 약화 수 비례 피해, 처치 추가 턴, 팀 치명 확률과 전용장비 AP",
+      "observations": [
+        "observations/laplace.md"
+      ],
+      "limitations": [
+        "약화 효과 수·중첩·상한 처리, 실드 확률의 대상별 독립 판정은 실제 게임 미검증."
+      ],
+      "omissions": [
+        {
+          "subject": "장비 주옵션·체인·별도 협공",
+          "specification": "화속성 대상 효과 적중 및 별도 WG/체인/협공",
+          "missing": "장비 주옵션 수치 및 시스템 적용 확인",
+          "required": "인게임 증거 및 범용 모델 검증",
+          "impact": "화속성 대상 추가 적중과 독립 협공·체인 효과는 미예측",
+          "observation": "observations/laplace.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laplace",
+        "https://kr.outerpedia.com/equipment/deans-authority",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laplace-barrier",
+      "kind": "status",
+      "name": "laplace-barrier",
+      "file": "statuses/laplace-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "공격력 비례 2턴 실드",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laplace",
+        "https://kr.outerpedia.com/equipment/deans-authority",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laplace-effectiveness",
+      "kind": "status",
+      "name": "laplace-effectiveness",
+      "file": "statuses/laplace-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "효과 적중 2턴 +100% 비례 증가",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laplace",
+        "https://kr.outerpedia.com/equipment/deans-authority",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laplace-growth-critical",
+      "kind": "status",
+      "name": "laplace-growth-critical",
+      "file": "statuses/laplace-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4성·6성 단계별 아군 치명 확률 3%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laplace",
+        "https://kr.outerpedia.com/equipment/deans-authority",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "laplace-waterspout",
+      "file": "scenarios/laplace-waterspout.battle",
+      "definitions": [
+        "outerplane/laplace"
+      ],
+      "description": "Laplace uses her first Waterspout burst to strengthen team barriers and reduce the target attack."
+    }
+  ]
+}

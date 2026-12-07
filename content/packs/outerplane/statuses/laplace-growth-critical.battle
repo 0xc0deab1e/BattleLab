@@ -1,0 +1,2 @@
+(status laplace-growth-critical (category unique) (duration permanent) (dispellable false)
+ (stacking independent) (modifier critical_rate flat 0.03 always dynamic))

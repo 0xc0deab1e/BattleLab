@@ -1,0 +1,7 @@
+(unit laplace-fixture-enemy (stats (speed 1) (max_hp 8000) (defense 0)) (element water) (skill wait (input_targets none)))
+(unit laplace-fixture-ally (stats (speed 1) (max_hp 5000)) (element water) (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 1)
+ (fighter l laplace blue (growth 3) (gauge 100) (attack 1000) (critical_rate 0%) (damage_increase 0%) (effectiveness 1000) (ap 60) (levels (waterspout 5)))
+ (fighter a laplace-fixture-ally blue)
+ (fighter d laplace-fixture-enemy red)
+ (act l waterspout (burst 1) d))
