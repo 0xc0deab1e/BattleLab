@@ -32,6 +32,7 @@ module internal OuterplaneImport =
               (2000010, None), ("idith", ["triple-slash"; "antipathy"; "noble-swordcraft"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
               (2000007, None), ("alpha", ["wailing-rhapsody"; "valiant-concerto"; "night-at-the-opera"])
+              (2000013, None), ("dolly", ["i-sleepwalk"; "still-drowsy"; "sweet-dreams"])
               (2000084, None), ("monad-eva", ["moving-clockwork"; "time-dilation"; "a-wish-for-you"])
               (2000018, None), ("philia", ["just-the-two-of-us"; "the-apple-of-your-eye"; "out-of-my-way"])
               (2000016, None), ("tanya", ["split-boulders"; "break-surface"; "terminate-protection"])
