@@ -1,0 +1,3 @@
+(status aisla-counter
+ (category buff) (duration owner_turn_end 2) (stacking refresh_duration)
+ (trigger aisla-granted-counter attack_contact enemy (per_action 1) (target owner) (counter_basic)))

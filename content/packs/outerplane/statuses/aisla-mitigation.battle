@@ -1,0 +1,2 @@
+(status aisla-mitigation
+ (category buff) (duration permanent) (stacking add_stacks 4) (modifier damage_reduction flat 0.15 always dynamic))

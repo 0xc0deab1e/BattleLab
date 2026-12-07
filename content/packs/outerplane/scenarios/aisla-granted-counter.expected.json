@@ -1,0 +1,13 @@
+{
+  "seed": "71",
+  "turns": "2",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"a": 1150, "f": 986, "i": 9406},
+  "skills": ["simple-solution", "poke", "retaliation"],
+  "bursts": [],
+  "checks": {
+    "a": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["aisla-counter", "aisla-mitigation"]},
+    "f": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "i": {"actionPoints": 0, "gauge": "0", "cooldowns": {"simple-solution": 2}, "statuses": ["aisla-counter", "aisla-mitigation"]}
+  }
+}
