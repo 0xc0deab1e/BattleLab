@@ -608,7 +608,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -702,6 +702,7 @@ module Dsl =
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksReactionSkills = arg n "blocks_reaction_skills" opts |> Option.map boolean |> Option.defaultValue false
                 SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false
+                ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
                 BurstCostReduction =
