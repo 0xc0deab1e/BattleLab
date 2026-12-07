@@ -1,0 +1,44 @@
+(unit kappa
+ (growth_range 3 6)
+ (stats (speed 111) (max_hp 9406) (attack 2033) (defense 1764)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 80) (resilience 209))
+ (element earth) (battle_type defender) (ultimate desert-wrath)
+ (equipment_defense kappa-ee-plus10 20%)
+ (skill merciless-assault (slot 1) (display_name 무자비한 맹습) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (level 2) (level 3) (level 4) (level 5)
+   (burst 1 80 0)
+   (burst 2 120 3 (effect exile (targets self (follow_up exile))))
+   (burst 3 160 5))
+ (skill exile (slot 2) (display_name 추방) (selectable false) (input_targets none)
+   (damage_policy area allow_revival)
+   (effect defense-up (each allies
+     (when (not (has_status target outerplane-defense-up)) (apply kappa-defense-up-short))))
+   (effect contact (targets enemies (attack_contact)))
+   (effect water-damage (each (where enemies (element_is target water)) (additional_damage (stat actor defense))))
+   (level 2)
+   (level 3 (effect defense-up (each allies (remove kappa-defense-up-short) (apply outerplane-defense-up))))
+   (level 4) (level 5))
+ (skill desert-wrath (slot 3) (display_name 사막의 진노) (input_targets enemies 1) (cooldown 5)
+   (effect self-purge (each self (clear_buffs all) (clear_debuffs all)))
+   (effect target-purge (each chosen (attempt buff_dispel skip normal check
+     (sequence (clear_buffs all) (clear_debuffs all)))))
+   (effect contact (targets chosen (attack_contact)))
+   (effect exile (when (> (target_count (where chosen (element_is target water))) 0)
+     (targets self (follow_up exile))))
+   (level 2)
+   (level 3 (effect target-purge (each chosen (attempt buff_dispel skip ignore check
+     (sequence (clear_buffs all) (clear_debuffs all))))))
+   (level 4)
+   (level 5 (cooldown 4)))
+ (unlock (growth 4 manual) merciless-assault
+   (trigger team-reduction-4 entered_battle owner 1 (targets allies (apply kappa-growth-reduction))))
+ (unlock (growth 4 assembled) merciless-assault
+   (trigger team-reduction-4 entered_battle owner 1 (targets other_allies (apply kappa-growth-reduction))))
+ (unlock (growth 6 manual) merciless-assault
+   (trigger team-reduction-6 entered_battle owner 1 (targets allies (apply kappa-growth-reduction))))
+ (unlock (growth 6 assembled) merciless-assault
+   (trigger team-reduction-6 entered_battle owner 1 (targets other_allies (apply kappa-growth-reduction))))
+ (unlock (growth 6) merciless-assault
+   (trigger entry-ap entered_battle owner 1 (targets self (ap 25)))))

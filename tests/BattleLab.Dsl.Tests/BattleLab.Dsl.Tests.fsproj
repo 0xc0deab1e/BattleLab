@@ -34,6 +34,7 @@
   <Compile Include="DianneTests.fs" />
   <Compile Include="LeoTests.fs" />
   <Compile Include="ReyTests.fs" />
+  <Compile Include="KappaTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
   <Compile Include="LishaTests.fs" />

@@ -1,0 +1,29 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "k": 9406,
+    "w": 850,
+    "f": 1000
+  },
+  "skills": [
+    "desert-wrath",
+    "exile"
+  ],
+  "checks": {
+    "k": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "desert-wrath": 3
+      },
+      "statuses": [
+        "kappa-growth-reduction",
+        "outerplane-defense-up"
+      ]
+    }
+  }
+}
