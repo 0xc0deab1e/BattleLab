@@ -166,16 +166,21 @@ public static class AccountImport
             var root = JsonInput.Parse(source, "archive", diagnostics);
             if (root.Missing()) return null;
             var known = new Dictionary<int, IReadOnlyList<int>>();
-            int[] Integers(IEnumerable<JsonElement> rows) => rows.Select(x =>
+            int[] Integers(IEnumerable<JsonElement> rows, string path = "archive") => rows.Select(x =>
             {
                 if (x.Nonnegative() is { } value) return value;
-                Add("invalid-archive-value", "archive", Impact.Invalid);
+                Add("invalid-archive-value", path, Impact.Invalid);
                 return -1;
             }).Where(x => x >= 0).ToArray();
+            const string characterPath = "archive/ArchiveCharacterRewardInfo";
+            var priorDiagnosticCount = diagnostics.Count;
             foreach (var row in List(root, "ArchiveCharacterRewardInfo", "archive") ?? [])
                 if (row.Property("CharacterID").Int() is > 0 and { } id &&
-                    known.TryAdd(id, Integers(List(row, "RewardList", "archive") ?? []))) { }
-                else Add("invalid-or-duplicate-archive-character", "archive", Impact.Invalid);
+                    known.TryAdd(id, Integers(List(row, "RewardList", characterPath) ?? [], characterPath + "/RewardList"))) { }
+                else Add("invalid-or-duplicate-archive-character", characterPath, Impact.Invalid);
+            var count = known.Values.SelectMany(rewards => rewards).Sum(value => (long)value);
+            if (count > int.MaxValue) Add("archive-completion-count-overflow", characterPath, Impact.Invalid);
+            int? completionCount = diagnostics.Count == priorDiagnosticCount ? (int)count : null;
             var events = new List<(int, int)>();
             foreach (var row in List(root, "ArchiveEventDungeonInfo", "archive") ?? [])
                 if (row.Property("AreaID").Nonnegative() is { } area && row.Property("DungeonID").Nonnegative() is { } dungeon)
@@ -183,7 +188,10 @@ public static class AccountImport
                 else Add("invalid-archive-event", "archive", Impact.Invalid);
             return new(Integers(List(root, "ArchiveItemInfo", "archive") ?? []), known,
                 Pairs(List(root, "ArchiveItemRewardInfo", "archive") ?? [], "archive", "ItemSubType", "RewardLevel"),
-                Integers(List(root, "ArchiveRelationRewardInfo", "archive") ?? []), events);
+                Integers(List(root, "ArchiveRelationRewardInfo", "archive") ?? []), events)
+            {
+                CharacterCompletionCount = completionCount
+            };
         }
     }
 }

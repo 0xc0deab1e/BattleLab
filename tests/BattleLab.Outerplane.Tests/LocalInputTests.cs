@@ -101,6 +101,8 @@ public sealed class LocalInputTests
         Assert.That(account.Items.Count, Is.EqualTo(account.ItemRows));
         Assert.That(account.GiftLevels?.Count, Is.EqualTo(62));
         Assert.That(account.Synchro?.Count, Is.EqualTo(5));
+        Assert.That(account.Archive?.CharacterRewards.Count, Is.EqualTo(73));
+        Assert.That(account.Archive?.CharacterCompletionCount, Is.EqualTo(176));
         var stats = account.Characters.Keys.Select(id => StatAssembly.Compose(tables, account, id)).ToArray();
         TestContext.Progress.WriteLine($"Characters={account.Characters.Count}, items={account.Items.Count}, equipment={account.Items.Values.Count(x => x.Kind == ItemKind.Equipment)}, materials={account.Items.Values.Count(x => x.Kind == ItemKind.Material)}, equipped={account.EquippedRows}, fused={account.Characters.Values.Count(x => x.FusionDefinitionId.HasValue)}");
         TestContext.Progress.WriteLine($"Stats produced={stats.Count(x => x.Stats is not null)}, complete={stats.Count(x => x.IsComplete)}");
@@ -110,13 +112,17 @@ public sealed class LocalInputTests
             .GroupBy(x => x.Key).OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key}={x.Count()}")));
         Assert.That(account.Diagnostics.Where(x => x.Code.Contains("definition") || x.Code == "missing-equipped-owner"), Is.Empty);
         Assert.That(stats.All(x => x.Stats is { MaxHp: > 0, Speed: > 0 }), Is.True);
-        Assert.That(stats.All(x => x.Diagnostics.Any(d => d.Code == "archive-level-unverified")), Is.True);
+        Assert.That(stats.Select(x => x.Archive).Distinct(),
+            Is.EqualTo(new[] { new ArchiveBonus(176, 8, 70, 70, 70) }));
+        Assert.That(stats.Count(x => x.IsComplete), Is.EqualTo(73));
+        Assert.That(stats.SelectMany(x => x.Diagnostics).Select(d => d.Code),
+            Is.EqualTo(Enumerable.Repeat("effective-level-unverified", 5)));
         if (Environment.GetEnvironmentVariable("BATTLELAB_IMPORT_REPORT") is { Length: > 0 } reportPath)
         {
             var report = stats.Select((x, index) => new
             {
                 RosterPosition = index + 1,
-                x.DefinitionId, x.Progress, x.Stats, x.Evidence, x.IsComplete, x.Assumptions,
+                x.DefinitionId, x.Progress, x.Stats, x.Archive, x.Evidence, x.IsComplete, x.Assumptions,
                 Diagnostics = x.Diagnostics.Select(d => new { d.Code, d.Impact }),
                 DeferredEffects = x.DeferredEffects.Select(d => new { d.Key, d.Amount })
             });

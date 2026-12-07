@@ -5,6 +5,81 @@ namespace BattleLab.Outerplane.Tests;
 
 public sealed class ImportTests
 {
+    [TestCase(0, 111)]
+    [TestCase(2, 111)]
+    [TestCase(3, 121)]
+    [TestCase(5, 121)]
+    [TestCase(6, 129)]
+    public void CharacterArchiveUsesThresholdsAndTruncatesOnlyBaseBonus(int completionCount, int attack)
+    {
+        var tables = Fixture.Tables();
+        var archive = $$"""
+            {"ArchiveCharacterRewardInfo":[{"CharacterID":1,"RewardList":[{{completionCount / 2}}]},
+                {"CharacterID":2,"RewardList":[0,{{completionCount - completionCount / 2}}]}],
+             "ArchiveItemRewardInfo":[{"ItemSubType":1,"RewardLevel":100}],
+             "ArchiveRelationRewardInfo":[100],"ArchiveEventDungeonInfo":[{"AreaID":1,"DungeonID":100}]}
+            """;
+        var account = Fixture.Account(tables, Fixture.Character(0, 1, 200, first: 2), archive: archive);
+        var result = StatAssembly.Compose(tables, account, 101);
+        Assert.That(result.Stats?.Attack, Is.EqualTo(attack));
+        Assert.That(result.IsComplete, Is.True);
+        Assert.That(result.Archive?.CompletionCount, Is.EqualTo(completionCount));
+        Assert.That(StatAssembly.Compose(tables, account, 101, new(ArchiveCount: 0)).Stats?.Attack, Is.EqualTo(111));
+        Assert.That(StatAssembly.Compose(tables, account, 101, new(ArchiveLevel: -1)).Archive, Is.Null);
+    }
+
+    [TestCase(null)]
+    [TestCase("{}")]
+    [TestCase("invalid")]
+    [TestCase("""{"ArchiveCharacterRewardInfo":[{"CharacterID":1}]}""")]
+    [TestCase("""{"ArchiveCharacterRewardInfo":[{"CharacterID":1,"RewardList":[5,-1]}]}""")]
+    [TestCase("""{"ArchiveCharacterRewardInfo":[{"CharacterID":1,"RewardList":[3]},{"CharacterID":1,"RewardList":[3]}]}""")]
+    [TestCase("""{"ArchiveCharacterRewardInfo":[{"CharacterID":1,"RewardList":[2147483647,1]}]}""")]
+    public void InvalidArchiveIsDistinctFromEmptyAndExplicitOverridesTakePriority(string? archive)
+    {
+        var tables = Fixture.Tables();
+        var character = Fixture.Character(0, 1, 200);
+        var account = Fixture.Account(tables, character, archive: archive);
+        var result = StatAssembly.Compose(tables, account, 101);
+        Assert.That(result.Stats?.Attack, Is.EqualTo(101));
+        Assert.That(result.Diagnostics.Select(x => x.Code), Does.Contain("archive-level-unverified"));
+        Assert.That(account.Archive?.CharacterCompletionCount, Is.Null);
+        var empty = Fixture.Account(tables, character, archive: """{"ArchiveCharacterRewardInfo":[]}""");
+        Assert.That(StatAssembly.Compose(tables, empty, 101).IsComplete, Is.True);
+        Assert.That(empty.Archive?.CharacterCompletionCount, Is.Zero);
+        Assert.That(StatAssembly.Compose(tables, account, 101, new(ArchiveLevel: 2)).Stats?.Attack, Is.EqualTo(119));
+        Assert.That(StatAssembly.Compose(tables, account, 101, new(ArchiveCount: 3)).Stats?.Attack, Is.EqualTo(111));
+        Assert.That(StatAssembly.Compose(tables, empty, 101, new(ArchiveLevel: 2, ArchiveCount: 0))
+            .Diagnostics.Select(x => x.Code), Does.Contain("ambiguous-archive-input"));
+    }
+
+    [TestCase(1, 1, 101, true)]
+    [TestCase(1, 2, 111, true)]
+    [TestCase(2, 1, 101, true)]
+    [TestCase(1, 5, 101, true)]
+    [TestCase(1, 6, 101, false)]
+    [TestCase(1, 0, 101, false)]
+    [TestCase(1, null, 101, false)]
+    public void SparsePassivesRequireAValidLevelWithoutInheritingStats(int star, int? first, int attack, bool complete)
+    {
+        var tables = Fixture.Tables();
+        var account = Fixture.Account(tables, Fixture.Character(0, star, 200, first: first));
+        var result = StatAssembly.Compose(tables, account, 101, new(ArchiveLevel: 0));
+        Assert.That(result.Stats?.Attack, Is.EqualTo(attack));
+        Assert.That(result.IsComplete, Is.EqualTo(complete));
+    }
+
+    [TestCase("\"broken\"")]
+    [TestCase("{\"2\":null}")]
+    [TestCase("{\"6\":{\"atk\":10}}")]
+    [TestCase("{\"2\":{\"atk\":\"broken\"}}")]
+    public void DamagedSparseTablesAreRejected(string replacement)
+    {
+        var input = Fixture.Input();
+        input["characters.json"] = input["characters.json"].Replace("""{"2":{"atk":10}}""", replacement);
+        Assert.That(StaticImport.Read(input.GetValueOrDefault, Fixture.Version).Value, Is.Null);
+    }
+
     [TestCase(0, 1, 100, 0, 15000, 199)]
     [TestCase(1, 5, 105, 200, 15000, 257)]
     [TestCase(2, 7, 110, 400, 15000, 288)]
@@ -130,16 +205,17 @@ internal static class Fixture
         return imported.Value!;
     }
 
-    internal static AccountState Account(StaticData tables, object character, IEnumerable<object>? items = null) =>
+    internal static AccountState Account(StaticData tables, object character, IEnumerable<object>? items = null,
+        string? archive = """{"ArchiveCharacterRewardInfo":[]}""") =>
         AccountImport.Read(new(JsonSerializer.Serialize(new { CharList = new[] { character } }),
             JsonSerializer.Serialize(new { ItemList = items ?? [] }), """{"GiftList":[]}""",
-            """{"ArchiveCharacterRewardInfo":[],"ArchiveItemInfo":[],"ArchiveItemRewardInfo":[],"ArchiveRelationRewardInfo":[],"ArchiveEventDungeonInfo":[]}""",
+            archive,
             """{"SynchroList":[]}"""), tables).Value!;
 
-    internal static object Character(int step, int star, int xp, int fusion = 0) => new
+    internal static object Character(int step, int star, int xp, int fusion = 0, int? first = 1) => new
     {
         CharID = 1, CharUID = 101, FusionCharID = fusion, FusionLevel = 1, Exp = xp,
-        TransStar = star, LevelMaxStep = step, First = 1, Second = 1, Ultimate = 1,
+        TransStar = star, LevelMaxStep = step, First = first, Second = 1, Ultimate = 1,
         UnusedAccountIdentifier = "ignored fixture field"
     };
 
@@ -158,9 +234,11 @@ internal static class Fixture
             "spd":{"min":101,"max":101},"eff":{"min":10,"max":10},"res":{"min":10,"max":10},
             "chc":{"min":5,"max":5},"chd":{"min":150,"max":150}},
             "evoByLevel":{"5":{"atk":10},"7":{"atk":5},"8":{"atk":3}},
-            "transcendByStar":{"1":{"showUIStar":1,"starPlus":0,"skillLevel":0},"5":{"showUIStar":4,"starPlus":1,"skillLevel":2,"atkPct":19},
+            "transcendByStar":{"1":{"showUIStar":1,"starPlus":0,"skillLevel":0},"2":{"showUIStar":2,"starPlus":0,"skillLevel":1},
+            "5":{"showUIStar":4,"starPlus":1,"skillLevel":2,"atkPct":19},
             "7":{"showUIStar":5,"starPlus":1,"skillLevel":3,"atkPct":25},"8":{"showUIStar":5,"starPlus":2,"skillLevel":3,"atkPct":28}},
-            "skill8ByLevel":{"2":{"atk":2},"3":{"atk":3}}, "corePassiveByFusion":{"1":{"atk":30}}}
+            "skill8ByLevel":{"2":{"atk":2},"3":{"atk":3}}, "s1ByLevel":{"2":{"atk":10}},
+            "s2ByLevel":{}, "s3ByLevel":{}, "corePassiveByFusion":{"1":{"atk":30}}}
             """;
         string[] slots = ["weapon", "helmet", "gloves", "armor", "ooparts", "exclusive", "accessory"];
         return new()
@@ -172,8 +250,8 @@ internal static class Fixture
             ["exp-character.json"] = JsonSerializer.Serialize(Enumerable.Range(0, 121).Select(x => x * 100)),
             ["char-level-max.json"] = """{"3|1":{"maxLevel":105,"statModifierAfter100":200},"3|2":{"maxLevel":110,"statModifierAfter100":400},"3|3":{"maxLevel":120,"statModifierAfter100":700}}""",
             ["progression.json"] = """{"evoUnlockLevel":{"5":80,"7":105,"8":110}}""",
-            ["archive-bonus.json"] = """[{"requiredCount":3,"level":1}]""",
-            ["codex-curve.json"] = """[{}, {"atkPct":10}]""",
+            ["archive-bonus.json"] = """[{"requiredCount":3,"level":1},{"requiredCount":6,"level":2}]""",
+            ["codex-curve.json"] = """[{}, {"atkPct":10}, {"atkPct":18}]""",
             ["enhance.json"] = """
                 {"enhanceFactor":0.4,"tierFactor":0.05,"maxEnhanceLevel":10,
                 "singularity":{"activation":0.15,"steps":[0.1,0.1,0.1]},"expCurves":

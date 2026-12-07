@@ -59,6 +59,8 @@ public sealed class StaticData
 
 public static class StaticImport
 {
+    internal const int MaxSkillLevel = 5;
+    internal const int MaxTranscendenceSkillLevel = 4;
     private static readonly string[] RequiredTables = [
         "version", "archive-bonus", "buffs", "char-level-max", "characters", "codex-curve", "ee-passives",
         "enhance", "equipment-passives", "equipment", "exp-character", "gems", "multi-tier-passives",
@@ -133,13 +135,30 @@ public static class StaticImport
                 baseline[key] = (min, max);
             }
             Dictionary<int, StatBlock> Blocks(string key) => ById(ing.Property(key), path + "/" + key, Block);
+            Dictionary<int, StatBlock> SparsePassive(string key, int maxLevel)
+            {
+                var rows = ing.Property(key);
+                var location = path + "/" + key;
+                if (rows.ValueKind != JsonValueKind.Object)
+                    diagnostics.Add(new("invalid-passive-table", location, Impact.Invalid));
+                var blocks = ById(rows, location, (row, where) =>
+                {
+                    if (row.ValueKind != JsonValueKind.Object)
+                        diagnostics.Add(new("invalid-passive-row", where, Impact.Invalid));
+                    return Block(row, where);
+                });
+                foreach (var level in blocks.Keys.Where(level => level > maxLevel))
+                    diagnostics.Add(new("invalid-passive-level", location + "/" + level, Impact.Invalid));
+                return blocks;
+            }
             return new(new(id, RequiredInt(row, "star", path), row.Property("element").Text(), row.Property("cls").Text()),
                 baseline, Blocks("evoByLevel"),
                 ById(ing.Property("transcendByStar"), path + "/transcendByStar", (r, where) =>
                     new Transcend(RequiredInt(r, "showUIStar", where), RequiredInt(r, "starPlus", where),
                         RequiredInt(r, "skillLevel", where), Block(r, where))),
-                Block(ing.Property("classPassive"), path), Blocks("skill8ByLevel"),
-                [Blocks("s1ByLevel"), Blocks("s2ByLevel"), Blocks("s3ByLevel")], Blocks("corePassiveByFusion"),
+                Block(ing.Property("classPassive"), path), SparsePassive("skill8ByLevel", MaxTranscendenceSkillLevel),
+                [SparsePassive("s1ByLevel", MaxSkillLevel), SparsePassive("s2ByLevel", MaxSkillLevel),
+                    SparsePassive("s3ByLevel", MaxSkillLevel)], Blocks("corePassiveByFusion"),
                 ById(ing.Property("geasByNode"), path + "/geasByNode", (r, where) =>
                     new Geas(r.Property("source").Text() ?? "", ById(r.Property("levels"), where, Block))));
         }

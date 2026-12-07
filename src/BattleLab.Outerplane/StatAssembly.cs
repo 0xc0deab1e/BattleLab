@@ -10,6 +10,7 @@ public static class StatAssembly
         var diagnostics = new List<Diagnostic>();
         var deferred = new List<DeferredEffect>();
         var assumptions = new List<string>();
+        ArchiveBonus? archiveBonus = null;
         if (!account.Characters.TryGetValue(characterId, out var character))
         {
             Issue("missing-character-instance", path);
@@ -73,11 +74,11 @@ public static class StatAssembly
         var awakening = new StatBlock();
         var premium = new StatBlock();
         premium.Add(definition.ClassPassive);
-        if (transcend.SkillLevel > 0 && definition.Skill8.Count != 0)
-            AddLevel(definition.Skill8, transcend.SkillLevel, premium, "skill8");
+        if (transcend.SkillLevel != 0)
+            AddSparsePassive(definition.Skill8, transcend.SkillLevel, StaticImport.MaxTranscendenceSkillLevel, "skill8");
         var levels = new[] { character.Skills.First, character.Skills.Second, character.Skills.Ultimate };
         for (var i = 0; i < levels.Length; i++)
-            if (definition.Skills[i].Count != 0) AddLevel(definition.Skills[i], levels[i], premium, "skill" + (i + 1));
+            AddSparsePassive(definition.Skills[i], levels[i], StaticImport.MaxSkillLevel, "skill" + (i + 1));
         if (character.FusionDefinitionId.HasValue)
             AddLevel(definition.Fusion, character.FusionLevel, premium, "fusion");
         if (account.GiftLevels is not null)
@@ -128,6 +129,12 @@ public static class StatAssembly
             if (chosen is { } index && available.TryGetValue(index, out var stats)) bucket.Add(stats);
             else Issue("unverified-stat-passive-level", path + "/" + field);
         }
+        void AddSparsePassive(Dictionary<int, StatBlock> available, int? chosen, int maxLevel, string field)
+        {
+            if (chosen is not (>= 1) || chosen > maxLevel)
+                Issue("unverified-stat-passive-level", path + "/" + field);
+            else if (available.TryGetValue(chosen.Value, out var stats)) premium.Add(stats);
+        }
         StatBlock ReadArchive()
         {
             if (options.ArchiveLevel.HasValue && options.ArchiveCount.HasValue)
@@ -135,14 +142,19 @@ public static class StatAssembly
                 Issue("ambiguous-archive-input", "archive");
                 return new();
             }
-            int? selected = options.ArchiveLevel;
-            if (options.ArchiveCount is >= 0 and { } count)
+            var completionCount = options.ArchiveLevel.HasValue ? null :
+                options.ArchiveCount ?? account.Archive?.CharacterCompletionCount;
+            var selected = options.ArchiveLevel;
+            if (completionCount is >= 0 and { } count)
                 selected = tables.ArchiveThresholds.Where(row => row.Count <= count)
                     .Select(row => row.Level).DefaultIfEmpty(0).Max();
             if (selected is >= 0 and { } resolved && resolved < tables.ArchiveRates.Length)
             {
-                assumptions.Add($"archive: explicitly supplied {(options.ArchiveCount.HasValue ? "count" : "level")}");
-                return tables.ArchiveRates[resolved];
+                var rates = tables.ArchiveRates[resolved];
+                archiveBonus = new(completionCount, resolved, rates.Get("atkPct"), rates.Get("defPct"), rates.Get("hpPct"));
+                assumptions.Add(options.ArchiveLevel.HasValue ? "archive: explicitly supplied level" :
+                    options.ArchiveCount.HasValue ? "archive: explicitly supplied count" : "archive: character rewards");
+                return rates;
             }
             Issue(options.ArchiveCount.HasValue || options.ArchiveLevel.HasValue ? "invalid-archive-input" : "archive-level-unverified", "archive");
             assumptions.Add("archive: unresolved bonus excluded");
@@ -150,6 +162,9 @@ public static class StatAssembly
         }
         void Issue(string code, string location) => diagnostics.Add(new(code, location, Impact.Incomplete));
         AssemblyResult Result(Progress? resultProgress, StatSheet? stats, int definitionId) =>
-            new(tables.Version, characterId, definitionId, resultProgress, stats, diagnostics.ToArray(), deferred.ToArray(), assumptions.ToArray());
+            new(tables.Version, characterId, definitionId, resultProgress, stats, diagnostics.ToArray(), deferred.ToArray(), assumptions.ToArray())
+            {
+                Archive = archiveBonus
+            };
     }
 }

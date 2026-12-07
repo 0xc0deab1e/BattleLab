@@ -21,7 +21,10 @@ public sealed record ItemInstance(ulong Id, int DefinitionId, ItemKind Kind, ulo
     int? SingularityStep, int? SingularityLevel, int? SingularityOption, IReadOnlyList<int>? MainOptions,
     IReadOnlyList<SubOption>? SubOptions);
 public sealed record ArchiveState(IReadOnlyList<int> ItemIds, IReadOnlyDictionary<int, IReadOnlyList<int>> CharacterRewards,
-    IReadOnlyDictionary<int, int> ItemRewards, IReadOnlyList<int> Relations, IReadOnlyList<(int Area, int Dungeon)> Events);
+    IReadOnlyDictionary<int, int> ItemRewards, IReadOnlyList<int> Relations, IReadOnlyList<(int Area, int Dungeon)> Events)
+{
+    public int? CharacterCompletionCount { get; internal init; }
+}
 public sealed record AccountState(IReadOnlyDictionary<ulong, CharacterInstance> Characters,
     IReadOnlyDictionary<ulong, ItemInstance> Items, IReadOnlyDictionary<int, int>? GiftLevels,
     ArchiveState? Archive, IReadOnlyDictionary<int, ulong>? Synchro, IReadOnlyList<Diagnostic> Diagnostics,
@@ -34,6 +37,8 @@ public sealed record AssemblyOptions(int? ArchiveLevel = null, int? ArchiveCount
 public sealed record Progress(int EarnedLevel, int EffectiveLevel, int MaximumLevel, int ModifierPermille,
     int Transcendence, int DisplayStars, int PlusSteps);
 public sealed record DeferredEffect(string Source, string Key, decimal? Amount = null);
+public sealed record ArchiveBonus(int? CompletionCount, int Level, decimal AttackRatePermille,
+    decimal DefenseRatePermille, decimal HpRatePermille);
 
 // All rate fields in a stat sheet use permille. Flat values use the game's display units.
 public sealed record StatSheet(int Attack, int Defense, int MaxHp, int Speed, int Effectiveness, int Resistance,
@@ -44,6 +49,7 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     StatSheet? Stats, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<DeferredEffect> DeferredEffects,
     IReadOnlyList<string> Assumptions)
 {
+    public ArchiveBonus? Archive { get; internal init; }
     public string Evidence => "FormulaDerived";
     public bool IsComplete => Stats is not null && Diagnostics.All(x => x.Impact == Impact.Deferred);
 }
