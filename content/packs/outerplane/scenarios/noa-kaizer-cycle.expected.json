@@ -1,0 +1,33 @@
+{
+  "seed": "17",
+  "turns": "4",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "n": 7618,
+    "e": 5000,
+    "f": 5000
+  },
+  "skills": [
+    "kaizer-knuckle",
+    "kaizer-cannon",
+    "kaizer-knuckle",
+    "kaizer-cannon",
+    "kaizer-knuckle",
+    "kaizer-cannon",
+    "noa-kaizer-x"
+  ],
+  "checks": {
+    "n": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "noa-kaizer-x": 4
+      },
+      "statuses": [
+        "outerplane-critical-up"
+      ]
+    }
+  }
+}
