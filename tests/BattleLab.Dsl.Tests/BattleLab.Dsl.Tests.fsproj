@@ -29,6 +29,7 @@
   <Compile Include="ValentineTests.fs" />
   <Compile Include="SnowTests.fs" />
   <Compile Include="OroxTests.fs" />
+  <Compile Include="SteropeTests.fs" />
   <Compile Include="DianneTests.fs" />
   <Compile Include="LeoTests.fs" />
   <Compile Include="ReyTests.fs" />

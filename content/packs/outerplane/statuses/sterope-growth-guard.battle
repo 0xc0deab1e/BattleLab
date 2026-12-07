@@ -1,0 +1,2 @@
+(status sterope-growth-guard (category unique) (dispellable false) (stacking independent)
+ (modifier damage_reduction flat 0.024 always dynamic))

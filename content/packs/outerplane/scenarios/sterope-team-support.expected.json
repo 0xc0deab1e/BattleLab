@@ -1,0 +1,52 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "s": 1000,
+    "ally": 1000,
+    "foe": 1000
+  },
+  "skills": [
+    "wait",
+    "fight-ferociously"
+  ],
+  "checks": {
+    "s": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "fight-ferociously": 3
+      },
+      "statuses": [
+        "outerplane-defense-up",
+        "outerplane-effectiveness-up",
+        "sterope-growth-guard",
+        "sterope-growth-guard"
+      ]
+    },
+    "ally": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "wait": 1
+      },
+      "statuses": [
+        "outerplane-defense-up",
+        "outerplane-effectiveness-up",
+        "sterope-growth-guard",
+        "sterope-growth-guard"
+      ]
+    },
+    "foe": {
+      "actionPoints": 0,
+      "gauge": "99",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-heal-block"
+      ]
+    }
+  }
+}
