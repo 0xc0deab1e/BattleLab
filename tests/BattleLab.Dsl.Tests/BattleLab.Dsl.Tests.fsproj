@@ -4,6 +4,7 @@
   <Compile Include="Tests.fs" />
   <Compile Include="AmeTests.fs" />
   <Compile Include="LunaTests.fs" />
+  <Compile Include="FaenanTests.fs" />
   <Compile Include="DeltaTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="AsteiTests.fs" />

@@ -1,0 +1,7 @@
+(unit faenan-fixture-helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter f faenan blue (growth 5) (max_hp 1000) (hp 400) (gauge 100) (ap 200) (levels (healing-prayer 5)))
+ (fighter a faenan-fixture-helper blue (max_hp 2000) (hp 500) (gauge 20))
+ (fighter b faenan-fixture-helper blue (hp 100) (gauge 10))
+ (fighter e faenan-fixture-helper red)
+ (act f healing-prayer (burst 3)))

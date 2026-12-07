@@ -22,6 +22,7 @@ module internal OuterplaneImport =
     let private definitions =
         Map [ (2000110, None), ("mystic-sage-ame", ["repent"; "time-of-enlightenment"; "sacred-paw"])
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
+              (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
               (2000100, None), ("demiurge-delta", ["code-purifier"; "code-icarus"; "code-reverse"])
               (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
