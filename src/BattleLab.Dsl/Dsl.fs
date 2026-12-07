@@ -656,7 +656,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -753,6 +753,17 @@ module Dsl =
                 SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false
                 ProvokeToSource = arg n "provoke_to_source" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false
+                BlockedBuffChanges =
+                    Map.tryFind "block_buffs" opts
+                    |> Option.defaultValue []
+                    |> List.map (fun node ->
+                        match atom node with
+                        | "new" -> NewBuff
+                        | "refresh" -> RefreshBuff
+                        | "stack" -> AddBuffStack
+                        | "extend" -> ExtendBuffDuration
+                        | _ -> fail node "Expected new, refresh, stack or extend")
+                    |> Set.ofList
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
                 BurstCostReduction =
                     arg n "burst_cost_reduction" opts
