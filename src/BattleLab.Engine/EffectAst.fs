@@ -67,6 +67,9 @@ module EffectAst =
         | EventHpAfter
         | EventHpBeforeRatio
         | EventHpAfterRatio
+        | ShieldRemaining of UnitReference
+        | EventAbsorbedDamage
+        | EventHpLost
         | Add of Value * Value
         | Subtract of Value * Value
         | Multiply of Value * Value
@@ -79,6 +82,7 @@ module EffectAst =
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
         | EventWasCritical
+        | EventWasAttackDefeat
         | EventStatusIs of statusId: string
         | EventStatusExpired of statusId: string
         | EventActionKindIs of ActionKind
@@ -116,7 +120,7 @@ module EffectAst =
         and private validValue scoped = function
             | Number _ -> true
             | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
-            | StatusStacksOf(role,_) -> validRole scoped role
+            | StatusStacksOf(role,_) | ShieldRemaining role -> validRole scoped role
             | StatusCount(role,_) -> validRole scoped role
             | TargetCount target | DeathCount target -> validTarget scoped target
             | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->

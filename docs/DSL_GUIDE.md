@@ -33,6 +33,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 ## 효과와 상태
 
+`(has_shield ROLE)`과 `(shield_remaining ROLE)`은 현재 남은 흡수 용량을 읽는다. `event_absorbed_damage`는 실드 흡수 사건의 개별 흡수량 또는 피해 결과의 총 흡수량이다. `event_hp_lost`는 실제 HP 손실이다. `(event_attack_defeat)`는 공격 피해로 발생한 사망 이벤트를 식별한다. 행동 전체에 귀속된 수치는 기존 `total_damage`와 `total_hp_lost`를 사용한다.
+
 `(raise_all_cooldowns configured TURNS)`는 쿨타임이 양수로 정의된 선택 가능 스킬을 늘린다. `active`는 그중 현재 쿨타임이 진행 중인 스킬에 한정한다. 기본기와 비선택 스킬은 제외한다. 예약은 기존 실행 시점 자격 검사를 따른다. `(each chosen (attempt cooldown_increase ...))` 안에서 사용하면 기존 활성화·저항·면역 정책을 대상당 한 번 적용한다.
 
 - `(targets SELECTOR OP)`는 하나의 연산을 같은 스냅샷에서 평가한다. `(each SELECTOR EFFECT ...)`는 대상별로 순차 실행한다. 선택자는 `self`, `chosen`, `allies`, `other_allies`, `enemies`, `previous` 및 `(limit SOURCE N)`, `(highest SOURCE STAT)`, `(random SOURCE N)`이다.

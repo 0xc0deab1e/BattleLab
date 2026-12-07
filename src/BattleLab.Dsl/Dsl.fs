@@ -138,6 +138,8 @@ module Dsl =
         | Atom(_, "event_hp_after") -> EventHpAfter
         | Atom(_, "event_hp_before_ratio") -> EventHpBeforeRatio
         | Atom(_, "event_hp_after_ratio") -> EventHpAfterRatio
+        | Atom(_, "event_absorbed_damage") -> EventAbsorbedDamage
+        | Atom(_, "event_hp_lost") -> EventHpLost
         | Atom _ -> literal n
         | _ ->
             match parts n with
@@ -156,6 +158,7 @@ module Dsl =
                 if kind = "death_count" then DeathCount selected else TargetCount selected
             | "if", [test; yes; no] -> IfValue(condition statuses scoped test,value statuses scoped yes,value statuses scoped no)
             | "hp_ratio", [who] -> HpRatio(readRole statuses scoped who)
+            | "shield_remaining", [who] -> ShieldRemaining(readRole statuses scoped who)
             | "hits", [scope] -> HitCount(hitScope scope)
             | "contacts", [scope] -> ContactCount(hitScope scope)
             | "dispelled_enemy_buffs", [scope] -> DispelledEnemyBuffCount(hitScope scope)
@@ -174,6 +177,8 @@ module Dsl =
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
         | "event_critical", [] -> EventWasCritical
+        | "event_attack_defeat", [] -> EventWasAttackDefeat
+        | "has_shield", [who] -> Compare(ShieldRemaining(readRole statuses scoped who), Greater, number 0)
         | "event_action_kind", [name] ->
             let kind =
                 match atom name with

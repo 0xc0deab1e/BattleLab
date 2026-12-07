@@ -194,6 +194,12 @@ module EffectEvaluator =
         let hpRatio project change =
             Rational.divideByPositive (Rational.ofInt (project change)) (Rational.ofInt change.MaxHp)
 
+        let damageEvent read =
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(AttackHit hit | DamageApplied hit) -> Ok(read hit.Result)
+            | Some(DamageResolved row | DamageBlocked row | DamageShared row) -> Ok(read row)
+            | _ -> Error MissingDamageEvent
+
         match value with
         | Number number -> Ok number
         | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat context.State key)
@@ -245,6 +251,22 @@ module EffectEvaluator =
         | EventHpAfter -> eventHp (_.After >> Rational.ofInt)
         | EventHpBeforeRatio -> eventHp (hpRatio _.Before)
         | EventHpAfterRatio -> eventHp (hpRatio _.After)
+        | ShieldRemaining role ->
+            resolveUnit context role |> Result.map (fun unit ->
+                unit.Statuses |> StatusInstance.all
+                |> Seq.filter (fun status ->
+                    status.Value.Numerator > 0I &&
+                    (status.Definition.Interceptors |> List.exists (fun rule ->
+                        rule.Scope = Incoming && rule.Intervention = AbsorbWithStatusValue)))
+                |> Seq.fold (fun total status -> Rational.add total status.Value) (Rational.ofInt 0))
+        | EventAbsorbedDamage ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(ShieldAbsorbed(_, shield)) -> Ok(Rational.ofInt shield.Amount)
+            | _ -> damageEvent (_.Absorbed >> Rational.ofInt)
+        | EventHpLost ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(HpChanged change) -> Ok(Rational.ofInt (max 0 (change.Before - change.After)))
+            | _ -> damageEvent (_.HpLost >> Rational.ofInt)
         | Add(left, right) -> arithmetic left right Rational.add
         | Subtract(left, right) -> arithmetic left right Rational.subtract
         | Multiply(left, right) -> arithmetic left right Rational.multiply
@@ -281,6 +303,11 @@ module EffectEvaluator =
             | Some(StatusDurationExtended(_, actual, _, _))
             | Some(StatusStacksChanged(_, actual, _, _)) -> Ok(actual = id)
             | _ -> Ok false
+        | EventWasAttackDefeat ->
+            context.Roles.TriggerEvent |> Option.exists (fun signal ->
+                match signal.Event, signal.Damage with
+                | Died _, Some damage -> damage.Profile.IsAttackHit
+                | _ -> false) |> Ok
         | EventStatusExpired id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
