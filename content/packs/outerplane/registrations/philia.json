@@ -1,0 +1,159 @@
+{
+  "entries": [
+    {
+      "id": "philia",
+      "kind": "unit",
+      "name": "Philia",
+      "localizedNames": {
+        "ko": "필리아"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/philia.battle",
+      "dependencies": [
+        "outerplane/philia-shocked-marker",
+        "outerplane/philia-growth-critical",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-effectiveness-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/philia",
+        "https://outerpedia.com/characters/philia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000018.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON 표시값의 4·6성 치확 제외",
+      "scope": "단일 대상 게이지·기절, 감전 부여 표지, 버스트 AP 및 장비 적용, 초월 치확·AP",
+      "observations": [
+        "observations/philia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "스킬 원본 레벨별 발동률·기본 CT·버스트, 장비 효과 및 초월 단계",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "게이지 감소 저항 판정, 감전 재부여, 장비 공격 접촉 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "미확인 피해 계수는 사용하지 않습니다. 인게임 직접 대조는 하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해 및 감전",
+          "specification": "스킬·버스트 피해, 감전 대상 S2 피해 증가, 감전의 지속 피해 및 AP 획득 감소",
+          "missing": "스킬 및 감전 피해 계수, 감전에 의한 AP 획득 수정의 구체적 적용 범위",
+          "required": "스킬·감전 계수 실측 및 AP 획득 규칙 검증",
+          "impact": "HP와 감전에 의한 AP 변동은 계산하지 않으며 감전은 부여·지속시간 표지만 모델링합니다.",
+          "observation": "observations/philia.md"
+        },
+        {
+          "subject": "체인과 협공 전용 효과",
+          "specification": "별도 2턴 감전이 붙는 체인·협공 및 WG",
+          "missing": "체인/WG와 협공 전용 공격 내용",
+          "required": "체인/WG 및 협공 효과 정책",
+          "impact": "체인·협공 고유 효과는 분석 대상이 아닙니다.",
+          "observation": "observations/philia.md"
+        },
+        {
+          "subject": "기본 스탯 프로필과 장비 주옵션",
+          "specification": "레벨별 ATK/DEF/HP 성장과 명속성 대상 효과 적중",
+          "missing": "수동 프로필 성장 자동 조립 및 장비 주옵션의 정확한 수치",
+          "required": "스탯 조립 입력 또는 장비 주옵션 수치 관측",
+          "impact": "수동 프로필은 Lv.120 6성 도감값에서 시작하며, 성장에 따라 치확/AP만 변경합니다.",
+          "observation": "observations/philia.md"
+        }
+      ]
+    },
+    {
+      "id": "philia-shocked-marker",
+      "kind": "status",
+      "name": "필리아 감전 표지",
+      "file": "statuses/philia-shocked-marker.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/philia",
+        "https://outerpedia.com/characters/philia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000018.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON 표시값의 4·6성 치확 제외",
+      "scope": "부여·1턴 지속·재부여 표지",
+      "observations": [
+        "observations/philia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "부여·1턴 지속·재부여 표지",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "필리아 범위의 표지만 구현하며 공용 감전을 대체하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해 및 감전",
+          "specification": "스킬·버스트 피해, 감전 대상 S2 피해 증가, 감전의 지속 피해 및 AP 획득 감소",
+          "missing": "스킬 및 감전 피해 계수, 감전에 의한 AP 획득 수정의 구체적 적용 범위",
+          "required": "스킬·감전 계수 실측 및 AP 획득 규칙 검증",
+          "impact": "HP와 감전에 의한 AP 변동은 계산하지 않으며 감전은 부여·지속시간 표지만 모델링합니다.",
+          "observation": "observations/philia.md"
+        }
+      ]
+    },
+    {
+      "id": "philia-growth-critical",
+      "kind": "status",
+      "name": "필리아 초월 치명 확률",
+      "file": "statuses/philia-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/philia",
+        "https://outerpedia.com/characters/philia",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000018.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON 표시값의 4·6성 치확 제외",
+      "scope": "4성 및 6성 수동 프로필 치명 확률 +3%p씩",
+      "observations": [
+        "observations/philia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "4성 및 6성 수동 프로필 치명 확률 +3%p씩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "philia-single-target-control",
+      "file": "scenarios/philia-single-target-control.battle",
+      "definitions": [
+        "outerplane/philia"
+      ],
+      "description": "Verify single-target priority loss, unaffected second enemy, Lv3 S3 buff and base EE shock marker."
+    }
+  ]
+}

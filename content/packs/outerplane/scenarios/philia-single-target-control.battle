@@ -1,0 +1,7 @@
+(unit philia-dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+  (fighter p philia blue (growth 6) (gauge 100) (max_hp 1000)
+    (effectiveness 999) (levels (out-of-my-way 3)) (equipment philia-ee))
+  (fighter target philia-dummy red (gauge 70))
+  (fighter idle philia-dummy red (gauge 60))
+  (act p out-of-my-way target))

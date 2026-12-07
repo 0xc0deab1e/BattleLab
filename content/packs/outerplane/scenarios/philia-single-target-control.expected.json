@@ -1,0 +1,42 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "p": 1000,
+    "target": 1000,
+    "idle": 1000
+  },
+  "skills": [
+    "out-of-my-way"
+  ],
+  "checks": {
+    "p": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "out-of-my-way": 3
+      },
+      "statuses": [
+        "outerplane-effectiveness-up",
+        "philia-growth-critical"
+      ]
+    },
+    "target": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {},
+      "statuses": [
+        "philia-shocked-marker"
+      ]
+    },
+    "idle": {
+      "actionPoints": 0,
+      "gauge": "60",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}
