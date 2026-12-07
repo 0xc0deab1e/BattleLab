@@ -108,3 +108,14 @@ let growthUsesOnlyOneEffectivenessTier (growth: int) (status: string) (ap: int) 
  (fighter d dummy red) (act i twin-fireball d))""")
     eq [status] (r.State.Units["i"].Statuses |> Map.keys |> List.ofSeq)
     eq ap r.State.Units["i"].ActionPoints
+
+[<Test>]
+let assembledIrisKeepsEntryApWithoutDuplicatingGrowthEffectiveness () =
+    let stats = "(stat_source assembled) (speed 133) (max_hp 6624) (attack 1622) (defense 1171) (effectiveness 190) (resilience 130) (critical_rate 15%) (critical_damage 180%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"
+    let r = run (units + $"""
+(scenario (seed 89) (max_turns 1)
+ (fighter i iris blue (growth 6) (gauge 100) {stats})
+ (fighter d dummy red) (act i twin-fireball d))""")
+    eq false (has "i" "iris-growth-effectiveness-3" r)
+    eq false (has "i" "iris-growth-effectiveness-6" r)
+    eq 25 r.State.Units["i"].ActionPoints
