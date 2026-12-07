@@ -1,0 +1,27 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "v": 1000,
+    "earth": 1000,
+    "water": 1000
+  },
+  "skills": [
+    "my-bloody-valentine"
+  ],
+  "checks": {
+    "earth": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {}
+    },
+    "water": {
+      "actionPoints": 0,
+      "gauge": "30",
+      "cooldowns": {}
+    }
+  }
+}
