@@ -806,6 +806,14 @@ module Battle =
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
         | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
         | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
+        | ApplyDotDamage(id, input) ->
+            match Map.tryFind id execution.State.Units with
+            | Some target when alive target ->
+                match QuantifiedDamage.calculateDot input |> QuantifiedDamage.toRequest with
+                | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
+                | Ok amount ->
+                    applyDamageWithBasis rules origin source execution id amount DamageProfile.periodic StatFormula
+            | _ -> execution
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp

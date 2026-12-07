@@ -149,6 +149,11 @@ module EffectAst =
         | BonusDamageIncrease of Value
         | BonusFinalDamageIncrease of Value
 
+    type DamageRateBonus =
+        | AddDamageRate of Value
+        | AddStatDamageRate of stat: Value * factor: Value
+        | AddMissingTargetsDamageRate of targetsHit: Value * factor: Value
+
     type IntegerSkillDamage =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
@@ -157,6 +162,7 @@ module EffectAst =
           EvadeChance: Value
           Marked: bool
           FinalReductions: Value list
+          RateBonuses: DamageRateBonus list
           Hits: (int * int * HitDecision option) list }
 
     type Operation =
@@ -172,6 +178,7 @@ module EffectAst =
         | DealScaledDamage of SkillDamage
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
+        | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value
         | RestoreHp of Value
         | Resurrect of Value
         | DefeatTarget of cause: string
