@@ -1,0 +1,46 @@
+(unit shu
+ (stats (speed 104) (max_hp 6712) (attack 1229) (defense 1923)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
+   (effectiveness 120) (resilience 246))
+ (element water) (battle_type healer) (growth_range 1 6) (ultimate its-party-time)
+ (skill dropping-the-beat (slot 1) (display_name 비트 갑니다!) (input_targets enemies 1)
+  (effect contact (targets chosen (attack_contact)))
+  (effect recovery (if (> burst_level 0)
+    (targets allies (heal (* (stat target max_hp) 5%)))
+    (targets (lowest allies hp) (heal (* (stat target max_hp) 5%)))))
+  (level 2)
+  (level 3 (effect recovery (if (> burst_level 0)
+    (targets allies (heal (* (stat target max_hp) 7%)))
+    (targets (lowest allies hp) (heal (* (stat target max_hp) 7%))))))
+  (level 4)
+  (level 5 (effect recovery (if (> burst_level 0)
+    (targets allies (heal (* (stat target max_hp) 10%)))
+    (targets (lowest allies hp) (heal (* (stat target max_hp) 10%))))))
+  (burst 1 100 0)
+  (burst 2 150 3 (effect share-ap (targets allies (ap 25)))))
+ (skill lets-get-the-party-started (slot 2) (display_name 분위기 띄워보자!) (input_targets enemies 1) (cooldown 5)
+  (effect dispel (each chosen (attempt buff_dispel skip normal check (clear_buffs 1))))
+  (level 2 (cooldown 4))
+  (level 3 (effect dispel (each chosen (attempt buff_dispel skip normal check (clear_buffs 2)))))
+  (level 4 (cooldown 3))
+  (level 5 (effect dispel (each chosen (attempt buff_dispel skip normal check (clear_buffs all))))))
+ (skill its-party-time (slot 3) (display_name 파티 시간이야!) (input_targets none) (cooldown 6)
+  (effect aid (each allies
+    (heal (* (stat target max_hp) (if (> (status_count target debuff) 0) 5.25% 5%)))
+    (clear_debuffs 1)))
+  (level 2 (cooldown 5))
+  (level 3 (effect aid (each allies
+    (heal (* (stat target max_hp) (if (> (status_count target debuff) 0) 17.25% 15%)))
+    (clear_debuffs 1))))
+  (level 4 (cooldown 4))
+  (level 5 (effect aid (each allies
+    (heal (* (stat target max_hp) (if (> (status_count target debuff) 0) 17.25% 15%)))
+    (clear_debuffs 2)))))
+ (unlock (growth 4 manual) dropping-the-beat
+  (trigger shu-speed entered_battle owner 1 (targets self (apply shu-growth-speed))))
+ (unlock (growth 6 manual) dropping-the-beat
+  (trigger shu-speed-extra entered_battle owner 1 (targets self (apply shu-growth-speed))))
+ (unlock (growth 6) dropping-the-beat
+  (trigger shu-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment shu-ee-plus10) dropping-the-beat
+  (effect gear-cooldown (chance 30% (targets self (lower_cooldown its-party-time 1)) (sequence)))))

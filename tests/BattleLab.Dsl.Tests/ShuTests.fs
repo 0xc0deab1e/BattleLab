@@ -1,0 +1,78 @@
+module BattleLab.Dsl.ShuTests
+
+open System.IO
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private read name = name, File.ReadAllText(Path.Combine(root, name))
+let private pack = [read "units/shu.battle"; read "statuses/shu-growth-speed.battle"]
+let private run source = Dsl.loadMany (("shu-case.battle", source) :: pack) |> ok |> Scenario.run |> ok
+
+[<TestCase(0, 0, 105, 300, 0)>]
+[<TestCase(1, 100, 105, 440, 0)>]
+[<TestCase(2, 150, 105, 440, 25)>]
+let basicUsesAbsoluteCurrentHpAndBurstExpandsOnlyHealing burst ap selfHp allyHp expectedAp =
+    let selection = if burst = 0 then "" else $"(burst {burst})"
+    let result = run $"""
+    (unit case-dummy (stats (speed 80) (max_hp 2000)) (skill idle (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s shu blue (gauge 100) (growth 3) (ap {ap}) (max_hp 1000) (hp 35)
+        (levels (dropping-the-beat 3)))
+      (fighter a case-dummy blue (hp 300))
+      (fighter e case-dummy red)
+      (act s dropping-the-beat {selection} e))
+    """
+    eq selfHp result.State.Units["s"].Hp
+    eq allyHp result.State.Units["a"].Hp
+    eq 2000 result.State.Units["e"].Hp
+    eq expectedAp result.State.Units["s"].ActionPoints
+    eq expectedAp result.State.Units["a"].ActionPoints
+
+[<TestCase(1, 3, 4)>]
+[<TestCase(3, 2, 3)>]
+[<TestCase(5, 1, 2)>]
+let stripUsesLevelQuantityPreservesUndispellableAndDoesNotAttack level left cooldown =
+    let result = run $"""
+    (status one (category buff) (duration owner_turn_end 4))
+    (status two (category buff) (duration owner_turn_end 4))
+    (status three (category buff) (duration owner_turn_end 4))
+    (status locked (category buff) (dispellable false))
+    (unit enemy (stats (speed 80) (max_hp 1000))
+      (passive (trigger setup entered_battle owner 1 (each self (apply locked) (apply one) (apply two) (apply three))))
+      (skill idle (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s shu blue (gauge 100) (effectiveness 999) (levels (lets-get-the-party-started {level})))
+      (fighter e enemy red)
+      (act s lets-get-the-party-started e))
+    """
+    let enemy = result.State.Units["e"]
+    eq left enemy.Statuses.Count
+    eq true (enemy.Statuses.ContainsKey "locked")
+    eq 1000 enemy.Hp
+    eq cooldown result.State.Units["s"].Cooldowns["lets-get-the-party-started"]
+
+[<TestCase(1, 450, 505, 1, 5)>]
+[<TestCase(3, 550, 745, 1, 4)>]
+[<TestCase(5, 550, 745, 0, 3)>]
+let teamHealTestsDebuffBeforeRemovingIt level cleanHp debuffedHp left cooldown =
+    let result = run $"""
+    (status lab-party-debuff (category debuff) (duration owner_turn_end 4))
+    (status lab-party-other (category debuff) (duration owner_turn_end 4))
+    (unit ally (stats (speed 80) (max_hp 2000)) (skill idle (input_targets none)))
+    (unit enemy (stats (speed 80) (max_hp 1000))
+      (passive (trigger setup entered_battle owner 1 (each (highest enemies max_hp)
+        (apply lab-party-debuff) (apply lab-party-other))))
+      (skill idle (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s shu blue (gauge 100) (max_hp 1000) (hp 400) (levels (its-party-time {level})))
+      (fighter a ally blue (hp 400))
+      (fighter e enemy red)
+      (act s its-party-time))
+    """
+    eq cleanHp result.State.Units["s"].Hp
+    eq debuffedHp result.State.Units["a"].Hp
+    eq left result.State.Units["a"].Statuses.Count
+    eq cooldown result.State.Units["s"].Cooldowns["its-party-time"]

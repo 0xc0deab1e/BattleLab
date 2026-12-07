@@ -1,0 +1,11 @@
+(status lab-party-debuff (category debuff) (duration owner_turn_end 4))
+(unit lab-party-ally (stats (speed 80) (max_hp 2000)) (skill idle (input_targets none)))
+(unit lab-party-foe (stats (speed 80) (max_hp 1000))
+ (passive (trigger setup entered_battle owner 1
+   (targets (highest enemies max_hp) (apply lab-party-debuff))))
+ (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter s shu blue (gauge 100) (max_hp 1000) (hp 400) (levels (its-party-time 5)))
+ (fighter a lab-party-ally blue (hp 400))
+ (fighter e lab-party-foe red)
+ (act s its-party-time))
