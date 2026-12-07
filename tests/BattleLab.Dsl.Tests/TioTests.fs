@@ -74,3 +74,18 @@ let firstAidWithEquipmentGainsPriorityAndKeepsEntryAp () =
     for id in ["t"; "a"] do
         eq (Rational.ofInt 20) result.State.Units[id].Gauge
     eq 25 result.State.Units["t"].ActionPoints
+
+[<TestCase(1,134)>]
+[<TestCase(2,134)>]
+[<TestCase(3,144)>]
+[<TestCase(4,159)>]
+[<TestCase(5,159)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a tio blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (simple-self-defense {level})))
+      (fighter d coefficient-dummy red) (act a simple-self-defense d))"""
+    eq (10000-damage) result.State.Units["d"].Hp
