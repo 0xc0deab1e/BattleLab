@@ -1,0 +1,12 @@
+{
+  "seed": "83",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"d": 7499, "f": 5000},
+  "skills": ["finish-them"],
+  "bursts": [{"skillId": "finish-them", "burstLevel": 3}],
+  "checks": {
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "f": {"actionPoints": 0, "gauge": "0", "cooldowns": {"finish-them": 3}, "statuses": ["fenrir-growth-defense-4"]}
+  }
+}

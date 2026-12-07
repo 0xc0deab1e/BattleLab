@@ -1,0 +1,8 @@
+(unit fenrir-fixture-foe
+ (stats (speed 1) (max_hp 10000) (defense 1000)) (element fire)
+ (skill wait (input_targets none)))
+(scenario (seed 83) (max_turns 1)
+ (fighter f fenrir blue (growth 5) (gauge 100) (hp 5000) (max_hp 10000)
+   (attack 1000) (critical_rate 0%) (ap 160) (levels (finish-them 5)))
+ (fighter d fenrir-fixture-foe red)
+ (act f finish-them (burst 3) d))

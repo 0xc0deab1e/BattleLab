@@ -1,0 +1,150 @@
+{
+  "entries": [
+    {
+      "id": "fenrir",
+      "kind": "unit",
+      "name": "Fenrir",
+      "localizedNames": {
+        "ko": "펜리르"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/fenrir.battle",
+      "dependencies": [
+        "outerplane/fenrir-burst-pierce",
+        "outerplane/fenrir-growth-defense-4",
+        "outerplane/fenrir-growth-defense-6"
+      ],
+      "implementation": "Partial",
+      "scope": "실제 HP 손실 기반 회복, 실드 대상 피해 증가, 잃은 HP 비례 S3, 버스트, 추가 방어력 및 입장 AP",
+      "observations": [
+        "observations/fenrir.md"
+      ],
+      "limitations": [
+        "흡혈 피해량 기준과 실드 클립 판정 시점은 관측 필요."
+      ],
+      "omissions": [
+        {
+          "subject": "전용장비 하티",
+          "specification": "잃은 체력 비례 속도 및 +10 공격력, 지속성 적 대상 받는 피해 감소",
+          "missing": "계수·절삭 방식 및 동적 스탯 modifier",
+          "required": "피격·회복 시 스탯 관측 및 HP 비율 기반 범용 modifier",
+          "impact": "장비 장착 시 속도와 피해가 바뀌는 부분을 예측하지 않음",
+          "observation": "observations/fenrir.md"
+        },
+        {
+          "subject": "WG·체인·협공",
+          "specification": "체인 자기 회복과 별도 협공 피해",
+          "missing": "WG/체인·별도 협공 모델",
+          "required": "범용 WG·체인·협공 계약",
+          "impact": "기본기 대신 별도 협공이 내는 피해 및 체인 회복은 예측하지 않음",
+          "observation": "observations/fenrir.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/fenrir",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 스킬 ID, 효과 및 클립의 고정 원본 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "fenrir-burst-pierce",
+      "kind": "status",
+      "name": "fenrir-burst-pierce",
+      "file": "statuses/fenrir-burst-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S3 B3 전용 임시 관통 30%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/fenrir",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 스킬 ID, 효과 및 클립의 고정 원본 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "fenrir-growth-defense-4",
+      "kind": "status",
+      "name": "fenrir-growth-defense-4",
+      "file": "statuses/fenrir-growth-defense-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4성 수동 스탯 방어력 보정 5%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/fenrir",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 스킬 ID, 효과 및 클립의 고정 원본 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "fenrir-growth-defense-6",
+      "kind": "status",
+      "name": "fenrir-growth-defense-6",
+      "file": "statuses/fenrir-growth-defense-6.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 수동 스탯 방어력 보정 누적 10%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/fenrir",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 스킬 ID, 효과 및 클립의 고정 원본 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "fenrir-low-health-burst",
+      "file": "scenarios/fenrir-low-health-burst.battle",
+      "definitions": [
+        "outerplane/fenrir"
+      ],
+      "description": "Fenrir at half HP executes the third Burst against a high-defense target."
+    }
+  ]
+}

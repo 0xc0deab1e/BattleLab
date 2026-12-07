@@ -14,6 +14,7 @@
   <Compile Include="AerTests.fs" />
   <Compile Include="CoreFusionEternalTests.fs" />
   <Compile Include="FaenanTests.fs" />
+  <Compile Include="FenrirTests.fs" />
   <Compile Include="DeltaTests.fs" />
   <Compile Include="StandardAsteiTests.fs" />
   <Compile Include="TanyaTests.fs" />
