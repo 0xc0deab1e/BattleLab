@@ -320,6 +320,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
         { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
           SelectionAllowed = fun _ _ _ -> Ok true
           BasicSkill = fun _ -> None
+          SkillMetadata = fun _ _ -> false, None
           PreventsEnemyResponses = fun _ _ -> false
           BurstCost = fun _ _ _ level -> if level = 0 then Some 0 else None
           InputTargets = fun _ _ _ -> Ok(Some 0, []) }

@@ -56,6 +56,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 ## 행동 선택과 콘텐츠 결합
 
+`(skill_class attack)` 또는 `(skill_class non_attack)`을 스킬에 선언하면 `SkillUsed`와 해당 행동의 트리거에서 `(event_skill_class attack|non_attack)`으로 읽을 수 있다. 생략한 스킬은 미분류 상태다. `(event_area)`는 실제 선택된 스킬·버스트의 피해 정책이나 정량 피해 요청에 설정된 광역 여부를 읽는다. 대상 수와 피해량은 분류에 영향을 주지 않는다.
+
 `(input_targets SELECTOR COUNT)`를 스킬에 선언하면 선택 대상의 개수와 유효 대상을 확인한다. 선택자는 결정 시점에 빈 사용자 입력으로 평가한다. 중첩 선택자·조건·값에서도 `chosen`, 이전 대상, 무작위 선택, 사건 및 상태 인스턴스 문맥에 의존하는 표현을 거부한다. 후보 자신의 스탯과 상태를 읽는 필터는 지원한다. 결과가 비어 있으면 정상적인 후보 부족이고, 동적 조건 평가 오류는 스킬과 수행자 ID를 가진 `InputTargetEvaluationFailed`로 보고한다. 대상이 필요 없는 스킬은 `(input_targets none)`을 사용한다. `(input_targets unrestricted)`와 생략은 기존 제한 없는 정책이다. 강화 및 `unlock`에서도 같은 폼으로 정책을 바꿀 수 있다. 생략 시 기존 파일을 위해 살아 있는 고유 ID를 입력으로 받는다. 대상 입력 계약과 효과의 `targets`·`each`는 별도로 사용한다. 쿨타임 때문에 선택지에 없는 스킬을 지정하면 스킬 오류를 반환한다.
 
 `disable`과 `disable_trigger`는 적용되는 구성 단계에서 존재하는 ID를 요구한다. 교체는 기존 위치를 유지한다. 제거 후 같은 ID를 다시 추가하면 목록의 끝에 들어간다. 기본 효과·Trigger ID의 중복과 구성 완료 후 Trigger ID 충돌을 검사한다.
