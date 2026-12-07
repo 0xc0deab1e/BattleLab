@@ -1,0 +1,7 @@
+(unit ryu-fixture (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 97) (max_turns 1)
+ (fighter r ryu-lion blue (growth 5) (gauge 100) (ap 120) (levels (aero-mana 5)))
+ (fighter a ryu-fixture blue)
+ (fighter slow ryu-fixture red)
+ (fighter fast ryu-fixture red (speed 120))
+ (act r surge (burst 3) slow))

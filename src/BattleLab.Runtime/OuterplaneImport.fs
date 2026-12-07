@@ -38,6 +38,7 @@ module internal OuterplaneImport =
               (2000007, None), ("alpha", ["wailing-rhapsody"; "valiant-concerto"; "night-at-the-opera"])
               (2000013, None), ("dolly", ["i-sleepwalk"; "still-drowsy"; "sweet-dreams"])
               (2000084, None), ("monad-eva", ["moving-clockwork"; "time-dilation"; "a-wish-for-you"])
+              (2000097, None), ("ryu-lion", ["surge"; "aero-mana"; "luminous-wind"])
               (2000018, None), ("philia", ["just-the-two-of-us"; "the-apple-of-your-eye"; "out-of-my-way"])
               (2000030, None), ("kate", ["hiya"; "let-the-forging-begin"; "walk-off-grand-slam"])
               (2000016, None), ("tanya", ["split-boulders"; "break-surface"; "terminate-protection"])
