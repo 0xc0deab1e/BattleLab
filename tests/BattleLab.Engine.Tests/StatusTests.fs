@@ -58,6 +58,27 @@ let private actions events =
     events |> List.choose (function ActionStarted action -> Some(action.Choice.SkillId, action.ActorId) | _ -> None)
 
 [<Test>]
+let ``duration override and symmetric edits preserve instance metadata`` () =
+    let buff = definition "buff" (fun p -> { p with Category = Buff; Duration = OwnerTurnEnd 5 })
+    let mark = definition "mark" (fun p ->
+        { p with Category = Debuff; Duration = OwnerTurnStart 3; EndsOnSourceDeath = true })
+    let permanent = definition "permanent" (fun p -> { p with Category = Buff; Duration = Permanent })
+    let triggers = TriggerEvaluator.compileWithStatuses [buff; mark; permanent] []
+    let initial, _ =
+        turn "b" "grant" [ApplyDefinedStatusFor("a", "buff", "b", r 9, 2)
+                          grant "a" "mark" "e" 7; grant "a" "permanent" "b" 0] triggers (fresh ())
+    let oldBuff = instance "a" "buff" initial
+    let oldMark = instance "a" "mark" initial
+    eq (Some 2) oldBuff.RemainingTurns
+    let state, events =
+        turn "b" "edit" [ExtendFiniteDebuffs("a", 2); ReduceBuffDurations("a", 2)] triggers initial
+    eq { oldMark with RemainingTurns = Some 5 } (instance "a" "mark" state)
+    eq (instance "a" "permanent" initial) (instance "a" "permanent" state)
+    eq false (state.Units["a"].Statuses.ContainsKey "buff")
+    eq [oldBuff] (events |> List.choose (function StatusRemoved("a", "buff", status, Expired) -> Some status | _ -> None))
+    eq initial.Random state.Random
+
+[<Test>]
 let ``buff change restrictions preserve existing statuses and distinguish grant refresh stacks and extension`` () =
     let timed id stack =
         definition id (fun p -> { p with Category = Buff; Duration = OwnerTurnEnd 3; StackPolicy = stack })

@@ -306,6 +306,8 @@ module Dsl =
             MarkCriticalContact(protection.IsSome, (protection = Some "prevent_responses"), bonuses)
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
+        | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
+        | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
         | "damage", [ amount ] -> DealDamage(value statuses true amount)
         | "scaled_damage", scaling :: multiplier :: options ->
             let mutable skill = { Scaling = value statuses true scaling; Multiplier = value statuses true multiplier; BaseBonus = None; Critical = RollCritical }
@@ -351,6 +353,8 @@ module Dsl =
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
+        | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
+        | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
         | "copy_buffs", [] -> CopyBuffs None
         | "copy_buffs", [duration] -> CopyBuffs(Some(turns duration))
         | "remove", [ id ] -> ClearStatus(reference statuses id)
@@ -554,6 +558,10 @@ module Dsl =
                     let skill =
                         if Set.isEmpty skills || performer <> EffectOwner then atom key else reference skills key
                     Trigger.useSkill (atom id) eventKind skill cooldown
+                | "counter_basic", [] ->
+                    match eventKind with
+                    | OnAttackContact | OnAttackHit | OnDamageApplied -> Trigger.basicCounter (atom id) eventKind
+                    | _ -> fail body "counter_basic requires an attack contact, hit or damage event"
                 | _ -> Trigger.create (atom id) eventKind (whole statuses skills body)
             let read key convert fallback =
                 arg n key options |> Option.map convert |> Option.defaultValue fallback
