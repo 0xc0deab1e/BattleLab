@@ -1,0 +1,122 @@
+{
+  "entries": [
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/heatwave-cop-delta",
+        "https://github.com/Sevih/outerpediaV2/blob/ac23882e7eea629b8d4faa9619b4a8730d347893/data/character/2000121.json",
+        "https://annoucements.outerplane.major7.kr/2026/07/13/07-14tue-update-notice/",
+        "https://annoucements.outerplane.major7.kr/2026/07/20/update-2026-07-21tue-patch-note/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 및 2026-07-14/21 공식 패치 (2026-12-07 확인)",
+      "observations": [
+        "observations/heatwave-cop-delta.md"
+      ],
+      "verification": "Tested",
+      "id": "heatwave-cop-delta",
+      "kind": "unit",
+      "name": "Heatwave Cop Delta",
+      "localizedNames": {
+        "ko": "히트 웨이브 캅 델타"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-07-14"
+      },
+      "file": "units/heatwave-cop-delta.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-speed-up",
+        "outerplane/mystic-sage-ame-growth-speed",
+        "outerplane/heatwave-delta-periodic-protection"
+      ],
+      "implementation": "Partial",
+      "scope": "턴 순환·추가타·스킬 CT·게이지·4/5성",
+      "evidence": [
+        {
+          "rule": "단계별 CT/확률·우선 대상·버스트 AP·4/5성",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "추가타 예약과 두 턴 공격력 증가 시 상태 부여 및 연장 순서",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "일반 피해 및 류 리온과의 동시 편성을 모델링하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·처치·보스·장비",
+          "specification": "속도 비례/방어 무시/일반 피해; S1·S3의 보스·처치 분기, Freeze! 팀 피해 증가, 6성 보스 피해/수속성 최종 피해 감소 및 전용장비 효과",
+          "missing": "기본 피해 계수·일부 대상과 계산 단계의 계약·팀 피해 패시브 수명",
+          "required": "직접 게임 관측 및 인과 경계 검증",
+          "impact": "턴/게이지는 분석하되 피해/처치/보스·6성 방어 성능은 산출하지 않음",
+          "observation": "observations/heatwave-cop-delta.md"
+        },
+        {
+          "subject": "강화 불가",
+          "specification": "B1 저항을 무시하는 강화 불가 2턴 및 B2 피해·WG, B3 강화 공격",
+          "missing": "강화 차단 동작 및 정량 공식·WG",
+          "required": "범용 강화 적용 금지 및 전투 자원 계약 확인",
+          "impact": "버스트 AP와 B3 게이지만 구현, 강화 불가나 피해를 표시용으로 모사하지 않음",
+          "observation": "observations/heatwave-cop-delta.md"
+        },
+        {
+          "subject": "편성 제한과 체인",
+          "specification": "류 리온과의 동시 편성 금지 및 WG·체인·협공의 방어 무시",
+          "missing": "편성 제약 및 체인/WG 모델",
+          "required": "편성 유효성 검증기와 체인 자료",
+          "impact": "해당 조합은 분석 범위 밖이며, 임시 패널티를 재현하지 않음",
+          "observation": "observations/heatwave-cop-delta.md"
+        }
+      ]
+    },
+    {
+      "sources": [
+        "https://kr.outerpedia.com/characters/heatwave-cop-delta",
+        "https://github.com/Sevih/outerpediaV2/blob/ac23882e7eea629b8d4faa9619b4a8730d347893/data/character/2000121.json",
+        "https://annoucements.outerplane.major7.kr/2026/07/13/07-14tue-update-notice/",
+        "https://annoucements.outerplane.major7.kr/2026/07/20/update-2026-07-21tue-patch-note/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 및 2026-07-14/21 공식 패치 (2026-12-07 확인)",
+      "observations": [
+        "observations/heatwave-cop-delta.md"
+      ],
+      "verification": "Tested",
+      "id": "heatwave-delta-periodic-protection",
+      "kind": "status",
+      "name": "히트 웨이브 캅 델타 지속 피해 보호",
+      "file": "statuses/heatwave-delta-periodic-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "5성부터 자신의 지속 피해 50% 감소",
+      "evidence": [
+        {
+          "rule": "5성 지속 피해 감소",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "기존 주기 피해 파이프라인에 한함"
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "heatwave-delta-turn-loop",
+      "file": "scenarios/heatwave-delta-turn-loop.battle",
+      "definitions": [
+        "outerplane/heatwave-cop-delta"
+      ],
+      "description": "B3 queues Freeze on a different enemy, then Ride or Die boosts the whole team and only Earth allies get Attack Up."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+(unit heatwave-cop-delta
+ (growth_range 3 6)
+ (stats (speed 162) (max_hp 6526) (attack 2115) (defense 1382)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (damage_reduction 2.4%) (effectiveness 190) (resilience 144))
+ (element earth) (battle_type ranger) (ultimate ride-or-die)
+ (skill delta-wave (slot 1) (display_name "델타 웨이브!") (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect ride-ct (chance 60% (targets self (lower_cooldown ride-or-die 1)) (sequence)))
+   (effect freeze-follow-up (targets self (follow_up freeze (highest enemies speed))))
+   (level 2)
+   (level 3 (effect ride-ct (chance 80% (targets self (lower_cooldown ride-or-die 1)) (sequence))))
+   (level 4)
+   (level 5 (effect ride-ct (targets self (lower_cooldown ride-or-die 1))))
+   (burst 1 60 0)
+   (burst 2 90 3)
+   (burst 3 120 5 (effect self-priority (targets self (gauge 100%p)))))
+ (skill freeze (slot 2) (display_name "Freeze!") (selectable false) (input_targets enemies 1)
+   (cooldown 3)
+   (effect contact (targets chosen (attack_contact)))
+   (effect team-speed (targets allies (apply outerplane-speed-up)))
+   (level 2)
+   (level 3 (cooldown 2))
+   (level 4 (cooldown 1))
+   (level 5))
+ (skill ride-or-die (slot 3) (display_name "라이드 오어 다이") (input_targets enemies 1)
+   (cooldown 5)
+   (effect contact (targets chosen (attack_contact)))
+   (effect team-priority (targets allies (gauge 10%p)))
+   (effect earth-attack (each allies
+     (when (element_is target earth)
+       (sequence (apply outerplane-attack-up) (extend_status outerplane-attack-up 1)))))
+   (level 2) (level 3 (cooldown 4)) (level 4)
+   (level 5 (effect team-priority (targets allies (gauge 20%p)))))
+ (unlock (growth 4) delta-wave
+   (trigger heatwave-team-speed turn_started owner unlimited
+     (targets allies (apply mystic-sage-ame-growth-speed))))
+ (unlock (growth 4) delta-wave
+   (trigger heatwave-entry-ap entered_battle owner 1
+     (targets self (ap 25))))
+ (unlock (growth 5) delta-wave
+   (trigger heatwave-entry-speed entered_battle owner 1
+     (targets self (apply outerplane-speed-up))))
+ (unlock (growth 5) delta-wave
+   (trigger heatwave-periodic-protection entered_battle owner 1
+     (targets self (apply heatwave-delta-periodic-protection)))))
