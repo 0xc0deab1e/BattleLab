@@ -1,0 +1,45 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 650,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "splash-star",
+    "max-heart-catch"
+  ],
+  "bursts": [
+    {
+      "skillId": "splash-star",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "h": {
+      "actionPoints": 0,
+      "gauge": "3",
+      "cooldowns": {
+        "splash-star": 2
+      },
+      "statuses": [
+        "hanbyul-growth-resilience",
+        "hanbyul-self-counter",
+        "outerplane-defense-up"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "28",
+      "cooldowns": {},
+      "statuses": [
+        "hanbyul-growth-resilience",
+        "outerplane-defense-up"
+      ]
+    }
+  }
+}
