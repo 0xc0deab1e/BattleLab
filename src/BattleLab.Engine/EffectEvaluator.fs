@@ -409,18 +409,24 @@ module EffectEvaluator =
         basis |> Result.bind (fun attack ->
             read skill.Factor |> Result.bind (fun factor ->
                 read skill.FlatPierce |> Result.bind (fun flat ->
-                    reductions |> Result.map (fun finalReductions ->
+                    evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
+                      reductions |> Result.map (fun finalReductions ->
+                        let rate outcome =
+                            QuantifiedDamage.damageRate false outcome
+                                (permille (attackStat CriticalDamageStat)) (permille (defendStat CriticalDamageReductionStat))
+                                [permille (attackStat DamageIncreaseStat)] [permille (defendStat DamageReductionStat)]
                         let input =
                             { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
                               Defense = truncated (defendStat DefenseStat)
                               PiercePowerRate = permille (attackStat PenetrationStat); FlatPiercePower = flat
-                              DamageRate =
-                                  QuantifiedDamage.damageRate false skill.Outcome
-                                      (permille (attackStat CriticalDamageStat)) (permille (defendStat CriticalDamageReductionStat))
-                                      [permille (attackStat DamageIncreaseStat)] [permille (defendStat DamageReductionStat)]
+                              DamageRate = rate NormalHit
                               ElementRate = permille (DamageFormula.elementMultiplier (EffectiveStats.element actor) (EffectiveStats.element target))
-                              FinalReductions = finalReductions; Marked = skill.Marked; Outcome = skill.Outcome }
-                        ApplyIntegerDamage(target.Id, input, DamagePolicy.standard)))))
+                              FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
+                        let plan =
+                            { Input = input; CriticalDamageRate = rate CriticalHit
+                              EvadeChance = evadeChance; CriticalChance = attackStat CriticalRateStat
+                              OpeningDecision = skill.Decision; Hits = skill.Hits }
+                        ApplyIntegerDamage(target.Id, plan, DamagePolicy.standard))))))
 
     let private operation context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
@@ -696,7 +702,7 @@ module EffectEvaluator =
                 | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = damagePolicy })
                 | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = damagePolicy })
                 | ApplyScaledDamage(id, input, rate, critical, _) -> ApplyScaledDamage(id, input, rate, critical, damagePolicy)
-                | ApplyIntegerDamage(id, input, _) -> ApplyIntegerDamage(id, input, damagePolicy)
+                | ApplyIntegerDamage(id, plan, _) -> ApplyIntegerDamage(id, plan, damagePolicy)
                 | _ -> operation
         let rec program (context: Context) work =
             EffectProgram(fun runtime state -> evaluateNext runtime { context with State = state; Roles = runtime.Roles } work)

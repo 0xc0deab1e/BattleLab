@@ -435,6 +435,8 @@ type ApplicationTrace =
 
 type ChanceSource =
     | EffectChance | TriggerChance | CriticalHitChance of DamageId | CriticalContactChance of ordinal: int64
+    | ClipEvadeChance of DamageId * group: int
+    | ClipCriticalChance of DamageId * group: int
     | ApplicationActivationChance of ApplicationId
     | ApplicationResistanceChance of ApplicationId
 
@@ -563,7 +565,7 @@ type BattleOperation =
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
-    | ApplyIntegerDamage of targetId: string * IntegerDamageInput * DamagePolicy
+    | ApplyIntegerDamage of targetId: string * IntegerDamagePlan * DamagePolicy
     | Heal of targetId: string * amount: int
     | Revive of targetId: string * hp: int
     | Defeat of targetId: string * cause: string
@@ -666,6 +668,7 @@ type BattleError =
     | PendingActionLimitExceeded of BattleTurn * limit: int
     | EffectFailed of PendingAction * EffectEvaluationError
     | CriticalRollFailed of RandomError
+    | ClipRollFailed of RandomError
     | DamageCalculationFailed of targetId: string * DamageFormulaError
     | InvalidTrigger of ownerId: string * triggerId: string
     | InvalidStatusDefinition of statusId: string

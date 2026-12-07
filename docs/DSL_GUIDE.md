@@ -114,7 +114,9 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
 
-`(integer_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(marked)`, `(final_reduction PERMILLE)`를 지원한다.
+`(integer_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed`, `roll` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(marked)`, `(final_reduction PERMILLE)`를 지원한다. `roll`의 회피 확률은 `(evade_rate 25%)`처럼 지정하고 기본값은 0이다.
+
+`(hit FACTOR COUNT OUTCOME)`를 실행 순서대로 붙이면 한 클립을 정의한다. 타격에 `reuse`를 지정하면 직전 타격의 결과를 사용하며 첫 타격은 클립의 `OUTCOME`을 사용한다. 반복 0은 1회다. 타격을 생략하면 계수 1000인 단일 타격을 처리한다.
 
 유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
 

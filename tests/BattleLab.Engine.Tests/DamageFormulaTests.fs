@@ -147,13 +147,92 @@ let ``integer damage requests use the existing pipeline and preserve the random 
     let state = start 0UL [] [ "b", 1000 ]
     let skill =
         { AttackBasis = Some(StatOf(ActionActor, MaxHp), true, number 500)
-          Factor = number 1000; FlatPierce = number 0; Outcome = MissedHit
-          Marked = false; FinalReductions = [number 200; number 300] }
+          Factor = number 1000; FlatPierce = number 0; Decision = ResolveHitAs MissedHit; EvadeChance = number 0
+          Marked = false; FinalReductions = [number 200; number 300]; Hits = [] }
     let after, events =
         state |> awaitChoice (rules (apply Chosen (DealIntegerDamage skill))) (TriggerEvaluator.compile []) |> finish
     eq [ StatFormula, 87, 87 ]
         (resolved events |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.HpLost))
     eq state.Random after.Random
+
+[<Test>]
+let ``clip correction recovers truncation and preserves nonnormalized totals`` () =
+    let clip input groups =
+        groups
+        |> List.map (fun (factor, count) -> { input with HitFactor = factor }, count)
+        |> QuantifiedDamage.calculateClip input
+    let luna = clip integerInput [50I, 6; 200I, 1; 50I, 10]
+    eq (1000I, 18750I, 18750I, [937I, 6; 3750I, 1; 937I, 10], 8I)
+        (luna.TotalFactor, luna.ReferenceDamage, luna.RequestedDamage, luna.HitRuns, luna.LastHitCorrection)
+    eq 945I (fst (List.last luna.HitRuns) + luna.LastHitCorrection)
+    let normal =
+        { integerInput with SkillFactor = 1500I; Defense = 0I; DamageRate = 1000I; Outcome = NormalHit }
+    for factor, count, sum, expected in [143I, 7, 1001I, 7507I; 333I, 3, 999I, 7492I] do
+        let result = clip normal [factor, count]
+        eq (sum, expected) (result.TotalFactor, result.RequestedDamage)
+    let tiny = { normal with AttackStat = 1I; SkillFactor = 1000I }
+    let excess = clip tiny [100I, 2]
+    eq (1I, 2I, 0I) (excess.ReferenceDamage, excess.RequestedDamage, excess.LastHitCorrection)
+
+[<Test>]
+let ``each target settles one request and one reaction event for a multi-hit clip`` () =
+    let state = start 0UL [] ["c", 1000]
+    let skill =
+        { AttackBasis = None; Factor = number 1000; FlatPierce = number 0
+          Decision = ResolveHitAs NormalHit; EvadeChance = number 0
+          Marked = false; FinalReductions = []
+          Hits = [200, 1, Some(ResolveHitAs CriticalHit); 100, 3, None; 500, 0, Some(ResolveHitAs MissedHit)] }
+    let selector = { Target.create Enemies with Limit = Some 2 }
+    let decision = state |> awaitChoice (rules (ForTargets(selector, DealIntegerDamage skill))) (TriggerEvaluator.compile [])
+    let after, events = finish decision
+    eq (after, events) (finish decision)
+    // The first hit is critical, so the 1000‰ clip reference uses 1500‰ damage rate.
+    eq [ "b", 1500; "c", 750 ]
+        (resolved events |> List.map (fun row -> row.Context.TargetId, row.Context.Requested))
+    eq ["b", true; "c", true]
+        (events |> List.choose (function
+            | AttackHit hit ->
+                match hit.Source with
+                | AttackDamage(_, critical) -> Some(hit.TargetId, critical)
+                | _ -> None
+            | _ -> None))
+    eq state.Random after.Random
+
+[<Test>]
+let ``clip rolls evade before critical and reuses the outcome for repeats`` () =
+    let skill =
+        { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; Decision = RollHit
+          EvadeChance = number 0; Marked = false; FinalReductions = []
+          Hits = [250, 1, None; 250, 3, None] }
+    let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
+    let execute cast = state |> awaitChoice (rules (apply Chosen (DealIntegerDamage cast))) (TriggerEvaluator.compile []) |> finish
+    let after, events = execute skill
+    eq 1I after.Random.DrawCount
+    eq [false; true]
+        (events |> List.choose (function
+            | RandomDecision trace ->
+                match trace.Outcome with
+                | ChanceDecided(ClipEvadeChance(_, 0), _) -> Some false
+                | ChanceDecided(ClipCriticalChance(_, 0), _) -> Some true
+                | _ -> None
+            | _ -> None))
+    let evaded, events = execute { skill with EvadeChance = number 1 }
+    eq 0I evaded.Random.DrawCount
+    eq [500] (resolved events |> List.map (fun row -> row.Context.Requested))
+
+[<Test>]
+let ``unconditional invulnerability makes the clip a zero request without rolling`` () =
+    let block =
+        { Policy = { StatusPolicy.create "block" with Interceptors = [DamageInterceptor.incoming BlockDamage] }
+          Triggers = [] }
+    let skill =
+        { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; Decision = RollHit
+          EvadeChance = percent 50m; Marked = false; FinalReductions = []; Hits = [] }
+    let spell = Sequence [apply Chosen (ApplyDefined("block", number 0)); apply Chosen (DealIntegerDamage skill)]
+    let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
+    let after, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [block] []) |> finish
+    eq state.Random after.Random
+    eq [0, 0] (resolved events |> List.map (fun row -> row.Context.Requested, row.HpLost))
 
 let private criticalRolls events =
     events |> List.choose (function

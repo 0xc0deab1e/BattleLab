@@ -153,9 +153,11 @@ module EffectAst =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
-          Outcome: HitOutcome
+          Decision: HitDecision
+          EvadeChance: Value
           Marked: bool
-          FinalReductions: Value list }
+          FinalReductions: Value list
+          Hits: (int * int * HitDecision option) list }
 
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
