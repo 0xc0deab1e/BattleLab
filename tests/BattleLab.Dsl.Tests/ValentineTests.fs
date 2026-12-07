@@ -96,3 +96,24 @@ let equipmentAndBurstDoNotDuplicateAssist burst count =
     eq true (has "valentine-fire-speed" result.State.Units["a"])
     eq false (has "valentine-fire-speed" result.State.Units["b"])
     eq (225 - (if burst = 3 then 160 else 0)) result.State.Units["v"].ActionPoints
+
+
+[<TestCase(1, 80, false)>]
+[<TestCase(2, 120, true)>]
+let baseThreeStarCanUseBurstTwoWithCumulativeSupport burst cost teamSpeed =
+    let result = run $"""
+    (unit helper (stats (speed 80) (max_hp 1000))
+      (skill basic (slot 1) (input_targets enemies 1)
+        (effect contact (targets chosen (attack_contact)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v valentine blue (growth 3) (gauge 100) (attack 1) (ap {cost}))
+      (fighter a helper blue (attack 300))
+      (fighter b helper blue (attack 100))
+      (fighter foe helper red)
+      (act v trigger-happy (burst {burst}) foe))
+    """
+    eq (Rational.ofInt 30) result.State.Units["a"].Gauge
+    eq (Rational.ofInt 10) result.State.Units["b"].Gauge
+    eq (Some 1) (duration "outerplane-speed-up" result.State.Units["a"])
+    eq teamSpeed (has "outerplane-speed-up" result.State.Units["b"])
+    eq 0 result.State.Units["v"].ActionPoints
