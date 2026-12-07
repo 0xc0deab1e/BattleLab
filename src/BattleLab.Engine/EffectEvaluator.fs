@@ -69,7 +69,7 @@ module EffectEvaluator =
     let private contacts context scope =
         eventsIn context scope
         |> List.choose (function
-            | UnquantifiedAttackHit(_, id, _, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _) -> Some id
             | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
             | _ -> None)
         |> List.distinct
@@ -215,6 +215,10 @@ module EffectEvaluator =
                 | StatusStacks | StatusStacksAtEvent -> Ok(Rational.ofInt status.Stacks)
                 | _ -> Ok status.Value
             | None -> Error(MissingEffectRole "Status")
+        | StatusStacksOf(reference, id) ->
+            resolveUnit context reference |> Result.map (fun unit ->
+                unit.Statuses |> Map.tryFind id |> Option.defaultValue []
+                |> List.sumBy (fun instance -> bigint instance.Stacks) |> Rational.ofBigInt)
         | HpRatio reference ->
             resolveUnit context reference
             |> Result.map (fun unit -> Rational.divideByPositive (stat context.State Hp unit) (stat context.State MaxHp unit))
@@ -266,7 +270,7 @@ module EffectEvaluator =
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
-            | Some(UnquantifiedAttackHit(_, _, _, Some critical)) -> Ok critical
+            | Some(CriticalAttackContact(_, _, _, critical)) -> Ok critical
             | _ -> Ok false
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
