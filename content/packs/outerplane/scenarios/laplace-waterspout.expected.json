@@ -1,0 +1,11 @@
+{
+  "seed": "89", "turns": "1", "outcome": {"kind": "ongoing"},
+  "hp": {"a": 5000, "l": 5403, "d": 5140},
+  "skills": ["waterspout"],
+  "bursts": [{"skillId": "waterspout", "burstLevel": 1}],
+  "checks": {
+    "a": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["laplace-barrier"]},
+    "l": {"actionPoints": 0, "gauge": "0", "cooldowns": {"waterspout": 2}, "statuses": ["laplace-barrier"]},
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["outerplane-attack-down"]}
+  }
+}
