@@ -79,6 +79,7 @@ module internal OuterplaneImport =
               (2000077, None), ("kappa", ["merciless-assault"; "exile"; "desert-wrath"])
               (2000042, None), ("leo", ["justices-quad-strike"; "courageous-protection"; "loving-justice-dive"])
               (2000023, None), ("saeran", ["power-of-light"; "gaze-upon-us"; "arise"])
+              (2000002, None), ("vera", ["dark-slash"; "dark-devil-dance"; "dark-rulers-slash"])
               (2000054, None), ("mene", ["shark-attack"; "sharks-are-friends"; "wakey-wakey"])
               (2000088, None), ("hilde", ["leave-it-to-me"; "come-here-hound"; "for-pandemonium"])
               (2000036, None), ("tio", ["simple-self-defense"; "basic-first-aid"; "this-shot-wont-hurt"])

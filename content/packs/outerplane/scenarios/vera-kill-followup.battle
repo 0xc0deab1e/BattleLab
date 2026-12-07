@@ -1,0 +1,8 @@
+(unit vera-fixture-enemy (stats (speed 80) (max_hp 5000) (defense 0))
+ (element dark)
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter v vera blue (growth 2) (gauge 100) (attack 1000) (critical_rate 0%) (damage_increase 0%))
+ (fighter weak vera-fixture-enemy red (hp 1000))
+ (fighter tough vera-fixture-enemy red)
+ (act v dark-devil-dance weak))

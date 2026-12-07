@@ -1,0 +1,224 @@
+{
+  "entries": [
+    {
+      "id": "vera",
+      "kind": "unit",
+      "name": "Vera",
+      "localizedNames": {
+        "ko": "베라"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/vera.battle",
+      "dependencies": [
+        "outerplane/vera-crit-up",
+        "outerplane/vera-extra-ready",
+        "outerplane/vera-rulers-critical",
+        "outerplane/vera-growth-critical",
+        "outerplane/vera-ee-critical",
+        "outerplane/vera-ee-critical-plus10"
+      ],
+      "implementation": "Partial",
+      "scope": "레벨별 정량 피해, S2 처치 후 턴 종료 추가타, S3 치명·쿨타임, 버스트와 전용장비 스택",
+      "observations": [
+        "observations/vera.md"
+      ],
+      "limitations": [
+        "S1 클립 매핑과 전용장비의 다중 동시 처치 누적은 미관측."
+      ],
+      "omissions": [
+        {
+          "subject": "체인·장비 주스탯·기본 성장",
+          "specification": "WG/체인, 장비 명속성 상대 피해 증가 및 기본 초월 보정",
+          "missing": "체인 런타임과 출처별 수치의 독립 분리",
+          "required": "게임에서 속성별 장비 효과와 조립 스탯 분리 검증",
+          "impact": "해당 피해 및 체인 동작 미예측",
+          "observation": "observations/vera.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "vera-crit-up",
+      "kind": "status",
+      "name": "vera-crit-up",
+      "file": "statuses/vera-crit-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S1 치명 확률 강화",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "vera-extra-ready",
+      "kind": "status",
+      "name": "vera-extra-ready",
+      "file": "statuses/vera-extra-ready.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "적 처치 후 턴 종료 후속 공격 예약 표식",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "vera-rulers-critical",
+      "kind": "status",
+      "name": "vera-rulers-critical",
+      "file": "statuses/vera-rulers-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S3 한 번의 클립 안에서만 사용하는 치명 피해",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "vera-growth-critical",
+      "kind": "status",
+      "name": "vera-growth-critical",
+      "file": "statuses/vera-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "수동 초월 치명 피해",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "vera-ee-critical",
+      "kind": "status",
+      "name": "vera-ee-critical",
+      "file": "statuses/vera-ee-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "전용장비 기본 처치 누적",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "vera-ee-critical-plus10",
+      "kind": "status",
+      "name": "vera-ee-critical-plus10",
+      "file": "statuses/vera-ee-critical-plus10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "전용장비 +10 처치 누적",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vera",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000002.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 pinned damage and effects",
+      "evidence": [
+        {
+          "rule": "한국어 스킬과 원본 ID·레벨·클립 및 효과 수치 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "vera-kill-followup",
+      "file": "scenarios/vera-kill-followup.battle",
+      "definitions": [
+        "outerplane/vera"
+      ],
+      "description": "Vera defeats her primary target with S2 and uses a separate area follow-up at turn end."
+    }
+  ]
+}

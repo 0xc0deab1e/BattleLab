@@ -1,0 +1,4 @@
+(status vera-ee-critical
+ (category unique) (dispellable false) (duration permanent)
+ (stacking add_stacks 5)
+ (modifier critical_damage flat 0.03 always dynamic))
