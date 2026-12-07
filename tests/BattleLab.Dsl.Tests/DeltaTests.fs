@@ -276,7 +276,7 @@ let s1AndEveryBurstStageRecordContactWithoutInventingDamage burstLevel =
     let source = template.Replace("BURST", burst)
     let result = batch source
     let contacts = result.Events |> List.choose (function
-        | UnquantifiedAttackHit(trace, id, false) -> Some(trace.Action.Choice.SkillId, id)
+        | UnquantifiedAttackHit(trace, id, false, _) -> Some(trace.Action.Choice.SkillId, id)
         | _ -> None)
     eq ["code-purifier", "enemy"] contacts
     eq 1000 result.State.Units["enemy"].Hp

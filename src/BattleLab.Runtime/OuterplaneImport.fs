@@ -21,12 +21,14 @@ module internal OuterplaneImport =
     // Each key is (base definition, optional fusion definition). A fused instance requires its own mapping.
     let private definitions =
         Map [ (2000110, None), ("mystic-sage-ame", ["repent"; "time-of-enlightenment"; "sacred-paw"])
+              (2000050, None), ("flamberge", ["like-a-fierce-whirlwind"; "like-a-peaceful-forest"; "like-a-noble-mountain"])
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
               (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
               (2000100, None), ("demiurge-delta", ["code-purifier"; "code-icarus"; "code-reverse"])
               (2000011, None), ("lily", ["snow-rabbit-pursuit"; "fox-hunt"; "bear-hunt"])
               (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
+              (2000010, None), ("idith", ["triple-slash"; "antipathy"; "noble-swordcraft"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
               (2000007, None), ("alpha", ["wailing-rhapsody"; "valiant-concerto"; "night-at-the-opera"])
               (2000084, None), ("monad-eva", ["moving-clockwork"; "time-dilation"; "a-wish-for-you"])

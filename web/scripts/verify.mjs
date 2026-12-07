@@ -116,6 +116,20 @@ try {
     assert.equal(sourceDeath?.data.reason, 'SourceDeath');
     assert.equal(sourceDeath.data.status.sourceId, 'a');
     assert.equal(sourceDeath.data.status.holderId, 'b');
+
+    const contactBattle = { op: 'batch', documents: [{ file: 'contact-critical.battle', source: `
+        (unit a (stats (speed 100) (max_hp 100) (critical_rate 25%))
+          (skill strike (input_targets enemies 1)
+            (effect hit (targets chosen (attack_contact roll_critical (critical_rate 25%)))))
+          (passive (trigger award attack_contact owner 1 (when (event_critical)) (targets self (ap 7)))))
+        (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 2) (max_turns 1) (fighter a a blue (gauge 100)) (fighter b b red) (act a strike b))
+    ` }] };
+    const contact = await bothData(contactBattle);
+    assert.equal(contact.state.drawCount, '1');
+    assert.equal(contact.events.find(event => event.kind === 'unquantified_attack_hit').data.critical, true);
+    assert.equal(contact.state.units.find(unit => unit.id === 'a').actionPoints, 7);
+    assert.deepEqual(await bothData(contactBattle), contact, 'Critical contact replay');
     const boundaryDocuments = Array.from({ length: maxDocuments + 1 }, (_, index) =>
         ({ file: `limit-${index}.battle`, source: `(status limit-${index})` }));
     const boundaryCatalog = await bothData({ op: 'catalog', documents: boundaryDocuments.slice(0, maxDocuments) });
