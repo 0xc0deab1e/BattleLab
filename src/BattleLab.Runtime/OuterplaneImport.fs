@@ -30,6 +30,7 @@ module internal OuterplaneImport =
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000074, None), ("dianne", ["hubby-captured"; "not-letting-you-go"; "blessed-wedding-road"])
+              (2000054, None), ("mene", ["shark-attack"; "sharks-are-friends"; "wakey-wakey"])
               (2000122, None), ("titia", ["perfect-rebuttal"; "incisive-reasoning"; "closing-argument"]) ]
 
     let private diagnostic (item: Diagnostic) =
