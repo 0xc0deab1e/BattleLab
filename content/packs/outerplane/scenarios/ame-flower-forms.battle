@@ -1,0 +1,6 @@
+(unit training-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter a ame blue (gauge 100) (growth 6) (levels (flower-charm 5) (pruning 5) (blooming 5)))
+ (fighter first training-target red (hp 901))
+ (fighter second training-target red (hp 900))
+ (act a flower-charm first) (act a blooming))

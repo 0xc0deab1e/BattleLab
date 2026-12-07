@@ -1,0 +1,2 @@
+(status rey-reset-pending
+ (category unique) (dispellable false) (duration owner_turn_end 1))

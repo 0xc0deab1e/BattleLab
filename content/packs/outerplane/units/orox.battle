@@ -1,0 +1,36 @@
+(unit orox
+ (stats (speed 94) (max_hp 7585) (attack 1956) (defense 2099)
+   (critical_rate 20%) (critical_damage 180%) (damage_reduction 2%) (effectiveness 120) (resilience 248))
+ (element earth) (battle_type striker) (growth_range 1 6) (ultimate pressure-festival)
+ (skill shoulder-tackle (slot 1) (display_name 숄더 태클) (input_targets none)
+   (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (level 2) (level 3) (level 4) (level 5)
+   (burst 1 80 0 (effect resilience (each self
+     (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short)))))
+   (burst 2 120 3)
+   (burst 3 160 5))
+ (skill sturdy-body (slot 2) (display_name 튼튼한 육체) (input_targets none) (selectable false)
+   (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 30%)
+     (each self (lower_cooldown pressure-festival 1) (gauge 20%p)))
+   (level 2 (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 40%)
+     (each self (lower_cooldown pressure-festival 1) (gauge 20%p))))
+   (level 3 (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 50%)
+     (each self (lower_cooldown pressure-festival 1) (gauge 20%p))))
+   (level 4 (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 60%)
+     (each self (lower_cooldown pressure-festival 1) (gauge 20%p))))
+   (level 5 (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 75%)
+     (each self (lower_cooldown pressure-festival 1) (gauge 20%p)))))
+ (skill pressure-festival (slot 3) (display_name 압박축제) (input_targets none) (cooldown 5)
+   (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect resilience (chance 85% (each self
+     (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))) (sequence)))
+   (level 2)
+   (level 3 (effect resilience (each self
+     (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short)))))
+   (level 4 (cooldown 4))
+   (level 5 (effect resilience (each self
+     (remove leo-resilience-up-short) (apply outerplane-effect-resistance)))))
+ (unlock (growth 6) shoulder-tackle
+   (trigger orox-entry-ap entered_battle owner 1 (targets self (ap 25)))))

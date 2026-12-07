@@ -1,0 +1,5 @@
+(status rey-natural-talent
+ (category unique) (dispellable false) (stacking add_stacks 5)
+ (trigger rey-talent-reset skill_used owner (per_action 1)
+   (when (and (and (event_skill faster-than-bullets) (event_action_kind selected)) (>= status_stacks_at_event 5)))
+   (each self (force_remove rey-natural-talent) (apply rey-reset-pending))))

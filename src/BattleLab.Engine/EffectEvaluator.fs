@@ -69,7 +69,7 @@ module EffectEvaluator =
     let private contacts context scope =
         eventsIn context scope
         |> List.choose (function
-            | UnquantifiedAttackHit(_, id, _, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _) -> Some id
             | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
             | _ -> None)
         |> List.distinct
@@ -266,7 +266,7 @@ module EffectEvaluator =
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
-            | Some(UnquantifiedAttackHit(_, _, _, Some critical)) -> Ok critical
+            | Some(CriticalAttackContact(_, _, _, critical)) -> Ok critical
             | _ -> Ok false
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
