@@ -2,6 +2,7 @@
  <PropertyGroup><TargetFramework>net11.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
  <ItemGroup>
   <Compile Include="Tests.fs" />
+  <Compile Include="RicoTests.fs" />
   <Compile Include="AmeTests.fs" />
   <Compile Include="LunaTests.fs" />
   <Compile Include="FaenanTests.fs" />
