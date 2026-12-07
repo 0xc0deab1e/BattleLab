@@ -143,6 +143,7 @@ module Dsl =
             match parts n with
             | "stat", [ who; key ] -> StatOf(readRole statuses scoped who,stat key)
             | "base_stat", [who; key] -> BaseStatOf(readRole statuses scoped who,modifierStat key)
+            | "status_stacks", [who; id] -> StatusStacksOf(readRole statuses scoped who,reference statuses id)
             | ("target_count" | "death_count") as kind, [selector] ->
                 let selected = target statuses selector
                 if selected.RandomOrder then fail selector "Random selection is not available in value expressions"
@@ -781,6 +782,7 @@ module Dsl =
                 let mutable preventsResponses = None
                 let mutable damage = None
                 let mutable selectable = None
+                let mutable selectionCondition = None
                 let mutable levels = []
                 let mutable tiers = []
                 let mutable effects = []
@@ -815,6 +817,10 @@ module Dsl =
                     | "cooldown_before_effects",[flag] when cooldownBeforeEffects.IsNone -> cooldownBeforeEffects <- Some(boolean flag)
                     | "prevents_enemy_responses",[flag] when preventsResponses.IsNone -> preventsResponses <- Some(boolean flag)
                     | "selectable",[flag] when selectable.IsNone -> selectable <- Some(boolean flag)
+                    | "select_when",[test] when selectionCondition.IsNone ->
+                        let predicate = condition statuses false test
+                        if not (Target.isInputCondition predicate) then fail test "Skill availability requires a deterministic pre-action condition"
+                        selectionCondition <- Some predicate
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
                     | "damage_policy",_ when damage.IsNone -> damage <- Some(damagePolicy item)
@@ -826,6 +832,7 @@ module Dsl =
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
                            PreventsEnemyResponses = defaultArg preventsResponses false
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
+                           SelectionCondition = selectionCondition
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
         let passives, unlocks =

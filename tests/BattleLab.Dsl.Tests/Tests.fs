@@ -10,6 +10,43 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase(0, false)>]
+[<TestCase(4, false)>]
+[<TestCase(5, true)>]
+let stateDependentSelectionUsesTheSameCandidatesForSearchAndSubmission stacks allowed =
+    let template = """
+(status resource (stacking independent))
+(unit tester (stats (speed 150) (max_hp 100))
+ (passive (trigger init entered_battle owner 1 (each self REPEAT)))
+ (skill wait (input_targets none))
+ (skill gated (input_targets none)
+   (select_when (>= (status_stacks actor resource) 5))))
+(scenario (seed 0) (max_turns 1) (fighter a tester blue (gauge 100))
+ (fighter b tester red) (act a gated))
+"""
+    let applications = if stacks = 0 then "(ap 0)" else String.replicate stacks "(apply resource) "
+    let scenario = template.Replace("REPEAT", applications) |> load |> ok
+    let simulation = Scenario.prepare scenario |> ok
+    match Scenario.advanceUntilInput simulation |> ok |> fst with
+    | InputRequired decision ->
+        eq allowed (Battle.enumerateChoices decision.Action |> Seq.exists (fun choice -> choice.SkillId = "gated"))
+        eq allowed (match Battle.resume { SkillId = "gated"; BurstLevel = 0; Targets = [] } decision.Action with Ok _ -> true | Error _ -> false)
+    | _ -> Assert.Fail("Expected a choice")
+    eq allowed (match Scenario.runDetailed scenario with Ok _ -> true | Error _ -> false)
+
+[<Test>]
+let selectionConditionDoesNotRestrictTriggeredUse () =
+    let source = """
+(unit tester (stats (speed 150) (max_hp 100))
+ (passive (trigger init entered_battle owner 1 (use_skill gated keep)))
+ (skill wait (input_targets none))
+ (skill gated (input_targets none) (select_when (= 0 1))
+   (effect automatic (targets self (ap 7)))))
+(scenario (seed 0) (max_turns 1) (fighter a tester blue) (fighter b tester red))
+"""
+    let prepared = source |> load |> ok |> Scenario.prepare |> ok
+    eq 7 prepared.State.Units["a"].ActionPoints
+
 [<TestCase(false, 70)>]
 [<TestCase(true, 50)>]
 let healingRespectsActiveStatus blocked expectedHp =

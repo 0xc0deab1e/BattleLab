@@ -1209,10 +1209,15 @@ module Battle =
                                         result |> Result.bind (fun (available, candidates) ->
                                             if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
                                             else
-                                                inputTargets c started.State actor.Id choice
-                                                |> Result.map (fun (count, ids) ->
-                                                    if Option.exists (fun n -> n > List.length ids) count then available, candidates
-                                                    else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates))) (Ok([], Map.empty))
+                                                c.SelectionAllowed started.State actor.Id choice
+                                                |> Result.mapError (fun error -> SkillAvailabilityEvaluationFailed(actor.Id, choice.SkillId, error))
+                                                |> Result.bind (function
+                                                    | false -> Ok(available, candidates)
+                                                    | true ->
+                                                        inputTargets c started.State actor.Id choice
+                                                        |> Result.map (fun (count, ids) ->
+                                                            if Option.exists (fun n -> n > List.length ids) count then available, candidates
+                                                            else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates)))) (Ok([], Map.empty))
                                     |> Result.map (fun (options,candidates) -> List.rev options,candidates)
                             evaluated |> Result.bind (fun (options, candidates) ->
                                 match options with

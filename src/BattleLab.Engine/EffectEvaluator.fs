@@ -210,6 +210,10 @@ module EffectEvaluator =
                 | StatusStacks | StatusStacksAtEvent -> Ok(Rational.ofInt status.Stacks)
                 | _ -> Ok status.Value
             | None -> Error(MissingEffectRole "Status")
+        | StatusStacksOf(reference, id) ->
+            resolveUnit context reference |> Result.map (fun unit ->
+                unit.Statuses |> Map.tryFind id |> Option.defaultValue []
+                |> List.sumBy (fun instance -> bigint instance.Stacks) |> Rational.ofBigInt)
         | HpRatio reference ->
             resolveUnit context reference
             |> Result.map (fun unit -> Rational.divideByPositive (stat context.State Hp unit) (stat context.State MaxHp unit))

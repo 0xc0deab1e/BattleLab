@@ -51,6 +51,7 @@ module EffectAst =
         | StatusStacks
         | StatusValueAtEvent
         | StatusStacksAtEvent
+        | StatusStacksOf of UnitReference * statusId: string
         | HpRatio of UnitReference
         | TargetCount of Target
         | DeathCount of Target
@@ -114,6 +115,7 @@ module EffectAst =
         and private validValue scoped = function
             | Number _ -> true
             | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
+            | StatusStacksOf(role,_) -> validRole scoped role
             | TargetCount target | DeathCount target -> validTarget scoped target
             | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->
                 validValue scoped a && validValue scoped b

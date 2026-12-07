@@ -635,12 +635,14 @@ type BattleRules =
 
 type ActionContract =
     { HasSkill: string -> string -> bool
+      SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 
 type BattleError =
+    | SkillAvailabilityEvaluationFailed of actorId: string * skillId: string * EffectEvaluationError
     | ScheduleError of SimulationError
     | InvalidTeam of actorId: string
     | InvalidTeamCount of actual: int
