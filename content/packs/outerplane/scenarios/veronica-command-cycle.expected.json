@@ -27,12 +27,18 @@
       ]
     },
     "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
       "statuses": [
         "outerplane-defense-up",
         "veronica-growth-damage-reduction"
       ]
     },
     "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
       "statuses": []
     }
   }
