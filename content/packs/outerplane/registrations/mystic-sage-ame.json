@@ -1,0 +1,335 @@
+{
+  "entries": [
+    {
+      "id": "mystic-sage-ame",
+      "kind": "unit",
+      "name": "Mystic Sage Ame",
+      "localizedNames": {
+        "ko": "삼장법사 아메"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-12-16"
+      },
+      "file": "units/mystic-sage-ame.battle",
+      "dependencies": [
+        "outerplane/mystic-sage-ame-mandala",
+        "outerplane/outerplane-immortality",
+        "outerplane/mystic-sage-ame-defense-stacks",
+        "outerplane/mystic-sage-ame-repent-uses",
+        "outerplane/mystic-sage-ame-growth-speed",
+        "outerplane/mystic-sage-ame-growth-attack",
+        "outerplane/mystic-sage-ame-growth-damage",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-defense-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/update-12-16-tue-patch-note/",
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.major7.kr/2026/07/13/07-14tue-update-notice/",
+        "https://kr.outerpedia.com/characters/mystic-sage-ame",
+        "https://outerpedia.com/characters/mystic-sage-ame",
+        "docs/game/GAME_RULES.md",
+        "사용자 제공 명세 및 관측 (2026-12-02 기준)"
+      ],
+      "baseline": "2026-12-02 제공 명세 / Lv.120·6성·기아스 ON 참조 표시값",
+      "scope": "S1 비정량 접촉·고정 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한",
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
+      "evidence": [
+        {
+          "rule": "명속성·3성·속도형·뱅가드 및 기준 조회 스탯",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "S1 고정 피해 비율, S2 AG·쿨타임, S3 쿨타임과 추가 턴",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "만다라 감속은 사용자의 보유자 상태 관측을 우선해 부여 시점에 캡처하고, 갱신 시 재평가",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "다른 아군의 턴 소비 종료를 기준으로 자동 호출하며 행동 불가로 소비한 턴도 포함",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "부활은 캡처 상태를 바꾸지 않음, 자동 S1은 행동 가능 확인 후 기존 쿨타임 유지",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 방어력 감소와 초월 누적은 전투 지속, 성장 버프는 본인 턴 시작에 생존 아군 전체 및 자신",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "최고 유효 ATK로 아군을 선택하며 자신 포함, 엔진 동률 정책 사용. +10 조건은 기본 장비 모델과 독립",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "스턴 면역은 등록된 스턴 상태의 면역 검사에 적용",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "입장 불사 1턴과 5성부터 입장 AP +50은 한국어 출시 공지 근거",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "사용자 명세의 S2 버스트, S3 공격 전 AP·방어력 감소 및 6성 반응 제한",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "일반 공격 피해, 공격 및 스킬의 미확인 AP·CP·WG·체인과 브레이크는 모델에 포함되지 않습니다.",
+        "기본 네 스탯은 Lv.120·6성·기아스 ON 참조 표시값이며 초월 3성 스탯으로 환산하지 않습니다.",
+        "타 캐릭터의 스턴은 outerplane-stun ID와 면역 검사를 사용하는 정의에서만 면역을 공유합니다."
+      ],
+      "omissions": [
+        {
+          "subject": "S1 일반 피해 · 강화 · 사용 누적 보정",
+          "specification": "일반 공격과 누적 20% 최대 5회 및 Lv.2·3·5 피해 증가",
+          "missing": "일반 피해와 적용 배율",
+          "required": "기본 계수 및 동일·후속 사용 적용 순서",
+          "impact": "공격 적중 이벤트는 발생하며 일반 피해와 치명타는 계산하지 않음",
+          "observation": "레벨별 일반 피해, 첫 번째 및 반복 사용 피해"
+        },
+        {
+          "subject": "탈리스만 억제",
+          "specification": "추가타 공격 조건 탈리스만 제외",
+          "missing": "탈리스만 발동 자격",
+          "required": "장비 효과와 발동 출처 정책",
+          "impact": "장비 발동 비교 제한",
+          "observation": "같은 장비를 낀 상태의 직접 S1과 자동 S1 비교"
+        },
+        {
+          "subject": "S3 공격 · 관통",
+          "specification": "범위 공격 및 30% 방어력 무시, 강화 피해",
+          "missing": "공격과 관통 적용",
+          "required": "기본 계수 확인",
+          "impact": "공격 접촉은 발생하며 정량 피해·치명타·처치는 산정하지 않음",
+          "observation": "대상별 일반 피해, 적용 계층"
+        },
+        {
+          "subject": "CP 회복",
+          "specification": "S3와 버스트 3의 CP 획득",
+          "missing": "CP 자원 증감",
+          "required": "CP 초기화 및 스킬별 자원 변경",
+          "impact": "CP 수지와 체인 사용 가능 시점을 계산할 수 없음",
+          "observation": "스킬 직전·직후 CP와 증가 타이밍"
+        },
+        {
+          "subject": "WG 감소",
+          "specification": "S1/S2/S3 및 성장·체인 관련 WG 감소",
+          "missing": "대상의 WG 증감",
+          "required": "대상별 WG와 브레이크 처리",
+          "impact": "WG 수지와 브레이크 시점을 계산할 수 없음",
+          "observation": "대상별 WG 초기값과 변화 타이밍"
+        },
+        {
+          "subject": "만다라 보스 브레이크",
+          "specification": "브레이크 시 만다라 해제",
+          "missing": "브레이크 종료",
+          "required": "보스·WG·브레이크 사건",
+          "impact": "해당 모드에서 상태가 더 오래 남을 수 있음",
+          "observation": "브레이크 직전·직후 상태와 속도"
+        },
+        {
+          "subject": "성장 4성 속도 계열",
+          "specification": "동일 계열 효과와 중복 금지",
+          "missing": "다른 출처 속도 계열 간 중복 정책",
+          "required": "범용 계열 식별·우선순위",
+          "impact": "다른 속도 계열이 함께 적용될 수 있음",
+          "observation": "다른 출처와 동시 적용·갱신"
+        },
+        {
+          "subject": "전용장비 기본 · 메인 옵션",
+          "specification": "아군 보스 대상 피해 +50%, 최신 표기 암속성 대상 피해 증가",
+          "missing": "특정 대상 피해 보정",
+          "required": "보스 조건, 암속성 피해 수치 및 계산 계층 확인",
+          "impact": "+10 AG만 모델에 반영",
+          "observation": "암속성과 보스 여부를 분리한 비교"
+        },
+        {
+          "subject": "스킬 체인",
+          "specification": "피니셔 WG +5, 협공 고정 피해 2%, 강화 피해 및 WG",
+          "missing": "체인 전용 실행",
+          "required": "CP·WG와 체인 상태·협공 역할 구분",
+          "impact": "체인 피해와 자원 변화를 계산할 수 없음",
+          "observation": "체인·일반 협공 분리 관측"
+        }
+      ]
+    },
+    {
+      "id": "mystic-sage-ame-mandala",
+      "kind": "status",
+      "name": "감속 조건 캡처·턴 종료 연계",
+      "file": "statuses/mystic-sage-ame-mandala.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "감속 조건 캡처와 아군 턴 종료·반격 스킬 완료 연계",
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-defense-stacks",
+      "kind": "status",
+      "name": "5% 방어력 감소, 5중첩",
+      "file": "statuses/mystic-sage-ame-defense-stacks.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "5% 방어력 감소, 5중첩",
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-repent-uses",
+      "kind": "status",
+      "name": "사용 이력 5중첩 기록",
+      "file": "statuses/mystic-sage-ame-repent-uses.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "사용 이력 5중첩 기록",
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-growth-speed",
+      "kind": "status",
+      "name": "4성 턴 시작 아군 속도 +2",
+      "file": "statuses/mystic-sage-ame-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "4성 턴 시작 아군 속도 +2",
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-growth-attack",
+      "kind": "status",
+      "name": "5성 턴 시작 아군 공격력 +7%",
+      "file": "statuses/mystic-sage-ame-growth-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "5성 턴 시작 아군 공격력 +7%",
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-growth-damage",
+      "kind": "status",
+      "name": "6성 턴 시작 아군 피해 증가 +10%p",
+      "file": "statuses/mystic-sage-ame-growth-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "6성 턴 시작 아군 피해 증가 +10%p",
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ame-mandala",
+      "file": "scenarios/ame-mandala.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "synthetic/reserve"
+      ],
+      "description": "고정 Seed에서 게이지, 자동 S1, 부가 장비 효과를 검증한다."
+    },
+    {
+      "id": "ame-sacred-paw",
+      "file": "scenarios/ame-sacred-paw.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "synthetic/reserve"
+      ],
+      "description": "S3의 추가 턴을 통해 같은 객체가 연속 행동하는지 검증한다."
+    }
+  ]
+}

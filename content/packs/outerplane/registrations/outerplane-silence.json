@@ -1,0 +1,40 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-silence",
+      "kind": "status",
+      "name": "Silence",
+      "localizedNames": {
+        "ko": "침묵"
+      },
+      "file": "statuses/outerplane-silence.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva"
+      ],
+      "baseline": "BattleLab 약화 효과 적용 판정",
+      "scope": "침묵 약화 효과와 에바의 개별 면역 판정",
+      "evidence": [
+        {
+          "rule": "에바의 침묵 면역",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "침묵에 걸린 다른 캐릭터의 스킬 사용 제한은 별도 모델이 필요하다."
+      ],
+      "omissions": [
+        {
+          "subject": "침묵의 스킬 제한",
+          "specification": "침묵 상태의 사용 가능 행동",
+          "missing": "개별 스킬 제한",
+          "required": "침묵과 행동 유형별 선택 규칙 확인",
+          "impact": "약화 분류와 면역 판정만 사용",
+          "observation": "observations/monad-eva.md"
+        }
+      ]
+    }
+  ]
+}

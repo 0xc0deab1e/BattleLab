@@ -6,7 +6,11 @@
 
 ## Manifest v1
 
-패키지에는 `schemaVersion`, 디렉터리와 같은 `id`, `name`, `version`, `entries`, `scenarios`를 둔다. 정의 등록에는 다음을 기록한다.
+배포 Manifest에는 `schemaVersion`, 디렉터리와 같은 `id`, `name`, `version`, `entries`, `scenarios`가 있다. 합성 팩은 단일 `manifest.json`을 사용한다. OUTERPLANE 팩은 메타데이터만 담은 `pack.json`과 독립된 `registrations/*.json`을 사용하며, 두 형식을 같은 팩에서 혼용하지 않는다.
+
+등록 파일은 하나 이상의 `entries` 또는 `scenarios`를 포함한다. 캐릭터의 정의·고유 상태·회귀 시나리오는 캐릭터 ID 파일에 모으고, 공유 상태와 여러 캐릭터를 묶는 시나리오는 별도 파일에 둔다. 스테이징은 파일명 순으로 조합한 뒤 기존 Manifest v1과 전체 의존성 검사를 적용한다. 조립된 Manifest는 Git에 저장하지 않는다. 콘텐츠 PR에서 버전을 올리지 않고 릴리스에서 한 번만 변경한다. 같은 버전에서 수정된 DSL 파일은 URL의 파일 해시로 구분한다. 등록 파일을 나누는 마이그레이션 자체로는 버전을 올리지 않는다.
+
+정의 등록에는 다음을 기록한다.
 
 | 필드 | 역할 |
 | --- | --- |

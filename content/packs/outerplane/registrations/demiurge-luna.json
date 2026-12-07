@@ -1,0 +1,218 @@
+{
+  "entries": [
+    {
+      "id": "demiurge-luna",
+      "kind": "unit",
+      "name": "Demiurge Luna",
+      "localizedNames": {
+        "ko": "데미우르고스 루나"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-05-20"
+      },
+      "file": "units/demiurge-luna.battle",
+      "dependencies": [
+        "outerplane/demiurge-luna-white-night",
+        "outerplane/demiurge-luna-polar-night",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-immortality",
+        "outerplane/demiurge-luna-growth-critical"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1964",
+        "https://kr.outerpedia.com/characters/demiurge-luna",
+        "https://outerpedia.com/characters/demiurge-luna",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/",
+        "https://note.com/ili_mk2/n/n32cf110893d8?hl=en",
+        "https://games.mtlv.tech/outerplane/",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited"
+      ],
+      "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
+      "scope": "백야·극야, S1·S3 비정량 적중, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p",
+      "observations": [
+        "observations/demiurge-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S1 form-specific additional effects",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "2026-01-27 패치 이후 버스트 2는 공격 전 치명 확률 증가",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "초기 백야, 공격 접촉을 피격으로 인정, 장비 4턴은 소유자 소비 턴 기준",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "Polar Night S3 cooldown assignment and natural cooldown decrement timing are unverified",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "공통 강화 ATK +30%와 치명 확률 +50%p는 공개 공략의 수치를 사용",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S2 Lv.5는 유한 Buff만 연장. 유리 상성 S3 무적과 버스트 3 불사의 만료 경계는 엔진 가설",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "5성 입장 AP +25 및 B3 해금. B1·B2의 추가 초월 조건 없음",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "Polar Night S3 gains AG per target attacked and reduces only its own cooldown by the number of targets attacked",
+          "level": "Confirmed"
+        },
+        {
+          "rule": "4성 치명 확률은 입장 시 다른 아군에게 적용하고 루나 자신의 표시값에는 중복 적용하지 않음",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "행동 순서와 자원·상태 분석을 지원합니다. 일반 공격별 피해량, 치명타, HP 감소, 처치는 산출하지 않습니다.",
+        "Lv.120·6성·기아스 ON 표시 스탯을 참조합니다. 초월 단계별 HP·ATK·DEF 환산과 누적 스탯 보너스는 적용하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "일반 및 버스트 피해",
+          "specification": "S1·S3 계수, 강화 피해 배율, 백야 S3 관통 30%, 버스트 피해 증가와 6성 S3 피해 증가",
+          "missing": "일반 피해·치명·처치 계산",
+          "required": "실측 피해 계수와 정량 공격 연결",
+          "impact": "피해·치명·처치 예측 불가",
+          "observation": "고정 스탯으로 방어와 상성별 실측"
+        },
+        {
+          "subject": "형태 고유 보정",
+          "specification": "백야 최종 피해 감소와 극야 전투 불능 아군당 피해 증가",
+          "missing": "형태별 최종 피해 보정",
+          "required": "형태별 계수와 사망 아군 집계의 적용 시점",
+          "impact": "형태에 따른 피해량 변화 제외",
+          "observation": "실제 보정량과 계층 분리 측정"
+        },
+        {
+          "subject": "초월 누적 보너스",
+          "specification": "4성 자신의 치명 피해 +50%p, 6성 자신의 관통력 +30%p 등",
+          "missing": "초월별 스탯과 참조 표시값의 분리",
+          "required": "참조 구성에 포함된 보정의 기여분 확인",
+          "impact": "성장 단계별 치명·관통·기본 스탯 차이를 자동 계산하지 않음",
+          "observation": "각 성장 단계에서 스탯과 파티 버프를 비교"
+        },
+        {
+          "subject": "전용장비 기본 옵션",
+          "specification": "암속성 대상 피해 증가",
+          "missing": "암속성 상대 대상의 피해 보정",
+          "required": "배율 및 적용 계층",
+          "impact": "암속성 대상 피해 보정 제외",
+          "observation": "장비 전후 피해 비교"
+        },
+        {
+          "subject": "CP·WG·체인",
+          "specification": "S2 CP, 피해 스킬 WG, 체인 AP 및 WG, 보스 브레이크",
+          "missing": "CP·WG·체인 정산과 브레이크",
+          "required": "자원·체인 실행 계약",
+          "impact": "일반 협공과 명시 AP 및 버스트만 검증",
+          "observation": "실제 체인·WG·CP 정산 확인"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-luna-white-night",
+      "kind": "status",
+      "name": "White Night",
+      "localizedNames": {
+        "ko": "백야"
+      },
+      "file": "statuses/demiurge-luna-white-night.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1964",
+        "https://kr.outerpedia.com/characters/demiurge-luna"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "루나 부분 분석 모델에서 사용하는 형태 또는 강화 상태",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "백야는 전투 입장 때 부여하고 강제 형태 전환으로만 제거",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-luna-polar-night",
+      "kind": "status",
+      "name": "Polar Night",
+      "localizedNames": {
+        "ko": "극야"
+      },
+      "file": "statuses/demiurge-luna-polar-night.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1964",
+        "https://kr.outerpedia.com/characters/demiurge-luna"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "루나 부분 분석 모델에서 사용하는 형태 또는 강화 상태",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "극야는 전환으로 부여하고 계수 검증 전까지 형태 표식으로 사용",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-luna-growth-critical",
+      "kind": "status",
+      "name": "루나 4성 아군 치명 확률",
+      "file": "statuses/demiurge-luna-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited"
+      ],
+      "baseline": "BattleLab 0.7.0",
+      "scope": "다른 아군 치명 확률 +6%p",
+      "evidence": [
+        {
+          "rule": "4성 아군 치명 확률",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "luna-polar-night",
+      "file": "scenarios/luna-polar-night.battle",
+      "definitions": [
+        "outerplane/demiurge-luna",
+        "synthetic/reserve"
+      ],
+      "description": "백야에서 극야로 전환 후 추가 턴에 적 2명을 공격하여 AG와 CT를 정산한다."
+    }
+  ]
+}

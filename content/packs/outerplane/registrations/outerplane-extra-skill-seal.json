@@ -1,0 +1,31 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-extra-skill-seal",
+      "kind": "status",
+      "name": "Extra Skill Seal",
+      "localizedNames": {
+        "ko": "추가 스킬 봉인"
+      },
+      "file": "statuses/outerplane-extra-skill-seal.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva"
+      ],
+      "baseline": "BattleLab 자동 스킬 계약",
+      "scope": "해제 가능한 1턴 약화 효과. 자동 스킬의 예약과 실행 제한",
+      "evidence": [
+        {
+          "rule": "모든 자동 스킬 유형을 동일하게 차단",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "반응 유형별 예외는 관측 자료가 필요하다."
+      ],
+      "omissions": []
+    }
+  ]
+}

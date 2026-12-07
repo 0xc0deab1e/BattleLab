@@ -23,6 +23,36 @@ export async function readInside(root, relative) {
     return readFile(location);
 }
 
+async function loadPackManifest(schema, root) {
+    const layout = await readdir(root, { withFileTypes: true });
+    const hasManifest = layout.some(file => file.name === 'manifest.json');
+    const hasHeader = layout.some(file => file.name === 'pack.json');
+    const registrations = layout.find(file => file.name === 'registrations');
+    const hasRegistrations = Boolean(registrations);
+    if (hasManifest && !hasHeader && !hasRegistrations)
+        return schema.manifestSchema.parse(JSON.parse(await readInside(root, 'manifest.json')));
+    if (hasManifest || !hasHeader || !registrations?.isDirectory())
+        throw new Error('Use either manifest.json or pack.json with registrations/: ' + root);
+
+    const header = schema.packHeaderSchema.parse(JSON.parse(await readInside(root, 'pack.json')));
+    const fragments = await readdir(path.join(root, 'registrations'), { withFileTypes: true });
+    if (!fragments.length) throw new Error('No registration fragments: ' + root);
+    const entries = [];
+    const scenarios = [];
+    for (const file of fragments.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+        const { name } = file;
+        if (!file.isFile() || !/^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/.test(name))
+            throw new Error('Invalid registration filename: ' + name);
+        const relative = 'registrations/' + name;
+        const registration = schema.registrationSchema.safeParse(JSON.parse(await readInside(root, relative)));
+        if (!registration.success)
+            throw new Error('Invalid registration: ' + relative, { cause: registration.error });
+        entries.push(...(registration.data.entries ?? []));
+        scenarios.push(...(registration.data.scenarios ?? []));
+    }
+    return schema.manifestSchema.parse({ ...header, entries, scenarios });
+}
+
 export async function loadLibrary(schema, source = packRoot) {
     const folders = (await readdir(source, { withFileTypes: true }))
         .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
@@ -30,7 +60,7 @@ export async function loadLibrary(schema, source = packRoot) {
     const files = new Map();
     const hashes = {};
     for (const folder of folders) {
-        const manifest = schema.manifestSchema.parse(JSON.parse(await readInside(source, folder + '/manifest.json')));
+        const manifest = await loadPackManifest(schema, path.join(source, folder));
         if (manifest.id !== folder) throw new Error('Manifest ID must match its folder: ' + folder);
         packs.push(manifest);
     }

@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-defense-up",
+      "kind": "status",
+      "name": "방어력 증가",
+      "file": "statuses/outerplane-defense-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "공개 공통 상태 설명",
+      "scope": "방어력 +50%, 보유자 2턴",
+      "evidence": [
+        {
+          "rule": "방어력 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}
