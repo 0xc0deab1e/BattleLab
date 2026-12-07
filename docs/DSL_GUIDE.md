@@ -10,6 +10,10 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 ## 전투 객체와 구성
 
+`(combat_tags boss irregular)`는 전투 객체 정의에 필요한 분류를 지정한다. 둘은 함께 선언할 수 있고 기본값은 빈 집합이다. `(combat_tag target boss)`를 대상별 조건이나 필터에 사용한다. 직업과 속성은 각자의 정의를 따른다.
+
+`integer_damage`의 `(ignore_defense)`는 방어 계층을 배율 1로 정산한다. 해당 요청에서 비율 관통과 고정 관통은 방어 계층에 영향을 주지 않는다. 이 옵션과 대상별 조건을 결합해 선택적으로 적용할 수 있다. 실제 스킬의 방어 무시와 관통 상호작용은 관측이 필요한 정책이다.
+
 ```text
 (unit scout
   (stats (speed 100) (max_hp 100) (attack 20))

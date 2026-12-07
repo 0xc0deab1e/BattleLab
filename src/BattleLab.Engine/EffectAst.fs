@@ -89,6 +89,7 @@ module EffectAst =
         | EventStatusExpired of statusId: string
         | EventActionKindIs of ActionKind
         | BattleTypeIs of UnitReference * string
+        | HasCombatTag of UnitReference * CombatTag
         | ElementIs of UnitReference * Element
         | EventSkillIs of skillId: string
         | Compare of Value * Comparison * Value
@@ -131,7 +132,7 @@ module EffectAst =
                 validCondition scoped test && validValue scoped a && validValue scoped b
             | _ -> false
         and private validCondition scoped = function
-            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | ElementIs(role,_) -> validRole scoped role
+            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole scoped role
             | HasElementAdvantage(a,b) -> validRole scoped a && validRole scoped b
             | Compare(a,_,b) -> validValue scoped a && validValue scoped b
             | IsEmpty target -> validTarget scoped target
@@ -159,6 +160,7 @@ module EffectAst =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
+          IgnoreDefense: bool
           Outcome: HitOutcome
           Marked: bool
           FinalReductions: Value list }

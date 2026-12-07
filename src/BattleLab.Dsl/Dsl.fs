@@ -127,6 +127,11 @@ module Dsl =
           | FinalDamageIncrease -> FinalDamageIncreaseStat | FinalDamageReduction -> FinalDamageReductionStat
           | _ -> fail n "Stat has no modifier representation"
 
+    let private combatTag node =
+        match atom node with
+        | "boss" -> Boss | "irregular" -> Irregular
+        | _ -> fail node "Expected boss or irregular"
+
     let rec private value statuses scoped n =
         match n with
         | Atom(_, "burst_level") -> BurstLevel
@@ -194,6 +199,7 @@ module Dsl =
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
         | "battle_type", [who; kind] -> BattleTypeIs(readRole statuses scoped who, atom kind)
+        | "combat_tag", [who; tag] -> HasCombatTag(readRole statuses scoped who, combatTag tag)
         | "element_is", [who; kind] -> ElementIs(readRole statuses scoped who, element kind)
         | "empty", [selector] ->
             let selected = target statuses selector
@@ -349,13 +355,14 @@ module Dsl =
                 | "missed" -> MissedHit
                 | _ -> fail outcome "Expected normal, critical or missed"
             let initial =
-                { AttackBasis = None; Factor = read factor; FlatPierce = number 0
+                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; IgnoreDefense = false
                   Outcome = hit; Marked = false; FinalReductions = [] }
             let update skill node =
                 match parts node with
                 | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
+                | "ignore_defense", [] -> { skill with IgnoreDefense = true }
                 | "marked", [] -> { skill with Marked = true }
                 | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
                 | _ -> fail node "Unsupported integer damage option"
@@ -801,7 +808,7 @@ module Dsl =
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
-                | "battle_type", [_] | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
+                | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -1010,10 +1017,20 @@ module Dsl =
                 | "battle_type", _ -> fail item "Expected battle_type NAME"
                 | _ -> None)
         if children |> List.filter (fun item -> fst(parts item) = "battle_type") |> List.length > 1 then fail n "Duplicate battle_type"
+        let tags =
+            children |> List.choose (fun item ->
+                match parts item with
+                | "combat_tags", names -> Some(names |> List.map combatTag |> Set.ofList)
+                | _ -> None)
+        let combatTags =
+            match tags with
+            | [] -> Set.empty | [declared] -> declared
+            | _ -> fail n "Duplicate combat_tags"
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"
           EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
+          CombatTags = combatTags
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 

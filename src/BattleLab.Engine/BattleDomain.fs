@@ -216,6 +216,8 @@ module StatusInstance =
 
     let all statuses = statuses |> Map.values |> Seq.collect id
 
+type CombatTag = Boss | Irregular
+
 type BattleUnit =
     { Id: string
       Team: TeamId
@@ -224,6 +226,7 @@ type BattleUnit =
       Attack: int
       Defense: int
       DamageStats: DamageStats
+      CombatTags: Set<CombatTag>
       Application: ApplicationProfile
       BattleType: string option
       ActionPoints: int

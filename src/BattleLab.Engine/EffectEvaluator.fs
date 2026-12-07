@@ -285,6 +285,7 @@ module EffectEvaluator =
                     Rational.compare (DamageFormula.elementMultiplier (EffectiveStats.element a) (EffectiveStats.element b)) (Rational.ofInt 1) > 0))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)
+        | HasCombatTag(reference, tag) -> resolveUnit context reference |> Result.map (fun unit -> Set.contains tag unit.CombatTags)
         | ElementIs(reference, element) -> resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.element unit = element)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
@@ -447,8 +448,9 @@ module EffectEvaluator =
                     reductions |> Result.map (fun finalReductions ->
                         let input =
                             { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
-                              Defense = truncated (defendStat DefenseStat)
-                              PiercePowerRate = permille (attackStat PenetrationStat); FlatPiercePower = flat
+                              Defense = if skill.IgnoreDefense then 0I else truncated (defendStat DefenseStat)
+                              PiercePowerRate = permille (attackStat PenetrationStat)
+                              FlatPiercePower = if skill.IgnoreDefense then 0I else flat
                               DamageRate =
                                   QuantifiedDamage.damageRate false skill.Outcome
                                       (permille (attackStat CriticalDamageStat)) (permille (defendStat CriticalDamageReductionStat))

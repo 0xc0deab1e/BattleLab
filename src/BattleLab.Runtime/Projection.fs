@@ -230,6 +230,7 @@ module internal Projection =
             let stats read = fields |> List.map (fun (key,stat) -> key, rational (read item stat)) |> obj
             obj ["id",str id; "definitionId",str (Map.find id definitions); "team",str item.Team
                  "battleType",optional str item.BattleType
+                 "combatTags",array label item.CombatTags
                  "hp",intNode item.Hp; "maxHp",intNode item.MaxHp; "isDead",flag item.IsDead
                  "deathCount",str (string item.DeathCount)
                  "revivalProhibited",flag item.RevivalProhibited

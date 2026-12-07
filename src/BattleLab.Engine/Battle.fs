@@ -155,6 +155,7 @@ module Battle =
                           Attack = Map.tryFind c.Id attackByUnit |> Option.defaultValue 0
                           Defense = Map.tryFind c.Id defenseByUnit |> Option.defaultValue 0
                           DamageStats = Map.tryFind c.Id damageByUnit |> Option.defaultValue DamageStats.defaults
+                          CombatTags = Set.empty
                           Application = Map.tryFind c.Id applicationByUnit |> Option.defaultValue ApplicationProfile.defaults
                           BattleType = p.BattleType
                           ActionPoints = 0
