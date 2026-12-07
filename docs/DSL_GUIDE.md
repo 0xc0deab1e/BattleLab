@@ -120,6 +120,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ### 반응 스킬과 협공
 
+`(attack_contact roll_critical (critical_rate 20%))`는 피해량을 계산하지 않고 해당 접촉의 치명 여부만 판정한다. 보정값은 선택 항목이며, `event_critical`을 구독하는 리스너가 같은 결과를 읽는다. [비정량 공격 계약](adr/0021-entry-burst-and-unquantified-attacks.md)
+
 - 상태의 `(blocks_reaction_skills true)`는 자동 스킬의 예약과 실행에 적용한다. 독립 Trigger 효과는 일반 규칙으로 처리한다.
 - `counter_skill_finished`는 반격 스킬 완료에, `debuff_applied`는 성공한 약화 효과 적용·갱신에 대응한다. 스킬 자체의 `(prevents_enemy_responses true)`는 그 스킬의 사건으로부터 적의 반격·복수·신속 대응 예약을 차단한다.
 - `(targets (highest other_allies attack 2) (assist))`는 최대 두 아군의 기본 스킬을 원래 단일 대상에게 예약한다. 기본 스킬은 첫 슬롯의 선택 가능한 스킬을 사용하며, 슬롯을 지정하지 않으면 첫 선택 가능한 선언을 사용한다.

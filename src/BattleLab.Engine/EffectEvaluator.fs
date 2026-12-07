@@ -69,7 +69,7 @@ module EffectEvaluator =
     let private contacts context scope =
         eventsIn context scope
         |> List.choose (function
-            | UnquantifiedAttackHit(_, id, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _, _) -> Some id
             | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
             | _ -> None)
         |> List.distinct
@@ -261,6 +261,7 @@ module EffectEvaluator =
         | EventWasCritical ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
+            | Some(UnquantifiedAttackHit(_, _, _, Some critical)) -> Ok critical
             | _ -> Ok false
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
@@ -395,6 +396,13 @@ module EffectEvaluator =
         | MarkResponseProtectedHit -> Ok(RecordUnquantifiedHit(target.Id, true, true))
         | MarkAttackVariant variant -> Ok(DeclareAttackVariant variant)
         | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter, false))
+        | MarkCriticalContact(preventsCounter, preventsOtherResponses, bonuses) ->
+            let actor = context.State.Units[context.Action.ActorId]
+            let effectiveRate = EffectiveStats.value context.State actor CriticalRateStat
+            let rate = bonuses |> List.fold (fun sum bonus ->
+                sum |> Result.bind (fun currentRate ->
+                    evaluate current bonus |> Result.map (Rational.add currentRate))) (Ok effectiveRate)
+            rate |> Result.map (fun value -> RecordCriticalContact(target.Id, preventsCounter, preventsOtherResponses, value))
         | ChangeActionPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue

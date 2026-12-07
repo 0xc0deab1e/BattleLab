@@ -283,6 +283,20 @@ module Dsl =
         | "attack_contact", [Atom(_, "prevent_responses")] -> MarkResponseProtectedHit
         | "attack_contact", [] -> MarkUnquantifiedHit false
         | "attack_contact", [Atom(_, "prevent_counter")] -> MarkUnquantifiedHit true
+        | "attack_contact", Atom(_, "roll_critical") :: options ->
+            let mutable protection = None
+            let bonuses =
+                options |> List.choose (fun optionNode ->
+                    match optionNode with
+                    | Atom(_, ("prevent_counter" | "prevent_responses" as mode)) when protection.IsNone ->
+                        protection <- Some mode
+                        None
+                    | Form _ ->
+                        match parts optionNode with
+                        | "critical_rate", [bonus] -> Some(value statuses true bonus)
+                        | _ -> fail optionNode "Expected (critical_rate VALUE)"
+                    | _ -> fail optionNode "Invalid or duplicate critical contact option")
+            MarkCriticalContact(protection.IsSome, (protection = Some "prevent_responses"), bonuses)
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
         | "damage", [ amount ] -> DealDamage(value statuses true amount)

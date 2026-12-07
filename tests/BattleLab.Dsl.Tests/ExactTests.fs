@@ -25,6 +25,16 @@ let private total = Rational.ofInt 1
 let private zero = Rational.ofInt 0
 
 [<Test>]
+let criticalContactReplaysOneExactOutcomeAcrossBothListeners () =
+    let source = criticalContactFixture.Replace("RATE","50%").Replace("OPTIONS","roll_critical").Replace("SEED","0")
+    let result = ExactAnalysis.run (options 1) (load source |> ok) |> ok
+    eq 1L result.Splits
+    eq [0m, fraction 1 2; 18m, fraction 1 2] result.Summary.Value.Distribution
+    for leaf in result.Leaves do
+        eq 0I leaf.History.Value.Path.FinalState.Random.DrawCount
+        eq 1 (answers leaf).Length
+
+[<Test>]
 let coinHasExactMomentsAndNoRawDraws () =
     let result = ExactAnalysis.run (options 1) (example "seed-coin.battle") |> ok
     let summary = result.Summary.Value
