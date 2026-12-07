@@ -1,0 +1,37 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "r": 1000,
+    "ally": 820,
+    "foe": 1000
+  },
+  "skills": [
+    "triple-thump-smash",
+    "strike"
+  ],
+  "checks": {
+    "r": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {
+        "triple-thump-smash": 3
+      },
+      "statuses": [
+        "ritri-growth-resilience",
+        "ritri-guard-max"
+      ]
+    },
+    "ally": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {},
+      "statuses": [
+        "ritri-guard-max"
+      ]
+    }
+  }
+}
