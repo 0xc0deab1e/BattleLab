@@ -80,6 +80,13 @@ test('rejects mixed formats, unsupported header fields, empty fragments and unsa
         await write('registrations/Beta.json', { entries: [unitZ] });
         await assert.rejects(load(), /Invalid registration filename: Beta.json/);
         await rm(path.join(root, 'registrations/Beta.json'));
-        await symlink(path.join(root, 'pack.json'), path.join(root, 'registrations/link.json'));
+        const link = path.join(root, 'registrations/link.json');
+        if (process.platform === 'win32') {
+            const target = path.join(root, 'link-target');
+            await mkdir(target);
+            await symlink(target, link, 'junction');
+        } else {
+            await symlink(path.join(root, 'pack.json'), link);
+        }
         await assert.rejects(load(), /Invalid registration filename: link.json/);
     }));
