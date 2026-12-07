@@ -1,0 +1,16 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "e": 660,
+    "a": 660,
+    "r": 1000
+  },
+  "skills": [
+    "generating-boundary",
+    "hit"
+  ]
+}
