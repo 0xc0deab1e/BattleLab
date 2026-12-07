@@ -599,12 +599,15 @@ type BattleOperation =
     | GrantExtraTurn of targetId: string
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
+    | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
     | RemoveDebuffs of targetId: string * count: int option
     | RemoveBuffs of targetId: string * count: int option
     | ExtendFiniteBuffs of targetId: string * turns: int
+    | ExtendFiniteDebuffs of targetId: string * turns: int
+    | ReduceBuffDurations of targetId: string * turns: int
     | RecordUnquantifiedHit of targetId: string * preventsCounter: bool * preventsOtherResponses: bool
     | RecordCriticalContact of targetId: string * preventsCounter: bool * preventsOtherResponses: bool * criticalRate: Rational
     | ForceRemoveStatus of targetId: string * statusId: string
@@ -644,6 +647,7 @@ type internal TriggerPlan =
       Id: string
       Action: PendingAction
       Limit: ActivationLimit
+      UsesBasicCounter: bool
       Boundary: TriggerBoundary
       Status: StatusInstance option
       RequiresStatus: bool
@@ -694,4 +698,5 @@ type BattleError =
     | DamageCalculationFailed of targetId: string * DamageFormulaError
     | InvalidTrigger of ownerId: string * triggerId: string
     | InvalidStatusDefinition of statusId: string
+    | InvalidStatusDurationOverride of statusId: string
     | UnknownStatusDefinition of statusId: string
