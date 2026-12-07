@@ -7,6 +7,7 @@
   <Compile Include="DeltaTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="AsteiTests.fs" />
+  <Compile Include="LeoTests.fs" />
   <Compile Include="DrakhanTests.fs" />
   <Compile Include="EvaTests.fs" />
   <Compile Include="PhiliaTests.fs" />

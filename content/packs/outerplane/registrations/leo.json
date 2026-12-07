@@ -1,0 +1,194 @@
+{
+  "entries": [
+    {
+      "id": "leo",
+      "kind": "unit",
+      "name": "Leo",
+      "localizedNames": {
+        "ko": "레오"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "방어형",
+        "subclass": "팔랑크스",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/leo.battle",
+      "dependencies": [
+        "outerplane/leo-defense-up-short",
+        "outerplane/leo-resilience-up-short",
+        "outerplane/leo-barrier",
+        "outerplane/leo-growth-resilience",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-effect-resistance",
+        "outerplane/outerplane-invincibility"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/leo",
+        "https://outerpedia.com/characters/leo",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000042.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON; 스킬 강화 수준별 원본 JSON",
+      "scope": "용기의 수호영역 팀 방어·실드, 사랑의 저스티스 다이브 효과 저항·무적, 팀 초월 보정 및 +10 부활",
+      "observations": [
+        "observations/leo.md"
+      ],
+      "evidence": [
+        {
+          "rule": "레벨별 실드 비율·버프 지속·확률·쿨타임·초월 AP와 +10 부활량",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "스킬 효과 처리 순서, S3 대상별 결합 판정과 1턴 상태 구분",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "기존 상태와 별개 ID를 쓰는 1턴 버프에 다른 출처가 나중에 같은 계통 버프를 적용하면 중첩될 수 있습니다. 실드의 타 캐릭터 실드 경합은 모델 범위 밖입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "S1 실드 및 버스트 도발",
+          "specification": "S1 실드 방어 비례, B1 도발, B2 저항 무시, B3 광역 도발/방어 비례 피해",
+          "missing": "실드 계수 및 부여자 대상 강제 행동 DSL/피해 계수",
+          "required": "S1 실드 흡수 관측, 도발 공통 정책",
+          "impact": "S1은 접촉만 남고 버스트는 선택할 수 없습니다.",
+          "observation": "observations/leo.md"
+        },
+        {
+          "subject": "정량 공격 피해·체인",
+          "specification": "S1/S3 및 버스트 피해, 체인 스타터 전원 CT 감소와 협공 방어 비례 피해",
+          "missing": "공격 계수와 체인/WG 의미론",
+          "required": "게임 관측과 체인/WG 모델",
+          "impact": "접촉은 추적되지만 HP/WG 및 체인 CT에 반영되지 않습니다.",
+          "observation": "observations/leo.md"
+        },
+        {
+          "subject": "기본 장비·성장 스탯",
+          "specification": "HP 저하 시 전용장비 방어력 증가 및 암속성 상대 피해 감소, 성장별 기본 스탯",
+          "missing": "장비 성장 공식과 필드별 수치",
+          "required": "HP 구간별 방어력과 암속 피해를 실측",
+          "impact": "전용장비는 +10 부활만 모델링하며 수동 스탯은 6성 Lv.120 기준입니다.",
+          "observation": "observations/leo.md"
+        }
+      ]
+    },
+    {
+      "id": "leo-defense-up-short",
+      "kind": "status",
+      "name": "Leo one-turn Defense Up",
+      "file": "statuses/leo-defense-up-short.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/leo"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "Lv1–4 수호영역의 한 턴 방어력 증가",
+      "observations": [
+        "observations/leo.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Lv1–4 수호영역의 한 턴 방어력 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "leo-resilience-up-short",
+      "kind": "status",
+      "name": "Leo one-turn Resilience Up",
+      "file": "statuses/leo-resilience-up-short.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/leo"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "저스티스 다이브의 한 턴 효과 저항 증가",
+      "observations": [
+        "observations/leo.md"
+      ],
+      "evidence": [
+        {
+          "rule": "저스티스 다이브의 한 턴 효과 저항 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "leo-barrier",
+      "kind": "status",
+      "name": "Leo Barrier",
+      "file": "statuses/leo-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/leo"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "사용자 방어력 기반 파라미터 실드",
+      "observations": [
+        "observations/leo.md"
+      ],
+      "evidence": [
+        {
+          "rule": "사용자 방어력 기반 파라미터 실드",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "leo-growth-resilience",
+      "kind": "status",
+      "name": "Leo team Resilience transcendence",
+      "file": "statuses/leo-growth-resilience.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/leo"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "4성 및 6성 팀 효과 저항 각 +3%",
+      "observations": [
+        "observations/leo.md"
+      ],
+      "evidence": [
+        {
+          "rule": "4성 및 6성 팀 효과 저항 각 +3%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "leo-team-protection",
+      "file": "scenarios/leo-team-protection.battle",
+      "definitions": [
+        "outerplane/leo"
+      ],
+      "description": "Courageous Protection and Loving Justice Dive apply Barrier, Defense Up, Resilience Up and invulnerability to allies."
+    }
+  ]
+}
