@@ -101,7 +101,8 @@ let silencePreventsSpecialChoiceUntilTwoEnemyTurns () =
     let allowed = run (setup + " (act e rehearsal-basic) (act e rehearsal-basic) (act e rehearsal-special))")
     eq ["sweet-dreams"; "rehearsal-basic"; "rehearsal-basic"; "rehearsal-special"]
         (allowed.Events |> List.choose (function SkillUsed trace -> Some trace.Action.Choice.SkillId | _ -> None))
-    let early = (setup + " (act e rehearsal-basic) (act e rehearsal-special))") |> loadFixture |> Scenario.run
+    let early = (setup + " (act e rehearsal-basic) (act e rehearsal-special) (act e rehearsal-special))")
+                |> loadFixture |> Scenario.runDetailed
     match early with
-    | Error _ -> ()
-    | Ok _ -> Assert.Fail("The special skill must still be illegal on the second silenced turn.")
+    | Error (ScenarioRunError.Engine (UnavailableSkill ("e", "rehearsal-special"))) -> ()
+    | other -> Assert.Fail($"Expected the silenced enemy’s special skill to be unavailable, got {other}")
