@@ -1,0 +1,147 @@
+{
+  "entries": [
+    {
+      "id": "kappa",
+      "kind": "unit",
+      "name": "Kappa",
+      "file": "units/kappa.battle",
+      "dependencies": [
+        "outerplane/outerplane-defense-up",
+        "outerplane/kappa-defense-up-short",
+        "outerplane/kappa-growth-reduction"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kappa",
+        "https://outerpedia.com/characters/kappa",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000077.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "해제·추방·수속성 고정 피해·방어력 지원과 AP/초월",
+      "observations": [
+        "observations/kappa.md"
+      ],
+      "evidence": [
+        {
+          "rule": "해제·추방·수속성 고정 피해·방어력 지원과 AP/초월",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "정량 피해·비수속 처치·실드",
+          "specification": "방어력 비례 공격과 실드, 비수속성 처치 시 추가타",
+          "missing": "피해·실드 계수",
+          "required": "게임 관측",
+          "impact": "고정 피해 외 일반 피해 및 비수속성 처치 분기 미지원.",
+          "observation": "observations/kappa.md"
+        },
+        {
+          "subject": "정량 장비·체인",
+          "specification": "전용장비 주옵션 및 지속성 아군 피해, 체인·WG",
+          "missing": "계수와 체인 계약",
+          "required": "공식 수치 및 엔진 지원",
+          "impact": "+10 장비 방어력만 수동 기본값에 적용.",
+          "observation": "observations/kappa.md"
+        },
+        {
+          "subject": "공용 방어력 증가 재부여",
+          "specification": "1턴과 2턴을 같은 방어력 증가로 처리",
+          "missing": "적용별 지속시간 지정",
+          "required": "공용 상태 기반 지속시간 정책",
+          "impact": "다른 제공자가 2턴 버프를 나중에 부여하면 중첩될 수 있습니다.",
+          "observation": "observations/kappa.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "카파"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-07-02"
+      }
+    },
+    {
+      "id": "kappa-defense-up-short",
+      "kind": "status",
+      "name": "카파 1턴 방어력 증가",
+      "file": "statuses/kappa-defense-up-short.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kappa",
+        "https://outerpedia.com/characters/kappa",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000077.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "추방 Lv.1–2의 짧은 방어력 증가",
+      "observations": [
+        "observations/kappa.md"
+      ],
+      "evidence": [
+        {
+          "rule": "추방 Lv.1–2의 짧은 방어력 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "공용 방어력 증가 재부여",
+          "specification": "1턴과 2턴을 같은 방어력 증가로 처리",
+          "missing": "적용별 지속시간 지정",
+          "required": "공용 상태 기반 지속시간 정책",
+          "impact": "다른 제공자가 2턴 버프를 나중에 부여하면 중첩될 수 있습니다.",
+          "observation": "observations/kappa.md"
+        }
+      ]
+    },
+    {
+      "id": "kappa-growth-reduction",
+      "kind": "status",
+      "name": "카파 초월 피해 감소",
+      "file": "statuses/kappa-growth-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kappa",
+        "https://outerpedia.com/characters/kappa",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000077.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "4·6성 각각 받는 피해 감소 +2.4%p",
+      "observations": [
+        "observations/kappa.md"
+      ],
+      "evidence": [
+        {
+          "rule": "4·6성 각각 받는 피해 감소 +2.4%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "kappa-water-exile",
+      "file": "scenarios/kappa-water-exile.battle",
+      "definitions": [
+        "outerplane/kappa"
+      ],
+      "description": "Water selection triggers Exile once; only Water takes Kappa's effective DEF as fixed damage."
+    }
+  ]
+}
