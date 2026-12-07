@@ -1,0 +1,74 @@
+{
+  "entries": [
+    {
+      "id": "flamberge",
+      "kind": "unit",
+      "name": "Flamberge",
+      "localizedNames": {
+        "ko": "플랑베르쥬"
+      },
+      "file": "units/flamberge.battle",
+      "scope": "무작위 속도, 치명 피격 쿨타임, 팀 회복, 버스트, 장비 회복/AP",
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감/기아스 켜짐",
+      "dependencies": [
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/flamberge",
+        "https://outerpedia.com/characters/flamberge",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000050.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "observations": [
+        "observations/flamberge.md"
+      ],
+      "evidence": [
+        {
+          "rule": "스킬 단계별 회복/확률, CT, 버스트 AP, 장비 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "버스트 단일 대상, 피격 이벤트, +10 기본 효과 유지",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "비정량 S1 접촉에 치명·피해를 넣지 않습니다.",
+        "보호막·다단히트·속도 버프 재부여와 +10 효과 합성은 직접 게임과 대조하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "비정량 피해 및 성장·체인",
+          "specification": "S1 직접 피해, 영구 초월·장비 스탯, WG/CP·체인과 별도 협공 효과",
+          "missing": "스킬과 속성별 피해 계수 및 실제 전투 데이터와 체인 실행 규칙",
+          "required": "피해 계수·장비 수치 관측, 체인 규칙과 수치 조립 모델",
+          "impact": "회복·속도·AP·쿨타임은 분석 가능하지만 피해·처치·브레이크를 예측하지 않습니다.",
+          "observation": "observations/flamberge.md"
+        }
+      ],
+      "profile": {
+        "element": "earth",
+        "battleType": "회복형",
+        "subclass": "릴리버",
+        "rarity": 1,
+        "growth": [
+          1,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "flamberge-critical-recovery",
+      "file": "scenarios/flamberge-critical-recovery.battle",
+      "definitions": [
+        "outerplane/flamberge"
+      ],
+      "description": "B3 team heal and single-target speed/AP; critical damage shortens recovery and activates equipment."
+    }
+  ]
+}
