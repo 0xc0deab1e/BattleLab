@@ -1,0 +1,62 @@
+(unit dianne
+ (stats (speed 112) (max_hp 8489) (attack 1572) (defense 2166)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
+   (effectiveness 120) (resilience 246))
+ (element light) (battle_type healer) (growth_range 3 6) (ultimate blessed-wedding-road)
+ (skill hubby-captured (slot 1) (display_name 서방님 포착!) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect gauge (targets (highest allies attack) (gauge 20%p)))
+   (level 2) (level 3) (level 4)
+   (level 5 (effect gauge (targets (highest allies attack) (gauge 30%p)))))
+ (skill not-letting-you-go (slot 2) (display_name 놓치지 않아요♡)
+   (input_targets none) (cooldown 4) (damage_policy area allow_revival)
+   (effect attack (targets enemies (attack_contact)))
+   (effect heal (targets allies (heal (* (stat actor max_hp) 20%))))
+   (effect extend (targets allies (extend_buffs 1)))
+   (effect gauge (targets self (gauge (* 10%p (contacts action)))))
+   (level 2)
+   (level 3 (effect extend (targets allies (extend_buffs 2))))
+   (level 4 (cooldown 3))
+   (level 5 (effect heal (targets allies (heal (* (stat actor max_hp) 30%)))))
+   (burst 1 100 0
+     (effect gauge (targets allies (gauge (* 10%p (contacts action)))))
+     (effect burst-ap (targets (highest allies speed) (ap 25))))
+   (burst 2 150 0)
+   (burst 3 200 5
+     (effect attack (each enemies (attack_variant enhanced) (attack_contact)))
+     (effect burst-ap (targets allies (ap 50)))))
+ (skill blessed-wedding-road (slot 3) (display_name 축복의 웨딩 로드)
+   (input_targets none) (cooldown 4) (damage_policy area allow_revival)
+   (effect attack (targets enemies (attack_contact)))
+   (effect cleanse (targets allies (clear_debuffs all)))
+   (effect immunity (each allies (apply outerplane-debuff-immunity)
+     (extend_status outerplane-debuff-immunity 2)))
+   (effect heal (targets allies (heal (* (stat actor max_hp) 35%))))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4 (effect heal (targets allies (heal (* (stat actor max_hp) 45%)))))
+   (level 5
+     (effect immunity (each allies (apply outerplane-debuff-immunity)
+       (extend_status outerplane-debuff-immunity 3)))
+     (effect heal (targets allies (heal (* (stat actor max_hp) 55%))))))
+
+ (unlock (growth 4 manual) hubby-captured
+   (trigger dianne-growth-speed entered_battle owner 1
+     (targets allies (apply dianne-growth-speed))))
+ (unlock (growth 4 assembled) hubby-captured
+   (trigger dianne-growth-speed entered_battle owner 1
+     (targets other_allies (apply dianne-growth-speed))))
+ (unlock (growth 6 manual) hubby-captured
+   (trigger dianne-growth-speed-extra entered_battle owner 1
+     (targets allies (apply dianne-growth-speed))))
+ (unlock (growth 6 assembled) hubby-captured
+   (trigger dianne-growth-speed-extra entered_battle owner 1
+     (targets other_allies (apply dianne-growth-speed))))
+ (unlock (growth 6) hubby-captured
+   (trigger dianne-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment dianne-ee) hubby-captured
+   (trigger dianne-ee-gauge attack_contact owner (per_turns all 1 1)
+     (targets allies (gauge 5%p))))
+ (unlock (equipment dianne-ee-plus10) hubby-captured
+   (trigger dianne-ee-gauge attack_contact owner (per_turns all 1 1)
+     (targets allies (gauge 8%p)))))

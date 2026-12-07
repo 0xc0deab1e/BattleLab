@@ -1,0 +1,8 @@
+(unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter d dianne blue (growth 3) (max_hp 1000) (gauge 100)
+   (levels (not-letting-you-go 5)))
+ (fighter a helper blue (hp 400))
+ (fighter e1 helper red)
+ (fighter e2 helper red)
+ (act d not-letting-you-go))
