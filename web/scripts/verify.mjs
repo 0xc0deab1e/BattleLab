@@ -211,6 +211,17 @@ try {
     assert.equal(contact.state.drawCount, '1');
     assert.equal(contact.events.find(event => event.kind === 'unquantified_attack_hit').data.critical, true);
     assert.equal(contact.state.units.find(unit => unit.id === 'a').actionPoints, 7);
+    assert.deepEqual(contact.damageCoverage, {
+        resolvedRequests: 0, unquantifiedContacts: 1, modeledHpLost: '0', totalHpLost: null,
+    });
+    const knownZero = await bothData({ ...contactBattle, documents: contactBattle.documents.map(document => ({
+        ...document, source: document.source.replace('(attack_contact roll_critical (critical_rate 25%))', '(damage 0)'),
+    })) });
+    assert.deepEqual(knownZero.damageCoverage, {
+        resolvedRequests: 1, unquantifiedContacts: 0, modeledHpLost: '0', totalHpLost: '0',
+    });
+    const contactSearch = await bothData({ ...contactBattle, op: 'analyze_prefix', prefix: 0, depth: 1 });
+    assert.equal(contactSearch.pathsWithUnquantifiedDamage, 1);
     assert.deepEqual(await bothData(contactBattle), contact, 'Critical contact replay');
     const boundaryDocuments = Array.from({ length: maxDocuments + 1 }, (_, index) =>
         ({ file: `limit-${index}.battle`, source: `(status limit-${index})` }));

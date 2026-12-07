@@ -1698,8 +1698,11 @@ module Battle =
 
     let advanceWithContract contract rules triggers state = advanceObserved None contract rules triggers state
 
+    let internal tryAdvanceWithContractThroughObserved observe latestTime contract rules triggers state =
+        advanceRegistered observe (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
+
     let tryAdvanceWithContractThrough latestTime contract rules triggers state =
-        advanceRegistered None (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
+        tryAdvanceWithContractThroughObserved None latestTime contract rules triggers state
 
     let enumerateChoices (decision: ActionDecision) =
         // Chosen targets retain input order, including for per-target effects and rolls.

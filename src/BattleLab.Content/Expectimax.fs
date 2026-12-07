@@ -84,6 +84,12 @@ type PolicyEvaluation =
       Unexplored: Rational
       Error: Rational
       Leaves: ExactLeaf list }
+    member evaluation.UnquantifiedDamageMass =
+        evaluation.Leaves |> List.fold (fun total leaf ->
+            match leaf.Disposition, leaf.History with
+            | (ExactDisposition.Succeeded _ | ExactDisposition.Failed _), Some history
+                when history.Path.DamageCoverage.UnquantifiedContacts > 0 -> Rational.add total leaf.Weight
+            | _ -> total) (Rational.ofInt 0)
 
 type PolicySearchReport<'Request> =
     { Root: ExpectimaxNode

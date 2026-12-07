@@ -35,6 +35,37 @@ let criticalContactReplaysOneExactOutcomeAcrossBothListeners () =
         eq 1 (answers leaf).Length
 
 [<Test>]
+let mixedDamageCoverageDistinguishesAnExactKnownZeroFromUnknownHpLoss () =
+    let source = """
+(unit actor (stats (speed 100) (max_hp 100) (critical_rate 50%))
+ (skill hit (input_targets enemies 1)
+  (effect fixed (targets chosen (damage 7)))
+  (effect contact (targets chosen (attack_contact roll_critical))))
+ (skill zero (input_targets enemies 1) (effect fixed (targets chosen (damage 0)))))
+(unit dummy (stats (speed 10) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100)) (fighter b dummy red))
+"""
+    let scenario = source |> load |> ok
+    let request = { options 1 with Mode = ExactMode.AllChoices; Metric = fun view -> decimal view.DamageCoverage.ModeledHpLost }
+    let exact = ExactAnalysis.run request scenario |> ok
+    let seeded = scenario |> Scenario.prepare |> ok |> Search.run request.Limits |> ok
+    let expectations = ["hit", (1, 7L, None); "zero", (0, 0L, Some 0L)]
+    let check (path: SearchPath) =
+        let skill = path.Actions.Head.Choice.SkillId
+        let coverage = path.DamageCoverage
+        eq ((Map.ofList expectations)[skill]) (coverage.UnquantifiedContacts, coverage.ModeledHpLost, coverage.TotalHpLost)
+        eq 1 coverage.ResolvedRequests
+    eq 2 seeded.CompletedPaths
+    eq 1 seeded.PathsWithUnquantifiedDamage
+    eq 3 exact.Leaves.Length
+    seeded.Paths |> List.iter check
+    exact.Leaves |> List.iter (fun leaf -> check leaf.History.Value.Path)
+    let single = { request with Mode = first; RetainLeaves = false }
+    let summarized = ExactAnalysis.run single scenario |> ok
+    eq [] summarized.Leaves
+    eq total summarized.Summary.Value.UnquantifiedDamageMass
+
+[<Test>]
 let coinHasExactMomentsAndNoRawDraws () =
     let result = ExactAnalysis.run (options 1) (example "seed-coin.battle") |> ok
     let summary = result.Summary.Value

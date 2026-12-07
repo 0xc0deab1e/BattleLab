@@ -103,6 +103,9 @@ module internal Projection =
              "hpAfter",intNode row.HpAfter]
     let private hp (row: HpChange) =
         obj ["targetId",str row.TargetId; "before",intNode row.Before; "after",intNode row.After; "maxHp",intNode row.MaxHp]
+    let damageCoverage (coverage: DamageCoverage) =
+        obj ["resolvedRequests",intNode coverage.ResolvedRequests; "unquantifiedContacts",intNode coverage.UnquantifiedContacts
+             "modeledHpLost",str (string coverage.ModeledHpLost); "totalHpLost",optional (string >> str) coverage.TotalHpLost]
     let private statusEvent target id item prior reason =
         obj ["targetId",str target; "statusId",str id; "status",status item
              "previous",optional status prior; "reason",optional label reason]

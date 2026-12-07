@@ -733,6 +733,9 @@ let private runSearch depthArg nodesArg paths =
         | Ok result ->
             for path in result.Paths do
                 printfn "Path (%d choices, %A)" path.ChoicesConsumed path.End
+                if path.DamageCoverage.UnquantifiedContacts > 0 then
+                    printfn "  Damage coverage: %d unquantified contacts, %d modeled HP lost"
+                        path.DamageCoverage.UnquantifiedContacts path.DamageCoverage.ModeledHpLost
                 for step in path.Actions do
                     printfn "  %s %s burst=%d targets=%A" step.ActorId step.Choice.SkillId step.Choice.BurstLevel step.Choice.Targets
                 printfn "%A" path.FinalState
