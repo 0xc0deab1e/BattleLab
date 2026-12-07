@@ -1,0 +1,43 @@
+{
+  "seed": "97",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "r": 6526,
+    "a": 1000,
+    "slow": 1000,
+    "fast": 1000
+  },
+  "skills": [
+    "surge",
+    "aero-mana"
+  ],
+  "bursts": [
+    {
+      "skillId": "surge",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "r": {
+      "actionPoints": 25,
+      "gauge": "100",
+      "cooldowns": {},
+      "statuses": [
+        "mystic-sage-ame-growth-speed",
+        "outerplane-speed-up"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "mystic-sage-ame-growth-speed",
+        "outerplane-speed-up"
+      ]
+    }
+  }
+}

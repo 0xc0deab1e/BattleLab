@@ -1,0 +1,90 @@
+{
+  "entries": [
+    {
+      "id": "ryu-lion",
+      "kind": "unit",
+      "name": "Ryu Lion",
+      "localizedNames": {
+        "ko": "류 리온"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-03-25"
+      },
+      "file": "units/ryu-lion.battle",
+      "dependencies": [
+        "outerplane/outerplane-speed-up",
+        "outerplane/mystic-sage-ame-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ryu-lion",
+        "https://outerpedia.com/characters/ryu-lion",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000097.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/07/20/patch_note_260721_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702, Lv.120 6성 도감 Geas ON",
+      "scope": "쇄도의 난격 예약과 쿨타임 순환, 독립 아군 속도 판정, 루미노스 윈드 게이지, 초월과 B3",
+      "observations": [
+        "observations/ryu-lion.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공개 원본 각 강화의 확률·쿨타임·게이지, 속도와 버스트 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "난격 예약의 동률·협공 및 팀 성장 중첩 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "비정량 공격 접촉이며 피해 또는 실제 보스 결과를 예측하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "보스·처치·피해",
+          "specification": "보스 및 처치 시 쇄도 확률 배증·루미노스 윈드 추가 게이지, 속도 및 대상 체력 비례 피해, 방어 무시와 체인",
+          "missing": "검증된 피해 계수와 보스 분류·WG/체인",
+          "required": "피해 실측과 보스·처치·체인 계약",
+          "impact": "해당 조건의 추가 효과와 피해를 계산하지 않습니다.",
+          "observation": "observations/ryu-lion.md"
+        },
+        {
+          "subject": "B1 강화 불가",
+          "specification": "대상에 2턴 저항 무시 강화 불가",
+          "missing": "실제 강화 적용 차단과 면역 경계",
+          "required": "공유 강화 불가 모델",
+          "impact": "B1은 AP를 소비하지만 강화 적용을 막지 않습니다.",
+          "observation": "observations/ryu-lion.md"
+        },
+        {
+          "subject": "편성 제한",
+          "specification": "류 리온과 히트 웨이브 캅 델타를 같은 팀에 배치할 수 없음",
+          "missing": "캐릭터 전투 콘텐츠에 적용 가능한 편성 제한 기능",
+          "required": "계정/시나리오 편성 검증",
+          "impact": "두 캐릭터를 같이 실행한 결과는 실제 게임 조합을 대표하지 않습니다.",
+          "observation": "observations/ryu-lion.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ryu-lion-rampaging-strike",
+      "file": "scenarios/ryu-lion-rampaging-strike.battle",
+      "definitions": [
+        "outerplane/ryu-lion"
+      ],
+      "description": "B3 Surge keeps its selected target and routes the distinct Rampaging Strike to the fastest enemy, with team speed and AP."
+    }
+  ]
+}
