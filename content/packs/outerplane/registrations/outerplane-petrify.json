@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-petrify",
+      "kind": "status",
+      "name": "Petrified",
+      "file": "statuses/outerplane-petrify.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/hilde",
+        "https://outerpedia.com/characters/hilde",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json"
+      ],
+      "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
+      "scope": "단독 1턴 석화의 행동 차단",
+      "observations": [
+        "observations/hilde.md"
+      ],
+      "evidence": [
+        {
+          "rule": "핀 고정 원본에서 강화별 수치, 선택 대상과 발동 조건을 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "동시에 걸린 서로 다른 제어 상태의 지속시간 우선순위는 단독 석화 모델의 범위 밖입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "제어 상태 경합",
+          "specification": "다른 행동불가 효과와 가장 긴 수명 경합",
+          "missing": "배타 그룹의 세부 규칙",
+          "required": "혼합 제어의 교체·면역을 실제 관측",
+          "impact": "석화가 함께 적용되는 상황은 검증 대상이 아닙니다.",
+          "observation": "observations/hilde.md"
+        }
+      ]
+    }
+  ]
+}

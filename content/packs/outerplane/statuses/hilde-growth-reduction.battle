@@ -1,0 +1,3 @@
+(status hilde-growth-reduction
+ (category unique) (dispellable false) (stacking independent)
+ (modifier damage_reduction flat 0.024 always dynamic))
