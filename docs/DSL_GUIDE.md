@@ -141,3 +141,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 - 스킬의 `(selectable false)`는 직접 선택에서 제외한다. `(follow_up SKILL)`은 별도 입력 대상 없이 해당 스킬을 후속 예약하며 대상 계약, 행동 가능 여부, 쿨타임 검사를 사용한다. `attack_contact prevent_counter`는 공격 대상의 반격을 억제한다. `attack_contact prevent_responses`는 그 접촉에 대한 적의 반격·복수·신속 대응을 억제한다. `attempt`에서 `ap_reduction`은 AP 감소 판정 유형이며 감소는 `ap` 연산으로 명시한다.
 - 상태의 `gauge_gain_rate` 수정자는 기준 배율 1에 적용되며 양의 명시적 게이지 가산에만 사용한다. 자연 진행, 값 지정 및 음의 게이지 가산은 이 수정자의 영향을 받지 않는다.
 - 스킬 변경의 `(application_bonus VALUE)`는 해당 행동의 효과 저항 판정에 추가 효과 적중을 더한다. 대상별 식을 평가할 수 있으며 `burst_level`은 해당 행동의 버스트 단계다. 후속 행동은 자신의 스킬 설정을 사용한다.
+
+## 초월 HP 보정
+
+유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.

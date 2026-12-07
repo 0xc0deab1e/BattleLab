@@ -51,7 +51,7 @@ type UnitDefinition =
       GrowthRange: (int * int) option
       EquipmentMaxHp: Map<string, Rational>
       EquipmentDefense: Map<string, Rational>
-      AllyGrowthMaxHp: (int * Rational) option
+      AllyGrowthMaxHp: Map<int, Rational>
       Defaults: BaseStats option
       Element: Element option
       BattleType: string option
@@ -242,11 +242,11 @@ module Scenario =
                 let hpRate =
                     scenario.Units |> List.fold (fun rate source ->
                         let actor = source.Input.Participant
-                        match source.Definition.AllyGrowthMaxHp with
-                        | Some(growth, bonus) when actor.Team = owner.Team && source.Input.Growth >= growth &&
-                                                         (actor.Combatant.Id <> owner.Combatant.Id || not unit.Input.AssembledStats) ->
-                            Rational.add rate bonus
-                        | _ -> rate) (Rational.ofInt 1)
+                        if actor.Team = owner.Team &&
+                           (actor.Combatant.Id <> owner.Combatant.Id || not unit.Input.AssembledStats) then
+                            source.Definition.AllyGrowthMaxHp |> Map.fold (fun acc growth bonus ->
+                                if source.Input.Growth >= growth then Rational.add acc bonus else acc) rate
+                        else rate) (Rational.ofInt 1)
                 let defenseRate =
                     unit.Definition.EquipmentDefense |> Map.fold (fun rate id bonus ->
                         if not unit.Input.AssembledStats && Set.contains id unit.Input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)

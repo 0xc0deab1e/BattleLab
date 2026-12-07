@@ -1,0 +1,23 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "p": 1000,
+    "partner": 480,
+    "foe": 1000
+  },
+  "skills": [
+    "last-warning",
+    "basic"
+  ],
+  "checks": {
+    "partner": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {}
+    }
+  }
+}
