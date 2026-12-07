@@ -160,6 +160,28 @@ let provocationForcesBasicAndSourceThroughTheExistingChoiceContract ending =
     let result = Scenario.run scenario |> ok
     eq 2L result.State.TurnsConsumed
 
+[<TestCase(false)>]
+[<TestCase(true)>]
+let provocationReportsUnsupportedTargetingWithoutChoosingAnAlternate ambiguous =
+    let targetPolicy = if ambiguous then "enemies 1" else "none"
+    let secondDefinition = if ambiguous then "provoker" else "idle"
+    let fixture = $"""
+(status provoke (category debuff) (duration owner_turn_end 2)
+ (stacking independent) (provoke_to_source true))
+(unit provoker (stats (speed 1) (max_hp 100))
+ (passive (trigger open entered_battle owner 1 (targets enemies (apply provoke))))
+ (skill wait (input_targets none)))
+(unit idle (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(unit actor (stats (speed 150) (max_hp 100))
+ (skill basic (slot 1) (input_targets {targetPolicy})))
+(scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
+ (fighter b provoker red) (fighter c {secondDefinition} red))
+"""
+    let setup = fixture |> load |> ok |> Scenario.prepare |> ok
+    match Scenario.advanceUntilInput setup with
+    | Error(UnsupportedProvocation("a", sources)) -> eq (if ambiguous then set ["b";"c"] else set ["b"]) (Set.ofList sources)
+    | result -> Assert.Fail(sprintf "Expected unsupported provocation, got %A" result)
+
 [<TestCase(false, 70)>]
 [<TestCase(true, 50)>]
 let healingRespectsActiveStatus blocked expectedHp =
