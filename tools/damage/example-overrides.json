@@ -1,0 +1,16 @@
+{
+  "characters": {
+    "2000119": {
+      "unitId": "demiurge-luna",
+      "slots": {
+        "1": "heavens-fall",
+        "2": "abraxas",
+        "3": "moonlight-heralding-dawn",
+        "19": "heavens-fall",
+        "20": "heavens-fall",
+        "21": "heavens-fall"
+      }
+    }
+  },
+  "skillFactors": {}
+}
