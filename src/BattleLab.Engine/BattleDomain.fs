@@ -432,7 +432,7 @@ type ApplicationTrace =
       Result: ApplicationResult }
 
 type ChanceSource =
-    | EffectChance | TriggerChance | CriticalHitChance of DamageId
+    | EffectChance | TriggerChance | CriticalHitChance of DamageId | CriticalContactChance of ordinal: int64
     | ApplicationActivationChance of ApplicationId
     | ApplicationResistanceChance of ApplicationId
 
@@ -475,7 +475,7 @@ type BattleEvent =
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
     | Hit of targetId: string * damage: int * hpLost: int
-    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool
+    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool * critical: bool option
     | AttackHit of DamageInfo
     | DamageApplied of DamageInfo
     | DamageResolved of DamageResult
@@ -577,6 +577,7 @@ type BattleOperation =
     | RemoveBuffs of targetId: string * count: int option
     | ExtendFiniteBuffs of targetId: string * turns: int
     | RecordUnquantifiedHit of targetId: string * preventsCounter: bool * preventsOtherResponses: bool
+    | RecordCriticalContact of targetId: string * preventsCounter: bool * preventsOtherResponses: bool * criticalRate: Rational
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int

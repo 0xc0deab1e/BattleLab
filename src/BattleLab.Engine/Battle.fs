@@ -19,6 +19,7 @@ type private TurnExecution =
       Number: int64
       NextActionOrdinal: int
       NextDamageOrdinal: int64
+      NextContactOrdinal: int64
       NextApplicationOrdinal: int64
       Triggers: TriggerPlan list
       StatusDefinitions: Map<string, CompiledStatus>
@@ -253,7 +254,7 @@ module Battle =
             | _ -> false
         let protectedContact =
             match event with
-            | UnquantifiedAttackHit(trace, target, true) ->
+            | UnquantifiedAttackHit(trace, target, true, _) ->
                 action.ActorId = target || enemies trace.Action.ActorId
             | _ -> false
         let protectedAction =
@@ -266,7 +267,7 @@ module Battle =
             | Counter when protectedAction || (preventsOtherResponses && protectedContact) -> false
             | Counter ->
                 match event with
-                | UnquantifiedAttackHit(_, target, true) when action.ActorId = target -> false
+                | UnquantifiedAttackHit(_, target, true, _) when action.ActorId = target -> false
                 | _ -> true
             | DeathReaction ->
                 match event with
@@ -281,7 +282,7 @@ module Battle =
             | SkillUsed trace | EffectActivated trace | AttackVariantDeclared(trace, _) -> trace.Action.ActorId
             | EnteredBattle id -> id
             | EffectResisted check -> check.SourceId
-            | UnquantifiedAttackHit(trace, _, _) -> trace.Action.ActorId
+            | UnquantifiedAttackHit(trace, _, _, _) -> trace.Action.ActorId
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
@@ -294,7 +295,7 @@ module Battle =
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
             | StatusDurationReduced(id, _, _, _) | StatusStacksChanged(id, _, _, _) -> Some id
-            | UnquantifiedAttackHit(_, id, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
@@ -706,7 +707,28 @@ module Battle =
         | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses) ->
             match origin, Map.tryFind id execution.State.Units with
             | Some trace, Some target when alive target ->
-                observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
+                observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter, None)) execution
+            | _ -> execution
+        | RecordCriticalContact(id, preventsCounter, preventsOtherResponses, criticalRate) ->
+            match origin, Map.tryFind id execution.State.Units with
+            | Some trace, Some target when alive target ->
+                let random = execution.State.Random
+                let ordinal = execution.NextContactOrdinal + 1L
+                let site =
+                    { Kind = $"contact-critical/{ordinal}"; SourceId = source; TargetId = Some id
+                      Action = Some(trace.Id.TurnNumber, trace.Id.Ordinal); TriggerId = None; StatusInstanceId = None }
+                match BattleRandom.rollAt site (DamageFormula.clampRate criticalRate) random with
+                | Error error -> { execution with Failure = Some(CriticalRollFailed error) }
+                | Ok(decision, updated) ->
+                    let roll =
+                        { SourceId = source; TargetId = Some id; ActionId = Some trace.Id
+                          TriggerId = None; StatusInstanceId = None
+                          DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
+                          Outcome = ChanceDecided(CriticalContactChance ordinal, decision) }
+                    let contact = UnquantifiedAttackHit(trace, id, preventsCounter, Some decision.Succeeded)
+                    { execution with NextContactOrdinal = ordinal }
+                    |> useRandom updated [roll]
+                    |> observeEvent rules origin None preventsOtherResponses contact
             | _ -> execution
         | DeclareAttackVariant variant ->
             match origin with
@@ -1172,6 +1194,7 @@ module Battle =
           Number = number
           NextActionOrdinal = 0
           NextDamageOrdinal = 0L
+          NextContactOrdinal = 0L
           NextApplicationOrdinal = 1L
           Triggers = triggers
           StatusDefinitions = statusDefinitions

@@ -382,7 +382,7 @@ module Scenario =
                         not operations.IsEmpty && operations |> List.forall (function RestoreHp _ -> true | _ -> false)
                     let attacks =
                         operations |> List.exists (function
-                            | MarkUnquantifiedHit _ | MarkResponseProtectedHit | DealDamage _ | DealCriticalDamage _
+                            | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ | DealDamage _ | DealCriticalDamage _
                             | DealDamageWith _ | DealScaledDamage _ | DealScaledDamageWith _ -> true
                             | _ -> false)
                     let restores = operations |> List.exists (function RestoreHp _ -> true | _ -> false)

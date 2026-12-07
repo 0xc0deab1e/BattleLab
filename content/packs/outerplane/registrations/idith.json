@@ -1,0 +1,118 @@
+{
+  "entries": [
+    {
+      "id": "idith",
+      "kind": "unit",
+      "name": "Idith",
+      "file": "units/idith.battle",
+      "scope": "앙심의 강화별 반격과 장비 정화, 귀족 검술의 방어력 증가, 삼연검 버스트·협공·6성 AP",
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
+      "dependencies": [
+        "outerplane/idith-defense-up-short",
+        "outerplane/outerplane-defense-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/idith",
+        "https://outerpedia.com/characters/idith",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000010.json"
+      ],
+      "observations": [
+        "observations/idith.md"
+      ],
+      "evidence": [
+        {
+          "rule": "앙심의 강화별 반격과 장비 정화, 귀족 검술의 방어력 증가, 삼연검 버스트·협공·6성 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "접촉당 반격 제한 및 공격자에게 예약하는 순서",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "직접 게임 측정이 아닌 공개 명세 기반의 비정량 접촉입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해·체인",
+          "specification": "기본 피해·방어력 비례·반격 피해·버스트 피해, 장비 수속성 피해 감소, WG/체인",
+          "missing": "정량 계수와 WG/체인 모델",
+          "required": "피해 관측과 체인 모델",
+          "impact": "피해와 브레이크는 예측하지 않습니다.",
+          "observation": "observations/idith.md"
+        },
+        {
+          "subject": "협공 대상 선정",
+          "specification": "버스트 1은 아군 한 명을 호출",
+          "missing": "복수 후보에서 원래 선택 규칙 확인 불가",
+          "required": "다수 아군 관측",
+          "impact": "다수 후보가 있으면 예약을 생략합니다.",
+          "observation": "observations/idith.md"
+        },
+        {
+          "subject": "방어력 상태 재부여",
+          "specification": "동일한 방어력 증가의 짧은/긴 지속",
+          "missing": "공통 상태에 개별 지속을 부여하는 기능",
+          "required": "개별 적용 지속과 재부여 규칙",
+          "impact": "짧은 변형과 공통 변형이 겹치는 조합은 모델 범위 밖입니다.",
+          "observation": "observations/idith.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "이디스"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "idith-defense-up-short",
+      "kind": "status",
+      "name": "이디스 방어력 증가 (1턴)",
+      "file": "statuses/idith-defense-up-short.battle",
+      "scope": "귀족 검술 Lv.1~2 및 협공의 방어력 증가 1턴",
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/idith",
+        "https://outerpedia.com/characters/idith",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000010.json"
+      ],
+      "observations": [
+        "observations/idith.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공통 방어력 증가와 동일한 +50%, 1턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "공통 2턴 변형과 재부여·중첩을 모델링하지 않습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "idith-antipathy",
+      "file": "scenarios/idith-antipathy.battle",
+      "definitions": [
+        "outerplane/idith"
+      ],
+      "description": "Verify Antipathy is the actual counter skill and +10 removes two debuffs without consuming an additional turn."
+    }
+  ]
+}
