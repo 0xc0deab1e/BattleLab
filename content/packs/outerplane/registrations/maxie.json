@@ -1,0 +1,114 @@
+{
+  "entries": [
+    {
+      "id": "maxie",
+      "kind": "unit",
+      "name": "Maxie",
+      "localizedNames": {
+        "ko": "맥시"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-08-13"
+      },
+      "file": "units/maxie.battle",
+      "dependencies": [
+        "outerplane/maxie-growth-attack",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-penetration-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/maxie",
+        "https://outerpedia.com/characters/maxie",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000081.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
+      "scope": "마법형 아군 공격의 추가타와 속도형·마법형 AP, 행동 게이지, 버스트 쿨타임 초기화와 강제 추가타, S3 강화 및 초월",
+      "observations": [
+        "observations/maxie.md"
+      ],
+      "evidence": [
+        {
+          "rule": "기본값과 강화 단계별 게이지·쿨타임·버스트·초월은 고정 raw 기준",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공격 접촉 단위에서 예약하며 같은 원인 행동에서 한 번만 발동; AP 직업 필터는 속도형인 본인 포함",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격 피해 및 화상 피해는 계산하지 않음. 맥시 본인의 도감 공격력과 조립 공격력에 팀 상시 초월 보정을 재적용하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "화상·약화 연장·정량 피해",
+          "specification": "S1 버스트, S3 두 번의 화상, 전용장비 S2 화상 및 +10 화상 보정, B3 약화 연장, 공격 피해",
+          "missing": "화상 피해·독립 적용·피해 계수 및 약화 일괄 연장 미지원",
+          "required": "실측 수치 및 다중 상태와 피해 연산 계약 확인",
+          "impact": "화상, B3 약화 증가 및 피해량을 예측할 수 없음",
+          "observation": "observations/maxie.md"
+        },
+        {
+          "subject": "초반 관통력 지속시간",
+          "specification": "S3 Lv1–4의 자기 관통력 강화 1턴",
+          "missing": "공유 관통력 강화 정의는 2턴이고 부여 단위에서 1턴으로 지정할 수 없음",
+          "required": "같은 상태 ID를 유지하는 부여 지속시간 재정의 지원",
+          "impact": "S3 Lv1–4의 관통 효과만 제외; Lv5 2턴은 구현",
+          "observation": "observations/maxie.md"
+        },
+        {
+          "subject": "속성 전용 주옵션과 WG/체인",
+          "specification": "지속성 대상 효과 적중, WG와 체인/협공 고유 보정",
+          "missing": "대상별 전용장비 주옵션과 WG/체인 모델이 미확인 또는 미지원",
+          "required": "대상별 장비·체인 계약과 결과 관측",
+          "impact": "대상별 적중 및 체인/협공 효과 별도 미산출",
+          "observation": "observations/maxie.md"
+        }
+      ]
+    },
+    {
+      "id": "maxie-growth-attack",
+      "kind": "status",
+      "name": "Maxie Team Attack Transcendence",
+      "file": "statuses/maxie-growth-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/maxie",
+        "https://outerpedia.com/characters/maxie",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000081.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
+      "scope": "다른 아군에 4성 및 6성 공격력 +5%씩",
+      "evidence": [
+        {
+          "rule": "고정 raw 4_1 및 6 초월의 아군 공격력 +5%씩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "maxie-mage-cadence",
+      "file": "scenarios/maxie-mage-cadence.battle",
+      "definitions": [
+        "outerplane/maxie"
+      ],
+      "description": "A Mage AoE triggers one Maxie follow-up on the highest-attack enemy and distributes AP by class."
+    }
+  ]
+}

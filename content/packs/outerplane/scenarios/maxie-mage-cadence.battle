@@ -1,0 +1,22 @@
+(unit maxie-test-mage
+ (stats (speed 80) (max_hp 1000) (attack 100))
+ (battle_type mage)
+ (skill poke (input_targets enemies 1) (effect hit (targets chosen (attack_contact))))
+ (skill sweep (input_targets none) (effect hit (targets enemies (attack_contact))))
+ (skill idle (input_targets none)))
+(unit maxie-test-ranger
+ (stats (speed 80) (max_hp 1000) (attack 100))
+ (battle_type ranger)
+ (skill poke (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+(unit maxie-test-defender
+ (stats (speed 80) (max_hp 1000) (attack 100))
+ (battle_type defender)
+ (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter m maxie blue (levels (together-as-one 5)))
+ (fighter a maxie-test-mage blue (gauge 100))
+ (fighter r maxie-test-ranger blue)
+ (fighter d maxie-test-defender blue)
+ (fighter e maxie-test-defender red)
+ (fighter f maxie-test-defender red (attack 250))
+ (act a sweep))
