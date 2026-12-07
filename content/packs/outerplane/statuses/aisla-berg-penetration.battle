@@ -1,0 +1,3 @@
+(status aisla-berg-penetration
+ (category unique) (duration until source_died) (dispellable false)
+ (modifier penetration flat -0.25 always dynamic))

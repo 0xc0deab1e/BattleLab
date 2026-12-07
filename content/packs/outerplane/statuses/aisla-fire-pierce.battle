@@ -1,0 +1,2 @@
+(status aisla-fire-pierce
+ (category unique) (duration permanent) (dispellable false) (modifier penetration flat 0.50 always dynamic))

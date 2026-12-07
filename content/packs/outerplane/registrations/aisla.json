@@ -1,0 +1,233 @@
+{
+  "entries": [
+    {
+      "id": "aisla",
+      "kind": "unit",
+      "name": "Aisla",
+      "localizedNames": {
+        "ko": "아이슬라"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-11-07"
+      },
+      "file": "units/aisla.battle",
+      "dependencies": [
+        "outerplane/aisla-fire-pierce",
+        "outerplane/aisla-mitigation",
+        "outerplane/aisla-counter",
+        "outerplane/aisla-berg-penetration",
+        "outerplane/aisla-growth-mitigation-4",
+        "outerplane/aisla-growth-mitigation-6",
+        "outerplane/outerplane-defense-down"
+      ],
+      "implementation": "Partial",
+      "scope": "방어력 기반 피해, 화속성 관통, 아군 기본기 반격과 피해 감소, 수속성 쿨타임 환급, 초월 및 전용장비 반격",
+      "observations": [
+        "observations/aisla.md"
+      ],
+      "limitations": [
+        "반격 기본기 대상 계약, 중첩/해제, 보스 고정 피해 제한 및 베르겔미르 속성 변경 경계는 관측이 필요합니다."
+      ],
+      "omissions": [
+        {
+          "subject": "S3 고유 자원 제거 및 WG/체인/협공",
+          "specification": "고유 자원 전량 제거, WG 및 별도 체인/협공 후 고정 피해",
+          "missing": "고유 자원·WG/체인 모델과 별도 협공 스킬",
+          "required": "독립 자원 식별 및 공통 체인/협공 계약",
+          "impact": "고유 자원과 WG, 체인과 협공으로 인한 추가 피해는 예측하지 않음",
+          "observation": "observations/aisla.md"
+        },
+        {
+          "subject": "장비 주옵션 및 보스 고정 피해 한도",
+          "specification": "화속성 대상 전용장비 주스탯과 고정 피해 보스 예외",
+          "missing": "확정 수치 및 해당 보스 정책",
+          "required": "장비 레벨별 수치와 보스별 피해 관측",
+          "impact": "주스탯 보정과 확인되지 않은 보스 피해 상한은 포함하지 않음",
+          "observation": "observations/aisla.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "aisla-fire-pierce",
+      "kind": "status",
+      "name": "aisla-fire-pierce",
+      "file": "statuses/aisla-fire-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S1의 화속성 대상 임시 관통 +50%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "aisla-mitigation",
+      "kind": "status",
+      "name": "aisla-mitigation",
+      "file": "statuses/aisla-mitigation.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "S2 피격 피해 감소 15%p, 최대 4회",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "aisla-counter",
+      "kind": "status",
+      "name": "aisla-counter",
+      "file": "statuses/aisla-counter.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "피격자 본인의 기본기를 이용하는 2턴 반격",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "aisla-berg-penetration",
+      "kind": "status",
+      "name": "aisla-berg-penetration",
+      "file": "statuses/aisla-berg-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "베르겔미르의 화속성 적 관통 -25%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "aisla-growth-mitigation-4",
+      "kind": "status",
+      "name": "aisla-growth-mitigation-4",
+      "file": "statuses/aisla-growth-mitigation-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4성 팀 피해 감소 2.4%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "aisla-growth-mitigation-6",
+      "kind": "status",
+      "name": "aisla-growth-mitigation-6",
+      "file": "statuses/aisla-growth-mitigation-6.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 팀 피해 감소 합계 4.8%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pnk/",
+        "https://kr.outerpedia.com/characters/aisla",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Official 2026-11-07 release and pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "공식 스킬·초월 명세 및 정적 스킬과 효과 ID 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "aisla-granted-counter",
+      "file": "scenarios/aisla-granted-counter.battle",
+      "definitions": [
+        "outerplane/aisla"
+      ],
+      "description": "Aisla grants mitigation and the recipient counters using its own basic skill."
+    }
+  ]
+}

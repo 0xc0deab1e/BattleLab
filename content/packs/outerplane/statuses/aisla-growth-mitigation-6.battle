@@ -1,0 +1,3 @@
+(status aisla-growth-mitigation-6
+ (category unique) (duration permanent) (dispellable false)
+ (modifier damage_reduction flat 0.048 always dynamic))
