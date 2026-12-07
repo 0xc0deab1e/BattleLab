@@ -1,0 +1,116 @@
+{
+  "entries": [
+    {
+      "id": "aer",
+      "kind": "unit",
+      "name": "Aer",
+      "file": "units/aer.battle",
+      "dependencies": [
+        "outerplane/outerplane-critical-up",
+        "outerplane/aer-growth-critical-damage"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/aer",
+        "https://outerpedia.com/characters/aer",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000055.json",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "해제·치명 강화·조건부 추가 턴·버스트 쿨타임·초월",
+      "observations": [
+        "observations/aer.md"
+      ],
+      "evidence": [
+        {
+          "rule": "해제·치명 강화·조건부 추가 턴·버스트 쿨타임·초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "해제 면역 및 다중 부여 시 기존 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해를 예측하지 않는 턴 순환 모델"
+      ],
+      "omissions": [
+        {
+          "subject": "피해와 처치",
+          "specification": "피해 및 대상 처치 시 추가 턴; 조건부 피해·버스트·관통",
+          "missing": "확정 피해 계수와 보스 분류",
+          "required": "게임 관측 및 엔진 지원 확인",
+          "impact": "피해 및 처치 분기의 추가 턴을 산출하지 않음",
+          "observation": "observations/aer.md"
+        },
+        {
+          "subject": "특수 치명 증가와 체인",
+          "specification": "다른 치명 확률 강화와 체인/WG",
+          "missing": "상태 분류 및 체인/WG 모델",
+          "required": "게임 관측 및 엔진 지원 확인",
+          "impact": "공용 치명 증가만 S2에 사용하며 체인은 미지원",
+          "observation": "observations/aer.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "아에르"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-07-04"
+      }
+    },
+    {
+      "id": "aer-growth-critical-damage",
+      "kind": "status",
+      "name": "아에르 초월 치명 피해",
+      "file": "statuses/aer-growth-critical-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/aer",
+        "https://outerpedia.com/characters/aer",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000055.json",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "4·6성의 아군 치명 피해 각 +4%p",
+      "observations": [
+        "observations/aer.md"
+      ],
+      "evidence": [
+        {
+          "rule": "4·6성의 아군 치명 피해 각 +4%p",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "해제 면역 및 다중 부여 시 기존 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해를 예측하지 않는 턴 순환 모델"
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "aer-surfing-loop",
+      "file": "scenarios/aer-surfing-loop.battle",
+      "definitions": [
+        "outerplane/aer"
+      ],
+      "description": "An unbuffed foe enables an extra turn, then B3 resets Surfing."
+    }
+  ]
+}
