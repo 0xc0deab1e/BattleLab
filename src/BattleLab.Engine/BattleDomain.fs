@@ -540,6 +540,7 @@ type EffectEvaluationError =
     | UnknownEffectActor of actorId: string
     | MissingEffectRole of role: string
     | MissingHpChange
+    | MissingDamageEvent
     | RandomEvaluationFailed of RandomError
     | RandomTargetOutsideExecution
     | InvalidEffectValue of parameter: string * Rational

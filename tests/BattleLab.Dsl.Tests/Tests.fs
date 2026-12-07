@@ -10,6 +10,24 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<Test>]
+let readsShieldAndActualDamageFromTheirOwnSources () =
+    let source = """
+(status shell (category buff) (interceptor incoming 0 (shield)))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect shelter (targets chosen (apply shell 10)))
+    (effect inspect (each chosen (when (has_shield target) (ap (shield_remaining target)))))
+    (effect hit (targets chosen (damage 17))))
+  (passive (trigger measure attack_hit owner 1 (targets self (ap (* event_absorbed_damage event_hp_lost))))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq 70 result.State.Units["a"].ActionPoints
+    eq (10, 93) (result.State.Units["b"].ActionPoints, result.State.Units["b"].Hp)
+    eq false (Map.containsKey "shell" result.State.Units["b"].Statuses)
+
 [<TestCase("source_death")>]
 [<TestCase("expires")>]
 [<TestCase("dispel")>]
