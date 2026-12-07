@@ -102,6 +102,21 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const periodic = await bothData({ op: 'batch', documents: [{ file: 'periodic-status.battle', source: `
+        (status fire (category debuff) (duration owner_turn_end 3)
+          (periodic_damage fire owner_turn_end (fixed 12) 1000 snapshot once))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1)
+            (effect mark (targets chosen (apply fire)))
+            (effect blast (targets chosen (explode_dot (status fire) 1500 keep)))))
+        (unit dummy (stats (speed 100) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 4) (max_turns 2) (fighter a caster red (gauge 100))
+          (fighter b dummy blue (gauge 100)) (act a cast b) (act b wait))
+    ` }] });
+    assert.deepEqual(periodic.events.filter(event => event.kind === 'damage_resolved').map(({ data }) =>
+        [data.context.actorId, data.context.attackHit, data.hpLost]),
+    [['a', false, 18], ['a', false, 12]]);
+    assert.equal(periodic.state.drawCount, '0');
     const integerClipBattle = { op: 'batch', documents: [{ file: 'integer-clip.battle', source: `
         (unit caster (stats (speed 120) (max_hp 100) (attack 5000) (critical_damage 250%) (critical_rate 100%) (penetration 30%))
           (skill cast (input_targets enemies 2)

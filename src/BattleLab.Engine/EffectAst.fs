@@ -179,6 +179,7 @@ module EffectAst =
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
         | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value
+        | ExplodeDots of DotSelector * permille: Value * consume: bool * shorten: Value
         | RestoreHp of Value
         | Resurrect of Value
         | DefeatTarget of cause: string

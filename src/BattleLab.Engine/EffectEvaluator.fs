@@ -492,6 +492,10 @@ module EffectEvaluator =
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | DealIntegerDamage skill -> integerDamage current target skill
         | DealDotDamage(scaling, rate, flatPierce) -> dotDamage current target scaling rate flatPierce
+        | ExplodeDots(selector, factor, consume, shorten) ->
+            integer current "detonation multiplier" 0 factor |> Result.bind (fun multiplier ->
+                integer current "detonation duration reduction" 0 shorten |> Result.map (fun reduction ->
+                    DetonateDots(target.Id, selector, multiplier, consume, reduction)))
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
         | DefeatTarget cause -> Ok(Defeat(target.Id, cause))

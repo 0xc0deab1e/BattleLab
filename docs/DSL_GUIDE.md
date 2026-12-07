@@ -90,6 +90,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 - `BASIS`는 `(fixed AMOUNT)`, `value`, `remaining_turns`, `source_attack`, `source_max_hp`, `holder_max_hp`다. `FACTOR`는 퍼밀이다. `once` 또는 `per_stack`으로 인스턴스 스택의 영향을 선택한다.
 - `dynamic`은 틱 시점 스탯을 읽는다. `snapshot`은 새 인스턴스 부여 시점 스탯을 기록하며 같은 인스턴스 갱신으로 교체되지 않는다. 수치, 잔여 기간, 스택은 항상 틱 시점 인스턴스를 읽는다.
 - `defense`, `pierce`, `reduction`은 옵션이다. 생략한 계층에는 0을 사용한다. 피해는 실제 부여자에게 귀속되며 공격 접촉을 발생시키지 않는다. 계열명은 명시적 분류이고 타이밍, 계산, 스냅샷 정책은 효과별로 선택한다. 게임의 DoT별 계수와 피해 상한 소비는 관측이 필요하다.
+- `(explode_dot (status ID) MULTIPLIER keep|consume [SHORTEN])` 또는 `(explode_dot (family ID) MULTIPLIER keep|consume [SHORTEN])`은 선택된 인스턴스만 즉시 정산한다. `SHORTEN`으로 잔여 기간을 먼저 줄이며 0이면 만료한다. `MULTIPLIER`는 DoT 계산 결과에 적용하는 퍼밀 배율이다. `consume`이면 요청 후 인스턴스를 `Detonated`로 제거한다. 피해 차단과 소비는 별개다.
 
 현재 상태 ID는 정의 조회와 보유자의 중첩 그룹에 함께 쓰인다. 개별 인스턴스 ID는 발동 제한 이력과 부여 시점 Modifier 평가를 식별한다. 같은 효과의 수치 변형을 다른 상태 ID로 만들면 두 정의가 공존할 수 있다.
 

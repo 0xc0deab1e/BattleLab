@@ -692,7 +692,7 @@ module Battle =
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
 
-    let private applyStatusDot rules origin (status: StatusInstance) (policy: StatusDotPolicy) execution =
+    let private applyStatusDot rules origin (status: StatusInstance) (policy: StatusDotPolicy) (factor: int) execution =
         let holder = execution.State.Units[status.HolderId]
         let stats = status.DotSnapshot |> Option.defaultWith (fun () -> dotStats execution.State holder status.SourceId policy)
         let basis =
@@ -705,7 +705,8 @@ module Battle =
             { StatValue = basis * stacks; AttackRate = bigint policy.Factor
               Defense = stats.Defense; PiercePowerRate = stats.Penetration; FlatPiercePower = 0I
               DamageReduction = stats.Reduction }
-        match QuantifiedDamage.calculateDot input |> QuantifiedDamage.toRequest with
+        let amount = QuantifiedDamage.calculateDot input * bigint factor / 1000I
+        match QuantifiedDamage.toRequest amount with
         | Error error -> { execution with Failure = Some(DamageCalculationFailed(holder.Id, error)) }
         | Ok amount -> applyDamageWithBasis rules origin status.SourceId execution holder.Id amount DamageProfile.periodic StatFormula
 
@@ -718,8 +719,48 @@ module Battle =
             match current.Failure, unit.IsDead, StatusInstance.tryFind binding unit.Statuses with
             | None, false, Some status ->
                 match status.Definition.PeriodicDamage with
-                | Some policy when policy.Timing = timing -> applyStatusDot rules None status policy current
+                | Some policy when policy.Timing = timing -> applyStatusDot rules None status policy 1000 current
                 | _ -> current
+            | _ -> current) execution
+
+    let private detonateDots rules origin id selector factor consume shorten execution =
+        let matches (status: StatusInstance) (policy: StatusDotPolicy) =
+            match selector with DotStatus name -> status.Definition.Id = name | DotFamily name -> policy.Family = name
+        let shortenInstance current (status: StatusInstance) =
+            let key = status.Definition.Id
+            match status.RemainingTurns with
+            | Some remaining when shorten >= remaining ->
+                None, (current |> deleteStatus status |> emit rules origin (StatusRemoved(id, key, status, Expired)))
+            | Some remaining when shorten > 0 ->
+                let changed = { status with RemainingTurns = Some(remaining - shorten) }
+                let group = current.State.Units[id].Statuses[key] |> List.map (fun active ->
+                    if active.InstanceId = status.InstanceId then changed else active)
+                Some changed,
+                    (current |> setStatusGroup id key group |> emit rules origin (StatusDurationReduced(id, key, status, changed)))
+            | _ -> Some status, current
+        execution.State.Units[id].Statuses
+        |> StatusInstance.all
+        |> Seq.choose (fun status ->
+            status.Definition.PeriodicDamage
+            |> Option.filter (matches status)
+            |> Option.map (fun policy -> status, policy))
+        |> Seq.toList
+        |> List.fold (fun current (binding, policy) ->
+            let unit = current.State.Units[id]
+            match current.Failure, StatusInstance.tryFind binding unit.Statuses with
+            | None, Some status when unit.Hp > 0 && not unit.IsDead ->
+                let adjusted, prepared = shortenInstance current status
+                match adjusted, prepared.Failure with
+                | Some active, None ->
+                    let damaged = applyStatusDot rules origin active policy factor prepared
+                    if consume && damaged.Failure.IsNone then
+                        match StatusInstance.tryFind active damaged.State.Units[id].Statuses with
+                        | Some remaining ->
+                            damaged |> deleteStatus remaining
+                            |> emit rules origin (StatusRemoved(id, remaining.Definition.Id, remaining, Detonated))
+                        | None -> damaged
+                    else damaged
+                | _ -> prepared
             | _ -> current) execution
 
     let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) rate policy damagePolicy =
@@ -857,6 +898,8 @@ module Battle =
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
         | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
         | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
+        | DetonateDots(id, selector, factor, consume, shorten) ->
+            detonateDots rules origin id selector factor consume shorten execution
         | ApplyDotDamage(id, input) ->
             match Map.tryFind id execution.State.Units with
             | Some target when alive target ->
