@@ -1,0 +1,46 @@
+(unit claire
+ (stats (speed 104) (max_hp 6712) (attack 1223) (defense 1923)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
+   (effectiveness 120) (resilience 246))
+ (element fire) (battle_type healer) (growth_range 1 6) (ultimate quo-vadis)
+ (skill piercing-tentacle (slot 1) (display_name 꿰뚫는 촉수) (input_targets enemies 1) (skill_class attack)
+   (effect damage (targets chosen (integer_damage 1310 roll)))
+   (effect focus (chance 50% (targets self (apply outerplane-attack-up)) (sequence)))
+   (level 2 (effect damage (targets chosen (integer_damage 1410 roll))))
+   (level 3 (effect focus (chance 70% (targets self (apply outerplane-attack-up)) (sequence))))
+   (level 4 (effect damage (targets chosen (integer_damage 1510 roll))))
+   (level 5 (effect focus (chance 70% (targets self (apply_for outerplane-attack-up 2)) (sequence)))))
+ (skill prayer (slot 2) (display_name 사악한 영혼의 기도) (input_targets none) (skill_class non_attack) (cooldown 4)
+   (effect recovery (if (= burst_level 0)
+     (sequence
+       (targets self (apply_for outerplane-sustained-recovery 2))
+       (targets (lowest other_allies hp_ratio) (apply_for outerplane-sustained-recovery 2)))
+     (targets allies (apply_for outerplane-sustained-recovery 2))))
+   (level 2 (trigger claire-prayer-passive entered_battle owner 1 (targets self (apply claire-prayer-5))))
+   (level 3 (trigger claire-prayer-passive entered_battle owner 1 (targets self (apply claire-prayer-75))))
+   (level 4 (trigger claire-prayer-passive entered_battle owner 1 (targets self (apply claire-prayer-10))))
+   (level 5 (cooldown 3))
+   (burst 1 120 0)
+   (burst 2 160 3 (effect ap (targets allies (ap 25))))
+   (burst 3 200 5 (effect cleanse (targets allies (clear_debuffs 1)))))
+ (skill quo-vadis (slot 3) (display_name 쿠오 바디스) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival) (cooldown 4) (cooldown_before_effects true)
+   (effect damage (targets enemies (integer_damage 1330 roll (hit 50 7 reuse) (hit 650 1 reuse))))
+   (effect barrier (each allies (apply claire-barrier (* 80% (stat actor attack)))))
+   (level 2 (effect damage (targets enemies (integer_damage 1430 roll (hit 50 7 reuse) (hit 650 1 reuse)))))
+   (level 3 (effect damage (targets enemies (integer_damage 1530 roll (hit 50 7 reuse) (hit 650 1 reuse)))))
+   (level 4 (effect barrier (each allies (apply claire-barrier (* 120% (stat actor attack))))))
+   (level 5 (effect recovery (targets allies (apply_for outerplane-sustained-recovery 2)))))
+ (unlock (growth 1 assembled) prayer
+   (trigger claire-prayer-passive entered_battle owner 1 (sequence)))
+ (unlock (growth 4 manual) piercing-tentacle
+   (trigger claire-growth-speed entered_battle owner 1 (targets self (apply claire-speed-5))))
+ (unlock (growth 6 manual) piercing-tentacle
+   (trigger claire-growth-speed entered_battle owner 1 (targets self (apply claire-speed-10))))
+ (unlock (growth 6) piercing-tentacle
+   (trigger claire-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment claire-ee) piercing-tentacle
+   (trigger claire-gear-refund attack_hit owner (per_action 1) (target enemy)
+     (when (event_critical)) (targets self (lower_all_cooldowns 1))))
+ (unlock (equipment claire-ee-plus10) quo-vadis
+   (effect gear-crit (targets self (apply_for outerplane-critical-up 1)))))

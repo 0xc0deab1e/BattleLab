@@ -1,0 +1,3 @@
+(status claire-prayer-10
+ (category unique) (duration permanent) (dispellable false)
+ (modifier attack rate 10% always dynamic))

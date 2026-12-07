@@ -1,0 +1,7 @@
+(unit claire-fixture-enemy (stats (speed 1) (max_hp 6000)) (element fire) (skill wait (input_targets none)))
+(unit claire-fixture-ally (stats (speed 1) (max_hp 3000)) (element fire) (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 1)
+ (fighter c claire blue (growth 1) (gauge 100) (attack 1000) (critical_rate 0%) (levels (prayer 4) (quo-vadis 5)))
+ (fighter a claire-fixture-ally blue)
+ (fighter d claire-fixture-enemy red)
+ (act c quo-vadis))

@@ -1,0 +1,13 @@
+{
+  "seed": "89",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"a": 3000, "c": 6712, "d": 4317},
+  "skills": ["quo-vadis"],
+  "bursts": [],
+  "checks": {
+    "a": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["claire-barrier", "outerplane-sustained-recovery"]},
+    "c": {"actionPoints": 0, "gauge": "0", "cooldowns": {"quo-vadis": 3}, "statuses": ["claire-barrier", "claire-prayer-10", "outerplane-sustained-recovery"]},
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []}
+  }
+}

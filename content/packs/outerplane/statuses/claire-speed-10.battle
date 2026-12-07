@@ -1,0 +1,3 @@
+(status claire-speed-10
+ (category unique) (duration permanent) (dispellable false)
+ (modifier speed flat 10 always dynamic))
