@@ -165,6 +165,7 @@ let ``clip correction recovers truncation and preserves nonnormalized totals`` (
     eq (1000I, 18750I, 18750I, [937I, 6; 3750I, 1; 937I, 10], 8I)
         (luna.TotalFactor, luna.ReferenceDamage, luna.RequestedDamage, luna.HitRuns, luna.LastHitCorrection)
     eq 945I (fst (List.last luna.HitRuns) + luna.LastHitCorrection)
+    eq luna (clip integerInput [50I, 6; 200I, 0; 50I, 10])
     let normal =
         { integerInput with SkillFactor = 1500I; Defense = 0I; DamageRate = 1000I; Outcome = NormalHit }
     for factor, count, sum, expected in [143I, 7, 1001I, 7507I; 333I, 3, 999I, 7492I] do
