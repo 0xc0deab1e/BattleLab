@@ -1,0 +1,48 @@
+(unit hanbyul-lee
+ (growth_range 3 6) (element earth) (battle_type defender) (ultimate twinkle-twinkle)
+ (stats (speed 110) (max_hp 11168) (attack 1646) (defense 2096)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 4%)
+   (effectiveness 80) (resilience 209))
+ (skill max-heart-catch (slot 1) (display_name "맥스! 하트캐치!") (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect priority (chance 80% (targets allies (gauge 3%p)) (sequence)))
+   (trigger hanbyul-counter attack_contact enemy (per_action 1)
+     (target owner) (when (has_status actor hanbyul-self-counter)) (targets (role event_source))
+     (kind counter) (use_skill max-heart-catch keep))
+   (level 2) (level 3) (level 4)
+   (level 5 (effect priority (targets allies (gauge 3%p)))))
+ (skill splash-star (slot 2) (display_name "스플래시 스타") (input_targets none) (cooldown 6)
+   (effect defense (targets allies (apply outerplane-defense-up)))
+   (level 2 (effect counter-buff (targets self (apply hanbyul-self-counter))))
+   (level 3 (cooldown 5))
+   (level 4
+     (effect defense (each allies (apply outerplane-defense-up) (extend_status outerplane-defense-up 1)))
+     (effect counter-buff (each self (apply hanbyul-self-counter) (extend_status hanbyul-self-counter 1))))
+   (level 5 (cooldown 4))
+   (burst 1 60 3 (effect recover (targets self (heal (* (stat target max_hp) 15%)))))
+   (burst 2 100 3)
+   (burst 3 140 5 (effect extend (targets self (extend_buffs 1))) (effect turn (targets self (extra_turn)))))
+ (skill twinkle-twinkle (slot 3) (display_name "반짝반짝 ☆ 트윙클") (input_targets none) (cooldown 5)
+   (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect taunt (each enemies (attempt outerplane-taunt 60% normal check (apply outerplane-taunt))))
+   (level 2 (effect protection (targets self (apply outerplane-debuff-immunity))))
+   (level 3 (effect taunt (each enemies (attempt outerplane-taunt 80% normal check (apply outerplane-taunt)))))
+   (level 4 (cooldown 4))
+   (level 5 (effect taunt (each enemies (attempt outerplane-taunt 80% ignore check (apply outerplane-taunt))))))
+ (unlock (growth 4 manual) max-heart-catch
+   (trigger hanbyul-ward-4 entered_battle owner 1 (targets allies (apply hanbyul-growth-resilience))))
+ (unlock (growth 4 assembled) max-heart-catch
+   (trigger hanbyul-ward-4 entered_battle owner 1 (targets other_allies (apply hanbyul-growth-resilience))))
+ (unlock (growth 6 manual) max-heart-catch
+   (trigger hanbyul-ward-6 entered_battle owner 1 (targets allies (apply hanbyul-growth-resilience))))
+ (unlock (growth 6 assembled) max-heart-catch
+   (trigger hanbyul-ward-6 entered_battle owner 1 (targets other_allies (apply hanbyul-growth-resilience))))
+ (unlock (growth 6) max-heart-catch
+   (trigger hanbyul-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment hanbyul-lee-ee) max-heart-catch
+   (trigger hanbyul-equipment attack_contact enemy (per_action 1)
+     (target owner) (targets self (gauge 10%p))))
+ (unlock (equipment hanbyul-lee-ee-plus10) max-heart-catch
+   (trigger hanbyul-equipment attack_contact enemy (per_action 1)
+     (target owner) (targets self (gauge 15%p)))))

@@ -1,0 +1,8 @@
+(unit sparring-foe (stats (speed 100) (max_hp 1000)) (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter h hanbyul-lee blue (growth 5) (hp 500) (max_hp 1000) (gauge 100) (ap 140)
+   (levels (max-heart-catch 5) (splash-star 5)))
+ (fighter a sparring-foe blue (gauge 25))
+ (fighter e sparring-foe red)
+ (act h splash-star (burst 3))
+ (act h max-heart-catch e))

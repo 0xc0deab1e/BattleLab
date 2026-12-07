@@ -1,0 +1,64 @@
+module BattleLab.Dsl.HanbyulLeeTests
+
+open System.IO
+open BattleLab.Engine
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open NUnit.Framework
+
+let private dependencies =
+    [ "units/hanbyul-lee.battle"; "statuses/hanbyul-self-counter.battle"; "statuses/hanbyul-growth-resilience.battle"
+      "statuses/outerplane-defense-up.battle"; "statuses/outerplane-debuff-immunity.battle"; "statuses/outerplane-taunt.battle" ]
+
+let private run source =
+    let root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let documents = dependencies |> List.map (fun file -> file, File.ReadAllText(Path.Combine(root, file)))
+    Dsl.loadMany (("fixture.battle", source) :: documents) |> ok |> Scenario.run |> ok
+
+[<TestCase(1, 2, false, 5)>]
+[<TestCase(2, 2, true, 5)>]
+[<TestCase(3, 2, true, 4)>]
+[<TestCase(4, 3, true, 4)>]
+[<TestCase(5, 3, true, 3)>]
+let splashDefenseAndCounter level duration counters cooldown =
+    let result =
+        [ "(unit attacker (stats (speed 100) (max_hp 1000)) (skill hit (input_targets enemies 1) (effect x (targets chosen (attack_contact)))))"
+          "(scenario (seed 17) (max_turns 2)"
+          $" (fighter h hanbyul-lee blue (growth 3) (gauge 100) (levels (max-heart-catch 5) (splash-star {level})))"
+          " (fighter e attacker red (gauge 99))"
+          " (act h splash-star) (act e hit h))" ] |> String.concat "\n" |> run
+    let owner = result.State.Units["h"]
+    eq cooldown owner.Cooldowns["splash-star"]
+    eq (Some duration) owner.Statuses["outerplane-defense-up"].Head.RemainingTurns
+    eq counters (owner.Statuses.ContainsKey "hanbyul-self-counter")
+    let strikes =
+        result.Events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = "max-heart-catch" -> Some trace.Action.Kind | _ -> None)
+    eq (if counters then [Counter] else []) strikes
+
+[<Test>]
+let splashBurstExtendsAndGrantsExtraTurn () =
+    let result =
+        [ "(unit target (stats (speed 100) (max_hp 1000)) (skill wait (input_targets none)))"
+          "(scenario (seed 17) (max_turns 2)"
+          " (fighter h hanbyul-lee blue (growth 5) (hp 500) (max_hp 1000) (gauge 100) (ap 140) (levels (max-heart-catch 5) (splash-star 5)))"
+          " (fighter a target blue (gauge 25)) (fighter e target red)"
+          " (act h splash-star (burst 3)) (act h max-heart-catch e))" ] |> String.concat "\n" |> run
+    let owner = result.State.Units["h"]
+    eq 650 owner.Hp
+    eq 0 owner.ActionPoints
+    eq (Some 3) owner.Statuses["hanbyul-self-counter"].Head.RemainingTurns
+    eq (Rational.ofInt 28) result.State.Units["a"].Gauge
+
+[<TestCase(1, 4, false)>]
+[<TestCase(2, 4, true)>]
+[<TestCase(5, 3, true)>]
+let twinkleCooldownAndImmunity level cooldown immunity =
+    let result =
+        [ "(unit target (stats (speed 100) (max_hp 1000)) (skill wait (input_targets none)))"
+          "(scenario (seed 17) (max_turns 1)"
+          $" (fighter h hanbyul-lee blue (gauge 100) (levels (twinkle-twinkle {level})))"
+          " (fighter e target red) (act h twinkle-twinkle))" ] |> String.concat "\n" |> run
+    let owner = result.State.Units["h"]
+    eq cooldown owner.Cooldowns["twinkle-twinkle"]
+    eq immunity (owner.Statuses.ContainsKey "outerplane-debuff-immunity")

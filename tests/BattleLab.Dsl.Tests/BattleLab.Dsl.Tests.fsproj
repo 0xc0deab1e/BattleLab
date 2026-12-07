@@ -66,6 +66,7 @@
   <Compile Include="SearchTests.fs" />
   <Compile Include="AnalysisTests.fs" />
   <Compile Include="WindowSweepTests.fs" />
+  <Compile Include="HanbyulLeeTests.fs" />
   <Compile Include="PolicyTests.fs" />
   <Compile Include="SeedAnalysisTests.fs" />
   <Compile Include="ExactTests.fs" />
