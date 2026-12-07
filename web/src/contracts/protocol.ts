@@ -94,7 +94,7 @@ export const decisionSchema = z.object({
         option.policy === 'none' ? option.count === 0 : option.count !== null)),
     presentation: z.array(actionOption.extend({
         order: z.int(), slot: z.int().nullable(), name: z.string().nullable(), cooldown: z.int(),
-        reason: z.enum(['cooldown', 'locked', 'ap', 'targets']).nullable(),
+        reason: z.enum(['cooldown', 'locked', 'ap', 'targets', 'condition']).nullable(),
         extraTurn: z.boolean(), pureHeal: z.boolean(), recommendedTargets: z.array(z.string())
     })).optional()
 });

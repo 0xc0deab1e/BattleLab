@@ -6,7 +6,7 @@ open EffectAst
 module TriggerEvaluator =
     let private eventKind = function
         | EnteredBattle _ -> Some OnEnteredBattle
-        | UnquantifiedAttackHit _ -> Some OnAttackContact
+        | UnquantifiedAttackHit _ | CriticalAttackContact _ -> Some OnAttackContact
         | TurnAcquired _ -> Some OnTurnAcquired
         | TurnStarted _ -> Some OnTurnStarted
         | TurnEnding _ -> Some BeforeTurnConsumed
