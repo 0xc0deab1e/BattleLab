@@ -1,0 +1,43 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "m": 6526,
+    "a": 1000,
+    "r": 1000,
+    "d": 1000,
+    "e": 1000,
+    "f": 1000
+  },
+  "skills": [
+    "sweep",
+    "together-as-one"
+  ],
+  "checks": {
+    "m": {
+      "actionPoints": 25,
+      "gauge": "40",
+      "cooldowns": {
+        "together-as-one": 3
+      }
+    },
+    "a": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {}
+    },
+    "r": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {}
+    },
+    "d": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {}
+    }
+  }
+}

@@ -4,6 +4,7 @@
   <Compile Include="Tests.fs" />
   <Compile Include="RicoTests.fs" />
   <Compile Include="ShuTests.fs" />
+  <Compile Include="MaxieTests.fs" />
   <Compile Include="AmeTests.fs" />
   <Compile Include="LilyTests.fs" />
   <Compile Include="StandardAmeTests.fs" />

@@ -49,6 +49,7 @@ module internal OuterplaneImport =
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
               (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
               (2000051, None), ("orox", ["shoulder-tackle"; "sturdy-body"; "pressure-festival"])
+              (2000081, None), ("maxie", ["playing-with-fire"; "together-as-one"; "little-sister-attack"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000019, None), ("rin", ["requiem"; "shura-slash"; "doujikiri-yasutsuna"])
               (2000082, None), ("roxie", ["chilling-isnt-it"; "help-me-sis"; "twin-tornado"])

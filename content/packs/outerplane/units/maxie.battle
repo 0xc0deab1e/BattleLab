@@ -1,0 +1,46 @@
+; Lv.120 / 6★ / Geas ON reference stats; account imports are authoritative.
+(unit maxie
+ (stats (speed 162) (max_hp 6526) (attack 2316) (defense 1382)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (damage_reduction 2.4%) (effectiveness 190) (resilience 144))
+ (element fire) (battle_type ranger) (growth_range 3 6) (ultimate little-sister-attack)
+ (passive (trigger maxie-on-mage-contact attack_contact other_ally (per_action 1)
+   (when (battle_type event_source mage))
+   (targets self (follow_up together-as-one))))
+ (skill playing-with-fire (slot 1) (display_name 불장난이야) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect priority (targets self (gauge 10%p)))
+   (level 2) (level 3) (level 4)
+   (level 5 (effect priority (targets self (gauge 20%p))))
+   (burst 1 60 0)
+   (burst 2 90 3 (effect reset-follow-up (targets self (clear_cooldown together-as-one))))
+   (burst 3 120 5 (effect force-follow-up (targets self (follow_up together-as-one)))))
+ (skill together-as-one (slot 2) (display_name 둘이서 하나) (selectable false)
+   (input_targets none) (cooldown 4) (cooldown_before_effects true)
+   (effect contact (targets (highest enemies attack) (attack_contact)))
+   (effect priority (targets self (gauge 25%p)))
+   (effect ally-ap
+     (targets (where allies (or (battle_type target mage) (battle_type target ranger))) (ap 25)))
+   (level 2)
+   (level 3 (cooldown 3))
+   (level 4)
+   (level 5 (effect priority (targets self (gauge 40%p)))))
+ (skill little-sister-attack (slot 3) (display_name 여동생 어택!) (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect growth (targets self (apply outerplane-attack-up)))
+   (level 2) (level 3)
+   (level 4 (cooldown 4))
+   (level 5 (effect growth (each self
+     (apply outerplane-attack-up) (extend_status outerplane-attack-up 1)
+     (apply outerplane-penetration-up)))))
+ (unlock (growth 4) playing-with-fire
+   (trigger maxie-team-attack-four entered_battle owner 1
+     (targets other_allies (apply maxie-growth-attack))))
+ (unlock (growth 6) playing-with-fire
+   (trigger maxie-team-attack-six entered_battle owner 1
+     (targets other_allies (apply maxie-growth-attack))))
+ (unlock (growth 6) playing-with-fire
+   (trigger maxie-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment maxie-ee-plus10) playing-with-fire
+   (trigger maxie-gear-entry entered_battle owner 1 (targets self (apply outerplane-attack-up)))))
