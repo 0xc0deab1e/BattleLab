@@ -58,6 +58,11 @@ module internal Damage =
         |> List.sortBy (fun (order, instance, index, rule) -> -(int64 rule.Priority), order, instance.InstanceId, index)
         |> List.map (fun (_, instance, _, rule) -> instance, rule)
 
+    let isInvulnerable state target =
+        rulesFor state target
+        |> List.exists (fun (_, rule) ->
+            rule.Scope = Incoming && rule.Condition = AnyDamage && rule.Intervention = BlockDamage)
+
     let normalizeStatusValue (definition: StatusPolicy) (value: Rational) =
         if definition.Interceptors |> List.exists (fun rule -> rule.Intervention = AbsorbWithStatusValue) then
             let capacity = value.Numerator / value.Denominator

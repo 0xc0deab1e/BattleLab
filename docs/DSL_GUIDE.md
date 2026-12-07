@@ -96,7 +96,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 상태 정의와 동일성
 
-`(event_status_end expired|dispelled|forced|depleted|source_death|end_condition|inverted|replaced)`는 종료 이유를 판별한다. 교체는 `status_replaced` 트리거에서, 나머지는 `status_removed` 트리거에서 읽는다. `ended_status_value`, `ended_status_stacks`, `ended_status_turns`는 제거되거나 교체된 인스턴스의 스냅샷을 읽는다. 턴 수는 유한 상태에만 존재한다. 보유자 사망이나 부활 시 종료는 기존 `end_condition` 이유를 사용한다.
+`(event_status_end expired|dispelled|forced|depleted|source_death|end_condition|inverted|detonated|transferred|replaced)`는 종료 이유를 판별한다. 교체는 `status_replaced` 트리거에서, 나머지는 `status_removed` 트리거에서 읽는다. `ended_status_value`, `ended_status_stacks`, `ended_status_turns`는 제거되거나 교체된 인스턴스의 스냅샷을 읽는다. 턴 수는 유한 상태에만 존재한다. 보유자 사망이나 부활 시 종료는 기존 `end_condition` 이유를 사용한다.
 
 `(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.
 
@@ -105,6 +105,19 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 `(apply_for STATUS TURNS [VALUE])`는 유한 상태 정의를 적용하면서 초기 잔여 기간을 양수 턴 수로 지정한다. 갱신 또는 스택 증가에도 지정 기간을 사용한다. 기존 틱 경계와 적용 턴의 틱 정책은 정의를 따른다. 영구 또는 사건 종료형 상태에는 사용할 수 없다.
 
 `(block_buffs new refresh stack extend)`는 보유자에게 차단할 강화 변경을 지정한다. 인수는 필요한 항목만 선택한다. [적용 정책](game/STATUS_APPLICATION.md#면역과-직접-적용)
+
+`(periodic_damage FAMILY BOUNDARY BASIS FACTOR EVALUATION STACKING [LAYERS...])`는 상태 인스턴스의 지속 피해를 정의한다.
+
+- `BOUNDARY`는 `owner_turn_start` 또는 `owner_turn_end`다. 시작 틱은 기존 시작 만료 처리 및 리터럴 피해 뒤에 실행한다. 종료 틱은 `turn_ending` 반응 이후, 종료 만료 전에 실행한다.
+- `BASIS`는 `(fixed AMOUNT)`, `value`, `remaining_turns`, `source_attack`, `source_max_hp`, `holder_max_hp`다. `FACTOR`는 퍼밀이다. `once` 또는 `per_stack`으로 인스턴스 스택의 영향을 선택한다.
+- `dynamic`은 틱 시점 스탯을 읽는다. `snapshot`은 새 인스턴스 부여 시점 스탯을 기록하며 같은 인스턴스 갱신으로 교체되지 않는다. 수치, 잔여 기간, 스택은 항상 틱 시점 인스턴스를 읽는다.
+- `defense`, `pierce`, `reduction`은 옵션이다. 생략한 계층에는 0을 사용한다. 피해는 실제 부여자에게 귀속되며 공격 접촉을 발생시키지 않는다. 계열명은 명시적 분류이고 타이밍, 계산, 스냅샷 정책은 효과별로 선택한다. 게임의 DoT별 계수와 피해 상한 소비는 관측이 필요하다.
+- `(explode_dot (status ID) MULTIPLIER keep|consume [SHORTEN])` 또는 `(explode_dot (family ID) MULTIPLIER keep|consume [SHORTEN])`은 선택된 인스턴스만 즉시 정산한다. `SHORTEN`으로 잔여 기간을 먼저 줄이며 0이면 만료한다. `MULTIPLIER`는 DoT 계산 결과에 적용하는 퍼밀 배율이다. `consume`이면 요청 후 인스턴스를 `Detonated`로 제거한다. 피해 차단과 소비는 별개다.
+
+`(steal_buff STATUS)`는 선택 대상의 해당 ID 중 가장 오래된 해제 가능 강화 인스턴스를 행동자에게 옮긴다. 양쪽이 살아 있고 행동자에게 동일 ID가 없으며 신규 강화가 허용되어야 한다. 이동 전후의 상태를 원자적으로 반영하며 부여자, 수치, 남은 기간, 스택, 인스턴스 ID와 발동 이력을 보존한다. 제거 이유는 `Transferred`이고 적용 시점 Modifier를 다시 평가하지 않는다. 기존 인스턴스와의 병합 정책은 게임 관측이 필요한 별도 동작이다.
+
+
+`(copy_buffs [TURNS])`는 행동자의 활성 Buff를 대상에게 복제한다. 앞선 효과로 부여한 Buff도 복제 시점에 포함한다. 복제본은 원본의 수치, 스택, 부여자 및 적용 시점 Modifier 판정을 보존하고 새 인스턴스 ID와 빈 발동 이력을 갖는다. 기간을 생략하면 원본의 잔여 기간을 사용한다. 기간을 지정하면 유한 상태만 그 기간으로 복제한다. 동일 ID가 이미 있는 경우 독립 중첩 상태만 추가한다. 신규 강화 차단은 원본과 기존 대상 상태를 보존한다.
 
 현재 상태 ID는 정의 조회와 보유자의 중첩 그룹에 함께 쓰인다. 개별 인스턴스 ID는 발동 제한 이력과 부여 시점 Modifier 평가를 식별한다. 같은 효과의 수치 변형을 다른 상태 ID로 만들면 두 정의가 공존할 수 있다.
 
@@ -136,7 +149,13 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(damage_policy area block_revival)`은 스킬 또는 버스트의 정량 피해에 광역 범위와 치명 피해의 부활 금지를 지정한다. 범위 `single`과 `allow_revival`도 지원한다. 선택적 마지막 인수는 그 행동의 스탯 피해에 적용하는 관통력 추가량이다. `(eligibility dead false true true)`의 마지막 인수는 부활 가능 사망에 한해 반응을 허용한다. `(interceptor ... (area true))`는 명시된 광역 범위를 보고, `(share_by_max_hp 35%)`가 적용 가능한 피해는 최대 HP로 분담 제공자를 선택한다.
 
-`(integer_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(marked)`, `(final_reduction PERMILLE)`를 지원한다.
+`(integer_damage FACTOR OUTCOME OPTIONS...)`는 [정수 피해 공식](game/DAMAGE_FORMULA.md#정수-피해-모델-stat-damage-v2)을 사용한다. `FACTOR`는 퍼밀 수치이고 `OUTCOME`은 `normal`, `critical`, `missed`, `roll` 중 하나다. `(attack_rate STAT PERMILLE)`, `(attack_add STAT FLAT)`, `(flat_pierce VALUE)`, `(ignore_defense)`, `(marked)`, `(final_reduction PERMILLE)`를 지원한다. `roll`의 회피 확률은 `(evade_rate 25%)`처럼 지정하고 기본값은 0이다.
+
+`(hit FACTOR COUNT OUTCOME)`를 실행 순서대로 붙이면 한 클립을 정의한다. 타격에 `reuse`를 지정하면 직전 타격의 결과를 사용하며 첫 타격은 클립의 `OUTCOME`을 사용한다. 반복 0은 1회다. 타격을 생략하면 계수 1000인 단일 타격을 처리한다.
+
+`(damage_rate PERMILLE)`, `(stat_rate STAT PERMILLE)`, `(missing_targets_rate COUNT PERMILLE)` 옵션은 합산 피해율을 높인다. `STAT`에는 값 식을 쓸 수 있다. 대상 HP 비례 예는 `(stat_rate (stat target max_hp) 30)`이다. `COUNT`는 해당 효과가 요구하는 적중 대상 수이며 1–4의 정수여야 한다.
+
+`(dot_damage STAT PERMILLE [FLAT_PIERCE])`는 스탯 비례 지속 피해를 즉시 한 번 정산한다. 독립적인 상태 주기가 필요하면 상태 트리거에서 이 연산을 호출한다.
 
 유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
 

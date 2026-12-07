@@ -124,6 +124,34 @@ module DamageInterceptor =
 
 type BuffChange = NewBuff | RefreshBuff | AddBuffStack | ExtendBuffDuration
 
+type DotTiming = DotTurnStart | DotTurnEnd
+type DotSelector = DotStatus of string | DotFamily of string
+
+type DotBasis =
+    | DotConstant of int
+    | DotValue
+    | DotRemainingTurns
+    | DotSourceAttack
+    | DotSourceMaxHp
+    | DotHolderMaxHp
+
+type StatusDotPolicy =
+    { Family: string
+      Timing: DotTiming
+      Basis: DotBasis
+      Factor: int
+      PerStack: bool
+      Snapshot: bool
+      UseDefense: bool
+      UsePierce: bool
+      UseReduction: bool }
+
+type StatusDotStats =
+    { Basis: bigint
+      Defense: bigint
+      Penetration: bigint
+      Reduction: bigint }
+
 type StatusPolicy =
     { Id: string
       Category: StatusCategory
@@ -134,6 +162,7 @@ type StatusPolicy =
       BlocksHealing: bool
       BlockedBuffChanges: Set<BuffChange>
       TurnStartDamage: int
+      PeriodicDamage: StatusDotPolicy option
       Duration: Duration
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
@@ -159,6 +188,7 @@ module StatusPolicy =
           BlocksHealing = false
           BlockedBuffChanges = Set.empty
           TurnStartDamage = 0
+          PeriodicDamage = None
           Duration = Permanent
           DurationTick = TickOnBoundary
           EndsOnHolderDeath = false
@@ -182,6 +212,7 @@ type StatusInstance =
       ActiveApplicationModifiers: Set<int>
       Stacks: int
       Value: Rational
+      DotSnapshot: StatusDotStats option
       Activations: Map<string, ActivationUsage> }
 
 [<RequireQualifiedAccess>]
@@ -200,6 +231,7 @@ module StatusInstance =
           ActiveApplicationModifiers = Set.empty
           Stacks = 1
           Value = value
+          DotSnapshot = None
           Activations = Map.empty }
 
     let legacy instanceId source holder statusId (status: BattleStatus) =
@@ -423,7 +455,7 @@ type HpChange =
 
 type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
 
-type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath | Inverted
+type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath | Inverted | Detonated | Transferred
 
 type DamageConsequence =
     | DamageHpChanged of HpChange
@@ -467,6 +499,8 @@ type ApplicationTrace =
 
 type ChanceSource =
     | EffectChance | TriggerChance | CriticalHitChance of DamageId | CriticalContactChance of ordinal: int64
+    | ClipEvadeChance of DamageId * group: int
+    | ClipCriticalChance of DamageId * group: int
     | ApplicationActivationChance of ApplicationId
     | ApplicationResistanceChance of ApplicationId
 
@@ -597,7 +631,9 @@ type BattleOperation =
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
-    | ApplyIntegerDamage of targetId: string * IntegerDamageInput * DamagePolicy
+    | ApplyIntegerDamage of targetId: string * IntegerDamagePlan * DamagePolicy
+    | ApplyDotDamage of targetId: string * DotDamageInput
+    | DetonateDots of targetId: string * DotSelector * permille: int * consume: bool * shorten: int
     | Heal of targetId: string * amount: int
     | SpendHp of actorId: string * amount: int
     | Revive of targetId: string * hp: int
@@ -611,6 +647,8 @@ type BattleOperation =
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
     | InvertBuffInstance of holder: string * buff: string * debuff: string * sourceId: string * value: Rational
     | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
+    | TransferBuff of holder: string * recipient: string * statusId: string
+    | CopyBuffInstances of holder: string * recipient: string * turns: int option
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
@@ -710,6 +748,7 @@ type BattleError =
     | PendingActionLimitExceeded of BattleTurn * limit: int
     | EffectFailed of PendingAction * EffectEvaluationError
     | CriticalRollFailed of RandomError
+    | ClipRollFailed of RandomError
     | DamageCalculationFailed of targetId: string * DamageFormulaError
     | InvalidTrigger of ownerId: string * triggerId: string
     | InvalidStatusDefinition of statusId: string

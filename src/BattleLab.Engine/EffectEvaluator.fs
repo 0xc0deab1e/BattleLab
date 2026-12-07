@@ -444,40 +444,71 @@ module EffectEvaluator =
                         addDamageBonuses context input (attackerStat CriticalRateStat) bonuses
                         |> Result.map (fun (adjusted, rate) -> ApplyScaledDamage(target.Id, adjusted, rate, skill.Critical, DamagePolicy.standard)))))
 
+    let private truncate (value: Rational) = value.Numerator / value.Denominator
+    let private toPermille value = truncate (Rational.multiply value (Rational.ofInt 1000))
+    let private readInteger context expression = evaluate context expression |> Result.map truncate
+
+    let private conditionalDamageRate context = function
+        | AddDamageRate expression -> readInteger context expression
+        | AddStatDamageRate(stat, factor) ->
+            readInteger context stat |> Result.bind (fun value ->
+                readInteger context factor |> Result.map (QuantifiedDamage.statDamageRate value))
+        | AddMissingTargetsDamageRate(count, factor) ->
+            evaluate context count |> Result.bind (fun targets ->
+                readInteger context factor |> Result.bind (fun coefficient ->
+                    match QuantifiedDamage.missingTargetDamageRate (truncate targets) coefficient with
+                    | Some rate when targets.Denominator = 1I -> Ok rate
+                    | _ -> Error(InvalidEffectValue("targets hit", targets))))
+
     let private integerDamage context (target: BattleUnit) (skill: IntegerSkillDamage) =
         let state = context.State
         let actor = state.Units[context.Action.ActorId]
         let attackStat = EffectiveStats.value state actor
         let defendStat = EffectiveStats.value state target
-        let truncated (value: Rational) = value.Numerator / value.Denominator
-        let permille amount = truncated (Rational.multiply amount (Rational.ofInt 1000))
-        let read expression = evaluate context expression |> Result.map truncated
+        let read = readInteger context
         let basis =
             match skill.AttackBasis with
-            | None -> Ok(truncated (attackStat AttackStat))
+            | None -> Ok(truncate (attackStat AttackStat))
             | Some (stat, proportional, adjustment) ->
                 read stat |> Result.bind (fun resolved ->
                     read adjustment |> Result.map (QuantifiedDamage.replaceAttackStat proportional resolved))
-        let reductions =
-            List.fold (fun result expression ->
-                result |> Result.bind (fun values -> read expression |> Result.map (fun value -> value :: values)))
-                (Ok []) skill.FinalReductions
         basis |> Result.bind (fun attack ->
             read skill.Factor |> Result.bind (fun factor ->
                 read skill.FlatPierce |> Result.bind (fun flat ->
-                    reductions |> Result.map (fun finalReductions ->
-                        let input =
-                            { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
-                              Defense = if skill.IgnoreDefense then 0I else truncated (defendStat DefenseStat)
-                              PiercePowerRate = permille (attackStat PenetrationStat)
-                              FlatPiercePower = if skill.IgnoreDefense then 0I else flat
-                              DamageRate =
-                                  QuantifiedDamage.damageRate false skill.Outcome
-                                      (permille (attackStat CriticalDamageStat)) (permille (defendStat CriticalDamageReductionStat))
-                                      [permille (attackStat DamageIncreaseStat)] [permille (defendStat DamageReductionStat)]
-                              ElementRate = permille (DamageFormula.elementMultiplier (EffectiveStats.element actor) (EffectiveStats.element target))
-                              FinalReductions = finalReductions; Marked = skill.Marked; Outcome = skill.Outcome }
-                        ApplyIntegerDamage(target.Id, input, DamagePolicy.standard)))))
+                    evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
+                        traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
+                            traverse (conditionalDamageRate context) skill.RateBonuses |> Result.map (fun bonuses ->
+                                let rate outcome =
+                                    QuantifiedDamage.damageRate false outcome
+                                        (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
+                                        (toPermille (attackStat DamageIncreaseStat) :: bonuses)
+                                        [toPermille (defendStat DamageReductionStat)]
+                                let input =
+                                    { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
+                                      Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
+                                      PiercePowerRate = toPermille (attackStat PenetrationStat); FlatPiercePower = if skill.IgnoreDefense then 0I else flat
+                                      DamageRate = rate NormalHit
+                                      ElementRate = toPermille (DamageFormula.elementMultiplier (EffectiveStats.element actor) (EffectiveStats.element target))
+                                      FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
+                                let plan =
+                                    { Input = input; CriticalDamageRate = rate CriticalHit
+                                      EvadeChance = evadeChance; CriticalChance = attackStat CriticalRateStat
+                                      OpeningDecision = skill.Decision; Hits = skill.Hits }
+                                ApplyIntegerDamage(target.Id, plan, DamagePolicy.standard)))))))
+
+    let private dotDamage context (target: BattleUnit) scaling rate flatPierce =
+        let state = context.State
+        let actor = state.Units[context.Action.ActorId]
+        let read = readInteger context
+        read scaling |> Result.bind (fun stat ->
+            read rate |> Result.bind (fun coefficient ->
+                read flatPierce |> Result.map (fun flat ->
+                    let input =
+                        { StatValue = stat; AttackRate = coefficient; FlatPiercePower = flat
+                          Defense = truncate (EffectiveStats.value state target DefenseStat)
+                          PiercePowerRate = toPermille (EffectiveStats.value state actor PenetrationStat)
+                          DamageReduction = toPermille (EffectiveStats.value state target DamageReductionStat) }
+                    ApplyDotDamage(target.Id, input))))
 
     let private operation context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
@@ -518,6 +549,11 @@ module EffectEvaluator =
         | DealScaledDamage skill -> scaledDamage current target skill []
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | DealIntegerDamage skill -> integerDamage current target skill
+        | DealDotDamage(scaling, rate, flatPierce) -> dotDamage current target scaling rate flatPierce
+        | ExplodeDots(selector, factor, consume, shorten) ->
+            integer current "detonation multiplier" 0 factor |> Result.bind (fun multiplier ->
+                integer current "detonation duration reduction" 0 shorten |> Result.map (fun reduction ->
+                    DetonateDots(target.Id, selector, multiplier, consume, reduction)))
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | PayHpCost value -> integerValue "HP cost" 0 value (fun amount -> SpendHp(context.Action.ActorId, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
@@ -540,6 +576,10 @@ module EffectEvaluator =
             integer current "status duration" 1 duration |> Result.bind (fun turns ->
                 evaluate current value |> Result.map (fun amount ->
                     ApplyDefinedStatusFor(target.Id, id, context.Roles.OwnerId, amount, turns)))
+        | StealBuff id -> Ok(TransferBuff(target.Id, context.Action.ActorId, id))
+        | CopyBuffs None -> Ok(CopyBuffInstances(context.Action.ActorId, target.Id, None))
+        | CopyBuffs(Some turns) ->
+            integerValue "copy duration" 1 turns (fun duration -> CopyBuffInstances(context.Action.ActorId, target.Id, Some duration))
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ShortenDebuffs turns ->
@@ -773,7 +813,7 @@ module EffectEvaluator =
                 | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = damagePolicy })
                 | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = damagePolicy })
                 | ApplyScaledDamage(id, input, rate, critical, _) -> ApplyScaledDamage(id, input, rate, critical, damagePolicy)
-                | ApplyIntegerDamage(id, input, _) -> ApplyIntegerDamage(id, input, damagePolicy)
+                | ApplyIntegerDamage(id, plan, _) -> ApplyIntegerDamage(id, plan, damagePolicy)
                 | _ -> operation
         let rec program (context: Context) work =
             EffectProgram(fun runtime state -> evaluateNext runtime { context with State = state; Roles = runtime.Roles } work)

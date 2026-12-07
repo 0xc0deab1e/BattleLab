@@ -188,7 +188,7 @@ module Dsl =
                 | "expired" -> RemovedAs Expired | "dispelled" -> RemovedAs Dispelled
                 | "forced" -> RemovedAs Forced | "depleted" -> RemovedAs Depleted
                 | "source_death" -> RemovedAs SourceDeath | "end_condition" -> RemovedAs EndCondition
-                | "inverted" -> RemovedAs Inverted
+                | "inverted" -> RemovedAs Inverted | "detonated" -> RemovedAs Detonated | "transferred" -> RemovedAs Transferred
                 | "replaced" -> ReplacedEnding
                 | _ -> fail kind "Unknown status ending"
             EventStatusEndedAs reason
@@ -361,25 +361,51 @@ module Dsl =
             if bonuses.IsEmpty then DealScaledDamage skill else DealScaledDamageWith(skill,bonuses)
         | "integer_damage", factor :: outcome :: options ->
             let read = value statuses true
-            let hit =
-                match atom outcome with
-                | "normal" -> NormalHit
-                | "critical" -> CriticalHit
-                | "missed" -> MissedHit
-                | _ -> fail outcome "Expected normal, critical or missed"
+            let hit node =
+                match atom node with
+                | "normal" -> ResolveHitAs NormalHit
+                | "critical" -> ResolveHitAs CriticalHit
+                | "missed" -> ResolveHitAs MissedHit
+                | "roll" -> RollHit
+                | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
                 { AttackBasis = None; Factor = read factor; FlatPierce = number 0; IgnoreDefense = false
-                  Outcome = hit; Marked = false; FinalReductions = [] }
+                  Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
+                  RateBonuses = []; Hits = [] }
             let update skill node =
                 match parts node with
                 | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
                 | "ignore_defense", [] -> { skill with IgnoreDefense = true }
+                | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
                 | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
+                | "damage_rate", [amount] -> { skill with RateBonuses = AddDamageRate(read amount) :: skill.RateBonuses }
+                | "stat_rate", [stat; factor] ->
+                    { skill with RateBonuses = AddStatDamageRate(read stat, read factor) :: skill.RateBonuses }
+                | "missing_targets_rate", [count; factor] ->
+                    { skill with RateBonuses = AddMissingTargetsDamageRate(read count, read factor) :: skill.RateBonuses }
+                | "hit", [factor; count; outcome] ->
+                    let selected = if atom outcome = "reuse" then None else Some(hit outcome)
+                    let group = integer 0 Int32.MaxValue factor, integer 0 Int32.MaxValue count, selected
+                    { skill with Hits = group :: skill.Hits }
                 | _ -> fail node "Unsupported integer damage option"
-            DealIntegerDamage(List.fold update initial options)
+            let skill = List.fold update initial options
+            DealIntegerDamage { skill with RateBonuses = List.rev skill.RateBonuses; Hits = List.rev skill.Hits }
+        | "dot_damage", [stat; rate] -> DealDotDamage(value statuses true stat, value statuses true rate, number 0)
+        | "dot_damage", [stat; rate; flat] -> DealDotDamage(value statuses true stat, value statuses true rate, value statuses true flat)
+        | "explode_dot", selector :: factor :: consumption :: reduction when reduction.Length <= 1 ->
+            let selection =
+                match parts selector with
+                | "status", [id] -> DotStatus(reference statuses id)
+                | "family", [id] -> DotFamily(atom id)
+                | _ -> fail selector "Expected (status ID) or (family ID)"
+            let consume =
+                match atom consumption with
+                | "consume" -> true | "keep" -> false
+                | _ -> fail consumption "Expected consume or keep"
+            ExplodeDots(selection, value statuses true factor, consume, List.tryHead reduction |> Option.map turns |> Option.defaultValue (number 0))
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "spend_hp", [amount] when allowInvoke -> PayHpCost(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
@@ -390,6 +416,9 @@ module Dsl =
             InvertBuff(reference statuses buff, reference statuses debuff, amount)
         | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
         | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
+        | "steal_buff", [id] -> StealBuff(reference statuses id)
+        | "copy_buffs", [] -> CopyBuffs None
+        | "copy_buffs", [duration] -> CopyBuffs(Some(turns duration))
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
@@ -696,7 +725,45 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let periodic =
+            match Map.tryFind "periodic_damage" opts with
+            | None -> None
+            | Some (family :: boundary :: basis :: coefficient :: calculation :: stacking :: options) ->
+                let timing =
+                    match atom boundary with
+                    | "owner_turn_start" -> DotTurnStart | "owner_turn_end" -> DotTurnEnd
+                    | _ -> fail boundary "Expected owner_turn_start or owner_turn_end"
+                let scaling =
+                    match basis with
+                    | Form _ ->
+                        match parts basis with
+                        | "fixed", [amount] -> DotConstant(natural amount)
+                        | _ -> fail basis "Expected (fixed AMOUNT)"
+                    | _ ->
+                        match atom basis with
+                        | "value" -> DotValue | "remaining_turns" -> DotRemainingTurns
+                        | "source_attack" -> DotSourceAttack | "source_max_hp" -> DotSourceMaxHp
+                        | "holder_max_hp" -> DotHolderMaxHp
+                        | _ -> fail basis "Unknown periodic damage basis"
+                let snapshot =
+                    match atom calculation with
+                    | "snapshot" -> true | "dynamic" -> false
+                    | _ -> fail calculation "Expected snapshot or dynamic"
+                let perStack =
+                    match atom stacking with
+                    | "per_stack" -> true | "once" -> false
+                    | _ -> fail stacking "Expected per_stack or once"
+                let layers =
+                    options |> List.map (fun node ->
+                        match atom node with
+                        | "defense" | "pierce" | "reduction" as layer -> layer
+                        | _ -> fail node "Expected defense, pierce or reduction") |> Set.ofList
+                Some {
+                    Family = atom family; Timing = timing; Basis = scaling; Factor = natural coefficient
+                    PerStack = perStack; Snapshot = snapshot; UseDefense = Set.contains "defense" layers
+                    UsePierce = Set.contains "pierce" layers; UseReduction = Set.contains "reduction" layers }
+            | Some _ -> fail n "Expected periodic_damage FAMILY BOUNDARY BASIS FACTOR EVALUATION STACKING [LAYERS...]"
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -805,6 +872,7 @@ module Dsl =
                         | _ -> fail node "Expected new, refresh, stack or extend")
                     |> Set.ofList
                 TurnStartDamage = arg n "turn_start_damage" opts |> Option.map natural |> Option.defaultValue 0
+                PeriodicDamage = periodic
                 BurstCostReduction =
                     arg n "burst_cost_reduction" opts
                     |> Option.map (fun value ->

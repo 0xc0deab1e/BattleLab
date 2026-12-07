@@ -160,14 +160,22 @@ module EffectAst =
         | BonusDamageIncrease of Value
         | BonusFinalDamageIncrease of Value
 
+    type DamageRateBonus =
+        | AddDamageRate of Value
+        | AddStatDamageRate of stat: Value * factor: Value
+        | AddMissingTargetsDamageRate of targetsHit: Value * factor: Value
+
     type IntegerSkillDamage =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
           IgnoreDefense: bool
-          Outcome: HitOutcome
+          Decision: HitDecision
+          EvadeChance: Value
           Marked: bool
-          FinalReductions: Value list }
+          FinalReductions: Value list
+          RateBonuses: DamageRateBonus list
+          Hits: (int * int * HitDecision option) list }
 
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
@@ -184,6 +192,8 @@ module EffectAst =
         | DealScaledDamage of SkillDamage
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
+        | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value
+        | ExplodeDots of DotSelector * permille: Value * consume: bool * shorten: Value
         | RestoreHp of Value
         | PayHpCost of Value
         | Resurrect of Value
@@ -195,6 +205,8 @@ module EffectAst =
         | ApplyDefined of statusId: string * value: Value
         | InvertBuff of buff: string * debuff: string * value: Value
         | ApplyDefinedFor of statusId: string * value: Value * turns: Value
+        | StealBuff of statusId: string
+        | CopyBuffs of turns: Value option
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ShortenDebuffs of turns: Value
         | ClearStatus of statusId: string
