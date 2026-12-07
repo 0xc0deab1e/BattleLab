@@ -1,0 +1,31 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "l": 7665,
+    "e": 1000,
+    "w": 1000
+  },
+  "skills": [
+    "walpurgis-light",
+    "fierce-lightning-storm"
+  ],
+  "checks": {
+    "l": {
+      "actionPoints": 25,
+      "gauge": "30",
+      "cooldowns": {
+        "fierce-lightning-storm": 2,
+        "walpurgis-light": 1
+      },
+      "statuses": [
+        "lisha-growth-critical",
+        "outerplane-critical-damage-up",
+        "outerplane-penetration-up"
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+(unit training-earth (stats (speed 10) (max_hp 1000)) (element earth) (skill wait (input_targets none)))
+(unit training-water (stats (speed 10) (max_hp 1000)) (element water) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter l core-fusion-lisha blue (gauge 100) (growth 6) (speed 1000)
+   (levels (fierce-lightning-storm 5) (walpurgis-light 5)))
+ (fighter e training-earth red) (fighter w training-water red)
+ (act l walpurgis-light) (act l fierce-lightning-storm e))
