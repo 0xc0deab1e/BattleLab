@@ -1,0 +1,87 @@
+name: BattleLab CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      verify_ui:
+        description: Run extended browser UI regression
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: battlelab-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and verify
+    # Playwright 1.58 does not support Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Discover test projects rather than maintaining a second project list.
+      # Only repository fixtures are available on the hosted runner.
+      - name: Run native tests
+        shell: bash
+        run: |
+          shopt -s nullglob
+          projects=(tests/*/*.fsproj tests/*/*.csproj)
+          if (( ${#projects[@]} == 0 )); then
+            echo "::error::No test projects found"
+            exit 1
+          fi
+          failed=0
+          for project in "${projects[@]}"; do
+            echo "::group::$project"
+            dotnet test "$project" --nologo --verbosity quiet --logger "console;verbosity=minimal" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      # native-runtime.mjs expects the Debug net11.0 output.
+      - name: Build Native console
+        run: dotnet build src/BattleLab.Console/BattleLab.Console.fsproj -c Debug --nologo
+      - name: Install WASM workload
+        run: dotnet workload install wasm-experimental
+      - name: Publish WASM
+        run: dotnet publish src/BattleLab.Wasm/BattleLab.Wasm.csproj -c Release --nologo
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Stage assets
+        working-directory: web
+        run: npm run stage
+      - name: Build web
+        working-directory: web
+        run: npm run build
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      # verify already invokes verifyLibrary; do not repeat verify:library.
+      - name: Verify Native/WASM and content library
+        working-directory: web
+        run: npm run verify
+      - name: Extended UI regression
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_ui }}
+        working-directory: web
+        run: npm run verify:ui
