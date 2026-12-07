@@ -33,10 +33,14 @@
    (input_targets none) (cooldown 4) (damage_policy area allow_revival)
    (effect attack (targets enemies (attack_contact)))
    (effect reduce (each enemies (attempt gauge_reduction skip ignore check
-     (if (element_is target earth) (gauge -35%p) (gauge -25%p)))))
+     (sequence
+        (when (element_is target earth) (gauge -35%p))
+        (when (not (element_is target earth)) (gauge -25%p))))))
    (level 2) (level 3) (level 4)
    (level 5 (effect reduce (each enemies (attempt gauge_reduction skip ignore check
-     (if (element_is target earth) (gauge -40%p) (gauge -30%p)))))))
+     (sequence
+        (when (element_is target earth) (gauge -40%p))
+        (when (not (element_is target earth)) (gauge -30%p))))))))
  (unlock (growth 6) trigger-happy
    (trigger valentine-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment valentine-ee) trigger-happy
