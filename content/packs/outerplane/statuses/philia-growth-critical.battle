@@ -1,0 +1,3 @@
+(status philia-growth-critical
+ (category unique) (duration permanent) (dispellable false) (stacking add_stacks 2)
+ (modifier critical_rate flat 3/100 always dynamic))

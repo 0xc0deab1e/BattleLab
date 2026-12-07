@@ -1,0 +1,2 @@
+(status philia-shocked-marker
+ (category debuff) (duration owner_turn_end 1) (stacking refresh_duration))
