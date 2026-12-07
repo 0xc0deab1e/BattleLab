@@ -1,0 +1,4 @@
+(status adelie-growth-crit
+ (category unique) (dispellable false) (duration permanent)
+ (stacking add_stacks 2)
+ (modifier critical_damage flat 0.04 always dynamic))
