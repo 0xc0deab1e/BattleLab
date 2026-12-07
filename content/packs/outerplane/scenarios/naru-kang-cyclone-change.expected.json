@@ -1,0 +1,12 @@
+{
+  "seed": "89",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"n": 20, "d": 6000},
+  "skills": ["cyclone-change"],
+  "bursts": [],
+  "checks": {
+    "n": {"actionPoints": 0, "gauge": "0", "cooldowns": {"cyclone-change": 4}, "statuses": ["outerplane-debuff-immunity", "outerplane-invincibility"]},
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []}
+  }
+}

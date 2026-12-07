@@ -1,0 +1,148 @@
+{
+  "entries": [
+    {
+      "id": "naru-kang",
+      "kind": "unit",
+      "name": "Naru Kang",
+      "localizedNames": {
+        "ko": "강나루"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ]
+      },
+      "file": "units/naru-kang.battle",
+      "dependencies": [
+        "outerplane/naru-kang-stun",
+        "outerplane/naru-kang-reduction-24",
+        "outerplane/naru-kang-reduction-48",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/outerplane-invincibility"
+      ],
+      "implementation": "Partial",
+      "scope": "HP 결손 피해 보정, 스턴·방어력 감소, S2 버스트, S3 비치명 HP 비용·무적·약화 면역, 초월 피해 감소·입장 AP, 처치 시 장비 발동",
+      "observations": [
+        "observations/naru-kang.md"
+      ],
+      "limitations": [
+        "HP 비용의 기준과 비치명 경계, 결손 HP 보정의 적용 층, 다른 CC와의 경합은 실제 게임 미검증."
+      ],
+      "omissions": [
+        {
+          "subject": "장비 주옵션·체인·별도 협공·모드별 시작 CT",
+          "specification": "지속성 대상 피해 감소와 전투 모드별 WG·체인·초기 사용 정책",
+          "missing": "장비 주옵션 수치 및 시스템 적용 확인",
+          "required": "실전 재현 및 범용 모델 검증",
+          "impact": "일부 피해와 전투 모드의 첫 턴·체인 결과는 미예측",
+          "observation": "observations/naru-kang.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/naru-kang",
+        "https://kr.outerpedia.com/equipment/cyclone-changer",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "naru-kang-stun",
+      "kind": "status",
+      "name": "naru-kang-stun",
+      "file": "statuses/naru-kang-stun.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "스턴 1턴 및 시전자 사망 시 제거",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/naru-kang",
+        "https://kr.outerpedia.com/equipment/cyclone-changer",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "naru-kang-reduction-24",
+      "kind": "status",
+      "name": "naru-kang-reduction-24",
+      "file": "statuses/naru-kang-reduction-24.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4~5성 받는 피해 감소 2.4%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/naru-kang",
+        "https://kr.outerpedia.com/equipment/cyclone-changer",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "naru-kang-reduction-48",
+      "kind": "status",
+      "name": "naru-kang-reduction-48",
+      "file": "statuses/naru-kang-reduction-48.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 받는 피해 감소 4.8%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/naru-kang",
+        "https://kr.outerpedia.com/equipment/cyclone-changer",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "naru-kang-cyclone-change",
+      "file": "scenarios/naru-kang-cyclone-change.battle",
+      "definitions": [
+        "outerplane/naru-kang"
+      ],
+      "description": "Naru Kang pays HP to gain invincibility and debuff immunity at maximum mastery."
+    }
+  ]
+}

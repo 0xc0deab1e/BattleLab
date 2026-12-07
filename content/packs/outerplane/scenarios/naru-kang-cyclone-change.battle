@@ -1,0 +1,5 @@
+(unit naru-kang-fixture-enemy (stats (speed 1) (max_hp 6000)) (element fire) (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 1)
+ (fighter n naru-kang blue (growth 2) (gauge 100) (max_hp 2000) (levels (cyclone-change 5)))
+ (fighter d naru-kang-fixture-enemy red)
+ (act n cyclone-change))
