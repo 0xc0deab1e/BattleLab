@@ -1,0 +1,3 @@
+(status ritri-growth-resilience
+ (category unique) (duration permanent) (dispellable false) (stacking add_stacks 2)
+ (modifier resilience flat 6 always dynamic))
