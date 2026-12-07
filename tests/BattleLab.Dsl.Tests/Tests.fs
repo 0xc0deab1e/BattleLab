@@ -10,6 +10,26 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<Test>]
+let combatTagsBranchPerTargetInMixedBattles () =
+    let source = """
+(unit caster (stats (speed 100) (max_hp 100) (attack 100))
+ (skill cast (input_targets none)
+  (effect damage (each enemies
+   (when (combat_tag target boss) (integer_damage 200 normal (flat_pierce 999) (ignore_defense)))
+   (when (not (combat_tag target boss)) (integer_damage 200 normal))))))
+(unit special (battle_type defender) (combat_tags boss irregular)
+ (stats (speed 1) (max_hp 100) (defense 1000)) (skill wait (input_targets none)))
+(unit normal (battle_type defender)
+ (stats (speed 1) (max_hp 100) (defense 1000)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+ (fighter b special blue) (fighter c normal blue) (act a cast))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq (80, 90) (result.State.Units["b"].Hp, result.State.Units["c"].Hp)
+    eq (Set.ofList [Boss; Irregular]) result.State.Units["b"].CombatTags
+    eq Set.empty result.State.Units["c"].CombatTags
+
 [<TestCase("source_death")>]
 [<TestCase("expires")>]
 [<TestCase("dispel")>]
