@@ -149,6 +149,7 @@ module EffectAst =
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
         | MarkResponseProtectedHit
+        | MarkCriticalContact of preventsCounter: bool * preventsOtherResponses: bool * criticalBonuses: Value list
         | MarkAttackVariant of variant: string
         | ExtendBuffs of Value
         | ChangeActionPoints of Value

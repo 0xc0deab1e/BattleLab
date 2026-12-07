@@ -10,6 +10,39 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+let criticalContactFixture = """
+(unit tester (stats (speed 150) (max_hp 100) (critical_rate RATE))
+ (passive (trigger gain attack_contact owner unlimited
+   (when (and (event_skill strike) (event_critical))) (targets self (ap 11))))
+ (passive (trigger chain attack_contact owner unlimited
+   (when (and (event_skill strike) (event_critical))) (targets self (follow_up follow (role event_target)))))
+ (skill strike (input_targets enemies 1) (effect contact (targets chosen (attack_contact OPTIONS))))
+ (skill follow (selectable false) (input_targets enemies 1) (effect energy (targets self (ap 7)))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed SEED) (max_turns 1) (fighter a tester blue (gauge 100))
+ (fighter b dummy red) (act a strike b))
+"""
+
+[<TestCase("0%", "roll_critical", 0, false, 0)>]
+[<TestCase("100%", "roll_critical", 0, true, 0)>]
+[<TestCase("50%", "roll_critical", 0, false, 1)>]
+[<TestCase("50%", "roll_critical", 2, true, 1)>]
+[<TestCase("25%", "roll_critical (critical_rate 25%)", 2, true, 1)>]
+[<TestCase("75%", "roll_critical (critical_rate 50%)", 0, true, 0)>]
+[<TestCase("100%", "prevent_responses", 0, false, 0)>]
+let criticalContactIsSharedAndPreservesTheDamagePipeline (rate: string) (options: string) (seed: int) succeeds (draws: int) =
+    let source = criticalContactFixture.Replace("RATE", rate).Replace("OPTIONS", options).Replace("SEED", string seed)
+    let scenario = source |> load |> ok
+    let result = Scenario.run scenario |> ok
+    eq result (Scenario.run scenario |> ok)
+    eq (bigint draws) result.State.Random.DrawCount
+    let contact = result.Events |> List.pick (function UnquantifiedAttackHit(_,_,_,critical) -> Some critical | _ -> None)
+    eq (if options.StartsWith("roll_critical") then Some succeeds else None) contact
+    eq (if succeeds then 18 else 0) result.State.Units["a"].ActionPoints
+    eq succeeds (result.Events |> List.exists (function SkillUsed row -> row.Action.Kind = FollowUp | _ -> false))
+    eq 100 result.State.Units["b"].Hp
+    eq false (result.Events |> List.exists (function AttackHit _ | DamageApplied _ | DamageCalculated _ | HpChanged _ -> true | _ -> false))
+
 [<Test>]
 let statusCountCountsInstancesPerTargetThroughRemovalAndExpiry () =
     let source = """

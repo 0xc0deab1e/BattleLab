@@ -115,6 +115,7 @@ module internal Projection =
                     | EffectChance -> "effect_chance", null
                     | TriggerChance -> "trigger_chance", null
                     | CriticalHitChance key -> "critical_hit", damageId key
+                    | CriticalContactChance ordinal -> "critical_contact", str (string ordinal)
                     | ApplicationActivationChance key -> "activation_chance", applicationId key
                     | ApplicationResistanceChance key -> "resistance_chance", applicationId key
                 obj ["kind",str kind; "relatedId",id; "probability",rational chance.Probability
@@ -156,10 +157,12 @@ module internal Projection =
             | ActionPointsChanged(id,before,after) ->
                 "action_points_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after]
             | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
-            | UnquantifiedAttackHit(trace,id,prevented) ->
-                "unquantified_attack_hit",obj ["targetId",str id; "sourceId",str trace.Action.ActorId;
-                                              "skillId",str trace.Action.Choice.SkillId; "actionId",actionId trace.Id;
-                                              "preventsCounter",flag prevented]
+            | UnquantifiedAttackHit(trace,id,prevented,critical) ->
+                let fields = ["targetId",str id; "sourceId",str trace.Action.ActorId
+                              "skillId",str trace.Action.Choice.SkillId; "actionId",actionId trace.Id
+                              "preventsCounter",flag prevented]
+                "unquantified_attack_hit",
+                obj (match critical with Some value -> fields @ ["critical",flag value] | None -> fields)
             | TurnAcquired x -> "turn_acquired",turn x
             | TurnStarted x -> "turn_started",turn x
             | TurnEnding x -> "turn_ending",turn x
