@@ -24,14 +24,18 @@ module internal OuterplaneImport =
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
               (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
               (2000100, None), ("demiurge-delta", ["code-purifier"; "code-icarus"; "code-reverse"])
+              (2000011, None), ("lily", ["snow-rabbit-pursuit"; "fox-hunt"; "bear-hunt"])
               (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])
               (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
               (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"])
+              (2000007, None), ("alpha", ["wailing-rhapsody"; "valiant-concerto"; "night-at-the-opera"])
               (2000084, None), ("monad-eva", ["moving-clockwork"; "time-dilation"; "a-wish-for-you"])
               (2000018, None), ("philia", ["just-the-two-of-us"; "the-apple-of-your-eye"; "out-of-my-way"])
               (2000016, None), ("tanya", ["split-boulders"; "break-surface"; "terminate-protection"])
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
+              (2000005, None), ("lisha", ["meow-meow-zap"; "lightning-bolt"; "meowteor-shower"])
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
+              (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000031, None), ("cindy", ["shooting-crystal"; "shine-crystal"; "storm-crystal"])
               (2000006, None), ("sofia", ["lunge"; "quick-assault"; "noble-strike"])
@@ -44,6 +48,7 @@ module internal OuterplaneImport =
               (2000054, None), ("mene", ["shark-attack"; "sharks-are-friends"; "wakey-wakey"])
               (2000036, None), ("tio", ["simple-self-defense"; "basic-first-aid"; "this-shot-wont-hurt"])
               (2000122, None), ("titia", ["perfect-rebuttal"; "incisive-reasoning"; "closing-argument"])
+              (2000048, None), ("ritri", ["double-thump-smash"; "ritri-will-protect-you"; "triple-thump-smash"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

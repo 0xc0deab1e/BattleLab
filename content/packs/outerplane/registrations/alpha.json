@@ -1,0 +1,149 @@
+{
+  "entries": [
+    {
+      "id": "alpha",
+      "kind": "unit",
+      "name": "Alpha",
+      "localizedNames": {
+        "ko": "알파"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/alpha.battle",
+      "dependencies": [
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-stun",
+        "outerplane/alpha-growth-effectiveness",
+        "outerplane/alpha-gear-effectiveness"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alpha",
+        "https://outerpedia.com/characters/alpha",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000007.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 스탯; 효과 적중 분리",
+      "observations": [
+        "observations/alpha.md"
+      ],
+      "scope": "공격 접촉, 약화 제어, 스킬 강화·버스트·초월·장비 입장 효과",
+      "evidence": [
+        {
+          "rule": "스킬별 약화, 강화 발동률·CT, 버스트 AP·효과 및 초월 단계",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "확률 대상별 판정, 버스트 누적, 1턴 장비 효과의 턴 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "인게임 직접 비교 없음. 정량 딜러나 처치 시뮬레이션이 아닌 제어 분석 모델입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해 및 장비 +10 처치 효과",
+          "specification": "스킬 피해·피해 강화와 처치 시 1턴 효과 적중 증가",
+          "missing": "공격 피해 계수와 +10 입장 효과 승계 근거 미확인",
+          "required": "치명·비치명 피해 실측으로 계수 도출, 처치 후 장비 상태와 입장 상태 확인",
+          "impact": "자신의 공격으로 HP를 감소시키거나 +10 효과를 발생시키지 않으며, +10은 기본 입장 효과만 보존하는 가설입니다.",
+          "observation": "observations/alpha.md"
+        },
+        {
+          "subject": "체인·협공·장비 주옵션",
+          "specification": "전용 체인·협공 방어 감소, WG, 화속성 대상 효과 적중",
+          "missing": "WG/체인·협공 전용 공격과 장비 주옵션 수치",
+          "required": "일반 WG/체인 구현과 화속성 대상 주옵션 수치 검증",
+          "impact": "협공은 기존 기본 공격 규칙을 사용하고 주옵션은 계산하지 않습니다.",
+          "observation": "observations/alpha.md"
+        },
+        {
+          "subject": "일반 스탯 성장·동일 계열 중첩",
+          "specification": "성장별 스탯 조립과 효과 적중 증가 중첩",
+          "missing": "가변 스탯 조립 및 공용 버프의 개별 부여 턴 설정",
+          "required": "스탯 입력 조립 및 공유 상태의 인스턴스 지속시간 지원",
+          "impact": "수동 효과 적중 외에는 도감값을 쓰며 별도 1턴 상태와 공용 2턴 효과 적중 버프가 중첩될 수 있습니다.",
+          "observation": "observations/alpha.md"
+        }
+      ]
+    },
+    {
+      "id": "alpha-growth-effectiveness",
+      "kind": "status",
+      "name": "알파 초월 효과 적중",
+      "file": "statuses/alpha-growth-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alpha",
+        "https://outerpedia.com/characters/alpha",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000007.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 스탯; 효과 적중 분리",
+      "observations": [
+        "observations/alpha.md"
+      ],
+      "scope": "4·6성 수동 효과 적중 +3%씩",
+      "evidence": [
+        {
+          "rule": "4·6성 수동 효과 적중 +3%씩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "alpha-gear-effectiveness",
+      "kind": "status",
+      "name": "알파 입장 효과 적중",
+      "file": "statuses/alpha-gear-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alpha",
+        "https://outerpedia.com/characters/alpha",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000007.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 스탯; 효과 적중 분리",
+      "observations": [
+        "observations/alpha.md"
+      ],
+      "scope": "입장 시 1턴 효과 적중 +100 공통 보정",
+      "evidence": [
+        {
+          "rule": "입장 시 1턴 효과 적중 +100 공통 보정",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "alpha-opera-burst",
+      "file": "scenarios/alpha-opera-burst.battle",
+      "definitions": [
+        "outerplane/alpha"
+      ],
+      "description": "Verify Lv5 B3 AP, enemy-wide stun bypassing resistance but not immunity, and equipped entry effects."
+    }
+  ]
+}

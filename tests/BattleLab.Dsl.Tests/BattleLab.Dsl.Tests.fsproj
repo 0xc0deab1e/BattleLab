@@ -2,7 +2,9 @@
  <PropertyGroup><TargetFramework>net11.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
  <ItemGroup>
   <Compile Include="Tests.fs" />
+  <Compile Include="RicoTests.fs" />
   <Compile Include="AmeTests.fs" />
+  <Compile Include="LilyTests.fs" />
   <Compile Include="LunaTests.fs" />
   <Compile Include="FaenanTests.fs" />
   <Compile Include="DeltaTests.fs" />
@@ -21,10 +23,13 @@
   <Compile Include="LeoTests.fs" />
   <Compile Include="SaeranTests.fs" />
   <Compile Include="MeneTests.fs" />
+  <Compile Include="LishaTests.fs" />
   <Compile Include="EternalTests.fs" />
+  <Compile Include="RitriTests.fs" />
   <Compile Include="TitiaTests.fs" />
   <Compile Include="StandardEvaTests.fs" />
   <Compile Include="NellaTests.fs" />
+  <Compile Include="AlphaTests.fs" />
   <Compile Include="DahliaTests.fs" />
   <Compile Include="CindyTests.fs" />
   <Compile Include="SearchTests.fs" />
