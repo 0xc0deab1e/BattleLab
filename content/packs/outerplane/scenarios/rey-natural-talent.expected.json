@@ -1,0 +1,32 @@
+{
+  "seed": "17",
+  "turns": "5",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "r": 7618,
+    "w": 5000
+  },
+  "skills": [
+    "blade-dance",
+    "pulse-release",
+    "blade-dance",
+    "faster-than-bullets",
+    "faster-than-bullets"
+  ],
+  "checks": {
+    "r": {
+      "actionPoints": 65,
+      "gauge": "0",
+      "cooldowns": {
+        "faster-than-bullets": 2
+      },
+      "statuses": [
+        "rey-growth-critical",
+        "rey-growth-critical",
+        "rey-natural-talent"
+      ]
+    }
+  }
+}
