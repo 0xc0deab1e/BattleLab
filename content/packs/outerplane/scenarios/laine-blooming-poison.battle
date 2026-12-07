@@ -1,0 +1,7 @@
+(unit laine-fixture-enemy (stats (speed 1) (max_hp 10000) (defense 0)) (element earth) (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 2)
+ (fighter l laine blue (growth 2) (gauge 110) (attack 1000) (critical_rate 0%) (damage_increase 0%) (effectiveness 1000) (levels (blooming-poison 5)))
+ (fighter d laine-fixture-enemy red (gauge 100))
+ (fighter e laine-fixture-enemy red)
+ (act l blooming-poison d)
+ (act d wait))

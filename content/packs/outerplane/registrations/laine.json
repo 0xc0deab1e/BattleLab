@@ -1,0 +1,173 @@
+{
+  "entries": [
+    {
+      "id": "laine",
+      "kind": "unit",
+      "name": "Laine",
+      "localizedNames": {
+        "ko": "레인"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/laine.battle",
+      "dependencies": [
+        "outerplane/laine-poison",
+        "outerplane/laine-gear-scaling",
+        "outerplane/laine-growth-damage-2",
+        "outerplane/laine-growth-damage-4",
+        "outerplane/outerplane-attack-up"
+      ],
+      "implementation": "Partial",
+      "scope": "자신 행동 게이지 증가, 공격력 증가 버스트, 선택·광역 독 중첩, 행동 게이지 증가 억제, 장비 속도 피해·강화 연장",
+      "observations": [
+        "observations/laine.md"
+      ],
+      "limitations": [
+        "중독 복수 인스턴스의 게이지 감소와 장비 강화 연장 순서를 인게임 미대조."
+      ],
+      "omissions": [
+        {
+          "subject": "독 계열 전체 연동·장비 주옵션·별도 협공",
+          "specification": "다른 독 계열 감지와 수속성 대상 효과 적중, WG/체인/협공",
+          "missing": "독 계열 공용 조건 및 장비 주옵션 수치",
+          "required": "실전 근거와 공용 상태 정의 또는 범용 조건",
+          "impact": "다른 캐릭터가 부여한 독과의 장비 연계 및 체인 효과 미예측",
+          "observation": "observations/laine.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laine",
+        "https://kr.outerpedia.com/equipment/bag-of-rare-seeds",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laine-poison",
+      "kind": "status",
+      "name": "laine-poison",
+      "file": "statuses/laine-poison.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "공격력 755‰ 턴 시작 2턴 중독, 게이지 증가 −20%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laine",
+        "https://kr.outerpedia.com/equipment/bag-of-rare-seeds",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laine-gear-scaling",
+      "kind": "status",
+      "name": "laine-gear-scaling",
+      "file": "statuses/laine-gear-scaling.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "장비 속도 비례 피해 발동 표지",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laine",
+        "https://kr.outerpedia.com/equipment/bag-of-rare-seeds",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laine-growth-damage-2",
+      "kind": "status",
+      "name": "laine-growth-damage-2",
+      "file": "statuses/laine-growth-damage-2.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4~5성 피해 증가 2%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laine",
+        "https://kr.outerpedia.com/equipment/bag-of-rare-seeds",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "laine-growth-damage-4",
+      "kind": "status",
+      "name": "laine-growth-damage-4",
+      "file": "statuses/laine-growth-damage-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 피해 증가 4%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/laine",
+        "https://kr.outerpedia.com/equipment/bag-of-rare-seeds",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "laine-blooming-poison",
+      "file": "scenarios/laine-blooming-poison.battle",
+      "definitions": [
+        "outerplane/laine"
+      ],
+      "description": "Laine poisons the selected enemy twice at maximum mastery and nearby enemies once."
+    }
+  ]
+}

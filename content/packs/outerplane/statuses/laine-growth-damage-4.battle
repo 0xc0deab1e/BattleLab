@@ -1,0 +1,1 @@
+(status laine-growth-damage-4 (category unique) (duration permanent) (dispellable false) (modifier damage_increase flat 0.04 always dynamic))
