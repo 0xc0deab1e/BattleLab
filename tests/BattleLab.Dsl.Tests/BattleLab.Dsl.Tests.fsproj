@@ -8,6 +8,7 @@
   <Compile Include="MaxieTests.fs" />
   <Compile Include="AmeTests.fs" />
   <Compile Include="LilyTests.fs" />
+    <Compile Include="LaineTests.fs" />
   <Compile Include="LambdaTests.fs" />
   <Compile Include="StandardAmeTests.fs" />
   <Compile Include="LunaTests.fs" />

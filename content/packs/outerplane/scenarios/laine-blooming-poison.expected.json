@@ -1,0 +1,11 @@
+{
+  "seed": "89", "turns": "2", "outcome": {"kind": "ongoing"},
+  "hp": {"l": 5193, "d": 7220, "e": 8730},
+  "skills": ["blooming-poison", "wait"],
+  "bursts": [],
+  "checks": {
+    "l": {"actionPoints": 0, "gauge": "0", "cooldowns": {"blooming-poison": 3}, "statuses": []},
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["laine-poison", "laine-poison"]},
+    "e": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["laine-poison"]}
+  }
+}

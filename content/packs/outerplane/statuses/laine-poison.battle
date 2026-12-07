@@ -1,0 +1,4 @@
+(status laine-poison (category debuff) (duration owner_turn_end 2)
+ (stacking independent) (ends_on_source_death true)
+ (periodic_damage poison owner_turn_start source_attack 755 dynamic once)
+ (modifier gauge_gain_rate rate -20% always dynamic))
