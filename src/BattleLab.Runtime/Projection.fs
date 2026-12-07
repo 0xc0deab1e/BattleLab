@@ -193,6 +193,7 @@ module internal Projection =
                 "shield_absorbed",obj ["context",damageContext context; "status",status x.Instance
                                        "amount",intNode x.Amount; "remaining",rational x.Remaining]
             | Healed x -> "healed",hp x
+            | HpCostPaid x -> "hp_cost_paid",hp x
             | HpChanged x -> "hp_changed",hp x
             | StatusApplied(id,key,x) -> "status_applied",statusEvent id key x None None
             | StatusReplaced(id,key,before,x) -> "status_replaced",statusEvent id key x (Some before) None

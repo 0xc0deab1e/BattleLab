@@ -348,6 +348,7 @@ module Dsl =
                 | _ -> fail node "Unsupported integer damage option"
             DealIntegerDamage(List.fold update initial options)
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
+        | "spend_hp", [amount] when allowInvoke -> PayHpCost(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
