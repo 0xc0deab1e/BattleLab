@@ -517,17 +517,19 @@ module Battle =
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
-    let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
+    let private applyStatus rules origin holder source (definition: StatusPolicy) value durationOverride execution =
         match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
         | Some unit, Some value ->
             let id = definition.Id
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
             let captured () = EffectiveStats.captureApplicationModifiers execution.State unit definition
+            let duration = durationOverride |> Option.orElseWith (fun () -> StatusInstance.duration definition.Duration)
             let fresh previous event =
                 let next = execution.State.NextStatusId
                 let instance =
                     { StatusInstance.create next source holder definition value with
+                        RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
@@ -553,7 +555,7 @@ module Battle =
                     { prior with
                         ActiveApplicationModifiers = activeModifiers
                         Stacks = stacks
-                        RemainingTurns = StatusInstance.duration definition.Duration
+                        RemainingTurns = duration
                         LastGrantedOnHolderTurn = grantTurn }
                 let event =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
@@ -561,12 +563,12 @@ module Battle =
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
         | _ -> execution
 
-    let private reduceDebuffDurations rules origin holder turns execution =
+    let private reduceDurations rules origin holder category turns execution =
         if turns <= 0 then execution
         else
             execution.State.Units[holder].Statuses
             |> StatusInstance.all
-            |> Seq.filter (fun status -> status.Definition.Category = Debuff && status.RemainingTurns.IsSome)
+            |> Seq.filter (fun status -> status.Definition.Category = category && status.RemainingTurns.IsSome)
             |> Seq.toList
             |> List.fold (fun current status ->
                 let id = status.Definition.Id
@@ -814,21 +816,30 @@ module Battle =
             | _ -> execution
         | ApplyStatus(id, statusId, status) when status.RemainingTurns > 0 && status.TurnStartDamage >= 0 ->
             let definition = (StatusInstance.legacy 0L source id statusId status).Definition
-            applyStatus rules origin id source definition zero execution
+            applyStatus rules origin id source definition zero None execution
         | ApplyStatus _ -> execution
         | ApplyDefinedStatus(id, statusId, source, value) ->
             match Map.tryFind statusId execution.StatusDefinitions with
-            | Some definition -> applyStatus rules origin id source definition.Policy value execution
+            | Some definition -> applyStatus rules origin id source definition.Policy value None execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
-        | ExtendFiniteBuffs(id, turns) ->
+        | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
+            match Map.tryFind statusId execution.StatusDefinitions with
+            | Some definition ->
+                match StatusInstance.duration definition.Policy.Duration with
+                | Some _ when turns > 0 -> applyStatus rules origin id source definition.Policy value (Some turns) execution
+                | _ -> { execution with Failure = Some(InvalidStatusDurationOverride statusId) }
+            | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | ExtendFiniteBuffs(id, turns) | ExtendFiniteDebuffs(id, turns) ->
+            let category = match operation with ExtendFiniteBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
             |> Map.toList
             |> List.fold (fun current (statusId, instances) ->
-                if instances |> List.exists (fun status -> status.Definition.Category = Buff && status.RemainingTurns.IsSome) then
+                if instances |> List.exists (fun status -> status.Definition.Category = category && status.RemainingTurns.IsSome) then
                     extendStatusDuration rules origin id statusId turns current
                 else current) execution
         | ExtendStatusDuration(id, statusId, turns) -> extendStatusDuration rules origin id statusId turns execution
-        | ReduceDebuffDurations(id, turns) -> reduceDebuffDurations rules origin id turns execution
+        | ReduceDebuffDurations(id, turns) -> reduceDurations rules origin id Debuff turns execution
+        | ReduceBuffDurations(id, turns) -> reduceDurations rules origin id Buff turns execution
         | RemoveDebuffs(id, count) | RemoveBuffs(id, count) ->
             let category = match operation with RemoveBuffs _ -> Buff | _ -> Debuff
             execution.State.Units[id].Statuses
