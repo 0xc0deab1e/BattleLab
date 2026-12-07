@@ -1,0 +1,46 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "s": 8288,
+    "f": 1000,
+    "w": 1000
+  },
+  "skills": [
+    "snow-break"
+  ],
+  "bursts": [
+    {
+      "skillId": "snow-break",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "s": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {
+        "snow-break": 2
+      }
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-freeze"
+      ]
+    },
+    "w": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-freeze"
+      ]
+    }
+  }
+}
