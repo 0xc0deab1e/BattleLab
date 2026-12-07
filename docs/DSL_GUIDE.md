@@ -33,6 +33,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 ## 효과와 상태
 
+`(raise_all_cooldowns configured TURNS)`는 쿨타임이 양수로 정의된 선택 가능 스킬을 늘린다. `active`는 그중 현재 쿨타임이 진행 중인 스킬에 한정한다. 기본기와 비선택 스킬은 제외한다. 예약은 기존 실행 시점 자격 검사를 따른다. `(each chosen (attempt cooldown_increase ...))` 안에서 사용하면 기존 활성화·저항·면역 정책을 대상당 한 번 적용한다.
+
 - `(targets SELECTOR OP)`는 하나의 연산을 같은 스냅샷에서 평가한다. `(each SELECTOR EFFECT ...)`는 대상별로 순차 실행한다. 선택자는 `self`, `chosen`, `allies`, `other_allies`, `enemies`, `previous` 및 `(limit SOURCE N)`, `(highest SOURCE STAT)`, `(random SOURCE N)`이다.
 - `(sequence EFFECT ...)`, `(when CONDITION EFFECT)`, `(chance RATE THEN ELSE)`를 전체와 단일 대상 범위에서 각각 사용할 수 있다. `each` 안의 새 `targets`나 `each`는 의미 오류다. `(attempt STATUS RATE normal|ignore check|ignore EFFECT)`는 단일 대상에만 사용한다. 기본 발동률을 이미 검사했다면 `RATE`에 `skip`을 쓴다.
 - 연산은 `damage`, `scaled_damage SCALE MULTIPLIER`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출과 협공은 현재 대상 객체를 수행자로 하는 별도 행동을 예약한다.
