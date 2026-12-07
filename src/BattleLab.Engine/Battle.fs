@@ -612,6 +612,10 @@ module Battle =
 
         { unit with Cooldowns = cooldowns }
 
+    let private increaseCooldown turns skill unit =
+        let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
+        setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit
+
     let private nextDamageId execution: DamageId =
         { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
 
@@ -867,10 +871,19 @@ module Battle =
                 let skill = match operation with IncreaseCooldown(_, skill, _) -> Some skill | _ -> unit.UltimateSkill
                 match skill with
                 | None -> unit
-                | Some skill ->
-                    let remaining = Map.tryFind skill unit.Cooldowns |> Option.defaultValue 0
-                    setCooldown skill (remaining + min turns (System.Int32.MaxValue - remaining)) unit)
+                | Some skill -> increaseCooldown turns skill unit)
         | IncreaseCooldown _ | IncreaseUltimateCooldown _ -> execution
+        | IncreaseAllCooldowns(id, turns, includeReady) when turns > 0 ->
+            execution |> updateUnit id (fun unit ->
+                let skills =
+                    match execution.ActionContract with
+                    | Some contract -> contract.CooldownSkills id
+                    | None when not includeReady -> unit.Cooldowns |> Map.toList |> List.map fst
+                    | None -> []
+                skills |> List.fold (fun current skill ->
+                    if includeReady || Map.containsKey skill unit.Cooldowns then increaseCooldown turns skill current
+                    else current) unit)
+        | IncreaseAllCooldowns _ -> execution
         | ResetCooldown(id, skill) -> execution |> updateUnit id (setCooldown skill 0)
         | ResetAllCooldowns id -> execution |> updateUnit id (fun unit -> { unit with Cooldowns = Map.empty })
         | QueueFollowUp(id, choice) ->

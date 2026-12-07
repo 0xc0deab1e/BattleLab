@@ -587,6 +587,7 @@ type BattleOperation =
     | ReduceCooldown of targetId: string * skillId: string * turns: int
     | ReduceAllCooldowns of targetId: string * turns: int
     | IncreaseCooldown of targetId: string * skillId: string * turns: int
+    | IncreaseAllCooldowns of targetId: string * turns: int * includeReady: bool
     | IncreaseUltimateCooldown of targetId: string * turns: int
     | ResetCooldown of targetId: string * skillId: string
     | ResetAllCooldowns of targetId: string
@@ -646,6 +647,7 @@ type ActionContract =
     { HasSkill: string -> string -> bool
       SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
+      CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }

@@ -10,6 +10,35 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase("configured", false, 4, true)>]
+[<TestCase("active", false, 4, false)>]
+[<TestCase("configured", true, 2, false)>]
+let teamCooldownIncreaseUsesOneApplication scope immune expectedActive expectedReady =
+    let immunity = if immune then "(immunity cooldown_increase)" else ""
+    let source = $"""
+(status guarded {immunity})
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect delay (each chosen (attempt cooldown_increase skip ignore check (raise_all_cooldowns {scope} 2))))))
+(unit target (stats (speed 120) (max_hp 100))
+  (skill basic (slot 1) (cooldown 3) (input_targets none))
+  (skill warm (cooldown 3) (input_targets none) (effect protect (targets self (apply guarded))))
+  (skill ready (cooldown 3) (input_targets none))
+  (skill free (input_targets none)))
+(scenario (seed 0) (max_turns 2) (fighter a caster red (gauge 100)) (fighter b target blue (gauge 100))
+  (act b warm) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let cooldowns = result.State.Units["b"].Cooldowns
+    eq expectedActive cooldowns["warm"]
+    eq (if expectedReady then Some 2 else None) (Map.tryFind "ready" cooldowns)
+    eq false (Map.containsKey "basic" cooldowns || Map.containsKey "free" cooldowns)
+    eq [if immune then ImmuneApplication else PassedApplication]
+        (result.Events |> List.choose (function
+            | EffectApplicationChecked trace when trace.Kind = CooldownIncrease -> Some trace.Result
+            | _ -> None))
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase("source_death")>]
 [<TestCase("expires")>]
 [<TestCase("dispel")>]

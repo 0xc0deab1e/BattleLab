@@ -188,6 +188,7 @@ module EffectAst =
         | LowerCooldown of skillId: string * turns: Value
         | LowerAllCooldowns of turns: Value
         | RaiseCooldown of skillId: string * turns: Value
+        | RaiseAllCooldowns of turns: Value * includeReady: bool
         | RaiseUltimateCooldown of turns: Value
         | ClearCooldown of skillId: string
         | ClearAllCooldowns
