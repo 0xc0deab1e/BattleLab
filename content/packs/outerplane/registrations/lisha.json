@@ -1,0 +1,145 @@
+{
+  "entries": [
+    {
+      "name": "Lisha",
+      "baseline": "일반 리샤 Lv.120 6성 장비 없음 도감 참조; 치확 초월분 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/lisha.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/lisha",
+        "https://outerpedia.com/characters/lisha",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000005.json"
+      ],
+      "id": "lisha",
+      "kind": "unit",
+      "localizedNames": {
+        "ko": "리샤"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/lisha.battle",
+      "dependencies": [
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-attack-up",
+        "outerplane/lisha-critical-up-one-turn",
+        "outerplane/lisha-growth-critical"
+      ],
+      "implementation": "Partial",
+      "scope": "공격력 증가에 따른 2체→전체 전환·버스트·협공·초월",
+      "evidence": [
+        {
+          "rule": "스킬 강화별 확률·쿨타임·버스트와 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "상태식, 1인 대상 안전 처리, 버스트 3 광역",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격 접촉과 버프·AP·쿨타임만 분석하며 정량 피해 효과는 처리하지 않는다."
+      ],
+      "omissions": [
+        {
+          "subject": "스킬·버스트·전용장비 피해",
+          "specification": "대지 상대 S3 +20%, B1/B2 피해 증가, B3 관통, 전용장비 S3/강화 공격 대상 수별 피해 증가 및 +10 단일 대상 관통력 +30%",
+          "missing": "기본 피해, B1/B2 및 B3 일반 관통 수치와 장비 피해 산식 미확인",
+          "required": "직접 관측 후 정량 파이프라인에서 검증",
+          "impact": "피해·장비·관통 결과 미산정",
+          "observation": "observations/lisha.md"
+        },
+        {
+          "subject": "공통 상태 1턴과 광역 피격 분류, WG·체인",
+          "specification": "S1 1턴 치확, S2 조건별 범위, 표기된 WG/체인 스타터 효과",
+          "missing": "동일 상태 ID의 개별 지속시간, 비정량 접촉 광역 메타데이터, WG/체인 부재",
+          "required": "실게임 갱신 규칙, 범위 이벤트 및 체인 시스템 추가 검증",
+          "impact": "1턴은 전용 상태를 쓰며 공유 치확 상태와의 중첩 또는 갱신은 정확하지 않을 수 있고, 피해 기반 광역 리스너와 브레이크/체인 결과는 지원하지 않음",
+          "observation": "observations/lisha.md"
+        }
+      ]
+    },
+    {
+      "name": "리샤의 1턴 치명 확률 증가",
+      "baseline": "일반 리샤 Lv.120 6성 장비 없음 도감 참조; 치확 초월분 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/lisha.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/lisha",
+        "https://outerpedia.com/characters/lisha",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000005.json"
+      ],
+      "id": "lisha-critical-up-one-turn",
+      "scope": "S1의 1턴 치확 표시 및 +50%p",
+      "kind": "status",
+      "file": "statuses/lisha-critical-up-one-turn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "스킬 강화별 확률·쿨타임·버스트와 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "상태식, 1인 대상 안전 처리, 버스트 3 광역",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "name": "리샤의 초월 치명 확률",
+      "baseline": "일반 리샤 Lv.120 6성 장비 없음 도감 참조; 치확 초월분 제외",
+      "verification": "Tested",
+      "observations": [
+        "observations/lisha.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/lisha",
+        "https://outerpedia.com/characters/lisha",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000005.json"
+      ],
+      "id": "lisha-growth-critical",
+      "scope": "4/6성 자신의 치확 +3%p씩",
+      "kind": "status",
+      "file": "statuses/lisha-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "evidence": [
+        {
+          "rule": "스킬 강화별 확률·쿨타임·버스트와 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "상태식, 1인 대상 안전 처리, 버스트 3 광역",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "lisha-attack-up-cycle",
+      "file": "scenarios/lisha-attack-up-cycle.battle",
+      "definitions": [
+        "outerplane/lisha"
+      ],
+      "description": "리샤 S3의 공격력 증가 후 S2가 대상 입력 없는 광역으로 전환되는 주기."
+    }
+  ]
+}
