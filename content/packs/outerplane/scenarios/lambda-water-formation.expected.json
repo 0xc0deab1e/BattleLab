@@ -1,0 +1,70 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "l": 1000,
+    "a": 1000,
+    "b": 1000,
+    "c": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "wait",
+    "tidal-wave-incoming"
+  ],
+  "checks": {
+    "l": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "tidal-wave-incoming": 2
+      },
+      "statuses": [
+        "lambda-growth-crit",
+        "lambda-growth-crit",
+        "lambda-water-attack-max"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "wait": 2
+      },
+      "statuses": [
+        "lambda-growth-crit",
+        "lambda-growth-crit",
+        "lambda-water-attack-max"
+      ]
+    },
+    "b": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "lambda-growth-crit",
+        "lambda-growth-crit",
+        "lambda-water-attack-max"
+      ]
+    },
+    "c": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "lambda-growth-crit",
+        "lambda-growth-crit",
+        "lambda-water-attack-max"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

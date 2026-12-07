@@ -1,0 +1,2 @@
+(status lambda-growth-crit (category unique) (dispellable false) (stacking add_stacks 2)
+ (modifier critical_rate flat 0.03 always dynamic))

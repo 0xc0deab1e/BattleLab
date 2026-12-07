@@ -6,6 +6,7 @@
   <Compile Include="ShuTests.fs" />
   <Compile Include="AmeTests.fs" />
   <Compile Include="LilyTests.fs" />
+  <Compile Include="LambdaTests.fs" />
   <Compile Include="StandardAmeTests.fs" />
   <Compile Include="LunaTests.fs" />
   <Compile Include="AerTests.fs" />

@@ -1,0 +1,2 @@
+(status lambda-barrier (category buff) (duration owner_turn_end 2)
+ (stacking replace) (interceptor incoming 10 (shield)))
