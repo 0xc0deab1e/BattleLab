@@ -1,0 +1,50 @@
+; Lv.120 / 6★ / no equipment / Geas ON codex snapshot. Remove +6%p transcendence crit from manual defaults.
+(unit core-fusion-lisha
+ (growth_range 5 6)
+ (stats (speed 124) (max_hp 7665) (attack 2679) (defense 1217)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 130))
+ (element fire) (battle_type mage) (ultimate walpurgis-light)
+ (skill swoosh-zap (slot 1) (display_name "샤아악, 빠지직!!") (input_targets enemies 1)
+   (effect self-attack (each self (chance 60% (apply outerplane-attack-up) (sequence))))
+   (effect contact (targets chosen (attack_contact)))
+   (trigger fusion-lisha-assist-attack action_finished owner unlimited
+     (when (and (event_skill swoosh-zap) (event_action_kind assist)))
+     (each self (apply outerplane-attack-up) (extend_status outerplane-attack-up 1)))
+   (level 2)
+   (level 3 (effect self-attack (each self (chance 80% (apply outerplane-attack-up) (sequence)))))
+   (level 4)
+   (level 5 (effect self-attack (each self (apply outerplane-attack-up) (extend_status outerplane-attack-up 1)))))
+ (skill fierce-lightning-storm (slot 2) (display_name "사나운 벼락 폭풍!") (cooldown 4)
+   (input_targets (if (has_status actor outerplane-critical-damage-up) (targets enemies 1)
+     (targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))))
+   (effect contact (targets chosen (attack_contact)))
+   (effect penetration (targets self (apply outerplane-penetration-up)))
+   (effect s3-recovery (when (has_status actor outerplane-critical-damage-up)
+     (targets self (lower_cooldown walpurgis-light 1))))
+   (effect earth-priority (when (> (target_count (where (contacts action) (element_is target earth))) 0)
+     (targets self (gauge 30%p))))
+   (level 2) (level 3 (cooldown 3)) (level 4)
+   (level 5 (effect penetration (each self (apply outerplane-penetration-up) (extend_status outerplane-penetration-up 1))))
+   (burst 1 80 0)
+   (burst 2 120 3)
+   (burst 3 160 5
+     (input_targets none)
+     (effect contact (sequence (targets self (attack_variant enhanced)) (targets enemies (attack_contact))))
+     (effect turn (targets self (extra_turn)))))
+ (skill walpurgis-light (slot 3) (display_name "발푸르기스의 빛!") (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect self-critical (targets self (apply outerplane-critical-damage-up)))
+   (effect contact (targets enemies (attack_contact)))
+   (level 2) (level 3 (cooldown 4)) (level 4)
+   (level 5 (effect self-critical (each self (apply outerplane-critical-damage-up) (extend_status outerplane-critical-damage-up 1)))))
+ (unlock (growth 5 manual) swoosh-zap
+   (trigger fusion-lisha-growth-critical entered_battle owner 1 (targets self (apply lisha-growth-critical))))
+ (unlock (growth 6 manual) swoosh-zap
+   (trigger fusion-lisha-growth-critical-extra entered_battle owner 1 (targets self (apply lisha-growth-critical))))
+ (unlock (growth 6) swoosh-zap
+   (trigger fusion-lisha-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-lisha-ee-plus10) swoosh-zap
+   (trigger fusion-lisha-mage-gear action_finished other_ally unlimited
+     (when (battle_type event_source mage))
+     (targets self (apply core-fusion-lisha-gear-attack)))))

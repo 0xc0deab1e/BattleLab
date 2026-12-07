@@ -1,0 +1,125 @@
+{
+  "entries": [
+    {
+      "baseline": "코어 융합 리샤 Lv.120 6성 장비 없음 도감 참조. 치확 초월분은 수동 기본값에서 분리.",
+      "verification": "Tested",
+      "observations": [
+        "observations/core-fusion-lisha.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-lisha",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/12/updateen/",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700005.json"
+      ],
+      "name": "Core Fusion Lisha",
+      "localizedNames": {
+        "ko": "코어 융합 리샤"
+      },
+      "id": "core-fusion-lisha",
+      "kind": "unit",
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          5,
+          6
+        ],
+        "released": "2026-01-13"
+      },
+      "file": "units/core-fusion-lisha.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-penetration-up",
+        "outerplane/lisha-growth-critical",
+        "outerplane/core-fusion-lisha-gear-attack"
+      ],
+      "implementation": "Partial",
+      "scope": "치명 피해 증가 시 S2 단일 전환·쿨타임·대지 게이지·B3 추가 턴·장비 중첩",
+      "evidence": [
+        {
+          "rule": "융합 해금·기존 초월 보존 및 스킬 레벨, 쿨타임, AP, +10 장비 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "광역 버스트 우선순위, 대지 대상 게이지와 장비 행동 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해 및 방어 무시 효과는 산정하지 않는다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해·방어 무시·보스 보정",
+          "specification": "스킬 기본 피해와 S3의 관통 버프/지속성 조건, 융합 패시브의 상성·보스 피해",
+          "missing": "정량 스킬 계수·보스 대상 분류 및 방어 무시 위치 미확인",
+          "required": "실전 고정 입력 피해 비교",
+          "impact": "실제 피해는 계산하지 않음",
+          "observation": "observations/core-fusion-lisha.md"
+        },
+        {
+          "subject": "융합 패시브의 상시 스탯, 전용장비 피해",
+          "specification": "융합 상시 스탯 보정, 최초/융합 전용장비의 피해·관통 효과",
+          "missing": "단계별 산식 미확인 및 계정 조립 입력 중복 위험",
+          "required": "융합 전후와 장비 교체 실측",
+          "impact": "기아스 ON 도감 수동 스탯/조립값만 사용, 장비의 피해 효과 미지원",
+          "observation": "observations/core-fusion-lisha.md"
+        },
+        {
+          "subject": "WG·체인",
+          "specification": "스킬별 약점 게이지와 스타터의 AP 전달",
+          "missing": "해당 전투 하위 시스템 미구현",
+          "required": "WG/체인 규칙과 자료를 별도 검증",
+          "impact": "게이지 브레이크·체인 결과는 산정하지 않음",
+          "observation": "observations/core-fusion-lisha.md"
+        }
+      ]
+    },
+    {
+      "baseline": "코어 융합 리샤 Lv.120 6성 장비 없음 도감 참조. 치확 초월분은 수동 기본값에서 분리.",
+      "verification": "Tested",
+      "observations": [
+        "observations/core-fusion-lisha.md"
+      ],
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-lisha",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/12/updateen/",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700005.json"
+      ],
+      "name": "코어 융합 리샤의 전용장비 공격력",
+      "id": "core-fusion-lisha-gear-attack",
+      "kind": "status",
+      "file": "statuses/core-fusion-lisha-gear-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "마법형 아군 행동당 공격력 +7% 최대 5중첩",
+      "evidence": [
+        {
+          "rule": "+10 효과와 중첩 상한",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "행동 종료 및 수명·해제 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "장비 중첩 행동의 자동 반응 포함 여부는 미관측."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "core-fusion-lisha-walpurgis-cycle",
+      "file": "scenarios/core-fusion-lisha-walpurgis-cycle.battle",
+      "definitions": [
+        "outerplane/core-fusion-lisha"
+      ],
+      "description": "S3 전체 공격으로 자기 치명 피해 버프를 얻고 S2 한 명 접촉, 대지 게이지와 S3 쿨타임 감소를 검증한다."
+    }
+  ]
+}

@@ -43,6 +43,7 @@ module internal OuterplaneImport =
               (2000016, None), ("tanya", ["split-boulders"; "break-surface"; "terminate-protection"])
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
               (2000005, None), ("lisha", ["meow-meow-zap"; "lightning-bolt"; "meowteor-shower"])
+              (2000005, Some 2700005), ("core-fusion-lisha", ["swoosh-zap"; "fierce-lightning-storm"; "walpurgis-light"])
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
               (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
               (2000051, None), ("orox", ["shoulder-tackle"; "sturdy-body"; "pressure-festival"])
