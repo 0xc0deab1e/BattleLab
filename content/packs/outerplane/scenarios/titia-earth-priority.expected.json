@@ -1,0 +1,29 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "t": 1000,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "incisive-reasoning"
+  ],
+  "checks": {
+    "t": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {
+        "incisive-reasoning": 1
+      }
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {}
+    }
+  }
+}
