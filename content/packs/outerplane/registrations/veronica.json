@@ -1,0 +1,138 @@
+{
+  "entries": [
+    {
+      "id": "veronica",
+      "kind": "unit",
+      "name": "Veronica",
+      "localizedNames": {
+        "ko": "베로니카"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/veronica.battle",
+      "dependencies": [
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/veronica-growth-damage-reduction",
+        "outerplane/veronica-burst-contact"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/veronica",
+        "https://outerpedia.com/characters/veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000037.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 원본의 Lv1~5, 초월 및 장비",
+      "evidence": [
+        {
+          "rule": "캐릭터 렌더링과 레벨별 원본을 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "도발, 협공, 턴 시작 약화 해제, 광역 강화 해제, 아군 방어력/자신 효과 적중, 초월 및 장비 +10",
+      "observations": [
+        "observations/veronica.md"
+      ],
+      "limitations": [
+        "HP 기반 보호막·피해·속성 스탯 및 WG/체인 제외. B3 협공 대상 수가 정확히 2일 때만 모델링."
+      ],
+      "omissions": [
+        {
+          "subject": "피해 및 보호막",
+          "specification": "공격 피해, 매 턴 최대 HP 비례 보호막, 전용장비 기본 HP 비례 추가 피해",
+          "missing": "계수 미확인",
+          "required": "공식 정량 값 또는 통제된 전투 표본",
+          "impact": "피해/보호막 수치와 관련 생존 결과는 예측하지 않음",
+          "observation": "observations/veronica.md"
+        },
+        {
+          "subject": "협공의 선택",
+          "specification": "B3로 2인 협공",
+          "missing": "후보가 두 명보다 많거나 적을 때의 선택 정책",
+          "required": "후보 수 차이가 있는 편성 실험",
+          "impact": "정확히 두 명의 생존 후보가 있을 때만 B3 협공",
+          "observation": "observations/veronica.md"
+        },
+        {
+          "subject": "WG/체인 및 속성 장비 보정",
+          "specification": "WG/체인 및 화속성 무기 보정",
+          "missing": "엔진 모형 또는 검증된 수치",
+          "required": "관련 계약 및 게임 관측",
+          "impact": "체인/속성별 장비 보정 미예측",
+          "observation": "observations/veronica.md"
+        }
+      ]
+    },
+    {
+      "id": "veronica-growth-damage-reduction",
+      "kind": "status",
+      "name": "Veronica Transcendence Damage Reduction",
+      "file": "statuses/veronica-growth-damage-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/veronica",
+        "https://outerpedia.com/characters/veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000037.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 원본의 Lv1~5, 초월 및 장비",
+      "evidence": [
+        {
+          "rule": "캐릭터 렌더링과 레벨별 원본을 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "초월 4성·6성 각 피해 감소 2.4%p, 최대 2회",
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "veronica-burst-contact",
+      "kind": "status",
+      "name": "Veronica Burst Contact Guard",
+      "file": "statuses/veronica-burst-contact.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/veronica",
+        "https://outerpedia.com/characters/veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000037.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 원본의 Lv1~5, 초월 및 장비",
+      "evidence": [
+        {
+          "rule": "버스트 타격 중 일반 평타 훅의 중복 처리 방지를 위한 모델 내부 구분자",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "버스트 접촉 중 일반/버스트 도발과 협공을 한 번만 처리",
+      "limitations": [
+        "게임 상태가 아닌 순간적인 DSL 구현용 상태."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "veronica-command-cycle",
+      "file": "scenarios/veronica-command-cycle.battle",
+      "definitions": [
+        "outerplane/veronica"
+      ],
+      "description": "At 6★ Veronica starts with AP, buffs the party, and removes an enemy buff despite high resilience at skill level 4."
+    }
+  ]
+}

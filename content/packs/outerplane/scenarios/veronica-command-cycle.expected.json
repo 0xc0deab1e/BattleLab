@@ -1,0 +1,39 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "v": 9406,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "endurance-cannon"
+  ],
+  "bursts": [],
+  "checks": {
+    "v": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "endurance-cannon": 3
+      },
+      "statuses": [
+        "outerplane-defense-up",
+        "outerplane-effectiveness-up",
+        "veronica-growth-damage-reduction"
+      ]
+    },
+    "a": {
+      "statuses": [
+        "outerplane-defense-up",
+        "veronica-growth-damage-reduction"
+      ]
+    },
+    "e": {
+      "statuses": []
+    }
+  }
+}

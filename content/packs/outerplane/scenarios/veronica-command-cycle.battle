@@ -1,0 +1,13 @@
+(status command-fixture-boon (category buff) (duration owner_turn_end 2))
+(unit command-fixture-ally (stats (speed 80) (max_hp 1000))
+ (skill assist-strike (slot 1) (input_targets enemies 1)
+   (effect hit (targets chosen (attack_contact)))))
+(unit command-fixture-enemy (stats (speed 80) (max_hp 1000) (resilience 999))
+ (skill wait (input_targets none))
+ (passive (trigger command-fixture-sharpen entered_battle owner 1
+   (targets self (apply command-fixture-boon)))))
+(scenario (seed 17) (max_turns 1)
+ (fighter v veronica blue (growth 6) (gauge 100) (levels (endurance-cannon 4)))
+ (fighter a command-fixture-ally blue)
+ (fighter e command-fixture-enemy red)
+ (act v endurance-cannon))
