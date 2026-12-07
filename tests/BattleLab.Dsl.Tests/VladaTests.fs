@@ -20,7 +20,7 @@ let private batch source = load source |> Scenario.run |> ok
 let private skillIds events = events |> List.choose (function SkillUsed trace -> Some trace.Action.Choice.SkillId | _ -> None)
 let private contacts events =
     events |> List.choose (function
-        | UnquantifiedAttackHit(trace, target, suppressed, _) -> Some(trace.Action.Choice.SkillId, target, suppressed)
+        | UnquantifiedAttackHit(trace, target, suppressed) -> Some(trace.Action.Choice.SkillId, target, suppressed)
         | _ -> None)
 
 let private applications kind events =
@@ -119,7 +119,7 @@ let destructionDispelControlsRaptorAndRunsBeforeContact resists =
     eq (if resists then ResistedApplication else PassedApplication) (applications BuffDispel result.Events).Head.Result
     if not resists then
         let index predicate = result.Events |> List.findIndex predicate
-        let blade = index (function UnquantifiedAttackHit(trace, _, _, _) -> trace.Action.Choice.SkillId = "destruction-blade" | _ -> false)
+        let blade = index (function UnquantifiedAttackHit(trace, _, _) -> trace.Action.Choice.SkillId = "destruction-blade" | _ -> false)
         let healBlock = index (function StatusApplied("enemy", "outerplane-heal-block", _) -> true | _ -> false)
         let raptor = index (function SkillUsed trace -> trace.Action.Choice.SkillId = "crush-gear" | _ -> false)
         eq true (blade < healBlock && healBlock < raptor)

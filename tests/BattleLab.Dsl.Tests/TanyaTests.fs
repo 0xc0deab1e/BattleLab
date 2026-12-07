@@ -51,7 +51,7 @@ let s2ChecksEachEnemyWithOneMergedChance level burst growth ap expectedRate dura
       (act t break-surface (burst {burst})))
     """
     let attacks =
-        result.Events |> List.choose (function UnquantifiedAttackHit(_, target, _, _) -> Some target | _ -> None)
+        result.Events |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
     let checks =
         result.Events |> List.choose (function
             | EffectApplicationChecked report when report.Kind = StatusEffect "outerplane-stun" -> Some report
