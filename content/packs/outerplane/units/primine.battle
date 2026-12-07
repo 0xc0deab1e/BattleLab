@@ -22,7 +22,11 @@
    (burst 3 140 5
      (damage_policy area allow_revival)
      (effect attack (targets enemies (attack_contact)))
-     (effect cleanse (each allies (clear_debuffs 1) (apply outerplane-debuff-immunity)))))
+     (effect cleanse (each allies (clear_debuffs 1)
+       (when (has_status target outerplane-debuff-immunity)
+         (extend_status outerplane-debuff-immunity 1))
+       (when (not (has_status target outerplane-debuff-immunity))
+         (apply outerplane-debuff-immunity))))))
 
  (skill grant-mercy (slot 2) (display_name 자애를 베푸소서) (selectable false) (input_targets none)
    (cooldown 4) (cooldown_before_effects true)

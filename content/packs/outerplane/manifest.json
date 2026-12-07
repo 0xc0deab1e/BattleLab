@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "entries": [
     {
       "id": "primine",
@@ -45,7 +45,7 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "협공·회복의 조건, B3 대상과 면역, 신속 대응 경계, 전용장비 +10 지급 대상",
+          "rule": "협공·회복의 조건, B3 대상과 면역(기존 면역 +1턴, 미보유 시 1턴), 신속 대응 경계, 전용장비 +10 지급 대상",
           "level": "Hypothesis"
         }
       ],
