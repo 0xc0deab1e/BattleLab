@@ -1,0 +1,43 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "t": 8172,
+    "a": 5000,
+    "e": 5000
+  },
+  "skills": [
+    "smoke-screen"
+  ],
+  "checks": {
+    "t": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "smoke-screen": 3
+      },
+      "statuses": [
+        "outerplane-critical-up"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-critical-up"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-silence"
+      ]
+    }
+  }
+}

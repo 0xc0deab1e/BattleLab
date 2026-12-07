@@ -1,0 +1,119 @@
+{
+  "entries": [
+    {
+      "id": "tamara",
+      "kind": "unit",
+      "name": "Tamara",
+      "localizedNames": {
+        "ko": "타마라"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-09-12"
+      },
+      "file": "units/tamara.battle",
+      "dependencies": [
+        "outerplane/tamara-growth-damage",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-defense-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/tamara",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000060.json",
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/15/251216_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/260210_update_kr/"
+      ],
+      "baseline": "GV 1.11.702, Lv.120 6성 Geas ON",
+      "scope": "치명 협공·팀 버프와 침묵·방어 감소·버스트·초월·장비 입장 AP",
+      "observations": [
+        "observations/tamara.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본 단계별 치명 조건과 효과, CT 및 버스트 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공통 발동 롤, 대상별 저항 및 선택 행동 협공 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "피해량·모든 스킬 CT 증가·이레귤러는 계산하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "광역 치명 기반 쿨타임·이레귤러 관통",
+          "specification": "치명 적중 후 적 모든 스킬 CT 증가 및 이레귤러 관통 누적",
+          "missing": "모든 스킬 CT 증가와 이레귤러 분류",
+          "required": "저항과 무쿨타임 슬롯 검증",
+          "impact": "쿨타임 교란·보스 관통 분석 불가",
+          "observation": "observations/tamara.md"
+        },
+        {
+          "subject": "피해·WG·체인",
+          "specification": "일반 피해, 협공 속도 피해, WG 및 체인 표식",
+          "missing": "정량 계수와 체인 시스템",
+          "required": "피해 관측과 WG/CP/체인 구현",
+          "impact": "치명 결과와 교대는 검증하나 피해·처치를 예측하지 않음",
+          "observation": "observations/tamara.md"
+        },
+        {
+          "subject": "전용장비 일부",
+          "specification": "화속 상대 치확과 수동 +10 효과 적중",
+          "missing": "대상별 장비 치확 계수와 소유자 조립 구별 기법",
+          "required": "장비별 실제 입력과 적용 순서",
+          "impact": "입장 AP만 명시적으로 부여, 정적 계정 보정 중복 방지",
+          "observation": "observations/tamara.md"
+        }
+      ]
+    },
+    {
+      "id": "tamara-growth-damage",
+      "kind": "status",
+      "name": "Tamara Team Damage Growth",
+      "file": "statuses/tamara-growth-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/tamara",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000060.json",
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/15/251216_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/260210_update_kr/"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "팀 피해 증가 중첩당 +2%p, 최대 2",
+      "evidence": [
+        {
+          "rule": "4성 및 6성 각각 아군 피해 증가 +2%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "tamara-precision-control",
+      "file": "scenarios/tamara-precision-control.battle",
+      "definitions": [
+        "outerplane/tamara"
+      ],
+      "description": "연막산탄의 선치확 적용으로 치명 접촉을 확정하고 실제 침묵을 부여한다."
+    }
+  ]
+}
