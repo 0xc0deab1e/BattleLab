@@ -1,0 +1,67 @@
+; Lv.120 / 6★ / Geas ON reference; 188% displayed CD minus the +8% team-growth bonus.
+(unit rey
+ (stats (speed 136) (max_hp 7618) (attack 2665) (defense 1326)
+   (critical_rate 20%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 144))
+ (element earth) (battle_type striker) (growth_range 3 6) (ultimate faster-than-bullets)
+
+ (skill blade-dance (slot 1) (display_name 블레이드 댄스) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect water-ap (when (element_is (single chosen) water) (targets self (ap 20))))
+   (trigger rey-s1-talent action_finished owner (per_action 1)
+     (when (and (event_skill blade-dance) (event_action_kind selected)))
+     (targets self (apply rey-natural-talent)))
+   (level 2) (level 3)
+   (level 4 (trigger rey-s1-talent action_finished owner (per_action 1)
+     (when (and (event_skill blade-dance) (event_action_kind selected)))
+     (each self (apply rey-natural-talent) (apply rey-natural-talent))))
+   (level 5))
+
+ (skill pulse-release (slot 2) (display_name 펄스 전개) (input_targets enemies 1)
+   (cooldown 4) (cooldown_before_effects true)
+   (effect attack (targets chosen (attack_contact)))
+   (trigger rey-s2-talent action_finished owner (per_action 1)
+     (when (and (event_skill pulse-release) (event_action_kind selected)))
+     (targets self (apply rey-natural-talent)))
+   (level 2) (level 3 (cooldown 3)) (level 4)
+   (level 5 (trigger rey-s2-talent action_finished owner (per_action 1)
+     (when (and (event_skill pulse-release) (event_action_kind selected)))
+     (each self (apply rey-natural-talent) (apply rey-natural-talent))))
+   (burst 1 80 0 (effect pulse-cooldown (targets self (lower_cooldown pulse-release 2))))
+   (burst 2 120 3)
+   (burst 3 160 5
+     (input_targets none)
+     (damage_policy area allow_revival)
+     (effect attack (targets enemies (attack_contact)))
+     (effect faster-cooldown (targets self (clear_cooldown faster-than-bullets)))))
+
+ (skill faster-than-bullets (slot 3) (display_name 총알보다 빠르게!) (input_targets enemies 1)
+   (cooldown 4) (cooldown_before_effects true)
+   (effect attack (targets chosen (attack_contact)))
+   (trigger rey-s3-talent action_finished owner (per_action 1)
+     (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
+     (sequence
+       (when (has_status actor rey-reset-pending)
+         (each self (force_remove rey-reset-pending) (clear_cooldown faster-than-bullets)))
+       (targets self (apply rey-natural-talent))))
+   (level 2 (trigger rey-s3-extra action_finished owner (per_action 1)
+     (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
+     (targets self (extra_turn))))
+   (level 3 (cooldown 3)) (level 4)
+   (level 5 (trigger rey-s3-talent action_finished owner (per_action 1)
+     (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
+     (sequence
+       (when (has_status actor rey-reset-pending)
+         (each self (force_remove rey-reset-pending) (clear_cooldown faster-than-bullets)))
+       (each self (apply rey-natural-talent) (apply rey-natural-talent))))))
+
+ (unlock (growth 4 manual) blade-dance
+   (trigger rey-growth-4 entered_battle owner 1 (targets allies (apply rey-growth-critical))))
+ (unlock (growth 4 assembled) blade-dance
+   (trigger rey-growth-4 entered_battle owner 1 (targets other_allies (apply rey-growth-critical))))
+ (unlock (growth 6 manual) blade-dance
+   (trigger rey-growth-6 entered_battle owner 1 (targets allies (apply rey-growth-critical))))
+ (unlock (growth 6 assembled) blade-dance
+   (trigger rey-growth-6 entered_battle owner 1 (targets other_allies (apply rey-growth-critical))))
+ (unlock (growth 6) blade-dance
+   (trigger rey-entry-ap entered_battle owner 1 (targets self (ap 25)))))
