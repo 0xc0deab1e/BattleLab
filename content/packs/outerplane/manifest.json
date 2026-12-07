@@ -2,8 +2,74 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "entries": [
+    {
+      "id": "nella",
+      "kind": "unit",
+      "name": "Nella",
+      "localizedNames": {
+        "ko": "넬라"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "회복형",
+        "subclass": "릴리버",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-09-24"
+      },
+      "file": "units/nella.battle",
+      "dependencies": [
+        "outerplane/outerplane-debuff-immunity"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/nella",
+        "https://outerpedia.com/characters/nella",
+        "https://www.gacha.gg/outerplane/characters/nella"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 표시값, HP 초월 근사 역산",
+      "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP",
+      "observations": [
+        "observations/nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "현행 스킬 강화·버스트 비용, 전용장비 AP 및 초월 합계",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "초월 단계, B2 가산, 강화 공격, 신속 대응 경계, 강화 부활 HP/CT, 기본 HP 및 Import ID",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "강화 부활 HP 1 가설. 실제 게임 대조 미실시."
+      ],
+      "omissions": [
+        {
+          "subject": "강화 부활 및 전용장비",
+          "specification": "고유 자원 초기화, HP 감소 비례 속도, 명속 상대 피해 감소",
+          "missing": "부활 자원 계약, 속도 산식, 조건부 피해",
+          "required": "게임 관측 및 모델 확장",
+          "impact": "부활 후 고유 자원과 장비 속도·피해 감소 미반영",
+          "observation": "observations/nella.md"
+        },
+        {
+          "subject": "피해 및 체인",
+          "specification": "S1 피해, WG·CP·체인, 협공 회복",
+          "missing": "정량 계수 및 체인 계약",
+          "required": "실측 및 체인 모델",
+          "impact": "비정량 접촉만 처리",
+          "observation": "observations/nella.md"
+        }
+      ]
+    },
     {
       "id": "saeran",
       "kind": "unit",
@@ -1999,6 +2065,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "nella-oath-response",
+      "file": "scenarios/nella-oath-response.battle",
+      "definitions": [
+        "outerplane/nella"
+      ],
+      "description": "Verify Lv5 agile response healing and ally AP after enemy contact."
+    },
     {
       "id": "saeran-arise",
       "file": "scenarios/saeran-arise.battle",
