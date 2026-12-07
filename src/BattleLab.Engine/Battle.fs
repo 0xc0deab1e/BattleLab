@@ -517,9 +517,23 @@ module Battle =
     let private confirmDeath prohibitsRevival unit =
         { unit with Hp = 0; IsDead = true; RevivalProhibited = prohibitsRevival; DeathCount = unit.DeathCount + 1L }
 
+    let private logBuffRestriction (origin: ActionTrace option) holder source id change execution =
+        let trace =
+            { Id = { CauseAction = origin |> Option.map _.Id; AttemptOrdinal = execution.NextApplicationOrdinal }
+              Kind = StatusEffect id; SourceId = source; TargetId = holder
+              TriggerId = origin |> Option.bind _.TriggerId
+              ChecksActivation = false; ChecksResistance = false; IgnoresImmunity = false
+              ActivationRate = None; Effectiveness = None; Resilience = None; ResistancePassRate = None
+              Result = RestrictedApplication(BuffApplicationBlocked change) }
+        { execution with NextApplicationOrdinal = execution.NextApplicationOrdinal + 1L }
+        |> logEvent (EffectApplicationChecked trace)
+
     let private applyStatus rules origin holder source (definition: StatusPolicy) value execution =
-        match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
-        | Some unit, Some value ->
+        let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, BuffApplication.application unit definition)
+        match target, Damage.normalizeStatusValue definition value with
+        | Some (_, Some change), Some _ ->
+            logBuffRestriction origin holder source definition.Id change execution
+        | Some (unit, None), Some value ->
             let id = definition.Id
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
@@ -584,7 +598,7 @@ module Battle =
                     | None -> current
                 | None -> current) execution
 
-    let private extendStatusDuration rules origin holder id turns execution =
+    let private extendStatusDuration rules (origin: ActionTrace option) holder id turns execution =
         match execution.State.Units |> Map.tryFind holder |> Option.bind (fun unit -> Map.tryFind id unit.Statuses) with
         | Some instances when turns > 0 ->
             let apply current binding =
@@ -598,9 +612,14 @@ module Battle =
                         let group =
                             statuses[id] |> List.map (fun instance ->
                                 if instance.InstanceId = prior.InstanceId then extended else instance)
-                        current
-                        |> setStatusGroup holder id group
-                        |> emit rules origin (StatusDurationExtended(holder, id, prior, extended))
+                        match BuffApplication.blocked current.State.Units[holder] prior.Definition.Category (Set.singleton ExtendBuffDuration) with
+                        | Some change ->
+                            let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue current.Turn.ActorId
+                            logBuffRestriction origin holder source id change current
+                        | None ->
+                            current
+                            |> setStatusGroup holder id group
+                            |> emit rules origin (StatusDurationExtended(holder, id, prior, extended))
                     | _ -> current
                 | None -> current
             List.fold apply execution instances
@@ -939,7 +958,7 @@ module Battle =
         and runProgram current (EffectProgram evaluate) =
             let runtime =
                 { Roles = roles
-                  StatusCategoryOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map (fun status -> status.Policy.Category)
+                  StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
                   NextApplicationOrdinal = current.NextApplicationOrdinal }
             evaluate runtime current.State
             |> Result.mapError (fun error -> EffectFailed(action, error))

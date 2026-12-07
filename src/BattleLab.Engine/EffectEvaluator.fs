@@ -543,7 +543,7 @@ module EffectEvaluator =
             policy.DebuffImmunityApplies
             |> Option.defaultWith (fun () ->
                 match policy.Kind with
-                | StatusEffect id -> runtime.StatusCategoryOf id = Some Debuff
+                | StatusEffect id -> runtime.StatusPolicyOf id |> Option.exists (fun status -> status.Category = Debuff)
                 | _ -> false)
 
         let matches rules =
@@ -612,6 +612,11 @@ module EffectEvaluator =
                         if passes then resist activated updated [ item ]
                         else Ok({ activated with Result = ActivationFailed }, updated, [ item ])))
 
+        let blockedBuff =
+            match policy.Kind with
+            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (BuffApplication.application target)
+            | _ -> None
+
         if not (LifeFilter.matches policy.TargetLife target) then stop (RestrictedApplication InvalidApplicationTarget)
         elif Set.contains policy.Kind target.Application.Restrictions then stop (RestrictedApplication TargetRestriction)
         else
@@ -623,7 +628,10 @@ module EffectEvaluator =
             |> Result.bind (fun allowed ->
                 if not allowed then stop (RestrictedApplication FailedRequirement)
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
-                else activate ())
+                else
+                    match blockedBuff with
+                    | Some change -> stop (RestrictedApplication(BuffApplicationBlocked change))
+                    | None -> activate ())
 
     /// Inspect possible effects against the current decision without consuming random draws.
     let possibleOperations state action effect =

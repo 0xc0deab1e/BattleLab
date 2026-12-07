@@ -122,6 +122,8 @@ module DamageInterceptor =
     let incoming intervention =
         { Scope = Incoming; Condition = AnyDamage; Priority = 0; Intervention = intervention }
 
+type BuffChange = NewBuff | RefreshBuff | AddBuffStack | ExtendBuffDuration
+
 type StatusPolicy =
     { Id: string
       Category: StatusCategory
@@ -130,6 +132,7 @@ type StatusPolicy =
       SelectBasicSkillOnly: bool
       ProvokeToSource: bool
       BlocksHealing: bool
+      BlockedBuffChanges: Set<BuffChange>
       TurnStartDamage: int
       Duration: Duration
       DurationTick: DurationTickPolicy
@@ -154,6 +157,7 @@ module StatusPolicy =
           SelectBasicSkillOnly = false
           ProvokeToSource = false
           BlocksHealing = false
+          BlockedBuffChanges = Set.empty
           TurnStartDamage = 0
           Duration = Permanent
           DurationTick = TickOnBoundary
@@ -232,6 +236,27 @@ type BattleUnit =
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
       TurnsConsumed: int64 }
+
+[<RequireQualifiedAccess>]
+module internal BuffApplication =
+    let blocked (target: BattleUnit) category changes =
+        if category <> Buff then None
+        else
+            target.Statuses
+            |> StatusInstance.all
+            |> Seq.collect (fun status -> status.Definition.BlockedBuffChanges)
+            |> Set.ofSeq
+            |> Set.intersect changes
+            |> Seq.tryHead
+
+    let application (target: BattleUnit) (definition: StatusPolicy) =
+        let changes =
+            match definition.StackPolicy, Map.tryFind definition.Id target.Statuses with
+            | RefreshDuration, Some (_ :: _) -> Set.singleton RefreshBuff
+            | AddStacks limit, Some (prior :: _) when prior.Stacks < limit -> Set.ofList [RefreshBuff; AddBuffStack]
+            | AddStacks _, Some (_ :: _) -> Set.singleton RefreshBuff
+            | _ -> Set.singleton NewBuff
+        blocked target definition.Category changes
 
 type BattleState =
     { Units: Map<string, BattleUnit>
@@ -409,7 +434,7 @@ type ApplicationId =
     { CauseAction: ActionId option
       AttemptOrdinal: int64 }
 
-type ApplicationRestriction = InvalidApplicationTarget | TargetRestriction | FailedRequirement
+type ApplicationRestriction = InvalidApplicationTarget | TargetRestriction | FailedRequirement | BuffApplicationBlocked of BuffChange
 
 type ApplicationResult =
     | PassedApplication
@@ -601,7 +626,7 @@ and EffectProgram =
 and EffectRuntime =
     internal
         { Roles: EffectRoles
-          StatusCategoryOf: string -> StatusCategory option
+          StatusPolicyOf: string -> StatusPolicy option
           NextApplicationOrdinal: int64 }
 
 and EffectBatch =
