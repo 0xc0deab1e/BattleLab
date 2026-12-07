@@ -1,0 +1,45 @@
+; Lv.120 / 6★ / Geas ON reference; 221 RES minus +12 from the two growth bonuses.
+(unit yuri
+ (growth_range 1 6)
+ (stats (speed 102) (max_hp 9027) (attack 1284) (defense 1908)
+   (critical_rate 15%) (critical_damage 180%) (damage_reduction 4%)
+   (effectiveness 80) (resilience 209))
+ (element earth) (battle_type defender) (ultimate yiiiiiiiiikes)
+
+ (skill i-cant-do-it (slot 1) (display_name 못하겠는데요…) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (level 2) (level 3) (level 4) (level 5))
+
+ (skill no-i-really-cant (slot 2) (display_name 아니, 이건 진짜 무리…!) (input_targets enemies 1) (cooldown 3)
+   (effect attack (targets chosen (attack_contact)))
+   (effect taunt (each chosen
+     (attempt outerplane-taunt (+ 40% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt))))
+   (level 2)
+   (level 3 (effect taunt (each chosen
+     (attempt outerplane-taunt (+ 50% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt)))))
+   (level 4)
+   (level 5 (effect taunt (each chosen
+     (attempt outerplane-taunt (+ 60% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt)))))
+   (burst 1 80 0)
+   (burst 2 120 3)
+   (burst 3 160 5
+     (effect join (when (= (target_count other_allies) 1) (targets other_allies (assist))))))
+
+ (skill yiiiiiiiiikes (slot 3) (display_name 히이이이이이이이!!) (input_targets none) (cooldown 5)
+   (effect defense (targets allies (apply outerplane-defense-up)))
+   (level 2 (effect cleanse (targets self (clear_debuffs 1))))
+   (level 3 (cooldown 4))
+   (level 4 (effect defense (each allies
+     (apply outerplane-defense-up) (extend_status outerplane-defense-up 1))))
+   (level 5 (effect cleanse (targets self (clear_debuffs 2)))))
+
+ (unlock (growth 4 manual) i-cant-do-it
+   (trigger yuri-growth-4 entered_battle owner 1 (targets self (apply yuri-growth-resilience))))
+ (unlock (growth 6 manual) i-cant-do-it
+   (trigger yuri-growth-6 entered_battle owner 1 (targets self (apply yuri-growth-resilience))))
+ (unlock (growth 6) i-cant-do-it
+   (trigger yuri-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment yuri-ee) i-cant-do-it
+   (effect gear-taunt (each chosen (attempt outerplane-taunt 80% normal check (apply outerplane-taunt)))))
+ (unlock (equipment yuri-ee-plus10) i-cant-do-it
+   (effect gear-taunt (each chosen (attempt outerplane-taunt 100% normal check (apply outerplane-taunt))))))
