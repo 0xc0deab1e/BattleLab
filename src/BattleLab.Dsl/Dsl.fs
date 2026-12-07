@@ -306,6 +306,8 @@ module Dsl =
             MarkCriticalContact(protection.IsSome, (protection = Some "prevent_responses"), bonuses)
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
+        | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
+        | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
         | "damage", [ amount ] -> DealDamage(value statuses true amount)
         | "scaled_damage", scaling :: multiplier :: options ->
             let mutable skill = { Scaling = value statuses true scaling; Multiplier = value statuses true multiplier; BaseBonus = None; Critical = RollCritical }
@@ -351,6 +353,8 @@ module Dsl =
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
+        | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
+        | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
