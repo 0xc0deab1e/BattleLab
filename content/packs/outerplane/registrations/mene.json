@@ -30,7 +30,8 @@
         "https://outerpedia.com/characters/mene",
         "https://outerplane.fandom.com/wiki/Mene",
         "https://gamewith.jp/outerplane-jp/528298",
-        "https://games.mtlv.tech/outerplane/"
+        "https://games.mtlv.tech/outerplane/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
       "scope": "회복, 약화 지속 감소, AP, 생존 아군 공격 증가, 사망 아군 부활 및 CT 초기화, 초월 속도와 입장 AP",
@@ -45,6 +46,14 @@
         {
           "rule": "시전자 최대 HP 회복 기준, 소생 초기 HP 1, B2 자기 포함, Import ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 5401의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "B1–B3 (5419–5421) 원본의 공격계수와 타격 클립도 기본과 같습니다.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
