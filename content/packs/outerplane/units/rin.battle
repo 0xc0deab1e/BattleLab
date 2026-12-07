@@ -1,0 +1,39 @@
+; Lv.120 / 6★ / Geas ON reference; growth critical-damage bonus removed from default stats.
+(unit rin
+ (stats (speed 136) (max_hp 7618) (attack 2665) (defense 1326)
+   (critical_rate 20%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 144))
+ (element water) (battle_type striker) (growth_range 3 6) (ultimate doujikiri-yasutsuna)
+ (skill requiem (slot 1) (display_name 진혼) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (trigger rin-priority attack_contact owner (per_action 1)
+     (when (event_skill requiem))
+     (if (event_action_kind assist) (targets self (gauge 20%p))
+       (if (element_is event_target fire) (targets self (gauge 40%p)) (targets self (gauge 20%p)))))
+   (level 2) (level 3) (level 4) (level 5))
+ (skill shura-slash (slot 2) (display_name "나찰 가르기") (input_targets none)
+   (cooldown 4) (cooldown_before_effects true) (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect reset (when (> (status_count actor buff) 0)
+     (targets self (clear_cooldown shura-slash))))
+   (effect growth (targets self (apply rin-shura-critical)))
+   (level 2) (level 3 (cooldown 3)) (level 4) (level 5)
+   (burst 1 80 0 (effect cut-ultimate (targets self (lower_cooldown doujikiri-yasutsuna 1))))
+   (burst 2 120 3)
+   (burst 3 160 5 (effect contact (sequence (targets self (attack_variant rin-shura-enhanced)) (targets enemies (attack_contact))))))
+ (skill doujikiri-yasutsuna (slot 3) (display_name "도지기리 야스츠나") (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect critical (targets self (apply outerplane-critical-up)))
+   (effect contact (targets enemies (attack_contact)))
+   (effect growth (targets self (apply rin-doujikiri-attack)))
+   (level 2) (level 3 (cooldown 4)) (level 4) (level 5))
+ (unlock (growth 4 manual) requiem
+   (trigger rin-team-critical-4 entered_battle owner 1 (targets allies (apply rin-growth-critical))))
+ (unlock (growth 4 assembled) requiem
+   (trigger rin-team-critical-4 entered_battle owner 1 (targets other_allies (apply rin-growth-critical))))
+ (unlock (growth 6 manual) requiem
+   (trigger rin-team-critical-6 entered_battle owner 1 (targets allies (apply rin-growth-critical))))
+ (unlock (growth 6 assembled) requiem
+   (trigger rin-team-critical-6 entered_battle owner 1 (targets other_allies (apply rin-growth-critical))))
+ (unlock (growth 6) requiem
+   (trigger rin-entry-ap entered_battle owner 1 (targets self (ap 25)))))

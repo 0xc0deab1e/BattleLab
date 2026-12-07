@@ -1,0 +1,8 @@
+(unit rin-practice-target (stats (speed 1) (max_hp 5000))
+ (element fire) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 3)
+ (fighter r rin blue (growth 6) (gauge 100) (ap 55))
+ (fighter e rin-practice-target red)
+ (act r doujikiri-yasutsuna)
+ (act r shura-slash (burst 1))
+ (act r shura-slash))

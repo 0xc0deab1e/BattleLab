@@ -1,0 +1,37 @@
+{
+  "seed": "17",
+  "turns": "3",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "r": 7618,
+    "e": 5000
+  },
+  "skills": [
+    "doujikiri-yasutsuna",
+    "shura-slash",
+    "shura-slash"
+  ],
+  "bursts": [
+    {
+      "skillId": "shura-slash",
+      "burstLevel": 1
+    }
+  ],
+  "checks": {
+    "r": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "doujikiri-yasutsuna": 1
+      },
+      "statuses": [
+        "rin-doujikiri-attack",
+        "rin-growth-critical",
+        "rin-growth-critical",
+        "rin-shura-critical"
+      ]
+    }
+  }
+}

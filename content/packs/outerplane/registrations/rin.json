@@ -1,0 +1,147 @@
+{
+  "entries": [
+    {
+      "id": "rin",
+      "kind": "unit",
+      "name": "Rin",
+      "localizedNames": {
+        "ko": "린"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-05-23"
+      },
+      "file": "units/rin.battle",
+      "dependencies": [
+        "outerplane/outerplane-critical-up",
+        "outerplane/rin-shura-critical",
+        "outerplane/rin-doujikiri-attack",
+        "outerplane/rin-growth-critical"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rin",
+        "https://outerpedia.com/characters/rin",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000019.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 Geas ON; 조립 치명 피해 분리",
+      "scope": "속성·협공 행동 게이지, 강화 조건 쿨타임 초기화, 스탯 누적, 버스트와 초월",
+      "observations": [
+        "observations/rin.md"
+      ],
+      "evidence": [
+        {
+          "rule": "행동 게이지, 기본/강화 쿨타임, 발동 순서, 중첩 상한 및 초월",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "협공 및 누적 보정의 분류와 세부 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "피해·생존·전용장비 분석에는 사용할 수 없음."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해·상성·장비·WG·체인",
+          "specification": "나찰 가르기의 유리한 상성 공격, 강화·버스트 피해, 화속성/보스 전용장비 피해와 WG·체인",
+          "missing": "검증된 공격 계수, 보스 분류 및 체인 모델",
+          "required": "공식 계수나 통제 실측과 별도 피해 계약 검증",
+          "impact": "이 모델은 피해 및 장비 비교가 아닌 순환·상태 측정용입니다.",
+          "observation": "observations/rin.md"
+        }
+      ]
+    },
+    {
+      "id": "rin-shura-critical",
+      "kind": "status",
+      "name": "Rin Shura Critical Damage",
+      "file": "statuses/rin-shura-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rin",
+        "https://outerpedia.com/characters/rin",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000019.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "나찰 가르기 사용당 치명 피해 +7%p, 최대 5중첩",
+      "evidence": [
+        {
+          "rule": "나찰 가르기 사용당 치명 피해 +7%p, 최대 5중첩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rin-doujikiri-attack",
+      "kind": "status",
+      "name": "Rin Doujikiri Attack",
+      "file": "statuses/rin-doujikiri-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rin",
+        "https://outerpedia.com/characters/rin",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000019.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "도지기리 야스츠나 사용당 공격력 +15%, 최대 3중첩",
+      "evidence": [
+        {
+          "rule": "도지기리 야스츠나 사용당 공격력 +15%, 최대 3중첩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rin-growth-critical",
+      "kind": "status",
+      "name": "Rin Team Critical Damage",
+      "file": "statuses/rin-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/rin",
+        "https://outerpedia.com/characters/rin",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000019.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "초월 경계별 아군 치명 피해 +4%p 인스턴스",
+      "evidence": [
+        {
+          "rule": "초월 경계별 아군 치명 피해 +4%p 인스턴스",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "rin-shura-cycle",
+      "file": "scenarios/rin-shura-cycle.battle",
+      "definitions": [
+        "outerplane/rin"
+      ],
+      "description": "Gain the critical buff before attacking, then use Shura Slash twice and preserve the tier-one ultimate cooldown cut."
+    }
+  ]
+}
