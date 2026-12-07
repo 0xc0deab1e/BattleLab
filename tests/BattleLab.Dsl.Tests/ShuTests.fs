@@ -1,6 +1,7 @@
 module BattleLab.Dsl.ShuTests
 
 open System.IO
+open BattleLab.Engine
 open BattleLab.Content
 open BattleLab.Dsl
 open BattleLab.Dsl.Tests
@@ -17,9 +18,9 @@ let private run source = Dsl.loadMany (("shu-case.battle", source) :: pack) |> o
 let basicUsesAbsoluteCurrentHpAndBurstExpandsOnlyHealing burst ap selfHp allyHp expectedAp =
     let selection = if burst = 0 then "" else $"(burst {burst})"
     let result = run $"""
-    (unit case-dummy (stats (speed 80) (max_hp 2000)) (skill idle (input_targets none)))
+    (unit case-dummy (stats (speed 80) (max_hp 2000)) (element water) (skill idle (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter s shu blue (gauge 100) (growth 3) (ap {ap}) (max_hp 1000) (hp 35)
+      (fighter s shu blue (gauge 100) (growth 3) (ap {ap}) (max_hp 1000) (hp 35) (attack 100) (critical_rate 0%%)
         (levels (dropping-the-beat 3)))
       (fighter a case-dummy blue (hp 300))
       (fighter e case-dummy red)
@@ -27,7 +28,7 @@ let basicUsesAbsoluteCurrentHpAndBurstExpandsOnlyHealing burst ap selfHp allyHp 
     """
     eq selfHp result.State.Units["s"].Hp
     eq allyHp result.State.Units["a"].Hp
-    eq 2000 result.State.Units["e"].Hp
+    eq 1859 result.State.Units["e"].Hp // 2000 − 100 × 1.410
     eq expectedAp result.State.Units["s"].ActionPoints
     eq expectedAp result.State.Units["a"].ActionPoints
 
@@ -76,3 +77,18 @@ let teamHealTestsDebuffBeforeRemovingIt level cleanHp debuffedHp left cooldown =
     eq debuffedHp result.State.Units["a"].Hp
     eq left result.State.Units["a"].Statuses.Count
     eq cooldown result.State.Units["s"].Cooldowns["its-party-time"]
+
+[<TestCase(1,131)>]
+[<TestCase(2,141)>]
+[<TestCase(3,141)>]
+[<TestCase(4,151)>]
+[<TestCase(5,151)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a shu blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (dropping-the-beat {level})))
+      (fighter d coefficient-dummy red) (act a dropping-the-beat d))"""
+    eq (10000-damage) result.State.Units["d"].Hp
