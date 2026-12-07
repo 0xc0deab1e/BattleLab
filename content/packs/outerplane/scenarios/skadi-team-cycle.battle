@@ -1,0 +1,11 @@
+(unit skadi-fixture-ally
+ (stats (speed 80) (max_hp 1000)) (skill reserve (input_targets none) (cooldown 5)))
+(unit skadi-fixture-enemy
+ (stats (speed 20) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter s skadi blue (gauge 90) (growth 6) (equipment skadi-ee-plus10)
+   (levels (voltaic-arrowstorm 5)))
+ (fighter a skadi-fixture-ally blue (gauge 100))
+ (fighter e skadi-fixture-enemy red)
+ (act a reserve)
+ (act s voltaic-arrowstorm))
