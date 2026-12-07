@@ -1,0 +1,9 @@
+{
+ "seed":"89","turns":"1","outcome":{"kind":"ongoing"},
+ "hp":{"s":3645,"d":8141,"e":8141},"skills":["homing-laser"],"bursts":[],
+ "checks":{
+  "s":{"actionPoints":0,"gauge":"25","cooldowns":{"homing-laser":2},"statuses":["outerplane-attack-up","sigma-effectiveness-up","sigma-tower-administrator"]},
+  "d":{"actionPoints":0,"gauge":"0","cooldowns":{},"statuses":["sigma-shock"]},
+  "e":{"actionPoints":0,"gauge":"0","cooldowns":{},"statuses":["sigma-shock"]}
+ }
+}

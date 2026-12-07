@@ -1,0 +1,246 @@
+{
+  "entries": [
+    {
+      "id": "sigma",
+      "kind": "unit",
+      "name": "Sigma",
+      "localizedNames": {
+        "ko": "시그마"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/sigma.battle",
+      "dependencies": [
+        "outerplane/sigma-shock",
+        "outerplane/sigma-effectiveness-up",
+        "outerplane/sigma-counter",
+        "outerplane/sigma-tower-administrator",
+        "outerplane/sigma-gear-boss",
+        "outerplane/sigma-team-attack-5",
+        "outerplane/sigma-team-attack-10",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-penetration-up",
+        "outerplane/philia-shocked-marker"
+      ],
+      "implementation": "Partial",
+      "scope": "감전·스턴, 보스 조건 게이지 및 쿨타임, 버스트 반격과 관통력, 전용장비",
+      "observations": [
+        "observations/sigma.md"
+      ],
+      "limitations": [
+        "효과적중 스탯 적용 층, 처치 시 보스 인정 및 탑 콘텐츠 배율은 인게임 미대조."
+      ],
+      "omissions": [
+        {
+          "subject": "탑 전용 계수 및 WG·체인",
+          "specification": "탑 콘텐츠 공격/생존 보정, WG, 체인/협공",
+          "missing": "탑 전투 식별자와 공용 체인 유효성",
+          "required": "공용 콘텐츠 분류 및 원본 경계 검증",
+          "impact": "탑의 관리자 효과와 WG/체인 피해 미예측",
+          "observation": "observations/sigma.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-shock",
+      "kind": "status",
+      "name": "sigma-shock",
+      "file": "statuses/sigma-shock.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "독립 감전, 출처 공격력 비례 피해",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-effectiveness-up",
+      "kind": "status",
+      "name": "sigma-effectiveness-up",
+      "file": "statuses/sigma-effectiveness-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "효과 적중 +100% 비례 증가",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-counter",
+      "kind": "status",
+      "name": "sigma-counter",
+      "file": "statuses/sigma-counter.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "위치에 맞춰 기본 공격으로 반격",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-tower-administrator",
+      "kind": "status",
+      "name": "sigma-tower-administrator",
+      "file": "statuses/sigma-tower-administrator.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "탑의 관리자 표시 (탑 전용 수치 제외)",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-gear-boss",
+      "kind": "status",
+      "name": "sigma-gear-boss",
+      "file": "statuses/sigma-gear-boss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "전용장비 +10 보스 피해 보정 표시",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-team-attack-5",
+      "kind": "status",
+      "name": "sigma-team-attack-5",
+      "file": "statuses/sigma-team-attack-5.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4~5성 아군 공격력 +5%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "sigma-team-attack-10",
+      "kind": "status",
+      "name": "sigma-team-attack-10",
+      "file": "statuses/sigma-team-attack-10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 아군 공격력 +10%",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/sigma",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "sigma-homing-laser",
+      "file": "scenarios/sigma-homing-laser.battle",
+      "definitions": [
+        "outerplane/sigma"
+      ],
+      "description": "Sigma shocks two bosses and gains boss-target gauge once."
+    }
+  ]
+}
