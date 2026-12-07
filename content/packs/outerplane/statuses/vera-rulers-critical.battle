@@ -1,0 +1,3 @@
+(status vera-rulers-critical
+ (category unique) (dispellable false) (duration owner_turn_end 1)
+ (modifier critical_damage flat 0.3 always dynamic))

@@ -17,6 +17,7 @@
   <Compile Include="DeltaTests.fs" />
   <Compile Include="StandardAsteiTests.fs" />
   <Compile Include="TanyaTests.fs" />
+  <Compile Include="VeraTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="VeronicaTests.fs" />
   <Compile Include="SofiaTests.fs" />

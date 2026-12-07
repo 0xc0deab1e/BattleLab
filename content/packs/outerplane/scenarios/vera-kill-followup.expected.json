@@ -1,0 +1,13 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"v": 6862, "weak": 0, "tough": 4026},
+  "skills": ["dark-devil-dance", "dark-devil-dance-extra"],
+  "bursts": [],
+  "checks": {
+    "v": {"actionPoints": 0, "gauge": "0", "cooldowns": {"dark-devil-dance": 3}, "statuses": []},
+    "weak": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "tough": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []}
+  }
+}
