@@ -43,7 +43,10 @@ let swiftResponseRespectsSeal sealedFirst =
 [<TestCase(6, false, 1100, 1100)>]
 [<TestCase(6, true, 1000, 1100)>]
 let growthHpIsCumulativeWithoutDoubleApplyingAssembled growth assembled expectedSelf expectedAlly =
-    let source = if assembled then "(stat_source assembled)" else ""
+    let source =
+        if assembled then
+            "(stat_source assembled) (speed 98) (attack 788) (defense 445) (effectiveness 60) (resilience 150) (critical_rate 5%) (critical_damage 150%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"
+        else ""
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000))
       (skill wait (input_targets none)))
