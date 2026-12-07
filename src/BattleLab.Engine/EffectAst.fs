@@ -182,6 +182,7 @@ module EffectAst =
         | ApplyDefined of statusId: string * value: Value
         | ApplyDefinedFor of statusId: string * value: Value * turns: Value
         | StealBuff of statusId: string
+        | CopyBuffs of turns: Value option
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ShortenDebuffs of turns: Value
         | ClearStatus of statusId: string

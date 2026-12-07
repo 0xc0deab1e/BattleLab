@@ -356,6 +356,8 @@ module Dsl =
         | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
         | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
         | "steal_buff", [id] -> StealBuff(reference statuses id)
+        | "copy_buffs", [] -> CopyBuffs None
+        | "copy_buffs", [duration] -> CopyBuffs(Some(turns duration))
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)

@@ -601,6 +601,7 @@ type BattleOperation =
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
     | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
     | TransferBuff of holder: string * recipient: string * statusId: string
+    | CopyBuffInstances of holder: string * recipient: string * turns: int option
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
