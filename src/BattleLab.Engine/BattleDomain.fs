@@ -471,7 +471,8 @@ type BattleEvent =
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
     | Hit of targetId: string * damage: int * hpLost: int
-    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool * critical: bool option
+    | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool
+    | CriticalAttackContact of ActionTrace * targetId: string * preventsCounter: bool * critical: bool
     | AttackHit of DamageInfo
     | DamageApplied of DamageInfo
     | DamageResolved of DamageResult

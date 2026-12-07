@@ -36,7 +36,11 @@ let criticalContactIsSharedAndPreservesTheDamagePipeline (rate: string) (options
     let result = Scenario.run scenario |> ok
     eq result (Scenario.run scenario |> ok)
     eq (bigint draws) result.State.Random.DrawCount
-    let contact = result.Events |> List.pick (function UnquantifiedAttackHit(_,_,_,critical) -> Some critical | _ -> None)
+    let contact =
+        result.Events |> List.pick (function
+            | UnquantifiedAttackHit(_,_,_) -> Some None
+            | CriticalAttackContact(_,_,_,critical) -> Some (Some critical)
+            | _ -> None)
     eq (if options.StartsWith("roll_critical") then Some succeeds else None) contact
     eq (if succeeds then 18 else 0) result.State.Units["a"].ActionPoints
     eq succeeds (result.Events |> List.exists (function SkillUsed row -> row.Action.Kind = FollowUp | _ -> false))
