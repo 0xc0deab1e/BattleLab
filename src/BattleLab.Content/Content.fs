@@ -359,8 +359,10 @@ module Scenario =
                     let candidates = decision.TargetCandidates(id, level)
                     let choice = { SkillId = id; BurstLevel = level; Targets = [] }
                     let policy =
-                        resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets
-                        |> Result.defaultValue NoInput
+                        match resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets, candidates with
+                        | Ok Unrestricted, Some(Some count, _) -> SelectTargets(Target.create Enemies, count)
+                        | Ok policy, _ -> policy
+                        | Error _, _ -> NoInput
                     let currentCost =
                         contract.BurstCost decision.State actor id level |> Option.defaultValue cost
                     let option =
@@ -372,7 +374,7 @@ module Scenario =
                         elif cooldown > 0 then Some "cooldown"
                         elif (contract.BurstCost state actor id level).IsNone then Some "locked"
                         elif currentCost > owner.ActionPoints then Some "ap"
-                        elif Battle.selectionAllowed contract state actor choice = Ok false then Some "condition"
+                        elif Battle.selectionAllowed contract state decision.Turn choice = Ok false then Some "condition"
                         else Some "targets"
                     let effects = if presentation then (variant actor choice).Effects |> List.map snd else []
                     let operations = List.collect EffectEvaluator.allOperations effects
