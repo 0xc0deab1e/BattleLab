@@ -510,6 +510,9 @@ module EffectEvaluator =
                         { RemainingTurns = duration; BlocksAction = blocksAction; TurnStartDamage = amount })))
         | ApplyDefined(id, value) ->
             evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
+        | InvertBuff(buff, debuff, value) ->
+            evaluate current value
+            |> Result.map (fun amount -> InvertBuffInstance(target.Id, buff, debuff, context.Roles.OwnerId, amount))
         | ApplyDefinedFor(id, value, duration) ->
             integer current "status duration" 1 duration |> Result.bind (fun turns ->
                 evaluate current value |> Result.map (fun amount ->

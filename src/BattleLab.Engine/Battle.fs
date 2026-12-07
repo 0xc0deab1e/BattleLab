@@ -543,11 +543,9 @@ module Battle =
         { execution with NextApplicationOrdinal = execution.NextApplicationOrdinal + 1L }
         |> logEvent (EffectApplicationChecked trace)
 
-    let private applyStatus rules origin holder source (definition: StatusPolicy) value durationOverride execution =
+    let private prepareStatus holder source (definition: StatusPolicy) value durationOverride execution =
         let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, BuffApplication.application unit definition)
         match target, Damage.normalizeStatusValue definition value with
-        | Some (_, Some change), Some _ ->
-            logBuffRestriction origin holder source definition.Id change execution
         | Some (unit, None), Some value ->
             let id = definition.Id
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
@@ -562,9 +560,7 @@ module Battle =
                         LastGrantedOnHolderTurn = grantTurn
                         ActiveApplicationModifiers = captured () }
                 let allocated = { execution with State = { execution.State with NextStatusId = next + 1L } }
-                allocated
-                |> setStatusGroup holder id (previous @ [ instance ])
-                |> emit rules origin (event instance)
+                Some(setStatusGroup holder id (previous @ [ instance ]) allocated, event instance)
 
             match definition.StackPolicy, existing with
             | _, [] -> fresh [] (fun instance -> StatusApplied(holder, id, instance))
@@ -589,7 +585,37 @@ module Battle =
                 let event =
                     if stacks <> prior.Stacks then StatusStacksChanged(holder, id, prior, refreshed)
                     else StatusRefreshed(holder, id, prior, refreshed)
-                execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
+                Some(setStatusGroup holder id (refreshed :: rest) execution, event)
+        | _ -> None
+
+    let private applyStatus rules origin holder source (definition: StatusPolicy) value durationOverride execution =
+        match Map.tryFind holder execution.State.Units, Damage.normalizeStatusValue definition value with
+        | Some unit, Some _ ->
+            match BuffApplication.application unit definition with
+            | Some change -> logBuffRestriction origin holder source definition.Id change execution
+            | None ->
+                match prepareStatus holder source definition value durationOverride execution with
+                | Some (updated, event) -> emit rules origin event updated
+                | None -> execution
+        | _ -> execution
+
+    let private invertBuff rules origin holder buff debuff source value execution =
+        match Map.tryFind holder execution.State.Units, Map.tryFind debuff execution.StatusDefinitions with
+        | Some unit, Some definition when alive unit && definition.Policy.Category = Debuff ->
+            let selected =
+                Map.tryFind buff unit.Statuses |> Option.defaultValue []
+                |> List.filter (fun instance -> instance.Definition.Category = Buff && instance.Definition.Dispellable)
+                |> List.sortBy _.InstanceId |> List.tryHead
+            match selected with
+            | Some instance ->
+                let removed = deleteStatus instance execution
+                match prepareStatus holder source definition.Policy value None removed with
+                | Some (updated, event) ->
+                    updated
+                    |> emit rules origin (StatusRemoved(holder, buff, instance, Inverted))
+                    |> emit rules origin event
+                | None -> execution
+            | None -> execution
         | _ -> execution
 
     let private reduceDurations rules origin holder category turns execution =
@@ -860,6 +886,8 @@ module Battle =
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition -> applyStatus rules origin id source definition.Policy value None execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | InvertBuffInstance(holder, buff, debuff, source, value) ->
+            invertBuff rules origin holder buff debuff source value execution
         | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition ->

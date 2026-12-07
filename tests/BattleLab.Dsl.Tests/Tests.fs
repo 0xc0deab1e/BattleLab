@@ -10,6 +10,35 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase(false, true, true)>]
+[<TestCase(true, true, false)>]
+[<TestCase(false, false, false)>]
+let buffInversionIsAtomicAcrossApplicationChecks immune dispellable inverted =
+    let immunity = if immune then "(immunity debuff)" else ""
+    let dispelRule = if dispellable then "true" else "false"
+    let source = $"""
+(status boost (category buff) (dispellable {dispelRule}))
+(status slow (category debuff))
+(status guard {immunity})
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect buff (targets chosen (apply boost)))
+    (effect guard (targets chosen (apply guard)))
+    (effect invert (each chosen (attempt (status slow) skip ignore check (invert_buff boost slow 6))))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none))
+  (passive (trigger observe status_removed any 1 (target owner)
+    (when (has_status owner slow)) (targets self (ap 1)))))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let target = result.State.Units["b"]
+    eq (not inverted) (Map.containsKey "boost" target.Statuses)
+    eq inverted (Map.containsKey "slow" target.Statuses)
+    eq (if inverted then 1 else 0) target.ActionPoints
+    eq (if inverted then [Inverted] else [])
+        (result.Events |> List.choose (function StatusRemoved("b", "boost", _, reason) -> Some reason | _ -> None))
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase("area", "attack", "(targets enemies (attack_contact))", 5)>]
 [<TestCase("single", "attack", "(targets enemies (attack_contact))", 1)>]
 [<TestCase("single", "non_attack", "(targets self (heal 1))", 2)>]

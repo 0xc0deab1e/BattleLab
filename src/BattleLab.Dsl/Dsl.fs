@@ -364,6 +364,9 @@ module Dsl =
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
+        | "invert_buff", buff :: debuff :: amounts when amounts.Length <= 1 ->
+            let amount = List.tryHead amounts |> Option.map (value statuses true) |> Option.defaultValue (number 0)
+            InvertBuff(reference statuses buff, reference statuses debuff, amount)
         | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
         | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
