@@ -7,6 +7,6 @@
   "bursts": [{"skillId": "finish-them", "burstLevel": 3}],
   "checks": {
     "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
-    "f": {"actionPoints": 0, "gauge": "0", "cooldowns": {"finish-them": 3}, "statuses": []}
+    "f": {"actionPoints": 0, "gauge": "0", "cooldowns": {"finish-them": 3}, "statuses": ["fenrir-growth-defense-4"]}
   }
 }
