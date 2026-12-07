@@ -19,7 +19,8 @@
         "https://kr.outerpedia.com/characters/flamberge",
         "https://outerpedia.com/characters/flamberge",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000050.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "observations": [
         "observations/flamberge.md"
@@ -32,6 +33,10 @@
         {
           "rule": "버스트 단일 대상, 피격 이벤트, +10 기본 효과 유지",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 5001의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -40,11 +45,11 @@
       ],
       "omissions": [
         {
-          "subject": "비정량 피해 및 성장·체인",
-          "specification": "S1 직접 피해, 영구 초월·장비 스탯, WG/CP·체인과 별도 협공 효과",
-          "missing": "스킬과 속성별 피해 계수 및 실제 전투 데이터와 체인 실행 규칙",
-          "required": "피해 계수·장비 수치 관측, 체인 규칙과 수치 조립 모델",
-          "impact": "회복·속도·AP·쿨타임은 분석 가능하지만 피해·처치·브레이크를 예측하지 않습니다.",
+          "subject": "성장·장비·체인",
+          "specification": "영구 초월·장비 스탯, WG/CP·체인과 별도 협공 효과",
+          "missing": "장비·성장 데이터와 체인 실행 규칙",
+          "required": "별도 게임 관측 또는 공용 기능 검증",
+          "impact": "별도 장비 스탯·체인·브레이크는 미반영",
           "observation": "observations/flamberge.md"
         }
       ],
