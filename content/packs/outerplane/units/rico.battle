@@ -1,7 +1,7 @@
 (unit rico
  (stats (speed 154) (max_hp 6566) (attack 1545) (defense 1376)
    (critical_rate 15%) (critical_damage 180%) (damage_increase 10%)
-   (effectiveness 140) (resilience 144))
+   (effectiveness 190) (resilience 144))
  (element earth) (battle_type speed) (growth_range 1 6) (ultimate settling-the-balance)
  (skill investment-shot (slot 1) (display_name 재테크 샷) (input_targets enemies 1)
    (effect attack (targets chosen (attack_contact)))

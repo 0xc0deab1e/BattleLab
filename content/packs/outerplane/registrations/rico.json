@@ -31,7 +31,7 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000046.json",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
       ],
-      "baseline": "GV 1.11.702 / Lv.120 6성 도감, 장비 효과 적중 분리",
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 기아스 ON, 장비 효과 적중 분리",
       "scope": "S1 필살기 CT, S2 자가 회복·효과 적중 및 장비 게이지, S3 기절·버스트, 6성 입장 AP",
       "observations": [
         "observations/rico.md"
