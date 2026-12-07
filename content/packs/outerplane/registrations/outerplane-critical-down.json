@@ -1,0 +1,39 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-critical-down",
+      "kind": "status",
+      "name": "Reduced Critical Hit Chance",
+      "localizedNames": {
+        "ko": "치명 확률 감소"
+      },
+      "file": "statuses/outerplane-critical-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/effects/debuffs.json",
+        "https://kr.outerpedia.com/characters/astei"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 표시 및 고정 원본",
+      "scope": "2턴 기본 치명 확률 감소. 스킬에 따라 기존 상태 연장식을 별도 적용합니다.",
+      "observations": [
+        "observations/astei.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공용 BT_STAT|ST_CRITICAL_RATE의 치명 확률 감소량 50%",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "가산 -50%p와 같은 ID 갱신",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "상태 재부여의 경합과 % 감소의 합산 방식은 인게임에서 검증하지 않았습니다."
+      ],
+      "omissions": []
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+(status astei-fixture-encouraged (category buff))
+(unit support
+ (stats (speed 1) (max_hp 1100))
+ (skill wait (input_targets none))
+ (passive (trigger gift entered_battle owner 1 (targets allies (apply astei-fixture-encouraged)))))
+(unit foe (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 58) (max_turns 2)
+ (fighter a astei blue (speed 1000) (max_hp 1000) (hp 200) (gauge 100) (growth 5) (ap 0)
+  (levels (the-stars-in-heaven 5) (the-flowers-on-earth 4)))
+ (fighter h support blue (hp 200))
+ (fighter e foe red)
+ (act a the-flowers-on-earth )
+ (act a the-stars-in-heaven e))

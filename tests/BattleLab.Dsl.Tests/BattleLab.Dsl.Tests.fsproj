@@ -9,6 +9,7 @@
   <Compile Include="LunaTests.fs" />
   <Compile Include="FaenanTests.fs" />
   <Compile Include="DeltaTests.fs" />
+  <Compile Include="StandardAsteiTests.fs" />
   <Compile Include="TanyaTests.fs" />
   <Compile Include="VladaTests.fs" />
   <Compile Include="SofiaTests.fs" />

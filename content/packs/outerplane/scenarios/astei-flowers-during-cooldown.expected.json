@@ -1,0 +1,17 @@
+{
+  "seed": "58",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 200,
+    "h": 900,
+    "e": 1000
+  },
+  "skills": [
+    "the-flowers-on-earth",
+    "the-stars-in-heaven",
+    "the-flowers-on-earth"
+  ]
+}
