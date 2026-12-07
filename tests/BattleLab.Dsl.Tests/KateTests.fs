@@ -13,7 +13,7 @@ let private run seed skill fighterSettings actionArgs enemySettings =
         String.concat "\n"
             [ "(unit kate-test-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))"
               $"(scenario (seed {seed}) (max_turns 1)"
-              $"  (fighter k kate blue (gauge 100) (max_hp 1000) (hp 500) (effectiveness 999) {fighterSettings})"
+              $"  (fighter k kate blue (gauge 100) (max_hp 1000) (hp 500) (attack 100) (critical_rate 0%%) (effectiveness 999) {fighterSettings})"
               "  (fighter a kate-test-target blue (gauge 10))"
               $"  (fighter e kate-test-target red (gauge 70) {enemySettings})"
               $"  (act k {skill} {actionArgs}))" ]
@@ -23,6 +23,13 @@ let private run seed skill fighterSettings actionArgs enemySettings =
               yield name, File.ReadAllText(Path.Combine(root, name))
           yield "fixture.battle", scenario ]
     Dsl.loadMany documents |> ok |> Scenario.run |> ok
+
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/kate.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, false)>]
 [<TestCase(5, true)>]
@@ -60,3 +67,47 @@ let grandSlamBurstKeepsNormalImmunity tier cost level cooldown duration enemySet
 let sixthStarAddsEntryAp () =
     let result = run 17 "let-the-forging-begin" "(growth 6)" "" ""
     eq 25 result.State.Units["k"].ActionPoints
+
+[<TestCase(1,0,96)>]
+[<TestCase(2,0,101)>]
+[<TestCase(3,0,106)>]
+[<TestCase(4,0,116)>]
+[<TestCase(5,0,126)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor kate blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (hiya {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor hiya {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,209)>]
+[<TestCase(2,0,219)>]
+[<TestCase(3,0,219)>]
+[<TestCase(4,0,234)>]
+[<TestCase(5,0,249)>]
+[<TestCase(1,1,209)>]
+[<TestCase(5,1,249)>]
+[<TestCase(1,2,313)>]
+[<TestCase(5,2,373)>]
+[<TestCase(1,3,313)>]
+[<TestCase(5,3,373)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor kate blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (walk-off-grand-slam {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor walk-off-grand-slam {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
