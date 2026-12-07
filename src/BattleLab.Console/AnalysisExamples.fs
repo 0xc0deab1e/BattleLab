@@ -18,7 +18,8 @@ let private result show = function
     | Error error -> eprintfn "Analysis error: %A" error; 1
 
 let private contact = function
-    | UnquantifiedAttackHit(trace, target, _, _) -> Some(trace, target)
+    | UnquantifiedAttackHit(trace, target, _)
+    | CriticalAttackContact(trace, target, _, _) -> Some(trace, target)
     | AttackHit hit when hit.Result.Context.Profile.Kind = AttackDamageKind ->
         hit.Result.Context.Origin |> Option.map (fun trace -> trace, hit.TargetId)
     | _ -> None

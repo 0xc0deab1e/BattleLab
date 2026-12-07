@@ -95,7 +95,7 @@ let private has id status sim = (unit id sim).Statuses.ContainsKey status
 let private ct id skill sim = (unit id sim).Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
 let private gauge id sim = (unit id sim).Gauge
 let private contacts events =
-    events |> List.choose (function UnquantifiedAttackHit(trace,id,blocked,_) -> Some(trace.Action.Choice.SkillId,id,blocked) | _ -> None)
+    events |> List.choose (function UnquantifiedAttackHit(trace,id,blocked) -> Some(trace.Action.Choice.SkillId,id,blocked) | _ -> None)
 let private spells events =
     events |> List.choose (function SkillUsed trace -> Some(trace.Action.Kind, trace.Action.Choice.SkillId) | _ -> None)
 let private setup(extra: string) = "(fighter luna demiurge-luna blue (gauge 100) " + extra + ") (fighter e lab red)"
