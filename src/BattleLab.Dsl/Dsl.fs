@@ -607,7 +607,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"blocks_healing";"turn_start_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
         let duration =
             match Map.tryFind "duration" opts with
             | None -> Permanent
@@ -698,6 +698,7 @@ module Dsl =
                 Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier
                 DurationTick = tick; Immunities = immunity; ElementOverride = element
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
+                EndsOnSourceDeath = arg n "ends_on_source_death" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksReactionSkills = arg n "blocks_reaction_skills" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksHealing = arg n "blocks_healing" opts |> Option.map boolean |> Option.defaultValue false

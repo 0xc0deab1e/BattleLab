@@ -102,6 +102,20 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const sourceLifetime = await bothData({ op: 'batch', documents: [{
+        file: 'source-lifetime.battle', source: `
+        (status mark (category debuff) (duration owner_turn_end 2) (ends_on_source_death true))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1) (effect mark (targets chosen (apply mark)))))
+        (unit holder (stats (speed 100) (max_hp 100))
+          (skill react (input_targets none) (effect strike (targets enemies (damage 100)))))
+        (scenario (seed 0) (max_turns 2) (fighter a caster blue (gauge 100))
+          (fighter b holder red (gauge 100)) (act a cast b) (act b react))`,
+    }] });
+    const sourceDeath = sourceLifetime.events.find(event => event.kind === 'status_removed');
+    assert.equal(sourceDeath?.data.reason, 'SourceDeath');
+    assert.equal(sourceDeath.data.status.sourceId, 'a');
+    assert.equal(sourceDeath.data.status.holderId, 'b');
     const boundaryDocuments = Array.from({ length: maxDocuments + 1 }, (_, index) =>
         ({ file: `limit-${index}.battle`, source: `(status limit-${index})` }));
     const boundaryCatalog = await bothData({ op: 'catalog', documents: boundaryDocuments.slice(0, maxDocuments) });
