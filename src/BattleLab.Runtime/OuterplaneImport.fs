@@ -45,6 +45,7 @@ module internal OuterplaneImport =
               (2000005, None), ("lisha", ["meow-meow-zap"; "lightning-bolt"; "meowteor-shower"])
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
               (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
+              (2700019, None), ("resonance-rin", ["falling-moon"; "one-blade-moon-slash"; "the-one-true-sword-path"])
               (2000051, None), ("orox", ["shoulder-tackle"; "sturdy-body"; "pressure-festival"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000019, None), ("rin", ["requiem"; "shura-slash"; "doujikiri-yasutsuna"])

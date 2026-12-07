@@ -3,6 +3,7 @@
  <ItemGroup>
   <Compile Include="Tests.fs" />
   <Compile Include="RicoTests.fs" />
+  <Compile Include="ResonanceRinTests.fs" />
   <Compile Include="ShuTests.fs" />
   <Compile Include="AmeTests.fs" />
   <Compile Include="LilyTests.fs" />

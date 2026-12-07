@@ -1,0 +1,160 @@
+{
+  "entries": [
+    {
+      "id": "resonance-rin",
+      "kind": "unit",
+      "name": "Resonance Rin",
+      "localizedNames": {
+        "ko": "레조넌스 린"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-09-08"
+      },
+      "file": "units/resonance-rin.battle",
+      "dependencies": [
+        "outerplane/outerplane-penetration-up",
+        "outerplane/resonance-rin-team-crit",
+        "outerplane/resonance-rin-attack",
+        "outerplane/resonance-rin-growth-crit"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/resonance-rin",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters-slug-to-id.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters.json"
+      ],
+      "baseline": "GV 1.11.702 / 공식 2026-09-08",
+      "limitations": [
+        "복수 적 시 거합 접촉과 피격 반응은 분석할 수 없습니다.",
+        "피해 및 장비 비교에 사용하지 않습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "거합의 복수 적 접촉",
+          "specification": "Lv.5 단 하나의 검로 이후 거합을 실행하고 아군 치명 피해를 누적합니다.",
+          "missing": "복수 대상 거합의 수 및 선택 계약",
+          "required": "2인 이상 살아 있는 적의 거합 명중 순서를 실측",
+          "impact": "복수 적에서 접촉 없이 후속 행동과 팀 지원만 발생합니다.",
+          "observation": "observations/resonance-rin.md"
+        },
+        {
+          "subject": "5★ 피해 감소·정량 피해·장비·협공 보너스·WG/체인",
+          "specification": "화속성 출처 받는 최종 피해 −40%, 전용장비 피해 보정 및 피해/WG 계수",
+          "missing": "피해 출처 원소 조건, 보스 분류, 피해 계수 및 WG 계약",
+          "required": "기존 피해 계약 대조와 별도 피해 실측",
+          "impact": "현재 모델은 턴 순환·팀 스탯 지원만 검증합니다.",
+          "observation": "observations/resonance-rin.md"
+        }
+      ],
+      "scope": "중첩 치명 피해·공격력, 조건부 쿨타임, 게이지, 거합, 버스트 및 초월",
+      "observations": [
+        "observations/resonance-rin.md"
+      ],
+      "evidence": [
+        {
+          "rule": "기본/강화 단계·버스트·초월 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "고유 중첩 분류 및 거합 다중 대상 경계",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "resonance-rin-team-crit",
+      "kind": "status",
+      "name": "resonance-rin-team-crit",
+      "file": "statuses/resonance-rin-team-crit.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/resonance-rin",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters-slug-to-id.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters.json"
+      ],
+      "baseline": "GV 1.11.702 / 공식 2026-09-08",
+      "limitations": [],
+      "omissions": [],
+      "scope": "아군 치명 피해 +20%p, 최대 3중첩",
+      "evidence": [
+        {
+          "rule": "아군 치명 피해 +20%p, 최대 3중첩",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "resonance-rin-attack",
+      "kind": "status",
+      "name": "resonance-rin-attack",
+      "file": "statuses/resonance-rin-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/resonance-rin",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters-slug-to-id.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters.json"
+      ],
+      "baseline": "GV 1.11.702 / 공식 2026-09-08",
+      "limitations": [],
+      "omissions": [],
+      "scope": "자신 공격력 +15%, 최대 3중첩",
+      "evidence": [
+        {
+          "rule": "자신 공격력 +15%, 최대 3중첩",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "resonance-rin-growth-crit",
+      "kind": "status",
+      "name": "resonance-rin-growth-crit",
+      "file": "statuses/resonance-rin-growth-crit.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/resonance-rin",
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters-slug-to-id.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters.json"
+      ],
+      "baseline": "GV 1.11.702 / 공식 2026-09-08",
+      "limitations": [],
+      "omissions": [],
+      "scope": "4★ 아군 치명 피해 +4%p",
+      "evidence": [
+        {
+          "rule": "4★ 아군 치명 피해 +4%p",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "resonance-rin-sword-cycle",
+      "file": "scenarios/resonance-rin-sword-cycle.battle",
+      "definitions": [
+        "outerplane/resonance-rin"
+      ],
+      "description": "6★, S3 Lv.5 거합과 관통력, B1 경유 쿨타임 순환 및 아군 치명 피해 누적."
+    }
+  ]
+}

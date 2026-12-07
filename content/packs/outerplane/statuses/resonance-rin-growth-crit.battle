@@ -1,0 +1,3 @@
+(status resonance-rin-growth-crit
+ (category unique) (dispellable false) (stacking independent)
+ (modifier critical_damage flat 0.04 always dynamic))
