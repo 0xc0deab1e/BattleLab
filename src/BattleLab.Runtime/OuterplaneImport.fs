@@ -32,6 +32,7 @@ module internal OuterplaneImport =
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000031, None), ("cindy", ["shooting-crystal"; "shine-crystal"; "storm-crystal"])
+              (2000006, None), ("sofia", ["lunge"; "quick-assault"; "noble-strike"])
               (2000068, None), ("dahlia", ["icicle-lance"; "absolute-zero"; "diamond-dust"])
               (2000009, None), ("eva", ["firing-lens"; "healing"; "generating-boundary"])
               (2000074, None), ("dianne", ["hubby-captured"; "not-letting-you-go"; "blessed-wedding-road"])
