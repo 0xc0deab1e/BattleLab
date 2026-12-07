@@ -102,6 +102,23 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const integerClipBattle = { op: 'batch', documents: [{ file: 'integer-clip.battle', source: `
+        (unit caster (stats (speed 120) (max_hp 100) (attack 5000) (critical_damage 250%) (critical_rate 100%) (penetration 30%))
+          (skill cast (input_targets enemies 2)
+            (effect clip (targets chosen (integer_damage 3600 roll
+              (hit 50 6 reuse) (hit 200 0 reuse) (hit 50 10 reuse))))))
+        (unit target (stats (speed 1) (max_hp 50000)) (skill wait (input_targets none)))
+        (scenario (seed 2) (max_turns 1) (fighter a caster blue (gauge 100))
+          (fighter b target red (defense 2000)) (fighter c target red) (act a cast b c))
+    ` }] };
+    const integerClip = await bothData(integerClipBattle);
+    assert.equal(integerClip.state.drawCount, '0');
+    assert.equal(integerClip.events.filter(event => event.kind === 'random_decision').length, 4);
+    assert.deepEqual(integerClip.events
+        .filter(event => event.kind === 'damage_resolved')
+        .map(({ data }) => [data.context.targetId, data.context.requested, data.hpLost]),
+    [['b', 18750, 18750], ['c', 45000, 45000]]);
+    assert.deepEqual(await bothData(integerClipBattle), integerClip, 'Integer clip replay');
     const sourceLifetime = await bothData({ op: 'batch', documents: [{
         file: 'source-lifetime.battle', source: `
         (status mark (category debuff) (duration owner_turn_end 2) (ends_on_source_death true))

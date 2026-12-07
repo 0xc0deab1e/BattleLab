@@ -708,6 +708,66 @@ module Battle =
                     applyDamageWithBasis rules origin source traced id calculation.RequestedDamage profile StatFormula
         | _ -> execution
 
+    let private applyIntegerDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: IntegerDamagePlan) policy =
+        let request next amount outcome =
+            match QuantifiedDamage.toRequest amount with
+            | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
+            | Ok amount ->
+                let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
+                applyDamageWithBasis rules origin source next id amount profile StatFormula
+        match Map.tryFind id execution.State.Units with
+        | Some target when alive target ->
+            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit
+            else
+                let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
+                let penetration = plan.Input.PiercePowerRate + bonus.Numerator / bonus.Denominator
+                let inputFor outcome factor =
+                    { plan.Input with
+                        PiercePowerRate = penetration; HitFactor = factor; Outcome = outcome
+                        DamageRate = if outcome = CriticalHit then plan.CriticalDamageRate else plan.Input.DamageRate }
+                let damageId = nextDamageId execution
+                let action = origin |> Option.map _.Id
+                let roll group kind chanceKind chance (current: TurnExecution) =
+                    let random = current.State.Random
+                    let site =
+                        { Kind = $"clip/{damageId.Index}/{group}/{kind}"; SourceId = source; TargetId = Some id
+                          Action = action |> Option.map (fun key -> key.TurnNumber, key.Ordinal)
+                          TriggerId = None; StatusInstanceId = None }
+                    BattleRandom.rollAt site (DamageFormula.clampRate chance) random
+                    |> Result.map (fun (decision, updated) ->
+                        let trace =
+                            { SourceId = source; TargetId = Some id; ActionId = action; TriggerId = None; StatusInstanceId = None
+                              DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
+                              Outcome = ChanceDecided(chanceKind, decision) }
+                        decision.Succeeded, useRandom updated [trace] current)
+                let decide group current = function
+                    | ResolveHitAs outcome -> Ok(outcome, current)
+                    | RollHit ->
+                        roll group "evade" (ClipEvadeChance(damageId, group)) plan.EvadeChance current
+                        |> Result.bind (fun (evaded, next) ->
+                            if evaded then Ok(MissedHit, next)
+                            else
+                                roll group "critical" (ClipCriticalChance(damageId, group)) plan.CriticalChance next
+                                |> Result.map (fun (critical, updated) -> (if critical then CriticalHit else NormalHit), updated))
+                let groups =
+                    if List.isEmpty plan.Hits then [1000, 1, None] else plan.Hits
+                let rec calculateGroups index previous current resolved = function
+                    | [] -> Ok(List.rev resolved, current)
+                    | (factor, count, choice) :: remaining ->
+                        let choice = choice |> Option.orElse (previous |> Option.map ResolveHitAs)
+                        decide index current (defaultArg choice plan.OpeningDecision)
+                        |> Result.bind (fun (outcome, next) ->
+                            let hit = inputFor outcome (bigint (factor: int)), max 1 count
+                            calculateGroups (index + 1) (Some outcome) next (hit :: resolved) remaining)
+                match calculateGroups 0 None execution [] groups with
+                | Error error -> { execution with Failure = Some(ClipRollFailed error) }
+                | Ok ((baseline, _) :: _ as hits, next) ->
+                    let clip = QuantifiedDamage.calculateClip baseline hits
+                    let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
+                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit)
+                | Ok ([], _) -> execution
+        | _ -> execution
+
     let private apply rules (origin: ActionTrace option) execution operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
@@ -745,14 +805,7 @@ module Battle =
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
         | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
-        | ApplyIntegerDamage(id, input, policy) ->
-            let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
-            let input = { input with PiercePowerRate = input.PiercePowerRate + bonus.Numerator / bonus.Denominator }
-            match QuantifiedDamage.calculate input |> QuantifiedDamage.toRequest with
-            | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
-            | Ok amount ->
-                let profile = { DamageProfile.attack (input.Outcome = CriticalHit) with Policy = policy }
-                applyDamageWithBasis rules origin source execution id amount profile StatFormula
+        | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
         | Heal(id, amount) when amount > 0 ->
             match Map.tryFind id execution.State.Units with
             | Some unit when alive unit && unit.Hp > 0 && unit.Hp < unit.MaxHp

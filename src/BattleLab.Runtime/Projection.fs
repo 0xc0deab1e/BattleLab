@@ -116,6 +116,8 @@ module internal Projection =
                     | TriggerChance -> "trigger_chance", null
                     | CriticalHitChance key -> "critical_hit", damageId key
                     | CriticalContactChance ordinal -> "critical_contact", str (string ordinal)
+                    | ClipEvadeChance (key, group) -> "clip_evade", obj ["damageId", damageId key; "group", intNode group]
+                    | ClipCriticalChance (key, group) -> "clip_critical", obj ["damageId", damageId key; "group", intNode group]
                     | ApplicationActivationChance key -> "activation_chance", applicationId key
                     | ApplicationResistanceChance key -> "resistance_chance", applicationId key
                 obj ["kind",str kind; "relatedId",id; "probability",rational chance.Probability

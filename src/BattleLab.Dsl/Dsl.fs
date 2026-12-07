@@ -329,24 +329,31 @@ module Dsl =
             if bonuses.IsEmpty then DealScaledDamage skill else DealScaledDamageWith(skill,bonuses)
         | "integer_damage", factor :: outcome :: options ->
             let read = value statuses true
-            let hit =
-                match atom outcome with
-                | "normal" -> NormalHit
-                | "critical" -> CriticalHit
-                | "missed" -> MissedHit
-                | _ -> fail outcome "Expected normal, critical or missed"
+            let hit node =
+                match atom node with
+                | "normal" -> ResolveHitAs NormalHit
+                | "critical" -> ResolveHitAs CriticalHit
+                | "missed" -> ResolveHitAs MissedHit
+                | "roll" -> RollHit
+                | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
                 { AttackBasis = None; Factor = read factor; FlatPierce = number 0
-                  Outcome = hit; Marked = false; FinalReductions = [] }
+                  Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []; Hits = [] }
             let update skill node =
                 match parts node with
                 | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
+                | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
                 | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
+                | "hit", [factor; count; outcome] ->
+                    let selected = if atom outcome = "reuse" then None else Some(hit outcome)
+                    let group = integer 0 Int32.MaxValue factor, integer 0 Int32.MaxValue count, selected
+                    { skill with Hits = group :: skill.Hits }
                 | _ -> fail node "Unsupported integer damage option"
-            DealIntegerDamage(List.fold update initial options)
+            let skill = List.fold update initial options
+            DealIntegerDamage { skill with Hits = List.rev skill.Hits }
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
