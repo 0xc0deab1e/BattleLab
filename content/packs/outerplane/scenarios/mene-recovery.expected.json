@@ -1,0 +1,15 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "m": 1000,
+    "a": 750,
+    "e": 1000
+  },
+  "skills": [
+    "sharks-are-friends"
+  ]
+}
