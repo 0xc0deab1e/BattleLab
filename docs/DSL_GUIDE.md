@@ -84,6 +84,13 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 상태 정의와 동일성
 
+`(periodic_damage FAMILY BOUNDARY BASIS FACTOR EVALUATION STACKING [LAYERS...])`는 상태 인스턴스의 지속 피해를 정의한다.
+
+- `BOUNDARY`는 `owner_turn_start` 또는 `owner_turn_end`다. 시작 틱은 기존 시작 만료 처리 및 리터럴 피해 뒤에 실행한다. 종료 틱은 `turn_ending` 반응 이후, 종료 만료 전에 실행한다.
+- `BASIS`는 `(fixed AMOUNT)`, `value`, `remaining_turns`, `source_attack`, `source_max_hp`, `holder_max_hp`다. `FACTOR`는 퍼밀이다. `once` 또는 `per_stack`으로 인스턴스 스택의 영향을 선택한다.
+- `dynamic`은 틱 시점 스탯을 읽는다. `snapshot`은 새 인스턴스 부여 시점 스탯을 기록하며 같은 인스턴스 갱신으로 교체되지 않는다. 수치, 잔여 기간, 스택은 항상 틱 시점 인스턴스를 읽는다.
+- `defense`, `pierce`, `reduction`은 옵션이다. 생략한 계층에는 0을 사용한다. 피해는 실제 부여자에게 귀속되며 공격 접촉을 발생시키지 않는다. 계열명은 명시적 분류이고 타이밍, 계산, 스냅샷 정책은 효과별로 선택한다. 게임의 DoT별 계수와 피해 상한 소비는 관측이 필요하다.
+
 현재 상태 ID는 정의 조회와 보유자의 중첩 그룹에 함께 쓰인다. 개별 인스턴스 ID는 발동 제한 이력과 부여 시점 Modifier 평가를 식별한다. 같은 효과의 수치 변형을 다른 상태 ID로 만들면 두 정의가 공존할 수 있다.
 
 향후 계열 ID를 도입하려면 중첩 판단을 정의 조회에서 분리하고 교체, 기존 유지, 강한 효과 우선, 공존, 기간 갱신 정책을 명시해야 한다. 정의 ID로 조회하는 면역·해제·상태 조건이 계열을 대상으로 할 수 있는지, 교체 시 인스턴스 발동 이력과 Modifier 스냅샷을 어떻게 처리할지, 피해 Interceptor와 Trigger가 어느 정의를 따를지부터 결정해야 한다. 현재는 기존 상태 저장과 동작을 유지한다.
