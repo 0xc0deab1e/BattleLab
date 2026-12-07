@@ -1,0 +1,35 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "l": 1000,
+    "partner": 1000,
+    "reserve": 1000,
+    "d": 1000
+  },
+  "skills": [
+    "fox-hunt",
+    "jab"
+  ],
+  "checks": {
+    "l": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {
+        "fox-hunt": 2
+      },
+      "statuses": [
+        "lily-growth-damage"
+      ]
+    },
+    "partner": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}
