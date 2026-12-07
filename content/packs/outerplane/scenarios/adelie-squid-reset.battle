@@ -1,0 +1,8 @@
+(unit squid-fixture-enemy (stats (speed 80) (max_hp 2000) (defense 0))
+ (element water)
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter captain adelie blue (growth 2) (gauge 100) (attack 1000) (critical_rate 0%) (damage_increase 0%))
+ (fighter weak squid-fixture-enemy red (hp 800))
+ (fighter tough squid-fixture-enemy red)
+ (act captain delicious-squid))

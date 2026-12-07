@@ -1,0 +1,13 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"captain": 6862, "weak": 0, "tough": 1080},
+  "skills": ["delicious-squid"],
+  "bursts": [],
+  "checks": {
+    "captain": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "weak": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []},
+    "tough": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": []}
+  }
+}
