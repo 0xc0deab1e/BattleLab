@@ -101,10 +101,11 @@ let ultimateSupportRespectsElementAndUpgrade level healing reduction gauge coold
     eq true (has "bruise" result.State.Units["b"])
     eq (Some cooldown) (Map.tryFind "arise" result.State.Units["s"].Cooldowns)
 
-[<TestCase(3,1,80,false,false)>]
-[<TestCase(3,2,120,true,false)>]
-[<TestCase(5,3,160,true,true)>]
-let burstStagesAreCumulative growth burst cost cleanseAll revival =
+[<TestCase(3,1,80,false,false,200,500)>]
+[<TestCase(3,2,120,true,false,200,500)>]
+// The 4★ team HP bonus applies to both the ally's starting HP and Saeran's max HP.
+[<TestCase(5,3,160,true,true,210,525)>]
+let burstStagesAreCumulative growth burst cost cleanseAll revival initialHp healing =
     let result = run $"""
     (status bruise (category debuff) (duration owner_turn_end 3))
     (unit helper (stats (speed 80) (max_hp 2000))
@@ -116,8 +117,7 @@ let burstStagesAreCumulative growth burst cost cleanseAll revival =
       (fighter e helper red)
       (act s gaze-upon-us (burst {burst})))
     """
-    let ownHp = result.State.Units["s"].MaxHp
-    eq (200 + ownHp / 2) result.State.Units["a"].Hp
+    eq (initialHp + healing) result.State.Units["a"].Hp
     eq 25 result.State.Units["s"].ActionPoints
     eq 50 result.State.Units["a"].ActionPoints
     eq (not cleanseAll) (has "bruise" result.State.Units["a"])
