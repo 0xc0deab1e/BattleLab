@@ -716,7 +716,7 @@ module Battle =
         |> Seq.toList
         |> List.fold (fun current binding ->
             let unit = current.State.Units[holder]
-            match current.Failure, unit.IsDead, StatusInstance.tryFind binding unit.Statuses with
+            match current.Failure, unit.IsDead || unit.Hp <= 0, StatusInstance.tryFind binding unit.Statuses with
             | None, false, Some status ->
                 match status.Definition.PeriodicDamage with
                 | Some policy when policy.Timing = timing -> applyStatusDot rules None status policy 1000 current

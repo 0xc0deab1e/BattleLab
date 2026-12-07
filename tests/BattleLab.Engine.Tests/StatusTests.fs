@@ -84,6 +84,28 @@ let ``periodic instances use their own sources and snapshots and retain the lega
     eq Map.empty after.Units["e"].Statuses
 
 [<Test>]
+let ``periodic instances respect lethal damage and source death endings`` () =
+    let damage amount boundary =
+        { Family = "test"; Timing = boundary; Basis = DotConstant amount; Factor = 1000
+          PerStack = false; Snapshot = false; UseDefense = false; UsePierce = false; UseReduction = false }
+    let lethal = definition "lethal" (fun p -> { p with PeriodicDamage = Some(damage 100 DotTurnEnd) })
+    let tail = definition "tail" (fun p -> { p with PeriodicDamage = Some(damage 5 DotTurnEnd) })
+    let tether = definition "tether" (fun p ->
+        { p with PeriodicDamage = Some(damage 10 DotTurnStart); EndsOnSourceDeath = true })
+    let triggers = TriggerEvaluator.compileWithStatuses [lethal; tail; tether] []
+    let seeded, _ =
+        turn "b" "grant" [grant "e" "lethal" "a" 0; grant "e" "tail" "b" 0; grant "b" "tether" "a" 0] triggers (fresh ())
+    let after, events = turn "e" "attack" [Strike("a", 100, false)] triggers seeded
+    eq true after.Units["e"].IsDead
+    eq false (after.Units["b"].Statuses.ContainsKey "tether")
+    eq [ "a", 100 ]
+        (events |> List.choose (function
+            | DamageResolved result when result.Context.Profile.Kind = PeriodicDamage ->
+                Some(result.Context.SourceId, result.HpLost)
+            | _ -> None))
+    eq [SourceDeath] (events |> List.choose (function StatusRemoved("b", "tether", _, reason) -> Some reason | _ -> None))
+
+[<Test>]
 let ``flat and additive rates are applied in order and leave base stats intact`` () =
     let flat stat amount = { Stat = stat; Amount = Flat(r amount); Condition = Always }
     let rate stat amount = { Stat = stat; Amount = Rate(Rational.ofDecimal amount); Condition = Always }
