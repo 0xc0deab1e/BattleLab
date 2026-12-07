@@ -16,6 +16,7 @@ type Skill =
       PreventsEnemyResponses: bool
       InputTargets: InputTargetPolicy
       Selectable: bool
+      SelectionCondition: Condition option
       ApplicationBonus: Value option
       DamagePolicy: DamagePolicy
       Effects: (string * Effect) list
@@ -295,6 +296,10 @@ module Scenario =
             | SelectTargets(selector, count) ->
                 EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
             | IfTargets _ -> invalidOp "Target policy should be resolved")
+        let selectionAllowed state actor (choice: ActionChoice) =
+            match (variant actor choice).SelectionCondition with
+            | None -> Ok true
+            | Some condition -> EffectEvaluator.matchesInput state (selectionAction actor choice) condition
         let rec validPolicy = function
             | SelectTargets(selector, count) -> count >= 0 && Target.isInputSelector selector
             | IfTargets(test, yes, no) -> Target.isInputCondition test && validPolicy yes && validPolicy no
@@ -336,6 +341,7 @@ module Scenario =
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
+              SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
               PreventsEnemyResponses = fun actor id -> getSkill actor id |> Option.exists _.PreventsEnemyResponses
               BurstCost = burstCost
@@ -353,8 +359,10 @@ module Scenario =
                     let candidates = decision.TargetCandidates(id, level)
                     let choice = { SkillId = id; BurstLevel = level; Targets = [] }
                     let policy =
-                        resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets
-                        |> Result.defaultValue NoInput
+                        match resolvePolicy decision.State (selectionAction actor choice) (variant actor choice).InputTargets, candidates with
+                        | Ok Unrestricted, Some(Some count, _) -> SelectTargets(Target.create Enemies, count)
+                        | Ok policy, _ -> policy
+                        | Error _, _ -> NoInput
                     let currentCost =
                         contract.BurstCost decision.State actor id level |> Option.defaultValue cost
                     let option =
@@ -366,6 +374,7 @@ module Scenario =
                         elif cooldown > 0 then Some "cooldown"
                         elif (contract.BurstCost state actor id level).IsNone then Some "locked"
                         elif currentCost > owner.ActionPoints then Some "ap"
+                        elif Battle.selectionAllowed contract state decision.Turn choice = Ok false then Some "condition"
                         else Some "targets"
                     let effects = if presentation then (variant actor choice).Effects |> List.map snd else []
                     let operations = List.collect EffectEvaluator.allOperations effects
