@@ -1,0 +1,3 @@
+(status resonance-rin-team-crit
+ (category unique) (dispellable false) (stacking add_stacks 3)
+ (modifier critical_damage flat 0.20 always dynamic))

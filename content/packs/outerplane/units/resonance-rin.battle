@@ -1,0 +1,50 @@
+; GV 1.11.702 Lv120 6★ Geas ON codex reference minus the one modeled +4%p growth bonus.
+(unit resonance-rin
+ (growth_range 3 6)
+ (stats (speed 136) (max_hp 7618) (attack 2665) (defense 1326)
+   (critical_rate 20%) (critical_damage 184%) (damage_increase 6%)
+   (effectiveness 140) (resilience 144))
+ (element water) (battle_type striker) (ultimate the-one-true-sword-path)
+ (skill falling-moon (slot 1) (display_name 낙월) (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact)))
+   (effect team-crit (targets allies (apply resonance-rin-team-crit)))
+   (level 2) (level 3) (level 4) (level 5))
+ (skill one-blade-moon-slash (slot 2) (display_name "일도 - 참월") (input_targets none)
+   (cooldown 4) (cooldown_before_effects true) (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (effect reset-self (when (> (status_count actor buff) 0)
+     (targets self (clear_cooldown one-blade-moon-slash))))
+   (effect reduce-ultimate (targets self (lower_cooldown the-one-true-sword-path 1)))
+   (effect attack-up (targets self (apply resonance-rin-attack)))
+   (level 2) (level 3 (cooldown 3)) (level 4) (level 5)
+   (burst 1 80 0
+     (effect reduce-ultimate (targets self (lower_cooldown the-one-true-sword-path 2))))
+   (burst 2 120 3)
+   (burst 3 160 5
+     (effect contact (sequence
+       (targets self (attack_variant resonance-rin-moon-slash-enhanced))
+       (targets enemies (attack_contact))))
+     (effect reduce-ultimate (targets self (clear_cooldown the-one-true-sword-path)))))
+ (skill the-one-true-sword-path (slot 3) (display_name "단 하나의 검로") (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect penetration (targets self (apply outerplane-penetration-up)))
+   (effect contact (targets enemies (attack_contact)))
+   (effect priority (targets self (gauge 100%p)))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4 (effect penetration (each self (apply outerplane-penetration-up)
+     (extend_status outerplane-penetration-up 1))))
+   (level 5 (effect iai (targets self (follow_up resonance-iai)))))
+ (skill resonance-iai (display_name 거합) (selectable false) (input_targets none)
+   ; In multi-enemy combat the extra hit's selection is not established.
+   (effect contact (when (= (target_count enemies) 1) (targets enemies (attack_contact))))
+   (effect team-crit (targets allies (apply resonance-rin-team-crit))))
+ (unlock (growth 4 manual) falling-moon
+   (trigger resonance-rin-growth entered_battle owner 1 (targets allies (apply resonance-rin-growth-crit))))
+ (unlock (growth 4 assembled) falling-moon
+   (trigger resonance-rin-growth entered_battle owner 1 (targets other_allies (apply resonance-rin-growth-crit))))
+ (unlock (growth 6) falling-moon
+   (trigger resonance-rin-entry entered_battle owner 1 (targets self (ap 25))))
+ (unlock (growth 6) falling-moon
+   (trigger resonance-rin-fire-priority action_finished enemy (per_action 1)
+     (when (element_is event_source fire)) (targets self (gauge 20%p)))))
