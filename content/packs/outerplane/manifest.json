@@ -2,8 +2,218 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.13.0",
+  "version": "0.19.0",
   "entries": [
+    {
+      "id": "eternal",
+      "kind": "unit",
+      "name": "Eternal",
+      "localizedNames": {
+        "ko": "이터널"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-06-07"
+      },
+      "file": "units/eternal.battle",
+      "dependencies": [
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/eternal-burn-marker",
+        "outerplane/eternal-growth-effectiveness",
+        "outerplane/eternal-gear-effectiveness",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-heal-block"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal",
+        "https://github.com/Sevih/gear-solver/blob/0a5ac15fca28bf42fd9d7dd9fbcfebb5a1c50e57/data/derived/characters.json"
+      ],
+      "baseline": "Lv.120 6성 장비 없음 기준 참조 스탯, 초월 팀 효과는 별도",
+      "scope": "2인 공격 접촉·적 전체 약화·해제·버스트·초월·전용장비",
+      "observations": [
+        "observations/eternal.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공개 강화 확률, 범위, AP·전용장비",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "상태 공통 배율, 해제·화상 판정, 참조 스탯 해석",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격 계수, 명중, 실제 화상 피해, 강화 효과 강탈 및 체인 미산정."
+      ],
+      "omissions": [
+        {
+          "subject": "피해 및 강탈",
+          "specification": "공격 피해·화상 틱·B3 버프 강탈",
+          "missing": "피해 및 강탈 처리 근거/계약",
+          "required": "실측과 기존 DSL 이후 평가",
+          "impact": "정량 피해와 버프 이동 제외",
+          "observation": "observations/eternal.md"
+        }
+      ]
+    },
+    {
+      "id": "outerplane-speed-down",
+      "kind": "status",
+      "name": "속도 감소",
+      "file": "statuses/outerplane-speed-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "속도 -30%",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-attack-down",
+      "kind": "status",
+      "name": "공격력 감소",
+      "file": "statuses/outerplane-attack-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "공격력 -50%",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-effectiveness-up",
+      "kind": "status",
+      "name": "효과 적중 증가",
+      "file": "statuses/outerplane-effectiveness-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "효과 적중 +50",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eternal-burn-marker",
+      "kind": "status",
+      "name": "화상 표시",
+      "file": "statuses/eternal-burn-marker.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "화상 지속 및 해제 추적; 피해 없음",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eternal-growth-effectiveness",
+      "kind": "status",
+      "name": "이터널 초월 효과 적중",
+      "file": "statuses/eternal-growth-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "아군 효과 적중 +3씩 2단계",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eternal-gear-effectiveness",
+      "kind": "status",
+      "name": "이터널 장비 효과 적중",
+      "file": "statuses/eternal-gear-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "전용장비 +10 효과 적중 +100%",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
     {
       "id": "dianne",
       "kind": "unit",
@@ -289,8 +499,20 @@
       "id": "monad-eva",
       "kind": "unit",
       "name": "Monad Eva",
-      "localizedNames": { "ko": "모나드 에바" },
-      "profile": { "element": "light", "battleType": "회복형", "subclass": "세이지", "rarity": 3, "growth": [3, 6], "released": "2024-05-21" },
+      "localizedNames": {
+        "ko": "모나드 에바"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-05-21"
+      },
       "file": "units/monad-eva.battle",
       "dependencies": [
         "outerplane/outerplane-extra-skill-seal",
@@ -302,50 +524,101 @@
       ],
       "implementation": "Partial",
       "verification": "Tested",
-      "sources": ["https://kr.outerpedia.com/characters/monad-eva", "https://www.youtube.com/watch?v=xmzgtcPHmT4", "사용자 제공 전투 관측 및 명세"],
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva",
+        "https://www.youtube.com/watch?v=xmzgtcPHmT4",
+        "사용자 제공 전투 관측 및 명세"
+      ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
       "scope": "협공과 회복, 약화 효과 대응 및 추가 스킬 봉인, 무적과 속도 증가, 초월과 전용장비",
-      "observations": ["observations/monad-eva.md"],
-      "evidence": [
-        { "rule": "공개 자료의 회복률·버스트 비용·초월·전용장비 효과", "level": "SourceDerived" },
-        { "rule": "모든 자동 스킬에 대한 봉인, 협공 순서, 약화 효과 적용 이후 신속 대응 경계", "level": "Hypothesis" },
-        { "rule": "S2 단계별 역산, 체력 비율과 동률, B2 AP 지급 대상", "level": "Hypothesis" }
+      "observations": [
+        "observations/monad-eva.md"
       ],
-      "limitations": ["광역·단일 피해 산정과 암속성 대상 전용장비 피해 감소 메인 옵션은 별도 검증이 필요하다."],
+      "evidence": [
+        {
+          "rule": "공개 자료의 회복률·버스트 비용·초월·전용장비 효과",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "모든 자동 스킬에 대한 봉인, 협공 순서, 약화 효과 적용 이후 신속 대응 경계",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S2 단계별 역산, 체력 비율과 동률, B2 AP 지급 대상",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "광역·단일 피해 산정과 암속성 대상 전용장비 피해 감소 메인 옵션은 별도 검증이 필요하다."
+      ],
       "omissions": [
-        { "subject": "피해 및 전용장비 메인 옵션", "specification": "S1 피해와 암속성 상대 피해 감소", "missing": "피해 계수 및 속성 조건부 감소", "required": "피해 수치 실측 및 전용장비 조건 검증", "impact": "공격 접촉만 처리", "observation": "observations/monad-eva.md" },
-        { "subject": "WG·CP·체인", "specification": "약점 게이지 및 체인 패시브", "missing": "해당 전투 자원과 발동 규칙", "required": "체인 모델", "impact": "관련 자원 및 효과 계산 제외", "observation": "observations/monad-eva.md" }
+        {
+          "subject": "피해 및 전용장비 메인 옵션",
+          "specification": "S1 피해와 암속성 상대 피해 감소",
+          "missing": "피해 계수 및 속성 조건부 감소",
+          "required": "피해 수치 실측 및 전용장비 조건 검증",
+          "impact": "공격 접촉만 처리",
+          "observation": "observations/monad-eva.md"
+        },
+        {
+          "subject": "WG·CP·체인",
+          "specification": "약점 게이지 및 체인 패시브",
+          "missing": "해당 전투 자원과 발동 규칙",
+          "required": "체인 모델",
+          "impact": "관련 자원 및 효과 계산 제외",
+          "observation": "observations/monad-eva.md"
+        }
       ]
     },
     {
       "id": "outerplane-extra-skill-seal",
       "kind": "status",
       "name": "Extra Skill Seal",
-      "localizedNames": { "ko": "추가 스킬 봉인" },
+      "localizedNames": {
+        "ko": "추가 스킬 봉인"
+      },
       "file": "statuses/outerplane-extra-skill-seal.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
-      "sources": ["https://kr.outerpedia.com/characters/monad-eva"],
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva"
+      ],
       "baseline": "BattleLab 자동 스킬 계약",
       "scope": "해제 가능한 1턴 약화 효과. 자동 스킬의 예약과 실행 제한",
-      "evidence": [{ "rule": "모든 자동 스킬 유형을 동일하게 차단", "level": "Hypothesis" }],
-      "limitations": ["반응 유형별 예외는 관측 자료가 필요하다."],
+      "evidence": [
+        {
+          "rule": "모든 자동 스킬 유형을 동일하게 차단",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "반응 유형별 예외는 관측 자료가 필요하다."
+      ],
       "omissions": []
     },
     {
       "id": "outerplane-freeze",
       "kind": "status",
       "name": "Freeze",
-      "localizedNames": { "ko": "빙결" },
+      "localizedNames": {
+        "ko": "빙결"
+      },
       "file": "statuses/outerplane-freeze.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
-      "sources": ["https://kr.outerpedia.com/characters/monad-eva"],
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva"
+      ],
       "baseline": "BattleLab 행동 불능 및 적용 판정",
       "scope": "빙결 면역 판정과 1턴 행동 불능",
-      "evidence": [{ "rule": "에바의 빙결 면역", "level": "SourceDerived" }],
+      "evidence": [
+        {
+          "rule": "에바의 빙결 면역",
+          "level": "SourceDerived"
+        }
+      ],
       "limitations": [],
       "omissions": []
     },
@@ -353,18 +626,36 @@
       "id": "outerplane-silence",
       "kind": "status",
       "name": "Silence",
-      "localizedNames": { "ko": "침묵" },
+      "localizedNames": {
+        "ko": "침묵"
+      },
       "file": "statuses/outerplane-silence.battle",
       "dependencies": [],
       "implementation": "Partial",
       "verification": "Tested",
-      "sources": ["https://kr.outerpedia.com/characters/monad-eva"],
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva"
+      ],
       "baseline": "BattleLab 약화 효과 적용 판정",
       "scope": "침묵 약화 효과와 에바의 개별 면역 판정",
-      "evidence": [{ "rule": "에바의 침묵 면역", "level": "SourceDerived" }],
-      "limitations": ["침묵에 걸린 다른 캐릭터의 스킬 사용 제한은 별도 모델이 필요하다."],
+      "evidence": [
+        {
+          "rule": "에바의 침묵 면역",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "침묵에 걸린 다른 캐릭터의 스킬 사용 제한은 별도 모델이 필요하다."
+      ],
       "omissions": [
-        { "subject": "침묵의 스킬 제한", "specification": "침묵 상태의 사용 가능 행동", "missing": "개별 스킬 제한", "required": "침묵과 행동 유형별 선택 규칙 확인", "impact": "약화 분류와 면역 판정만 사용", "observation": "observations/monad-eva.md" }
+        {
+          "subject": "침묵의 스킬 제한",
+          "specification": "침묵 상태의 사용 가능 행동",
+          "missing": "개별 스킬 제한",
+          "required": "침묵과 행동 유형별 선택 규칙 확인",
+          "impact": "약화 분류와 면역 판정만 사용",
+          "observation": "observations/monad-eva.md"
+        }
       ]
     },
     {
@@ -551,7 +842,9 @@
       ],
       "baseline": "BattleLab 모델 v1",
       "scope": "감속 조건 캡처와 아군 턴 종료·반격 스킬 완료 연계",
-      "observations": ["observations/mystic-sage-ame.md"],
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
       "evidence": [
         {
           "rule": "상태 지속시간·대상 처리의 실행 정책",
@@ -1291,12 +1584,26 @@
       "id": "demiurge-drakhan",
       "kind": "unit",
       "name": "Demiurge Drakhan",
-      "localizedNames": { "ko": "데미우르고스 드레이칸" },
-      "profile": { "element": "light", "battleType": "방어형", "subclass": "스위퍼", "rarity": 3, "growth": [3, 6], "released": "2023-11-21" },
+      "localizedNames": {
+        "ko": "데미우르고스 드레이칸"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "방어형",
+        "subclass": "스위퍼",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-11-21"
+      },
       "file": "units/demiurge-drakhan.battle",
       "dependencies": [
-        "outerplane/demiurge-drakhan-loyalty", "outerplane/demiurge-drakhan-area-protection",
-        "outerplane/demiurge-drakhan-growth-penetration", "outerplane/outerplane-penetration-up",
+        "outerplane/demiurge-drakhan-loyalty",
+        "outerplane/demiurge-drakhan-area-protection",
+        "outerplane/demiurge-drakhan-growth-penetration",
+        "outerplane/outerplane-penetration-up",
         "outerplane/outerplane-defense-up"
       ],
       "implementation": "Partial",
@@ -1308,78 +1615,194 @@
       ],
       "baseline": "2026-02-24 밸런스 패치, Outerpedia Lv.120 참조",
       "scope": "S1 고정 피해와 소멸, S2 보호·버프, S3 비정량 접촉, 초월 반응과 전용장비",
-      "observations": ["observations/demiurge-drakhan.md"],
-      "evidence": [
-        { "rule": "35% 분담, S1 고정량 2%, 초월 광역 감소 및 반응 수치, 장비 최대 HP", "level": "SourceDerived" },
-        { "rule": "최대 HP 우선 분담, 피해 계층, 소멸의 고정 피해 승계 및 회복 산정", "level": "Hypothesis" }
+      "observations": [
+        "observations/demiurge-drakhan.md"
       ],
-      "limitations": ["Lv.120 표시값을 편성 기본값으로 사용한다. 공통 초월 스탯을 중복 적용하지 않는다."],
+      "evidence": [
+        {
+          "rule": "35% 분담, S1 고정량 2%, 초월 광역 감소 및 반응 수치, 장비 최대 HP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "최대 HP 우선 분담, 피해 계층, 소멸의 고정 피해 승계 및 회복 산정",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "Lv.120 표시값을 편성 기본값으로 사용한다. 공통 초월 스탯을 중복 적용하지 않는다."
+      ],
       "omissions": [
-        { "subject": "정량 공격과 강화", "specification": "S1·S3의 최대 HP 비례 피해, B2·S3 잃은 HP 보정과 S3 방어력 30% 무시, B3 강화 피해",
-          "missing": "일반·강화 공격의 기본 계수와 잃은 HP 함수", "required": "스킬별 피해 계수와 적용 순서", "impact": "S1 고정 피해가 실제 HP를 차감하고 일반 부분과 S3는 접촉을 기록한다.", "observation": "최대 HP와 잃은 HP를 독립적으로 변경한 피해 비교" },
-        { "subject": "S2 실드", "specification": "자신을 제외한 생존 아군 실드 2턴, Lv.2/4 강화", "missing": "단계별 대상 흡수량",
-          "required": "시전자 최대 HP와 강화 수준별 실드 계수", "impact": "S2 실드로 흡수되는 피해는 분석에 포함되지 않는다.", "observation": "같은 피해로 실드 소모량 측정" },
-        { "subject": "전용 장비 주 옵션", "specification": "암속성 상대에게 받는 피해 감소", "missing": "보정량과 적용 계층",
-          "required": "장비 유무에 따른 암속성 피해 관측", "impact": "암속성 상대 피해를 별도로 보정하지 않는다.", "observation": "동일 공격의 장비 전후 피해 비교" },
-        { "subject": "WG·CP·체인·협공", "specification": "컴패니언 WG 3 추가 감소와 체인·협공 최대 HP 비례 및 강화",
-          "missing": "해당 자원과 자동 행동의 실행 계약", "required": "공통 체인과 협공 모델", "impact": "체인·협공과 브레이크를 계산하지 않는다.", "observation": "일반 공격과 별도로 체인 및 협공 피해·WG 기록" }
+        {
+          "subject": "정량 공격과 강화",
+          "specification": "S1·S3의 최대 HP 비례 피해, B2·S3 잃은 HP 보정과 S3 방어력 30% 무시, B3 강화 피해",
+          "missing": "일반·강화 공격의 기본 계수와 잃은 HP 함수",
+          "required": "스킬별 피해 계수와 적용 순서",
+          "impact": "S1 고정 피해가 실제 HP를 차감하고 일반 부분과 S3는 접촉을 기록한다.",
+          "observation": "최대 HP와 잃은 HP를 독립적으로 변경한 피해 비교"
+        },
+        {
+          "subject": "S2 실드",
+          "specification": "자신을 제외한 생존 아군 실드 2턴, Lv.2/4 강화",
+          "missing": "단계별 대상 흡수량",
+          "required": "시전자 최대 HP와 강화 수준별 실드 계수",
+          "impact": "S2 실드로 흡수되는 피해는 분석에 포함되지 않는다.",
+          "observation": "같은 피해로 실드 소모량 측정"
+        },
+        {
+          "subject": "전용 장비 주 옵션",
+          "specification": "암속성 상대에게 받는 피해 감소",
+          "missing": "보정량과 적용 계층",
+          "required": "장비 유무에 따른 암속성 피해 관측",
+          "impact": "암속성 상대 피해를 별도로 보정하지 않는다.",
+          "observation": "동일 공격의 장비 전후 피해 비교"
+        },
+        {
+          "subject": "WG·CP·체인·협공",
+          "specification": "컴패니언 WG 3 추가 감소와 체인·협공 최대 HP 비례 및 강화",
+          "missing": "해당 자원과 자동 행동의 실행 계약",
+          "required": "공통 체인과 협공 모델",
+          "impact": "체인·협공과 브레이크를 계산하지 않는다.",
+          "observation": "일반 공격과 별도로 체인 및 협공 피해·WG 기록"
+        }
       ]
     },
     {
-      "id": "demiurge-drakhan-loyalty", "kind": "status", "name": "충의를 보여라",
-      "file": "statuses/demiurge-drakhan-loyalty.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/", "https://outerpedia.com/characters/demiurge-drakhan"],
-      "baseline": "2026-02-24 패치", "scope": "다른 아군의 피해 35% 비치사 분담",
-      "evidence": [{ "rule": "최대 HP 우선 및 편성 순서 동률", "level": "Hypothesis" }],
-      "limitations": ["실드 이전 분담과 비치사 제한분 소멸을 적용한다."], "omissions": []
+      "id": "demiurge-drakhan-loyalty",
+      "kind": "status",
+      "name": "충의를 보여라",
+      "file": "statuses/demiurge-drakhan-loyalty.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
+        "https://outerpedia.com/characters/demiurge-drakhan"
+      ],
+      "baseline": "2026-02-24 패치",
+      "scope": "다른 아군의 피해 35% 비치사 분담",
+      "evidence": [
+        {
+          "rule": "최대 HP 우선 및 편성 순서 동률",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "실드 이전 분담과 비치사 제한분 소멸을 적용한다."
+      ],
+      "omissions": []
     },
     {
-      "id": "demiurge-drakhan-area-protection", "kind": "status", "name": "드레이칸 광역 피해 감소",
-      "file": "statuses/demiurge-drakhan-area-protection.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/"],
-      "baseline": "2026-02-24 패치", "scope": "광역 공격 피해 30% 감소",
-      "evidence": [{ "rule": "광역 공격에 0.7배 Interceptor 적용", "level": "Hypothesis" }],
-      "limitations": [], "omissions": []
+      "id": "demiurge-drakhan-area-protection",
+      "kind": "status",
+      "name": "드레이칸 광역 피해 감소",
+      "file": "statuses/demiurge-drakhan-area-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/"
+      ],
+      "baseline": "2026-02-24 패치",
+      "scope": "광역 공격 피해 30% 감소",
+      "evidence": [
+        {
+          "rule": "광역 공격에 0.7배 Interceptor 적용",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     },
     {
-      "id": "demiurge-drakhan-growth-penetration", "kind": "status", "name": "드레이칸 6성 관통력",
-      "file": "statuses/demiurge-drakhan-growth-penetration.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/"],
-      "baseline": "2026-02-24 패치", "scope": "10%p 관통력, 최대 세 중첩",
-      "evidence": [{ "rule": "아군 피격 시 공격당 한 중첩", "level": "SourceDerived" }],
-      "limitations": [], "omissions": []
+      "id": "demiurge-drakhan-growth-penetration",
+      "kind": "status",
+      "name": "드레이칸 6성 관통력",
+      "file": "statuses/demiurge-drakhan-growth-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/"
+      ],
+      "baseline": "2026-02-24 패치",
+      "scope": "10%p 관통력, 최대 세 중첩",
+      "evidence": [
+        {
+          "rule": "아군 피격 시 공격당 한 중첩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     },
     {
-      "id": "outerplane-penetration-up", "kind": "status", "name": "관통력 증가",
-      "file": "statuses/outerplane-penetration-up.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://games.mtlv.tech/outerplane/"],
-      "baseline": "공개 공통 상태 설명", "scope": "관통력 +30%p, 보유자 2턴",
-      "evidence": [{ "rule": "관통력 증가", "level": "SourceDerived" }],
-      "limitations": [], "omissions": []
+      "id": "outerplane-penetration-up",
+      "kind": "status",
+      "name": "관통력 증가",
+      "file": "statuses/outerplane-penetration-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "공개 공통 상태 설명",
+      "scope": "관통력 +30%p, 보유자 2턴",
+      "evidence": [
+        {
+          "rule": "관통력 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     },
     {
-      "id": "outerplane-defense-up", "kind": "status", "name": "방어력 증가",
-      "file": "statuses/outerplane-defense-up.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://games.mtlv.tech/outerplane/"],
-      "baseline": "공개 공통 상태 설명", "scope": "방어력 +50%, 보유자 2턴",
-      "evidence": [{ "rule": "방어력 증가", "level": "SourceDerived" }],
-      "limitations": [], "omissions": []
+      "id": "outerplane-defense-up",
+      "kind": "status",
+      "name": "방어력 증가",
+      "file": "statuses/outerplane-defense-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "공개 공통 상태 설명",
+      "scope": "방어력 +50%, 보유자 2턴",
+      "evidence": [
+        {
+          "rule": "방어력 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     },
     {
       "id": "demiurge-astei",
       "kind": "unit",
       "name": "Demiurge Astei",
-      "localizedNames": { "ko": "데미우르고스 아스테" },
-      "profile": { "element": "dark", "battleType": "마법형", "subclass": "위저드", "rarity": 3, "growth": [3, 6], "released": "2023-08-29" },
+      "localizedNames": {
+        "ko": "데미우르고스 아스테"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-08-29"
+      },
       "file": "units/demiurge-astei.battle",
       "dependencies": [
-        "outerplane/demiurge-astei-caretaker", "outerplane/demiurge-astei-martyrdom",
-        "outerplane/demiurge-astei-growth-critical", "outerplane/outerplane-speed-up",
+        "outerplane/demiurge-astei-caretaker",
+        "outerplane/demiurge-astei-martyrdom",
+        "outerplane/demiurge-astei-growth-critical",
+        "outerplane/outerplane-speed-up",
         "outerplane/outerplane-debuff-immunity"
       ],
       "implementation": "Partial",
@@ -1392,70 +1815,153 @@
       ],
       "baseline": "2026-01-27 한국어 패치와 Lv.120 참조값, BattleLab 버스트 해금 정책",
       "scope": "비정량 공격 접촉, S2 자동 자체 부활, 관리자·순교, 버스트·초월·전용장비의 자원 및 상태 효과",
-      "observations": ["observations/demiurge-astei.md"],
-      "evidence": [
-        { "rule": "S2 CT 및 부활 강화, 버스트 비용, 입장 AP, 장비 +10 AP", "level": "SourceDerived" },
-        { "rule": "순교 처치 귀속·만료 경계·부활 우선순위와 관리자 연장 순서", "level": "Hypothesis" },
-        { "rule": "강화 공격 범위, 피해 연산 계층 및 사망 누적의 게임 내 포함 범위", "level": "Unknown" }
+      "observations": [
+        "observations/demiurge-astei.md"
       ],
-      "limitations": ["Lv.120 참조 공격력·방어력·HP를 편성 기본값으로 사용한다. 초월별 스탯 환산은 적용하지 않는다."],
+      "evidence": [
+        {
+          "rule": "S2 CT 및 부활 강화, 버스트 비용, 입장 AP, 장비 +10 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "순교 처치 귀속·만료 경계·부활 우선순위와 관리자 연장 순서",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "강화 공격 범위, 피해 연산 계층 및 사망 누적의 게임 내 포함 범위",
+          "level": "Unknown"
+        }
+      ],
+      "limitations": [
+        "Lv.120 참조 공격력·방어력·HP를 편성 기본값으로 사용한다. 초월별 스탯 환산은 적용하지 않는다."
+      ],
       "omissions": [
-        { "subject": "정량 피해와 강화 공격",
+        {
+          "subject": "정량 피해와 강화 공격",
           "specification": "관리자 일반 +30%·보스 +80%, S3 방어 무시 30%·대상 수 최대 +60%·사망당 +5%, 6초월 최대 HP 비례 및 강화·버스트 보정",
           "missing": "공격 계수, 강화 대상 범위, 대상 수 함수, 사망 집계 범위와 보정 계층",
           "required": "공격별 계수, 대상 수별 실측과 부활·재사망 관측",
           "impact": "아스테의 직접 공격은 HP를 차감하거나 처치를 발생시키지 않는다.",
-          "observation": "관리자 보유, 대상 수, 누적 사망 및 보스 여부를 분리해 피해 관측" },
-        { "subject": "장비 주 옵션",
+          "observation": "관리자 보유, 대상 수, 누적 사망 및 보스 여부를 분리해 피해 관측"
+        },
+        {
+          "subject": "장비 주 옵션",
           "specification": "명속성 상대 보너스",
           "missing": "공식 명중과 Outerpedia 피해 증가 표기의 정합성 및 적용값",
           "required": "동일 패치의 실제 장비 옵션",
           "impact": "명속성 대상 주 옵션을 계산하지 않는다.",
-          "observation": "장비 착용 유무에 따른 명속성 상대 판정과 피해 비교" },
-        { "subject": "WG·CP·체인·협공",
+          "observation": "장비 착용 유무에 따른 명속성 상대 판정과 피해 비교"
+        },
+        {
+          "subject": "WG·CP·체인·협공",
           "specification": "체인 스타터 추가 WG 5, 협공 속도 증가 1턴, 강화별 WG와 피해, 4초월 체인 WG +1",
           "missing": "자원·행동 계약",
           "required": "체인, WG 및 협공을 지원하는 공통 모델",
           "impact": "체인이나 협공 효과 및 브레이크를 산정하지 않는다.",
-          "observation": "체인과 협공을 분리한 WG·속도 관측" }
+          "observation": "체인과 협공을 분리한 WG·속도 관측"
+        }
       ]
     },
     {
-      "id": "demiurge-astei-caretaker", "kind": "status", "name": "모형 정원의 관리자",
-      "file": "statuses/demiurge-astei-caretaker.battle", "dependencies": [],
-      "implementation": "Partial", "verification": "Tested",
-      "sources": ["https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"],
-      "baseline": "2026-01-27 한국어 패치", "scope": "지속시간, 사망 종료, 해제 불가, 강화 공격 조건",
-      "evidence": [{ "rule": "자체 부활 후 1턴, 일반 해제 불가", "level": "SourceDerived" }],
-      "limitations": ["피해 보정은 비정량 공격과 분리해 기록한다."],
-      "omissions": [{ "subject": "관리자 피해", "specification": "일반 +30%, 보스 +80%", "missing": "보정식과 적용 계층", "required": "정량 공격과 피해 보정 판정", "impact": "피해량을 산정하지 않는다.", "observation": "관리자 유무와 적 분류를 바꿔 피해 비교" }]
+      "id": "demiurge-astei-caretaker",
+      "kind": "status",
+      "name": "모형 정원의 관리자",
+      "file": "statuses/demiurge-astei-caretaker.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "2026-01-27 한국어 패치",
+      "scope": "지속시간, 사망 종료, 해제 불가, 강화 공격 조건",
+      "evidence": [
+        {
+          "rule": "자체 부활 후 1턴, 일반 해제 불가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "피해 보정은 비정량 공격과 분리해 기록한다."
+      ],
+      "omissions": [
+        {
+          "subject": "관리자 피해",
+          "specification": "일반 +30%, 보스 +80%",
+          "missing": "보정식과 적용 계층",
+          "required": "정량 공격과 피해 보정 판정",
+          "impact": "피해량을 산정하지 않는다.",
+          "observation": "관리자 유무와 적 분류를 바꿔 피해 비교"
+        }
+      ]
     },
     {
-      "id": "demiurge-astei-martyrdom", "kind": "status", "name": "순교",
-      "file": "statuses/demiurge-astei-martyrdom.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://kr.outerpedia.com/characters/demiurge-astei"],
-      "baseline": "BattleLab 0.8.0", "scope": "아스테에게 귀속된 적 사망으로 해제되는 1턴 조건부 상태",
-      "evidence": [{ "rule": "시전자 귀속과 다음 자기 턴 정산을 사용한다.", "level": "Hypothesis" }],
-      "limitations": ["순교 실패 처리는 유닛의 만료 반응에 정의한다."], "omissions": []
+      "id": "demiurge-astei-martyrdom",
+      "kind": "status",
+      "name": "순교",
+      "file": "statuses/demiurge-astei-martyrdom.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-astei"
+      ],
+      "baseline": "BattleLab 0.8.0",
+      "scope": "아스테에게 귀속된 적 사망으로 해제되는 1턴 조건부 상태",
+      "evidence": [
+        {
+          "rule": "시전자 귀속과 다음 자기 턴 정산을 사용한다.",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "순교 실패 처리는 유닛의 만료 반응에 정의한다."
+      ],
+      "omissions": []
     },
     {
-      "id": "demiurge-astei-growth-critical", "kind": "status", "name": "아스테 4초월 치명 확률",
-      "file": "statuses/demiurge-astei-growth-critical.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"],
-      "baseline": "2026-01-27 한국어 패치", "scope": "아군 치명 확률 +6%p",
-      "evidence": [{ "rule": "4초월 아군 치명 확률 증가", "level": "SourceDerived" }],
-      "limitations": [], "omissions": []
+      "id": "demiurge-astei-growth-critical",
+      "kind": "status",
+      "name": "아스테 4초월 치명 확률",
+      "file": "statuses/demiurge-astei-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "2026-01-27 한국어 패치",
+      "scope": "아군 치명 확률 +6%p",
+      "evidence": [
+        {
+          "rule": "4초월 아군 치명 확률 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     },
     {
-      "id": "outerplane-debuff-immunity", "kind": "status", "name": "면역",
-      "file": "statuses/outerplane-debuff-immunity.battle", "dependencies": [],
-      "implementation": "Implemented", "verification": "Tested",
-      "sources": ["https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"],
-      "baseline": "BattleLab 상태 정책", "scope": "1턴 동안 면역을 검사하는 디버프 적용 차단",
-      "evidence": [{ "rule": "표준 디버프 면역 판정과 보유자 턴 기한", "level": "Hypothesis" }],
-      "limitations": [], "omissions": []
+      "id": "outerplane-debuff-immunity",
+      "kind": "status",
+      "name": "면역",
+      "file": "statuses/outerplane-debuff-immunity.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "BattleLab 상태 정책",
+      "scope": "1턴 동안 면역을 검사하는 디버프 적용 차단",
+      "evidence": [
+        {
+          "rule": "표준 디버프 면역 판정과 보유자 턴 기한",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     },
     {
       "id": "demiurge-vlada",
@@ -1644,6 +2150,14 @@
   ],
   "scenarios": [
     {
+      "id": "eternal-two-target-sweep",
+      "file": "scenarios/eternal-two-target-sweep.battle",
+      "definitions": [
+        "outerplane/eternal"
+      ],
+      "description": "Verify S3 contacts only the selected two without dealing unmodeled attack damage."
+    },
+    {
       "id": "dianne-team-support",
       "file": "scenarios/dianne-team-support.battle",
       "definitions": [
@@ -1670,19 +2184,26 @@
     {
       "id": "eva-assist-support",
       "file": "scenarios/eva-assist-support.battle",
-      "definitions": ["outerplane/monad-eva"],
+      "definitions": [
+        "outerplane/monad-eva"
+      ],
       "description": "Verify Monad Eva heals the lowest HP ratio ally and invokes its basic skill without consuming the ally's turn."
     },
     {
       "id": "drakhan-extinction",
       "file": "scenarios/drakhan-extinction.battle",
-      "definitions": ["outerplane/demiurge-drakhan", "outerplane/demiurge-astei"],
+      "definitions": [
+        "outerplane/demiurge-drakhan",
+        "outerplane/demiurge-astei"
+      ],
       "description": "합성 광역 공격의 감소와 비치사 분담 후 버스트 2 고정 피해에 의한 자체 부활 차단을 검증한다."
     },
     {
       "id": "astei-martyrdom",
       "file": "scenarios/astei-martyrdom.battle",
-      "definitions": ["outerplane/demiurge-astei"],
+      "definitions": [
+        "outerplane/demiurge-astei"
+      ],
       "description": "합성 피해로 자체 부활을 일으킨 뒤 순교 기한 실패와 승패 판정을 검증한다."
     },
     {
