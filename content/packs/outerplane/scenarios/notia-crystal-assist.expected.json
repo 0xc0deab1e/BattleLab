@@ -1,0 +1,50 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "n": 6526,
+    "a": 1000,
+    "h": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "expose",
+    "swift-support"
+  ],
+  "checks": {
+    "n": {
+      "actionPoints": 25,
+      "gauge": "70",
+      "cooldowns": {
+        "swift-support": 2
+      },
+      "statuses": [
+        "notia-fierce-offensive",
+        "notia-growth-attack",
+        "notia-growth-attack"
+      ]
+    },
+    "h": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "notia-fixture-mark",
+        "notia-fixture-second",
+        "outerplane-attack-down",
+        "outerplane-silence"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-attack-down"
+      ]
+    }
+  }
+}

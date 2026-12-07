@@ -25,6 +25,7 @@ module internal OuterplaneImport =
               (2000101, None), ("skadi", ["close-range-fire"; "mid-range-acrobatic-shooting"; "voltaic-arrowstorm"])
               (2000114, None), ("midnight-rush-skadi", ["hit-and-hit"; "sweetie-driver"; "catch-me-if-you-can"])
               (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
+              (2000056, None), ("notia", ["nimble-dance"; "swift-support"; "crystalline-waltz"])
               (2000065, None), ("ame", ["blooming"; "pruning"; "flower-charm"])
               (2000027, None), ("faenan", ["luster-explosion"; "healing-prayer"; "lunar-protection"])
               (2000055, None), ("aer", ["whatever"; "to-the-beach"; "gone-surfing"])
