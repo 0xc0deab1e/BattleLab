@@ -54,6 +54,7 @@ module internal OuterplaneImport =
               (2000036, None), ("tio", ["simple-self-defense"; "basic-first-aid"; "this-shot-wont-hurt"])
               (2000122, None), ("titia", ["perfect-rebuttal"; "incisive-reasoning"; "closing-argument"])
               (2000048, None), ("ritri", ["double-thump-smash"; "ritri-will-protect-you"; "triple-thump-smash"])
+              (2000001, None), ("k", ["shield-rush"; "sliding-uppercut"; "raging-storm"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

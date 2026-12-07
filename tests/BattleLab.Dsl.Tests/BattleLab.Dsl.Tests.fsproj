@@ -31,6 +31,7 @@
   <Compile Include="LishaTests.fs" />
   <Compile Include="EternalTests.fs" />
   <Compile Include="RitriTests.fs" />
+  <Compile Include="KTests.fs" />
   <Compile Include="TitiaTests.fs" />
   <Compile Include="StandardEvaTests.fs" />
   <Compile Include="NellaTests.fs" />

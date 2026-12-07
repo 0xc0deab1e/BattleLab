@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-taunt",
+      "kind": "status",
+      "name": "Taunt (1 Turn)",
+      "localizedNames": {
+        "ko": "도발"
+      },
+      "file": "statuses/outerplane-taunt.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/k",
+        "https://outerpedia.com/characters/k",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000001.json",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 레벨별 원본 및 공식 1/27 패치",
+      "evidence": [
+        {
+          "rule": "스킬 레벨·장비·버스트는 고정 원본과 한국어 명세를 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "scope": "자발적 일반 턴에 기본 스킬로 살아 있는 부여자만 조준",
+      "limitations": [
+        "복수 부여자·추가 턴·자동 반응은 일반 도발 엔진 정책 문서에 따름."
+      ],
+      "omissions": []
+    }
+  ]
+}
