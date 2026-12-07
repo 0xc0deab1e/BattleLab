@@ -1,0 +1,7 @@
+(unit sigma-fixture-boss (stats (speed 1) (max_hp 10000)) (element dark) (combat_tags boss)
+ (skill wait (input_targets none)))
+(scenario (seed 89) (max_turns 1)
+ (fighter s sigma blue (growth 3) (gauge 100) (attack 1000) (critical_rate 0%)
+  (damage_increase 0%) (levels (homing-laser 5)))
+ (fighter d sigma-fixture-boss red) (fighter e sigma-fixture-boss red)
+ (act s homing-laser))

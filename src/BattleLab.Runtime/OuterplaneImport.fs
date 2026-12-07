@@ -68,6 +68,7 @@ module internal OuterplaneImport =
               (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
               (2700019, None), ("resonance-rin", ["falling-moon"; "one-blade-moon-slash"; "the-one-true-sword-path"])
               (2000051, None), ("orox", ["shoulder-tackle"; "sturdy-body"; "pressure-festival"])
+              (2000052, None), ("sigma", ["beam-sword"; "homing-laser"; "launcher-strike"])
               (2000081, None), ("maxie", ["playing-with-fire"; "together-as-one"; "little-sister-attack"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000014, None), ("marian", ["passing-through"; "welcome"; "tea-service"])

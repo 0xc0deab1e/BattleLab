@@ -36,6 +36,7 @@
   <Compile Include="EpsilonTests.fs" />
   <Compile Include="SummerEmberTests.fs" />
   <Compile Include="PhiliaTests.fs" />
+  <Compile Include="SigmaTests.fs" />
   <Compile Include="FlambergeTests.fs" />
   <Compile Include="SkadiTests.fs" />
   <Compile Include="MidnightRushSkadiTests.fs" />
