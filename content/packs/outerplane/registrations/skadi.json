@@ -1,0 +1,123 @@
+{
+  "entries": [
+    {
+      "id": "skadi",
+      "kind": "unit",
+      "name": "Skadi",
+      "localizedNames": {
+        "ko": "스카디"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-03-11"
+      },
+      "file": "units/skadi.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-effect-resistance",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/skadi-growth-damage"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/skadi",
+        "https://outerpedia.com/characters/skadi",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000101.json"
+      ],
+      "baseline": "GV 1.11.702, raw 2000101; Lv.120 6성 기아스 ON 도감에서 초월 피해 증가 보정을 분리",
+      "scope": "팀 버프·아군 쿨타임, 협공·전용장비 AP·초월 피해 증가",
+      "observations": [
+        "observations/skadi.md"
+      ],
+      "evidence": [
+        {
+          "rule": "스킬 기본과 강화 수준별 수치, 광역 버프와 아군 CT, 버스트·전용장비 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "팀 버프 쌍의 공용 판정, 동일 ID 지속 연장 우선순위",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해나 보스 및 표식 효과를 재현하지 않는 턴 순환 분석용입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "이레귤러 및 표식",
+          "specification": "S2 이레귤러 방어력 감소, B3 표식",
+          "missing": "이레귤러 분류 조건, 표식의 타깃과 피해 정책",
+          "required": "범용 몬스터 분류 및 표식 규칙 검증",
+          "impact": "일반 적에게 조건을 확대 적용하지 않습니다.",
+          "observation": "observations/skadi.md"
+        },
+        {
+          "subject": "협공 선택",
+          "specification": "B1 아군 1명 협공",
+          "missing": "복수 아군 중 실제 선택 정책",
+          "required": "인게임 비교 관측",
+          "impact": "한 명만 생존할 때에만 협공을 실행합니다.",
+          "observation": "observations/skadi.md"
+        },
+        {
+          "subject": "정량 피해·WG·체인 및 장비 주옵",
+          "specification": "피해량, B2 WG, 체인 피니시, 암속성 장비 피해 감소",
+          "missing": "산식 및 원본 수치, WG 실행 규칙",
+          "required": "인게임 수치·전투 관측 또는 원본 확인",
+          "impact": "접촉·지원 효과 위주로 분석합니다.",
+          "observation": "observations/skadi.md"
+        }
+      ]
+    },
+    {
+      "id": "skadi-growth-damage",
+      "kind": "status",
+      "name": "Skadi transcendence damage increase",
+      "localizedNames": {
+        "ko": "스카디 초월 피해 증가"
+      },
+      "file": "statuses/skadi-growth-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/skadi",
+        "https://outerpedia.com/characters/skadi",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000101.json"
+      ],
+      "baseline": "GV 1.11.702 raw 2000101, 4성과 6성에서 각 +2%p",
+      "scope": "정량 피해 공식에 쓰일 초월 스탯 증가",
+      "observations": [
+        "observations/skadi.md"
+      ],
+      "evidence": [
+        {
+          "rule": "동일 아군 팀 효과가 4성/6성에 각각 추가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "skadi-team-cycle",
+      "file": "scenarios/skadi-team-cycle.battle",
+      "definitions": [
+        "outerplane/skadi"
+      ],
+      "description": "Arrowstorm applies team buffs, reduces other allies' cooldowns and awards +10 gear AP."
+    }
+  ]
+}

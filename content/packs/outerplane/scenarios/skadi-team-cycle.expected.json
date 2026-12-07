@@ -1,0 +1,42 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "s": 8172,
+    "a": 1000,
+    "e": 1000
+  },
+  "skills": [
+    "reserve",
+    "voltaic-arrowstorm"
+  ],
+  "checks": {
+    "s": {
+      "actionPoints": 75,
+      "gauge": "0",
+      "cooldowns": {
+        "voltaic-arrowstorm": 3
+      },
+      "statuses": [
+        "outerplane-effect-resistance",
+        "outerplane-effectiveness-up",
+        "skadi-growth-damage"
+      ]
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "400/81",
+      "cooldowns": {
+        "reserve": 3
+      },
+      "statuses": [
+        "outerplane-effect-resistance",
+        "outerplane-effectiveness-up",
+        "skadi-growth-damage"
+      ]
+    }
+  }
+}
