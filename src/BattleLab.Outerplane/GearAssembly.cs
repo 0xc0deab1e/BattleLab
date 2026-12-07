@@ -1,0 +1,176 @@
+namespace BattleLab.Outerplane;
+
+internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnostics, List<DeferredEffect> deferred)
+{
+    internal StatBlock Ordinary { get; } = new();
+    internal StatBlock Premium { get; } = new();
+
+    internal void Read(CharacterInstance character, IEnumerable<ItemInstance> equipped)
+    {
+        var selected = new List<(EquipmentDefinition Definition, ItemInstance Item)>();
+        var resolved = new List<(EquipmentDefinition Definition, ItemInstance Item)>();
+        foreach (var item in equipped)
+            if (item.Kind == ItemKind.Equipment && tables.Equipment.TryGetValue(item.DefinitionId, out var definition))
+                resolved.Add((definition, item));
+            else Issue("unresolved-equipped-item", $"items/{item.Id}");
+        var slots = resolved.GroupBy(x => x.Definition.Identity.Slot, StringComparer.Ordinal);
+        foreach (var slot in slots)
+        {
+            var available = slot.ToArray();
+            if (available.Length != 1)
+            {
+                var path = $"characters/{character.Id}/{slot.Key}";
+                if (!diagnostics.Any(x => x.Code == "slot-collision" && x.Location == path)) Issue("slot-collision", path);
+                continue;
+            }
+            var entry = available[0];
+            selected.Add(entry);
+            ReadItem(character, entry.Definition, entry.Item);
+        }
+        ReadSets(selected);
+    }
+
+    private void ReadItem(CharacterInstance character, EquipmentDefinition definition, ItemInstance item)
+    {
+        var identity = definition.Identity;
+        var path = $"items/{item.Id}";
+        if (tables.CombatPassives.Contains(identity.Id)) deferred.Add(new(path, "multi-tier-passive/" + identity.Id));
+        ReadSubOptions(item, path);
+        if (item.Experience is not { } xp || item.Breakthrough is not { } breakthrough ||
+            item.SingularityStep is not { } step || item.SingularityLevel is not { } singularityLevel)
+            return; // The account reader reports these missing fields.
+
+        var enhance = tables.Enhance;
+        var curveKey = $"{identity.Slot}|{identity.Grade}|{identity.Stars}";
+        if (!enhance.Curves.TryGetValue(curveKey, out var curve))
+        {
+            Issue("missing-equipment-experience-curve", path);
+            return;
+        }
+        if (breakthrough > 4 || step > 1 || singularityLevel > enhance.SingularitySteps.Length || (step == 0 && singularityLevel > 0))
+        {
+            Issue("unknown-equipment-progression", path);
+            return;
+        }
+        var level = step > 0 ? 10 + singularityLevel :
+            StatMath.LevelAt(xp, curve, (float)(definition.EnchantCostRate ?? 0));
+        var enhancementLevel = step > 0 ? enhance.Limit!.Value : level;
+        var singularity = step > 0 ? enhance.SingularitySteps.Take(singularityLevel) : [];
+
+        foreach (var id in item.MainOptions ?? [])
+        {
+            if (id <= 0 || !tables.Options.TryGetValue(id, out var option)) continue;
+            if (option.Buff is { } buff)
+            {
+                if (option.Stat is "ST_HIT_AP" or "ST_KILL_AP" && option is { Factor: { } factor, Max: { } max })
+                    deferred.Add(new(path, option.Stat, Math.Min(level * factor, max)));
+                // The fixed Ooparts buff tables have a single row and do not scale with enhancement.
+                if (!tables.Buffs.TryGetValue(buff, out var rows))
+                    Issue("missing-buff-enhancement-level", path + "/" + buff);
+                else
+                {
+                    var index = identity.Slot == "ooparts" && rows.Length == 1 ? 0 : level;
+                    if (index >= rows.Length || rows[index] is not { } active)
+                        Issue("missing-buff-enhancement-level", path + "/" + buff);
+                    else Apply(active, active.Value, Premium, path + "/" + buff);
+                }
+                continue;
+            }
+            var value = option.Value;
+            if (value.HasValue && identity.Slot != "ooparts")
+                value = StatMath.MainOption(value.Value, enhancementLevel, enhance.Factor!.Value, breakthrough,
+                    enhance.Breakthrough!.Value, step > 0 ? enhance.SingularityActivation!.Value : 0, singularity);
+            Apply(option, value, Ordinary, path + "/main/" + id);
+        }
+        if (tables.EquipmentPassives.TryGetValue(identity.Id, out var tiers) && tiers.Length > 0)
+        {
+            if (breakthrough >= tiers.Length) Issue("missing-equipment-passive-tier", path);
+            else foreach (var option in tiers[breakthrough].OfType<Option>()) Apply(option, option.Value, Premium, path);
+        }
+        else if (tiers is not null) deferred.Add(new(path, "equipment-passive/" + identity.Id));
+
+        if (identity.Slot == "exclusive")
+        {
+            var exclusives = tables.ExclusivePassives.GetValueOrDefault(character.EffectiveDefinitionId) ?? [];
+            foreach (var option in exclusives.OfType<Option>())
+            {
+                if (option.LevelThreshold is not { } threshold) Issue("missing-exclusive-passive-threshold", path);
+                else if (level >= threshold) Apply(option, option.Value, Premium, path);
+            }
+        }
+        if (step > 0 && item.SingularityOption is > 0 and { } special && tables.SingularityOptions.TryGetValue(special, out var selected))
+            Apply(selected, selected.Value, Premium, path + "/singularity/" + special);
+        else if (step == 0 && item.SingularityOption > 0) Issue("inactive-singularity-option", path);
+    }
+
+    private void ReadSubOptions(ItemInstance item, string path)
+    {
+        foreach (var sub in item.SubOptions ?? [])
+        {
+            if (sub.Id <= 0) continue;
+            if (tables.Gems.TryGetValue(sub.Id, out var gem))
+                Apply(gem, gem.Value, Ordinary, path + "/gem/" + sub.Id);
+            else if (tables.Options.TryGetValue(sub.Id, out var option))
+            {
+                var value = sub.Level is { } level && sub.BaseLevel is { } origin && option.Value is { } raw
+                    ? StatMath.SubOption(raw, level, origin) : null;
+                if (value is not { } contribution) Issue("invalid-sub-option-ticks", path + "/" + sub.Id);
+                else Apply(option, contribution.Value, Ordinary, path + "/sub/" + sub.Id);
+            }
+        }
+    }
+
+    private void ReadSets(List<(EquipmentDefinition Definition, ItemInstance Item)> items)
+    {
+        foreach (var group in items.Where(x => x.Definition.Identity.ArmorSet is not null)
+            .GroupBy(x => x.Definition.Identity.ArmorSet!, StringComparer.Ordinal))
+        {
+            var tiers = new List<SetTier>();
+            foreach (var entry in group)
+            {
+                var matches = tables.Sets[group.Key].Where(x =>
+                    entry.Item.Breakthrough is { } step && x.Breakthroughs.Contains(step)).ToArray();
+                if (matches.Length != 1) Issue("unknown-set-tier", "sets/" + group.Key);
+                else tiers.Add(matches[0]);
+            }
+            tiers.Sort((a, b) => b.Level.CompareTo(a.Level));
+            if (tiers.Count < 2) continue;
+            var two = tiers[1];
+            var four = tiers.Count >= 4 ? tiers[3] : null;
+            var source = "sets/" + group.Key;
+            if (two.Two is { } small &&
+                !(four is { IgnoreLowSet: true, Four: { } larger } && small.Stat == larger.Stat && small.Apply == larger.Apply))
+                Apply(small, small.Value, Ordinary, source + "/2");
+            if (four?.Four is { } large) Apply(large, large.Value, Ordinary, source + "/4");
+            foreach (var detail in two.TwoCombat) deferred.Add(new(source + "/2", detail));
+            if (four is not null)
+                foreach (var detail in four.FourCombat) deferred.Add(new(source + "/4", detail));
+        }
+    }
+
+    private void Apply(Option option, decimal? amount, StatBlock block, string source)
+    {
+        if (option.CombatOnly || option.Stat is "ST_HIT_AP" or "ST_KILL_AP" or "ST_ENTER_AP")
+        {
+            deferred.Add(new(source, option.Stat, amount));
+            return;
+        }
+        if (option.Buff is { } buff)
+        {
+            Issue("unresolved-option-buff", source + "/" + buff);
+            return;
+        }
+        if (!tables.StatKeys.TryGetValue((option.Stat, option.Apply), out var mapped) ||
+            !(StaticImport.Axes.Contains(mapped.Key) || StaticImport.HasRateBucket(mapped.Key)))
+        {
+            deferred.Add(new(source, option.Stat, amount));
+            Issue("unsupported-static-option", source);
+            return;
+        }
+        if (!amount.HasValue || mapped.Percent != StaticImport.IsPercent(mapped.Key))
+            Issue("missing-or-inconsistent-option-value", source);
+        else block.Add(mapped.Key, amount.Value); // Option table amounts are already flat or permille.
+    }
+
+    private void Issue(string code, string path) => diagnostics.Add(new(code, path, Impact.Incomplete));
+}

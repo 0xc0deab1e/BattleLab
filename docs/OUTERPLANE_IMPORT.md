@@ -1,0 +1,35 @@
+# OUTERPLANE Import 및 스탯 조립
+
+`BattleLab.Outerplane`은 정적 정의, 보유·성장·장착 상태, 계산 결과를 분리한다. 호출자가 JSON 문자열과 기대 버전을 전달한다. 모듈은 파일을 읽거나 원격에서 데이터를 가져오거나 계정 정보를 저장하지 않는다.
+
+## 호출 순서
+
+1. `StaticImport.Read(supply, expectedVersion)`에 파일명으로 JSON을 제공하는 함수를 전달한다. 스키마 2의 형태와 호출자가 지정한 리소스 버전 및 해시 식별자를 확인한다. 장비의 세트 참조, 옵션의 버프 참조, 진행도 테이블의 레벨 범위를 검사한다. 해시는 공급자가 선언한 버전 식별자다.
+2. `AccountImport.Read(json, staticData)`로 정의 ID와 인스턴스 ID, 융합, 장착, 성장, 보유 상태를 정규화한다. 장비 정의에 있는 아이템만 장비로 분류하며, 정적 아이템 목록에서 확인되는 나머지는 비장비로 분류한다. 식별하거나 매핑할 수 없는 값과 장착 슬롯 충돌은 진단에 남긴다. 충돌한 슬롯의 아이템은 스탯 합산에서 제외한다.
+3. `StatAssembly.Compose(staticData, account, instanceId, options)`가 계산 가능한 스탯, 진행 단계, 진단, 가정과 전투 전용 효과 후보를 반환한다. 도감 단계나 확인된 집계값을 선택적으로 지정할 수 있다. 싱크로의 유효 레벨은 근거를 붙인 명시 입력으로 제공할 수 있다.
+4. `BattleStatInput.FromAssembly(result)`로 완결된 계산값을 전투 참가자 스칼라로 변환한다. 불완전한 결과 사용은 `allowPartial: true`로 명시한다. `ToDslStats()`는 기존 `fighter` 속성에 넣을 스탯만 생성한다. 이 값을 사용할 때는 같은 초월·장비·상시 보정을 다시 부여하는 전투 정의를 피한다.
+
+## 계산 범위
+
+레벨·한계 돌파, 진화, 초월, 직업·스킬·융합 상시 패시브, 기아스, 도감의 적용 기준을 분리한다. 장비는 강화 임계값, 돌파, 특이점, 주옵션, 부옵션, 보석, 전용 장비 상시 효과와 방어구 세트를 처리한다. 성장 보간은 두 항을 따로 내림하며, 강화 배율은 순서대로 단정밀도로 연산한다. 스탯 결과의 비율 필드는 천분율이고 DSL 변환은 이를 비율 값으로 바꾼다.
+
+계산 근거는 `FormulaDerived`로 표시한다. 결과의 `IsComplete`는 수치 계산에 필요한 입력을 해석했다는 뜻이다. 가져오기 키트에 포함된 `STAT_SPEC.md`, `source-anchors.json`, `calculation-cases.json`을 기준으로 리소스 버전 1.11.702의 정적 입력을 검증했다. 실제 게임에서 관측한 최종 스탯은 별도로 대조해야 한다.
+
+도감의 정확한 집계, 싱크로 슬롯에서의 유효 레벨, 호감도 전투 효과는 입력만으로 확정할 수 없다. 상시 패시브 테이블의 빈 스킬 단계는 진단한다. 전투 전용 옵션은 기본 스탯과 분리해 효과 참조로 남긴다. 공급자, 저장 방식, UI·Runtime 연동은 호출 경계 밖에 둔다.
+
+## 검증
+
+합성 테스트는 외부 자료 없이 실행한다.
+
+```powershell
+dotnet test tests/BattleLab.Outerplane.Tests
+```
+
+로컬 키트가 준비된 경우 정적 앵커, 기대 계산값, 계정 전체의 매핑 및 스탯 조립도 검증할 수 있다. 테스트 로그에는 건수와 진단 유형만 보고한다.
+
+```powershell
+$env:BATTLELAB_IMPORT_KIT = (Resolve-Path ../battlelab-import-kit).Path
+dotnet test tests/BattleLab.Outerplane.Tests --logger 'console;verbosity=normal'
+```
+
+필요하면 `BATTLELAB_IMPORT_REPORT`에 저장소 밖의 JSON 경로를 지정한다. 이 로컬 보고서는 목록 순번별 스탯·계산 가정·진단을 제공하며 계정이나 보유 인스턴스 식별자를 포함하지 않는다.

@@ -1,0 +1,49 @@
+namespace BattleLab.Outerplane;
+
+public enum Impact { Invalid, Incomplete, Deferred }
+public sealed record Diagnostic(string Code, string Location, Impact Impact);
+public sealed record TableVersion(int Schema, string Resource, string Hash);
+public sealed record Imported<T>(T? Value, IReadOnlyList<Diagnostic> Diagnostics) where T : class;
+
+// Input DTOs are supplied by the caller. They never become part of the normalized result.
+public sealed record AccountJson(string Characters, string Items, string? Gifts = null,
+    string? Archive = null, string? Synchro = null);
+public sealed record Skills(int? First, int? Second, int? Ultimate, int? ChainPassive);
+public sealed record CharacterInstance(ulong Id, int DefinitionId, int? FusionDefinitionId, int? FusionLevel,
+    int? Experience, int? Transcendence, int? LimitBreak, Skills Skills, int? TrustExperience, int? TrustResetLevel)
+{
+    public int EffectiveDefinitionId => FusionDefinitionId ?? DefinitionId;
+}
+public enum ItemKind { Equipment, Material, Unclassified }
+public sealed record SubOption(int Id, int? Level, int? BaseLevel);
+public sealed record ItemInstance(ulong Id, int DefinitionId, ItemKind Kind, ulong? EquippedTo, int? Experience,
+    int? Breakthrough, int? Quantity, int? Smelting, int? Lock, int? SelectedSubOption,
+    int? SingularityStep, int? SingularityLevel, int? SingularityOption, IReadOnlyList<int>? MainOptions,
+    IReadOnlyList<SubOption>? SubOptions);
+public sealed record ArchiveState(IReadOnlyList<int> ItemIds, IReadOnlyDictionary<int, IReadOnlyList<int>> CharacterRewards,
+    IReadOnlyDictionary<int, int> ItemRewards, IReadOnlyList<int> Relations, IReadOnlyList<(int Area, int Dungeon)> Events);
+public sealed record AccountState(IReadOnlyDictionary<ulong, CharacterInstance> Characters,
+    IReadOnlyDictionary<ulong, ItemInstance> Items, IReadOnlyDictionary<int, int>? GiftLevels,
+    ArchiveState? Archive, IReadOnlyDictionary<int, ulong>? Synchro, IReadOnlyList<Diagnostic> Diagnostics,
+    int CharacterRows, int ItemRows, int EquippedRows);
+public sealed record CharacterIdentity(int Id, int BirthStars, string? Element, string? Class);
+public sealed record EquipmentIdentity(int Id, string Slot, string Grade, int Stars, string? ArmorSet);
+
+public sealed record LevelOverride(int Level, string Source);
+public sealed record AssemblyOptions(int? ArchiveLevel = null, int? ArchiveCount = null, LevelOverride? EffectiveLevel = null);
+public sealed record Progress(int EarnedLevel, int EffectiveLevel, int MaximumLevel, int ModifierPermille,
+    int Transcendence, int DisplayStars, int PlusSteps);
+public sealed record DeferredEffect(string Source, string Key, decimal? Amount = null);
+
+// All rate fields in a stat sheet use permille. Flat values use the game's display units.
+public sealed record StatSheet(int Attack, int Defense, int MaxHp, int Speed, int Effectiveness, int Resistance,
+    decimal CriticalChancePermille, decimal UncappedCriticalChancePermille, decimal CriticalDamagePermille,
+    decimal PenetrationPermille, decimal DamageIncreasePermille, decimal DamageReductionPermille,
+    decimal CriticalDamageReductionPermille);
+public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int DefinitionId, Progress? Progress,
+    StatSheet? Stats, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<DeferredEffect> DeferredEffects,
+    IReadOnlyList<string> Assumptions)
+{
+    public string Evidence => "FormulaDerived";
+    public bool IsComplete => Stats is not null && Diagnostics.All(x => x.Impact == Impact.Deferred);
+}

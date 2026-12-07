@@ -6,6 +6,7 @@
 
 | 작업 | 먼저 볼 문서 | 필요할 때 추가 조회 | 소스와 테스트 | 관련 ADR |
 | --- | --- | --- | --- | --- |
+| OUTERPLANE 데이터 가져오기·스탯 조립 | [Import 및 스탯 조립](OUTERPLANE_IMPORT.md) | [아키텍처](ARCHITECTURE.md)의 데이터 경계 | [Import 모듈](../src/BattleLab.Outerplane/), [합성·로컬 검증](../tests/BattleLab.Outerplane.Tests/) | |
 | 캐릭터 추가·수정 | [캐릭터 등록 절차](CHARACTER_AUTHORING_GUIDE.md) | 새 표현은 [DSL 가이드](DSL_GUIDE.md), 신규 패키지나 참조 변경은 [Manifest 가이드](CONTENT_LIBRARY_GUIDE.md), 기존 캐릭터는 [관측 기록](../content/packs/outerplane/observations/) | [콘텐츠](../content/packs/), [DSL 테스트](../tests/BattleLab.Dsl.Tests/). 라이브러리 시나리오 및 해당 효과의 회귀 검증 | [0020](adr/0020-content-library-registration.md) |
 | 콘텐츠 라이브러리 | [콘텐츠 라이브러리](CONTENT_LIBRARY_GUIDE.md) | 실행 출처나 저장 변경은 [빌더 가이드](SCENARIO_BUILDER_GUIDE.md) | [라이브러리](../web/src/content-library/) 및 [스테이징](../web/scripts/). `verify:library`, 로딩·선택 변경 시 `verify:ui` | [0020](adr/0020-content-library-registration.md) |
 | DSL 문법·효과 확장 | [DSL 가이드](DSL_GUIDE.md) | 실행 범위나 평가 문제가 있으면 [엔진 가이드](ENGINE_GUIDE.md) 4절과 해당 게임 규칙 | [DSL](../src/BattleLab.Dsl/), [Content](../src/BattleLab.Content/), [DSL 테스트](../tests/BattleLab.Dsl.Tests/). 지원 문법, 입력 거부, 효과 실행 회귀 | [0006](adr/0006-effect-ast-and-scope.md), [0012](adr/0012-content-and-external-dsl.md) |

@@ -1,0 +1,155 @@
+namespace BattleLab.Outerplane;
+
+public static class StatAssembly
+{
+    public static AssemblyResult Compose(StaticData tables, AccountState account, ulong characterId,
+        AssemblyOptions? options = null)
+    {
+        options ??= new();
+        var path = $"characters/{characterId}";
+        var diagnostics = new List<Diagnostic>();
+        var deferred = new List<DeferredEffect>();
+        var assumptions = new List<string>();
+        if (!account.Characters.TryGetValue(characterId, out var character))
+        {
+            Issue("missing-character-instance", path);
+            return Result(null, null, 0);
+        }
+        var equipped = account.Items.Values.Where(x => x.EquippedTo == characterId).OrderBy(x => x.Id).ToArray();
+        var itemPaths = equipped.Select(x => $"items/{x.Id}").ToHashSet(StringComparer.Ordinal);
+        diagnostics.AddRange(account.Diagnostics.Where(x =>
+            x.Location == path || x.Location.StartsWith(path + "/", StringComparison.Ordinal) ||
+            itemPaths.Any(item => x.Location == item || x.Location.StartsWith(item + "/", StringComparison.Ordinal)) ||
+            x.Location.StartsWith("gifts", StringComparison.Ordinal) ||
+            (options.EffectiveLevel is null && x.Location.StartsWith("synchro", StringComparison.Ordinal))));
+        if (!tables.Characters.TryGetValue(character.EffectiveDefinitionId, out var definition))
+        {
+            Issue("missing-effective-definition", path);
+            return Result(null, null, character.EffectiveDefinitionId);
+        }
+        if (character.Experience is not { } xp || character.LimitBreak is not { } step ||
+            character.Transcendence is not { } star)
+            return Result(null, null, definition.Identity.Id);
+        var cap = step == 0 ? new LevelCap(100, 0) :
+            tables.LevelCaps.GetValueOrDefault($"{definition.Identity.BirthStars}|{step}");
+        if (cap is null)
+        {
+            Issue("unknown-limit-break", path);
+            return Result(null, null, definition.Identity.Id);
+        }
+        var earned = Math.Min(cap.Maximum, Math.Max(1, StatMath.LevelAt(xp, tables.Experience)));
+        var level = earned;
+        if (options.EffectiveLevel is { } supplied)
+        {
+            if (supplied.Level < 1 || supplied.Level > cap.Maximum || string.IsNullOrWhiteSpace(supplied.Source))
+                Issue("invalid-effective-level-override", path);
+            else
+            {
+                level = supplied.Level;
+                assumptions.Add("effective-level: " + supplied.Source);
+            }
+        }
+        else if (account.Synchro is null || account.Synchro.Values.Contains(characterId))
+        {
+            Issue("effective-level-unverified", path);
+            assumptions.Add("effective-level: earned level without resolved synchro");
+        }
+        if (!definition.Transcendence.TryGetValue(star, out var transcend))
+        {
+            Issue("unknown-transcendence", path);
+            return Result(null, null, definition.Identity.Id);
+        }
+        var progress = new Progress(earned, level, cap.Maximum, cap.Modifier, star, transcend.DisplayStars, transcend.PlusSteps);
+        var baseline = new StatBlock();
+        foreach (var (key, range) in definition.Base)
+            baseline.Add(key, StatMath.Interpolate(range.Min, range.Max, level, cap.Modifier) * (StaticImport.IsPercent(key) ? 10m : 1m));
+        var evolution = new StatBlock();
+        foreach (var pair in definition.Evolution.OrderBy(x => x.Key))
+        {
+            if (pair.Key > star || (long)pair.Key > 6L + step) continue;
+            if (!tables.EvolutionLevels.TryGetValue(pair.Key, out var unlock)) Issue("missing-evolution-unlock", path);
+            else if (level >= unlock) evolution.Add(pair.Value);
+        }
+        var awakening = new StatBlock();
+        var premium = new StatBlock();
+        premium.Add(definition.ClassPassive);
+        if (transcend.SkillLevel > 0 && definition.Skill8.Count != 0)
+            AddLevel(definition.Skill8, transcend.SkillLevel, premium, "skill8");
+        var levels = new[] { character.Skills.First, character.Skills.Second, character.Skills.Ultimate };
+        for (var i = 0; i < levels.Length; i++)
+            if (definition.Skills[i].Count != 0) AddLevel(definition.Skills[i], levels[i], premium, "skill" + (i + 1));
+        if (character.FusionDefinitionId.HasValue)
+            AddLevel(definition.Fusion, character.FusionLevel, premium, "fusion");
+        if (account.GiftLevels is not null)
+            foreach (var (id, geas) in definition.Geas.OrderBy(x => x.Key))
+            {
+                var geasLevel = account.GiftLevels.GetValueOrDefault(id);
+                if (geasLevel == 0) continue;
+                if (geas.Source is "stat" or "buff") AddLevel(geas.Levels, geasLevel,
+                    geas.Source == "stat" ? awakening : premium, "geas/" + id);
+                else Issue("unknown-geas-source", path + "/geas/" + id);
+            }
+        else assumptions.Add("geas: omitted because gift input is unavailable");
+        if (character.TrustExperience is > 0 || character.TrustResetLevel is > 0)
+            deferred.Add(new(path, "trust-combat-effects"));
+
+        var gear = new GearAssembly(tables, diagnostics, deferred);
+        gear.Read(character, equipped);
+        premium.Add(gear.Premium);
+        var archive = ReadArchive();
+        int Axis(string key, string rateKey)
+        {
+            var reference = baseline.Get(key);
+            return StatMath.Compose(new(reference, evolution.Get(key), awakening.Get(key),
+                awakening.Get(rateKey), transcend.Stats.Get(rateKey), gear.Ordinary.Get(rateKey), gear.Ordinary.Get(key),
+                premium.Get(key), premium.Get(rateKey), archive.Get(rateKey)));
+        }
+        decimal Percent(string key) => baseline.Get(key) + evolution.Get(key) + awakening.Get(key) +
+            transcend.Stats.Get(key) + gear.Ordinary.Get(key) + premium.Get(key);
+        try
+        {
+            var speed = StatMath.ComposeSpeed(baseline.Get("spd"), evolution.Get("spd"), awakening.Get("spd"),
+                gear.Ordinary.Get("spdPct"), gear.Ordinary.Get("spd"), premium.Get("spd"), premium.Get("spdPct"));
+            var critical = Percent("chc");
+            var sheet = new StatSheet(Axis("atk", "atkPct"), Axis("def", "defPct"), Axis("hp", "hpPct"), speed,
+                Axis("eff", "effRate"), Axis("res", "resRate"), Math.Clamp(critical, 0, 1000), critical,
+                Percent("chd"), Percent("pen"), Percent("dmgInc"), Percent("dmgRed"), Percent("cdmgRed"));
+            if (sheet.MaxHp <= 0 || sheet.Speed <= 0) Issue("invalid-battle-stat-range", path);
+            return Result(progress, sheet, definition.Identity.Id);
+        }
+        catch (OverflowException)
+        {
+            Issue("stat-overflow", path);
+            return Result(progress, null, definition.Identity.Id);
+        }
+
+        void AddLevel(Dictionary<int, StatBlock> available, int? chosen, StatBlock bucket, string field)
+        {
+            if (chosen is { } index && available.TryGetValue(index, out var stats)) bucket.Add(stats);
+            else Issue("unverified-stat-passive-level", path + "/" + field);
+        }
+        StatBlock ReadArchive()
+        {
+            if (options.ArchiveLevel.HasValue && options.ArchiveCount.HasValue)
+            {
+                Issue("ambiguous-archive-input", "archive");
+                return new();
+            }
+            int? selected = options.ArchiveLevel;
+            if (options.ArchiveCount is >= 0 and { } count)
+                selected = tables.ArchiveThresholds.Where(row => row.Count <= count)
+                    .Select(row => row.Level).DefaultIfEmpty(0).Max();
+            if (selected is >= 0 and { } resolved && resolved < tables.ArchiveRates.Length)
+            {
+                assumptions.Add($"archive: explicitly supplied {(options.ArchiveCount.HasValue ? "count" : "level")}");
+                return tables.ArchiveRates[resolved];
+            }
+            Issue(options.ArchiveCount.HasValue || options.ArchiveLevel.HasValue ? "invalid-archive-input" : "archive-level-unverified", "archive");
+            assumptions.Add("archive: unresolved bonus excluded");
+            return new();
+        }
+        void Issue(string code, string location) => diagnostics.Add(new(code, location, Impact.Incomplete));
+        AssemblyResult Result(Progress? resultProgress, StatSheet? stats, int definitionId) =>
+            new(tables.Version, characterId, definitionId, resultProgress, stats, diagnostics.ToArray(), deferred.ToArray(), assumptions.ToArray());
+    }
+}
