@@ -102,7 +102,21 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
-    const buffBattle = await bothData({ op: 'batch', documents: [{ file: 'copied-buff.battle', source: `
+    const buffBattle = await bothData({ op: 'batch', documents: [{ file: 'transferred-buff.battle', source: `
+        (status boon (category buff) (duration owner_turn_end 4))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (skill cast (input_targets enemies 1)
+            (effect grant (targets chosen (apply boon 8)))
+            (effect change (targets chosen (steal_buff boon)))))
+        (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+          (fighter b dummy blue) (act a cast b))
+    ` }] });
+    const buffEvents = buffBattle.events.filter(event => event.kind === 'status_applied' || event.kind === 'status_removed');
+    assert.deepEqual(buffEvents.map(event => event.kind), ['status_applied', 'status_removed', 'status_applied']);
+    assert.equal(buffEvents[1].data.reason, 'Transferred');
+    assert.equal(buffBattle.state.drawCount, '0');
+    const copiedBuffBattle = await bothData({ op: 'batch', documents: [{ file: 'copied-buff.battle', source: `
         (status boon (category buff) (duration owner_turn_end 4))
         (unit caster (stats (speed 120) (max_hp 100))
           (skill cast (input_targets enemies 1)
@@ -112,10 +126,10 @@ try {
         (scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
           (fighter b dummy blue) (act a cast b))
     ` }] });
-    const buffEvents = buffBattle.events.filter(event => event.kind === 'status_applied' || event.kind === 'status_removed');
-    assert.equal(buffEvents.length, 2);
-    assert.notEqual(buffEvents[0].data.status.instanceId, buffEvents[1].data.status.instanceId);
-    assert.equal(buffBattle.state.drawCount, '0');
+    const copiedBuffEvents = copiedBuffBattle.events.filter(event => event.kind === 'status_applied' || event.kind === 'status_removed');
+    assert.equal(copiedBuffEvents.length, 2);
+    assert.notEqual(copiedBuffEvents[0].data.status.instanceId, copiedBuffEvents[1].data.status.instanceId);
+    assert.equal(copiedBuffBattle.state.drawCount, '0');
     const sourceLifetime = await bothData({ op: 'batch', documents: [{
         file: 'source-lifetime.battle', source: `
         (status mark (category debuff) (duration owner_turn_end 2) (ends_on_source_death true))

@@ -355,6 +355,7 @@ module Dsl =
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
         | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
         | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
+        | "steal_buff", [id] -> StealBuff(reference statuses id)
         | "copy_buffs", [] -> CopyBuffs None
         | "copy_buffs", [duration] -> CopyBuffs(Some(turns duration))
         | "remove", [ id ] -> ClearStatus(reference statuses id)

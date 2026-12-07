@@ -103,6 +103,26 @@ let ``buff change restrictions preserve existing statuses and distinguish grant 
     run ExtendBuffDuration (ExtendStatusDuration("a", "refresh", 2)) "refresh"
 
 [<Test>]
+let ``stealing preserves the instance and leaves the source untouched on duplicate or application block`` () =
+    let boost = definition "boost" (fun p ->
+        { p with Category = Buff; Duration = OwnerTurnEnd 5; StackPolicy = AddStacks 3 })
+    let block = definition "block" (fun p -> { p with BlockedBuffChanges = Set.singleton NewBuff })
+    let triggers = TriggerEvaluator.compileWithStatuses [boost; block] []
+    let seeded, _ =
+        turn "b" "grant" [grant "e" "boost" "b" 19; grant "e" "boost" "b" 19] triggers (fresh ())
+    let original = instance "e" "boost" seeded
+    let after, events = turn "b" "steal" [TransferBuff("e", "a", "boost")] triggers seeded
+    eq { original with HolderId = "a" } (instance "a" "boost" after)
+    eq false (after.Units["e"].Statuses.ContainsKey "boost")
+    eq [original] (events |> List.choose (function StatusRemoved("e", "boost", status, Transferred) -> Some status | _ -> None))
+    eq seeded.NextStatusId after.NextStatusId
+    for existing in ["boost"; "block"] do
+        let guarded, _ = turn "b" "grant" [grant "a" existing "b" 7] triggers seeded
+        let rejected, _ = turn "b" "steal" [TransferBuff("e", "a", "boost")] triggers guarded
+        eq guarded.Units["a"].Statuses rejected.Units["a"].Statuses
+        eq original (instance "e" "boost" rejected)
+
+[<Test>]
 let ``buff copies preserve effect state with a fresh identity and activation history`` () =
     let boost = definition "boost" (fun p ->
         { p with Category = Buff; Duration = OwnerTurnEnd 5; StackPolicy = AddStacks 3

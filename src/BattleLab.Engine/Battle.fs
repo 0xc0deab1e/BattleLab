@@ -592,6 +592,28 @@ module Battle =
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
         | _ -> execution
 
+    let private transferBuff rules origin holder recipient id execution =
+        match Map.tryFind holder execution.State.Units, Map.tryFind recipient execution.State.Units with
+        | Some source, Some target when holder <> recipient && alive source && alive target &&
+                                         not (Map.containsKey id target.Statuses) ->
+            let selected =
+                Map.tryFind id source.Statuses |> Option.defaultValue []
+                |> List.filter (fun status -> status.Definition.Category = Buff && status.Definition.Dispellable)
+                |> List.sortBy _.InstanceId |> List.tryHead
+            match selected with
+            | None -> execution
+            | Some status ->
+                match BuffApplication.application target status.Definition with
+                | Some blocked -> logBuffRestriction origin recipient recipient id blocked execution
+                | None ->
+                    let moved = { status with HolderId = recipient }
+                    execution
+                    |> deleteStatus status
+                    |> setStatusGroup recipient id [moved]
+                    |> emit rules origin (StatusRemoved(holder, id, status, Transferred))
+                    |> emit rules origin (StatusApplied(recipient, id, moved))
+        | _ -> execution
+
     let private copyBuffs rules origin holder recipient duration execution =
         let copy current (status: StatusInstance) =
             let target = current.State.Units[recipient]
@@ -886,6 +908,7 @@ module Battle =
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition -> applyStatus rules origin id source definition.Policy value None execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | TransferBuff(holder, recipient, id) -> transferBuff rules origin holder recipient id execution
         | CopyBuffInstances(holder, recipient, duration) -> copyBuffs rules origin holder recipient duration execution
         | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
             match Map.tryFind statusId execution.StatusDefinitions with
