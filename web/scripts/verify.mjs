@@ -299,7 +299,8 @@ try {
             (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
             (scenario (seed 0) (max_turns 1) (fighter a actor blue (gauge 100))
               (fighter b dummy red) (act a special))` }];
-        const opened = await both({ op: 'prepare', documents, observe: true });
+        const request = { op: 'prepare', documents, observe: true };
+        const opened = { a: data((await wasm(request)).response), b: data(await native(request)) };
         const choice = await advance(opened);
         const special = choice.a.decision.presentation.find(option => option.skillId === 'special');
         assert.equal(special.available, available);
