@@ -1,0 +1,44 @@
+; Lv.120 / 6성 / 기아스 ON 수치. 고정 수치는 초월 보정이 들어간 도감 기준.
+(unit epsilon
+ (stats (speed 102) (max_hp 9663) (attack 2431) (defense 2314)
+   (critical_rate 20%) (critical_damage 180%) (damage_reduction 2%)
+   (effectiveness 120) (resilience 248))
+ (element dark) (battle_type striker) (growth_range 3 6) (ultimate the-world-is-ours)
+
+ (skill killing-machine (slot 1) (display_name 슈퍼 멋진 살인 기계)
+   (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
+   (effect contact (targets chosen (attack_contact)))
+   (effect defense (chance 20% (targets self (apply epsilon-defense-short)) (sequence)))
+   (level 2)
+   (level 3 (effect defense (chance 35% (targets self (apply epsilon-defense-short)) (sequence))))
+   (level 4)
+   (level 5 (effect defense (chance 50% (targets self (apply epsilon-defense-short)) (sequence)))))
+
+ (skill automaton-of-rupture (slot 2) (display_name 파열의 인형) (input_targets none)
+   (cooldown 4) (damage_policy area allow_revival)
+   (effect contact (each enemies (when (= burst_level 3) (attack_variant enhanced)) (attack_contact)))
+   (effect drain (each enemies (attempt ap_reduction skip normal check (ap -20))))
+   (level 2)
+   (level 3 (effect drain (each enemies (attempt ap_reduction skip normal check (ap -30)))))
+   (level 4 (cooldown 3))
+   (level 5 (effect drain (each enemies (attempt ap_reduction skip normal check (ap -40)))))
+   (burst 1 90 0 (effect dispel (each enemies (attempt buff_dispel skip normal check (clear_buffs 1)))))
+   (burst 2 130 3 (effect dispel (each enemies (attempt buff_dispel skip normal check (clear_buffs 2)))))
+   (burst 3 180 5 (effect recovery (targets self (heal (* (stat actor max_hp) 20%))))))
+
+ (skill the-world-is-ours (slot 3) (display_name 더 월드 이즈 아워즈) (input_targets none)
+   (cooldown 5) (damage_policy area allow_revival)
+   (effect contact (targets enemies (attack_contact)))
+   (level 2) (level 3) (level 4 (cooldown 4))
+   (level 5 (effect protection (targets self (apply outerplane-invincibility)))))
+
+ (unlock (growth 4) killing-machine
+   (trigger epsilon-team-defense-4 entered_battle owner 1
+     (targets other_allies (apply epsilon-growth-defense))))
+ (unlock (growth 6) killing-machine
+   (trigger epsilon-team-defense-6 entered_battle owner 1
+     (targets other_allies (apply epsilon-growth-defense))))
+ (unlock (growth 6) killing-machine
+   (trigger epsilon-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment epsilon-ee-plus10) the-world-is-ours
+   (effect gear-drain (each enemies (attempt ap_reduction skip normal check (ap -60))))))
