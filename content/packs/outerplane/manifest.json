@@ -2,8 +2,123 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "entries": [
+    {
+      "id": "valentine",
+      "kind": "unit",
+      "name": "Valentine",
+      "localizedNames": {
+        "ko": "발렌타인"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/valentine.battle",
+      "dependencies": [
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-attack-up",
+        "outerplane/valentine-fire-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/valentine",
+        "https://annoucements.outerplane.major7.kr/2025/12/01/update-12-02-tue-patch-note/"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값",
+      "scope": "AG 증가/감소, 속도·치명·공격 버프, 추가 턴, 버스트, 협공, 6성 AP 및 전용장비",
+      "observations": [
+        "observations/valentine.md"
+      ],
+      "evidence": [
+        {
+          "rule": "현재 공개 스킬 및 강화 단계, 태생 3성 B2 및 5성 B3 해금",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "대상 선정·B1 게이지 가산 해석·S2 입력 계약·전용장비 속도 효과 지속과 중복",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해 미산정, 실제 게임 관측 없음."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·체인·WG·CP",
+          "specification": "S1/S3 피해 및 체인/협공 패시브",
+          "missing": "피해 계수와 별도 협공 패시브",
+          "required": "실측 및 체인 모델",
+          "impact": "일반 피해/체인 효과 제외",
+          "observation": "observations/valentine.md"
+        },
+        {
+          "subject": "초월 피해 증가 및 전용장비 효과 적중",
+          "specification": "아군 피해 증가 최대 4%와 지속성 대상 효과 적중",
+          "missing": "단계별 초월 및 효과 적중 수치",
+          "required": "수치 및 적용 범위 확인",
+          "impact": "해당 스탯 보정 제외",
+          "observation": "observations/valentine.md"
+        }
+      ]
+    },
+    {
+      "id": "outerplane-critical-damage-up",
+      "kind": "status",
+      "name": "치명 피해 증가",
+      "file": "statuses/outerplane-critical-damage-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/valentine",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "치명 피해 +50%p",
+      "evidence": [
+        {
+          "rule": "공개 효과 수치, 지속과 중복은 모델 가설",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "valentine-fire-speed",
+      "kind": "status",
+      "name": "잭팟 화속성 속도",
+      "file": "statuses/valentine-fire-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/valentine",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "화속성 아군 속도 +10",
+      "evidence": [
+        {
+          "rule": "공개 효과 수치, 지속과 중복은 모델 가설",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
     {
       "id": "primine",
       "kind": "unit",
@@ -1437,6 +1552,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "valentine-priority",
+      "file": "scenarios/valentine-priority.battle",
+      "definitions": [
+        "outerplane/valentine"
+      ],
+      "description": "Verify Lv5 S3 priority reduction by element while ignoring resilience."
+    },
     {
       "id": "primine-assist",
       "file": "scenarios/primine-assist.battle",
