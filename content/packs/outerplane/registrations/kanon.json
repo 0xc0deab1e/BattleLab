@@ -1,0 +1,123 @@
+{
+  "entries": [
+    {
+      "id": "kanon",
+      "kind": "unit",
+      "name": "Kanon",
+      "localizedNames": {
+        "ko": "카논"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-03-26"
+      },
+      "file": "units/kanon.battle",
+      "dependencies": [
+        "outerplane/kanon-area-shield",
+        "outerplane/kanon-growth-defense",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-immortality"
+      ],
+      "implementation": "Partial",
+      "scope": "방어력 비례 공격, 광역 피격 실드, 치명타 전후 신속한 반응, 궁극기 처치 후 반응 CT 초기화, 방어력 초월",
+      "observations": [
+        "observations/kanon.md"
+      ],
+      "limitations": [
+        "S2 반응 처리 경계와 S3 결손 HP 보정 층은 인게임 미대조."
+      ],
+      "omissions": [
+        {
+          "subject": "방어력 증가를 참조하는 전용장비와 WG",
+          "specification": "방어력 증가 시 피격 피해 감소, 버스트 WG +1, 체인 및 별도 협공",
+          "missing": "들어오는 피해 규칙의 상태 조건 및 체인·WG 검증",
+          "required": "공용 조건과 실전 판정 검증",
+          "impact": "장비 착용 중 방어 강화 생존 효과 및 WG/체인 결과 미예측",
+          "observation": "observations/kanon.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kanon",
+        "https://kr.outerpedia.com/equipment/burning-fighting-spirit",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "kanon-area-shield",
+      "kind": "status",
+      "name": "kanon-area-shield",
+      "file": "statuses/kanon-area-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "방어력 45% 광역 피격 실드, 1턴",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kanon",
+        "https://kr.outerpedia.com/equipment/burning-fighting-spirit",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "kanon-growth-defense",
+      "kind": "status",
+      "name": "kanon-growth-defense",
+      "file": "statuses/kanon-growth-defense.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4성·6성 아군 방어력 5% 기여",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kanon",
+        "https://kr.outerpedia.com/equipment/burning-fighting-spirit",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "kanon-adamantine-fist",
+      "file": "scenarios/kanon-adamantine-fist.battle",
+      "definitions": [
+        "outerplane/kanon"
+      ],
+      "description": "Kanon uses defense and missing HP to power his ultimate before gaining the defense buff."
+    }
+  ]
+}

@@ -95,6 +95,7 @@ module internal OuterplaneImport =
               (2000108, None), ("viella", ["time-for-treatment"; "frail-but-deadly"; "pain-is-truth"])
               (2000122, None), ("titia", ["perfect-rebuttal"; "incisive-reasoning"; "closing-argument"])
               (2000022, None), ("noa", ["kaizer-knuckle"; "kaizer-cannon"; "noa-kaizer-x"])
+              (2000071, None), ("kanon", ["raging-wind-kick"; "worthy-opponent"; "adamantine-fist"])
               (2000060, None), ("tamara", ["fire-and-reposition"; "smoke-screen"; "maximum-range-fire"])
               (2000048, None), ("ritri", ["double-thump-smash"; "ritri-will-protect-you"; "triple-thump-smash"])
               (2000001, None), ("k", ["shield-rush"; "sliding-uppercut"; "raging-storm"])

@@ -68,6 +68,7 @@
   <Compile Include="KTests.fs" />
   <Compile Include="TitiaTests.fs" />
   <Compile Include="NoaTests.fs" />
+    <Compile Include="KanonTests.fs" />
   <Compile Include="TamaraTests.fs" />
   <Compile Include="StandardEvaTests.fs" />
   <Compile Include="TamamoNoMaeTests.fs" />
