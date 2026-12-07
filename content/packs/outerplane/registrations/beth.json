@@ -1,0 +1,143 @@
+{
+  "entries": [
+    {
+      "id": "beth",
+      "kind": "unit",
+      "name": "Beth",
+      "localizedNames": {
+        "ko": "베스"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/beth.battle",
+      "dependencies": [
+        "outerplane/beth-bleed",
+        "outerplane/outerplane-penetration-up",
+        "outerplane/beth-team-crit-4",
+        "outerplane/beth-team-crit-8"
+      ],
+      "implementation": "Partial",
+      "scope": "관통력 증가, 범위 출혈과 버스트, 조건부 최대 HP 고정 피해, 행동 종료 장비 게이지",
+      "observations": [
+        "observations/beth.md"
+      ],
+      "limitations": [
+        "버스트 3 의 한국어 요약과 원본 적용 규칙 차이, 피해 보정 층은 관측 미대조."
+      ],
+      "omissions": [
+        {
+          "subject": "일반 출혈의 타 캐릭터 상태 판정 및 전투 부가 규칙",
+          "specification": "출혈 부가 회복 감소, 타 캐릭터의 상태 인식, 콘텐츠별 고정 피해 상한, +10 정적 장비 및 WG/체인",
+          "missing": "범용 상태 분류 조건·해당 효과 및 콘텐츠 경계 검증",
+          "required": "인게임 대조 및 필요한 공용 DSL",
+          "impact": "타 출혈과의 시너지나 개별 콘텐츠 피해 상한은 미예측",
+          "observation": "observations/beth.md"
+        }
+      ],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/beth",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "beth-bleed",
+      "kind": "status",
+      "name": "beth-bleed",
+      "file": "statuses/beth-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "독립 출혈, 원인 캐릭터 사망 시 제거",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/beth",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "beth-team-crit-4",
+      "kind": "status",
+      "name": "beth-team-crit-4",
+      "file": "statuses/beth-team-crit-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "4~5성 치명 피해 4%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/beth",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    },
+    {
+      "id": "beth-team-crit-8",
+      "kind": "status",
+      "name": "beth-team-crit-8",
+      "file": "statuses/beth-team-crit-8.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "scope": "6성 치명 피해 8%p",
+      "limitations": [],
+      "omissions": [],
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/beth",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Pinned Outerpedia GV 1.11.702",
+      "evidence": [
+        {
+          "rule": "KO skill levels and pinned damage/effect rows",
+          "level": "SourceDerived"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "beth-burst-bleed",
+      "file": "scenarios/beth-burst-bleed.battle",
+      "definitions": [
+        "outerplane/beth"
+      ],
+      "description": "Beth applies a guaranteed Bleed and target max HP fixed damage to all enemies with Burst 3."
+    }
+  ]
+}

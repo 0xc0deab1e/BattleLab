@@ -1,0 +1,10 @@
+{
+  "seed": "89", "turns": "1", "outcome": {"kind": "ongoing"},
+  "hp": {"b": 4286, "d": 7700, "e": 7700},
+  "skills": ["surprise"], "bursts": [{"skillId": "surprise", "burstLevel": 3}],
+  "checks": {
+    "b": {"actionPoints": 0, "gauge": "0", "cooldowns": {"surprise": 1}, "statuses": ["beth-team-crit-4"]},
+    "d": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["beth-bleed"]},
+    "e": {"actionPoints": 0, "gauge": "0", "cooldowns": {}, "statuses": ["beth-bleed"]}
+  }
+}
