@@ -124,6 +124,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 스킬의 `(select_when (>= (status_stacks actor black-sun) 5))`는 선택 시점에 순수 조건을 평가한다. 특정 활성 상태의 모든 독립 인스턴스의 스택을 합산하며, 보유하지 않으면 0이다. 직접 선택, 일괄 실행 및 탐색이 같은 후보를 사용한다. 자동 예약 스킬은 기존 자동 실행 자격을 사용한다. [모나드 요타 공식 예시](https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/)
 
+`(attack_contact roll_critical (critical_rate 20%))`는 피해량을 계산하지 않고 해당 접촉의 치명 여부만 판정한다. 보정값은 선택 항목이며, `event_critical`을 구독하는 리스너가 같은 결과를 읽는다. [비정량 공격 계약](adr/0021-entry-burst-and-unquantified-attacks.md)
+
 `(status_count target debuff)`는 대상의 활성 약화 효과 인스턴스 수다. `buff`와 `unique`도 사용할 수 있다. 내부 스택이 여러 개인 단일 인스턴스는 하나로 세고, 독립 인스턴스는 각각 센다. 해당 분류가 없으면 0을 반환한다. 이 집계 단위는 라플라스 효과를 모델링할 때 사용하는 가설이다. [라플라스 공개 스킬 자료](https://kr.outerpedia.com/characters/laplace)
 
 - 상태의 `(blocks_reaction_skills true)`는 자동 스킬의 예약과 실행에 적용한다. 독립 Trigger 효과는 일반 규칙으로 처리한다.

@@ -1,0 +1,39 @@
+{
+  "seed": "51",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "f": 650,
+    "a": 550,
+    "e": 1000
+  },
+  "skills": [
+    "like-a-noble-mountain",
+    "critical"
+  ],
+  "bursts": [
+    {
+      "skillId": "like-a-noble-mountain",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "f": {
+      "actionPoints": 20,
+      "gauge": "101/80",
+      "cooldowns": {
+        "like-a-noble-mountain": 2
+      }
+    },
+    "a": {
+      "actionPoints": 50,
+      "gauge": "13/10",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-speed-up"
+      ]
+    }
+  }
+}
