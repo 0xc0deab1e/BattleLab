@@ -2,8 +2,227 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.17.0",
+  "version": "0.19.0",
   "entries": [
+    {
+      "id": "eternal",
+      "kind": "unit",
+      "name": "Eternal",
+      "localizedNames": {
+        "ko": "이터널"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-06-07"
+      },
+      "file": "units/eternal.battle",
+      "dependencies": [
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/eternal-burn-marker",
+        "outerplane/eternal-growth-effectiveness",
+        "outerplane/eternal-gear-effectiveness",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-heal-block"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal",
+        "https://github.com/Sevih/gear-solver/blob/0a5ac15fca28bf42fd9d7dd9fbcfebb5a1c50e57/data/derived/characters.json"
+      ],
+      "baseline": "Lv.120 6성 장비 없음 기준 참조 스탯, 초월 팀 효과는 별도",
+      "scope": "2인 공격 접촉·적 전체 약화·해제·버스트·초월·전용장비",
+      "observations": [
+        "observations/eternal.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공개 강화 확률, 범위, AP·전용장비",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "상태 공통 배율, 해제·화상 판정, 참조 스탯 해석",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "공격 계수, 명중, 실제 화상 피해, 강화 효과 강탈 및 체인 미산정."
+      ],
+      "omissions": [
+        {
+          "subject": "피해 및 강탈",
+          "specification": "공격 피해·화상 틱·B3 버프 강탈",
+          "missing": "피해 및 강탈 처리 근거/계약",
+          "required": "실측과 기존 DSL 이후 평가",
+          "impact": "정량 피해와 버프 이동 제외",
+          "observation": "observations/eternal.md"
+        }
+      ]
+    },
+    {
+      "id": "outerplane-speed-down",
+      "kind": "status",
+      "name": "속도 감소",
+      "file": "statuses/outerplane-speed-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "속도 -30%",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-attack-down",
+      "kind": "status",
+      "name": "공격력 감소",
+      "file": "statuses/outerplane-attack-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "공격력 -30%",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-effectiveness-up",
+      "kind": "status",
+      "name": "효과 적중 증가",
+      "file": "statuses/outerplane-effectiveness-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "효과 적중 +100",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eternal-burn-marker",
+      "kind": "status",
+      "name": "화상 표시",
+      "file": "statuses/eternal-burn-marker.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "화상 지속 및 해제 추적; 피해 없음",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "화상 틱",
+          "specification": "시전자 공격력 비례 턴 시작 고정 피해",
+          "missing": "정확한 피해 계수와 시전자 사망 제거 규칙",
+          "required": "게임 관측 및 출처 확인",
+          "impact": "상태 판정용 표시만 제공",
+          "observation": "observations/eternal.md"
+        }
+      ]
+    },
+    {
+      "id": "eternal-growth-effectiveness",
+      "kind": "status",
+      "name": "이터널 초월 효과 적중",
+      "file": "statuses/eternal-growth-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "아군 효과 적중 +3씩 2단계",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eternal-gear-effectiveness",
+      "kind": "status",
+      "name": "이터널 장비 효과 적중",
+      "file": "statuses/eternal-gear-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "전용장비 +10 효과 적중 +100%",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
     {
       "id": "nella",
       "kind": "unit",
@@ -2065,6 +2284,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "eternal-two-target-sweep",
+      "file": "scenarios/eternal-two-target-sweep.battle",
+      "definitions": [
+        "outerplane/eternal"
+      ],
+      "description": "Verify S3 contacts only the selected two without dealing unmodeled attack damage."
+    },
     {
       "id": "nella-oath-response",
       "file": "scenarios/nella-oath-response.battle",
