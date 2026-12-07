@@ -29,8 +29,15 @@ public sealed record AccountState(IReadOnlyDictionary<ulong, CharacterInstance> 
     IReadOnlyDictionary<ulong, ItemInstance> Items, IReadOnlyDictionary<int, int>? GiftLevels,
     ArchiveState? Archive, IReadOnlyDictionary<int, ulong>? Synchro, IReadOnlyList<Diagnostic> Diagnostics,
     int CharacterRows, int ItemRows, int EquippedRows);
-public sealed record CharacterIdentity(int Id, int BirthStars, string? Element, string? Class);
-public sealed record EquipmentIdentity(int Id, string Slot, string Grade, int Stars, string? ArmorSet);
+public sealed record CharacterIdentity(int Id, int BirthStars, string? Element, string? Class)
+{
+    public string? Name { get; init; }
+    public string? Variant { get; init; }
+}
+public sealed record EquipmentIdentity(int Id, string Slot, string Grade, int Stars, string? ArmorSet)
+{
+    public string? Name { get; init; }
+}
 
 public sealed record LevelOverride(int Level, string Source);
 public sealed record AssemblyOptions(int? ArchiveLevel = null, int? ArchiveCount = null, LevelOverride? EffectiveLevel = null);

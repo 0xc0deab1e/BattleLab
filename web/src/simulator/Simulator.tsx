@@ -154,6 +154,10 @@ export function Simulator() {
             {s.interrupted && <p className="notice"><strong>Worker 중단</strong> · 기보에서 실행 상태를 복원할 수 있습니다.</p>}
             <div hidden={view !== 'builder'}>
                 <Builder documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
+                    accountRequest={async request => {
+                        const result = await store.query(request);
+                        return result?.kind === 'outerplane_import' ? result : undefined;
+                    }}
                     catalogRequest={async documents => {
                         const result = await store.query({ op: 'catalog', documents });
                         return result?.kind === 'catalog' ? result : undefined;

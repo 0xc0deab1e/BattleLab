@@ -1,13 +1,17 @@
 # OUTERPLANE Import 및 스탯 조립
 
-`BattleLab.Outerplane`은 정적 정의, 보유·성장·장착 상태, 계산 결과를 분리한다. 호출자가 JSON 문자열과 기대 버전을 전달한다. 모듈은 파일을 읽거나 원격에서 데이터를 가져오거나 계정 정보를 저장하지 않는다.
+`BattleLab.Outerplane`은 정적 정의, 보유·성장·장착 상태, 계산 결과를 분리한다. Native Runtime과 WASM은 같은 모듈에 JSON 문자열과 기대 버전을 전달한다. 브라우저 시나리오 빌더의 **OUTERPLANE 계정 가져오기**에서 로컬 정적 테이블과 계정 JSON을 선택할 수 있다.
+
+가져온 계정 자료와 전체 보유 목록은 현재 탭 메모리에 둔다. 편성에 추가한 참가자는 조립된 스탯, 유효 레벨, 내부 초월 단계, 실제 표시 성급, 스킬 강화, 장착 정보와 계산 근거를 초안에 복사한다. 기보의 실행 원본은 생성된 DSL과 사용한 콘텐츠 문서로 재현한다. 실행 원본에는 계정 파일, 인스턴스 ID, 전체 인벤토리가 들어가지 않는다.
+
+전투 콘텐츠는 게임의 기본 정의 ID와 융합 정의 ID 조합을 명시적으로 매핑한다. 현재 매핑은 삼장법사 아메, 데미우르고스 루나·델타·블라다·아스테이·드레이칸에 적용된다. 매핑되지 않은 캐릭터도 계산 가능 여부를 확인할 수 있다. 부분 결과는 선택한 캐릭터마다 사용 동의가 필요하다. 유효 레벨을 입력하면 로컬 자료로 다시 계산한다.
 
 ## 호출 순서
 
 1. `StaticImport.Read(supply, expectedVersion)`에 파일명으로 JSON을 제공하는 함수를 전달한다. 스키마 2의 형태와 호출자가 지정한 리소스 버전 및 해시 식별자를 확인한다. 장비의 세트 참조, 옵션의 버프 참조, 진행도 테이블의 레벨 범위를 검사한다. 해시는 공급자가 선언한 버전 식별자다.
 2. `AccountImport.Read(json, staticData)`로 정의 ID와 인스턴스 ID, 융합, 장착, 성장, 보유 상태를 정규화한다. 장비 정의에 있는 아이템만 장비로 분류하며, 정적 아이템 목록에서 확인되는 나머지는 비장비로 분류한다. 식별하거나 매핑할 수 없는 값과 장착 슬롯 충돌은 진단에 남긴다. 충돌한 슬롯의 아이템은 스탯 합산에서 제외한다.
 3. `StatAssembly.Compose(staticData, account, instanceId, options)`가 계산 가능한 스탯, 진행 단계, 도감 보너스, 진단, 가정과 전투 전용 효과 후보를 반환한다. 도감 단계 또는 집계값을 명시하면 자동 산정보다 우선한다. 싱크로의 유효 레벨은 근거를 붙인 명시 입력으로 제공할 수 있다.
-4. `BattleStatInput.FromAssembly(result)`로 완결된 계산값을 전투 참가자 스칼라로 변환한다. 불완전한 결과 사용은 `allowPartial: true`로 명시한다. `ToDslStats()`는 기존 `fighter` 속성에 넣을 스탯만 생성한다. 이 값을 사용할 때는 같은 초월·장비·상시 보정을 다시 부여하는 전투 정의를 피한다.
+4. `BattleStatInput.FromAssembly(result)`로 완결된 계산값을 전투 참가자 스칼라로 변환한다. 불완전한 결과 사용은 `allowPartial: true`로 명시한다. 빌더는 `(stat_source assembled)`를 생성한다. 이 경우 드레이칸의 전용장비 최대 HP 보정과 델타·아스테이의 자기 상시 보정은 이미 계산된 값으로 처리한다. 델타·아스테이가 다른 아군에게 주는 효과, 초월·장비 해금, 입장 효과와 전투 중 효과는 일반 전투 처리 경로에서 실행한다.
 
 ## 계산 범위
 
@@ -17,7 +21,11 @@
 
 도감은 캐릭터 도감의 `RewardList` 원소를 합산한다. 완료 수가 충족하는 가장 높은 `archive-bonus` 레벨에서 `codex-curve` 보정률을 읽고 기본 스탯에 적용한다. 빈 캐릭터 목록은 완료 수 0이며, 누락되거나 잘못된 목록은 미확인으로 진단한다.
 
-S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 상시 스탯 증가량은 0이다. 단계 범위를 벗어난 입력과 손상된 테이블은 진단한다. 싱크로 유효 레벨이나 호감도 전투 효과는 별도 근거가 필요하며, 전투 전용 옵션은 기본 스탯과 분리해 효과 참조로 남긴다. 공급자, 저장 방식, UI·Runtime 연동은 호출 경계 밖에 둔다.
+S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 상시 스탯 증가량은 0이다. 단계 범위를 벗어난 입력과 손상된 테이블은 진단한다. 싱크로 자동 산정과 호감도 전투 효과는 별도 근거가 필요하며, 전투 전용 옵션은 기본 스탯과 분리해 효과 참조로 남긴다.
+
+## Runtime 요청
+
+`import_outerplane`은 `files: [{ file, source }]`, `version: { schema, resource, hash }`, 선택 입력 `overrides: [{ position, level }]`을 받는다. `position`은 해당 요청의 정규화된 목록에서 1부터 시작하는 순번이다. 응답에 전체 보유 아이템이나 계정 인스턴스 ID를 포함하지 않는다. Import는 파일당 4 MiB, 합계 16 MiB, 최대 32개 파일을 허용한다. DSL과 Import의 한도는 별도 계약을 사용한다.
 
 ## 검증
 
@@ -33,5 +41,7 @@ dotnet test tests/BattleLab.Outerplane.Tests
 $env:BATTLELAB_IMPORT_KIT = (Resolve-Path ../battlelab-import-kit).Path
 dotnet test tests/BattleLab.Outerplane.Tests --logger 'console;verbosity=normal'
 ```
+
+Native 콘솔 빌드와 WASM 스테이징 후 `npm --prefix web run verify:import`로 같은 계정의 Runtime 응답과 빌더 편성 경로를 비교할 수 있다.
 
 필요하면 `BATTLELAB_IMPORT_REPORT`에 저장소 밖의 JSON 경로를 지정한다. 이 로컬 보고서는 목록 순번별 스탯·계산 가정·진단을 제공하며 계정이나 보유 인스턴스 식별자를 포함하지 않는다.

@@ -57,7 +57,7 @@ module internal Projection =
             let unlock (gate,skillId,_) =
                 let kind,value =
                     match gate with
-                    | Growth level -> "growth", str(string level)
+                    | Growth level | GrowthByStatSource(level,_) -> "growth", str(string level)
                     | Equipment id -> "equipment",str id
                 obj ["kind",str kind; "value",value; "skillId",str skillId]
             obj ["id",str row.Id; "location",location p; "skills",array skill (Map.toList row.Skills)

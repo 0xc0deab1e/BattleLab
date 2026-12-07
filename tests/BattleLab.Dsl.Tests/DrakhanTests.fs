@@ -220,20 +220,25 @@ let burstThreeResetsBreathAfterTheEarlierUse () =
     eq 50 next.State.Units["guard"].ActionPoints
     eq true (events |> List.exists (function AttackVariantDeclared(_, "enhanced") -> true | _ -> false))
 
-[<TestCase(false, 810, 500)>]
-[<TestCase(true, 1012, 650)>]
-let onlyARealBreathCriticalHealsAndGearHpAppliesOnce critical hp wardHp =
+[<TestCase(false, false, 810, 500)>]
+[<TestCase(false, true, 1012, 650)>]
+[<TestCase(true, true, 1012, 650)>]
+let onlyARealBreathCriticalHealsAndGearHpAppliesOnce assembled critical hp wardHp =
     let addDamage (source: string) =
         if not critical then source
         else source.Replace("(cooldown 5) (damage_policy single block_revival)",
                             "(cooldown 5) (damage_policy single block_revival) (effect hit (targets chosen (profile_damage attack true true true 50)))")
-    let scenario = loadWith addDamage """
+    let stats =
+        if assembled then
+            "(stat_source assembled) (speed 120) (max_hp 1350) (hp 810) (attack 1000) (defense 10) (effectiveness 20) (resilience 30) (critical_rate 1) (critical_damage 1.5) (penetration 0) (damage_increase 0) (damage_reduction 0) (critical_damage_reduction 0)"
+        else "(max_hp 1000) (hp 600)"
+    let scenario = loadWith addDamage ("""
  (scenario (seed 1) (max_turns 6)
-   (fighter guard demiurge-drakhan blue (gauge 100) (max_hp 1000) (hp 600)
+   (fighter guard demiurge-drakhan blue (gauge 100) STATS
       (equipment demiurge-drakhan-ee demiurge-drakhan-ee-plus10))
    (fighter ward probe blue (hp 500))
    (fighter foe probe red))
-"""
+""".Replace("STATS",stats))
     let units = scenario.Units |> List.map (fun unit -> Content.configure unit.Definition unit.Input |> ok)
     let withGear = { scenario with Units = units } |> Scenario.prepare |> ok
     eq 1350 withGear.State.Units["guard"].MaxHp
@@ -241,6 +246,29 @@ let onlyARealBreathCriticalHealsAndGearHpAppliesOnce critical hp wardHp =
     let next, _ = withGear |> ready |> submit s3 0 ["foe"]
     eq hp next.State.Units["guard"].Hp
     eq wardHp next.State.Units["ward"].Hp
+
+[<Test>]
+let assembledEntryPassivesKeepTheirEffectsOnAllies () =
+    let simulation = start """
+ (scenario (seed 1) (max_turns 4)
+   (fighter healer demiurge-delta blue (growth 6) (stat_source assembled)
+      (speed 130) (max_hp 1500) (attack 300) (defense 200) (effectiveness 20) (resilience 20)
+      (critical_rate 0.1) (critical_damage 1.5) (penetration 0) (damage_increase 0) (damage_reduction 0) (critical_damage_reduction 0))
+   (fighter mage demiurge-astei blue (growth 6) (stat_source assembled)
+      (speed 100) (max_hp 1000) (attack 200) (defense 200) (effectiveness 10) (resilience 10)
+      (critical_rate 0.2) (critical_damage 1.5) (penetration 0) (damage_increase 0) (damage_reduction 0) (critical_damage_reduction 0))
+   (fighter foe probe red))
+"""
+    let state = simulation.State
+    let healer, mage = state.Units["healer"], state.Units["mage"]
+    eq false (has "demiurge-delta-growth-speed" healer)
+    eq true (has "demiurge-delta-growth-speed" mage)
+    eq true (has "demiurge-astei-growth-critical" healer)
+    eq false (has "demiurge-astei-growth-critical" mage)
+    eq true (has "demiurge-delta-entry-resistance" healer)
+    eq true (has "outerplane-debuff-immunity" mage)
+    eq 25 healer.ActionPoints
+    eq 50 mage.ActionPoints
 
 [<TestCase(0, 0)>]
 [<TestCase(1, 30)>]

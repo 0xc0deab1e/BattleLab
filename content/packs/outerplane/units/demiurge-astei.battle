@@ -50,8 +50,10 @@
      (targets self (defeat martyrdom-expired))))
  (unlock (growth 4) the-gods-in-heaven
    (trigger entry-ap entered_battle owner unlimited (targets self (ap 50))))
- (unlock (growth 4) the-gods-in-heaven
+ (unlock (growth 4 manual) the-gods-in-heaven
    (trigger entry-critical entered_battle owner unlimited (targets allies (apply demiurge-astei-growth-critical))))
+ (unlock (growth 4 assembled) the-gods-in-heaven
+   (trigger entry-critical entered_battle owner unlimited (targets other_allies (apply demiurge-astei-growth-critical))))
  (unlock (growth 5) the-gods-in-heaven
    (trigger entry-caretaker entered_battle owner unlimited (targets self (apply demiurge-astei-caretaker))))
  (unlock (growth 6) the-gods-in-heaven

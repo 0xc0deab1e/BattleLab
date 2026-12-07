@@ -26,7 +26,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
             { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 ; BattleType = None}
               InitialHp = 100; InitialAp = 0; Attack = 10; Defense = 0
               Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
-              Growth = growth; Equipment = equipment; Levels = Map ["cast",level] }
+              Growth = growth; AssembledStats = false; Equipment = equipment; Levels = Map ["cast",level] }
     let a = configure "a" 3 2 Set.empty |> ok
     let b = configure "b" 2 1 (Set.singleton "gem") |> ok
     eq (3, ["hit",hit 20;"growth",hit 3]) (a.Skills["cast"].Cooldown,a.Skills["cast"].Effects)
@@ -49,7 +49,7 @@ let ``configuration rejects absent patch removal`` label effect =
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}
           InitialHp = 100; InitialAp = 0; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
-          Growth = 0; Equipment = Set.empty; Levels = Map ["cast",2] }
+          Growth = 0; AssembledStats = false; Equipment = Set.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with
     | Error message -> Assert.That(message, Does.Contain "missing")
     | Ok _ -> Assert.Fail $"Expected invalid removal {label}"

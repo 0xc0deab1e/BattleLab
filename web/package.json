@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "verify": "node scripts/verify.mjs",
+    "verify:import": "node scripts/verify-import.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
     "verify:library": "node scripts/verify-library.mjs"
   },

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { maxDslDocuments, type Catalog, type Document } from '../contracts/protocol';
+import { importGearSchema, importProgressSchema, importVersionSchema, maxDslDocuments,
+    type Catalog, type Document, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 
 export const statFields = [
     ['speed', '속도'], ['max_hp', '최대 HP'], ['hp', '초기 HP'], ['attack', '공격력'],
@@ -13,7 +14,10 @@ const stats = z.partialRecord(z.enum(statFields.map(([key]) => key)), z.string()
 const participant = z.object({
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),
     levels: z.record(z.string(), z.string()), equipment: z.array(z.string()),
-    immunity: z.array(z.string()), restrictions: z.array(z.string())
+    immunity: z.array(z.string()), restrictions: z.array(z.string()),
+    imported: z.object({ version: importVersionSchema, evidence: z.string(), progress: importProgressSchema,
+        definitionId: z.int(), effectiveDefinitionId: z.int(), gear: z.array(importGearSchema), complete: z.boolean(),
+        diagnostics: z.array(z.string()), assumptions: z.array(z.string()), unsupported: z.array(z.string()) }).optional()
 }).strict();
 export const draftSchema = z.object({
     libraryRoots: z.array(z.string()).max(maxDslDocuments).optional(),
@@ -26,6 +30,21 @@ export type Participant = z.infer<typeof participant>;
 export const emptyDraft: Draft = { version: 1, seed: '42', limit: '250', teams: ['blue', 'red'], participants: [], actions: [] };
 export const emptyParticipant = (id: string, definition: string, team: string): Participant =>
     ({ id, definition, team, stats: {}, element: '', levels: {}, equipment: [], immunity: [], restrictions: [] });
+
+export function ownedParticipant(row: OwnedCharacter, version: OuterplaneImport['version'], team: string, allowPartial: boolean): Participant {
+    if (!row.contentId || !row.progress || !row.stats || row.skillLevels.some(level => level === null || level < 1 || level > 5) ||
+        (!row.complete && !allowPartial))
+        throw new Error('전투 콘텐츠, 계산 스탯 및 유효한 스킬 강화가 필요합니다. 부분 결과는 사용 동의를 확인하세요.');
+    return {
+        ...emptyParticipant('', row.contentId, team),
+        stats: stats.parse({ ...row.stats, growth: String(row.progress.displayStars) }),
+        levels: Object.fromEntries(Object.entries(row.levels).map(([id, level]) => [id, String(level)])),
+        equipment: row.equipment,
+        imported: { version, evidence: row.evidence, progress: row.progress, gear: row.gear, complete: row.complete,
+            definitionId: row.definitionId, effectiveDefinitionId: row.effectiveDefinitionId,
+            diagnostics: row.diagnostics.map(diagnostic => diagnostic.code), assumptions: row.assumptions, unsupported: row.unsupported }
+    };
+}
 const word = (value: string) => {
     if (!/^[^\s();]+$/u.test(value)) throw new Error('식별자에 공백, 괄호 또는 세미콜론을 사용할 수 없습니다.');
     return value;
@@ -70,6 +89,7 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
                 return ['(' + key + ' ' + number(raw, integerFields.has(key) || key === 'ap' ? nat : decimalFields.has(key) ? decimal : ratio) + ')'];
             } catch { throw new Error(`${p.id}의 ${statFields.find(([field]) => field === key)?.[1]} 입력을 확인하세요 · ${raw}`); }
         });
+        if (p.imported) fields.push('(stat_source assembled)');
         if (p.element) {
             if (!['neutral', 'fire', 'water', 'earth', 'light', 'dark'].includes(p.element)) throw new Error('정의되지 않은 속성입니다.');
             fields.push('(element ' + p.element + ')');
@@ -85,7 +105,11 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
         for (const [name, values] of [['equipment', p.equipment], ['immunity', p.immunity], ['restriction', p.restrictions]] as const) {
             if (values.length) fields.push('(' + name + ' ' + values.map(word).join(' ') + ')');
         }
-        return '  (fighter ' + [word(p.id), word(p.definition), word(p.team), ...fields].join(' ') + ')';
+        const fighter = '  (fighter ' + [word(p.id), word(p.definition), word(p.team), ...fields].join(' ') + ')';
+        if (!p.imported) return fighter;
+        const { progress, version, complete } = p.imported;
+        const safe = (value: string) => value.replace(/[^A-Za-z0-9._-]/g, '_');
+        return `  ; OUTERPLANE ${safe(version.resource)} / ${safe(version.hash)} · Lv ${progress.effectiveLevel} · TransStar ${progress.transcendence} · ${complete ? 'FormulaDerived' : 'FormulaDerived partial'}\n${fighter}`;
     });
     if (new Set(draft.participants.map(row => row.team)).size !== 2)
         throw new Error('전투를 구성하려면 참가자가 있는 진영이 정확히 두 개여야 합니다.');

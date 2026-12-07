@@ -1,0 +1,6 @@
+{
+  "maxFiles": 32,
+  "maxFileBytes": 4194304,
+  "maxTotalBytes": 16777216,
+  "maxRequestChars": 33554432
+}

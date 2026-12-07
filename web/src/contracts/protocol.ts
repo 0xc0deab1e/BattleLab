@@ -1,5 +1,28 @@
 import { z } from 'zod';
 import dslLimits from '../../../contracts/dsl-limits.json';
+import importLimits from '../../../contracts/import-limits.json';
+
+export const outerplaneImportLimits = importLimits;
+export const importVersionSchema = z.object({ schema: z.int(), resource: z.string(), hash: z.string() });
+const importDiagnostic = z.object({ code: z.string(), impact: z.string() });
+export const importProgressSchema = z.object({ earnedLevel: z.int(), effectiveLevel: z.int(), maximumLevel: z.int(),
+    transcendence: z.int(), displayStars: z.int(), plusSteps: z.int() });
+export const importGearSchema = z.object({ definitionId: z.int(), slot: z.string().nullable(), name: z.string().nullable(),
+    enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable() });
+const ownedCharacter = z.object({
+    position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
+    name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
+    stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
+    skillLevels: z.array(z.int().nullable()), levels: z.record(z.string(), z.int()), equipment: z.array(z.string()),
+    gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
+    assumptions: z.array(z.string()), unsupported: z.array(z.string())
+});
+const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), version: importVersionSchema,
+    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic) });
+export type OuterplaneImport = z.infer<typeof outerplaneImport>;
+export type OwnedCharacter = z.infer<typeof ownedCharacter>;
+export type ImportRequest = { op: 'import_outerplane'; files: Document[];
+    version: z.infer<typeof importVersionSchema>; overrides?: { position: number; level: number }[] };
 
 const decimal = z.string().regex(/^-?\d+$/);
 const natural = z.string().regex(/^\d+$/);
@@ -77,7 +100,7 @@ export const decisionSchema = z.object({
 });
 const observations = z.array(z.object({ afterEvent: z.int().positive(), kind: z.enum(['action', 'settled']), state: stateSchema })).optional();
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis,
+    catalog, analysis, outerplaneImport,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
@@ -108,6 +131,7 @@ export type RuntimeError = z.infer<typeof errorSchema>;
 export type Response = z.infer<typeof responseSchema>;
 export type Handle = string;
 export type Request =
+    | ImportRequest
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }

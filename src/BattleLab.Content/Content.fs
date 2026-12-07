@@ -37,7 +37,7 @@ and SkillChange =
     | RemoveTrigger of string
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
-type Unlock = Growth of int | Equipment of string
+type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equipment of string
 type BaseStats =
     { Speed: decimal
       MaxHp: int
@@ -67,6 +67,7 @@ type UnitConfig =
       Damage: DamageStats
       Application: ApplicationProfile
       Growth: int
+      AssembledStats: bool
       Equipment: Set<string>
       Levels: Map<string, int> }
 
@@ -109,7 +110,7 @@ module Content =
     let configure (definition: UnitDefinition) (input: UnitConfig) =
         let hpRate =
             definition.EquipmentMaxHp |> Map.fold (fun rate id bonus ->
-                if Set.contains id input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
+                if not input.AssembledStats && Set.contains id input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
         let scaleHp hp = bigint (hp: int) * hpRate.Numerator / hpRate.Denominator
         let maxHp = scaleHp input.Participant.MaxHp
         let initialHp = scaleHp input.InitialHp
@@ -127,7 +128,10 @@ module Content =
         | _ when maxHp > bigint System.Int32.MaxValue || initialHp > bigint System.Int32.MaxValue ->
             Error "Maximum or initial HP with equipment exceeds the supported range"
         | _ ->
-            let enabled = function Growth level -> input.Growth >= level | Equipment id -> Set.contains id input.Equipment
+            let enabled = function
+                | Growth level -> input.Growth >= level
+                | GrowthByStatSource(level, assembled) -> input.Growth >= level && input.AssembledStats = assembled
+                | Equipment id -> Set.contains id input.Equipment
             let configureSkill id (skill: SkillDefinition) =
                     let baseTriggers = skill.Base.Triggers |> List.map _.Id
                     let baseEffects = skill.Base.Effects |> List.map fst

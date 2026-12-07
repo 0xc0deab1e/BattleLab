@@ -36,24 +36,22 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
         var path = $"items/{item.Id}";
         if (tables.CombatPassives.Contains(identity.Id)) deferred.Add(new(path, "multi-tier-passive/" + identity.Id));
         ReadSubOptions(item, path);
-        if (item.Experience is not { } xp || item.Breakthrough is not { } breakthrough ||
+        if (item.Experience is null || item.Breakthrough is not { } breakthrough ||
             item.SingularityStep is not { } step || item.SingularityLevel is not { } singularityLevel)
             return; // The account reader reports these missing fields.
 
         var enhance = tables.Enhance;
         var curveKey = $"{identity.Slot}|{identity.Grade}|{identity.Stars}";
-        if (!enhance.Curves.TryGetValue(curveKey, out var curve))
+        if (!enhance.Curves.ContainsKey(curveKey))
         {
             Issue("missing-equipment-experience-curve", path);
             return;
         }
-        if (breakthrough > 4 || step > 1 || singularityLevel > enhance.SingularitySteps.Length || (step == 0 && singularityLevel > 0))
+        if (tables.EnhancementLevel(item) is not { } level)
         {
             Issue("unknown-equipment-progression", path);
             return;
         }
-        var level = step > 0 ? 10 + singularityLevel :
-            StatMath.LevelAt(xp, curve, (float)(definition.EnchantCostRate ?? 0));
         var enhancementLevel = step > 0 ? enhance.Limit!.Value : level;
         var singularity = step > 0 ? enhance.SingularitySteps.Take(singularityLevel) : [];
 

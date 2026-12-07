@@ -53,6 +53,18 @@ public sealed class StaticData
     internal (int Count, int Level)[] ArchiveThresholds { get; init; } = [];
     public CharacterIdentity? FindCharacter(int id) => Characters.GetValueOrDefault(id)?.Identity;
     public EquipmentIdentity? FindEquipment(int id) => Equipment.GetValueOrDefault(id)?.Identity;
+    public int? EnhancementLevel(ItemInstance item)
+    {
+        if (!Equipment.TryGetValue(item.DefinitionId, out var definition) ||
+            item.Experience is not { } xp || item.Breakthrough is not (>= 0 and <= 4) ||
+            item.SingularityStep is not (0 or 1) || item.SingularityLevel is not { } level ||
+            level < 0 || level > Enhance.SingularitySteps.Length || (item.SingularityStep == 0 && level > 0))
+            return null;
+        var gear = definition.Identity;
+        return Enhance.Curves.TryGetValue($"{gear.Slot}|{gear.Grade}|{gear.Stars}", out var curve)
+            ? item.SingularityStep == 1 ? 10 + level : StatMath.LevelAt(xp, curve, (float)(definition.EnchantCostRate ?? 0))
+            : null;
+    }
     public ItemKind ClassifyItem(int id) => Equipment.ContainsKey(id) ? ItemKind.Equipment :
         MaterialIds?.Contains(id) == true ? ItemKind.Material : ItemKind.Unclassified;
 }
@@ -151,7 +163,8 @@ public static class StaticImport
                     diagnostics.Add(new("invalid-passive-level", location + "/" + level, Impact.Invalid));
                 return blocks;
             }
-            return new(new(id, RequiredInt(row, "star", path), row.Property("element").Text(), row.Property("cls").Text()),
+            return new(new(id, RequiredInt(row, "star", path), row.Property("element").Text(), row.Property("cls").Text())
+                { Name = row.Property("name").Text(), Variant = row.Property("nickname").Text() },
                 baseline, Blocks("evoByLevel"),
                 ById(ing.Property("transcendByStar"), path + "/transcendByStar", (r, where) =>
                     new Transcend(RequiredInt(r, "showUIStar", where), RequiredInt(r, "starPlus", where),
@@ -191,7 +204,8 @@ public static class StaticImport
             if (row.Property("slot").Text() is not { Length: > 0 } || row.Property("grade").Text() is not { Length: > 0 })
                 diagnostics.Add(new("missing-slot-or-grade", path, Impact.Invalid));
             return new EquipmentDefinition(new(id, row.Property("slot").Text() ?? "", row.Property("grade").Text() ?? "",
-                RequiredInt(row, "star", path), row.Property("armorSetId").Key()), row.Property("enchantCostRate").Number());
+                RequiredInt(row, "star", path), row.Property("armorSetId").Key())
+                { Name = row.Property("name").Text() }, row.Property("enchantCostRate").Number());
         });
         var sets = new Dictionary<string, SetTier[]>();
         foreach (var field in tables["sets"].Fields())

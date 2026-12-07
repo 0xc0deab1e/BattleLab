@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
-import { maxDslDocuments, type Catalog, type Document } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document, type ImportRequest, type OuterplaneImport } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { mergeDocuments } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
-import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, saveDraft, statFields, type Draft, type Participant } from './draft';
+import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, ownedParticipant, saveDraft, statFields, type Draft, type Participant } from './draft';
+import { OwnedRoster } from './OwnedRoster';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
 
@@ -13,6 +14,7 @@ type Props = {
     documents: Document[]; busy: boolean;
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
+    accountRequest: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
     execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch', library?: LibraryUse) => void;
     openSource: (location: Catalog['units'][number]['location'], source?: Document) => void;
     importContent: (documents: Document[]) => string;
@@ -84,7 +86,7 @@ export function Builder(props: Props) {
 
     useEffect(() => { const result = saveDraft(draft); if (result) setWarning(result); }, [draft]);
 
-    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false) {
+    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant) {
         if (inFlight.current || props.busy) return;
         inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
@@ -102,7 +104,7 @@ export function Builder(props: Props) {
             setDefinition(selectedUnit?.entry.id ?? (reply.units.some(unit => unit.id === definition) ? definition : reply.units[0]?.id ?? ''));
             if (selectedRef) {
                 const updated = { ...latest.current, libraryRoots: nextRoots };
-                if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id, undefined,
+                if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id, source,
                     reply.units.find(unit => unit.id === selectedUnit.entry.id)?.growthRange?.[0]);
                 else setDraft(updated);
             }
@@ -186,6 +188,14 @@ export function Builder(props: Props) {
                         setDraft({ ...draft, libraryRoots: remaining });
                         void refresh(remaining);
                     }}/>
+                    <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
+                        request={props.accountRequest} fail={reportFailure} add={(row, version, allowPartial) => {
+                            try {
+                                const source = ownedParticipant(row, version, team, allowPartial);
+                                const ref = 'outerplane/' + source.definition;
+                                void refresh([...new Set([...roots, ref])], ref, true, source);
+                            } catch (error) { reportFailure((error as Error).message); }
+                        }}/>
                     {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
                     {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
                         {catalog.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
@@ -237,13 +247,18 @@ export function Builder(props: Props) {
                             const destination = e.target.value;
                             setDraft({ ...draft, teams, participants: draft.participants.map((row, i) => i === selected ? { ...row, team: destination } : row) });
                         }}>{teams.map(id => <option key={id} value={id} disabled={id !== current.team && draft.participants.filter(row => row.team === id).length >= 4}>{sideLabel(id)}</option>)}</select></label>
-                        <label>캐릭터 (필수)<select value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
+                        <label>캐릭터 (필수)<select disabled={!!current.imported} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
                             {!config && <option>{current.definition}</option>}
                             {catalog?.units.map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
                             <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
                     </div>
-                    <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>
+                    {current.imported ? <details><summary>가져온 스탯과 성장 정보</summary>
+                        <p>데이터 {current.imported.version.resource} · {current.imported.evidence} · {current.imported.complete ? '계산 완료' : '부분 결과 사용'}</p>
+                        <p>Lv. {current.imported.progress.effectiveLevel} · {current.imported.progress.displayStars}성 · 내부 단계 {current.imported.progress.transcendence}</p>
+                        {current.imported.gear.map((gear, i) => <p key={i}>{gear.name ?? gear.slot ?? gear.definitionId} · 강화 {gear.enhancement ?? '미확인'}</p>)}
+                        {[...current.imported.diagnostics, ...current.imported.assumptions, ...current.imported.unsupported].map((note, i) => <p key={i}>{note}</p>)}
+                    </details> : <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>}
                     <div className="builder-fields">{statFields.map(([key, label]) => {
                         const inherited = defaultStats[key];
                         const required = !inherited && (key === 'speed' || key === 'max_hp');
@@ -253,26 +268,27 @@ export function Builder(props: Props) {
                             const chooseGrowth = (growth: string) => patch({ stats: { ...current.stats, growth } });
                             if (maximum - minimum > 30) {
                                 return <label key={key}>{label}<input aria-label={label} type="number" min={minimum} max={maximum}
-                                    value={value} onChange={e => chooseGrowth(e.target.value)}/><small>편성 범위 {minimum}~{maximum}성</small></label>;
+                                    disabled={!!current.imported} value={value} onChange={e => chooseGrowth(e.target.value)}/><small>편성 범위 {minimum}~{maximum}성</small></label>;
                             }
                             const choices = Array.from({ length: maximum - minimum + 1 }, (_, index) => String(minimum + index));
-                            return <label key={key}>{label}<select aria-label={label} value={value} aria-invalid={!choices.includes(value)}
+                            return <label key={key}>{label}<select aria-label={label} disabled={!!current.imported} value={value} aria-invalid={!choices.includes(value)}
                                 onChange={e => chooseGrowth(e.target.value)}>
                                 {!choices.includes(value) && <option value={value} disabled>{value} · 범위 초과</option>}
                                 {choices.map(level => <option key={level} value={level}>{level}성</option>)}
                             </select><small>태생 {minimum}성</small></label>;
                         }
                         return <label key={key}>{label}<input required={required} value={current.stats[key] ?? ''} placeholder={required ? '필수' : inherited ?? '생략'}
+                            disabled={!!current.imported && !['hp', 'gauge', 'ap'].includes(key)}
                             onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/>
                             <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
                     })}</div>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
                         <div className="builder-fields">{config?.skills.filter(skill => skill.maxLevel > 1).map(skill => <label key={skill.id}>{skill.id} 강화
-                            <select aria-label={skill.id + ' 강화'} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
+                            <select aria-label={skill.id + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
                                 <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
                             </select></label>)}</div>
-                        {equipment.map(id => <label className="model-check" key={id}><input type="checkbox" checked={current.equipment.includes(id)}
+                        {equipment.map(id => <label className="model-check" key={id}><input type="checkbox" disabled={!!current.imported} checked={current.equipment.includes(id)}
                             onChange={e => patch({ equipment: checkValue(current.equipment, id, e.target.checked) })}/>{id} 장비 조건</label>)}
                         {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>성장 {gate.value} → {gate.skillId}</p>)}
                     </details>

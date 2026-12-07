@@ -244,11 +244,19 @@ type RuntimeSession() =
                             "timings",timings :> JsonNode; "runtimeMs",Projection.floatNode total.Elapsed.TotalMilliseconds]
         let result =
             try
-                if isNull json || json.Length > 2000000 then fail "request_limit" "Request exceeds the JSON limit."
+                if isNull json || json.Length > OuterplaneImport.maxRequestChars then fail "request_limit" "Request exceeds the JSON limit."
                 let request = JsonNode.Parse(json) |> asObject
+                let operation = text "op" request
+                if operation <> "import_outerplane" && json.Length > 2000000 then fail "request_limit" "Request exceeds the JSON limit."
                 let data =
-                    match text "op" request with
+                    match operation with
                     | "ping" -> Projection.obj ["kind",Projection.str "ready"]
+                    | "import_outerplane" ->
+                        measure "importMs" (fun () ->
+                            try OuterplaneImport.run request
+                            with
+                            | :? ArgumentException as error -> fail "import_error" error.Message
+                            | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
                     | "analyze_prefix" ->

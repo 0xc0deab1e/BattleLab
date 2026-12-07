@@ -824,6 +824,11 @@ module Dsl =
                     let rule =
                         match parts gate with
                         | "growth",[count] -> Growth(natural count)
+                        | "growth",[count;source] ->
+                            match atom source with
+                            | "manual" -> GrowthByStatSource(natural count, false)
+                            | "assembled" -> GrowthByStatSource(natural count, true)
+                            | _ -> fail source "Expected manual or assembled stat source"
                         | "equipment",[id] -> Equipment(atom id)
                         | _ -> fail gate "Unknown unlock condition"
                     passives,(rule,reference skills key,[change body])::unlocks
@@ -930,7 +935,16 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element"] fields
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source"] fields
+                        let assembled =
+                            match arg n "stat_source" opts |> Option.map atom with
+                            | None | Some "manual" -> false
+                            | Some "assembled" ->
+                                for key in ["speed";"max_hp";"attack";"defense";"effectiveness";"resilience";"critical_rate";
+                                            "critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction"] do
+                                    required n key opts |> ignore
+                                true
+                            | _ -> fail n "Unknown stat source"
                         let stat key parse defaultValue = arg n key opts |> Option.map parse |> Option.defaultValue defaultValue
                         let args key = Map.tryFind key opts |> Option.defaultValue []
                         let readBase key parse get =
@@ -982,6 +996,7 @@ module Dsl =
                                     InnateImmunities = Set.union defaultApplication.InnateImmunities immunity
                                     Restrictions = args "restriction" |> List.map (reference knownStatuses >> StatusEffect) |> Set.ofList }
                               Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
+                              AssembledStats = assembled
                               Equipment = args "equipment" |> List.map atom |> Set.ofList; Levels = levels }
                         match Content.configure content input with
                         | Result.Ok unit -> Some(unitId,id,unit)

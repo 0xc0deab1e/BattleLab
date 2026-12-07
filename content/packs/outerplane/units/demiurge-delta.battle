@@ -69,9 +69,12 @@
    (target ally) (targets self (gauge 40%p))))
  (unlock (growth 5) code-purifier
    (trigger delta-entry-ap entered_battle owner unlimited (targets self (ap 25))))
- (unlock (growth 5) code-purifier
+ (unlock (growth 5 manual) code-purifier
    (trigger delta-entry-speed entered_battle owner unlimited
      (each allies (apply demiurge-delta-growth-speed))))
+ (unlock (growth 5 assembled) code-purifier
+   (trigger delta-entry-speed entered_battle owner unlimited
+     (each other_allies (apply demiurge-delta-growth-speed))))
  (unlock (growth 6) code-purifier
    (trigger delta-entry-resistance entered_battle owner unlimited
      (each allies (apply demiurge-delta-entry-resistance))))

@@ -336,9 +336,10 @@ export function makeStore(client: Runtime, storage?: Storage) {
             clearRuntime(Boolean(live?.simulation || live?.input || pending));
             set({ worker: client.status, error: null });
         },
-        query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' }> | { op: 'catalog'; documents: Document[] }) {
+        query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' | 'import_outerplane' }> | { op: 'catalog'; documents: Document[] }) {
             let result: Data | undefined;
-            return perform(request.op === 'catalog' ? '콘텐츠 검증' : '행동 순서 분석', async token => {
+            return perform(request.op === 'catalog' ? '콘텐츠 검증' :
+                request.op === 'import_outerplane' ? 'OUTERPLANE 스탯 조립' : '행동 순서 분석', async token => {
                 result = await send(request, token);
             }).then(() => result);
         },

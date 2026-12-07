@@ -45,6 +45,10 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 콘텐츠 라이브러리는 기존 `catalog`, `prepare`, `batch` 요청에 정적으로 읽은 DSL 문서 집합을 전달한다. 패키지 버전, 출처 범위와 부팅 자산 해시는 브라우저가 실행 스냅샷에 연결하는 표시 정보다. JSON v1의 엔진 입력과 호스트 동작은 기존 계약을 유지한다. [정적 콘텐츠와 출처](CONTENT_LIBRARY_GUIDE.md)
 
+### 외부 계정 스탯 가져오기
+
+Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTERPLANE_IMPORT.md#runtime-요청)을 따른다.
+
 ### 입장 사건, AP와 버스트
 
 `prepare` 응답의 `events`는 턴 0의 입장·초기 반응을 담는다. `batch`는 같은 사건을 결과 앞에 포함한다. 객체의 `actionPoints`와 결정 선택지의 `burstLevel`, `apCost`, `available`을 추가했다. `submit`은 선택적 정수 `burstLevel`을 받으며 생략 시 0이다. 대상 입력 조건은 각 단계 선택지에서 확정한 `count`와 `eligibleTargets`로 검증한다. 대상 조건 실패와 버스트 비용·해금 실패는 각각 `invalid_action`과 `unavailable_burst`를 반환한다. `entered_battle`, `action_points_changed`, `unquantified_attack_hit`은 각각 입장, AP 변동, 피해 미산정 접촉을 투영한다. 오래된 브라우저 저장본에서 AP와 단계가 빠졌으면 0으로 읽는다. [단계별 실행](SIMULATION_GUIDE.md#입장-효과와-행동-계약)

@@ -2,8 +2,11 @@
   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
   <ItemGroup>
     <Compile Include="Projection.fs" />
+    <Compile Include="OuterplaneImport.fs" />
     <Compile Include="Runtime.fs" />
     <EmbeddedResource Include="../../contracts/dsl-limits.json" LogicalName="BattleLab.Runtime.dsl-limits.json" />
     <ProjectReference Include="../BattleLab.Dsl/BattleLab.Dsl.fsproj" />
+    <ProjectReference Include="../BattleLab.Outerplane/BattleLab.Outerplane.csproj" />
+    <EmbeddedResource Include="../../contracts/import-limits.json" LogicalName="BattleLab.Runtime.import-limits.json" />
   </ItemGroup>
 </Project>

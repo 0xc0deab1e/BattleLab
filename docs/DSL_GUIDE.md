@@ -114,6 +114,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 유닛의 `(equipment_max_hp ID 35%)`는 장비 선택 시 편성 입력의 최대 HP와 초기 HP를 같은 배율로 보정한다. 적용값은 전투를 준비할 때 사용하며 재구성에는 원래 입력을 사용한다. [드레이칸 모델과 잠정 정책](../content/packs/outerplane/observations/demiurge-drakhan.md)
 
+`fighter`의 `(stat_source assembled)`는 이미 조립한 기본 스탯을 사용한다. 이 경우 속도, 최대 HP, 공격력, 방어력, 효과 적중·저항 및 조립 대상 피해 관련 비율을 명시한다. `equipment_max_hp`는 수동 스탯에만 적용한다. 장비 조건과 버스트 해금은 두 스탯 출처에서 모두 평가한다. `unlock`의 성장 조건에 `(growth 5 manual)` 또는 `(growth 5 assembled)`를 사용하면 출처에 따라 다른 전투 효과를 지정할 수 있다. [OUTERPLANE Import 적용 경계](OUTERPLANE_IMPORT.md)
+
 ## 데미우르고스 델타 예제의 추가 계약
 
 콘텐츠 DSL은 유닛 기본값으로 `battle_type`과 피해·효과 적용 스탯을 지정할 수 있다. 조건의 `(battle_type target healer)` 및 `(element_is target dark)`는 다른 캐릭터를 하드코딩하지 않고 역할을 필터링한다. `(clear_debuffs 2)`와 `(clear_debuffs all)`은 해제 가능한 약화 효과를 순서대로 제거한다.

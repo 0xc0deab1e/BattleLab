@@ -1,0 +1,146 @@
+namespace BattleLab.Runtime
+
+open System
+open System.Text
+open System.Text.Json
+open System.Text.Json.Nodes
+open BattleLab.Outerplane
+
+module internal OuterplaneImport =
+    open Projection
+
+    let private limits =
+        use stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleLab.Runtime.import-limits.json")
+        use json = JsonDocument.Parse(stream)
+        [ "maxFiles"; "maxFileBytes"; "maxTotalBytes"; "maxRequestChars" ]
+        |> List.map (fun key -> key, json.RootElement.GetProperty(key).GetInt32())
+        |> Map.ofList
+
+    let maxRequestChars = limits["maxRequestChars"]
+
+    // Each key is (base definition, optional fusion definition). A fused instance requires its own mapping.
+    let private definitions =
+        Map [ (2000110, None), ("mystic-sage-ame", ["repent"; "time-of-enlightenment"; "sacred-paw"])
+              (2000119, None), ("demiurge-luna", ["heavens-fall"; "abraxas"; "moonlight-heralding-dawn"])
+              (2000100, None), ("demiurge-delta", ["code-purifier"; "code-icarus"; "code-reverse"])
+              (2000075, None), ("demiurge-vlada", ["twin-mega-cannon"; "crush-gear"; "destruction-blade"])
+              (2000059, None), ("demiurge-astei", ["the-gods-in-heaven"; "the-people-on-earth"; "sanctuary-for-all"])
+              (2000063, None), ("demiurge-drakhan", ["conquerors-fang"; "doom-heralding-cry"; "dragon-rulers-breath"]) ]
+
+    let private diagnostic (item: Diagnostic) =
+        obj ["code",str item.Code; "impact",str (string item.Impact)]
+
+    let private number (value: Nullable<int>) = optional intNode (Option.ofNullable value)
+    let private strOrNull value = if isNull value then null else str value
+
+    let private roster (tables: StaticData) (account: AccountState) (overrides: Map<int,int>) =
+        let equipped = account.Items.Values |> Seq.filter (fun item -> item.EquippedTo.HasValue) |> Seq.groupBy _.EquippedTo.Value |> Map.ofSeq
+        account.Characters.Values |> Seq.mapi (fun index character ->
+            let position = index + 1
+            let effectiveLevel =
+                match Map.tryFind position overrides with
+                | Some level -> LevelOverride(level, "manual")
+                | None -> null
+            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel))
+            let identity = tables.FindCharacter character.EffectiveDefinitionId
+            let mapping = Map.tryFind (character.DefinitionId, Option.ofNullable character.FusionDefinitionId) definitions
+            let gear =
+                Map.tryFind character.Id equipped |> Option.defaultValue Seq.empty
+                |> Seq.sortBy _.Id
+                |> Seq.map (fun item -> item, tables.FindEquipment item.DefinitionId, tables.EnhancementLevel item)
+                |> Seq.toList
+            let equipment =
+                match mapping, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
+                | Some(id, _), [(item, _, level)] when item.DefinitionId = character.EffectiveDefinitionId && level.HasValue ->
+                    let baseGate = if id = "mystic-sage-ame" then [] else [id + "-ee"]
+                    if level.Value >= 10 then baseGate @ [id + "-ee-plus10"] else baseGate
+                | _ -> []
+            let stats = BattleStatInput.FromAssembly(built, true)
+            let skills = [character.Skills.First; character.Skills.Second; character.Skills.Ultimate]
+            let progress =
+                if isNull built.Progress then null
+                else
+                    let p = built.Progress
+                    obj ["earnedLevel",intNode p.EarnedLevel; "effectiveLevel",intNode p.EffectiveLevel
+                         "maximumLevel",intNode p.MaximumLevel; "transcendence",intNode p.Transcendence
+                         "displayStars",intNode p.DisplayStars; "plusSteps",intNode p.PlusSteps]
+            let levels =
+                mapping |> Option.map (snd >> List.zip skills >> List.choose (fun (level,id) ->
+                    if level.HasValue then Some(id,intNode level.Value) else None))
+                |> Option.defaultValue [] |> obj
+            obj ["position",intNode position; "definitionId",intNode character.DefinitionId
+                 "effectiveDefinitionId",intNode character.EffectiveDefinitionId; "fusionDefinitionId",number character.FusionDefinitionId
+                 "name",(if isNull identity then null else strOrNull identity.Name)
+                 "variant",(if isNull identity then null else strOrNull identity.Variant)
+                 "contentId",optional (fst >> str) mapping; "evidence",str built.Evidence
+                 "complete",flag built.IsComplete
+                 "stats",(if isNull stats then null else obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value)))
+                 "progress",progress
+                 "skillLevels",array number skills
+                 "levels",levels
+                 "equipment",array str equipment
+                 "gear",array (fun (item: ItemInstance, definition: EquipmentIdentity, level) ->
+                    obj ["definitionId",intNode item.DefinitionId; "slot",(if isNull definition then null else str definition.Slot)
+                         "name",(if isNull definition then null else strOrNull definition.Name)
+                         "enhancement",number level; "breakthrough",number item.Breakthrough; "singularity",number item.SingularityLevel]) gear
+                 "diagnostics",array diagnostic built.Diagnostics; "assumptions",array str built.Assumptions
+                 "unsupported",array (fun (effect: DeferredEffect) -> str effect.Key) (built.DeferredEffects |> Seq.distinctBy _.Key)])
+
+    let run (request: JsonObject) =
+        let fail message = raise (ArgumentException(message))
+        let asObject (value: JsonNode) = match value with :? JsonObject as node -> node | _ -> fail "Expected an Import object."
+        let asArray (value: JsonNode) = match value with :? JsonArray as node -> node | _ -> fail "Expected an Import array."
+        let getString (key: string) (node: JsonObject) =
+            match node[key] with
+            | :? JsonValue as value ->
+                match value.TryGetValue<string>() with
+                | true, value when not (isNull value) -> value
+                | _ -> fail $"Expected string field {key}."
+            | _ -> fail $"Expected string field {key}."
+        let getInt (key: string) (node: JsonObject) =
+            match node[key] with
+            | :? JsonValue as value ->
+                match value.TryGetValue<int>() with
+                | true, value -> value
+                | _ -> fail $"Expected integer field {key}."
+            | _ -> fail $"Expected integer field {key}."
+        let files = asArray request["files"]
+        let mutable bytes = 0L
+        let entries = Collections.Generic.Dictionary<string,string>(StringComparer.Ordinal)
+        if files.Count > limits["maxFiles"] then fail "Too many Import files."
+        for input in files do
+            let file = asObject input
+            let name = getString "file" file
+            if not (Text.RegularExpressions.Regex.IsMatch(name, @"^[a-z][a-z0-9_-]{0,63}\.json$")) then fail "Invalid Import file name."
+            let source = getString "source" file
+            let length = Encoding.UTF8.GetByteCount(source)
+            bytes <- bytes + int64 length
+            if length > limits["maxFileBytes"] || bytes > int64 limits["maxTotalBytes"] then fail "Import file size limit exceeded."
+            if not (entries.TryAdd(name,source)) then fail $"Duplicate Import file {name}."
+        let supply file = match entries.TryGetValue file with true, source -> source | _ -> null
+        let version = asObject request["version"]
+        let expected = TableVersion(getInt "schema" version, getString "resource" version, getString "hash" version)
+        if [expected.Resource; expected.Hash] |> List.exists (fun value -> not (Text.RegularExpressions.Regex.IsMatch(value, @"\A[A-Za-z0-9._-]{1,128}\z"))) then
+            fail "Invalid Import version identifiers."
+        let tables = StaticImport.Read(supply, expected)
+        let reject (diagnostics: Collections.Generic.IEnumerable<Diagnostic>) =
+            diagnostics |> Seq.map _.Code |> Seq.distinct |> String.concat ", " |> (+) "Import failed. " |> fail
+        if isNull tables.Value then reject tables.Diagnostics
+        let account = AccountImport.Read(AccountJson(supply "user_character.json", supply "user_item.json",
+                            supply "user_gift.json", supply "user_archive.json", supply "synchro_info.json"), tables.Value)
+        if isNull account.Value then reject account.Diagnostics
+        let overrides =
+            if isNull request["overrides"] then Map.empty
+            else
+                let input = asArray request["overrides"]
+                let rows = input |> Seq.map (fun row ->
+                    let row = asObject row
+                    let position, level = getInt "position" row, getInt "level" row
+                    if position < 1 || position > account.Value.Characters.Count || level < 1 || level > 120 then
+                        fail "Invalid effective level override."
+                    position, level) |> Map.ofSeq
+                if rows.Count <> input.Count then fail "Duplicate effective level override."
+                rows
+        obj ["kind",str "outerplane_import"; "version",obj ["schema",intNode expected.Schema; "resource",str expected.Resource; "hash",str expected.Hash]
+             "characters",array id (roster tables.Value account.Value overrides)
+             "diagnostics",array diagnostic account.Diagnostics]
