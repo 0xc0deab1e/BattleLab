@@ -1,0 +1,3 @@
+(status heatwave-delta-periodic-protection
+ (category unique) (duration permanent) (stacking refresh_duration) (dispellable false)
+ (interceptor incoming 21 (scale 50%) (kind periodic)))

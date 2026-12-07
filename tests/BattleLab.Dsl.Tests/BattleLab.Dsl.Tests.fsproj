@@ -23,6 +23,7 @@
   <Compile Include="AsteiTests.fs" />
   <Compile Include="TioTests.fs" />
   <Compile Include="KateTests.fs" />
+  <Compile Include="HeatwaveCopDeltaTests.fs" />
   <Compile Include="DrakhanTests.fs" />
   <Compile Include="EvaTests.fs" />
   <Compile Include="IdithTests.fs" />

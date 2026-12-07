@@ -1,0 +1,44 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "d": 6526,
+    "a": 1000,
+    "w": 1000,
+    "slow": 1000,
+    "fast": 1000
+  },
+  "skills": [
+    "delta-wave",
+    "freeze",
+    "ride-or-die"
+  ],
+  "bursts": [
+    {
+      "skillId": "delta-wave",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "d": {
+      "actionPoints": 5,
+      "gauge": "20",
+      "cooldowns": {
+        "ride-or-die": 3
+      }
+    },
+    "a": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {}
+    },
+    "w": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {}
+    }
+  }
+}

@@ -48,6 +48,7 @@ module internal OuterplaneImport =
               (2000097, None), ("ryu-lion", ["surge"; "aero-mana"; "luminous-wind"])
               (2000018, None), ("philia", ["just-the-two-of-us"; "the-apple-of-your-eye"; "out-of-my-way"])
               (2000030, None), ("kate", ["hiya"; "let-the-forging-begin"; "walk-off-grand-slam"])
+              (2000121, None), ("heatwave-cop-delta", ["delta-wave"; "freeze"; "ride-or-die"])
               (2000016, None), ("tanya", ["split-boulders"; "break-surface"; "terminate-protection"])
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
               (2000005, None), ("lisha", ["meow-meow-zap"; "lightning-bolt"; "meowteor-shower"])

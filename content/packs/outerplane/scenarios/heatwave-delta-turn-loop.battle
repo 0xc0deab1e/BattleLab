@@ -1,0 +1,17 @@
+(unit heatwave-delta-earth-ally
+ (element earth) (stats (speed 80) (max_hp 1000))
+ (skill wait (input_targets none)))
+(unit heatwave-delta-water-ally
+ (element water) (stats (speed 80) (max_hp 1000))
+ (skill wait (input_targets none)))
+(unit heatwave-delta-enemy
+ (stats (speed 80) (max_hp 1000) (resilience 9999))
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter d heatwave-cop-delta blue (growth 5) (ap 100) (gauge 100) (levels (delta-wave 5) (freeze 5) (ride-or-die 5)))
+ (fighter a heatwave-delta-earth-ally blue)
+ (fighter w heatwave-delta-water-ally blue)
+ (fighter slow heatwave-delta-enemy red (speed 80))
+ (fighter fast heatwave-delta-enemy red (speed 120))
+ (act d delta-wave (burst 3) slow)
+ (act d ride-or-die slow))
