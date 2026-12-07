@@ -15,7 +15,8 @@
         "growth": [
           2,
           6
-        ]
+        ],
+        "released": "2023-04-19"
       },
       "file": "units/naru-kang.battle",
       "dependencies": [
