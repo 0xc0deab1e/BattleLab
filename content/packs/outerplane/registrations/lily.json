@@ -1,0 +1,190 @@
+{
+  "entries": [
+    {
+      "id": "lily",
+      "kind": "unit",
+      "name": "Lily",
+      "file": "units/lily.battle",
+      "dependencies": [
+        "outerplane/outerplane-attack-down",
+        "outerplane/lily-marked-marker",
+        "outerplane/lily-ee-speed-down",
+        "outerplane/lily-growth-damage"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/lily",
+        "https://outerpedia.com/characters/lily",
+        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "S1 표식 표지, S2 최고 공격력 협공·버스트, S3 광역 공격력 감소·장비 감속, 초월 AP",
+      "observations": [
+        "observations/lily.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S1 표식 표지, S2 최고 공격력 협공·버스트, S3 광역 공격력 감소·장비 감속, 초월 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "장비 발동의 적 대상별 판정과 B3 자기 게이지의 해석",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "수동 프로필은 Lv.120 6성 도감의 스탯에 기반하며 초월 피해 증가 중복 적용만 방지합니다."
+      ],
+      "omissions": [
+        {
+          "subject": "표식의 표적 강제와 받는 피해",
+          "specification": "아군 공격 대상이 표식으로 유도되고 피해를 더 받는 효과",
+          "missing": "팀 내 단일 적용·대상 강제·피해 정책의 정확한 규칙",
+          "required": "게임 관측과 표적 강제 정책",
+          "impact": "표식의 발동과 지속시간만 추적합니다.",
+          "observation": "observations/lily.md"
+        },
+        {
+          "subject": "공용 감속과의 재부여",
+          "specification": "1턴 감속을 같은 게임 상태로 처리",
+          "missing": "상태 적용 시 지속시간 지정",
+          "required": "공용 상태의 적용별 지속시간",
+          "impact": "같은 장비 감속끼리는 지속시간을 갱신하지만 기존 공용 2턴 감속과는 중첩될 수 있습니다.",
+          "observation": "observations/lily.md"
+        },
+        {
+          "subject": "피해, 협공·체인 고유 효과 및 장비 주옵션",
+          "specification": "스킬 피해·버스트 2, 협공 전용 표식, 체인/WG, 화속성 대상 효과 적중",
+          "missing": "피해 계수·장비 주옵션 수치 및 전용 협공/체인 계산",
+          "required": "계수 관측 및 전용 협공/체인 엔진 지원",
+          "impact": "HP 피해와 WG는 계산하지 않고 일반 협공의 실행 순서만 분석합니다.",
+          "observation": "observations/lily.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "릴리"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 1,
+        "growth": [
+          1,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "lily-marked-marker",
+      "kind": "status",
+      "name": "릴리 표식 표지",
+      "file": "statuses/lily-marked-marker.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/lily",
+        "https://outerpedia.com/characters/lily",
+        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "부여 및 2턴 지속",
+      "observations": [
+        "observations/lily.md"
+      ],
+      "evidence": [
+        {
+          "rule": "부여 및 2턴 지속",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "표식의 표적 강제와 받는 피해",
+          "specification": "아군 공격 대상이 표식으로 유도되고 피해를 더 받는 효과",
+          "missing": "팀 내 단일 적용·대상 강제·피해 정책의 정확한 규칙",
+          "required": "게임 관측과 표적 강제 정책",
+          "impact": "표식의 발동과 지속시간만 추적합니다.",
+          "observation": "observations/lily.md"
+        }
+      ]
+    },
+    {
+      "id": "lily-ee-speed-down",
+      "kind": "status",
+      "name": "릴리 전용장비 속도 감소",
+      "file": "statuses/lily-ee-speed-down.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/lily",
+        "https://outerpedia.com/characters/lily",
+        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "1턴 속도 감소",
+      "observations": [
+        "observations/lily.md"
+      ],
+      "evidence": [
+        {
+          "rule": "1턴 속도 감소",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "공용 감속과의 재부여",
+          "specification": "1턴 감속을 같은 게임 상태로 처리",
+          "missing": "상태 적용 시 지속시간 지정",
+          "required": "공용 상태의 적용별 지속시간",
+          "impact": "같은 장비 감속끼리는 지속시간을 갱신하지만 기존 공용 2턴 감속과는 중첩될 수 있습니다.",
+          "observation": "observations/lily.md"
+        }
+      ]
+    },
+    {
+      "id": "lily-growth-damage",
+      "kind": "status",
+      "name": "릴리 초월 피해 증가",
+      "file": "statuses/lily-growth-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/lily",
+        "https://outerpedia.com/characters/lily",
+        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "수동 프로필에서 4·6성마다 피해 증가 +2%p",
+      "observations": [
+        "observations/lily.md"
+      ],
+      "evidence": [
+        {
+          "rule": "수동 프로필에서 4·6성마다 피해 증가 +2%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "lily-fox-hunt",
+      "file": "scenarios/lily-fox-hunt.battle",
+      "definitions": [
+        "outerplane/lily"
+      ],
+      "description": "Verify guaranteed highest-attack assist, original target and Burst 3 self priority."
+    }
+  ]
+}
