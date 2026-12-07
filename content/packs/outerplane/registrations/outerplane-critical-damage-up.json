@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-critical-damage-up",
+      "kind": "status",
+      "name": "치명 피해 증가",
+      "file": "statuses/outerplane-critical-damage-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/valentine",
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "치명 피해 +50%p",
+      "evidence": [
+        {
+          "rule": "공개 효과 수치, 지속과 중복은 모델 가설",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

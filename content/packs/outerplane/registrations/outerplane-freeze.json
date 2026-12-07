@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-freeze",
+      "kind": "status",
+      "name": "Freeze",
+      "localizedNames": {
+        "ko": "빙결"
+      },
+      "file": "statuses/outerplane-freeze.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva"
+      ],
+      "baseline": "BattleLab 행동 불능 및 적용 판정",
+      "scope": "빙결 면역 판정과 1턴 행동 불능",
+      "evidence": [
+        {
+          "rule": "에바의 빙결 면역",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

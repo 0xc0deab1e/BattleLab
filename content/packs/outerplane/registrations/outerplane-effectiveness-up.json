@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-effectiveness-up",
+      "kind": "status",
+      "name": "효과 적중 증가",
+      "file": "statuses/outerplane-effectiveness-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/eternal"
+      ],
+      "baseline": "일반 이터널",
+      "scope": "효과 적중 +100",
+      "evidence": [
+        {
+          "rule": "공개 효과와 DSL 적용 위치",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

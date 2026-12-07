@@ -34,6 +34,11 @@ export const manifestSchema = z.object({
     entries: z.array(entry), scenarios: z.array(scenario)
 }).strict();
 
+export const packHeaderSchema = manifestSchema.omit({ entries: true, scenarios: true });
+export const registrationSchema = manifestSchema.pick({ entries: true, scenarios: true }).partial()
+    .refine(row => (row.entries?.length ?? 0) + (row.scenarios?.length ?? 0) > 0,
+        'A registration must declare at least one definition or scenario.');
+
 export type Manifest = z.infer<typeof manifestSchema>;
 export type Entry = z.infer<typeof entry>;
 export type Registered = { ref: string; pack: Manifest; entry: Entry };

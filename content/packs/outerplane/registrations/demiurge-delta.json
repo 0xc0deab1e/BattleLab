@@ -1,0 +1,183 @@
+{
+  "entries": [
+    {
+      "id": "demiurge-delta",
+      "kind": "unit",
+      "name": "Demiurge Delta",
+      "localizedNames": {
+        "ko": "데미우르고스 델타"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "힐러",
+        "subclass": "릴리버",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-02-25"
+      },
+      "file": "units/demiurge-delta.battle",
+      "dependencies": [
+        "outerplane/outerplane-ether-boost",
+        "outerplane/outerplane-revival",
+        "outerplane/outerplane-effect-resistance",
+        "outerplane/demiurge-delta-entry-resistance",
+        "outerplane/demiurge-delta-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 한국어 명세 및 공개 자료 확인",
+      "scope": "S1·S2·S3의 정량 회복/게이지/AP 효과, 버스트, 성장 및 전용 장비 일부 효과",
+      "observations": [
+        "observations/demiurge-delta.md"
+      ],
+      "evidence": [
+        {
+          "rule": "데미우르고스 델타는 암속성 힐러이며 2025-02-25 출시",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "사용자 제공 한국어 명세의 스킬 레벨, 성장, 전용 장비 효과를 우선함",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S3 추가 턴의 주체는 델타",
+          "level": "Confirmed"
+        },
+        {
+          "rule": "가이드의 S1/S2 값과 현재 공개 콘텐츠 페이지 값에 차이가 있음",
+          "level": "Contradicted"
+        },
+        {
+          "rule": "S1 normal and Burst 1-3 record an unquantified attack contact against the chosen target; damage remains unmodeled",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "부활 시 회복 HP는 미확인이다. 현재 1 HP 복귀는 구현 실험 정책이다.",
+        "효과 저항 증가량과 버스트 비용 감소는 제공 명세에 따른 모델이다."
+      ],
+      "omissions": [
+        {
+          "subject": "S1 공격 피해",
+          "specification": "공격 계수와 피해량 미확인",
+          "missing": "공격 피해 처리",
+          "required": "계수 확인 및 피해 모델 연결",
+          "impact": "S1의 비정량 접촉, 회복 및 게이지를 처리하며 공격 피해는 산정하지 않음",
+          "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
+        },
+        {
+          "subject": "S3 CP·WG·체인",
+          "specification": "지원 스킬의 전투 자원 및 체인 연계",
+          "missing": "CP·WG·체인",
+          "required": "별도 스킬 자료와 실행 계약",
+          "impact": "정량 지원 효과만 처리",
+          "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
+        },
+        {
+          "subject": "성장별 전체 스탯 변환",
+          "specification": "참고 스탯은 표시값 기준",
+          "missing": "성장 단계별 HP/ATK/DEF 구성",
+          "required": "검증된 스탯 조립 자료",
+          "impact": "표시 기본 스탯을 시작 값으로 사용",
+          "observation": "실제 게임 관측 및 공격 계수 확인 후 보완"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta-entry-resistance",
+      "kind": "status",
+      "name": "Entry Effect Resistance Up",
+      "localizedNames": {},
+      "file": "statuses/demiurge-delta-entry-resistance.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "성장 6 입장 시 비해제 저항 증가",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "지속시간 및 비해제 정책은 명세 기반 구현 가설",
+          "level": "Hypothesis"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-delta-growth-speed",
+      "kind": "status",
+      "name": "Growth Speed Up",
+      "localizedNames": {},
+      "file": "statuses/demiurge-delta-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908",
+        "https://kr.outerpedia.com/characters/demiurge-delta",
+        "https://outerpedia.com/characters/demiurge-delta",
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://games.mtlv.tech/outerplane/",
+        "https://gamewith.jp/outerplane-jp/530784"
+      ],
+      "baseline": "2026-12-03 제공 명세",
+      "scope": "성장 5 입장 시 아군 속도 증가",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "속도 +10은 사용자 제공 명세",
+          "level": "Hypothesis"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "delta-s1-burst-binding",
+      "file": "scenarios/delta-s1-burst-binding.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "Verify S1 burst follow-up remains bound to its original healing target."
+    },
+    {
+      "id": "delta-revival",
+      "file": "scenarios/delta-revival.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "Verify revival status is consumed after one activation."
+    },
+    {
+      "id": "delta-ether-burst",
+      "file": "scenarios/delta-ether-burst.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "Verify Delta S3, the granted extra turn, Ether Boost target, and S1."
+    }
+  ]
+}

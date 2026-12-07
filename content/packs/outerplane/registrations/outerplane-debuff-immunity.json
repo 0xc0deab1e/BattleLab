@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-debuff-immunity",
+      "kind": "status",
+      "name": "면역",
+      "file": "statuses/outerplane-debuff-immunity.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "BattleLab 상태 정책",
+      "scope": "1턴 동안 면역을 검사하는 디버프 적용 차단",
+      "evidence": [
+        {
+          "rule": "표준 디버프 면역 판정과 보유자 턴 기한",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

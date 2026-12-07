@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-penetration-up",
+      "kind": "status",
+      "name": "관통력 증가",
+      "file": "statuses/outerplane-penetration-up.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://games.mtlv.tech/outerplane/"
+      ],
+      "baseline": "공개 공통 상태 설명",
+      "scope": "관통력 +30%p, 보유자 2턴",
+      "evidence": [
+        {
+          "rule": "관통력 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

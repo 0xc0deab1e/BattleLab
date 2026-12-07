@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-defense-down",
+      "kind": "status",
+      "name": "Defense Down",
+      "file": "statuses/outerplane-defense-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "User-provided status specification"
+      ],
+      "baseline": "BattleLab status policy",
+      "scope": "Defense -50%, two holder turns",
+      "evidence": [
+        {
+          "rule": "Defense -50%, two holder turns",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

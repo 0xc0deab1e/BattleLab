@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    {
+      "id": "vlada-delta-ame-luna",
+      "file": "scenarios/vlada-delta-ame-luna.battle",
+      "definitions": [
+        "outerplane/demiurge-vlada",
+        "outerplane/demiurge-delta",
+        "outerplane/demiurge-luna",
+        "outerplane/mystic-sage-ame"
+      ],
+      "description": "델타의 에테르 부스트로 블라다의 버스트 3을 무료 사용하고, 이어서 아메의 불사를 해제해 강화 랩터를 발동합니다."
+    }
+  ]
+}

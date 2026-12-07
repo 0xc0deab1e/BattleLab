@@ -1,0 +1,14 @@
+{
+  "scenarios": [
+    {
+      "id": "ame-luna-order",
+      "file": "scenarios/ame-luna-order.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/demiurge-luna",
+        "synthetic/reserve"
+      ],
+      "description": "아메의 만다라, 루나의 추가 턴 및 버스트 3을 행동 순서로 검증한다."
+    }
+  ]
+}

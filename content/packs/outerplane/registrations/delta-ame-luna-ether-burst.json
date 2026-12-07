@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    {
+      "id": "delta-ame-luna-ether-burst",
+      "file": "scenarios/delta-ame-luna-ether-burst.battle",
+      "definitions": [
+        "outerplane/demiurge-delta",
+        "outerplane/demiurge-luna",
+        "outerplane/mystic-sage-ame",
+        "synthetic/reserve"
+      ],
+      "description": "Verify Ether Boost burst AP discount and expiry with registered Ame, Luna, and Delta definitions."
+    }
+  ]
+}

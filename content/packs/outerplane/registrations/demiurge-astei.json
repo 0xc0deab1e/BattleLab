@@ -1,0 +1,176 @@
+{
+  "entries": [
+    {
+      "id": "demiurge-astei",
+      "kind": "unit",
+      "name": "Demiurge Astei",
+      "localizedNames": {
+        "ko": "데미우르고스 아스테"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-08-29"
+      },
+      "file": "units/demiurge-astei.battle",
+      "dependencies": [
+        "outerplane/demiurge-astei-caretaker",
+        "outerplane/demiurge-astei-martyrdom",
+        "outerplane/demiurge-astei-growth-critical",
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-debuff-immunity"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/",
+        "https://kr.outerpedia.com/characters/demiurge-astei",
+        "https://outerpedia.com/characters/demiurge-astei",
+        "https://www.gacha.gg/outerplane/characters/demiurge-astei"
+      ],
+      "baseline": "2026-01-27 한국어 패치와 Lv.120 참조값, BattleLab 버스트 해금 정책",
+      "scope": "비정량 공격 접촉, S2 자동 자체 부활, 관리자·순교, 버스트·초월·전용장비의 자원 및 상태 효과",
+      "observations": [
+        "observations/demiurge-astei.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S2 CT 및 부활 강화, 버스트 비용, 입장 AP, 장비 +10 AP",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "순교 처치 귀속·만료 경계·부활 우선순위와 관리자 연장 순서",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "강화 공격 범위, 피해 연산 계층 및 사망 누적의 게임 내 포함 범위",
+          "level": "Unknown"
+        }
+      ],
+      "limitations": [
+        "Lv.120 참조 공격력·방어력·HP를 편성 기본값으로 사용한다. 초월별 스탯 환산은 적용하지 않는다."
+      ],
+      "omissions": [
+        {
+          "subject": "정량 피해와 강화 공격",
+          "specification": "관리자 일반 +30%·보스 +80%, S3 방어 무시 30%·대상 수 최대 +60%·사망당 +5%, 6초월 최대 HP 비례 및 강화·버스트 보정",
+          "missing": "공격 계수, 강화 대상 범위, 대상 수 함수, 사망 집계 범위와 보정 계층",
+          "required": "공격별 계수, 대상 수별 실측과 부활·재사망 관측",
+          "impact": "아스테의 직접 공격은 HP를 차감하거나 처치를 발생시키지 않는다.",
+          "observation": "관리자 보유, 대상 수, 누적 사망 및 보스 여부를 분리해 피해 관측"
+        },
+        {
+          "subject": "장비 주 옵션",
+          "specification": "명속성 상대 보너스",
+          "missing": "공식 명중과 Outerpedia 피해 증가 표기의 정합성 및 적용값",
+          "required": "동일 패치의 실제 장비 옵션",
+          "impact": "명속성 대상 주 옵션을 계산하지 않는다.",
+          "observation": "장비 착용 유무에 따른 명속성 상대 판정과 피해 비교"
+        },
+        {
+          "subject": "WG·CP·체인·협공",
+          "specification": "체인 스타터 추가 WG 5, 협공 속도 증가 1턴, 강화별 WG와 피해, 4초월 체인 WG +1",
+          "missing": "자원·행동 계약",
+          "required": "체인, WG 및 협공을 지원하는 공통 모델",
+          "impact": "체인이나 협공 효과 및 브레이크를 산정하지 않는다.",
+          "observation": "체인과 협공을 분리한 WG·속도 관측"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-astei-caretaker",
+      "kind": "status",
+      "name": "모형 정원의 관리자",
+      "file": "statuses/demiurge-astei-caretaker.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "2026-01-27 한국어 패치",
+      "scope": "지속시간, 사망 종료, 해제 불가, 강화 공격 조건",
+      "evidence": [
+        {
+          "rule": "자체 부활 후 1턴, 일반 해제 불가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "피해 보정은 비정량 공격과 분리해 기록한다."
+      ],
+      "omissions": [
+        {
+          "subject": "관리자 피해",
+          "specification": "일반 +30%, 보스 +80%",
+          "missing": "보정식과 적용 계층",
+          "required": "정량 공격과 피해 보정 판정",
+          "impact": "피해량을 산정하지 않는다.",
+          "observation": "관리자 유무와 적 분류를 바꿔 피해 비교"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-astei-martyrdom",
+      "kind": "status",
+      "name": "순교",
+      "file": "statuses/demiurge-astei-martyrdom.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-astei"
+      ],
+      "baseline": "BattleLab 0.8.0",
+      "scope": "아스테에게 귀속된 적 사망으로 해제되는 1턴 조건부 상태",
+      "evidence": [
+        {
+          "rule": "시전자 귀속과 다음 자기 턴 정산을 사용한다.",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "순교 실패 처리는 유닛의 만료 반응에 정의한다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-astei-growth-critical",
+      "kind": "status",
+      "name": "아스테 4초월 치명 확률",
+      "file": "statuses/demiurge-astei-growth-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+      ],
+      "baseline": "2026-01-27 한국어 패치",
+      "scope": "아군 치명 확률 +6%p",
+      "evidence": [
+        {
+          "rule": "4초월 아군 치명 확률 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "astei-martyrdom",
+      "file": "scenarios/astei-martyrdom.battle",
+      "definitions": [
+        "outerplane/demiurge-astei"
+      ],
+      "description": "합성 피해로 자체 부활을 일으킨 뒤 순교 기한 실패와 승패 판정을 검증한다."
+    }
+  ]
+}

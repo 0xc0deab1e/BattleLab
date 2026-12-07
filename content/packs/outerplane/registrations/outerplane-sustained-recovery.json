@@ -1,0 +1,31 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-sustained-recovery",
+      "kind": "status",
+      "name": "지속 회복",
+      "file": "statuses/outerplane-sustained-recovery.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://games.mtlv.tech/outerplane/",
+        "https://kr.outerpedia.com/characters/saeran"
+      ],
+      "baseline": "2026-12-07 조회",
+      "scope": "보유자 최대 HP 15% 턴 시작 회복, 1턴",
+      "evidence": [
+        {
+          "rule": "최대 HP 15% 회복",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "턴 시작 회복 및 차감 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

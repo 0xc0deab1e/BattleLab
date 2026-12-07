@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-stun",
+      "kind": "status",
+      "name": "면역 및 행동 불가 검증용 상태",
+      "file": "statuses/outerplane-stun.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "사용자 제공 명세 (2026-12-02)",
+        "https://annoucements.outerplane.major7.kr/2025/12/15/251216_update_kr/"
+      ],
+      "baseline": "BattleLab 모델 v1",
+      "scope": "면역 및 행동 불가 검증용 상태",
+      "evidence": [
+        {
+          "rule": "상태 지속시간·대상 처리의 실행 정책",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

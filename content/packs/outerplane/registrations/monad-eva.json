@@ -1,0 +1,89 @@
+{
+  "entries": [
+    {
+      "id": "monad-eva",
+      "kind": "unit",
+      "name": "Monad Eva",
+      "localizedNames": {
+        "ko": "모나드 에바"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-05-21"
+      },
+      "file": "units/monad-eva.battle",
+      "dependencies": [
+        "outerplane/outerplane-extra-skill-seal",
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-revival"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/monad-eva",
+        "https://www.youtube.com/watch?v=xmzgtcPHmT4",
+        "사용자 제공 전투 관측 및 명세"
+      ],
+      "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
+      "scope": "협공과 회복, 약화 효과 대응 및 추가 스킬 봉인, 무적과 속도 증가, 초월과 전용장비",
+      "observations": [
+        "observations/monad-eva.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공개 자료의 회복률·버스트 비용·초월·전용장비 효과",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "모든 자동 스킬에 대한 봉인, 협공 순서, 약화 효과 적용 이후 신속 대응 경계",
+          "level": "Hypothesis"
+        },
+        {
+          "rule": "S2 단계별 역산, 체력 비율과 동률, B2 AP 지급 대상",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "광역·단일 피해 산정과 암속성 대상 전용장비 피해 감소 메인 옵션은 별도 검증이 필요하다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해 및 전용장비 메인 옵션",
+          "specification": "S1 피해와 암속성 상대 피해 감소",
+          "missing": "피해 계수 및 속성 조건부 감소",
+          "required": "피해 수치 실측 및 전용장비 조건 검증",
+          "impact": "공격 접촉만 처리",
+          "observation": "observations/monad-eva.md"
+        },
+        {
+          "subject": "WG·CP·체인",
+          "specification": "약점 게이지 및 체인 패시브",
+          "missing": "해당 전투 자원과 발동 규칙",
+          "required": "체인 모델",
+          "impact": "관련 자원 및 효과 계산 제외",
+          "observation": "observations/monad-eva.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "eva-assist-support",
+      "file": "scenarios/eva-assist-support.battle",
+      "definitions": [
+        "outerplane/monad-eva"
+      ],
+      "description": "Verify Monad Eva heals the lowest HP ratio ally and invokes its basic skill without consuming the ally's turn."
+    }
+  ]
+}
