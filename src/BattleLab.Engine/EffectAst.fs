@@ -185,6 +185,7 @@ module EffectAst =
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
         | RestoreHp of Value
+        | PayHpCost of Value
         | Resurrect of Value
         | DefeatTarget of cause: string
         | ChangeGauge of Value

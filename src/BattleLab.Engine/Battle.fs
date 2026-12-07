@@ -302,7 +302,7 @@ module Battle =
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
-            | HpChanged change | Healed change -> Some change.TargetId
+            | HpChanged change | Healed change | HpCostPaid change -> Some change.TargetId
             | _ -> None
 
         let sourceId = damage |> Option.map _.SourceId |> Option.defaultValue source
@@ -832,6 +832,18 @@ module Battle =
                 |> emit rules origin (HpChanged change)
             | _ -> execution
         | Heal _ -> execution
+        | SpendHp(id, amount) when amount > 0 ->
+            match Map.tryFind id execution.State.Units with
+            | Some unit when alive unit && unit.Hp > amount ->
+                let remaining = unit.Hp - amount
+                let change = { TargetId = id; Before = unit.Hp; After = remaining; MaxHp = unit.MaxHp }
+                execution
+                |> updateUnit id (fun target -> { target with Hp = remaining })
+                |> emit rules origin (HpCostPaid change)
+                |> emit rules origin (HpChanged change)
+            | Some unit -> { execution with Failure = Some(InsufficientHpForCost(id, unit.Hp, amount)) }
+            | None -> execution
+        | SpendHp _ -> execution
         | Revive(id, hp) ->
             match Map.tryFind id execution.State.Units with
             | Some unit when unit.IsDead && unit.RevivalProhibited && hp > 0 ->

@@ -519,6 +519,7 @@ module EffectEvaluator =
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | DealIntegerDamage skill -> integerDamage current target skill
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
+        | PayHpCost value -> integerValue "HP cost" 0 value (fun amount -> SpendHp(context.Action.ActorId, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
         | DefeatTarget cause -> Ok(Defeat(target.Id, cause))
         | ChangeGauge value -> evaluate current value |> Result.map (fun delta -> ModifyGauge(target.Id, delta))

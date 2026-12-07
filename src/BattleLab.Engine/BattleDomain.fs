@@ -519,6 +519,7 @@ type BattleEvent =
     | DamageShared of DamageResult
     | ShieldAbsorbed of DamageContext * ShieldAbsorption
     | Healed of HpChange
+    | HpCostPaid of HpChange
     | HpChanged of HpChange
     | StatusApplied of targetId: string * statusId: string * StatusInstance
     | StatusReplaced of targetId: string * statusId: string * previous: StatusInstance * current: StatusInstance
@@ -598,6 +599,7 @@ type BattleOperation =
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
     | ApplyIntegerDamage of targetId: string * IntegerDamageInput * DamagePolicy
     | Heal of targetId: string * amount: int
+    | SpendHp of actorId: string * amount: int
     | Revive of targetId: string * hp: int
     | Defeat of targetId: string * cause: string
     | DeclareAttackVariant of variant: string
@@ -698,6 +700,7 @@ type BattleError =
     | InvalidTeam of actorId: string
     | InvalidTeamCount of actual: int
     | InvalidMaxHp of actorId: string
+    | InsufficientHpForCost of actorId: string * available: int * cost: int
     | InvalidChoice of ActionChoice
     | UnknownSkill of actorId: string * skillId: string
     | UnavailableBurst of actorId: string * ActionChoice

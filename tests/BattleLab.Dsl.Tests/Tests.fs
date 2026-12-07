@@ -10,6 +10,29 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase(15, true)>]
+[<TestCase(100, false)>]
+let hpCostNeverConsumesShieldsOrPublishesAttackEvents cost affordable =
+    let source = $"""
+(status shield (category buff) (interceptor incoming 0 (shield)))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets none)
+    (effect shield (targets self (apply shield 20)))
+    (effect pay (targets self (spend_hp {cost})))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast))
+"""
+    match source |> load |> ok |> Scenario.run with
+    | Ok result when affordable ->
+        let actor = result.State.Units["a"]
+        eq 85 actor.Hp
+        eq (Rational.ofInt 20) actor.Statuses["shield"].Head.Value
+        eq [100, 85] (result.Events |> List.choose (function HpCostPaid row -> Some(row.Before, row.After) | _ -> None))
+        eq false (result.Events |> List.exists (function DamageResolved _ | AttackHit _ -> true | _ -> false))
+        eq 0I result.State.Random.DrawCount
+    | Error reason when not affordable -> Assert.That(sprintf "%A" reason, Does.Contain("InsufficientHpForCost"))
+    | result -> failwithf "Unexpected payment outcome %A" result
+
 [<TestCase("status_removed", "dispelled", "(clear_buffs 1)")>]
 [<TestCase("status_replaced", "replaced", "(apply mark 3)")>]
 let stateEndingEffectsReadThePriorInstance event ending operation =
