@@ -887,16 +887,17 @@ module Dsl =
                     Some(atom id, id, bonus)
                 | _ -> None) |> unique field
         let allyGrowthMaxHp =
-            match children |> List.filter (fun item -> fst(parts item) = "ally_growth_max_hp") with
-            | [] -> None
-            | [row] ->
-                match snd(parts row) with
-                | [growth; amount] ->
+            children |> List.choose (fun row ->
+                match parts row with
+                | "ally_growth_max_hp", [growth; amount] ->
                     let bonus = ratio amount
                     if bonus.Numerator < 0I then fail amount "Ally HP bonus cannot be negative"
                     Some(natural growth, bonus)
-                | _ -> fail row "Expected ally_growth_max_hp GROWTH RATE"
-            | _ -> fail n "Duplicate ally_growth_max_hp"
+                | "ally_growth_max_hp", _ -> fail row "Expected ally_growth_max_hp GROWTH RATE"
+                | _ -> None)
+            |> List.fold (fun acc (growth, bonus) ->
+                if Map.containsKey growth acc then fail n "Duplicate ally_growth_max_hp growth"
+                Map.add growth bonus acc) Map.empty
         let basic =
             let selectable (key, _, _) = definitions[key].Base.Selectable
             orderedSkills |> List.tryFind (fun (_, _, fields) -> fields |> List.exists (fun row ->
