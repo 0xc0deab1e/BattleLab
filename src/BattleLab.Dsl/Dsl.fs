@@ -351,6 +351,7 @@ module Dsl =
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
         | "apply", [ id ] -> ApplyDefined(reference statuses id, number 0)
         | "apply", [ id; amount ] -> ApplyDefined(reference statuses id, value statuses true amount)
+        | "steal_buff", [id] -> StealBuff(reference statuses id)
         | "remove", [ id ] -> ClearStatus(reference statuses id)
         | ("clear_debuffs" | "clear_buffs") as kind, [count] ->
             let limit = if atom count = "all" then None else Some(integer 1 Int32.MaxValue count)
