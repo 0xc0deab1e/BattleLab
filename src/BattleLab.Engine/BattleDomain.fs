@@ -599,6 +599,7 @@ type BattleOperation =
     | GrantExtraTurn of targetId: string
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
+    | CopyBuffInstances of holder: string * recipient: string * turns: int option
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string

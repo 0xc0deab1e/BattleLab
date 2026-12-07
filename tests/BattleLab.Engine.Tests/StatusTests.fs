@@ -82,6 +82,26 @@ let ``buff change restrictions preserve existing statuses and distinguish grant 
     run ExtendBuffDuration (ExtendStatusDuration("a", "refresh", 2)) "refresh"
 
 [<Test>]
+let ``buff copies preserve effect state with a fresh identity and activation history`` () =
+    let boost = definition "boost" (fun p ->
+        { p with Category = Buff; Duration = OwnerTurnEnd 5; StackPolicy = AddStacks 3
+                 Modifiers = [{ Stat = AttackStat; Amount = Flat(r 10); Condition = OnApplication Always }] })
+    let trigger = TriggerEvaluator.compileWithStatuses [boost] []
+    let cast, _ =
+        turn "b" "apply" [grant "a" "boost" "b" 19; grant "a" "boost" "b" 19] trigger (fresh ())
+    let original = { instance "a" "boost" cast with Activations = Map ["sample", BattleActivationCount 1] }
+    let actor = cast.Units["a"]
+    let withHistory =
+        { cast with Units = cast.Units |> Map.add "a" { actor with Statuses = Map ["boost", [original]] } }
+    let after, _ = turn "b" "copy" [CopyBuffInstances("a", "e", Some 2)] trigger withHistory
+    eq original (instance "a" "boost" after)
+    eq { original with InstanceId = cast.NextStatusId; HolderId = "e"; RemainingTurns = Some 2; Activations = Map.empty }
+        (instance "e" "boost" after)
+    let rejected, _ = turn "b" "copy" [CopyBuffInstances("a", "e", Some 1)] trigger after
+    eq after.Units["e"].Statuses rejected.Units["e"].Statuses
+    eq after.NextStatusId rejected.NextStatusId
+
+[<Test>]
 let ``flat and additive rates are applied in order and leave base stats intact`` () =
     let flat stat amount = { Stat = stat; Amount = Flat(r amount); Condition = Always }
     let rate stat amount = { Stat = stat; Amount = Rate(Rational.ofDecimal amount); Condition = Always }

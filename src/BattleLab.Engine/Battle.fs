@@ -575,6 +575,36 @@ module Battle =
                 execution |> setStatusGroup holder id (refreshed :: rest) |> emit rules origin event
         | _ -> execution
 
+    let private copyBuffs rules origin holder recipient duration execution =
+        let copy current (status: StatusInstance) =
+            let target = current.State.Units[recipient]
+            let id = status.Definition.Id
+            let existing = Map.tryFind id target.Statuses |> Option.defaultValue []
+            let compatibleDuration = duration |> Option.forall (fun turns -> turns > 0 && status.RemainingTurns.IsSome)
+            if not compatibleDuration || (not existing.IsEmpty && status.Definition.StackPolicy <> Independent) then current
+            else
+                match BuffApplication.application target status.Definition with
+                | Some change -> logBuffRestriction origin recipient holder id change current
+                | None ->
+                    let next = current.State.NextStatusId
+                    let cloned =
+                        { status with
+                            InstanceId = next
+                            HolderId = recipient
+                            RemainingTurns = duration |> Option.orElse status.RemainingTurns
+                            LastGrantedOnHolderTurn = if recipient = current.Turn.ActorId then Some current.Number else None
+                            Activations = Map.empty }
+                    { current with State = { current.State with NextStatusId = next + 1L } }
+                    |> setStatusGroup recipient id (existing @ [cloned])
+                    |> emit rules origin (StatusApplied(recipient, id, cloned))
+        match Map.tryFind holder execution.State.Units, Map.tryFind recipient execution.State.Units with
+        | Some source, Some target when holder <> recipient && alive source && alive target ->
+            source.Statuses |> StatusInstance.all
+            |> Seq.filter (fun status -> status.Definition.Category = Buff)
+            |> Seq.sortBy _.InstanceId
+            |> Seq.fold copy execution
+        | _ -> execution
+
     let private reduceDebuffDurations rules origin holder turns execution =
         if turns <= 0 then execution
         else
@@ -839,6 +869,7 @@ module Battle =
             match Map.tryFind statusId execution.StatusDefinitions with
             | Some definition -> applyStatus rules origin id source definition.Policy value execution
             | None -> { execution with Failure = Some(UnknownStatusDefinition statusId) }
+        | CopyBuffInstances(holder, recipient, duration) -> copyBuffs rules origin holder recipient duration execution
         | ExtendFiniteBuffs(id, turns) ->
             execution.State.Units[id].Statuses
             |> Map.toList
