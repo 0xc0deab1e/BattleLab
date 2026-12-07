@@ -17,6 +17,13 @@ let private run source = Dsl.loadMany (("valentine-fixture.battle", source) :: p
 let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
 let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/valentine.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 20)>]
 [<TestCase(5, 30)>]
 let triggerHappyAdvancesHighestAttack level points =
@@ -117,3 +124,47 @@ let baseThreeStarCanUseBurstTwoWithCumulativeSupport burst cost teamSpeed =
     eq (Some 1) (duration "outerplane-speed-up" result.State.Units["a"])
     eq teamSpeed (has "outerplane-speed-up" result.State.Units["b"])
     eq 0 result.State.Units["v"].ActionPoints
+
+[<TestCase(1,0,120)>]
+[<TestCase(2,0,130)>]
+[<TestCase(3,0,140)>]
+[<TestCase(4,0,150)>]
+[<TestCase(5,0,150)>]
+[<TestCase(1,1,120)>]
+[<TestCase(5,1,150)>]
+[<TestCase(1,2,132)>]
+[<TestCase(5,2,165)>]
+[<TestCase(1,3,132)>]
+[<TestCase(5,3,165)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor valentine blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (trigger-happy {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor trigger-happy {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,100)>]
+[<TestCase(2,0,110)>]
+[<TestCase(3,0,120)>]
+[<TestCase(4,0,130)>]
+[<TestCase(5,0,130)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor valentine blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (my-bloody-valentine {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor my-bloody-valentine {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
