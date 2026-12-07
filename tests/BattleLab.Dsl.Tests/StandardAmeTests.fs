@@ -15,7 +15,7 @@ let private pack =
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
 let private run source = Dsl.loadMany (("ame-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
-    events |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
+    events |> List.choose (function UnquantifiedAttackHit(_, target, _, _) -> Some target | _ -> None)
 let private critical (result: ScenarioResult) id = EffectiveStats.value result.State result.State.Units[id] CriticalRateStat
 
 [<TestCase(900, 1, "ame-ume-ichirin", 1)>]
