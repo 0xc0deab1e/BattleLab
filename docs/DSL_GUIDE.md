@@ -94,6 +94,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 상태 정의와 동일성
 
+`(event_status_end expired|dispelled|forced|depleted|source_death|end_condition|inverted|replaced)`는 종료 이유를 판별한다. 교체는 `status_replaced` 트리거에서, 나머지는 `status_removed` 트리거에서 읽는다. `ended_status_value`, `ended_status_stacks`, `ended_status_turns`는 제거되거나 교체된 인스턴스의 스냅샷을 읽는다. 턴 수는 유한 상태에만 존재한다. 보유자 사망이나 부활 시 종료는 기존 `end_condition` 이유를 사용한다.
+
 `(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.
 
 `(extend_debuffs TURNS)`와 `(shorten_buffs TURNS)`는 각각 유한 약화 효과와 유한 강화 효과의 잔여 기간을 변경한다. 버프 잔여 기간이 0에 도달하면 만료로 기록한다. 유지되는 인스턴스는 기존 부여자, 수치, 스택과 종료 조건을 보존한다.

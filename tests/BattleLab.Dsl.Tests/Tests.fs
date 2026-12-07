@@ -10,6 +10,23 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase("status_removed", "dispelled", "(clear_buffs 1)")>]
+[<TestCase("status_replaced", "replaced", "(apply mark 3)")>]
+let stateEndingEffectsReadThePriorInstance event ending operation =
+    let source = $"""
+(status mark (category buff) (duration owner_turn_end 3))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect grant (targets chosen (apply mark 7)))
+    (effect end (targets chosen {operation}))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none))
+  (passive (trigger watch {event} any 1 (target owner) (when (event_status_end {ending}))
+    (targets self (ap (+ ended_status_value ended_status_turns))))))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq 10 result.State.Units["b"].ActionPoints
+
 [<Test>]
 let combatTagsBranchPerTargetInMixedBattles () =
     let source = """

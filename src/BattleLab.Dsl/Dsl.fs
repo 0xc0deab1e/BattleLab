@@ -143,6 +143,9 @@ module Dsl =
         | Atom(_, "event_hp_after") -> EventHpAfter
         | Atom(_, "event_hp_before_ratio") -> EventHpBeforeRatio
         | Atom(_, "event_hp_after_ratio") -> EventHpAfterRatio
+        | Atom(_, "ended_status_value") -> EndedStatus PreviousValue
+        | Atom(_, "ended_status_stacks") -> EndedStatus PreviousStacks
+        | Atom(_, "ended_status_turns") -> EndedStatus PreviousTurns
         | Atom(_, "event_absorbed_damage") -> EventAbsorbedDamage
         | Atom(_, "event_hp_lost") -> EventHpLost
         | Atom _ -> literal n
@@ -179,6 +182,16 @@ module Dsl =
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
         | "event_status_expired", [ id ] -> EventStatusExpired(reference statuses id)
+        | "event_status_end", [kind] ->
+            let reason =
+                match atom kind with
+                | "expired" -> RemovedAs Expired | "dispelled" -> RemovedAs Dispelled
+                | "forced" -> RemovedAs Forced | "depleted" -> RemovedAs Depleted
+                | "source_death" -> RemovedAs SourceDeath | "end_condition" -> RemovedAs EndCondition
+                | "inverted" -> RemovedAs Inverted
+                | "replaced" -> ReplacedEnding
+                | _ -> fail kind "Unknown status ending"
+            EventStatusEndedAs reason
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
         | "event_critical", [] -> EventWasCritical

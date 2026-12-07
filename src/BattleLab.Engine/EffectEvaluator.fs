@@ -194,6 +194,18 @@ module EffectEvaluator =
         let hpRatio project change =
             Rational.divideByPositive (Rational.ofInt (project change)) (Rational.ofInt change.MaxHp)
 
+        let endedStatus field =
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(StatusRemoved(_, _, status, _) | StatusReplaced(_, _, status, _)) ->
+                match field with
+                | PreviousValue -> Ok status.Value
+                | PreviousStacks -> Ok(Rational.ofInt status.Stacks)
+                | PreviousTurns ->
+                    match status.RemainingTurns with
+                    | Some turns -> Ok(Rational.ofInt turns)
+                    | None -> Error(MissingEffectRole "FiniteEndedStatus")
+            | _ -> Error(MissingEffectRole "EndedStatus")
+
         let damageEvent read =
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit hit | DamageApplied hit) -> Ok(read hit.Result)
@@ -251,6 +263,7 @@ module EffectEvaluator =
         | EventHpAfter -> eventHp (_.After >> Rational.ofInt)
         | EventHpBeforeRatio -> eventHp (hpRatio _.Before)
         | EventHpAfterRatio -> eventHp (hpRatio _.After)
+        | EndedStatus field -> endedStatus field
         | ShieldRemaining role ->
             resolveUnit context role |> Result.map (fun unit ->
                 unit.Statuses |> StatusInstance.all
@@ -322,6 +335,13 @@ module EffectEvaluator =
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
+        | EventStatusEndedAs expected ->
+            let ending =
+                match context.Roles.TriggerEvent |> Option.map _.Event with
+                | Some(StatusRemoved(_, _, _, reason)) -> Some(RemovedAs reason)
+                | Some(StatusReplaced _) -> Some ReplacedEnding
+                | _ -> None
+            Ok(ending = Some expected)
         | EventSkillIs skillId -> eventAction |> Option.exists (PendingAction.usesSkillId skillId) |> Ok
         | Compare(left, comparison, right) ->
             evaluatePair context left right |> Result.map (fun (x, y) -> compareValues comparison x y)

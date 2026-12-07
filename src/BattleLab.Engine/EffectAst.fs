@@ -12,6 +12,8 @@ module EffectAst =
         | Effectiveness | Resilience
     type Rank = Highest | Lowest
     type Comparison = Less | LessOrEqual | Equal | GreaterOrEqual | Greater | NotEqual
+    type StatusEnding = RemovedAs of StatusRemoval | ReplacedEnding
+    type EndedStatusField = PreviousValue | PreviousStacks | PreviousTurns
 
     type TargetSource =
         | Self
@@ -67,6 +69,7 @@ module EffectAst =
         | EventHpAfter
         | EventHpBeforeRatio
         | EventHpAfterRatio
+        | EndedStatus of EndedStatusField
         | ShieldRemaining of UnitReference
         | EventAbsorbedDamage
         | EventHpLost
@@ -87,6 +90,7 @@ module EffectAst =
         | EventWasAttackDefeat
         | EventStatusIs of statusId: string
         | EventStatusExpired of statusId: string
+        | EventStatusEndedAs of StatusEnding
         | EventActionKindIs of ActionKind
         | BattleTypeIs of UnitReference * string
         | HasCombatTag of UnitReference * CombatTag
