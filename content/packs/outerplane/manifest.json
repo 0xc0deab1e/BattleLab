@@ -29,7 +29,7 @@
         "outerplane/outerplane-speed-down"
       ],
       "implementation": "Partial",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/dahlia",
         "https://outerpedia.com/characters/dahlia",
@@ -73,7 +73,7 @@
       "file": "statuses/outerplane-speed-down.battle",
       "dependencies": [],
       "implementation": "Implemented",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://games.mtlv.tech/outerplane/",
         "https://kr.outerpedia.com/characters/dahlia"

@@ -67,7 +67,7 @@ let absoluteZeroBurstFreezesAtCorrectGrowthGate burst growth ap =
     eq (Some 1) result.State.Units["e"].Statuses["outerplane-freeze"].Head.RemainingTurns
 
 [<Test>]
-let diamondDustAppliesBothEffectsAtMaxLevel =
+let diamondDustAppliesBothEffectsAtMaxLevel () =
     let result = run """
     (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
@@ -80,7 +80,7 @@ let diamondDustAppliesBothEffectsAtMaxLevel =
     eq (Some 2) statuses["outerplane-speed-down"].Head.RemainingTurns
 
 [<Test>]
-let entrySpeedAndAPAreAlreadyAppliedBeforeFirstAction =
+let entrySpeedAndAPAreAlreadyAppliedBeforeFirstAction () =
     let result = run """
     (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
@@ -90,3 +90,27 @@ let entrySpeedAndAPAreAlreadyAppliedBeforeFirstAction =
     """
     eq 25 result.State.Units["d"].ActionPoints
     eq (Some 1) result.State.Units["d"].Statuses["outerplane-speed-up"].Head.RemainingTurns
+
+[<TestCase("counter")>]
+[<TestCase("revenge")>]
+[<TestCase("swift_response")>]
+let diamondDustSuppressesEnemyResponseEvenIfFreezeFails kind =
+    let scenario skill = run $"""
+    (status ward (immunity debuff))
+    (unit foe (stats (speed 80) (max_hp 1000))
+      (skill reply (input_targets enemies 1) (effect hit (targets chosen (attack_contact))))
+      (passive (trigger enter entered_battle owner 1 (targets self (apply ward))))
+      (passive (trigger respond attack_contact enemy 1 (target owner) (kind {kind})
+        (targets (role event_source)) (use_skill reply effect))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (levels (diamond-dust 5)))
+      (fighter e foe red)
+      (act d {skill}))
+    """
+    let replies result =
+        result |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = "reply" -> Some trace | _ -> None)
+    let control = scenario "absolute-zero"
+    let protectedHit = scenario "diamond-dust"
+    eq 1 (replies control.Events).Length
+    eq 0 (replies protectedHit.Events).Length
+    eq false (Map.containsKey "outerplane-freeze" protectedHit.State.Units["e"].Statuses)
