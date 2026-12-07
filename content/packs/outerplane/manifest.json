@@ -164,7 +164,16 @@
         }
       ],
       "limitations": [],
-      "omissions": []
+      "omissions": [
+        {
+          "subject": "화상 틱",
+          "specification": "시전자 공격력 비례 턴 시작 고정 피해",
+          "missing": "정확한 피해 계수와 시전자 사망 제거 규칙",
+          "required": "게임 관측 및 출처 확인",
+          "impact": "상태 판정용 표시만 제공",
+          "observation": "observations/eternal.md"
+        }
+      ]
     },
     {
       "id": "eternal-growth-effectiveness",
