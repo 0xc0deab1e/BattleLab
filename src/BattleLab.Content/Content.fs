@@ -19,6 +19,7 @@ type Skill =
       SelectionCondition: Condition option
       ApplicationBonus: Value option
       DamagePolicy: DamagePolicy
+      Classification: SkillClassification option
       Effects: (string * Effect) list
       Triggers: Trigger list
       Burst: BurstTier list }
@@ -56,6 +57,7 @@ type UnitDefinition =
       Defaults: BaseStats option
       Element: Element option
       BattleType: string option
+      CombatTags: Set<CombatTag>
       UltimateSkill: string option
       BasicSkill: string option
       InnateImmunities: Set<ImmunityRule>
@@ -337,12 +339,24 @@ module Scenario =
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
                     Error "Initial HP is outside 1..MaxHp"
                 else
-                    Ok { state with Units = state.Units |> Map.map (fun id unit -> { unit with Hp = hp[id]; ActionPoints = ap[id]; UltimateSkill = units[id].UltimateSkill }) })
+                    let updated =
+                        state.Units |> Map.map (fun id unit ->
+                            { unit with
+                                Hp = hp[id]; ActionPoints = ap[id]; UltimateSkill = units[id].UltimateSkill
+                                CombatTags = units[id].Definition.CombatTags })
+                    Ok { state with Units = updated })
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
+              SkillMetadata = fun actor choice ->
+                let skill = variant actor choice
+                skill.DamagePolicy.IsArea, skill.Classification
+              CooldownSkills = fun actor ->
+                let unit = units[actor]
+                unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->
+                    if skill.Selectable && skill.Cooldown > 0 && unit.Definition.BasicSkill <> Some id then Some id else None)
               PreventsEnemyResponses = fun actor id -> getSkill actor id |> Option.exists _.PreventsEnemyResponses
               BurstCost = burstCost
               InputTargets = inputTargets }

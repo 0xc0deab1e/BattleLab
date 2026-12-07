@@ -194,6 +194,24 @@ module EffectEvaluator =
         let hpRatio project change =
             Rational.divideByPositive (Rational.ofInt (project change)) (Rational.ofInt change.MaxHp)
 
+        let endedStatus field =
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(StatusRemoved(_, _, status, _) | StatusReplaced(_, _, status, _)) ->
+                match field with
+                | PreviousValue -> Ok status.Value
+                | PreviousStacks -> Ok(Rational.ofInt status.Stacks)
+                | PreviousTurns ->
+                    match status.RemainingTurns with
+                    | Some turns -> Ok(Rational.ofInt turns)
+                    | None -> Error(MissingEffectRole "FiniteEndedStatus")
+            | _ -> Error(MissingEffectRole "EndedStatus")
+
+        let damageEvent read =
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(AttackHit hit | DamageApplied hit) -> Ok(read hit.Result)
+            | Some(DamageResolved row | DamageBlocked row | DamageShared row) -> Ok(read row)
+            | _ -> Error MissingDamageEvent
+
         match value with
         | Number number -> Ok number
         | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat context.State key)
@@ -245,6 +263,23 @@ module EffectEvaluator =
         | EventHpAfter -> eventHp (_.After >> Rational.ofInt)
         | EventHpBeforeRatio -> eventHp (hpRatio _.Before)
         | EventHpAfterRatio -> eventHp (hpRatio _.After)
+        | EndedStatus field -> endedStatus field
+        | ShieldRemaining role ->
+            resolveUnit context role |> Result.map (fun unit ->
+                unit.Statuses |> StatusInstance.all
+                |> Seq.filter (fun status ->
+                    status.Value.Numerator > 0I &&
+                    (status.Definition.Interceptors |> List.exists (fun rule ->
+                        rule.Scope = Incoming && rule.Intervention = AbsorbWithStatusValue)))
+                |> Seq.fold (fun total status -> Rational.add total status.Value) (Rational.ofInt 0))
+        | EventAbsorbedDamage ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(ShieldAbsorbed(_, shield)) -> Ok(Rational.ofInt shield.Amount)
+            | _ -> damageEvent (_.Absorbed >> Rational.ofInt)
+        | EventHpLost ->
+            match context.Roles.TriggerEvent |> Option.map _.Event with
+            | Some(HpChanged change) -> Ok(Rational.ofInt (max 0 (change.Before - change.After)))
+            | _ -> damageEvent (_.HpLost >> Rational.ofInt)
         | Add(left, right) -> arithmetic left right Rational.add
         | Subtract(left, right) -> arithmetic left right Rational.subtract
         | Multiply(left, right) -> arithmetic left right Rational.multiply
@@ -263,6 +298,7 @@ module EffectEvaluator =
                     Rational.compare (DamageFormula.elementMultiplier (EffectiveStats.element a) (EffectiveStats.element b)) (Rational.ofInt 1) > 0))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)
+        | HasCombatTag(reference, tag) -> resolveUnit context reference |> Result.map (fun unit -> Set.contains tag unit.CombatTags)
         | ElementIs(reference, element) -> resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.element unit = element)
         | HasStatus(reference, statusId) ->
             resolveUnit context reference |> Result.map (fun unit -> Map.containsKey statusId unit.Statuses)
@@ -281,11 +317,31 @@ module EffectEvaluator =
             | Some(StatusDurationExtended(_, actual, _, _))
             | Some(StatusStacksChanged(_, actual, _, _)) -> Ok(actual = id)
             | _ -> Ok false
+        | EventWasAttackDefeat ->
+            context.Roles.TriggerEvent |> Option.exists (fun signal ->
+                match signal.Event, signal.Damage with
+                | Died _, Some damage -> damage.Profile.IsAttackHit
+                | _ -> false) |> Ok
+        | EventWasArea ->
+            context.Roles.TriggerEvent |> Option.exists (fun signal ->
+                match signal.Damage with
+                | Some damage -> damage.Profile.Policy.IsArea
+                | None -> signal.Origin |> Option.exists _.IsArea) |> Ok
+        | EventSkillClassifiedAs classification ->
+            context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.bind _.SkillClassification
+            |> (=) (Some classification) |> Ok
         | EventStatusExpired id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
+        | EventStatusEndedAs expected ->
+            let ending =
+                match context.Roles.TriggerEvent |> Option.map _.Event with
+                | Some(StatusRemoved(_, _, _, reason)) -> Some(RemovedAs reason)
+                | Some(StatusReplaced _) -> Some ReplacedEnding
+                | _ -> None
+            Ok(ending = Some expected)
         | EventSkillIs skillId -> eventAction |> Option.exists (PendingAction.usesSkillId skillId) |> Ok
         | Compare(left, comparison, right) ->
             evaluatePair context left right |> Result.map (fun (x, y) -> compareValues comparison x y)
@@ -412,8 +468,9 @@ module EffectEvaluator =
                     reductions |> Result.map (fun finalReductions ->
                         let input =
                             { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
-                              Defense = truncated (defendStat DefenseStat)
-                              PiercePowerRate = permille (attackStat PenetrationStat); FlatPiercePower = flat
+                              Defense = if skill.IgnoreDefense then 0I else truncated (defendStat DefenseStat)
+                              PiercePowerRate = permille (attackStat PenetrationStat)
+                              FlatPiercePower = if skill.IgnoreDefense then 0I else flat
                               DamageRate =
                                   QuantifiedDamage.damageRate false skill.Outcome
                                       (permille (attackStat CriticalDamageStat)) (permille (defendStat CriticalDamageReductionStat))
@@ -453,6 +510,8 @@ module EffectEvaluator =
                     Error(InvalidEffectValue("AP change", amount))
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
         | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
+        | ExtendDebuffs value -> integerValue "debuff extension" 0 value (fun turns -> ExtendFiniteDebuffs(target.Id, turns))
+        | ShortenBuffs value -> integerValue "buff duration reduction" 0 value (fun turns -> ReduceBuffDurations(target.Id, turns))
         | DealDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, false))
         | DealCriticalDamage value -> integerValue "damage" 0 value (fun amount -> Strike(target.Id, amount, true))
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
@@ -474,6 +533,13 @@ module EffectEvaluator =
                         { RemainingTurns = duration; BlocksAction = blocksAction; TurnStartDamage = amount })))
         | ApplyDefined(id, value) ->
             evaluate current value |> Result.map (fun amount -> ApplyDefinedStatus(target.Id, id, context.Roles.OwnerId, amount))
+        | InvertBuff(buff, debuff, value) ->
+            evaluate current value
+            |> Result.map (fun amount -> InvertBuffInstance(target.Id, buff, debuff, context.Roles.OwnerId, amount))
+        | ApplyDefinedFor(id, value, duration) ->
+            integer current "status duration" 1 duration |> Result.bind (fun turns ->
+                evaluate current value |> Result.map (fun amount ->
+                    ApplyDefinedStatusFor(target.Id, id, context.Roles.OwnerId, amount, turns)))
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ShortenDebuffs turns ->
@@ -490,6 +556,8 @@ module EffectEvaluator =
             integerValue "cooldown reduction" 0 turns (fun duration -> ReduceAllCooldowns(target.Id, duration))
         | RaiseCooldown(id, turns) ->
             integerValue "cooldown increase" 0 turns (fun duration -> IncreaseCooldown(target.Id, id, duration))
+        | RaiseAllCooldowns(turns, includeReady) ->
+            integerValue "cooldown increase" 0 turns (fun duration -> IncreaseAllCooldowns(target.Id, duration, includeReady))
         | RaiseUltimateCooldown turns ->
             integerValue "ultimate cooldown increase" 0 turns (fun duration -> IncreaseUltimateCooldown(target.Id, duration))
         | ClearCooldown id -> Ok(ResetCooldown(target.Id, id))
@@ -544,7 +612,7 @@ module EffectEvaluator =
             policy.DebuffImmunityApplies
             |> Option.defaultWith (fun () ->
                 match policy.Kind with
-                | StatusEffect id -> runtime.StatusCategoryOf id = Some Debuff
+                | StatusEffect id -> runtime.StatusPolicyOf id |> Option.exists (fun status -> status.Category = Debuff)
                 | _ -> false)
 
         let matches rules =
@@ -613,6 +681,11 @@ module EffectEvaluator =
                         if passes then resist activated updated [ item ]
                         else Ok({ activated with Result = ActivationFailed }, updated, [ item ])))
 
+        let blockedBuff =
+            match policy.Kind with
+            | StatusEffect id -> runtime.StatusPolicyOf id |> Option.bind (BuffApplication.application target)
+            | _ -> None
+
         if not (LifeFilter.matches policy.TargetLife target) then stop (RestrictedApplication InvalidApplicationTarget)
         elif Set.contains policy.Kind target.Application.Restrictions then stop (RestrictedApplication TargetRestriction)
         else
@@ -624,7 +697,10 @@ module EffectEvaluator =
             |> Result.bind (fun allowed ->
                 if not allowed then stop (RestrictedApplication FailedRequirement)
                 elif not policy.IgnoreImmunity && applicationImmune runtime policy target then stop ImmuneApplication
-                else activate ())
+                else
+                    match blockedBuff with
+                    | Some change -> stop (RestrictedApplication(BuffApplicationBlocked change))
+                    | None -> activate ())
 
     /// Inspect possible effects against the current decision without consuming random draws.
     let possibleOperations state action effect =

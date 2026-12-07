@@ -33,6 +33,8 @@ ResistancePassRate = 100 / (100 + max(0, Resilience − Effectiveness))
 
 ## 면역과 직접 적용
 
+상태에 `(block_buffs new refresh stack extend)`로 차단할 변경을 선택한다. `new`는 신규 인스턴스 및 교체, `refresh`는 재적용에 따른 갱신, `stack`은 내부 스택 증가, `extend`는 별도 기간 연장에 해당한다. 갱신과 스택 증가가 한 번에 발생하는 재적용은 둘 중 하나가 차단되면 전부 실패한다. 기존 인스턴스는 유지되며 Buff 범주에만 적용한다. 일반 상태 적용, 직접 적용, 기간 연장은 동일한 차단 사유를 `effect_application_checked`에 남긴다. 판정형 적용의 차단은 활성화 및 저항 난수 판정 전에 평가한다.
+
 `DebuffImmunity`는 기본적으로 등록된 `Debuff` 상태 부여에 적용한다. 약화로 취급해야 하는 고유 효과는 `DebuffImmunityApplies`로 명시할 수 있다. `ImmuneToEffect`는 구체적인 상태 ID나 효과 종류를 지정한다. `ApplicationProfile.Restrictions`에 넣은 보스 등의 적용 제한은 면역을 무시하는 경우에도 검사한다. 현재 보유한 상태에 면역이 새로 추가되어도 기존 약화는 유지된다.
 
 강화 효과 부여는 기본 정책에서 저항을 검사하지 않는다. 강화 효과 해제와 강탈은 개별 적용 종류로 선언할 수 있고 일반 약화 면역의 기본 범위에서 제외된다. 명시적으로 해당 효과 종류를 차단하는 정책을 선언할 수 있다. 일반 상태 해제의 허용 여부는 `Dispellable`로 결정한다. `ApplyDefined`와 내부 부여 연산은 호출자가 직접 적용하는 경로다. `Attempt`는 한 대상에 바인딩된 `TargetEffect`에서만 사용한다. 차단되면 그 대상의 후속 효과를 실행하지 않으므로 상태 생성·갱신·중첩·인스턴스 ID 할당이 일어나지 않는다.

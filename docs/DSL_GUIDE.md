@@ -10,6 +10,10 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 ## 전투 객체와 구성
 
+`(combat_tags boss irregular)`는 전투 객체 정의에 필요한 분류를 지정한다. 둘은 함께 선언할 수 있고 기본값은 빈 집합이다. `(combat_tag target boss)`를 대상별 조건이나 필터에 사용한다. 직업과 속성은 각자의 정의를 따른다.
+
+`integer_damage`의 `(ignore_defense)`는 방어 계층을 배율 1로 정산한다. 해당 요청에서 비율 관통과 고정 관통은 방어 계층에 영향을 주지 않는다. 이 옵션과 대상별 조건을 결합해 선택적으로 적용할 수 있다. 실제 스킬의 방어 무시와 관통 상호작용은 관측이 필요한 정책이다.
+
 ```text
 (unit scout
   (stats (speed 100) (max_hp 100) (attack 20))
@@ -35,6 +39,10 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `(targets self (spend_hp VALUE))`는 행동자의 HP를 직접 지불하고 `hp_cost_paid`와 `hp_changed`를 남긴다. 성공 뒤 HP가 1 이상이어야 하며 지불할 수 없으면 행동 실행에 오류를 반환한다. 스킬 사용 가능 조건에는 `select_when`으로 필요한 HP를 지정할 수 있다. 이 비용에는 실드, 피해 감소, 피해 분담 및 공격 반응을 적용하지 않는다.
 
+`(has_shield ROLE)`과 `(shield_remaining ROLE)`은 현재 남은 흡수 용량을 읽는다. `event_absorbed_damage`는 실드 흡수 사건의 개별 흡수량 또는 피해 결과의 총 흡수량이다. `event_hp_lost`는 실제 HP 손실이다. `(event_attack_defeat)`는 공격 피해로 발생한 사망 이벤트를 식별한다. 행동 전체에 귀속된 수치는 기존 `total_damage`와 `total_hp_lost`를 사용한다.
+
+`(raise_all_cooldowns configured TURNS)`는 쿨타임이 양수로 정의된 선택 가능 스킬을 늘린다. `active`는 그중 현재 쿨타임이 진행 중인 스킬에 한정한다. 기본기와 비선택 스킬은 제외한다. 예약은 기존 실행 시점 자격 검사를 따른다. `(each chosen (attempt cooldown_increase ...))` 안에서 사용하면 기존 활성화·저항·면역 정책을 대상당 한 번 적용한다.
+
 - `(targets SELECTOR OP)`는 하나의 연산을 같은 스냅샷에서 평가한다. `(each SELECTOR EFFECT ...)`는 대상별로 순차 실행한다. 선택자는 `self`, `chosen`, `allies`, `other_allies`, `enemies`, `previous` 및 `(limit SOURCE N)`, `(highest SOURCE STAT)`, `(random SOURCE N)`이다.
 - `(sequence EFFECT ...)`, `(when CONDITION EFFECT)`, `(chance RATE THEN ELSE)`를 전체와 단일 대상 범위에서 각각 사용할 수 있다. `each` 안의 새 `targets`나 `each`는 의미 오류다. `(attempt STATUS RATE normal|ignore check|ignore EFFECT)`는 단일 대상에만 사용한다. 기본 발동률을 이미 검사했다면 `RATE`에 `skip`을 쓴다.
 - 연산은 `damage`, `scaled_damage SCALE MULTIPLIER`, `heal`, `gauge`, `apply STATUS [VALUE]`, `remove STATUS`, `extend_status STATUS TURNS`, `extra_turn`, `invoke SKILL SELECTOR`를 지원한다. 호출과 협공은 현재 대상 객체를 수행자로 하는 별도 행동을 예약한다.
@@ -57,6 +65,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 
 ## 행동 선택과 콘텐츠 결합
+
+`(skill_class attack)` 또는 `(skill_class non_attack)`을 스킬에 선언하면 `SkillUsed`와 해당 행동의 트리거에서 `(event_skill_class attack|non_attack)`으로 읽을 수 있다. 생략한 스킬은 미분류 상태다. `(event_area)`는 실제 선택된 스킬·버스트의 피해 정책이나 정량 피해 요청에 설정된 광역 여부를 읽는다. 대상 수와 피해량은 분류에 영향을 주지 않는다.
 
 `(input_targets SELECTOR COUNT)`를 스킬에 선언하면 선택 대상의 개수와 유효 대상을 확인한다. 선택자는 결정 시점에 빈 사용자 입력으로 평가한다. 중첩 선택자·조건·값에서도 `chosen`, 이전 대상, 무작위 선택, 사건 및 상태 인스턴스 문맥에 의존하는 표현을 거부한다. 후보 자신의 스탯과 상태를 읽는 필터는 지원한다. 결과가 비어 있으면 정상적인 후보 부족이고, 동적 조건 평가 오류는 스킬과 수행자 ID를 가진 `InputTargetEvaluationFailed`로 보고한다. 대상이 필요 없는 스킬은 `(input_targets none)`을 사용한다. `(input_targets unrestricted)`와 생략은 기존 제한 없는 정책이다. 강화 및 `unlock`에서도 같은 폼으로 정책을 바꿀 수 있다. 생략 시 기존 파일을 위해 살아 있는 고유 ID를 입력으로 받는다. 대상 입력 계약과 효과의 `targets`·`each`는 별도로 사용한다. 쿨타임 때문에 선택지에 없는 스킬을 지정하면 스킬 오류를 반환한다.
 
@@ -85,6 +95,16 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 게이지 산술에서 `(+ 10 30%p)`는 40이고 `(* 40%p 50%)`는 20이다. `30%`나 `(+ 10 30%)`는 게이지로 사용할 수 없다. 분수와 백분율을 정확한 Rational로 계산하며, 정적 산술에서 분모가 0이면 의미 오류를 반환한다. 상태에 의존하는 오류는 엔진 실행 오류를 보고한다.
 
 ## 상태 정의와 동일성
+
+`(event_status_end expired|dispelled|forced|depleted|source_death|end_condition|inverted|replaced)`는 종료 이유를 판별한다. 교체는 `status_replaced` 트리거에서, 나머지는 `status_removed` 트리거에서 읽는다. `ended_status_value`, `ended_status_stacks`, `ended_status_turns`는 제거되거나 교체된 인스턴스의 스냅샷을 읽는다. 턴 수는 유한 상태에만 존재한다. 보유자 사망이나 부활 시 종료는 기존 `end_condition` 이유를 사용한다.
+
+`(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.
+
+`(extend_debuffs TURNS)`와 `(shorten_buffs TURNS)`는 각각 유한 약화 효과와 유한 강화 효과의 잔여 기간을 변경한다. 버프 잔여 기간이 0에 도달하면 만료로 기록한다. 유지되는 인스턴스는 기존 부여자, 수치, 스택과 종료 조건을 보존한다.
+
+`(apply_for STATUS TURNS [VALUE])`는 유한 상태 정의를 적용하면서 초기 잔여 기간을 양수 턴 수로 지정한다. 갱신 또는 스택 증가에도 지정 기간을 사용한다. 기존 틱 경계와 적용 턴의 틱 정책은 정의를 따른다. 영구 또는 사건 종료형 상태에는 사용할 수 없다.
+
+`(block_buffs new refresh stack extend)`는 보유자에게 차단할 강화 변경을 지정한다. 인수는 필요한 항목만 선택한다. [적용 정책](game/STATUS_APPLICATION.md#면역과-직접-적용)
 
 현재 상태 ID는 정의 조회와 보유자의 중첩 그룹에 함께 쓰인다. 개별 인스턴스 ID는 발동 제한 이력과 부여 시점 Modifier 평가를 식별한다. 같은 효과의 수치 변형을 다른 상태 ID로 만들면 두 정의가 공존할 수 있다.
 
@@ -125,6 +145,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 `(ally_growth_max_hp 4 20%)`는 성장 조건을 충족하는 유닛이 자기 진영의 초기 최대 HP를 올린다. 조립 스탯을 사용하는 제공자의 자기 보정은 생략한다. `(equipment_defense ID 20%)`는 수동 스탯에서 장비에 따른 초기 방어력을 보정한다.
 
 ### 반응 스킬과 협공
+
+`(counter_basic)`을 공격 접촉·타격·피해 트리거의 본문으로 지정하면 상태 보유자가 자신의 현재 기본기로 해당 공격자에게 반격을 예약한다. 예약 및 실행 시 기존 반격 차단, 스킬 봉인, 대상 계약과 상태 활성 조건을 사용한다. 공격자가 실행 전에 사망하면 반격을 건너뛴다. 이 동적 반격은 반격 행동에 응답하지 않는다. 접촉·타격·실제 HP 감소 중 어떤 조건을 사용할지는 효과별 근거에 맞춰 선택한다.
 
 상태의 `(basic_skill_only true)`는 자발적 선택을 유닛의 기존 기본 스킬 정의로 제한한다. 기본 스킬이 없으면 후보도 없다. 버스트는 기존 기본 스킬의 변형으로 취급하고 자동 반응은 이 선택 제한과 별개의 규칙을 사용한다. 침묵의 실제 버스트·반응 범위는 관측이 필요하다. [돌리 공개 스킬 자료](https://kr.outerpedia.com/characters/dolly)
 
