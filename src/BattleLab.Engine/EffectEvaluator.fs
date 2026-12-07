@@ -479,6 +479,7 @@ module EffectEvaluator =
             integer current "status duration" 1 duration |> Result.bind (fun turns ->
                 evaluate current value |> Result.map (fun amount ->
                     ApplyDefinedStatusFor(target.Id, id, context.Roles.OwnerId, amount, turns)))
+        | StealBuff id -> Ok(TransferBuff(target.Id, context.Action.ActorId, id))
         | ExtendDefinedStatus(id, turns) ->
             integerValue "status extension" 0 turns (fun duration -> ExtendStatusDuration(target.Id, id, duration))
         | ShortenDebuffs turns ->

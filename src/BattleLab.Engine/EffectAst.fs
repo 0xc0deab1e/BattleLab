@@ -181,6 +181,7 @@ module EffectAst =
         | AddStatus of statusId: string * turns: Value * blocksAction: bool * turnStartDamage: Value
         | ApplyDefined of statusId: string * value: Value
         | ApplyDefinedFor of statusId: string * value: Value * turns: Value
+        | StealBuff of statusId: string
         | ExtendDefinedStatus of statusId: string * turns: Value
         | ShortenDebuffs of turns: Value
         | ClearStatus of statusId: string

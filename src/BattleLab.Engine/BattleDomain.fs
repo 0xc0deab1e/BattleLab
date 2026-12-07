@@ -416,7 +416,7 @@ type HpChange =
 
 type ActionSkipReason = DeadActor | ActionBlocked | NoAvailableSkill
 
-type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath
+type StatusRemoval = Expired | EndCondition | Dispelled | Forced | Depleted | SourceDeath | Transferred
 
 type DamageConsequence =
     | DamageHpChanged of HpChange
@@ -600,6 +600,7 @@ type BattleOperation =
     | ApplyStatus of targetId: string * statusId: string * BattleStatus
     | ApplyDefinedStatus of targetId: string * statusId: string * sourceId: string * value: Rational
     | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
+    | TransferBuff of holder: string * recipient: string * statusId: string
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int
     | RemoveStatus of targetId: string * statusId: string
