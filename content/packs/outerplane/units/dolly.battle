@@ -1,0 +1,56 @@
+(unit dolly
+ (stats (speed 133) (max_hp 6624) (attack 1622) (defense 1171)
+   (critical_rate 15%) (critical_damage 180%) (effectiveness 180) (resilience 130))
+ (element earth) (battle_type mage) (growth_range 2 6) (ultimate sweet-dreams)
+ (skill i-sleepwalk (slot 1) (display_name 몽유병이 있어요) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect attack-down (each chosen
+     (attempt outerplane-attack-down 30% normal check (apply outerplane-attack-down))))
+   (level 2)
+   (level 3 (effect attack-down (each chosen
+     (attempt outerplane-attack-down 40% normal check (apply outerplane-attack-down)))))
+   (level 4)
+   (level 5 (effect attack-down (each chosen
+     (attempt outerplane-attack-down 50% normal check (apply outerplane-attack-down))))))
+ (skill still-drowsy (slot 2) (display_name 자도자도 졸려요) (input_targets none) (cooldown 4)
+   (effect slow (each enemies
+     (attempt outerplane-speed-down 70% normal check (apply outerplane-speed-down))))
+   (level 2 (effect slow (each enemies
+     (attempt outerplane-speed-down 85% normal check (apply outerplane-speed-down)))))
+   (level 3 (cooldown 3))
+   (level 4 (effect slow (each enemies
+     (attempt outerplane-speed-down 100% normal check (apply outerplane-speed-down)))))
+   (level 5 (effect slow (each enemies
+     (attempt outerplane-speed-down 100% normal check (sequence (apply outerplane-speed-down) (extend_status outerplane-speed-down 1)))))))
+ (skill sweet-dreams (slot 3) (display_name 잘자요 좋은 꿈) (input_targets none)
+   (cooldown 4) (damage_policy area allow_revival)
+   (effect attack (targets enemies (attack_contact)))
+   (effect dispel (sequence))
+   (effect silence (each enemies
+     (attempt outerplane-silence 70% normal check
+       (sequence (apply outerplane-silence) (extend_status outerplane-silence 1)))))
+   (trigger dolly-burst-cooldown action_finished owner (per_action 1)
+     (when (and (event_skill sweet-dreams) (has_status actor dolly-burst-cooldown-pending)))
+     (each self (force_remove dolly-burst-cooldown-pending) (lower_cooldown sweet-dreams 1)))
+   (level 2)
+   (level 3 (effect silence (each enemies
+     (attempt outerplane-silence 85% normal check
+       (sequence (apply outerplane-silence) (extend_status outerplane-silence 1))))))
+   (level 4)
+   (level 5 (effect silence (each enemies
+     (attempt outerplane-silence 100% normal check
+       (sequence (apply outerplane-silence) (extend_status outerplane-silence 1))))))
+   (burst 1 80 0 (effect dispel (each enemies (attempt buff_dispel skip normal check (clear_buffs 1)))))
+   (burst 2 120 3
+     (effect arm-cooldown (targets self (apply dolly-burst-cooldown-pending))))
+   (burst 3 160 5 (effect dispel (each enemies (attempt buff_dispel skip normal check (clear_buffs 2))))))
+ (unlock (growth 4 manual) i-sleepwalk
+   (trigger dolly-growth-4 entered_battle owner 1 (targets self (apply dolly-growth-effectiveness))))
+ (unlock (growth 6 manual) i-sleepwalk
+   (trigger dolly-growth-6 entered_battle owner 1 (targets self (apply dolly-growth-effectiveness))))
+ (unlock (growth 6) i-sleepwalk
+   (trigger dolly-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment dolly-ee) still-drowsy
+   (effect travel-buddy (targets self (apply outerplane-speed-up))))
+ (unlock (equipment dolly-ee-plus10) still-drowsy
+   (effect travel-buddy (each self (apply outerplane-speed-up) (extend_status outerplane-speed-up 1)))))

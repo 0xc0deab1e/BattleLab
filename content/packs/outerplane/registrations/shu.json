@@ -1,0 +1,110 @@
+{
+  "entries": [
+    {
+      "id": "shu",
+      "kind": "unit",
+      "name": "Shu",
+      "localizedNames": {
+        "ko": "슈"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 1,
+        "growth": [
+          1,
+          6
+        ],
+        "released": "2023-04-19"
+      },
+      "file": "units/shu.battle",
+      "dependencies": [
+        "outerplane/shu-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/shu",
+        "https://outerpedia.com/characters/shu",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000038.json"
+      ],
+      "baseline": "GV 1.11.702, 2000038 단계별 원본과 Lv.120 6성 도감",
+      "observations": [
+        "observations/shu.md"
+      ],
+      "scope": "단일·팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임",
+      "evidence": [
+        {
+          "rule": "단계별 회복·해제 수치, CT, B1/B2, 초월 및 전용장비 확률",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "최대 HP 기준과 회복 배율, S2 적 대상, B2 자기 포함",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "피해량 및 약점 게이지를 계산하지 않는 지원 모델입니다."
+      ],
+      "omissions": [
+        {
+          "subject": "피해·약점 게이지·체인",
+          "specification": "공격 피해, 기본 장비 WG, 체인·협공 회복 효과",
+          "missing": "피해 계수와 독립된 WG/체인 구현·협공 회복량",
+          "required": "출처 확인 및 WG·체인 지원",
+          "impact": "공격은 접촉만 기록하고 협공은 일반 평타 계약을 따릅니다.",
+          "observation": "observations/shu.md"
+        },
+        {
+          "subject": "B3·전용장비 주옵·초월 조립",
+          "specification": "B3 회복 강화, 화속 피격 피해 감소, 단계별 공·방·체",
+          "missing": "회복 강화량과 주옵 계수 및 레벨별 스탯 조립",
+          "required": "회복량과 스탯 관측",
+          "impact": "B3를 제공하지 않으며 조립 입력은 그대로 사용합니다.",
+          "observation": "observations/shu.md"
+        }
+      ]
+    },
+    {
+      "id": "shu-growth-speed",
+      "kind": "status",
+      "name": "Shu Transcendence Speed",
+      "localizedNames": {
+        "ko": "슈 초월 속도"
+      },
+      "file": "statuses/shu-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/shu",
+        "https://outerpedia.com/characters/shu",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000038.json"
+      ],
+      "baseline": "GV 1.11.702, 2000038 단계별 원본과 Lv.120 6성 도감",
+      "observations": [
+        "observations/shu.md"
+      ],
+      "scope": "수동 입력의 4·6성 속도 +5씩",
+      "evidence": [
+        {
+          "rule": "공개 4·6성 속도 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "shu-party-cleanse",
+      "file": "scenarios/shu-party-cleanse.battle",
+      "definitions": [
+        "outerplane/shu"
+      ],
+      "description": "Shu tests a target's debuff before healing and cleansing it."
+    }
+  ]
+}

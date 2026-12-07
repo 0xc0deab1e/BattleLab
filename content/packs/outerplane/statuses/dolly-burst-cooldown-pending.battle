@@ -1,0 +1,2 @@
+(status dolly-burst-cooldown-pending
+ (category unique) (duration owner_turn_end 1) (dispellable false) (stacking refresh_duration))

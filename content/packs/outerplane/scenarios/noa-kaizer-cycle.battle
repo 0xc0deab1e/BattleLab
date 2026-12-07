@@ -1,0 +1,11 @@
+(unit training-dummy
+ (stats (speed 1) (max_hp 5000))
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 4)
+ (fighter n noa blue (growth 3) (gauge 100) (critical_rate 100%))
+ (fighter e training-dummy red)
+ (fighter f training-dummy red)
+ (act n kaizer-knuckle e)
+ (act n kaizer-knuckle e)
+ (act n kaizer-knuckle f)
+ (act n noa-kaizer-x))

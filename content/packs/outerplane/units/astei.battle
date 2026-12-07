@@ -1,0 +1,69 @@
+(unit astei
+ (growth_range 3 6)
+ (stats (speed 109) (max_hp 10930) (attack 1572) (defense 1981)
+  (critical_rate 15%) (critical_damage 180%) (damage_reduction 7.5%)
+  (effectiveness 120) (resilience 246))
+ (element fire) (battle_type healer) (ultimate the-love-in-our-hearts)
+ (skill the-stars-in-heaven (slot 1) (display_name 하늘에는 별이) (input_targets enemies 1)
+  (effect contact (targets chosen (attack_contact)))
+  (effect cleanse (chance 70% (targets self (clear_debuffs 1)) (sequence)))
+  (trigger flowers action_finished owner unlimited
+   (when (and (event_skill the-stars-in-heaven) (event_action_kind selected)))
+   (probability (if (> (status_count owner buff) 0) 70% 30%))
+   (eligibility living true false)
+   (use_skill the-flowers-on-earth keep))
+  (level 2)
+  (level 3
+   (effect cleanse (chance 85% (targets self (clear_debuffs 1)) (sequence)))
+   (trigger flowers action_finished owner unlimited
+    (when (and (event_skill the-stars-in-heaven) (event_action_kind selected)))
+    (probability (if (> (status_count owner buff) 0) 85% 45%))
+    (eligibility living true false)
+    (use_skill the-flowers-on-earth keep)))
+  (level 4)
+  (level 5
+   (effect cleanse (targets self (clear_debuffs 1)))
+   (trigger flowers action_finished owner unlimited
+    (when (and (event_skill the-stars-in-heaven) (event_action_kind selected)))
+    (probability (if (> (status_count owner buff) 0) 100% 60%))
+    (eligibility living true false)
+    (use_skill the-flowers-on-earth keep))))
+ (skill the-flowers-on-earth (slot 2) (display_name 땅에는 꽃이) (input_targets none) (cooldown 3)
+  (effect heal (if (> burst_level 1)
+    (targets allies (heal (* (stat actor max_hp) 15%)))
+    (targets other_allies (heal (* (stat actor max_hp) 15%)))))
+  (effect resources (targets other_allies (ap 25)))
+  (level 2 (effect heal (if (> burst_level 1)
+    (targets allies (heal (* (stat actor max_hp) 20%)))
+    (targets other_allies (heal (* (stat actor max_hp) 20%))))))
+  (level 3 (effect heal (if (> burst_level 1)
+    (targets allies (heal (* (stat actor max_hp) 25%)))
+    (targets other_allies (heal (* (stat actor max_hp) 25%))))))
+  (level 4 (effect heal (if (> burst_level 1)
+    (targets allies (heal (* (stat actor max_hp) 35%)))
+    (targets other_allies (heal (* (stat actor max_hp) 35%))))))
+  (level 5 (effect priority (targets other_allies (gauge 10%p))))
+  (burst 1 80 0 (effect resources (targets other_allies (ap 50))))
+  (burst 2 120 0)
+  (burst 3 160 5
+   (effect protection (each allies
+     (apply outerplane-debuff-immunity)
+     (extend_status outerplane-debuff-immunity 1)
+     (clear_debuffs 1)))))
+ (skill the-love-in-our-hearts (slot 3) (display_name 사람에게는 사랑이) (input_targets none) (cooldown 5)
+  (effect heal (targets allies (heal (* (stat actor max_hp) 20%))))
+  (effect protection (each allies (apply outerplane-debuff-immunity)
+   (extend_status outerplane-debuff-immunity 1)))
+  (effect critical-down (each enemies
+   (attempt outerplane-critical-down skip ignore check (apply outerplane-critical-down))))
+  (level 2 (effect heal (targets allies (heal (* (stat actor max_hp) 30%)))))
+  (level 3 (cooldown 4))
+  (level 4 (effect heal (targets allies (heal (* (stat actor max_hp) 40%)))))
+  (level 5
+   (effect protection (each allies (apply outerplane-debuff-immunity)
+    (extend_status outerplane-debuff-immunity 2)))
+   (effect critical-down (each enemies
+    (attempt outerplane-critical-down skip ignore check
+     (sequence (apply outerplane-critical-down) (extend_status outerplane-critical-down 1)))))))
+ (unlock (growth 6) the-stars-in-heaven
+  (trigger astei-entry-ap entered_battle owner 1 (targets self (ap 25)))))

@@ -1,0 +1,3 @@
+(status rin-doujikiri-attack
+ (category unique) (dispellable false) (stacking add_stacks 3)
+ (modifier attack rate 15% always dynamic))

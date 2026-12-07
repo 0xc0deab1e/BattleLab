@@ -1,0 +1,91 @@
+{
+  "entries": [
+    {
+      "id": "astei",
+      "kind": "unit",
+      "name": "Astei",
+      "localizedNames": {
+        "ko": "아스테"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "회복형",
+        "subclass": "릴리버",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-08-29"
+      },
+      "file": "units/astei.battle",
+      "dependencies": [
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/outerplane-critical-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/astei",
+        "https://outerpedia.com/characters/astei",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000058.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/effects/debuffs.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 도감 표시 및 고정 원본",
+      "scope": "일반 아스테의 회복, 정화, AP·게이지 순환, 면역과 치명 확률 감소",
+      "observations": [
+        "observations/astei.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단계별 회복·발동률·지속·쿨타임과 버스트 비용",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "S1의 S2 호출 시점, B1/B2 AP 귀속, 치명 확률 감소의 %p 단위",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 공격 피해 없이 지원 행동을 비교합니다.",
+        "버스트 B2는 시전자 회복만 추가하며 AP와 우선도 대상은 변경하지 않는 것으로 해석했습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "일반 공격 피해와 WG/체인·협공",
+          "specification": "공격 피해, 약점 게이지와 체인의 자체 회복·시너지",
+          "missing": "정량 공격 계수와 현행 체인 모델",
+          "required": "인게임 관측 및 WG·체인 확장",
+          "impact": "S1은 접촉을 기록하며 정량 공격 결과는 산출하지 않습니다.",
+          "observation": "observations/astei.md"
+        },
+        {
+          "subject": "전용장비",
+          "specification": "아군 팀 피격 시 자기 게이지 +5%p / +10 +8%p",
+          "missing": "광역에서 피격자별과 행동별 처리, 흡수·무피해 접촉 처리",
+          "required": "다중 대상 및 실드 흡수 경계의 인게임 관측",
+          "impact": "전용장비의 턴 가속을 계산하지 않습니다.",
+          "observation": "observations/astei.md"
+        },
+        {
+          "subject": "성장 및 상시 체력 스탯",
+          "specification": "4성과 6성의 아군 체력 보너스 및 레벨/초월 조립",
+          "missing": "HP를 현재/최대 체력과 함께 올리는 팀 Modifier 일반화",
+          "required": "조립 스탯 입력과 아군 보정의 적용 경계 검증",
+          "impact": "입력한 최대 체력을 그대로 회복 공식에 사용합니다.",
+          "observation": "observations/astei.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "astei-flowers-during-cooldown",
+      "file": "scenarios/astei-flowers-during-cooldown.battle",
+      "definitions": [
+        "outerplane/astei"
+      ],
+      "description": "Astei's S1 triggers the levelled flower heal while its manual cooldown remains active."
+    }
+  ]
+}

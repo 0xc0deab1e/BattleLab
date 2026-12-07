@@ -1,0 +1,47 @@
+(unit aer
+ (stats (speed 136) (max_hp 7618) (attack 2665) (defense 1326)
+   (critical_rate 20%) (critical_damage 180%) (damage_increase 6%)
+   (effectiveness 140) (resilience 144))
+ (element fire) (battle_type striker) (growth_range 3 6) (ultimate gone-surfing)
+
+ (skill whatever (slot 1) (display_name 어떻게든 되겠지!) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect critical
+     (if (event_action_kind assist)
+       (chance 40% (targets self (apply outerplane-critical-up)) (sequence))
+       (chance 30% (targets self (apply outerplane-critical-up)) (sequence))))
+   (level 2)
+   (level 3 (effect critical (chance 40% (targets self (apply outerplane-critical-up)) (sequence))))
+   (level 4) (level 5))
+
+ (skill to-the-beach (slot 2) (display_name 여름으로 가는 물?) (input_targets enemies 1) (cooldown 4)
+   (effect dispel (each chosen (attempt buff_dispel skip ignore check (clear_buffs all))))
+   (effect attack (targets chosen (attack_contact)))
+   (effect priority (when (has_status actor outerplane-critical-up) (targets self (gauge 20%p))))
+   (level 2 (effect priority (when (has_status actor outerplane-critical-up) (targets self (gauge 25%p)))))
+   (level 3 (cooldown 3))
+   (level 4)
+   (level 5 (effect priority (when (has_status actor outerplane-critical-up) (targets self (gauge 30%p)))))
+   (burst 1 80 0)
+   (burst 2 120 3)
+   (burst 3 160 5
+     (effect attack (each chosen (attack_variant enhanced) (attack_contact)))
+     (effect reset (targets self (set_cooldown gone-surfing 0)))))
+
+ (skill gone-surfing (slot 3) (display_name 다들 서핑하러 갔대!) (input_targets enemies 1) (cooldown 5)
+   (effect attack (targets chosen (attack_contact)))
+   (effect follow-up-turn (when (= (target_count (where chosen (= (status_count target buff) 0))) 1) (targets self (extra_turn))))
+   (level 2)
+   (level 3 (cooldown 4))
+   (level 4) (level 5))
+
+ (unlock (growth 4 manual) whatever
+   (trigger aer-entry-critical entered_battle owner 1 (targets allies (apply aer-growth-critical-damage))))
+ (unlock (growth 4 assembled) whatever
+   (trigger aer-entry-critical entered_battle owner 1 (targets other_allies (apply aer-growth-critical-damage))))
+ (unlock (growth 6 manual) whatever
+   (trigger aer-entry-critical-extra entered_battle owner 1 (targets allies (apply aer-growth-critical-damage))))
+ (unlock (growth 6 assembled) whatever
+   (trigger aer-entry-critical-extra entered_battle owner 1 (targets other_allies (apply aer-growth-critical-damage))))
+ (unlock (growth 6) whatever
+   (trigger aer-entry-ap entered_battle owner 1 (targets self (ap 25)))))

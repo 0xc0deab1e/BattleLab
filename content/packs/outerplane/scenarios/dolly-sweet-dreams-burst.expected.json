@@ -1,0 +1,49 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 1000,
+    "e": 1000,
+    "f": 1000
+  },
+  "skills": [
+    "sweet-dreams"
+  ],
+  "checks": {
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "sweet-dreams": 2
+      },
+      "statuses": [
+        "dolly-growth-effectiveness"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "70",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-silence"
+      ]
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "60",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-silence"
+      ]
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "sweet-dreams",
+      "burstLevel": 3
+    }
+  ]
+}

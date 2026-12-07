@@ -1,0 +1,8 @@
+(unit sterope-probe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none) (cooldown 4)))
+(scenario (seed 17) (max_turns 2)
+ (fighter s sterope blue (growth 6) (gauge 100) (max_hp 1000) (effectiveness 500)
+   (levels (fight-ferociously 5)))
+ (fighter ally sterope-probe blue (gauge 105))
+ (fighter foe sterope-probe red (gauge 99))
+ (act ally wait)
+ (act s fight-ferociously))
