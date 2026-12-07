@@ -3,7 +3,7 @@
    (effect drain (targets chosen (ap -25)))))
 (scenario (seed 734) (max_turns 5)
  (fighter ap-drain delta-ap-drain blue (gauge 100))
- (fighter delta demiurge-delta blue (gauge 99) (growth 5)
+ (fighter delta demiurge-delta blue (attack 1) (critical_rate 0%) (gauge 99) (growth 5)
    (levels (code-purifier 5) (code-reverse 5)))
  (fighter luna demiurge-luna blue (growth 5)
    (levels (heavens-fall 5) (abraxas 5)))
