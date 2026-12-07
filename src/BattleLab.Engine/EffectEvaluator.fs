@@ -199,6 +199,11 @@ module EffectEvaluator =
         | StatOf(reference, key) -> resolveUnit context reference |> Result.map (stat context.State key)
         | BaseStatOf(reference, key) ->
             resolveUnit context reference |> Result.map (fun unit -> EffectiveStats.baseValue unit key)
+        | StatusCount(reference, category) ->
+            resolveUnit context reference |> Result.map (fun unit ->
+                unit.Statuses |> StatusInstance.all
+                |> Seq.filter (fun status -> status.Definition.Category = category)
+                |> Seq.length |> Rational.ofInt)
         | StatusValue | StatusStacks | StatusValueAtEvent | StatusStacksAtEvent ->
             let instance =
                 match value with

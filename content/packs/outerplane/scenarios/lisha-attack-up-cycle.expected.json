@@ -1,0 +1,31 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "l": 6857,
+    "a": 1000,
+    "b": 1000,
+    "c": 1000
+  },
+  "skills": [
+    "meowteor-shower",
+    "lightning-bolt"
+  ],
+  "checks": {
+    "l": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "lightning-bolt": 1,
+        "meowteor-shower": 2
+      },
+      "statuses": [
+        "lisha-growth-critical",
+        "outerplane-attack-up"
+      ]
+    }
+  }
+}

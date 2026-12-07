@@ -1,0 +1,6 @@
+(unit training-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter l lisha blue (gauge 100) (growth 6) (speed 1000)
+   (levels (lightning-bolt 5) (meowteor-shower 5)))
+ (fighter a training-target red) (fighter b training-target red) (fighter c training-target red)
+ (act l meowteor-shower) (act l lightning-bolt))
