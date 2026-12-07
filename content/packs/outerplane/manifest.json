@@ -2,8 +2,99 @@
   "schemaVersion": 1,
   "id": "outerplane",
   "name": "OUTERPLANE 분석 모델",
-  "version": "0.11.1",
+  "version": "0.13.0",
   "entries": [
+    {
+      "id": "dianne",
+      "kind": "unit",
+      "name": "Dianne",
+      "localizedNames": {
+        "ko": "다이안"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "회복형",
+        "subclass": "세이지",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-04-23"
+      },
+      "file": "units/dianne.battle",
+      "dependencies": [
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/dianne-growth-speed"
+      ],
+      "implementation": "Partial",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/dianne",
+        "https://outerpedia.com/characters/dianne",
+        "https://gamewith.jp/outerplane-jp/528242",
+        "https://outerplane.fandom.com/wiki/Dianne"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
+      "scope": "AG, 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP, 초월 속도·AP 및 전용장비 AG",
+      "observations": [
+        "observations/dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공개 스킬 강화·버스트 비용 및 AP·전용장비 AG 수치",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "회복 기준, 접촉 대상 집계, B1 전체 AG 산식, 초월 속도 단계, 장비 발동 경계",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [
+        "정량 피해 미산정, 게임 대조 미실시."
+      ],
+      "omissions": [
+        {
+          "subject": "B2 지속 회복",
+          "specification": "지속 회복 +1턴",
+          "missing": "지속 회복 상태와 기본 부여 조건·회복량",
+          "required": "실제 B2 회복률 및 지속 효과 관측",
+          "impact": "지속 회복 생존 효과 미반영",
+          "observation": "observations/dianne.md"
+        },
+        {
+          "subject": "정량 피해 및 WG/CP/체인",
+          "specification": "스킬 피해·강화 피해·전용장비 암속성 피해·체인 및 협공 효과",
+          "missing": "스킬 계수와 체인 계약",
+          "required": "피해 실측과 체인 구현",
+          "impact": "피해와 WG/CP/체인 분석 제외",
+          "observation": "observations/dianne.md"
+        }
+      ]
+    },
+    {
+      "id": "dianne-growth-speed",
+      "kind": "status",
+      "name": "다이안 초월 속도",
+      "file": "statuses/dianne-growth-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Untested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/dianne",
+        "https://outerplane.fandom.com/wiki/Dianne"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "아군 속도 +5씩 최대 두 단계",
+      "evidence": [
+        {
+          "rule": "4/6성 각각 +5 속도는 현행 합계와 과거 표를 기반으로 한 가설",
+          "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
     {
       "id": "primine",
       "kind": "unit",
@@ -1437,6 +1528,14 @@
     }
   ],
   "scenarios": [
+    {
+      "id": "dianne-team-support",
+      "file": "scenarios/dianne-team-support.battle",
+      "definitions": [
+        "outerplane/dianne"
+      ],
+      "description": "Verify Lv5 S2 healing and priority gain for two contacted enemies."
+    },
     {
       "id": "primine-assist",
       "file": "scenarios/primine-assist.battle",
