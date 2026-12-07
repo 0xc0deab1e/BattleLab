@@ -128,6 +128,7 @@ type StatusPolicy =
       BlocksAction: bool
       BlocksReactionSkills: bool
       SelectBasicSkillOnly: bool
+      ProvokeToSource: bool
       BlocksHealing: bool
       TurnStartDamage: int
       Duration: Duration
@@ -150,6 +151,7 @@ module StatusPolicy =
           BlocksAction = false
           BlocksReactionSkills = false
           SelectBasicSkillOnly = false
+          ProvokeToSource = false
           BlocksHealing = false
           TurnStartDamage = 0
           Duration = Permanent
@@ -646,6 +648,7 @@ type ActionContract =
 
 type BattleError =
     | SkillAvailabilityEvaluationFailed of actorId: string * skillId: string * EffectEvaluationError
+    | UnsupportedProvocation of actorId: string * sources: string list
     | ScheduleError of SimulationError
     | InvalidTeam of actorId: string
     | InvalidTeamCount of actual: int

@@ -198,9 +198,20 @@ module Battle =
 
     let private canAct unit = alive unit && not (isActionBlocked unit)
 
-    let selectionAllowed (contract: ActionContract) (state: BattleState) actor (choice: ActionChoice) =
+    let private provokingSources (state: BattleState) (turn: BattleTurn) =
+        if turn.Source <> Normal then []
+        else
+            state.Units[turn.ActorId].Statuses |> StatusInstance.all
+            |> Seq.choose (fun status ->
+                if status.Definition.ProvokeToSource &&
+                   (Map.tryFind status.SourceId state.Units |> Option.exists alive) then Some status.SourceId
+                else None)
+            |> Seq.distinct |> Seq.toList
+
+    let selectionAllowed (contract: ActionContract) (state: BattleState) (turn: BattleTurn) (choice: ActionChoice) =
+        let actor = turn.ActorId
         let basicOnly = state.Units[actor].Statuses |> StatusInstance.all |> Seq.exists (_.Definition.SelectBasicSkillOnly)
-        if basicOnly && contract.BasicSkill actor <> Some choice.SkillId then Ok false
+        if (basicOnly || not (provokingSources state turn).IsEmpty) && contract.BasicSkill actor <> Some choice.SkillId then Ok false
         else contract.SelectionAllowed state actor choice
 
     let private readySkill skillId unit =
@@ -1233,20 +1244,29 @@ module Battle =
                                 match contract with
                                 | None -> Ok(choices |> List.filter (fun choice -> choice.BurstLevel = 0), Map.empty)
                                 | Some c ->
-                                    choices |> List.fold (fun result (choice: ActionChoice) ->
-                                        result |> Result.bind (fun (available, candidates) ->
-                                            if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
-                                            else
-                                                selectionAllowed c started.State actor.Id choice
-                                                |> Result.mapError (fun error -> SkillAvailabilityEvaluationFailed(actor.Id, choice.SkillId, error))
-                                                |> Result.bind (function
-                                                    | false -> Ok(available, candidates)
-                                                    | true ->
-                                                        inputTargets c started.State actor.Id choice
-                                                        |> Result.map (fun (count, ids) ->
-                                                            if Option.exists (fun n -> n > List.length ids) count then available, candidates
-                                                            else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates)))) (Ok([], Map.empty))
-                                    |> Result.map (fun (options,candidates) -> List.rev options,candidates)
+                                    let provokers = provokingSources started.State turn
+                                    let restrict (count: int option, ids) =
+                                        match provokers with
+                                        | [] -> Ok(count, ids)
+                                        | [source] when (count.IsNone || count = Some 1) && List.contains source ids -> Ok(Some 1, [source])
+                                        | _ -> Error(UnsupportedProvocation(actor.Id, provokers))
+                                    if provokers.Length > 1 && canAct actor then Error(UnsupportedProvocation(actor.Id, provokers))
+                                    else
+                                        choices |> List.fold (fun result (choice: ActionChoice) ->
+                                            result |> Result.bind (fun (available, candidates) ->
+                                                if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
+                                                else
+                                                    selectionAllowed c started.State turn choice
+                                                    |> Result.mapError (fun error -> SkillAvailabilityEvaluationFailed(actor.Id, choice.SkillId, error))
+                                                    |> Result.bind (function
+                                                        | false -> Ok(available, candidates)
+                                                        | true ->
+                                                            inputTargets c started.State actor.Id choice
+                                                            |> Result.bind restrict
+                                                            |> Result.map (fun (count, ids) ->
+                                                                if Option.exists (fun n -> n > List.length ids) count then available, candidates
+                                                                else choice :: available, Map.add (choice.SkillId, choice.BurstLevel) (count, ids) candidates)))) (Ok([], Map.empty))
+                                        |> Result.map (fun (options,candidates) -> List.rev options,candidates)
                             evaluated |> Result.bind (fun (options, candidates) ->
                                 match options with
                                 | [] ->
