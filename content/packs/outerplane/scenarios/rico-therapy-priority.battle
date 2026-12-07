@@ -1,0 +1,6 @@
+(unit dummy (stats (speed 80) (max_hp 1000))
+ (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter r rico blue (growth 6) (gauge 100) (hp 2000) (levels (financial-therapy 5)) (equipment rico-ee))
+ (fighter e dummy red (gauge 70))
+ (act r financial-therapy))

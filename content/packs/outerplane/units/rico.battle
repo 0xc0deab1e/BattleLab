@@ -1,0 +1,43 @@
+(unit rico
+ (stats (speed 154) (max_hp 6566) (attack 1545) (defense 1376)
+   (critical_rate 15%) (critical_damage 180%) (damage_increase 10%)
+   (effectiveness 140) (resilience 144))
+ (element earth) (battle_type speed) (growth_range 1 6) (ultimate settling-the-balance)
+ (skill investment-shot (slot 1) (display_name 재테크 샷) (input_targets enemies 1)
+   (effect attack (targets chosen (attack_contact)))
+   (effect delay (each (contacts action)
+     (attempt cooldown_increase 10% normal check (raise_ultimate_cooldown 1))))
+   (level 2) (level 3) (level 4)
+   (level 5 (effect delay (each (contacts action)
+     (attempt cooldown_increase 20% normal check (raise_ultimate_cooldown 1))))))
+ (skill financial-therapy (slot 2) (display_name 금융 치료) (input_targets none) (cooldown 4)
+   (effect recover (targets self (heal (* (stat target max_hp) 50%))))
+   (level 2 (effect accuracy
+     (chance 65% (each self (remove rico-short-effectiveness) (apply outerplane-effectiveness-up)) (sequence))))
+   (level 3 (effect accuracy
+     (chance 80% (each self (remove rico-short-effectiveness) (apply outerplane-effectiveness-up)) (sequence))))
+   (level 4 (cooldown 3))
+   (level 5 (effect accuracy
+     (each self (remove rico-short-effectiveness) (apply outerplane-effectiveness-up)))))
+ (skill settling-the-balance (slot 3) (display_name 잔금 처리) (input_targets enemies 1) (cooldown 5)
+   (effect pre (when (= burst_level 3)
+     (each self (remove rico-short-effectiveness) (apply outerplane-effectiveness-up))))
+   (effect attack (targets chosen (attack_contact)))
+   (effect stun (each (contacts action)
+     (attempt outerplane-stun 85% normal check (apply outerplane-stun))))
+   (effect post (sequence
+     (when (and (= burst_level 1) (not (has_status actor outerplane-effectiveness-up)))
+       (targets self (apply rico-short-effectiveness)))
+     (when (= burst_level 2)
+       (each self (remove rico-short-effectiveness) (apply outerplane-effectiveness-up)))))
+   (level 2)
+   (level 3 (cooldown 4)) (level 4)
+   (level 5 (cooldown 3) (effect stun (each (contacts action)
+     (attempt outerplane-stun 100% normal check (apply outerplane-stun)))))
+   (burst 1 60 0) (burst 2 90 3) (burst 3 120 5))
+ (unlock (growth 6) investment-shot
+   (trigger rico-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment rico-ee) financial-therapy
+   (effect gear-priority (targets self (gauge 50%p))))
+ (unlock (equipment rico-ee-plus10) financial-therapy
+   (effect gear-priority (targets self (gauge 50%p)))))

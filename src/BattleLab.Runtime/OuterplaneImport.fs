@@ -30,6 +30,7 @@ module internal OuterplaneImport =
               (2000018, None), ("philia", ["just-the-two-of-us"; "the-apple-of-your-eye"; "out-of-my-way"])
               (2000113, None), ("primine", ["last-warning"; "grant-mercy"; "heavenly-punishment"])
               (2000003, None), ("snow", ["frigid-hail-fire"; "ice-chunk"; "frostblow"])
+              (2000046, None), ("rico", ["investment-shot"; "financial-therapy"; "settling-the-balance"])
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000031, None), ("cindy", ["shooting-crystal"; "shine-crystal"; "storm-crystal"])
               (2000068, None), ("dahlia", ["icicle-lance"; "absolute-zero"; "diamond-dust"])
