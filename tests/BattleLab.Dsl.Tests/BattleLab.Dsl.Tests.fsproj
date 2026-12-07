@@ -42,6 +42,7 @@
   <Compile Include="ValentineTests.fs" />
     <Compile Include="MarianTests.fs" />
   <Compile Include="RinTests.fs" />
+    <Compile Include="IrisTests.fs" />
   <Compile Include="RoxieTests.fs" />
   <Compile Include="SnowTests.fs" />
   <Compile Include="CoreFusionSnowTests.fs" />

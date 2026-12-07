@@ -69,6 +69,7 @@ module internal OuterplaneImport =
               (2000012, None), ("valentine", ["trigger-happy"; "lucky-or-die"; "my-bloody-valentine"])
               (2000014, None), ("marian", ["passing-through"; "welcome"; "tea-service"])
               (2000019, None), ("rin", ["requiem"; "shura-slash"; "doujikiri-yasutsuna"])
+              (2000004, None), ("iris", ["twin-fireball"; "flame-blast"; "elemental-burst"])
               (2000082, None), ("roxie", ["chilling-isnt-it"; "help-me-sis"; "twin-tornado"])
               (2000031, None), ("cindy", ["shooting-crystal"; "shine-crystal"; "storm-crystal"])
               (2000033, None), ("adelie", ["sardines-for-dinner"; "delicious-squid"; "captain-ready"])
