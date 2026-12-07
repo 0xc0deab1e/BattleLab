@@ -1,0 +1,21 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "d": 7326,
+    "e": 1000
+  },
+  "skills": [
+    "icicle-lance"
+  ],
+  "checks": {
+    "d": {
+      "actionPoints": 25,
+      "gauge": "30",
+      "cooldowns": {}
+    }
+  }
+}
