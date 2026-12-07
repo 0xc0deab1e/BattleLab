@@ -140,7 +140,7 @@ let evaAssistBurstAndHealing growth burst assistants rate =
       (passive (trigger entry entered_battle owner 1 (targets enemies (apply bruise))))
       (skill wait (input_targets none)))
     (scenario (seed 3) (max_turns 1)
-      (fighter eva monad-eva blue (growth {growth}) (gauge 100) (max_hp 1000) (hp 850) (ap 200)
+      (fighter eva monad-eva blue (growth {growth}) (gauge 100) (max_hp 1000) (hp 850) (ap 200) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
         (levels (moving-clockwork {level})))
       (fighter b helper blue (hp 420) (attack 300) (gauge 30)) (fighter c helper blue (hp 100) (attack 100))
       (fighter d helper blue (hp 600) (attack 150)) (fighter e foe red)
@@ -308,3 +308,33 @@ let evaGrowthAndEquipmentDoNotReapplyAssembledStats assembled expectedHp expecte
     eq 25 state.Units["eva"].ActionPoints
     eq true (has seal state.Units["enemy"])
     eq false (has seal state.Units["immune"])
+
+[<TestCase(1,168)>]
+[<TestCase(2,178)>]
+[<TestCase(3,178)>]
+[<TestCase(4,178)>]
+[<TestCase(5,178)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a monad-eva blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (moving-clockwork {level})))
+      (fighter d coefficient-dummy red) (act a moving-clockwork d))"""
+    eq (10000-damage) result.State.Units["d"].Hp
+
+[<TestCase(1,226)>]
+[<TestCase(2,236)>]
+[<TestCase(3,236)>]
+[<TestCase(4,236)>]
+[<TestCase(5,236)>]
+let enhancedAttackUsesItsOwnPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a monad-eva blue (gauge 100) (growth 5) (ap 140) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (moving-clockwork {level})))
+      (fighter d coefficient-dummy red) (act a moving-clockwork (burst 3) d))"""
+    eq (10000-damage) result.State.Units["d"].Hp
