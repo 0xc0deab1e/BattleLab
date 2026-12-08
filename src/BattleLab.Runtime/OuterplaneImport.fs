@@ -134,6 +134,7 @@ module internal OuterplaneImport =
               (2000093, None), ("holy-nights-blessing-dianne", ["santa-appears"; "gift-barrage"; "winter-night-blessing"])
               (2000094, None), ("ember", ["ember-charge"; "burn-injustice"; "blaze-like-fire"])
               (2000095, None), ("bell-cranel", ["swift-link"; "hestias-cheer"; "argo-vesta"])
+              (2000099, None), ("delta", ["delta-burst"; "machine-gun-fist"; "forbidden-technique"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
