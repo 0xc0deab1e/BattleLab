@@ -1050,3 +1050,30 @@ let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =
     eq (2 - remaining) (result.Events |> List.sumBy (function StatusRemoved(_, "burn", _, Detonated) -> 1 | _ -> 0))
     eq 0I result.State.Random.DrawCount
 
+
+[<Test>]
+let equipmentPassiveUsesEffectiveSourceAndTargetElements () =
+    let source = """
+(status fire-form (category unique) (element fire))
+(status ward (category unique)
+  (interceptor incoming 0 (scale 70%) (source_element fire) (target_element light)))
+(unit caster (element water) (stats (speed 100) (max_hp 1000))
+  (skill area (input_targets none)
+    (effect change (targets self (apply fire-form)))
+    (effect attack (targets enemies (damage 100)))))
+(unit dummy (stats (speed 10) (max_hp 1000))
+  (passive (equipment ward-gear manual) (trigger gear entered_battle owner 1 (targets self (apply ward))))
+  (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a caster blue (gauge 100))
+  (fighter manual dummy red (element light) (equipment ward-gear))
+  (fighter assembled dummy red (element light) (equipment ward-gear) (stat_source assembled)
+    (speed 10) (max_hp 1000) (attack 0) (defense 0) (effectiveness 0) (resilience 0)
+    (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%)
+    (damage_reduction 0%) (critical_damage_reduction 0%))
+  (fighter other dummy red (element dark) (equipment ward-gear))
+  (fighter unequipped dummy red (element light)) (act a area))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq [930; 900; 900; 900]
+        (["manual"; "assembled"; "other"; "unequipped"] |> List.map (fun id -> result.State.Units[id].Hp))
+

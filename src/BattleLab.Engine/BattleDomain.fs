@@ -95,6 +95,8 @@ type DamageScope = Incoming | OtherAllyIncoming
 type DamageCondition =
     | AnyDamage
     | DamageKindIs of DamageKind
+    | DamageSourceElementIs of Element
+    | DamageTargetElementIs of Element
     | DamageBasisIs of DamageBasis
     | DamageIsAttackHit of bool
     | DamageIsCritical of bool
@@ -273,6 +275,12 @@ type BattleUnit =
       Statuses: Map<string, StatusInstance list>
       DeathCount: int64
       TurnsConsumed: int64 }
+    member unit.EffectiveElement =
+        unit.Statuses
+        |> StatusInstance.all
+        |> Seq.sortByDescending _.InstanceId
+        |> Seq.tryPick (fun instance -> instance.Definition.ElementOverride)
+        |> Option.defaultValue unit.DamageStats.Element
 
 [<RequireQualifiedAccess>]
 module internal BuffApplication =

@@ -63,7 +63,7 @@ type UnitDefinition =
       BasicSkill: string option
       InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
-      Passive: Trigger list
+      Passive: (Unlock option * Trigger) list
       Unlocks: (Unlock * string * SkillChange list) list }
 
 type UnitConfig =
@@ -162,7 +162,8 @@ module Content =
             |> Map.fold (fun result id skill ->
                 result |> Result.bind (fun built -> configureSkill id skill |> Result.map (fun configured -> Map.add id configured built))) (Ok Map.empty)
             |> Result.bind (fun skills ->
-                let triggers = definition.Passive @ (skills |> Map.toList |> List.collect (snd >> _.Triggers))
+                let passives = definition.Passive |> List.choose (fun (gate, trigger) -> if Option.forall enabled gate then Some trigger else None)
+                let triggers = passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers))
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }

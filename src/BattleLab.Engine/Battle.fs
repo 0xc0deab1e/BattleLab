@@ -114,12 +114,7 @@ module EffectiveStats =
         | AttackStat | DefenseStat | GaugeGainRateStat when Rational.compare total zero < 0 -> zero
         | _ -> total
 
-    let element (unit: BattleUnit) =
-        unit.Statuses
-        |> StatusInstance.all
-        |> Seq.sortByDescending _.InstanceId
-        |> Seq.tryPick (fun instance -> instance.Definition.ElementOverride)
-        |> Option.defaultValue unit.DamageStats.Element
+    let element (unit: BattleUnit) = unit.EffectiveElement
 
     let internal attackElementMultiplier (attacker: BattleUnit) (target: BattleUnit) =
         let targetElement = element target

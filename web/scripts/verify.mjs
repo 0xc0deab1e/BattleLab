@@ -113,6 +113,27 @@ try {
           (fighter f b red (element fire)) (fighter w b red (element water)) (act a hit))`,
     }] });
     assert.deepEqual(targetedPierce.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [100, 150]);
+    const defendingGear = await bothData({ op: 'batch', documents: [{ file: 'defending-gear.battle', source: `
+(status fire-form (category unique) (element fire))
+(status ward (category unique)
+  (interceptor incoming 0 (scale 70%) (source_element fire) (target_element light)))
+(unit caster (element water) (stats (speed 100) (max_hp 1000))
+  (skill area (input_targets none)
+    (effect change (targets self (apply fire-form)))
+    (effect attack (targets enemies (damage 100)))))
+(unit dummy (stats (speed 10) (max_hp 1000))
+  (passive (equipment ward-gear manual) (trigger gear entered_battle owner 1 (targets self (apply ward))))
+  (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a caster blue (gauge 100))
+  (fighter manual dummy red (element light) (equipment ward-gear))
+  (fighter assembled dummy red (element light) (equipment ward-gear) (stat_source assembled)
+    (speed 10) (max_hp 1000) (attack 0) (defense 0) (effectiveness 0) (resilience 0)
+    (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%)
+    (damage_reduction 0%) (critical_damage_reduction 0%))
+  (fighter other dummy red (element dark) (equipment ward-gear))
+  (fighter unequipped dummy red (element light)) (act a area))
+    ` }] });
+    assert.deepEqual(defendingGear.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [930, 900, 900, 900]);
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

@@ -701,6 +701,8 @@ module Dsl =
                 | "attack_hit", [b] -> DamageIsAttackHit(boolean b)
                 | "area", [b] -> DamageIsArea(boolean b)
                 | "minimum", [amount] -> DamageAtLeast(natural amount)
+                | "source_element", [kind] -> DamageSourceElementIs(element kind)
+                | "target_element", [kind] -> DamageTargetElementIs(element kind)
                 | "basis", [basis] ->
                     match atom basis with
                     | "fixed" -> DamageBasisIs FixedAmount | "formula" -> DamageBasisIs StatFormula
@@ -897,7 +899,7 @@ module Dsl =
             children |> List.choose (fun item ->
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
-                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
+                | "passive", [_] | "passive", [_;_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
@@ -1020,27 +1022,24 @@ module Dsl =
                            Classification = classification
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
+        let unlockCondition gate =
+            let statSource source =
+                match atom source with
+                | "manual" -> false | "assembled" -> true
+                | _ -> fail source "Expected manual or assembled"
+            match parts gate with
+            | "growth",[count] -> Growth(natural count)
+            | "growth",[count;source] -> GrowthByStatSource(natural count, statSource source)
+            | "equipment",[id] -> Equipment(atom id)
+            | "equipment",[id; source] -> EquipmentByStatSource(atom id, statSource source)
+            | _ -> fail gate "Unknown unlock condition"
         let passives, unlocks =
             children |> List.fold (fun (passives,unlocks) item ->
                 match parts item with
-                | "passive",[body] -> trigger statuses skills body :: passives,unlocks
+                | "passive",[body] -> (None, trigger statuses skills body) :: passives,unlocks
+                | "passive",[gate;body] -> (Some(unlockCondition gate), trigger statuses skills body) :: passives,unlocks
                 | "unlock",[gate;key;body] ->
-                    let rule =
-                        match parts gate with
-                        | "growth",[count] -> Growth(natural count)
-                        | "growth",[count;source] ->
-                            match atom source with
-                            | "manual" -> GrowthByStatSource(natural count, false)
-                            | "assembled" -> GrowthByStatSource(natural count, true)
-                            | _ -> fail source "Expected manual or assembled stat source"
-                        | "equipment",[id] -> Equipment(atom id)
-                        | "equipment",[id; source] ->
-                            match atom source with
-                            | "manual" -> EquipmentByStatSource(atom id, false)
-                            | "assembled" -> EquipmentByStatSource(atom id, true)
-                            | _ -> fail source "Expected manual or assembled"
-                        | _ -> fail gate "Unknown unlock condition"
-                    passives,(rule,reference skills key,[change body])::unlocks
+                    passives,(unlockCondition gate,reference skills key,[change body])::unlocks
                 | _ -> passives,unlocks) ([],[])
         let defaults =
             match children |> List.filter (fun row -> fst(parts row) = "stats") with
