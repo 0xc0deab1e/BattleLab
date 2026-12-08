@@ -3,7 +3,7 @@
 (unit kappa-fixture-off-element
  (element fire) (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
- (fighter k kappa blue (gauge 100) (growth 6) (defense 100)
+ (fighter k kappa blue (critical_rate 0%) (damage_increase 0%) (gauge 100) (growth 6) (defense 100)
    (levels (exile 3) (desert-wrath 5)))
  (fighter w kappa-fixture-water red)
  (fighter f kappa-fixture-off-element red)
