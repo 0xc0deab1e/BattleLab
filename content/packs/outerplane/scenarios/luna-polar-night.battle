@@ -1,6 +1,6 @@
-; Synthetic enemies show the target count without assigning damage.
+; Synthetic enemies isolate the quantified Polar Night hit and target count.
 (scenario (seed 34) (max_turns 2)
- (fighter luna demiurge-luna blue (max_hp 100) (gauge 100) (levels (abraxas 5)))
+ (fighter luna demiurge-luna blue (attack 10) (critical_rate 0) (max_hp 100) (gauge 100) (levels (abraxas 5)))
  (fighter first reserve red (speed 1))
  (fighter second reserve red (speed 1))
  (act luna abraxas)

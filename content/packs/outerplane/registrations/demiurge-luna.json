@@ -37,7 +37,9 @@
         "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/",
         "https://note.com/ili_mk2/n/n32cf110893d8?hl=en",
         "https://games.mtlv.tech/outerplane/",
-        "https://kr.outerpedia.com/guides/general-guides/premium-limited"
+        "https://kr.outerpedia.com/guides/general-guides/premium-limited",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
       "scope": "백야·극야, S1·S3 비정량 적중, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p",
@@ -80,6 +82,10 @@
         {
           "rule": "4성 치명 확률은 입장 시 다른 아군에게 적용하고 루나 자신의 표시값에는 중복 적용하지 않음",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -88,11 +94,11 @@
       ],
       "omissions": [
         {
-          "subject": "일반 및 버스트 피해",
-          "specification": "S1·S3 계수, 강화 피해 배율, 백야 S3 관통 30%, 버스트 피해 증가와 6성 S3 피해 증가",
-          "missing": "일반 피해·치명·처치 계산",
-          "required": "실측 피해 계수와 정량 공격 연결",
-          "impact": "피해·치명·처치 예측 불가",
+          "subject": "전용장비 +10 보호 타격 및 추가 피해 조건",
+          "specification": "전용장비 +10 보호 타격 및 추가 피해 조건",
+          "missing": "정량 타격과 조건부 방지 반응을 함께 표시할 전투 계약",
+          "required": "단일 타격과 기존 반응 순서의 동치 검증",
+          "impact": "일반 S1/S3와 공격 버스트 피해를 반영합니다. 전용장비 +10의 S3는 반격 금지를 보존하며 정량 미적용이고, 6성/형태 관련 별도 보정은 검수가 필요합니다.",
           "observation": "고정 스탯으로 방어와 상성별 실측"
         },
         {
