@@ -1,0 +1,38 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "u": 1000,
+    "e": 9659
+  },
+  "skills": [
+    "grieving-orpheus"
+  ],
+  "checks": {
+    "u": {
+      "actionPoints": 80,
+      "gauge": "0",
+      "cooldowns": {
+        "grieving-orpheus": 4
+      },
+      "statuses": [
+        "outerplane-speed-up"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "grieving-orpheus",
+      "burstLevel": 2
+    }
+  ]
+}

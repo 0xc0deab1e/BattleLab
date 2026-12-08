@@ -1,0 +1,138 @@
+{
+  "entries": [
+    {
+      "id": "pesketh",
+      "kind": "unit",
+      "name": "Pesketh",
+      "file": "units/pesketh.battle",
+      "dependencies": [
+        "outerplane/outerplane-speed-up",
+        "outerplane/pesketh-growth-attack"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/pesketh",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/hidden-glove",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "observations": [
+        "observations/pesketh.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "B2 속도 증가 계승",
+          "specification": "B2 속도 증가 계승",
+          "missing": "B2 원본 효과 목록과 공용 버프의 호출 범위가 불일치",
+          "required": "source-order-conflict",
+          "impact": "공개 버스트 효과 설명을 따라 유지",
+          "observation": "observations/pesketh.md"
+        },
+        {
+          "subject": "강화 강탈",
+          "specification": "강화 강탈",
+          "missing": "S3 Lv3/5 강탈 1/2개 및 S2 전용장비 기본/+10 강탈 1/2개는 임의 활성 강화 선택과 소유권 이동이 필요함",
+          "required": "generic-buff-steal",
+          "impact": "대상 강화 효과를 삭제하거나 이동하지 않음",
+          "observation": "observations/pesketh.md"
+        },
+        {
+          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "required": "equipment-main-option",
+          "impact": "메인 옵션(수속성 대상 피해 증가)과 보조 AP 옵션은 부여하지 않음",
+          "observation": "observations/pesketh.md"
+        },
+        {
+          "subject": "WG·체인 및 체인 고유 효과",
+          "specification": "WG·체인 및 체인 고유 효과",
+          "missing": "약점 게이지와 체인 공격 실행 미지원",
+          "required": "weakness-chain-combat",
+          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "observation": "observations/pesketh.md"
+        },
+        {
+          "subject": "협공 전용 클립과 고유 효과",
+          "specification": "협공 전용 클립과 고유 효과",
+          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
+          "required": "distinct-assist-skill",
+          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "observation": "observations/pesketh.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "피스케스"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 2,
+        "growth": [
+          2,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "pesketh-growth-attack",
+      "kind": "status",
+      "name": "pesketh-growth-attack",
+      "file": "statuses/pesketh-growth-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/pesketh",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/hidden-glove",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "초월 attack 보정 (4/6성)",
+      "observations": [
+        "observations/pesketh.md"
+      ],
+      "evidence": [
+        {
+          "rule": "초월 attack 보정 (4/6성)",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "pesketh-burst-speed",
+      "file": "scenarios/pesketh-burst-speed.battle",
+      "definitions": [
+        "outerplane/pesketh"
+      ],
+      "description": "B2 uses both combatants’ Speed and grants the inherited one-turn Speed buff."
+    }
+  ]
+}
