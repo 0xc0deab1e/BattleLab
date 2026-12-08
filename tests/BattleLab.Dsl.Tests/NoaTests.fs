@@ -18,16 +18,23 @@ let private dummy = "(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (in
 let private energy (unit: BattleUnit) =
     unit.Statuses |> Map.tryFind "noa-kaizer-energy" |> Option.map (fun entries -> entries.Head.Stacks) |> Option.defaultValue 0
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/noa.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase("0%", 0, 0, false, 0)>]
 [<TestCase("100%", 0, 0, true, 0)>]
 [<TestCase("50%", 0, 0, false, 1)>]
-[<TestCase("50%", 0, 2, true, 1)>]
+[<TestCase("50%", 0, 2, true, 3)>]
 [<TestCase("0%", 1, 0, true, 0)>]
-let criticalKnuckleQueuesOneNonDamagingAreaCannon rate burst seed critical draws =
+let criticalKnuckleQueuesOneAreaCannon rate burst seed critical draws =
     let ap, selected = if burst = 1 then 80, "(burst 1) " else 0, ""
     let source =
         [ dummy; sprintf "(scenario (seed %d) (max_turns 1)" seed
-          sprintf " (fighter n noa blue (growth 3) (gauge 100) (critical_rate %s) (ap %d))" rate ap
+          sprintf " (fighter n noa blue (attack 100) (growth 3) (gauge 100) (critical_rate %s) (ap %d))" rate ap
           " (fighter e dummy red) (fighter f dummy red)"
           sprintf " (act n kaizer-knuckle %se))" selected ]
         |> String.concat "\n"
@@ -38,13 +45,13 @@ let criticalKnuckleQueuesOneNonDamagingAreaCannon rate burst seed critical draws
     eq (if critical then [("kaizer-knuckle", Selected); ("kaizer-cannon", FollowUp)] else [("kaizer-knuckle", Selected)]) skills
     let cannonTargets =
         result.Events |> List.choose (function
-            | UnquantifiedAttackHit (trace, id, _) when trace.Action.Choice.SkillId = "kaizer-cannon" -> Some id
+            | DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "kaizer-cannon")) -> Some row.Context.TargetId
             | _ -> None)
     eq (if critical then ["e"; "f"] else []) (List.sort cannonTargets)
     eq (if critical then 2 else 1) (energy unit)
     eq 0 unit.ActionPoints
     eq (bigint (draws: int)) result.State.Random.DrawCount
-    eq false (result.Events |> List.exists (function AttackHit _ | DamageApplied _ | DamageCalculated _ | HpChanged _ -> true | _ -> false))
+    eq (if critical then 3 else 1) (result.Events |> List.sumBy (function DamageResolved _ -> 1 | _ -> 0))
 
 [<Test>]
 let assistCriticalDoesNotGrantEnergyOrQueueCannon () =
@@ -53,7 +60,7 @@ let assistCriticalDoesNotGrantEnergyOrQueueCannon () =
           "(unit caller (stats (speed 150) (max_hp 1000))"
           " (skill call (input_targets enemies 1) (effect assist (targets other_allies (assist)))))"
           "(scenario (seed 17) (max_turns 1)"
-          " (fighter c caller blue (gauge 100)) (fighter n noa blue (critical_rate 100%))"
+          " (fighter c caller blue (gauge 100)) (fighter n noa blue (attack 100) (critical_rate 100%))"
           " (fighter f dummy red) (act c call f))" ]
         |> String.concat "\n"
     let result = run source
@@ -68,7 +75,7 @@ let assistCriticalDoesNotGrantEnergyOrQueueCannon () =
 let cumulativeBurstsConsumeApAndReduceOrResetKaizerCooldown tier growth ap cooldown =
     let source =
         [ dummy; "(scenario (seed 17) (max_turns 2)"
-          sprintf " (fighter n noa blue (growth %d) (gauge 100) (critical_rate 0%%) (ap %d))" growth ap
+          sprintf " (fighter n noa blue (attack 100) (growth %d) (gauge 100) (critical_rate 0%%) (ap %d))" growth ap
           " (fighter e dummy red) (act n noa-kaizer-x)"
           sprintf " (act n kaizer-knuckle (burst %d) e))" tier ]
         |> String.concat "\n"
@@ -78,9 +85,12 @@ let cumulativeBurstsConsumeApAndReduceOrResetKaizerCooldown tier growth ap coold
     eq cooldown (unit.Cooldowns |> Map.tryFind "noa-kaizer-x" |> Option.defaultValue 0)
     eq 2 (energy unit)
 
-[<Test>]
-let kaizerXConsumesFiveWithoutChangingHealth () =
+[<TestCase(1,277)>]
+[<TestCase(3,300)>]
+[<TestCase(5,351)>]
+let kaizerXConsumesFiveAndQuantifiesDamage level damage =
     let _, scenario = read "scenarios/noa-kaizer-cycle.battle"
+    let scenario = scenario.Replace("(fighter n noa blue", $"(fighter n noa blue (levels (noa-kaizer-x {level}))")
     let result = run scenario
     let removed =
         result.Events |> List.choose (function
@@ -88,8 +98,8 @@ let kaizerXConsumesFiveWithoutChangingHealth () =
             | _ -> None)
     eq [5] removed
     eq 0 (energy result.State.Units["n"])
-    eq 5000 result.State.Units["e"].Hp
-    eq 5000 result.State.Units["f"].Hp
+    eq (5000 - 2*270 - 3*210 - damage) result.State.Units["e"].Hp
+    eq (5000 - 270 - 3*210 - damage) result.State.Units["f"].Hp
     eq (Some 2) (result.State.Units["n"].Statuses["outerplane-critical-up"].Head.RemainingTurns)
 
 [<TestCase(3, false, 180, 0)>]
@@ -110,3 +120,67 @@ let growthApAndTeamCritDamageDoNotDoubleCountAssembledOwner growth assembled exp
     for id in ["n"; "a"] do
         eq (Rational.ofDecimal (decimal expected / 100m)) (EffectiveStats.value result.State result.State.Units[id] CriticalDamageStat)
     eq ap result.State.Units["n"].ActionPoints
+
+[<TestCase(1,0,150)>]
+[<TestCase(2,0,160)>]
+[<TestCase(3,0,170)>]
+[<TestCase(4,0,180)>]
+[<TestCase(5,0,190)>]
+[<TestCase(1,1,270)>]
+[<TestCase(5,1,342)>]
+[<TestCase(1,2,270)>]
+[<TestCase(5,2,342)>]
+[<TestCase(1,3,270)>]
+[<TestCase(5,3,342)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor noa blue (stat_source assembled) (speed 100) (max_hp 8000) (defense 0) (effectiveness 0) (resilience 0) (critical_damage 180%%) (penetration 0%%) (damage_reduction 0%%) (critical_damage_reduction 0%%) (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (kaizer-knuckle {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor kaizer-knuckle {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "kaizer-knuckle")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,216)>]
+[<TestCase(2,0,235)>]
+[<TestCase(3,0,247)>]
+[<TestCase(4,0,267)>]
+[<TestCase(5,0,281)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor noa blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 100%%) (damage_increase 0%%) (levels (kaizer-cannon {level})))
+      (fighter enemy coefficient-dummy red )
+      (fighter sacrificed coefficient-dummy red) (act actor kaizer-knuckle sacrificed))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,150)>]
+[<TestCase(2,0,160)>]
+[<TestCase(3,0,160)>]
+[<TestCase(4,0,170)>]
+[<TestCase(5,0,180)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor noa blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (noa-kaizer-x {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor noa-kaizer-x {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
