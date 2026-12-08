@@ -119,6 +119,7 @@ module internal OuterplaneImport =
               (2000109, None), ("gnosis-viella", ["piercing-pleasure"; "surging-domain"; "cocoon-of-rebirth"])
               (2000111, None), ("monad-iota", ["eradicate-creation"; "descent-of-the-solar-deity"; "code-ra"])
               (2000112, None), ("gnosis-domine", ["fading-light"; "will-of-the-shattered-world"; "return-to-origin"])
+              (2000069, None), ("iota", ["code-khepri"; "code-medjed"; "code-anubis"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
