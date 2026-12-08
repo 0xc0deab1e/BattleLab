@@ -1,0 +1,46 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 1000,
+    "dummy": 11697,
+    "friend": 1000
+  },
+  "skills": [
+    "gale-sword",
+    "crystal-surge"
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {
+        "crystal-surge": 4
+      },
+      "statuses": [
+        "core-fusion-notia-team-attack-base"
+      ]
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "80",
+      "cooldowns": {},
+      "statuses": [
+        "core-fusion-notia-poison",
+        "core-fusion-notia-poison",
+        "outerplane-attack-down"
+      ]
+    },
+    "friend": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {},
+      "statuses": [
+        "core-fusion-notia-team-attack-base"
+      ]
+    }
+  }
+}

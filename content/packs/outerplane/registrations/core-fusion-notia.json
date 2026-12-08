@@ -1,0 +1,230 @@
+{
+  "entries": [
+    {
+      "id": "core-fusion-notia",
+      "kind": "unit",
+      "name": "Core Fusion Notia",
+      "localizedNames": {
+        "ko": "코어 융합 노티아"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "속도형",
+        "subclass": "뱅가드",
+        "rarity": 3,
+        "growth": [
+          5,
+          6
+        ]
+      },
+      "file": "units/core-fusion-notia.battle",
+      "dependencies": [
+        "outerplane/core-fusion-notia-fierce-offensive",
+        "outerplane/core-fusion-notia-poison",
+        "outerplane/core-fusion-notia-team-attack-base",
+        "outerplane/core-fusion-notia-team-attack-high",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-silence"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://kr.outerpedia.com/characters/core-fusion-notia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-notia.md"
+      ],
+      "scope": "축적 중독·폭발·적 행동에 반응하는 결정 쇄도·매서운 공세·S1/S3 게이지·보스 중독·성장/장비",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-notia.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-notia.md"
+        },
+        {
+          "subject": "dot-family-aura",
+          "specification": "장비 +10 전체 아군 중독 피해 +50%",
+          "missing": "대상에 따라 DoT 배율 효과 적용",
+          "required": "대상에 따라 DoT 배율 효과 적용",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-notia.md"
+        },
+        {
+          "subject": "fusion-stage",
+          "specification": "융합 레벨 2의 효과 적중 고유 조정",
+          "missing": "초월과 독립된 융합 레벨 입력 및 판정",
+          "required": "초월과 독립된 융합 레벨 입력 및 판정",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-notia.md"
+        },
+        {
+          "subject": "reaction-on-debuff-turn-ledger",
+          "specification": "원본의 누적 최초 1회/턴 종료와 엔진 반응 계약의 모든 모서리",
+          "missing": "턴별 debuff 적중/스택 원장과 선택 외 행동 처리",
+          "required": "턴별 debuff 적중/스택 원장과 선택 외 행동 처리",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-notia.md"
+        }
+      ]
+    },
+    {
+      "id": "core-fusion-notia-poison",
+      "kind": "status",
+      "name": "core fusion notia poison",
+      "file": "statuses/core-fusion-notia-poison.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://kr.outerpedia.com/characters/core-fusion-notia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-notia.md"
+      ],
+      "scope": "융합 노티아 중독: 시전자 공격력 755‰",
+      "evidence": [
+        {
+          "rule": "융합 노티아 중독: 시전자 공격력 755‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "core-fusion-notia-fierce-offensive",
+      "kind": "status",
+      "name": "core fusion notia fierce offensive",
+      "file": "statuses/core-fusion-notia-fierce-offensive.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://kr.outerpedia.com/characters/core-fusion-notia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-notia.md"
+      ],
+      "scope": "매서운 공세: 중독과 게이지 대상을 변경하고 피해량을 높임",
+      "evidence": [
+        {
+          "rule": "매서운 공세: 중독과 게이지 대상을 변경하고 피해량을 높임",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "core-fusion-notia-team-attack-base",
+      "kind": "status",
+      "name": "core fusion notia team attack base",
+      "file": "statuses/core-fusion-notia-team-attack-base.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://kr.outerpedia.com/characters/core-fusion-notia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-notia.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "core-fusion-notia-team-attack-high",
+      "kind": "status",
+      "name": "core fusion notia team attack high",
+      "file": "statuses/core-fusion-notia-team-attack-high.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://kr.outerpedia.com/characters/core-fusion-notia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-notia.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "core-fusion-notia-regression",
+      "file": "scenarios/core-fusion-notia-regression.battle",
+      "definitions": [
+        "outerplane/core-fusion-notia"
+      ],
+      "description": "5성 매서운 공세 상태의 S1 Lv5 아군 게이지·중독과 결정 쇄도를 확인한다."
+    }
+  ]
+}
