@@ -24,7 +24,8 @@
         "outerplane/demiurge-drakhan-area-protection",
         "outerplane/demiurge-drakhan-growth-penetration",
         "outerplane/outerplane-penetration-up",
-        "outerplane/outerplane-defense-up"
+        "outerplane/outerplane-defense-up",
+        "outerplane/demiurge-drakhan-barrier"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -36,7 +37,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-02-24 밸런스 패치, Outerpedia Lv.120 참조",
-      "scope": "S1 고정 피해와 소멸, S2 보호·버프, S3 비정량 접촉, 초월 반응과 전용장비",
+      "scope": "S1 고정 피해와 소멸, S2 보호·실드·버프, S3 피해와 소멸, 초월 반응과 전용장비",
       "observations": [
         "observations/demiurge-drakhan.md"
       ],
@@ -52,20 +53,16 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S2/S3 강화 단계별 쿨타임 및 S2 시전자 최대 HP 기반 실드",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
         "Lv.120 표시값을 편성 기본값으로 사용한다. 공통 초월 스탯을 중복 적용하지 않는다."
       ],
       "omissions": [
-        {
-          "subject": "S2 실드",
-          "specification": "자신을 제외한 생존 아군 실드 2턴, Lv.2/4 강화",
-          "missing": "단계별 대상 흡수량",
-          "required": "시전자 최대 HP와 강화 수준별 실드 계수",
-          "impact": "S2 실드로 흡수되는 피해는 분석에 포함되지 않는다.",
-          "observation": "같은 피해로 실드 소모량 측정"
-        },
         {
           "subject": "전용 장비 주 옵션",
           "specification": "암속성 상대에게 받는 피해 감소",
@@ -151,6 +148,37 @@
         }
       ],
       "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-drakhan-barrier",
+      "kind": "status",
+      "name": "데미우르고스 드레이칸 아군 실드",
+      "file": "statuses/demiurge-drakhan-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
+        "https://kr.outerpedia.com/characters/demiurge-drakhan",
+        "https://outerpedia.com/characters/demiurge-drakhan",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "시전자 최대 HP의 10/20/20/30/30%, 자신 외 아군, 2턴",
+      "observations": [
+        "observations/demiurge-drakhan.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반 S2 및 Lv.2·4 원본 강화 레코드와 공식 실드 설명",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "타 실드와의 교체 순서는 게임에서 미검증."
+      ],
       "omissions": []
     }
   ],
