@@ -33,7 +33,9 @@
         "https://kr.outerpedia.com/characters/monad-eva",
         "https://www.youtube.com/watch?v=xmzgtcPHmT4",
         "사용자 제공 전투 관측 및 명세",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000084.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
       "scope": "협공과 회복, 약화 효과 대응 및 추가 스킬 봉인, 무적과 속도 증가, 초월과 전용장비",
@@ -50,16 +52,16 @@
           "level": "Hypothesis"
         },
         {
-          "rule": "S2 단계별 역산, 체력 비율과 동률, B2 AP 지급 대상",
+          "rule": "체력 비율 동률과 신속 대응의 구체적인 처리 경계",
           "level": "Hypothesis"
         },
         {
-          "rule": "S1 원본 스킬 8401의 Lv.1–5 공격계수와 타격 클립",
+          "rule": "S1 원본 8401·강화 8421의 계수와 클립; 강화별 회복, 지속시간, S2 쿨타임 및 B2–3 AP 범위",
           "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "광역·단일 피해 산정과 암속성 대상 전용장비 피해 감소 메인 옵션은 별도 검증이 필요하다."
+        "B3 소생 HP 환산과 암속성 상대 전용장비 피해 감소는 독립 확인되지 않았다."
       ],
       "omissions": [
         {

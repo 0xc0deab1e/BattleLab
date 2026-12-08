@@ -122,11 +122,11 @@ let infiniteCounterChainReachesExistingLimit () =
     | Error(ScenarioRunError.Engine(PendingActionLimitExceeded(_,1024))) -> ()
     | _ -> Assert.Fail("Expected the pending action limit to terminate the chain.")
 
-[<TestCase(4, 0, 1, 13)>]
-[<TestCase(5, 0, 2, 21)>]
-[<TestCase(5, 1, 2, 21)>]
-[<TestCase(5, 2, 2, 21)>]
-[<TestCase(5, 3, 2, 21)>]
+[<TestCase(4, 0, 1, 5)>]
+[<TestCase(5, 0, 2, 13)>]
+[<TestCase(5, 1, 2, 13)>]
+[<TestCase(5, 2, 2, 13)>]
+[<TestCase(5, 3, 2, 13)>]
 let evaAssistBurstAndHealing growth burst assistants rate =
     let burstChoice = if burst = 0 then "" else $"(burst {burst})"
     let level = if growth = 4 then 1 else 5
@@ -162,6 +162,42 @@ let evaAssistBurstAndHealing growth burst assistants rate =
     eq (burst = 3) (result.Events |> List.exists (function AttackVariantDeclared(_, "enhanced") -> true | _ -> false))
     eq (burst <> 3) (has "bruise" result.State.Units["b"])
     if burst = 3 then eq (Some 2) (duration "outerplane-revival" result.State.Units["b"])
+
+[<TestCase(1,0,5)>]
+[<TestCase(1,1,5)>]
+[<TestCase(1,2,5)>]
+[<TestCase(1,3,5)>]
+[<TestCase(2,0,5)>]
+[<TestCase(2,1,5)>]
+[<TestCase(2,2,5)>]
+[<TestCase(2,3,5)>]
+[<TestCase(3,0,7)>]
+[<TestCase(3,1,7)>]
+[<TestCase(3,2,7)>]
+[<TestCase(3,3,7)>]
+[<TestCase(4,0,10)>]
+[<TestCase(4,1,10)>]
+[<TestCase(4,2,10)>]
+[<TestCase(4,3,10)>]
+[<TestCase(5,0,13)>]
+[<TestCase(5,1,13)>]
+[<TestCase(5,2,13)>]
+[<TestCase(5,3,13)>]
+let s1UsesCasterHpAtEachRankAndBurst level burst rate =
+    let burstChoice = if burst = 0 then "" else $"(burst {burst})"
+    let result = run $"""
+    (unit helper (stats (speed 80) (max_hp 2000)) (skill wait (input_targets none)))
+    (scenario (seed 19) (max_turns 1)
+      (fighter eva monad-eva blue (growth 5) (gauge 100) (max_hp 1000) (ap 200) (attack 10)
+        (levels (moving-clockwork {level})))
+      (fighter a helper blue (hp 100))
+      (fighter b helper blue (hp 500))
+      (fighter e helper red)
+      (act eva moving-clockwork {burstChoice} e))
+    """
+    // Manual 5-star team growth increases the helpers' HP by 20%; Eva heals from her 1200.
+    eq (120 + 12 * rate) result.State.Units["a"].Hp
+    eq (600 + (if burst > 0 then 12 * rate else 0)) result.State.Units["b"].Hp
 
 [<TestCase("prevent_counter", true)>]
 [<TestCase("prevent_responses", false)>]
@@ -267,11 +303,11 @@ let evaOnlyRespondsToAppliedDebuffs sourceSealed =
     if not sourceSealed then
         eq true (result.Events |> List.exists (function EffectResisted _ -> true | _ -> false))
 
-[<TestCase(1, 30, 5, 1, 2)>]
-[<TestCase(2, 30, 4, 1, 2)>]
-[<TestCase(3, 40, 4, 1, 2)>]
-[<TestCase(4, 50, 4, 1, 2)>]
-[<TestCase(5, 50, 4, 2, 3)>]
+[<TestCase(1, 10, 5, 0, 1)>]
+[<TestCase(2, 10, 4, 0, 1)>]
+[<TestCase(3, 20, 4, 0, 1)>]
+[<TestCase(4, 30, 4, 0, 1)>]
+[<TestCase(5, 30, 4, 1, 2)>]
 let evaUltimateLevels level heal ct invincibility speed =
     let result = run $"""
     (unit helper (stats (speed 50) (max_hp 1000)) (skill rest (input_targets none)))
@@ -284,7 +320,8 @@ let evaUltimateLevels level heal ct invincibility speed =
     for id, initial in ["eva",100;"ally",200] do
         let unit = result.State.Units[id]
         eq (initial + 10 * heal) unit.Hp
-        eq (Some invincibility) (duration "outerplane-invincibility" unit)
+        if invincibility = 0 then eq false (has "outerplane-invincibility" unit)
+        else eq (Some invincibility) (duration "outerplane-invincibility" unit)
         eq (Some speed) (duration "outerplane-speed-up" unit)
 
 [<TestCase(false, 1200, 240)>]
