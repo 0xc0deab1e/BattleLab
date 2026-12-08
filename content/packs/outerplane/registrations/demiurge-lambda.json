@@ -1,0 +1,358 @@
+{
+  "entries": [
+    {
+      "id": "demiurge-lambda",
+      "kind": "unit",
+      "name": "Demiurge Lambda",
+      "localizedNames": {
+        "ko": "데미우르고스 람다"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      },
+      "file": "units/demiurge-lambda.battle",
+      "dependencies": [
+        "outerplane/demiurge-lambda-deep-light",
+        "outerplane/demiurge-lambda-gear-attack-stacks",
+        "outerplane/demiurge-lambda-gear-mark",
+        "outerplane/demiurge-lambda-gear-plus-mark",
+        "outerplane/demiurge-lambda-growth-pierce",
+        "outerplane/demiurge-lambda-growth-protection",
+        "outerplane/demiurge-lambda-growth-shield",
+        "outerplane/demiurge-lambda-passive-defense",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-stun"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "심해의 빛과 단계별 공격·회복·게이지·추가 턴, 전체 피격 반응, 명속 우위·DoT 반감·성장 장벽/관통·전용장비",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-lambda.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-lambda.md"
+        },
+        {
+          "subject": "generic-buff-steal",
+          "specification": "S3 5스택 이상 최고 공격력 적 강화 2개 강탈",
+          "missing": "이름을 모르는 강화 효과 개수 기반 이전",
+          "required": "이름을 모르는 강화 효과 개수 기반 이전",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-lambda.md"
+        },
+        {
+          "subject": "protected-quantified-hit",
+          "specification": "5성 모든 공격 반응 차단과 원래 정량 피해를 동시에 적용",
+          "missing": "정량 타격과 적 반응 억제 결합",
+          "required": "정량 타격과 적 반응 억제 결합",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-lambda.md"
+        },
+        {
+          "subject": "buff-potency",
+          "specification": "원본의 강화/감소 계층 중 BT_ENHANCE_ALL (−500‰)",
+          "missing": "효과 강도 조정과 적용 대상 계약",
+          "required": "효과 강도 조정과 적용 대상 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-lambda.md"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-lambda-deep-light",
+      "kind": "status",
+      "name": "demiurge lambda deep light",
+      "file": "statuses/demiurge-lambda-deep-light.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "심해의 빛; 최대 10개, 스택별 속도/피해/피해감소",
+      "evidence": [
+        {
+          "rule": "심해의 빛; 최대 10개, 스택별 속도/피해/피해감소",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-gear-attack-stacks",
+      "kind": "status",
+      "name": "demiurge lambda gear attack stacks",
+      "file": "statuses/demiurge-lambda-gear-attack-stacks.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "전용장비 +10 심해의 빛과 동기화되는 공격력 스택",
+      "evidence": [
+        {
+          "rule": "전용장비 +10 심해의 빛과 동기화되는 공격력 스택",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-gear-mark",
+      "kind": "status",
+      "name": "demiurge lambda gear mark",
+      "file": "statuses/demiurge-lambda-gear-mark.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "전용장비 적 최대 HP 기준 피해 마커",
+      "evidence": [
+        {
+          "rule": "전용장비 적 최대 HP 기준 피해 마커",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-gear-plus-mark",
+      "kind": "status",
+      "name": "demiurge lambda gear plus mark",
+      "file": "statuses/demiurge-lambda-gear-plus-mark.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "전용장비 +10 공격력 스택 동기화 마커",
+      "evidence": [
+        {
+          "rule": "전용장비 +10 공격력 스택 동기화 마커",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-passive-defense",
+      "kind": "status",
+      "name": "demiurge lambda passive defense",
+      "file": "statuses/demiurge-lambda-passive-defense.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "상시 주기 피해 반감·명속 대상 상성 우위",
+      "evidence": [
+        {
+          "rule": "상시 주기 피해 반감·명속 대상 상성 우위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-growth-protection",
+      "kind": "status",
+      "name": "demiurge lambda growth protection",
+      "file": "statuses/demiurge-lambda-growth-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "5성 공격으로 적 반응을 유발하지 않는 표식",
+      "evidence": [
+        {
+          "rule": "5성 공격으로 적 반응을 유발하지 않는 표식",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-growth-shield",
+      "kind": "status",
+      "name": "demiurge lambda growth shield",
+      "file": "statuses/demiurge-lambda-growth-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "4성 입장 공격력 500% 장벽",
+      "evidence": [
+        {
+          "rule": "4성 입장 공격력 500% 장벽",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-lambda-growth-pierce",
+      "kind": "status",
+      "name": "demiurge lambda growth pierce",
+      "file": "statuses/demiurge-lambda-growth-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "https://kr.outerpedia.com/characters/demiurge-lambda",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-lambda.md"
+      ],
+      "scope": "5성 수동 관통 +30%p",
+      "evidence": [
+        {
+          "rule": "5성 수동 관통 +30%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "demiurge-lambda-regression",
+      "file": "scenarios/demiurge-lambda-regression.battle",
+      "definitions": [
+        "outerplane/demiurge-lambda"
+      ],
+      "description": "S1 Lv5 회복 임계치, 5레벨 S2 입장량 및 확정 스택을 검증한다."
+    }
+  ]
+}

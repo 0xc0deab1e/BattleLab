@@ -1,0 +1,38 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 500,
+    "dummy": 11813,
+    "friend": 1000
+  },
+  "skills": [
+    "cutting-laser"
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "demiurge-lambda-deep-light",
+        "demiurge-lambda-passive-defense"
+      ]
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "80",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "friend": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

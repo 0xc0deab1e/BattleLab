@@ -109,6 +109,7 @@ module internal OuterplaneImport =
               (2000107, None), ("fortuna", ["execution-of-discipline"; "virtuss-due"; "fate-of-the-traitor"])
               (2000116, None), ("anarky", ["freedom-of-expression"; "uncontainable-inspiration"; "love-and-freedom"])
               (2000117, None), ("eris", ["know-your-place"; "youre-fired"; "brutal-performance-review"])
+              (2000124, None), ("demiurge-lambda", ["cutting-laser"; "maximum-depth"; "spear-of-the-deep"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

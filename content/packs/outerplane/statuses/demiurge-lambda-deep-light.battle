@@ -1,0 +1,1 @@
+(status demiurge-lambda-deep-light (category unique) (duration permanent) (dispellable false) (stacking add_stacks 10) (ends_on_holder_death true) (modifier speed flat 10 always dynamic) (modifier damage_increase flat 0.05 always dynamic) (modifier damage_reduction flat 0.15 always dynamic))
