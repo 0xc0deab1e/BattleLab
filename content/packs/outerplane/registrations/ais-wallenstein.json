@@ -148,7 +148,13 @@
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
       "scope": "아리엘 보유 중 S3 공격 한정 +30%p 관통",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "아리엘 보유 중 S3 공격 한정 +30%p 관통 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     },
     {
       "id": "ais-boss-rate",
@@ -164,7 +170,13 @@
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
       "scope": "템페스트 Lv1–4 보스 피해 +30%",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "템페스트 Lv1–4 보스 피해 +30% (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     },
     {
       "id": "ais-boss-rate-five",
@@ -180,7 +192,13 @@
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
       "scope": "템페스트 Lv5 보스 피해 +50%",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "템페스트 Lv5 보스 피해 +50% (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [
