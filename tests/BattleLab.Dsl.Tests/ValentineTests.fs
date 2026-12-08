@@ -17,8 +17,8 @@ let private run source = Dsl.loadMany (("valentine-fixture.battle", source) :: p
 let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
 let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
 
-[<TestCase(1, 20)>]
-[<TestCase(5, 30)>]
+[<TestCase(1, 10)>]
+[<TestCase(5, 20)>]
 let triggerHappyAdvancesHighestAttack level points =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000))
@@ -34,9 +34,11 @@ let triggerHappyAdvancesHighestAttack level points =
     eq (Rational.ofInt 0) result.State.Units["b"].Gauge
     eq false (has "outerplane-speed-up" result.State.Units["b"])
 
-[<TestCase(1, 3)>]
-[<TestCase(5, 4)>]
-let luckyOrDieBuffsTeamAndFireAllies level turns =
+[<TestCase(1, 2, 2, 5)>]
+[<TestCase(3, 2, 2, 3)>]
+[<TestCase(4, 3, 2, 3)>]
+[<TestCase(5, 3, 3, 2)>]
+let luckyOrDieBuffsTeamAndFireAllies level critTurns attackTurns cooldown =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
@@ -47,16 +49,19 @@ let luckyOrDieBuffsTeamAndFireAllies level turns =
       (act v lucky-or-die) (act v trigger-happy foe))
     """
     for id in ["fire";"water"] do
-        eq (Some turns) (duration "outerplane-critical-up" result.State.Units[id])
-        eq (Some turns) (duration "outerplane-critical-damage-up" result.State.Units[id])
-    eq (Some turns) (duration "outerplane-attack-up" result.State.Units["fire"])
+        eq (Some critTurns) (duration "outerplane-critical-up" result.State.Units[id])
+        eq (Some critTurns) (duration "outerplane-critical-damage-up" result.State.Units[id])
+    eq (Some attackTurns) (duration "outerplane-attack-up" result.State.Units["fire"])
     eq false (has "outerplane-attack-up" result.State.Units["water"])
     eq false (has "outerplane-attack-up" result.State.Units["v"])
     eq 2L result.State.Units["v"].TurnsConsumed
+    eq cooldown result.State.Units["v"].Cooldowns["lucky-or-die"]
 
-[<TestCase(1, 25, 35)>]
-[<TestCase(5, 20, 30)>]
-let bloodyValentineIgnoresResistanceNotImmunity level earthRemaining waterRemaining =
+[<TestCase(1, 999, 60, 60, 4)>]
+[<TestCase(1, 0, 40, 45, 4)>]
+[<TestCase(3, 999, 60, 60, 3)>]
+[<TestCase(5, 999, 25, 35, 3)>]
+let bloodyValentineChecksResistanceUntilLevelFive level resilience earthRemaining waterRemaining cooldown =
     let result = run $"""
     (status gauge-ward (immunity gauge_reduction))
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
@@ -65,14 +70,15 @@ let bloodyValentineIgnoresResistanceNotImmunity level earthRemaining waterRemain
       (passive (trigger entry-ward entered_battle owner 1 (targets self (apply gauge-ward)))))
     (scenario (seed 17) (max_turns 1)
       (fighter v valentine blue (gauge 100) (levels (my-bloody-valentine {level})))
-      (fighter earth helper red (element earth) (gauge 60) (resilience 999))
-      (fighter water helper red (element water) (gauge 60) (resilience 999))
+      (fighter earth helper red (element earth) (gauge 60) (resilience {resilience}))
+      (fighter water helper red (element water) (gauge 60) (resilience {resilience}))
       (fighter immune warded red (element earth) (gauge 60))
       (act v my-bloody-valentine))
     """
     eq (Rational.ofInt earthRemaining) result.State.Units["earth"].Gauge
     eq (Rational.ofInt waterRemaining) result.State.Units["water"].Gauge
     eq (Rational.ofInt 60) result.State.Units["immune"].Gauge
+    eq cooldown result.State.Units["v"].Cooldowns["my-bloody-valentine"]
 
 [<TestCase(0, 1)>]
 [<TestCase(3, 2)>]
@@ -98,22 +104,24 @@ let equipmentAndBurstDoNotDuplicateAssist burst count =
     eq (225 - (if burst = 3 then 160 else 0)) result.State.Units["v"].ActionPoints
 
 
-[<TestCase(1, 80, false)>]
-[<TestCase(2, 120, true)>]
-let baseThreeStarCanUseBurstTwoWithCumulativeSupport burst cost teamSpeed =
+[<TestCase(1, 80, false, 1, 20)>]
+[<TestCase(2, 120, true, 1, 20)>]
+[<TestCase(1, 80, false, 5, 30)>]
+[<TestCase(2, 120, true, 5, 30)>]
+let burstsReplaceSingleTargetGaugeButSpeedStillExpands burst cost teamSpeed level gauge =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000))
       (skill basic (slot 1) (input_targets enemies 1)
         (effect contact (targets chosen (attack_contact)))))
     (scenario (seed 17) (max_turns 1)
-      (fighter v valentine blue (growth 3) (gauge 100) (attack 1) (ap {cost}))
+      (fighter v valentine blue (growth 3) (gauge 100) (attack 1) (ap {cost}) (levels (trigger-happy {level})))
       (fighter a helper blue (attack 300))
       (fighter b helper blue (attack 100))
       (fighter foe helper red)
       (act v trigger-happy (burst {burst}) foe))
     """
-    eq (Rational.ofInt 30) result.State.Units["a"].Gauge
-    eq (Rational.ofInt 10) result.State.Units["b"].Gauge
+    eq (Rational.ofInt gauge) result.State.Units["a"].Gauge
+    eq (Rational.ofInt gauge) result.State.Units["b"].Gauge
     eq (Some 1) (duration "outerplane-speed-up" result.State.Units["a"])
     eq teamSpeed (has "outerplane-speed-up" result.State.Units["b"])
     eq 0 result.State.Units["v"].ActionPoints

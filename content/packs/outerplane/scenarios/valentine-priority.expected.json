@@ -15,12 +15,12 @@
   "checks": {
     "earth": {
       "actionPoints": 0,
-      "gauge": "20",
+      "gauge": "25",
       "cooldowns": {}
     },
     "water": {
       "actionPoints": 0,
-      "gauge": "30",
+      "gauge": "35",
       "cooldowns": {}
     }
   }
