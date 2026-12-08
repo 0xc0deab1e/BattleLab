@@ -1,0 +1,7 @@
+(unit fixture-foe (stats (speed 1) (max_hp 1000)) (element neutral) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+  (fighter h ember blue (gauge 100) (growth 3) (attack 100) (max_hp 400) (defense 100)
+    (critical_rate 0%) (damage_increase 0%) (penetration 0%) (ap 0) )
+  (fighter f fixture-foe red)
+  
+  (act h ember-charge f))
