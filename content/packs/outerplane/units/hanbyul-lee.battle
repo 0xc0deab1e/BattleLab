@@ -21,7 +21,8 @@
      (effect counter-buff (each self (apply hanbyul-self-counter) (extend_status hanbyul-self-counter 1))))
    (level 5 (cooldown 4))
    (burst 1 60 3 (effect recover (targets self (heal (* (stat target max_hp) 15%)))))
-   (burst 2 100 3)
+   (burst 2 100 3
+     (effect granted-counter (targets (highest allies attack) (apply hanbyul-granted-counter))))
    (burst 3 140 5 (effect extend (targets self (extend_buffs 1))) (effect turn (targets self (extra_turn)))))
  (skill twinkle-twinkle (slot 3) (display_name "반짝반짝 ☆ 트윙클") (input_targets none) (cooldown 5)
    (damage_policy area allow_revival)

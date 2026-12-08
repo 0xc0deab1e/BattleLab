@@ -8,7 +8,7 @@ open BattleLab.Dsl.Tests
 open NUnit.Framework
 
 let private dependencies =
-    [ "units/hanbyul-lee.battle"; "statuses/hanbyul-self-counter.battle"; "statuses/hanbyul-growth-resilience.battle"
+    [ "units/hanbyul-lee.battle"; "statuses/hanbyul-self-counter.battle"; "statuses/hanbyul-granted-counter.battle"; "statuses/hanbyul-growth-resilience.battle"
       "statuses/outerplane-defense-up.battle"; "statuses/outerplane-debuff-immunity.battle"; "statuses/outerplane-taunt.battle" ]
 
 let private run source =
@@ -121,3 +121,47 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor twinkle-twinkle {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,60,false)>]
+[<TestCase(2,100,true)>]
+let auditGrantedCounterIsAlliedBasicAgainstTheAttacker burst cost enabled =
+    let result = run $"""
+    (unit ally (stats (speed 60) (max_hp 1000) (attack 1000))
+      (skill ally-hit (slot 1) (input_targets enemies 1)
+        (effect touch (targets chosen (attack_contact)))))
+    (unit foe (stats (speed 1) (max_hp 1000))
+      (skill foe-hit (slot 1) (input_targets enemies 1)
+        (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 17) (max_turns 2)
+      (fighter h hanbyul-lee blue (gauge 100) (growth 3) (attack 100) (ap {cost}))
+      (fighter a ally blue)
+      (fighter e foe red (gauge 100))
+      (act h splash-star (burst {burst}))
+      (act e foe-hit a))
+    """
+    let traces =
+        result.Events |> List.choose (function
+            | SkillUsed t when t.Action.Kind = Counter -> Some(t.Action.ActorId,t.Action.Choice.SkillId,t.Action.Choice.Targets)
+            | _ -> None)
+    eq (if enabled then ["a","ally-hit",["e"]] else []) traces
+    eq enabled (result.State.Units["a"].Statuses.ContainsKey "hanbyul-granted-counter")
+    eq false (result.State.Units["h"].Statuses.ContainsKey "hanbyul-granted-counter")
+
+[<Test>]
+let auditOwnAndGrantedCounterDoNotDoubleStrike () =
+    let result = run """
+    (unit foe (stats (speed 1) (max_hp 10000))
+      (skill foe-hit (slot 1) (input_targets enemies 1)
+        (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 17) (max_turns 2)
+      (fighter h hanbyul-lee blue (gauge 100) (growth 3) (attack 100) (ap 100)
+        (levels (splash-star 2)))
+      (fighter e foe red (gauge 100))
+      (act h splash-star (burst 2))
+      (act e foe-hit h))
+    """
+    let traces =
+        result.Events |> List.choose (function
+            | SkillUsed t when t.Action.Kind = Counter -> Some(t.Action.ActorId,t.Action.Choice.SkillId,t.Action.Choice.Targets)
+            | _ -> None)
+    eq ["h","max-heart-catch",["e"]] traces
