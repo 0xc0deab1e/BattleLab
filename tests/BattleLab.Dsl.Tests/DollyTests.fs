@@ -12,7 +12,7 @@ let private pack =
     [ for file in [ "units/dolly.battle"; "statuses/dolly-growth-effectiveness.battle"
                     "statuses/dolly-burst-cooldown-pending.battle"; "statuses/outerplane-attack-down.battle"
                     "statuses/outerplane-speed-up.battle"; "statuses/outerplane-speed-down.battle"
-                    "statuses/outerplane-silence.battle" ] ->
+                    "statuses/outerplane-silence.battle"; "statuses/outerplane-critical-down.battle" ] ->
         file, File.ReadAllText(Path.Combine(root, file)) ]
 
 let private fixture = """
@@ -55,9 +55,13 @@ let levelRatesAndCooldowns level attackRate slowRate silenceRate stillCooldown =
     check "outerplane-attack-down" 1 attackRate (runSkill "i-sleepwalk" " e")
     let slow = runSkill "still-drowsy" ""
     check "outerplane-speed-down" 2 slowRate slow
+    check "outerplane-critical-down" 2 slowRate slow
     eq stillCooldown slow.State.Units["a"].Cooldowns["still-drowsy"]
     if level >= 4 then
-        eq (Some (if level = 5 then 3 else 2)) (duration "outerplane-speed-down" "e" slow)
+        for id in ["e"; "f"] do
+            let turns = Some (if level = 5 then 3 else 2)
+            eq turns (duration "outerplane-speed-down" id slow)
+            eq turns (duration "outerplane-critical-down" id slow)
     check "outerplane-silence" 2 silenceRate (runSkill "sweet-dreams" "")
 
 [<TestCase(0, 2, 0, 2, 3)>]
