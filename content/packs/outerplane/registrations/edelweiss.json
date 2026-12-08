@@ -1,0 +1,291 @@
+{
+  "entries": [
+    {
+      "id": "edelweiss",
+      "kind": "unit",
+      "name": "Edelweiss",
+      "file": "units/edelweiss.battle",
+      "dependencies": [
+        "outerplane/edelweiss-ninja-afterimage",
+        "outerplane/edelweiss-single-pierce-3",
+        "outerplane/edelweiss-single-pierce-5",
+        "outerplane/edelweiss-single-pierce-low",
+        "outerplane/edelweiss-team-growth",
+        "outerplane/edelweiss-unbuffable",
+        "outerplane/outerplane-heal-block"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "S3 한 대상 강화 전부 강탈",
+          "specification": "S3 한 대상 강화 전부 강탈",
+          "missing": "등록된 특정 상태 단위 강탈만 가능하며, 임의 해제 가능한 강화 전부의 소유권 이전을 지원하지 않습니다.",
+          "required": "buff-steal-generic",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/edelweiss.md"
+        },
+        {
+          "subject": "전용장비 +10 은신",
+          "specification": "전용장비 +10 은신",
+          "missing": "은신의 대상 지정과 피해 판정을 구현할 수 없습니다.",
+          "required": "stealth-targeting",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/edelweiss.md"
+        },
+        {
+          "subject": "전용장비 최대 체력 +35%와 화속 상대 적중",
+          "specification": "전용장비 최대 체력 +35%와 화속 상대 적중",
+          "missing": "정적 장비 효과와 조립 스탯 중복을 피할 근거가 없어 별도 DSL 미적용.",
+          "required": "equipment-stat-assembly",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/edelweiss.md"
+        },
+        {
+          "subject": "WG/체인",
+          "specification": "WG/체인",
+          "missing": "약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.",
+          "required": "chain-wg-cp",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/edelweiss.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "에델바이스"
+      },
+      "profile": {
+        "element": "water",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-04-09"
+      }
+    },
+    {
+      "id": "edelweiss-unbuffable",
+      "kind": "status",
+      "name": "edelweiss-unbuffable",
+      "file": "statuses/edelweiss-unbuffable.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "edelweiss-ninja-afterimage",
+      "kind": "status",
+      "name": "edelweiss-ninja-afterimage",
+      "file": "statuses/edelweiss-ninja-afterimage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "edelweiss-single-pierce-low",
+      "kind": "status",
+      "name": "edelweiss-single-pierce-low",
+      "file": "statuses/edelweiss-single-pierce-low.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "edelweiss-single-pierce-3",
+      "kind": "status",
+      "name": "edelweiss-single-pierce-3",
+      "file": "statuses/edelweiss-single-pierce-3.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "edelweiss-single-pierce-5",
+      "kind": "status",
+      "name": "edelweiss-single-pierce-5",
+      "file": "statuses/edelweiss-single-pierce-5.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "edelweiss-team-growth",
+      "kind": "status",
+      "name": "edelweiss-team-growth",
+      "file": "statuses/edelweiss-team-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/edelweiss",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/edelweiss.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": []
+}
