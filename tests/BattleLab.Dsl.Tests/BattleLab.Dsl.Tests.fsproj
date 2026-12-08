@@ -108,6 +108,7 @@
   <Compile Include="RemainingBrynTests.fs" />
   <Compile Include="RemainingFatalTests.fs" />
   <Compile Include="RemainingKuroTests.fs" />
+  <Compile Include="RemainingPoolsideTricksterReginaTests.fs" />
   <ProjectReference Include="../../src/BattleLab.Dsl/BattleLab.Dsl.fsproj" />
   <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
   <PackageReference Include="NUnit" Version="4.3.2" />
