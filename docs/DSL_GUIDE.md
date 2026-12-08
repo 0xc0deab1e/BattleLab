@@ -225,3 +225,6 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 ## 초월 HP 보정
 
 유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.
+`(targets self (cp 12))`는 지정한 대상이 속한 팀의 체인 포인트를 변경한다. 기본값은 0이다. `(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. AP, 행동 게이지, 최대치와 획득 규칙은 별도다. 기본 턴 수급, 전용장비·탈리스만 수급, 게임 기본 상한과 시작값은 선언에서 지정한다.
+
+체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)

@@ -102,6 +102,22 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const chain = await bothData({ op: 'batch', documents: [{
+        file: 'chain-points.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100))
+          (passive (trigger ready entered_battle owner 1 (targets self (cp 12))))
+          (skill chain (chain_cost 10) (input_targets enemies 1)
+            (effect join (targets other_allies (chain_member join)))))
+        (unit h (stats (speed 50) (max_hp 100))
+          (skill join (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 4)))))
+        (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100) (ap 7))
+          (fighter h h blue) (fighter b b red) (act a chain b))`,
+    }] });
+    assert.deepEqual(chain.state.teamChainPoints, { blue: 2 });
+    assert.equal(chain.state.units.find(unit => unit.id === 'a').actionPoints, 7);
+    assert.equal(chain.state.units.find(unit => unit.id === 'b').hp, 96);
+    assert.equal(chain.events.filter(event => event.kind === 'skill_used' && event.data.action.actionKind === 'ChainMember').length, 1);
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

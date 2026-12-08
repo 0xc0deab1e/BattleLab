@@ -76,6 +76,7 @@ export const stateSchema = z.object({
         }))
     })),
     turnsConsumed: natural, time: rationalSchema, nextStatusId: natural, drawCount: natural,
+    teamChainPoints: integers.optional(),
     extraTurn: z.string().nullable(), seed: natural, turnLimit: z.int()
 });
 export const eventSchema = z.object({ kind: z.string().min(1), data: z.record(z.string(), z.unknown()) });
@@ -86,7 +87,8 @@ export const outcomeSchema = z.discriminatedUnion('kind', [
 const actionOption = z.object({
     skillId: z.string(), policy: z.enum(['none', 'unrestricted', 'select']),
     count: z.int().nonnegative().nullable(), eligibleTargets: z.array(z.string()),
-    burstLevel: z.int().min(0).max(3).default(0), apCost: z.int().nonnegative().default(0), available: z.boolean().default(true)
+    burstLevel: z.int().min(0).max(3).default(0), apCost: z.int().nonnegative().default(0), available: z.boolean().default(true),
+    cpCost: z.int().positive().optional()
 });
 export const decisionSchema = z.object({
     actorId: z.string(), turnSource: z.string(), turn: natural,
@@ -94,7 +96,7 @@ export const decisionSchema = z.object({
         option.policy === 'none' ? option.count === 0 : option.count !== null)),
     presentation: z.array(actionOption.extend({
         order: z.int(), slot: z.int().nullable(), name: z.string().nullable(), cooldown: z.int(),
-        reason: z.enum(['cooldown', 'locked', 'ap', 'targets', 'condition']).nullable(),
+        reason: z.enum(['cooldown', 'locked', 'ap', 'cp', 'targets', 'condition']).nullable(),
         extraTurn: z.boolean(), pureHeal: z.boolean(), recommendedTargets: z.array(z.string())
     })).optional()
 });

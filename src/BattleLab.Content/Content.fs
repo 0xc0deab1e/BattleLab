@@ -14,6 +14,7 @@ type Skill =
       Cooldown: int
       SetCooldownBeforeEffects: bool
       PreventsEnemyResponses: bool
+      ChainCost: int
       InputTargets: InputTargetPolicy
       Selectable: bool
       SelectionCondition: Condition option
@@ -182,6 +183,7 @@ type SkillOption =
     { SkillId: string
       BurstLevel: int
       ApCost: int
+      CpCost: int
       Available: bool
       Policy: InputTargetPolicy
       EligibleTargets: string list }
@@ -298,10 +300,16 @@ module Scenario =
             | SelectTargets(selector, count) ->
                 EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
             | IfTargets _ -> invalidOp "Target policy should be resolved")
+        let canAffordChain (state: BattleState) actor cost =
+            let team = state.Units[actor].Team
+            cost <= (Map.tryFind team state.TeamChainPoints |> Option.defaultValue 0)
         let selectionAllowed state actor (choice: ActionChoice) =
-            match (variant actor choice).SelectionCondition with
-            | None -> Ok true
-            | Some condition -> EffectEvaluator.matchesInput state (selectionAction actor choice) condition
+            let skill = variant actor choice
+            if not (canAffordChain state actor skill.ChainCost) then Ok false
+            else
+                match skill.SelectionCondition with
+                | None -> Ok true
+                | Some condition -> EffectEvaluator.matchesInput state (selectionAction actor choice) condition
         let rec validPolicy = function
             | SelectTargets(selector, count) -> count >= 0 && Target.isInputSelector selector
             | IfTargets(test, yes, no) -> Target.isInputCondition test && validPolicy yes && validPolicy no
@@ -320,7 +328,12 @@ module Scenario =
                 let skill = variant action.ActorId action.Choice
                 let cooldown = ForTargets(Target.create Self, AssignCooldown(skill.Id, number skill.Cooldown))
                 let body = skill.Effects |> List.map snd
-                let effects = Sequence(if skill.SetCooldownBeforeEffects then cooldown :: body else body @ [cooldown])
+                let ordered = if skill.SetCooldownBeforeEffects then cooldown :: body else body @ [cooldown]
+                let spending =
+                    if action.Kind = Selected && skill.ChainCost > 0 then
+                        [ForTargets(Target.create Self, ChangeChainPoints(number (-skill.ChainCost)))]
+                    else []
+                let effects = Sequence(spending @ ordered)
                 EffectEvaluator.stepsWithPolicies skill.ApplicationBonus skill.DamagePolicy action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
@@ -380,7 +393,7 @@ module Scenario =
                     let currentCost =
                         contract.BurstCost decision.State actor id level |> Option.defaultValue cost
                     let option =
-                        { SkillId = id; BurstLevel = level; ApCost = currentCost; Available = candidates.IsSome
+                        { SkillId = id; BurstLevel = level; ApCost = currentCost; CpCost = skill.ChainCost; Available = candidates.IsSome
                           Policy = policy; EligibleTargets = candidates |> Option.map snd |> Option.defaultValue [] }
                     let cooldown = owner.Cooldowns |> Map.tryFind id |> Option.defaultValue 0
                     let reason =
@@ -388,6 +401,7 @@ module Scenario =
                         elif cooldown > 0 then Some "cooldown"
                         elif (contract.BurstCost state actor id level).IsNone then Some "locked"
                         elif currentCost > owner.ActionPoints then Some "ap"
+                        elif not (canAffordChain state actor skill.ChainCost) then Some "cp"
                         elif Battle.selectionAllowed contract state decision.Turn choice = Ok false then Some "condition"
                         else Some "targets"
                     let effects = if presentation then (variant actor choice).Effects |> List.map snd else []

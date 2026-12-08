@@ -179,6 +179,7 @@ module Battle =
 
                 Ok
                     { Units = Map.ofList units
+                      TeamChainPoints = Map.empty
                       Order = List.map fst units
                       Time = zero
                       TurnsConsumed = 0L
@@ -1086,6 +1087,16 @@ module Battle =
             if after = before then execution
             else execution |> updateUnit id (fun unit -> { unit with ActionPoints = after })
                            |> emit rules origin (ActionPointsChanged(id, before, after))
+        | ModifyChainPoints(id, delta) ->
+            let team = execution.State.Units[id].Team
+            let before = Map.tryFind team execution.State.TeamChainPoints |> Option.defaultValue 0
+            let after = int (max 0L (min (int64 System.Int32.MaxValue) (int64 before + int64 delta)))
+            if after = before then execution
+            else
+                let pools = if after = 0 then Map.remove team execution.State.TeamChainPoints
+                            else Map.add team after execution.State.TeamChainPoints
+                { execution with State = { execution.State with TeamChainPoints = pools } }
+                |> emit rules origin (ChainPointsChanged(team, before, after))
         | ModifyGauge(id, delta) ->
             let delta =
                 match Map.tryFind id execution.State.Units with
@@ -1210,6 +1221,18 @@ module Battle =
                 let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
                 if sealedSkill execution.State action then execution
                 else { execution with Reactions = pending :: execution.Reactions }
+        | QueueChainMember(actor, skill, targets) ->
+            match origin with
+            | Some trace when trace.Action.Kind = Selected
+                           && execution.State.Units[actor].Team = execution.State.Units[source].Team
+                           && not (execution.FollowUps |> List.exists (fun pending ->
+                               pending.ParentAction = Some trace.Id && pending.Action.Kind = ChainMember && pending.Action.ActorId = actor)) ->
+                let action = PendingAction.create actor ChainMember { SkillId = skill; BurstLevel = 0; Targets = targets } (UseSkill KeepCooldown)
+                if sealedSkill execution.State action then execution
+                else
+                    let pending = { Action = action; ParentAction = Some trace.Id; Trigger = None; Invocation = None }
+                    { execution with FollowUps = pending :: execution.FollowUps }
+            | _ -> execution
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
     let private runAction (rules: BattleRules) execution action parent (trigger: (TriggerPlan * TriggerEvent) option) =

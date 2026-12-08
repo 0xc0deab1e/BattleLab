@@ -8,7 +8,7 @@ type Skill = NonNullable<Decision['presentation']>[number];
 type TargetOption = Decision['options'][number];
 const slots = [1, 2, 3];
 const unavailable = {
-    cooldown: '쿨타임', locked: '초월 조건 미충족', ap: 'AP 부족', targets: '유효 대상 부족', condition: '스킬 발동 조건 미충족'
+    cooldown: '쿨타임', locked: '초월 조건 미충족', ap: 'AP 부족', cp: 'CP 부족', targets: '유효 대상 부족', condition: '스킬 발동 조건 미충족'
 };
 
 function skillRows(input: Decision | undefined) {
