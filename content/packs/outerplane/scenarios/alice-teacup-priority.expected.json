@@ -1,0 +1,42 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9888,
+    "w": 9866
+  },
+  "skills": [
+    "hatters-teacup"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {
+        "hatters-teacup": 2
+      },
+      "statuses": []
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "alice-effectiveness-down"
+      ]
+    },
+    "w": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "alice-effectiveness-down",
+        "outerplane-speed-down"
+      ]
+    }
+  }
+}

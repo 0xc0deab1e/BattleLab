@@ -1,0 +1,2 @@
+(status alice-growth-4 (category unique) (dispellable false) (duration permanent) (stacking independent) 
+ (modifier effectiveness rate 3% always dynamic))
