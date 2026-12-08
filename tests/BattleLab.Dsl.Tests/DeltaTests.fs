@@ -326,8 +326,14 @@ let registeredAmeLunaAndDeltaEtherBoostControlsBurstCostAvailabilityAndExpiry ()
 
 [<Test>]
 let etherBoostReducesCostButDoesNotUnlockAGrowthLockedBurst () =
-    let source = (combinedScenarioSource ()).Replace("(fighter luna demiurge-luna blue (growth 5)", "(fighter luna demiurge-luna blue (growth 3)").Replace("(max_turns 5)", "(max_turns 8)")
-    let simulation = Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok |> Scenario.prepare |> ok
+    let source = combinedScenarioSource ()
+    let scenario = Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok
+    let units =
+        scenario.Units |> List.map (fun unit ->
+            if unit.Input.Participant.Combatant.Id = "luna" then
+                Content.configure unit.Definition { unit.Input with Growth = 3 } |> ok
+            else unit)
+    let simulation = { scenario with MaxTurns = 8; Units = units } |> Scenario.prepare |> ok
     let choose skill targets sim =
         let decision = nextInput sim
         let next, _ = submitChoice skill 0 targets decision
