@@ -1,0 +1,181 @@
+{
+  "entries": [
+    {
+      "id": "holy-nights-blessing-dianne",
+      "kind": "unit",
+      "name": "Holy Night’s Blessing Dianne",
+      "file": "units/holy-nights-blessing-dianne.battle",
+      "dependencies": [
+        "outerplane/holy-dianne-ee-boss",
+        "outerplane/holy-dianne-growth-pierce",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-effect-resistance",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-penetration-up",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/holy-nights-blessing-dianne",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "단독 피해·동반 행동 게이지, 속도 계수, 무작위 자기 강화와 지속성 연장, 강화 선물, 버스트·초월·장비",
+      "observations": [
+        "observations/holy-nights-blessing-dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단독 피해·동반 행동 게이지, 속도 계수, 무작위 자기 강화와 지속성 연장, 강화 선물, 버스트·초월·장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": [
+        {
+          "subject": "weakness-gauge-chain-backup",
+          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "required": "weakness-gauge-chain-backup",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/holy-nights-blessing-dianne.md"
+        },
+        {
+          "subject": "aggregate-team-status-scaler",
+          "specification": "S3 팀 전체가 가진 활성 강화 수에 +100‰씩 피해율을 합산하는 전투 집계 표현식은 없다.",
+          "missing": "S3 팀 전체가 가진 활성 강화 수에 +100‰씩 피해율을 합산하는 전투 집계 표현식은 없다.",
+          "required": "aggregate-team-status-scaler",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/holy-nights-blessing-dianne.md"
+        },
+        {
+          "subject": "source-element-final-mitigation",
+          "specification": "5성 지속성 공격자로부터 받는 최종 피해 -50%는 공격자 속성으로 필터링하는 피해 인터셉터가 없다.",
+          "missing": "5성 지속성 공격자로부터 받는 최종 피해 -50%는 공격자 속성으로 필터링하는 피해 인터셉터가 없다.",
+          "required": "source-element-final-mitigation",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/holy-nights-blessing-dianne.md"
+        },
+        {
+          "subject": "filtered-buff-copy",
+          "specification": "선물은 표준 강화 8종을 재적용한다. 동일 계열 임의 ID 및 원본의 동적 상태 값과 부여자 이력을 선별 복제하지 못한다.",
+          "missing": "선물은 표준 강화 8종을 재적용한다. 동일 계열 임의 ID 및 원본의 동적 상태 값과 부여자 이력을 선별 복제하지 못한다.",
+          "required": "filtered-buff-copy",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/holy-nights-blessing-dianne.md"
+        },
+        {
+          "subject": "game-rng-weights",
+          "specification": "무작위 강화의 후보는 확인했지만 서버 난수 가중치는 미확인이다. 가능한 상태만 균등 추첨하는 모델이다.",
+          "missing": "무작위 강화의 후보는 확인했지만 서버 난수 가중치는 미확인이다. 가능한 상태만 균등 추첨하는 모델이다.",
+          "required": "game-rng-weights",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/holy-nights-blessing-dianne.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "성야의 축복 다이안"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "속도형",
+        "subclass": "vanguard",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      }
+    },
+    {
+      "id": "holy-dianne-ee-boss",
+      "kind": "status",
+      "name": "holy-dianne-ee-boss",
+      "file": "statuses/holy-dianne-ee-boss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/holy-nights-blessing-dianne",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Holy Night’s Blessing Dianne: holy-dianne-ee-boss",
+      "observations": [
+        "observations/holy-nights-blessing-dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Holy Night’s Blessing Dianne: holy-dianne-ee-boss",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "holy-dianne-growth-pierce",
+      "kind": "status",
+      "name": "holy-dianne-growth-pierce",
+      "file": "statuses/holy-dianne-growth-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/holy-nights-blessing-dianne",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Holy Night’s Blessing Dianne: holy-dianne-growth-pierce",
+      "observations": [
+        "observations/holy-nights-blessing-dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Holy Night’s Blessing Dianne: holy-dianne-growth-pierce",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "holy-nights-blessing-dianne-rank-one",
+      "file": "scenarios/holy-nights-blessing-dianne-rank-one.battle",
+      "definitions": [
+        "outerplane/holy-nights-blessing-dianne"
+      ],
+      "description": "단독 피해·동반 행동 게이지, 속도 계수, 무작위 자기 강화와 지속성 연장, 강화 선물, 버스트·초월·장비"
+    }
+  ]
+}

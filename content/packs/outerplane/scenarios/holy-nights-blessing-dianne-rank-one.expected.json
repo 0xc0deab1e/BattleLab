@@ -1,0 +1,14 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 400,
+    "f": 798
+  },
+  "skills": [
+    "santa-appears"
+  ]
+}
