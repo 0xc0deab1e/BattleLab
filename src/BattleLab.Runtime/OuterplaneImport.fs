@@ -145,6 +145,7 @@ module internal OuterplaneImport =
               (2000041, None), ("pesketh", ["wire-bind"; "wire-blitz"; "grieving-orpheus"])
               (2000045, None), ("bleu", ["splash"; "diligent-worker"; "water-ball"])
               (2000049, None), ("guizam", ["spear-barrage"; "blitz-commanders-spite"; "painful-demise"])
+              (2000053, None), ("demiurge-stella", ["flight-of-abraxas"; "merciless-god"; "the-world-is-mine"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

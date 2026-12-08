@@ -1,0 +1,2 @@
+(status demiurge-stella-selfish-god
+ (category unique) (dispellable false) (ends_on_holder_death true) (immunity outerplane-stun outerplane-freeze outerplane-petrify gauge_reduction))

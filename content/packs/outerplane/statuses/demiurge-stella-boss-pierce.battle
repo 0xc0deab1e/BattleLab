@@ -1,0 +1,2 @@
+(status demiurge-stella-boss-pierce
+ (category unique) (dispellable false) (modifier penetration flat 0.40 always dynamic))

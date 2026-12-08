@@ -1,0 +1,2 @@
+(status demiurge-stella-barrier
+ (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (interceptor incoming 10 (shield)))
