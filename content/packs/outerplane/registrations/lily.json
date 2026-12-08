@@ -9,7 +9,8 @@
         "outerplane/outerplane-attack-down",
         "outerplane/lily-marked-marker",
         "outerplane/lily-ee-speed-down",
-        "outerplane/lily-growth-damage"
+        "outerplane/lily-growth-damage",
+        "outerplane/outerplane-speed-down"
       ],
       "implementation": "Partial",
       "verification": "Tested",

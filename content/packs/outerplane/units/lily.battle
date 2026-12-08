@@ -33,6 +33,6 @@
  (unlock (growth 6) snow-rabbit-pursuit
    (trigger lily-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment lily-ee) bear-hunt
-   (effect gear-slow (each enemies (attempt lily-ee-speed-down 40% normal check (apply lily-ee-speed-down)))))
+   (effect gear-slow (each enemies (attempt outerplane-speed-down 40% normal check (apply_for outerplane-speed-down 1)))))
  (unlock (equipment lily-ee-plus10) bear-hunt
-   (effect gear-slow (each enemies (attempt lily-ee-speed-down 70% normal check (apply lily-ee-speed-down))))))
+   (effect gear-slow (each enemies (attempt outerplane-speed-down 70% normal check (apply_for outerplane-speed-down 1))))))
