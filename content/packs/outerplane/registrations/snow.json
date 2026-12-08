@@ -27,7 +27,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/snow",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000003.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
       "scope": "S1 화속 대상 게이지, S2 강화·버스트 빙결, S3 광역 게이지, 6성 입장 AP, 전용장비 게이지",
@@ -42,6 +44,10 @@
         {
           "rule": "화속 추가 게이지 감소를 한 저항 판정으로 합산, 버스트 확률 합산과 상한",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -49,11 +55,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해",
-          "specification": "모든 공격은 시전자 속도에 비례하여 피해 증가. 스킬 강화와 B3에 피해 증가.",
-          "missing": "피해 기초 계수, 속도 환산 계수, B3 수치",
-          "required": "게임 내 재현 가능한 피해 측정과 계수 검증",
-          "impact": "공격 접촉만 발생하므로 DPS, 치명, 처치, 브레이크 결과에는 사용 불가.",
+          "subject": "실전 피해·브레이크 검증",
+          "specification": "실전 피해·브레이크 검증",
+          "missing": "해당 조건의 실전 검증",
+          "required": "원본 레코드와 재현 가능한 게임 관측 비교",
+          "impact": "공격계수·속도·B3 보정은 반영합니다. 실전 방어·치명과 약점 게이지 결과는 별도 대조가 필요합니다.",
           "observation": "observations/snow.md"
         },
         {
