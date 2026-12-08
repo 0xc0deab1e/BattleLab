@@ -24,13 +24,15 @@
         "outerplane/mene-growth-speed"
       ],
       "implementation": "Partial",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/mene",
         "https://outerpedia.com/characters/mene",
         "https://outerplane.fandom.com/wiki/Mene",
         "https://gamewith.jp/outerplane-jp/528298",
-        "https://games.mtlv.tech/outerplane/"
+        "https://games.mtlv.tech/outerplane/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
       "scope": "회복, 약화 지속 감소, AP, 생존 아군 공격 증가, 사망 아군 부활 및 CT 초기화, 초월 속도와 입장 AP",
@@ -43,8 +45,12 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "시전자 최대 HP 회복 기준, 소생 초기 HP 1, B2 자기 포함, Import ID",
+          "rule": "소생 초기 HP 1, Import ID와 미확인 B3 조건 ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "대상 최대 HP 회복, B3 교체, 단계별 CT를 원본 추출 데이터에서 대조",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "강화 부활 및 B3 회복 강화",
-          "specification": "부활 시 고유 스택 초기화, B3 회복량 추가 강화",
-          "missing": "고유 자원 초기화 계약, 정확한 추가 회복 계수",
-          "required": "실제 게임 관측과 해당 자원 모델",
-          "impact": "부활 이후 자원 및 B3 회복량 차이",
+          "subject": "강화 부활 및 B3 약화 감소 조건",
+          "specification": "부활 시 고유 스택 초기화, B3 약화 감소 원본 조건 ID 9997",
+          "missing": "고유 자원 초기화 계약 및 조건 ID 의미",
+          "required": "실제 게임 관측과 해당 자원·조건 모델",
+          "impact": "부활 이후 자원 및 B3 약화 지속 감소 조건은 실제 게임과 다를 수 있습니다.",
           "observation": "observations/mene.md"
         },
         {
@@ -100,7 +106,7 @@
       "definitions": [
         "outerplane/mene"
       ],
-      "description": "Verify Lv5 S2 recovery at 1000 caster maximum HP."
+      "description": "Verify Lv5 S2 restores 35% of each target’s maximum HP, independent of caster HP."
     }
   ]
 }
