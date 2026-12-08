@@ -5,7 +5,9 @@
         "https://kr.outerpedia.com/characters/summer-knights-dream-ember",
         "https://outerpedia.com/characters/summer-knights-dream-ember",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
-        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
       "observations": [
@@ -49,6 +51,10 @@
         {
           "rule": "버스트 3단계 범위 및 자원 발동·피해 감소 정산 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -58,11 +64,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해 상한과 일반 공격",
-          "specification": "유일한 방어형 조건의 S2 피해 상한 및 세 스킬의 일반 HP 비례 피해",
-          "missing": "공격·협공·추가타 범위를 합산하는 피해 상한 및 일반 공격 계수",
-          "required": "동일 최대 체력·방어 조건의 단타, 협공 및 추가타 분리 관측",
-          "impact": "고정 피해와 방어 지원만 반영하며 총 피해·생존을 예측하지 못합니다.",
+          "subject": "피해 상한과 보스 추가 피해",
+          "specification": "피해 상한과 보스 추가 피해",
+          "missing": "추가 효과의 정확한 대상 및 발동 시점",
+          "required": "원본 효과와 실전 관측 비교",
+          "impact": "일반/버스트 피해와 별도 고정 피해는 반영하며, 피해 상한 및 보스 추가 피해는 별도 검수합니다.",
           "observation": "observations/summer-knights-dream-ember.md"
         },
         {

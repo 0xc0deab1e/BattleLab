@@ -19,15 +19,23 @@ let private dummy = "(unit dummy (stats (speed 50) (max_hp 1000)) (skill wait (i
 let private stacks (unit: BattleUnit) =
     unit.Statuses |> Map.tryFind "summer-ember-azure-will" |> Option.map (fun xs -> xs.Head.Stacks) |> Option.defaultValue 0
 
-[<TestCase(1, 950, 10)>]
-[<TestCase(2, 950, 10)>]
-[<TestCase(3, 900, 10)>]
-[<TestCase(4, 850, 10)>]
-[<TestCase(5, 850, 20)>]
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/summer-knights-dream-ember.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
+[<TestCase(1, 715, 10)>]
+[<TestCase(2, 695, 10)>]
+[<TestCase(3, 645, 10)>]
+[<TestCase(4, 595, 10)>]
+[<TestCase(5, 595, 20)>]
 let normalUltimateUsesLevelValues level hp gauge =
     let result =
         [ dummy; "(scenario (seed 17) (max_turns 1)"
-          sprintf " (fighter ember summer-knights-dream-ember blue (growth 3) (gauge 100) (max_hp 1000) (levels (sudden-strike %d)))" level
+          sprintf " (fighter ember summer-knights-dream-ember blue (critical_rate 0%%) (damage_increase 0%%) (growth 3) (gauge 100) (max_hp 1000) (levels (sudden-strike %d)))" level
           " (fighter target dummy red) (act ember sudden-strike))" ]
         |> String.concat "\n" |> run
     let owner = result.State.Units["ember"]
@@ -35,7 +43,7 @@ let normalUltimateUsesLevelValues level hp gauge =
     eq (Rational.ofInt gauge) owner.Gauge
     eq 4 owner.Cooldowns["sudden-strike"]
     let fixedIndex = result.Events |> List.findIndex (function DamageApplied _ -> true | _ -> false)
-    let attackIndex = result.Events |> List.findIndex (function UnquantifiedAttackHit _ -> true | _ -> false)
+    let attackIndex = result.Events |> List.findIndex (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> true | _ -> false)
     eq true (fixedIndex < attackIndex)
 
 [<TestCase(1, 3, 1, "summer-ember-defense-short", "summer-ember-penetration-short")>]
@@ -44,7 +52,7 @@ let normalUltimateUsesLevelValues level hp gauge =
 let supportUsesLevelDuration level cd duration defense penetration =
     let result =
         [ dummy; "(scenario (seed 17) (max_turns 1)"
-          sprintf " (fighter ember summer-knights-dream-ember blue (growth 3) (gauge 100) (levels (master-spike %d)))" level
+          sprintf " (fighter ember summer-knights-dream-ember blue (critical_rate 0%%) (damage_increase 0%%) (growth 3) (gauge 100) (levels (master-spike %d)))" level
           " (fighter ally dummy blue) (fighter target dummy red) (act ember master-spike))" ]
         |> String.concat "\n" |> run
     let owner = result.State.Units["ember"]
@@ -59,12 +67,12 @@ let supportUsesLevelDuration level cd duration defense penetration =
 let fullResourceDoublesAndIsConsumed () =
     let result =
         [ dummy; "(scenario (seed 17) (max_turns 3)"
-          " (fighter ember summer-knights-dream-ember blue (growth 5) (gauge 100) (ap 70) (speed 100)"
-          "  (max_hp 1000) (levels (dolphin-charge 5) (sudden-strike 5)))"
+          " (fighter ember summer-knights-dream-ember blue (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (ap 70) (speed 100)"
+          "  (max_hp 500) (levels (dolphin-charge 5) (sudden-strike 5)))"
           " (fighter target dummy red (gauge 90))"
           " (act ember dolphin-charge (burst 3)) (act target wait) (act ember sudden-strike))" ]
         |> String.concat "\n" |> run
-    eq 600 result.State.Units["target"].Hp
+    eq 446 result.State.Units["target"].Hp
     eq (Rational.ofInt 40) result.State.Units["ember"].Gauge
     eq 0 (stacks result.State.Units["ember"])
     eq 0 result.State.Units["ember"].ActionPoints
@@ -79,8 +87,76 @@ let equipmentCountsRepeatedContactsOnceThisTurn equipment expected =
         [ dummy
           "(unit source-unit (stats (speed 50) (max_hp 1000)) (skill splash (input_targets none) (effect contact (targets enemies (attack_contact)))))"
           "(scenario (seed 17) (max_turns 1)"
-          sprintf " (fighter ember summer-knights-dream-ember blue (growth 3) %s)" equipment
+          sprintf " (fighter ember summer-knights-dream-ember blue (critical_rate 0%%) (damage_increase 0%%) (growth 3) %s)" equipment
           " (fighter ally dummy blue) (fighter target source-unit red (gauge 100))"
           " (act target splash))" ]
         |> String.concat "\n" |> run
     eq expected (stacks result.State.Units["ember"])
+
+[<TestCase(1,0,100)>]
+[<TestCase(2,0,110)>]
+[<TestCase(3,0,110)>]
+[<TestCase(4,0,125)>]
+[<TestCase(5,0,140)>]
+[<TestCase(1,1,100)>]
+[<TestCase(5,1,140)>]
+[<TestCase(1,2,130)>]
+[<TestCase(5,2,182)>]
+[<TestCase(1,3,175)>]
+[<TestCase(5,3,227)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (true && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor summer-knights-dream-ember blue (gauge 100) (growth 5) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (dolphin-charge {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor dolphin-charge {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "dolphin-charge")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,80)>]
+[<TestCase(2,0,90)>]
+[<TestCase(3,0,90)>]
+[<TestCase(4,0,100)>]
+[<TestCase(5,0,100)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor summer-knights-dream-ember blue (gauge 100) (growth 3) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (master-spike {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor master-spike {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,117)>]
+[<TestCase(2,0,127)>]
+[<TestCase(3,0,127)>]
+[<TestCase(4,0,127)>]
+[<TestCase(5,0,127)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor summer-knights-dream-ember blue (gauge 100) (growth 3) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (sudden-strike {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor sudden-strike {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "sudden-strike")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
