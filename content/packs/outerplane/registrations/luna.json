@@ -1,0 +1,183 @@
+{
+  "entries": [
+    {
+      "id": "luna",
+      "kind": "unit",
+      "name": "Luna",
+      "localizedNames": {
+        "ko": "루나"
+      },
+      "file": "units/luna.battle",
+      "dependencies": [
+        "outerplane/luna-barrier",
+        "outerplane/luna-buff-lock",
+        "outerplane/luna-growth-resilience"
+      ],
+      "profile": {
+        "element": "water",
+        "battleType": "defender",
+        "subclass": "phalanx",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-04-22"
+      },
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/luna",
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "WG·CP·체인·연계 실행",
+          "specification": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "missing": "WG·CP·체인·연계 실행",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "observation": "observations/luna.md"
+        },
+        {
+          "subject": "대상의 속성별 편성 HP 보정",
+          "specification": "전용장비 +10 수속 아군 최대 HP +30% 중 자기 수동값만 반영한다. 속성이 지정된 아군에 대한 편성 HP 오라는 현 DSL에서 지원하지 않는다.",
+          "missing": "대상의 속성별 편성 HP 보정",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "전용장비 +10 수속 아군 최대 HP +30% 중 자기 수동값만 반영한다. 속성이 지정된 아군에 대한 편성 HP 오라는 현 DSL에서 지원하지 않는다.",
+          "observation": "observations/luna.md"
+        },
+        {
+          "subject": "캐릭터별 협공 클립·협공 정책",
+          "specification": "협공의 자체 클립·자기 실드와 장비의 협공 WG 증가를 모델링하지 않는다.",
+          "missing": "캐릭터별 협공 클립·협공 정책",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "협공의 자체 클립·자기 실드와 장비의 협공 WG 증가를 모델링하지 않는다.",
+          "observation": "observations/luna.md"
+        },
+        {
+          "subject": "서로 다른 스택 해제·지속 정책",
+          "specification": "보유 실드 연계 추가 공격의 타격 슬라이스를 확인한 합산 클립으로 처리했다. 별도 반응/독립 피해로는 정산하지 않는다.",
+          "missing": "서로 다른 스택 해제·지속 정책",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "보유 실드 연계 추가 공격의 타격 슬라이스를 확인한 합산 클립으로 처리했다. 별도 반응/독립 피해로는 정산하지 않는다.",
+          "observation": "observations/luna.md"
+        },
+        {
+          "subject": "전용장비의 대상 속성별 수치",
+          "specification": "화속 상대 받는 피해 전용장비 주옵션은 미지원이다.",
+          "missing": "전용장비의 대상 속성별 수치",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "화속 상대 받는 피해 전용장비 주옵션은 미지원이다.",
+          "observation": "observations/luna.md"
+        }
+      ],
+      "observations": [
+        "observations/luna.md"
+      ]
+    },
+    {
+      "id": "luna-barrier",
+      "kind": "status",
+      "name": "luna-barrier",
+      "file": "statuses/luna-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/luna",
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/luna.md"
+      ]
+    },
+    {
+      "id": "luna-buff-lock",
+      "kind": "status",
+      "name": "luna-buff-lock",
+      "file": "statuses/luna-buff-lock.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/luna",
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/luna.md"
+      ]
+    },
+    {
+      "id": "luna-growth-resilience",
+      "kind": "status",
+      "name": "luna-growth-resilience",
+      "file": "statuses/luna-growth-resilience.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/luna",
+        "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/luna.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+(status luna-growth-resilience (category unique) (duration permanent) (dispellable false) (stacking add_stacks 2) (modifier resilience rate 3% always dynamic))
