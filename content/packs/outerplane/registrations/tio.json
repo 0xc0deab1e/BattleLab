@@ -21,7 +21,8 @@
       "file": "units/tio.battle",
       "dependencies": [
         "outerplane/outerplane-defense-up",
-        "outerplane/outerplane-debuff-immunity"
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/tio-barrier"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -33,7 +34,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120·6성 기아스 ON 도감 및 단계별 원본 JSON",
-      "scope": "아군 약화 대응, 해제·회복, 전용장비 게이지, S3 회복·버스트 및 Lv.4~5 방어력 증가",
+      "scope": "아군 약화 대응, 해제·회복, 전용장비 게이지, S3 회복·버스트 및 Lv.4~5 방어력 증가, S1 실드·S3 전 레벨 방어 증가",
       "observations": [
         "observations/tio.md"
       ],
@@ -49,6 +50,10 @@
         {
           "rule": "S1 원본 스킬 3601의 Lv.1–5 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S1 시전자 최대 HP 기준 실드와 S3 선택 아군 방어력 상승 기간",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -56,19 +61,11 @@
       ],
       "omissions": [
         {
-          "subject": "S1 실드·체인·별도 협공",
-          "specification": "가장 위급한 아군에게 티오 최대 HP에 비례한 실드를 부여하며 WG/체인 효과가 있습니다.",
-          "missing": "실드 검증 및 WG/체인 정책",
-          "required": "별도 게임 관측 또는 공용 기능 검증",
-          "impact": "WG·체인과 별도 실드 흡수는 미반영",
-          "observation": "observations/tio.md"
-        },
-        {
-          "subject": "S3 Lv.1~3 방어력 증가",
-          "specification": "선택 아군 방어력 증가 1턴",
-          "missing": "공용 2턴 상태의 부여 시점 지속시간 재지정",
-          "required": "공용 상태의 중첩과 갱신을 유지하는 부여 시 지속시간 설정",
-          "impact": "Lv.1~3 방어력 상승만 제외하고 Lv.4~5에는 2턴 상태를 적용합니다.",
+          "subject": "WG·체인·별도 협공",
+          "specification": "별도 협공 및 체인 효과",
+          "missing": "지원 스킬별 특수 효과 구분",
+          "required": "공용 기능 및 개별 효과 검증",
+          "impact": "WG·체인 및 별도 협공 행동의 실드는 모델 안에 포함하지 않는다.",
           "observation": "observations/tio.md"
         },
         {
@@ -80,6 +77,37 @@
           "observation": "observations/tio.md"
         }
       ]
+    },
+    {
+      "id": "tio-barrier",
+      "kind": "status",
+      "name": "티오 호신술 실드",
+      "file": "statuses/tio-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/tio",
+        "https://outerpedia.com/characters/tio",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000036.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "최저 HP 비율 아군 한 명에게 시전자 최대 HP 15/20/20/20/25% 실드 1턴",
+      "observations": [
+        "observations/tio.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S1 BT_SHIELD_BASED_CASTER 및 MY_TEAM_LOWEST_HP_RATE, 150/200/200/200/250‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "타 실드와의 교체 우선순위는 관측하지 않았다."
+      ],
+      "omissions": []
     }
   ],
   "scenarios": [

@@ -12,6 +12,7 @@ let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack = [
     read "units/tio.battle"
     read "statuses/outerplane-defense-up.battle"
+    read "statuses/tio-barrier.battle"
     read "statuses/outerplane-debuff-immunity.battle"
 ]
 let private run source =
@@ -89,3 +90,44 @@ let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
          (levels (simple-self-defense {level})))
       (fighter d coefficient-dummy red) (act a simple-self-defense d))"""
     eq (10000-damage) result.State.Units["d"].Hp
+
+[<TestCase(1, 150)>]
+[<TestCase(2, 200)>]
+[<TestCase(3, 200)>]
+[<TestCase(4, 200)>]
+[<TestCase(5, 250)>]
+let selfDefenseBarrierUsesCasterMaxHpAndLowestHpRatio level amount =
+    let result = run $"""
+    (unit dummy (stats (speed 10) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t tio blue (max_hp 1000) (attack 80) (gauge 100)
+        (levels (simple-self-defense {level})))
+      (fighter lower-ratio dummy blue (max_hp 2500) (hp 500))
+      (fighter lower-hp dummy blue (max_hp 1000) (hp 400))
+      (fighter e dummy red)
+      (act t simple-self-defense e))
+    """
+    let statuses = result.State.Units["lower-ratio"].Statuses
+    eq (Some 1) statuses["tio-barrier"].Head.RemainingTurns
+    eq (Rational.ofInt amount) statuses["tio-barrier"].Head.Value
+    for id in ["t"; "lower-hp"; "e"] do
+        eq false (Map.containsKey "tio-barrier" result.State.Units[id].Statuses)
+
+[<TestCase(1, 0, 0, 1)>]
+[<TestCase(2, 1, 60, 1)>]
+[<TestCase(3, 3, 120, 1)>]
+[<TestCase(4, 0, 0, 2)>]
+[<TestCase(5, 3, 120, 2)>]
+let shotUsesRankSpecificSharedDefenseDuration level burst cost turns =
+    let selection = if burst > 0 then $" (burst {burst})" else ""
+    let result = run $"""
+    (unit dummy (stats (speed 10) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t tio blue (gauge 100) (growth 5) (ap {cost})
+        (levels (this-shot-wont-hurt {level})))
+      (fighter a dummy blue)
+      (fighter e dummy red)
+      (act t this-shot-wont-hurt{selection} a))
+    """
+    eq (Some turns) result.State.Units["a"].Statuses["outerplane-defense-up"].Head.RemainingTurns
+    eq false (Map.containsKey "outerplane-defense-up" result.State.Units["t"].Statuses)
