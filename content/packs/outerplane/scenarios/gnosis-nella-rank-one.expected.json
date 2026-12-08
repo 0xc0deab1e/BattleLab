@@ -1,0 +1,34 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 400,
+    "f": 840
+  },
+  "skills": [
+    "edict-of-salvation"
+  ],
+  "checks": {
+    "h": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "edict-of-salvation": 3
+      },
+      "statuses": [
+        "gnosis-nella-last-brand"
+      ]
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "gnosis-nella-seal"
+      ]
+    }
+  }
+}

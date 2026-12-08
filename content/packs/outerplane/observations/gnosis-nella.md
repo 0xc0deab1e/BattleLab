@@ -1,0 +1,41 @@
+# 그노시스 넬라 (2000091)
+
+최대 체력 기반 강격, 강화 불가와 쿨타임 증가, 해제/기절, 입장·부활 표식, 버스트·초월·전용 장비
+
+## 원본과 검증 범위
+
+- https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/
+- https://kr.outerpedia.com/characters/gnosis-nella
+- https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json
+- https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json
+- https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json
+- https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json
+- https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json
+- https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json
+
+공개 원본을 대조한 합성 재현이다. 인게임과 계정 샘플을 검증한 것은 아니다. 편성 스탯 기본값은 최대 원본 기본값+진화 보상이며, 문서에 명시하지 않은 별·신뢰·장비 조립 스탯은 직접 가산하지 않았다.
+
+| 슬롯 | 원본 스킬 ID | Lv1–5 계수(‰) | Lv1–5 CT |
+|---|---|---|---|
+| 1 | `9101` | 1250/1350/1350/1450/1450 | 0/0/0/0/0 |
+| 2 | `9102` | 900/1000/1000/1000/1000 | 4/4/4/4/4 |
+| 3 | `9103` | 1180/1280/1280/1280/1480 | 5/5/5/4/4 |
+| 19 | `9119` | 900/1000/1000/1000/1000 | 4/4/4/4/4 |
+| 20 | `9120` | 900/1000/1000/1000/1000 | 4/4/4/4/4 |
+| 21 | `9121` | 1215/1315/1315/1315/1315 | 4/4/4/4/4 |
+
+## 적용과 경계
+
+- 강격 원본의 치명률 −100%와 별도 피해 +100%를 반영했다. 보스 상대 장비 피해율은 공격 대상별로 적용한다.
+- B2~B3 지속시간 단축은 엔진의 buff_dispel 접점을 사용한다. 그 접점에서는 면역 및 저항을 별도로 설정할 수 있으나 게임의 단축 전용 면역 분류와 동일하지 않다.
+- 4성 원본: +6% 아군 효과 적중 · +1 체인 패시브의 WG 감소량 · 효과 적중 비례 피해 증가 (최대 100%)
+- 5성 원본: +20 입장 시 AP +50 , CP · 버스트 3단계 해금 · 효과 적중 비례 피해 증가 (최대 +100%)
+- 6성 원본: +35% 자신 체력 증가 · 전체 공격 피격 시 자신 행동 게이지 +40% (1턴에 1회)
+
+## 제외
+
+- **weakness-gauge-chain-backup**: WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.
+- **action-timed-death-passive**: 최후의 낙인은 입장·부활 시 기록하지만, PreDIE 적 전체 해제·침묵·속도 감소 묶음은 사망 이전 경계에서 실행할 수 없다.
+- **mixed-target-penetration**: 보스 상대 조건 관통 +30%를 혼합 광역에서 대상마다 적용할 수 없다.
+- **growth-assembly**: 4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.
+- **effect-immunity-granularity**: B2/B3 강화 지속시간 단축은 원본의 단축 전용 판정 경계 대신 기존 강화 해제 판정을 공유한다.

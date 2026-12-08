@@ -1,0 +1,281 @@
+{
+  "entries": [
+    {
+      "id": "gnosis-nella",
+      "kind": "unit",
+      "name": "Gnosis Nella",
+      "file": "units/gnosis-nella.battle",
+      "dependencies": [
+        "outerplane/gnosis-nella-ee-accuracy",
+        "outerplane/gnosis-nella-ee-boss",
+        "outerplane/gnosis-nella-effectiveness-team",
+        "outerplane/gnosis-nella-last-brand",
+        "outerplane/gnosis-nella-seal",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-stun"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-nella",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "최대 체력 기반 강격, 강화 불가와 쿨타임 증가, 해제/기절, 입장·부활 표식, 버스트·초월·전용 장비",
+      "observations": [
+        "observations/gnosis-nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "최대 체력 기반 강격, 강화 불가와 쿨타임 증가, 해제/기절, 입장·부활 표식, 버스트·초월·전용 장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": [
+        {
+          "subject": "weakness-gauge-chain-backup",
+          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "required": "weakness-gauge-chain-backup",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-nella.md"
+        },
+        {
+          "subject": "action-timed-death-passive",
+          "specification": "최후의 낙인은 입장·부활 시 기록하지만, PreDIE 적 전체 해제·침묵·속도 감소 묶음은 사망 이전 경계에서 실행할 수 없다.",
+          "missing": "최후의 낙인은 입장·부활 시 기록하지만, PreDIE 적 전체 해제·침묵·속도 감소 묶음은 사망 이전 경계에서 실행할 수 없다.",
+          "required": "action-timed-death-passive",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-nella.md"
+        },
+        {
+          "subject": "mixed-target-penetration",
+          "specification": "보스 상대 조건 관통 +30%를 혼합 광역에서 대상마다 적용할 수 없다.",
+          "missing": "보스 상대 조건 관통 +30%를 혼합 광역에서 대상마다 적용할 수 없다.",
+          "required": "mixed-target-penetration",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-nella.md"
+        },
+        {
+          "subject": "growth-assembly",
+          "specification": "4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.",
+          "missing": "4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.",
+          "required": "growth-assembly",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-nella.md"
+        },
+        {
+          "subject": "effect-immunity-granularity",
+          "specification": "B2/B3 강화 지속시간 단축은 원본의 단축 전용 판정 경계 대신 기존 강화 해제 판정을 공유한다.",
+          "missing": "B2/B3 강화 지속시간 단축은 원본의 단축 전용 판정 경계 대신 기존 강화 해제 판정을 공유한다.",
+          "required": "effect-immunity-granularity",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-nella.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "그노시스 넬라"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "마법형",
+        "subclass": "enchanter",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      }
+    },
+    {
+      "id": "gnosis-nella-seal",
+      "kind": "status",
+      "name": "gnosis-nella-seal",
+      "file": "statuses/gnosis-nella-seal.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-nella",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Nella: gnosis-nella-seal",
+      "observations": [
+        "observations/gnosis-nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Nella: gnosis-nella-seal",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-nella-last-brand",
+      "kind": "status",
+      "name": "gnosis-nella-last-brand",
+      "file": "statuses/gnosis-nella-last-brand.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-nella",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Nella: gnosis-nella-last-brand",
+      "observations": [
+        "observations/gnosis-nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Nella: gnosis-nella-last-brand",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-nella-ee-boss",
+      "kind": "status",
+      "name": "gnosis-nella-ee-boss",
+      "file": "statuses/gnosis-nella-ee-boss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-nella",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Nella: gnosis-nella-ee-boss",
+      "observations": [
+        "observations/gnosis-nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Nella: gnosis-nella-ee-boss",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-nella-effectiveness-team",
+      "kind": "status",
+      "name": "gnosis-nella-effectiveness-team",
+      "file": "statuses/gnosis-nella-effectiveness-team.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-nella",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Nella: gnosis-nella-effectiveness-team",
+      "observations": [
+        "observations/gnosis-nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Nella: gnosis-nella-effectiveness-team",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-nella-ee-accuracy",
+      "kind": "status",
+      "name": "gnosis-nella-ee-accuracy",
+      "file": "statuses/gnosis-nella-ee-accuracy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-nella",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Nella: gnosis-nella-ee-accuracy",
+      "observations": [
+        "observations/gnosis-nella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Nella: gnosis-nella-ee-accuracy",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "gnosis-nella-rank-one",
+      "file": "scenarios/gnosis-nella-rank-one.battle",
+      "definitions": [
+        "outerplane/gnosis-nella"
+      ],
+      "description": "최대 체력 기반 강격, 강화 불가와 쿨타임 증가, 해제/기절, 입장·부활 표식, 버스트·초월·전용 장비"
+    }
+  ]
+}
