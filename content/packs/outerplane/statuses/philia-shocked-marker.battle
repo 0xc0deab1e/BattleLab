@@ -1,2 +1,4 @@
 (status philia-shocked-marker
- (category debuff) (duration owner_turn_end 1) (stacking refresh_duration))
+ (category debuff) (duration owner_turn_end 1) (stacking independent)
+ (ends_on_source_death true)
+ (periodic_damage lightning owner_turn_start source_attack 685 dynamic once))
