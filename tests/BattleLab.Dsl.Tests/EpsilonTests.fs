@@ -67,7 +67,7 @@ let burstRemovesBuffsCumulativelyAndHealsOnlyAtTierThree (burst:int) (growth:int
 [<TestCase(4, "", false, 100, 3)>]
 [<TestCase(5, "(equipment epsilon-ee)", true, 100, 3)>]
 [<TestCase(5, "(equipment epsilon-ee epsilon-ee-plus10)", true, 40, 3)>]
-let ultimateDoesNotTreatContactAsDamage (level:int) (equipment:string) invulnerable ap remaining =
+let ultimateGrantsApToCasterAndKeepsItsOtherEffects (level:int) (equipment:string) invulnerable ap remaining =
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
         $" (fighter e epsilon blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 6) (gauge 100) (effectiveness 999) {equipment} (levels (the-world-is-ours {level})))"
@@ -76,7 +76,7 @@ let ultimateDoesNotTreatContactAsDamage (level:int) (equipment:string) invulnera
     let e = result.State.Units["e"]
     eq invulnerable (Map.containsKey "outerplane-invincibility" e.Statuses)
     eq remaining e.Cooldowns["the-world-is-ours"]
-    eq 25 e.ActionPoints
+    eq 95 e.ActionPoints
     eq ap result.State.Units["a"].ActionPoints
     eq 100 result.State.Units["b"].ActionPoints
 
@@ -159,3 +159,20 @@ let liveShieldTriggers700PermilleBeforeAbsorption () =
       (act actor killing-machine enemy))
     """
     eq (1000 - (176 - 100)) result.State.Units["enemy"].Hp
+
+[<TestCase(1,1,35)>]
+[<TestCase(1,2,70)>]
+[<TestCase(5,1,35)>]
+[<TestCase(5,3,105)>]
+let ultimateCountIsPerDistinctHitTargetNotPerClip level count expected =
+    let foes =
+        [ for i in 1..count -> $"(fighter e{i} dummy red)" ]
+    let result =
+        [ yield "(unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))"
+          yield "(scenario (seed 17) (max_turns 1)"
+          yield $"(fighter e epsilon blue (growth 3) (gauge 100) (ap 0) (attack 100) (critical_rate 0%%) (levels (the-world-is-ours {level})))"
+          yield! foes
+          yield "(act e the-world-is-ours))" ]
+        |> String.concat "\n"
+        |> runCoefficient
+    eq expected result.State.Units["e"].ActionPoints
