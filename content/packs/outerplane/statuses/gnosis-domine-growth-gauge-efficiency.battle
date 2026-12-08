@@ -1,0 +1,1 @@
+(status gnosis-domine-growth-gauge-efficiency (category unique) (duration permanent) (dispellable false) (modifier gauge_gain_rate rate 50% always dynamic))
