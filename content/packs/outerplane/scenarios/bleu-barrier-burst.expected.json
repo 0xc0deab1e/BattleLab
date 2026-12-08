@@ -1,0 +1,40 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "u": 500,
+    "e": 9531
+  },
+  "skills": [
+    "water-ball"
+  ],
+  "checks": {
+    "u": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "water-ball": 3
+      },
+      "statuses": [
+        "bleu-growth-critical-rate",
+        "bleu-water-ball-barrier",
+        "bleu-worker-rank-5"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "water-ball",
+      "burstLevel": 3
+    }
+  ]
+}

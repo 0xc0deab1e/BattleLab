@@ -1,0 +1,8 @@
+; Lv5 Water Ball at half HP includes the Lv5 passive and B3 cooldown reduction.
+(unit fixture-target (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+
+(scenario (seed 17) (max_turns 1)
+  (fighter u bleu blue (speed 100) (max_hp 1000) (hp 500) (attack 100) (critical_rate 0%) (growth 5) (gauge 100) (ap 160)
+    (levels (water-ball 5) (diligent-worker 5)))
+  (fighter e fixture-target red)
+  (act u water-ball (burst 3) e))
