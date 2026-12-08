@@ -36,5 +36,7 @@
    (trigger marian-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment marian-ee) welcome
    (effect gear-curse (each chosen (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
+ (unlock (equipment marian-ee-plus10) welcome
+   (effect gear-curse (each chosen (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
  (unlock (equipment marian-ee-plus10) tea-service
    (effect gear-curse (each enemies (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse))))))
