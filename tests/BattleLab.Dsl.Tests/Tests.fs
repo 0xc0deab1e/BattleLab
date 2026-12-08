@@ -10,6 +10,32 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase(false,false,100)>]
+[<TestCase(true,false,120)>]
+[<TestCase(true,true,100)>]
+let targetScopedPierceAndGearApplyOnlyOnTheDeclaredStatSource equipped assembled fireDamage =
+    let source = """
+(unit caster (stats (speed 150) (max_hp 100) (attack 100))
+ (skill area (input_targets none) (damage_policy area allow_revival)
+  (effect hit (targets enemies (integer_damage 1000 normal
+   (pierce_rate (if (element_is target fire) 1000 0))))))
+ (unlock (equipment primary manual) area
+  (effect hit (targets enemies (integer_damage 1000 normal
+   (pierce_rate (if (element_is target fire) 1000 0))
+   (damage_rate (if (element_is target fire) 200 0)))))))
+(unit dummy (stats (speed 1) (max_hp 200) (defense 1000)) (skill wait (input_targets none)))
+(scenario (seed 5) (max_turns 1) (fighter a caster blue (gauge 100) OPTIONS)
+ (fighter f dummy red (element fire)) (fighter w dummy red (element water)) (act a area))
+"""
+    let options =
+        [ if equipped then "(equipment primary)"
+          if assembled then
+              "(stat_source assembled) (speed 150) (max_hp 100) (attack 100) (defense 0) (effectiveness 0) (resilience 0) (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)" ]
+        |> String.concat " "
+    let result = source.Replace("OPTIONS",options) |> load |> ok |> Scenario.run |> ok
+    eq (200-fireDamage,150) (result.State.Units["f"].Hp,result.State.Units["w"].Hp)
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase("all", 120, 120, 120, 120)>]
 [<TestCase("light dark", 80, 100, 120, 120)>]
 let attackAdvantageIsResolvedPerTargetAcrossBothFormulas elements water fire light dark =

@@ -169,6 +169,7 @@ module EffectAst =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
+          PierceRateBonus: Value
           IgnoreDefense: bool
           Decision: HitDecision
           EvadeChance: Value

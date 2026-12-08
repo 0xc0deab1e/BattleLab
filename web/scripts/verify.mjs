@@ -102,6 +102,17 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const targetedPierce = await bothData({ op: 'batch', documents: [{
+        file: 'target-pierce.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100) (attack 100))
+          (skill hit (input_targets none) (damage_policy area allow_revival)
+            (effect strike (targets enemies (integer_damage 1000 normal
+              (pierce_rate (if (element_is target fire) 1000 0)))))))
+        (unit b (stats (speed 1) (max_hp 200) (defense 1000)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100))
+          (fighter f b red (element fire)) (fighter w b red (element water)) (act a hit))`,
+    }] });
+    assert.deepEqual(targetedPierce.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [100, 150]);
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

@@ -225,3 +225,4 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 ## 초월 HP 보정
 
 유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.
+`integer_damage`의 `(pierce_rate (if (element_is target fire) 300 0))`는 선택된 각 대상의 유효 속성을 읽고 공격 관통에 퍼밀 보정을 더한다. 기존 `damage_rate`와 `application_bonus`도 대상 조건식을 쓸 수 있다. 장비 보정을 해당 조립 상태에만 추가하려면 `(unlock (equipment ID manual) SKILL ...)` 또는 `(equipment ID assembled)`를 사용한다. 양쪽 입력에서 필요한 대상 한정 효과는 기존 `(equipment ID)`를 사용한다. 조립기에 이미 들어간 수치는 콘텐츠가 해당 경계를 선언한다.

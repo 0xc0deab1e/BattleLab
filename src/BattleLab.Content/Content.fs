@@ -41,6 +41,7 @@ and SkillChange =
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
 type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equipment of string
+            | EquipmentByStatSource of string * assembled: bool
 type BaseStats =
     { Speed: decimal
       MaxHp: int
@@ -139,6 +140,7 @@ module Content =
                 | Growth level -> input.Growth >= level
                 | GrowthByStatSource(level, assembled) -> input.Growth >= level && input.AssembledStats = assembled
                 | Equipment id -> Set.contains id input.Equipment
+                | EquipmentByStatSource(id, assembled) -> input.AssembledStats = assembled && Set.contains id input.Equipment
             let configureSkill id (skill: SkillDefinition) =
                     let baseTriggers = skill.Base.Triggers |> List.map _.Id
                     let baseEffects = skill.Base.Effects |> List.map fst

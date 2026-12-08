@@ -478,7 +478,7 @@ module EffectEvaluator =
                     read adjustment |> Result.map (QuantifiedDamage.replaceAttackStat proportional resolved))
         basis |> Result.bind (fun attack ->
             read skill.Factor |> Result.bind (fun factor ->
-                read skill.FlatPierce |> Result.bind (fun flat ->
+                evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
                         traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
                             traverse (conditionalDamageRate context) skill.RateBonuses |> Result.map (fun bonuses ->
@@ -490,7 +490,8 @@ module EffectEvaluator =
                                 let input =
                                     { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
                                       Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
-                                      PiercePowerRate = toPermille (attackStat PenetrationStat); FlatPiercePower = if skill.IgnoreDefense then 0I else flat
+                                      PiercePowerRate = toPermille (attackStat PenetrationStat) + truncate pierceRate
+                                      FlatPiercePower = if skill.IgnoreDefense then 0I else truncate flat
                                       DamageRate = rate NormalHit
                                       ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
                                       FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }

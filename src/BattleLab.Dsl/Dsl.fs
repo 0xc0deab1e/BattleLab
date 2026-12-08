@@ -369,7 +369,7 @@ module Dsl =
                 | "roll" -> RollHit
                 | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
-                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; IgnoreDefense = false
+                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false
                   Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
                   RateBonuses = []; Hits = [] }
             let update skill node =
@@ -377,6 +377,7 @@ module Dsl =
                 | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
+                | "pierce_rate", [amount] -> { skill with PierceRateBonus = read amount }
                 | "ignore_defense", [] -> { skill with IgnoreDefense = true }
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
@@ -1033,6 +1034,11 @@ module Dsl =
                             | "assembled" -> GrowthByStatSource(natural count, true)
                             | _ -> fail source "Expected manual or assembled stat source"
                         | "equipment",[id] -> Equipment(atom id)
+                        | "equipment",[id; source] ->
+                            match atom source with
+                            | "manual" -> EquipmentByStatSource(atom id, false)
+                            | "assembled" -> EquipmentByStatSource(atom id, true)
+                            | _ -> fail source "Expected manual or assembled"
                         | _ -> fail gate "Unknown unlock condition"
                     passives,(rule,reference skills key,[change body])::unlocks
                 | _ -> passives,unlocks) ([],[])
