@@ -25,6 +25,14 @@ let private run lines =
     let fixture = String.concat "\n" (probe :: lines)
     Dsl.loadMany (("fixture.battle", fixture) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/hilde.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase("strike", 930, 970)>]
 [<TestCase("area", 940, 975)>]
 let mitigatesDeclaredAreaOnlyBeforeSharing skill allyHp hildeHp =
@@ -94,3 +102,70 @@ let growthAndGearAvoidReapplyingAssembledStats assembled maxHp selfReduction =
     eq 25 h.ActionPoints
     eq (Rational.ofDecimal (decimal selfReduction / 10000M)) (EffectiveStats.value result.State h DamageReductionStat)
     eq (Rational.ofDecimal 0.048M) (EffectiveStats.value result.State a DamageReductionStat)
+
+[<TestCase(1,0,110)>]
+[<TestCase(2,0,120)>]
+[<TestCase(3,0,120)>]
+[<TestCase(4,0,130)>]
+[<TestCase(5,0,130)>]
+[<TestCase(1,1,110)>]
+[<TestCase(5,1,130)>]
+[<TestCase(1,2,110)>]
+[<TestCase(5,2,130)>]
+[<TestCase(1,3,110)>]
+[<TestCase(5,3,130)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor hilde blue (gauge 100) (growth 5) (ap 300) (attack 100) (max_hp 625)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (leave-it-to-me {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor leave-it-to-me {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,155)>]
+[<TestCase(2,0,165)>]
+[<TestCase(3,0,165)>]
+[<TestCase(4,0,165)>]
+[<TestCase(5,0,185)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor hilde blue  (growth 3) (ap 300) (attack 100) (max_hp 625)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (come-here-hound {level})))
+      (fighter enemy coefficient-dummy red (gauge 100))
+       (act enemy tap actor))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "come-here-hound")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,180)>]
+[<TestCase(2,0,190)>]
+[<TestCase(3,0,190)>]
+[<TestCase(4,0,210)>]
+[<TestCase(5,0,210)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor hilde blue (gauge 100) (growth 3) (ap 300) (attack 100) (max_hp 625)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (for-pandemonium {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor for-pandemonium {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

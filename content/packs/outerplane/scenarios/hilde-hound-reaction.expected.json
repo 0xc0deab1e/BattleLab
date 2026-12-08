@@ -8,7 +8,7 @@
     "h": 900,
     "a": 1000,
     "enemy": 1000,
-    "low": 700
+    "low": 404
   },
   "skills": [
     "probe-hit",
