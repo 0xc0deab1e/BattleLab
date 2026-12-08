@@ -18,11 +18,19 @@ let private run source = Dsl.loadMany (("rey-test.battle", source) :: pack) |> o
 let private talent (unit: BattleUnit) = unit.Statuses["rey-natural-talent"].Head.Stacks
 let private cooldown skill (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/rey.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(3, "water", 1, 20)>]
 [<TestCase(4, "earth", 2, 0)>]
 let bladeDanceUsesRawLevelAndElement level element stacks ap =
     let source =
-        [ "(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
+        [ "(unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))"
           "(scenario (seed 17) (max_turns 1)"
           sprintf " (fighter r rey blue (growth 3) (gauge 100) (levels (blade-dance %d)))" level
           sprintf " (fighter e dummy red (element %s))" element
@@ -36,7 +44,7 @@ let bladeDanceUsesRawLevelAndElement level element stacks ap =
 [<TestCase(2, 3, 120, 1)>]
 let pulseBurstKeepsTierOneCooldownEffect tier growth cost expected =
     let source =
-        [ "(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
+        [ "(unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))"
           "(scenario (seed 17) (max_turns 1)"
           sprintf " (fighter r rey blue (growth %d) (gauge 100) (ap %d))" growth cost
           " (fighter e dummy red)"
@@ -65,7 +73,7 @@ let maxTalentClearsUltimateAndTheNextOwnTurnRebuilds () =
 [<Test>]
 let burstThreeContactsBothEnemiesAndClearsUltimate () =
     let result = run """
-(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 3)
  (fighter r rey blue (growth 5) (gauge 100) (ap 160) (levels (faster-than-bullets 2)))
  (fighter e dummy red)
@@ -76,7 +84,7 @@ let burstThreeContactsBothEnemiesAndClearsUltimate () =
 """
     let contacts =
         result.Events |> List.choose (function
-            | UnquantifiedAttackHit (trace, id, _) when trace.Action.Choice.SkillId = "pulse-release" -> Some id
+            | DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "pulse-release")) -> Some row.Context.TargetId
             | _ -> None)
     eq [ "e"; "f" ] (List.sort contacts)
     eq 0 result.State.Units["r"].ActionPoints
@@ -89,7 +97,7 @@ let growthKeepsAllyBonusWithoutReapplyingAssembledOwner assembled =
             "(stat_source assembled) (speed 136) (max_hp 7618) (attack 2665) (defense 1326) (effectiveness 140) (resilience 144) (critical_rate 20%) (critical_damage 188%) (penetration 0%) (damage_increase 6%) (damage_reduction 0%) (critical_damage_reduction 0%)"
         else ""
     let source =
-        [ "(unit dummy (stats (speed 1) (max_hp 1000) (critical_damage 180%)) (skill wait (input_targets none)))"
+        [ "(unit dummy (stats (speed 1) (max_hp 10000) (critical_damage 180%)) (skill wait (input_targets none)))"
           "(scenario (seed 17) (max_turns 1)"
           sprintf " (fighter r rey blue (growth 6) (gauge 100) %s)" ownStats
           " (fighter a dummy blue) (fighter e dummy red)"
@@ -100,3 +108,69 @@ let growthKeepsAllyBonusWithoutReapplyingAssembledOwner assembled =
     eq (Rational.ofDecimal 1.88m) (value "r")
     eq (Rational.ofDecimal 1.88m) (value "a")
     eq 25 result.State.Units["r"].ActionPoints
+
+[<TestCase(1,0,150)>]
+[<TestCase(2,0,160)>]
+[<TestCase(3,0,170)>]
+[<TestCase(4,0,170)>]
+[<TestCase(5,0,190)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rey blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (blade-dance {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor blade-dance {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,190)>]
+[<TestCase(2,0,200)>]
+[<TestCase(3,0,200)>]
+[<TestCase(4,0,215)>]
+[<TestCase(5,0,230)>]
+[<TestCase(1,1,247)>]
+[<TestCase(5,1,299)>]
+[<TestCase(1,2,247)>]
+[<TestCase(5,2,299)>]
+[<TestCase(1,3,333)>]
+[<TestCase(5,3,385)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (true && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rey blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (pulse-release {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor pulse-release {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,250)>]
+[<TestCase(2,0,250)>]
+[<TestCase(3,0,260)>]
+[<TestCase(4,0,270)>]
+[<TestCase(5,0,290)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rey blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (faster-than-bullets {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor faster-than-bullets {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

@@ -264,23 +264,20 @@ let s1BurstThreeClearsDeltaCooldownsWhenDeltaWasTheInitialHealingTarget () =
 [<TestCase(1)>]
 [<TestCase(2)>]
 [<TestCase(3)>]
-let s1AndEveryBurstStageRecordContactWithoutInventingDamage burstLevel =
+let s1AndEveryBurstStageUseTheSharedPublishedAttackCoefficient burstLevel =
     let burst = if burstLevel = 0 then "" else sprintf "(burst %d)" burstLevel
     let template = """
-      (unit enemy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (unit enemy (stats (speed 1) (max_hp 1000)) (element dark) (skill wait (input_targets none)))
       (scenario (seed 727) (max_turns 1)
-        (fighter delta demiurge-delta blue (gauge 100) (ap 95) (growth 5))
+        (fighter delta demiurge-delta blue (gauge 100) (ap 95) (growth 5) (attack 100) (critical_rate 0%))
         (fighter enemy enemy red)
         (act delta code-purifier BURST enemy))
       """
     let source = template.Replace("BURST", burst)
     let result = batch source
-    let contacts = result.Events |> List.choose (function
-        | UnquantifiedAttackHit(trace, id, false) -> Some(trace.Action.Choice.SkillId, id)
-        | _ -> None)
-    eq ["code-purifier", "enemy"] contacts
-    eq 1000 result.State.Units["enemy"].Hp
-    eq false (result.Events |> List.exists (function AttackHit _ | DamageResolved _ -> true | _ -> false))
+    eq 860 result.State.Units["enemy"].Hp // ATK 100 × 1.400
+    eq 1 (result.Events |> List.filter (function AttackHit _ -> true | _ -> false) |> List.length)
+    eq true (result.Events |> List.exists (function DamageResolved _ -> true | _ -> false))
 [<Test>]
 let s3RevivesTheUnitThatHeldTheStatusWhenItDied () =
     let result = batch (File.ReadAllText(Path.Combine(root, "scenarios/delta-revival.battle")))
@@ -329,8 +326,14 @@ let registeredAmeLunaAndDeltaEtherBoostControlsBurstCostAvailabilityAndExpiry ()
 
 [<Test>]
 let etherBoostReducesCostButDoesNotUnlockAGrowthLockedBurst () =
-    let source = (combinedScenarioSource ()).Replace("(fighter luna demiurge-luna blue (growth 5)", "(fighter luna demiurge-luna blue (growth 3)").Replace("(max_turns 5)", "(max_turns 8)")
-    let simulation = Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok |> Scenario.prepare |> ok
+    let source = combinedScenarioSource ()
+    let scenario = Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok
+    let units =
+        scenario.Units |> List.map (fun unit ->
+            if unit.Input.Participant.Combatant.Id = "luna" then
+                Content.configure unit.Definition { unit.Input with Growth = 3 } |> ok
+            else unit)
+    let simulation = { scenario with MaxTurns = 8; Units = units } |> Scenario.prepare |> ok
     let choose skill targets sim =
         let decision = nextInput sim
         let next, _ = submitChoice skill 0 targets decision
@@ -366,3 +369,18 @@ let resistedApplicationGrowthUnlocksAtFourStarsButEntryApplicationCannot growth 
     eq 2 resisted.Length
     eq (Rational.ofInt expectedGauge) result.State.Units["delta"].Gauge
     eq expectedActivations (result.Events |> List.filter (function EffectActivated trace when trace.Action.Choice.SkillId = "delta-resisted-ally" -> true | _ -> false) |> List.length)
+
+[<TestCase(1,140)>]
+[<TestCase(2,150)>]
+[<TestCase(3,150)>]
+[<TestCase(4,150)>]
+[<TestCase(5,150)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = batch $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a demiurge-delta blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (code-purifier {level})))
+      (fighter d coefficient-dummy red) (act a code-purifier d))"""
+    eq (10000-damage) result.State.Units["d"].Hp

@@ -24,7 +24,7 @@ let private cases lines = String.concat "\n" (fixture :: lines) |> run
 
 let private contacts result =
     result.Events |> List.choose (function
-        | UnquantifiedAttackHit(trace, id, _) when trace.Action.Choice.SkillId = "gale-of-sword-princess" -> Some id
+        | DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "gale-of-sword-princess")) -> Some row.Context.TargetId
         | _ -> None)
 
 [<TestCase(1, 1, 4)>]
@@ -35,7 +35,7 @@ let untransformedGaleHitsOnlyChosenTargetThenGrantsAriel level turns cooldown =
     let result =
         cases
             [ "(scenario (seed 17) (max_turns 1)"
-              $" (fighter a ais-wallenstein blue (growth 3) (gauge 100) (levels (gale-of-sword-princess {level})))"
+              $" (fighter a ais-wallenstein blue (attack 100) (damage_increase 0%%) (critical_rate 0%%) (growth 3) (gauge 100) (levels (gale-of-sword-princess {level})))"
               " (fighter e foe red) (fighter f foe red)"
               " (act a gale-of-sword-princess e))" ]
     let ais = result.State.Units["a"]
@@ -50,7 +50,7 @@ let firstGaleAtFourStarsUsesNoTargetAndAttacksAllEnemies growth ap =
     let result =
         cases
             [ "(scenario (seed 17) (max_turns 1)"
-              $" (fighter a ais-wallenstein blue (growth {growth}) (gauge 100))"
+              $" (fighter a ais-wallenstein blue (attack 100) (damage_increase 0%%) (critical_rate 0%%) (growth {growth}) (gauge 100))"
               " (fighter ally foe blue) (fighter e foe red) (fighter f foe red)"
               " (act a gale-of-sword-princess))" ]
     eq ["e"; "f"] (contacts result)
@@ -64,7 +64,7 @@ let swiftBurstGrantsArielAndSecondTierClearsGale burst ap expected =
     let result =
         cases
             [ "(scenario (seed 17) (max_turns 2)"
-              $" (fighter a ais-wallenstein blue (growth 3) (speed 100) (gauge 100) (ap {ap}) (levels (swift-strike 5)))"
+              $" (fighter a ais-wallenstein blue (attack 100) (damage_increase 0%%) (critical_rate 0%%) (growth 3) (speed 100) (gauge 100) (ap {ap}) (levels (swift-strike 5)))"
               " (fighter e foe red (speed 1))"
               " (act a gale-of-sword-princess e)"
               $" (act a swift-strike (burst {burst}) e))" ]
@@ -78,7 +78,7 @@ let burstThreeCarriesArielIntoImmediateUntargetedGale () =
     let result =
         cases
             [ "(scenario (seed 17) (max_turns 2)"
-              " (fighter a ais-wallenstein blue (growth 5) (gauge 100) (ap 160))"
+              " (fighter a ais-wallenstein blue (attack 100) (damage_increase 0%) (critical_rate 0%) (growth 5) (gauge 100) (ap 160))"
               " (fighter e foe red (gauge 99)) (fighter f foe red)"
               " (act a swift-strike (burst 3) e)"
               " (act a gale-of-sword-princess))" ]
@@ -98,3 +98,28 @@ let gearAppliesOneRateAcrossTwoHitsBeforeAisActs gear priority =
               " (fighter e foe red (gauge 101)) (fighter f foe red (gauge 100))"
               " (act e jab a) (act f jab a))" ]
     eq (Rational.ofInt priority) result.State.Units["a"].Gauge
+
+[<TestCase(1, 0, 117)>]
+[<TestCase(2, 1, 107)>]
+[<TestCase(5, 2, 107)>]
+[<TestCase(5, 3, 336)>]
+let swiftUsesSeparateBurstCoefficients level tier hpLost =
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let result = cases [
+        "(scenario (seed 17) (max_turns 1)"
+        $" (fighter a ais-wallenstein blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 5) (gauge 100) (ap 160) (levels (swift-strike {level})))"
+        " (fighter e foe red)"
+        $" (act a swift-strike{burst} e))" ]
+    eq (1000-hpLost) result.State.Units["e"].Hp
+
+[<TestCase(3)>]
+[<TestCase(4)>]
+let galeUsesFormTargetingAndClip growth =
+    let action = if growth = 3 then "(act a gale-of-sword-princess e))" else "(act a gale-of-sword-princess))"
+    let result = cases [
+        "(scenario (seed 17) (max_turns 1)"
+        $" (fighter a ais-wallenstein blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth {growth}) (gauge 100) (levels (gale-of-sword-princess 5)))"
+        " (fighter e foe red) (fighter f foe red)"
+        action ]
+    eq 827 result.State.Units["e"].Hp
+    eq (if growth=3 then 1000 else 827) result.State.Units["f"].Hp

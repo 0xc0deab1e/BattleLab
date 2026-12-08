@@ -65,3 +65,18 @@ let boundaryHealsAtLevelThreeAndAbsorbsFiveHundredDamage () =
     eq 660 a.Hp
     eq 25 e.ActionPoints
     eq (Some 2) a.Statuses["eva-boundary-shield"].Head.RemainingTurns
+
+[<TestCase(1,135)>]
+[<TestCase(2,145)>]
+[<TestCase(3,155)>]
+[<TestCase(4,165)>]
+[<TestCase(5,165)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a eva blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (firing-lens {level})))
+      (fighter d coefficient-dummy red) (act a firing-lens d))"""
+    eq (10000-damage) result.State.Units["d"].Hp

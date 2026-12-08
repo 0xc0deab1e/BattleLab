@@ -18,7 +18,7 @@ let private pack =
 let private fixture = """
 (status rehearsal-buff (category buff) (duration owner_turn_end 4))
 (status rehearsal-other-buff (category buff) (duration owner_turn_end 4))
-(unit dolly-rehearsal (stats (speed 80) (max_hp 1000))
+(unit dolly-rehearsal (stats (speed 80) (max_hp 1000)) (element earth)
  (skill rehearsal-basic (slot 1) (input_targets none))
  (skill rehearsal-special (slot 2) (input_targets none))
  (passive (trigger enter entered_battle owner 1
@@ -42,7 +42,7 @@ let levelRatesAndCooldowns level attackRate slowRate silenceRate stillCooldown =
     let runSkill skill target =
         run (String.concat "\n" [
             "(scenario (seed 17) (max_turns 1)"
-            $" (fighter a dolly blue (gauge 100) (effectiveness 999) (levels ({skill} {level})))"
+            $" (fighter a dolly blue (gauge 100) (effectiveness 999) (attack 100) (critical_rate 0%%) (levels ({skill} {level})))"
             " (fighter e dolly-rehearsal red) (fighter f dolly-rehearsal red)"
             $" (act a {skill}{target}))" ])
     let check id count rate (result: ScenarioResult) =
@@ -68,7 +68,7 @@ let cumulativeBurstDispelAndCooldown burst (growth: int) (ap: int) remainingBuff
     let selection = if burst = 0 then "" else $" (burst {burst})"
     let result = run (String.concat "\n" [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter a dolly blue (gauge 100) (growth {growth}) (ap {ap}) (effectiveness 999) (levels (sweet-dreams 5)))"
+        $" (fighter a dolly blue (gauge 100) (growth {growth}) (ap {ap}) (effectiveness 999) (attack 100) (critical_rate 0%%) (levels (sweet-dreams 5)))"
         " (fighter e dolly-rehearsal red) (fighter f dolly-rehearsal red)"
         $" (act a sweet-dreams{selection}))" ])
     eq 0 result.State.Units["a"].ActionPoints
@@ -94,7 +94,7 @@ let gearUsesSameSpeedStatus (equipment: string) turns =
 let silencePreventsSpecialChoiceUntilTwoEnemyTurns () =
     let setup = """
 (scenario (seed 17) (max_turns 4)
- (fighter a dolly blue (gauge 100) (speed 1) (effectiveness 999) (levels (sweet-dreams 5)))
+ (fighter a dolly blue (gauge 100) (speed 1) (effectiveness 999) (attack 100) (critical_rate 0%) (levels (sweet-dreams 5)))
  (fighter e dolly-rehearsal red (gauge 99))
  (act a sweet-dreams)
 """
@@ -106,3 +106,22 @@ let silencePreventsSpecialChoiceUntilTwoEnemyTurns () =
     match early with
     | Error (ScenarioRunError.Engine (UnavailableSkill ("e", "rehearsal-special"))) -> ()
     | other -> Assert.Fail($"Expected the silenced enemy’s special skill to be unavailable, got {other}")
+
+[<TestCase(1, 120, 137)>]
+[<TestCase(2, 130, 147)>]
+[<TestCase(3, 130, 147)>]
+[<TestCase(4, 140, 157)>]
+[<TestCase(5, 150, 167)>]
+let publishedAttackMultipliersAtEachRank (level:int) (basicDamage:int) (ultimateDamage:int) =
+    let apply skill target =
+        run (String.concat "\n" [
+            "(scenario (seed 17) (max_turns 1)"
+            $" (fighter a dolly blue (gauge 100) (attack 100) (critical_rate 0%%) (levels ({skill} {level})))"
+            " (fighter e dolly-rehearsal red) (fighter f dolly-rehearsal red)"
+            $" (act a {skill}{target}))" ])
+    let basic = apply "i-sleepwalk" " e"
+    eq (1000 - basicDamage) basic.State.Units["e"].Hp
+    eq 1000 basic.State.Units["f"].Hp
+    let ultimate = apply "sweet-dreams" ""
+    eq (1000 - ultimateDamage) ultimate.State.Units["e"].Hp
+    eq (1000 - ultimateDamage) ultimate.State.Units["f"].Hp

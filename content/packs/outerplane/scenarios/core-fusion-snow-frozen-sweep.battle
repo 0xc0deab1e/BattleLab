@@ -1,6 +1,6 @@
 (unit frost-target (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
- (fighter s core-fusion-snow blue (growth 5) (gauge 100) (ap 160) (levels (snow-break 5)))
+ (fighter s core-fusion-snow blue (attack 100) (speed 100) (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (ap 160) (levels (snow-break 5)))
  (fighter f frost-target red (element fire) (resilience 999))
  (fighter w frost-target red (element water) (resilience 999))
  (act s snow-break (burst 3)))

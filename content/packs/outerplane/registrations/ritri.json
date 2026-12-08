@@ -5,7 +5,9 @@
         "https://kr.outerpedia.com/characters/ritri",
         "https://outerpedia.com/characters/ritri",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000048.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702, 2026-12-07; Lv.120 6성 기아스 ON 도감",
       "observations": [
@@ -36,6 +38,10 @@
         {
           "rule": "피해 합성 순서, 부여자 사망 시 보호 종료, 피격과 접촉의 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -43,11 +49,11 @@
       ],
       "omissions": [
         {
-          "subject": "실드와 피해",
-          "specification": "S3 최대 HP 비례 실드 및 각 스킬·버스트의 정량 피해",
-          "missing": "실드·피해 계수",
+          "subject": "S3 실드",
+          "specification": "최대 HP 비례 실드",
+          "missing": "실드 계수 및 보호막 적용 경계",
           "required": "인게임 계수 관측",
-          "impact": "방어 예측에는 S3 실드가 반영되지 않습니다.",
+          "impact": "S3 실드 흡수는 미반영",
           "observation": "observations/ritri.md"
         },
         {

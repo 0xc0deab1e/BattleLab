@@ -6,8 +6,8 @@
   },
   "hp": {
     "t": 1000,
-    "open": 1000,
-    "guarded": 1000
+    "open": 856,
+    "guarded": 856
   },
   "skills": [
     "break-surface"

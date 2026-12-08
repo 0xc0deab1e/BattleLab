@@ -27,7 +27,8 @@
       "sources": [
         "https://kr.outerpedia.com/characters/nella",
         "https://outerpedia.com/characters/nella",
-        "https://www.gacha.gg/outerplane/characters/nella"
+        "https://www.gacha.gg/outerplane/characters/nella",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 표시값, HP 초월 근사 역산",
       "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP",
@@ -42,6 +43,10 @@
         {
           "rule": "초월 단계, B2 가산, 강화 공격, 신속 대응 경계, 강화 부활 HP/CT, 기본 HP 및 Import ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 8301의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -57,11 +62,11 @@
           "observation": "observations/nella.md"
         },
         {
-          "subject": "피해 및 체인",
-          "specification": "S1 피해, WG·CP·체인, 협공 회복",
-          "missing": "정량 계수 및 체인 계약",
-          "required": "실측 및 체인 모델",
-          "impact": "비정량 접촉만 처리",
+          "subject": "WG·CP·체인",
+          "specification": "WG·CP·체인 및 협공 회복",
+          "missing": "체인 계약",
+          "required": "별도 공용 기능 검증",
+          "impact": "체인·협공 특수 회복 미지원",
           "observation": "observations/nella.md"
         }
       ]

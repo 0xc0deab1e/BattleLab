@@ -1,4 +1,4 @@
-; The area attack is synthetic. Both branches use Drakhan's confirmed fixed damage.
+; The area attack is synthetic. Drakhan's quantified attack or its fixed follow-on cannot revive the defeated Astei at Burst 2.
 (unit fixture-area-attacker
  (stats (speed 120) (max_hp 1000))
  (skill barrage (input_targets none) (damage_policy area allow_revival)

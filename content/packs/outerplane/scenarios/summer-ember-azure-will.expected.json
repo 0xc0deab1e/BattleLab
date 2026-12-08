@@ -5,8 +5,8 @@
     "kind": "ongoing"
   },
   "hp": {
-    "ember": 1000,
-    "target": 600
+    "ember": 500,
+    "target": 446
   },
   "skills": [
     "dolphin-charge",

@@ -28,7 +28,8 @@
       "sources": [
         "https://kr.outerpedia.com/characters/eva",
         "https://outerpedia.com/characters/eva",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000009.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000009.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 기본 표시값, 레벨별 원본 JSON",
       "scope": "일반 에바의 회복·결계·AP 및 쿨타임 순환",
@@ -43,6 +44,10 @@
         {
           "rule": "회복 최대 HP 기준, B2/B3 입력 계약, 실드 재부여 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 901의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -50,11 +55,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해와 WG/체인",
-          "specification": "평타 피해와 체인 피니시·협공은 별도 피해/실드와 약점 게이지 효과를 가집니다.",
-          "missing": "공격 계수·명중 및 체인 실드 계수·WG",
-          "required": "인게임 관측과 체인 구현",
-          "impact": "평타 접촉만 기록하고 체인과 WG를 평가하지 않습니다.",
+          "subject": "WG·체인",
+          "specification": "체인 피니시·협공의 별도 피해/실드와 약점 게이지",
+          "missing": "별도 체인 실드/WG",
+          "required": "체인 기능 검증",
+          "impact": "체인과 WG는 평가하지 않음",
           "observation": "observations/eva.md"
         },
         {

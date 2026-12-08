@@ -22,6 +22,14 @@ let private attacks result =
         | SkillUsed trace when trace.Action.Choice.SkillId = "help-me-sis" -> Some(trace.Action.Kind, trace.Action.Choice.Targets)
         | _ -> None)
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/roxie.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 25, 4)>]
 [<TestCase(2, 25, 4)>]
 [<TestCase(3, 25, 3)>]
@@ -64,7 +72,7 @@ let growthTeamCriticalChanceDoesNotDoubleApplyImportedOwner assembled =
         "(stat_source assembled) (speed 124) (max_hp 7597) (attack 2683) (defense 1224) "
         + "(effectiveness 140) (resilience 130) (critical_rate 21%) (critical_damage 180%) "
         + "(penetration 0%) (damage_increase 6%) (damage_reduction 0%) (critical_damage_reduction 0%)"
-    let source = if assembled then fixture.Replace("roxie blue (growth 6)", "roxie blue (growth 6) " + raw) else fixture
+    let source = if assembled then fixture.Replace("roxie blue (growth 6)", "roxie blue (growth 6) " + raw).Replace("(help-me-sis 4)) (attack 100)", "(help-me-sis 4))") else fixture
     let result = run source
     let crit id = EffectiveStats.value result.State result.State.Units[id] CriticalRateStat
     eq (Rational.ofDecimal 0.21m) (crit "roxie")
@@ -73,10 +81,94 @@ let growthTeamCriticalChanceDoesNotDoubleApplyImportedOwner assembled =
 
 [<Test>]
 let thirdBurstClearsUltAndQueuesTheSameFastestEnemyFollowUp () =
-    let result = run "(unit roxie-ranger-fixture\n (stats (speed 120) (max_hp 900))\n (battle_type ranger)\n (skill ranger-opener (input_targets enemies 1)\n   (effect contacts (targets enemies (attack_contact)))))\n(unit roxie-mage-fixture (stats (speed 110) (max_hp 800)) (battle_type mage) (skill wait (input_targets none)))\n(unit roxie-slow-fixture (stats (speed 40) (max_hp 700)) (skill wait (input_targets none)))\n(unit roxie-fast-fixture (stats (speed 80) (max_hp 600)) (skill wait (input_targets none)))\n(scenario (seed 147) (max_turns 2)\n (fighter ranger roxie-ranger-fixture blue)\n (fighter mage roxie-mage-fixture blue)\n (fighter roxie roxie blue (growth 5) (gauge 100) (ap 140) (levels (help-me-sis 4)))\n (fighter slow roxie-slow-fixture red)\n (fighter fast roxie-fast-fixture red)\n (act roxie twin-tornado)\n (act roxie chilling-isnt-it (burst 3) slow))"
+    let result = run "(unit roxie-ranger-fixture\n (stats (speed 120) (max_hp 900))\n (battle_type ranger)\n (skill ranger-opener (input_targets enemies 1)\n   (effect contacts (targets enemies (attack_contact)))))\n(unit roxie-mage-fixture (stats (speed 110) (max_hp 800)) (battle_type mage) (skill wait (input_targets none)))\n(unit roxie-slow-fixture (stats (speed 40) (max_hp 700)) (skill wait (input_targets none)))\n(unit roxie-fast-fixture (stats (speed 80) (max_hp 600)) (skill wait (input_targets none)))\n(scenario (seed 147) (max_turns 2)\n (fighter ranger roxie-ranger-fixture blue)\n (fighter mage roxie-mage-fixture blue)\n (fighter roxie roxie blue (growth 5) (attack 100) (gauge 100) (ap 140) (levels (help-me-sis 4)))\n (fighter slow roxie-slow-fixture red)\n (fighter fast roxie-fast-fixture red)\n (act roxie twin-tornado)\n (act roxie chilling-isnt-it (burst 3) slow))"
     let subject = result.State.Units["roxie"]
     eq [(FollowUp, ["fast"])] (attacks result)
     eq 0 (cooldown subject "twin-tornado")
     eq 2 (cooldown subject "help-me-sis")
     eq 0 subject.ActionPoints
     eq (Rational.ofInt 40) subject.Gauge
+
+[<TestCase(1,0,130)>]
+[<TestCase(2,0,140)>]
+[<TestCase(3,0,150)>]
+[<TestCase(4,0,160)>]
+[<TestCase(5,0,160)>]
+[<TestCase(1,1,130)>]
+[<TestCase(5,1,160)>]
+[<TestCase(1,2,130)>]
+[<TestCase(5,2,160)>]
+[<TestCase(1,3,175)>]
+[<TestCase(5,3,205)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor roxie blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (chilling-isnt-it {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor chilling-isnt-it {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "chilling-isnt-it")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,180)>]
+[<TestCase(2,0,190)>]
+[<TestCase(3,0,190)>]
+[<TestCase(4,0,190)>]
+[<TestCase(5,0,205)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (unit caster-unit (stats (speed 100) (max_hp 1000)) (battle_type ranger) (skill mark (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor roxie blue  (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (help-me-sis {level})))
+      (fighter enemy coefficient-dummy red )
+      (fighter caster caster-unit blue (gauge 100)) (act caster mark enemy))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,133)>]
+[<TestCase(2,0,143)>]
+[<TestCase(3,0,163)>]
+[<TestCase(4,0,163)>]
+[<TestCase(5,0,163)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor roxie blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (twin-tornado {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor twin-tornado {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("", 133)>]
+[<TestCase("(apply first)", 159)>]
+[<TestCase("(apply first) (apply second) (apply tagged)", 186)>]
+let tornadoCountsOnlyDebuffInstances setup damage =
+    let result = runCoefficient $"""
+    (status first (category debuff))
+    (status second (category debuff))
+    (status tagged (category buff))
+    (unit dummy (element water) (stats (speed 1) (max_hp 10000))
+      (passive (trigger prep entered_battle owner 1 (each self {setup} (sequence))))
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor roxie blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%))
+      (fighter enemy dummy red)
+      (act actor twin-tornado))"""
+    eq (10000 - damage) result.State.Units["enemy"].Hp

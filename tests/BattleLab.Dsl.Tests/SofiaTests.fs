@@ -17,6 +17,14 @@ let private pack =
 
 let private run source = Dsl.loadMany (("sofia-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/sofia.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, false, 10)>]
 [<TestCase(2, false, 15)>]
 [<TestCase(3, false, 15)>]
@@ -28,7 +36,7 @@ let lungePriorityFollowsLevelAndEquipment level equipped expected =
     let result = run $"""
     (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter s sofia blue (growth 6) (gauge 100) (levels (lunge {level})) {equipment})
+      (fighter s sofia blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 6) (gauge 100) (levels (lunge {level})) {equipment})
       (fighter e dummy red)
       (act s lunge e))
     """
@@ -45,7 +53,7 @@ let assistingUsesItsOwnPriorityRatherThanAddingTheLevelOneBonus () =
     (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
       (fighter c caller blue (gauge 100))
-      (fighter s sofia blue (growth 2) (levels (lunge 1)) (equipment sofia-ee-plus10))
+      (fighter s sofia blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 2) (levels (lunge 1)) (equipment sofia-ee-plus10))
       (fighter e dummy red)
       (act c call e))
     """
@@ -65,7 +73,7 @@ let quickAssaultBurstSpeedDurationAndGating burst growth ap twoAllies levelFive 
       (skill partner-strike (input_targets enemies 1) (effect damage (targets chosen (damage 10)))))
     (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter s sofia blue (growth {growth}) (gauge 100) (levels (quick-assault {level})) (ap {ap}))
+      (fighter s sofia blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth {growth}) (gauge 100) (levels (quick-assault {level})) (ap {ap}))
       (fighter a partner blue) {extra}
       (fighter e dummy red)
       (act s quick-assault (burst {burst}) e))
@@ -74,4 +82,70 @@ let quickAssaultBurstSpeedDurationAndGating burst growth ap twoAllies levelFive 
     eq 0 sofia.ActionPoints
     eq (if levelFive = 1 then 1 else 2) sofia.Cooldowns["quick-assault"]
     eq (Some duration) sofia.Statuses["outerplane-speed-up"].Head.RemainingTurns
-    eq (if twoAllies = 1 then 1000 else 990) result.State.Units["e"].Hp
+    eq (1000 - (if burst=1 then 184 elif burst=2 then 276 else 346) - (if twoAllies = 1 then 0 else 10)) result.State.Units["e"].Hp
+
+[<TestCase(1,0,145)>]
+[<TestCase(2,0,145)>]
+[<TestCase(3,0,155)>]
+[<TestCase(4,0,165)>]
+[<TestCase(5,0,165)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor sofia blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (lunge {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor lunge {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,184)>]
+[<TestCase(2,0,194)>]
+[<TestCase(3,0,194)>]
+[<TestCase(4,0,204)>]
+[<TestCase(5,0,204)>]
+[<TestCase(1,1,184)>]
+[<TestCase(5,1,204)>]
+[<TestCase(1,2,276)>]
+[<TestCase(5,2,306)>]
+[<TestCase(1,3,312)>]
+[<TestCase(5,3,346)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor sofia blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (quick-assault {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor quick-assault {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,243)>]
+[<TestCase(2,0,253)>]
+[<TestCase(3,0,253)>]
+[<TestCase(4,0,263)>]
+[<TestCase(5,0,273)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor sofia blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (noble-strike {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor noble-strike {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

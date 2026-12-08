@@ -30,7 +30,9 @@
       "verification": "Untested",
       "sources": [
         "https://kr.outerpedia.com/characters/valentine",
-        "https://annoucements.outerplane.major7.kr/2025/12/01/update-12-02-tue-patch-note/"
+        "https://annoucements.outerplane.major7.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값",
       "scope": "AG 증가/감소, 속도·치명·공격 버프, 추가 턴, 버스트, 협공, 6성 AP 및 전용장비",
@@ -45,6 +47,10 @@
         {
           "rule": "대상 선정·B1 게이지 가산 해석·S2 입력 계약·전용장비 속도 효과 지속과 중복",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·체인·WG·CP",
-          "specification": "S1/S3 피해 및 체인/협공 패시브",
-          "missing": "피해 계수와 별도 협공 패시브",
-          "required": "실측 및 체인 모델",
-          "impact": "일반 피해/체인 효과 제외",
+          "subject": "체인·WG·CP",
+          "specification": "별도 체인/협공 패시브",
+          "missing": "공용 체인 실행 및 협공 패시브",
+          "required": "공용 기능 검증",
+          "impact": "체인·WG·CP 영향은 제외",
           "observation": "observations/valentine.md"
         },
         {

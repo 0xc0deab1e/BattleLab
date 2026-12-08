@@ -28,6 +28,13 @@ let private sources action =
 let private duration status (unit: BattleUnit) =
     unit.Statuses[status].Head.RemainingTurns
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/yuri.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 0, 1, 0, 40)>]
 [<TestCase(2, 0, 1, 0, 40)>]
 [<TestCase(3, 1, 1, 80, 80)>]
@@ -38,7 +45,7 @@ let secondSkillPreservesSourceRatesAndBurstCost level burst growth ap expectedRa
     let source =
         String.concat "\n"
             [ "(scenario (seed 17) (max_turns 1)"
-              $" (fighter y yuri blue (growth {growth}) (gauge 100) (effectiveness 999) (ap {ap}) (levels (no-i-really-cant {level})))"
+              $" (fighter y yuri blue (attack 100) (damage_increase 0%%) (critical_rate 0%%) (growth {growth}) (gauge 100) (effectiveness 999) (ap {ap}) (levels (no-i-really-cant {level})))"
               " (fighter a yuri-ally blue)"
               " (fighter e yuri-enemy red)"
               $" (act y no-i-really-cant {suffix} e))" ]
@@ -69,7 +76,7 @@ let thirdSkillBuffsBothAlliesAndCleansesOnlyTheCaster level turns remaining cool
               "   (each enemies (apply yuri-test-debuff-a) (apply yuri-test-debuff-b))))"
               " (skill wait (input_targets none)))"
               "(scenario (seed 17) (max_turns 1)"
-              $" (fighter y yuri blue (gauge 100) (levels (yiiiiiiiiikes {level})))"
+              $" (fighter y yuri blue (attack 100) (damage_increase 0%%) (critical_rate 0%%) (gauge 100) (levels (yiiiiiiiiikes {level})))"
               " (fighter a yuri-ally blue)"
               " (fighter e yuri-debuff-seeder red)"
               " (act y yiiiiiiiiikes))" ]
@@ -106,7 +113,7 @@ let gearUsesOneEffectivenessCheckedTaunt equipment rate =
     let source =
         String.concat "\n"
             [ "(scenario (seed 17) (max_turns 1)"
-              $" (fighter y yuri blue (gauge 100) (effectiveness 999) {equipment})"
+              $" (fighter y yuri blue (attack 100) (damage_increase 0%%) (critical_rate 0%%) (gauge 100) (effectiveness 999) {equipment})"
               " (fighter e yuri-enemy red)"
               " (act y i-cant-do-it e))" ]
     let result = run (sources source) |> ok
@@ -129,7 +136,7 @@ let gearTauntForcesOnlyTheBasicAttackAgainstYuri () =
         let source =
             String.concat "\n"
                 [ "(scenario (seed 17) (max_turns 2)"
-                  " (fighter y yuri blue (gauge 100) (effectiveness 999) (equipment yuri-ee yuri-ee-plus10))"
+                  " (fighter y yuri blue (attack 100) (damage_increase 0%) (critical_rate 0%) (gauge 100) (effectiveness 999) (equipment yuri-ee yuri-ee-plus10))"
                   " (fighter a yuri-ally blue)"
                   " (fighter e yuri-enemy red (gauge 99))"
                   " (act y i-cant-do-it e)"
@@ -143,3 +150,47 @@ let gearTauntForcesOnlyTheBasicAttackAgainstYuri () =
     match runEnemy "enemy-strike" "a" with
     | Error(ScenarioRunError.Engine (InvalidActionTargets("e", _))) -> ()
     | other -> Assert.Fail($"Expected taunt to reject an alternate target: {other}")
+
+[<TestCase(1,0,103)>]
+[<TestCase(2,0,113)>]
+[<TestCase(3,0,123)>]
+[<TestCase(4,0,133)>]
+[<TestCase(5,0,144)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor yuri blue (gauge 100) (growth 3) (ap 300) (attack 100) (max_hp 1000)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (i-cant-do-it {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor i-cant-do-it {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,154)>]
+[<TestCase(2,0,164)>]
+[<TestCase(3,0,164)>]
+[<TestCase(4,0,174)>]
+[<TestCase(5,0,184)>]
+[<TestCase(1,1,154)>]
+[<TestCase(5,1,184)>]
+[<TestCase(1,2,231)>]
+[<TestCase(5,2,276)>]
+[<TestCase(1,3,231)>]
+[<TestCase(5,3,276)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor yuri blue (gauge 100) (growth 5) (ap 300) (attack 100) (max_hp 1000)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (no-i-really-cant {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor no-i-really-cant {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

@@ -28,7 +28,15 @@ let private run source =
 let private statuses (result: ScenarioResult) target = result.State.Units[target].Statuses
 let private duration result target id = (statuses result target |> Map.find id).Head.RemainingTurns
 let private contacts (result: ScenarioResult) =
-    result.Events |> List.choose (function UnquantifiedAttackHit (_, id, _) -> Some id | _ -> None)
+    result.Events |> List.choose (function UnquantifiedAttackHit (_, id, _) -> Some id | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.TargetId | _ -> None)
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/core-fusion-eternal.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(3, 4, 2)>]
 [<TestCase(4, 3, 2)>]
@@ -36,7 +44,7 @@ let private contacts (result: ScenarioResult) =
 let deathSentenceUsesSeparateAttackAndDebuffScopes (level: int) cooldown remaining =
     let source = String.concat "\n" [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter e core-fusion-eternal blue (growth 6) (gauge 100) (effectiveness 500) (levels (death-sentence {level})))"
+        $" (fighter e core-fusion-eternal blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 6) (gauge 100) (effectiveness 500) (levels (death-sentence {level})))"
         " (fighter a dummy red (attack 100) (gauge 30))"
         " (fighter b dummy red (attack 200) (gauge 90))"
         " (fighter c dummy red (attack 300) (gauge 80))"
@@ -58,7 +66,7 @@ let deathSentenceUsesSeparateAttackAndDebuffScopes (level: int) cooldown remaini
 let fusionPassiveLevelTwoAllowsImmediateSecondSelection () =
     let scenario = String.concat "\n" [
         "(scenario (seed 17) (max_turns 2)"
-        " (fighter e core-fusion-eternal blue (growth 5) (gauge 100) (effectiveness 500)"
+        " (fighter e core-fusion-eternal blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (effectiveness 500)"
         "   (levels (death-sentence 5) (peaceful-death 5) (eternal-fusion-passive 2)))"
         " (fighter a dummy red (gauge 99))"
         " (fighter b dummy red)"
@@ -75,7 +83,7 @@ let fusionPassiveLevelTwoAllowsImmediateSecondSelection () =
 let guidingLanternBurstTargetsOneAndDoesNotFakeTheft (burst: int) (ap: int) expectedBuffs =
     let source = String.concat "\n" [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter e core-fusion-eternal blue (growth 5) (gauge 100) (ap {ap}) (effectiveness 500) (levels (guiding-lantern 5)))"
+        $" (fighter e core-fusion-eternal blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 5) (gauge 100) (ap {ap}) (effectiveness 500) (levels (guiding-lantern 5)))"
         " (fighter a dummy red (element earth))"
         " (fighter b dummy red)"
         $" (act e guiding-lantern (burst {burst}) a))" ]
@@ -97,5 +105,71 @@ let equipmentPlusTenProtectsActualDeathSentenceContacts (equipment: string) prot
         " (fighter a dummy red)"
         " (act e death-sentence a))" ]
     let result = run source
-    eq [protectedContact] (result.Events |> List.choose (function UnquantifiedAttackHit (_, "a", blocked) -> Some blocked | _ -> None))
+    eq [protectedContact] (result.Events |> List.choose (function UnquantifiedAttackHit (_, "a", blocked) -> Some blocked | DamageResolved row when row.Context.TargetId = "a" && row.Context.Profile.Kind = AttackDamageKind -> Some false | _ -> None))
     eq (Rational.ofInt 500) (EffectiveStats.value result.State result.State.Units["e"] EffectivenessStat)
+
+[<TestCase(1,0,83)>]
+[<TestCase(2,0,93)>]
+[<TestCase(3,0,93)>]
+[<TestCase(4,0,108)>]
+[<TestCase(5,0,118)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor core-fusion-eternal blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (peaceful-death {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor peaceful-death {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,120)>]
+[<TestCase(2,0,130)>]
+[<TestCase(3,0,130)>]
+[<TestCase(4,0,130)>]
+[<TestCase(5,0,150)>]
+[<TestCase(1,1,360)>]
+[<TestCase(5,1,420)>]
+[<TestCase(1,2,414)>]
+[<TestCase(5,2,483)>]
+[<TestCase(1,3,558)>]
+[<TestCase(5,3,627)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor core-fusion-eternal blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (guiding-lantern {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor guiding-lantern {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,157)>]
+[<TestCase(2,0,167)>]
+[<TestCase(3,0,167)>]
+[<TestCase(4,0,167)>]
+[<TestCase(5,0,187)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor core-fusion-eternal blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (death-sentence {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor death-sentence {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

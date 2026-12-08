@@ -6,7 +6,7 @@
   },
   "hp": {
     "p": 1000,
-    "target": 1000,
+    "target": 744,
     "idle": 1000
   },
   "skills": [

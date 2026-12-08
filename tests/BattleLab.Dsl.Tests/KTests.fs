@@ -28,6 +28,14 @@ let private fixture = """
    (each self (apply boon-1) (apply boon-2)))))
 """
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/k.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 2, 80, 1)>]
 [<TestCase(2, 3, 120, 1)>]
 [<TestCase(3, 5, 160, 2)>]
@@ -36,7 +44,7 @@ let burstCallsDocumentedCountAgainstOriginalTarget tier growth cost copies =
     let source = String.concat "\n" [
         fixture
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter k1 k blue (growth {growth}) (gauge 100) (ap {cost}))"
+        $" (fighter k1 k blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth {growth}) (gauge 100) (ap {cost}))"
         $" (fighter a reserve blue) {ally2} (fighter e foe red)"
         $" (act k1 sliding-uppercut (burst {tier}) e))" ]
     let result = run source
@@ -56,7 +64,7 @@ let equipmentRemovesOneOrTwoBuffsWithoutDoubleApplication gear remaining =
     let source = String.concat "\n" [
         fixture
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter k1 k blue (gauge 100) (effectiveness 999) {gear})"
+        $" (fighter k1 k blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (effectiveness 999) {gear})"
         " (fighter e foe red) (act k1 sliding-uppercut e))" ]
     let result = run source
     let buffs = ["boon-1"; "boon-2"] |> List.filter result.State.Units["e"].Statuses.ContainsKey
@@ -66,7 +74,7 @@ let equipmentRemovesOneOrTwoBuffsWithoutDoubleApplication gear remaining =
 let ragingStormWeakensEachEnemy () =
     let source = fixture + """
 (scenario (seed 17) (max_turns 1)
- (fighter k1 k blue (gauge 100) (levels (raging-storm 5)) (effectiveness 999))
+ (fighter k1 k blue (attack 100) (critical_rate 0%) (damage_increase 0%) (gauge 100) (levels (raging-storm 5)) (effectiveness 999))
  (fighter e foe red) (fighter f foe red)
  (act k1 raging-storm))
 """
@@ -81,7 +89,7 @@ let successfulTauntConstrainsBasicAndSourceForOneTurn () =
         String.concat "\n" [
             fixture
             $"(scenario (seed {seed}) (max_turns 2)"
-            " (fighter k1 k blue (gauge 100) (effectiveness 999) (levels (sliding-uppercut 5)))"
+            " (fighter k1 k blue (attack 100) (critical_rate 0%) (damage_increase 0%) (gauge 100) (effectiveness 999) (levels (sliding-uppercut 5)))"
             " (fighter a reserve blue) (fighter e foe red (gauge 99))"
             $" (act k1 sliding-uppercut e) {action})" ]
     let tauntApplied result =
@@ -94,3 +102,69 @@ let successfulTauntConstrainsBasicAndSourceForOneTurn () =
         match scenario seed bad |> parse |> Scenario.run with
         | Error _ -> ()
         | Ok _ -> Assert.Fail("Taunt allowed an alternate target or nonbasic skill.")
+
+[<TestCase(1,0,96)>]
+[<TestCase(2,0,106)>]
+[<TestCase(3,0,106)>]
+[<TestCase(4,0,116)>]
+[<TestCase(5,0,126)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor k blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (shield-rush {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor shield-rush {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,154)>]
+[<TestCase(2,0,164)>]
+[<TestCase(3,0,164)>]
+[<TestCase(4,0,174)>]
+[<TestCase(5,0,184)>]
+[<TestCase(1,1,200)>]
+[<TestCase(5,1,239)>]
+[<TestCase(1,2,200)>]
+[<TestCase(5,2,239)>]
+[<TestCase(1,3,200)>]
+[<TestCase(5,3,239)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor k blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (sliding-uppercut {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor sliding-uppercut {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,120)>]
+[<TestCase(2,0,130)>]
+[<TestCase(3,0,130)>]
+[<TestCase(4,0,140)>]
+[<TestCase(5,0,150)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor k blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (raging-storm {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor raging-storm {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

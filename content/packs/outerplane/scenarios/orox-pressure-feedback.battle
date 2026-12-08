@@ -1,7 +1,7 @@
 (unit sparring-partner (stats (speed 94) (max_hp 1000))
  (skill jab (input_targets enemies 1) (effect contact (targets chosen (attack_contact)))))
 (scenario (seed 1) (max_turns 2)
- (fighter o orox blue (growth 6) (gauge 100) (levels (sturdy-body 5) (pressure-festival 5)))
+ (fighter o orox blue (attack 100) (max_hp 1000) (critical_rate 0%) (growth 6) (gauge 100) (levels (sturdy-body 5) (pressure-festival 5)))
  (fighter e sparring-partner red (gauge 99))
  (act o pressure-festival)
  (act e jab o))

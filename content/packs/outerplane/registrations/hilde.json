@@ -18,7 +18,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/hilde",
         "https://outerpedia.com/characters/hilde",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000088.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
       "scope": "최대 체력 조건 협공과 버스트, 스턴 면역, 광역 보호와 피해 분담, 반격 석화, 전용장비 체력 및 초월 지원",
@@ -33,6 +35,10 @@
         {
           "rule": "공격 유형·분담 순서·수명·협공 버스트 우선순위",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -41,11 +47,11 @@
       ],
       "omissions": [
         {
-          "subject": "최대 체력 피해, 방어 무시, 피해 장비 옵션",
-          "specification": "S1~S3 최대 체력 비례 피해, S3 단계별 방어 무시 및 장비 +10 피해 증가",
-          "missing": "공격 계수와 목표별 장비 효과 경계",
-          "required": "동일 조건의 수치 피해·장비 관측",
-          "impact": "공격은 접촉으로 추적하며 적 HP 감소량을 예측하지 않습니다.",
+          "subject": "S3 관통·장비 피해 옵션",
+          "specification": "S3 관통·장비 피해 옵션",
+          "missing": "현재 구현하지 않은 조건과 발동 범위",
+          "required": "효과 발동 조건 및 전투 관측",
+          "impact": "일반·버스트 계수와 최대 HP 피해 기반은 반영합니다. 관통 및 장비의 추가 피해 조건은 반영하지 않습니다.",
           "observation": "observations/hilde.md"
         },
         {

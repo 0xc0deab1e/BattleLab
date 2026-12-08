@@ -1,6 +1,6 @@
 (unit training-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
- (fighter e eternal blue (gauge 100) (effectiveness 1000) (levels (cannot-live-forever 5)))
+ (fighter e eternal blue (attack 100) (critical_rate 0%) (gauge 100) (effectiveness 1000) (levels (cannot-live-forever 5)))
  (fighter a training-target red)
  (fighter b training-target red)
  (fighter c training-target red)

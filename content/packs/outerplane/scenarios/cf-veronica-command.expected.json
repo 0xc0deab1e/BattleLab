@@ -5,10 +5,10 @@
     "kind": "ongoing"
   },
   "hp": {
-    "v": 9406,
+    "v": 500,
     "a": 1000,
     "b": 1000,
-    "e": 1000
+    "e": 831
   },
   "skills": [
     "resolute-command",

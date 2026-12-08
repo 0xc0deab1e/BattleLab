@@ -25,6 +25,14 @@ let private run lines =
     let source = String.concat "\n" (fixtures @ lines)
     Dsl.loadMany (("epsilon-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/epsilon.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 80, 3)>]
 [<TestCase(3, 70, 3)>]
 [<TestCase(4, 70, 2)>]
@@ -32,7 +40,7 @@ let private run lines =
 let automatonDrainsAllExceptImmuneTargets (level:int) expected remaining =
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter e epsilon blue (gauge 100) (effectiveness 999) (levels (automaton-of-rupture {level})))"
+        $" (fighter e epsilon blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (effectiveness 999) (levels (automaton-of-rupture {level})))"
         " (fighter a sample-buffed red (ap 100)) (fighter b sample-buffed red (ap 10))"
         " (fighter c sample-warded red (ap 100)) (act e automaton-of-rupture))" ]
     eq expected result.State.Units["a"].ActionPoints
@@ -46,7 +54,7 @@ let automatonDrainsAllExceptImmuneTargets (level:int) expected remaining =
 let burstRemovesBuffsCumulativelyAndHealsOnlyAtTierThree (burst:int) (growth:int) (cost:int) buffs hp =
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter e epsilon blue (growth {growth}) (gauge 100) (max_hp 1000) (hp 500) (ap {cost}) (effectiveness 999))"
+        $" (fighter e epsilon blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth {growth}) (gauge 100) (max_hp 1000) (hp 500) (ap {cost}) (effectiveness 999))"
         " (fighter a sample-buffed red (ap 100)) (fighter b sample-buffed red (ap 100))"
         $" (act e automaton-of-rupture (burst {burst})))" ]
     eq hp result.State.Units["e"].Hp
@@ -54,7 +62,7 @@ let burstRemovesBuffsCumulativelyAndHealsOnlyAtTierThree (burst:int) (growth:int
     for id in ["a"; "b"] do
         eq buffs result.State.Units[id].Statuses.Count
         eq 80 result.State.Units[id].ActionPoints
-        eq 1000 result.State.Units[id].Hp
+        eq (1000 - (if burst = 3 then 282 else 123)) result.State.Units[id].Hp
 
 [<TestCase(4, "", false, 100, 3)>]
 [<TestCase(5, "(equipment epsilon-ee)", true, 100, 3)>]
@@ -62,7 +70,7 @@ let burstRemovesBuffsCumulativelyAndHealsOnlyAtTierThree (burst:int) (growth:int
 let ultimateDoesNotTreatContactAsDamage (level:int) (equipment:string) invulnerable ap remaining =
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter e epsilon blue (growth 6) (gauge 100) (effectiveness 999) {equipment} (levels (the-world-is-ours {level})))"
+        $" (fighter e epsilon blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 6) (gauge 100) (effectiveness 999) {equipment} (levels (the-world-is-ours {level})))"
         " (fighter a sample-buffed red (ap 100)) (fighter b sample-warded red (ap 100))"
         " (act e the-world-is-ours))" ]
     let e = result.State.Units["e"]
@@ -71,3 +79,83 @@ let ultimateDoesNotTreatContactAsDamage (level:int) (equipment:string) invulnera
     eq 25 e.ActionPoints
     eq ap result.State.Units["a"].ActionPoints
     eq 100 result.State.Units["b"].ActionPoints
+
+[<TestCase(1,0,104)>]
+[<TestCase(2,0,114)>]
+[<TestCase(3,0,114)>]
+[<TestCase(4,0,124)>]
+[<TestCase(5,0,134)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor epsilon blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (killing-machine {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor killing-machine {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,95)>]
+[<TestCase(2,0,105)>]
+[<TestCase(3,0,105)>]
+[<TestCase(4,0,105)>]
+[<TestCase(5,0,125)>]
+[<TestCase(1,1,123)>]
+[<TestCase(5,1,162)>]
+[<TestCase(1,2,123)>]
+[<TestCase(5,2,162)>]
+[<TestCase(1,3,282)>]
+[<TestCase(5,3,348)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor epsilon blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (automaton-of-rupture {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor automaton-of-rupture {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,127)>]
+[<TestCase(2,0,137)>]
+[<TestCase(3,0,147)>]
+[<TestCase(4,0,147)>]
+[<TestCase(5,0,157)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor epsilon blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (the-world-is-ours {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor the-world-is-ours {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<Test>]
+let liveShieldTriggers700PermilleBeforeAbsorption () =
+    let result = runCoefficient """
+    (status coefficient-shield (category buff) (duration permanent) (interceptor incoming 10 (shield)))
+    (unit coefficient-dummy (stats (speed 1) (max_hp 1000)) (element dark)
+      (skill wait (input_targets none))
+      (passive (trigger init entered_battle owner 1 (targets self (apply coefficient-shield 100)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor epsilon blue (gauge 100) (attack 100) (critical_rate 0%) (damage_increase 0%))
+      (fighter enemy coefficient-dummy red)
+      (act actor killing-machine enemy))
+    """
+    eq (1000 - (176 - 100)) result.State.Units["enemy"].Hp

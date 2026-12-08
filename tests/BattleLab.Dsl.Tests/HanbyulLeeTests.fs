@@ -16,6 +16,14 @@ let private run source =
     let documents = dependencies |> List.map (fun file -> file, File.ReadAllText(Path.Combine(root, file)))
     Dsl.loadMany (("fixture.battle", source) :: documents) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/hanbyul-lee.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 2, false, 5)>]
 [<TestCase(2, 2, true, 5)>]
 [<TestCase(3, 2, true, 4)>]
@@ -25,7 +33,7 @@ let splashDefenseAndCounter level duration counters cooldown =
     let result =
         [ "(unit attacker (stats (speed 100) (max_hp 1000)) (skill hit (input_targets enemies 1) (effect x (targets chosen (attack_contact)))))"
           "(scenario (seed 17) (max_turns 2)"
-          $" (fighter h hanbyul-lee blue (growth 3) (gauge 100) (levels (max-heart-catch 5) (splash-star {level})))"
+          $" (fighter h hanbyul-lee blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 3) (gauge 100) (levels (max-heart-catch 5) (splash-star {level})))"
           " (fighter e attacker red (gauge 99))"
           " (act h splash-star) (act e hit h))" ] |> String.concat "\n" |> run
     let owner = result.State.Units["h"]
@@ -41,7 +49,7 @@ let splashBurstExtendsAndGrantsExtraTurn () =
     let result =
         [ "(unit target (stats (speed 100) (max_hp 1000)) (skill wait (input_targets none)))"
           "(scenario (seed 17) (max_turns 2)"
-          " (fighter h hanbyul-lee blue (growth 5) (hp 500) (max_hp 1000) (gauge 100) (ap 140) (levels (max-heart-catch 5) (splash-star 5)))"
+          " (fighter h hanbyul-lee blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 5) (hp 500) (max_hp 1000) (gauge 100) (ap 140) (levels (max-heart-catch 5) (splash-star 5)))"
           " (fighter a target blue (gauge 25)) (fighter e target red)"
           " (act h splash-star (burst 3)) (act h max-heart-catch e))" ] |> String.concat "\n" |> run
     let owner = result.State.Units["h"]
@@ -57,7 +65,7 @@ let twinkleCooldownAndImmunity level cooldown immunity =
     let result =
         [ "(unit target (stats (speed 100) (max_hp 1000)) (skill wait (input_targets none)))"
           "(scenario (seed 17) (max_turns 1)"
-          $" (fighter h hanbyul-lee blue (gauge 100) (levels (twinkle-twinkle {level})))"
+          $" (fighter h hanbyul-lee blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (levels (twinkle-twinkle {level})))"
           " (fighter e target red) (act h twinkle-twinkle))" ] |> String.concat "\n" |> run
     let owner = result.State.Units["h"]
     eq cooldown owner.Cooldowns["twinkle-twinkle"]
@@ -67,9 +75,49 @@ let twinkleCooldownAndImmunity level cooldown immunity =
 let bothOwnersWithCounterDoNotRecurse () =
     let result =
         [ "(scenario (seed 17) (max_turns 3)"
-          " (fighter h hanbyul-lee blue (growth 3) (speed 200) (gauge 100) (levels (max-heart-catch 5) (splash-star 5)))"
-          " (fighter e hanbyul-lee red (growth 3) (speed 100) (gauge 99) (levels (max-heart-catch 5) (splash-star 5)))"
+          " (fighter h hanbyul-lee blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 3) (speed 200) (gauge 100) (levels (max-heart-catch 5) (splash-star 5)))"
+          " (fighter e hanbyul-lee red (attack 100) (critical_rate 0%) (growth 3) (speed 100) (gauge 99) (levels (max-heart-catch 5) (splash-star 5)))"
           " (act h splash-star) (act e splash-star) (act h max-heart-catch e))" ] |> String.concat "\n" |> run
     let kinds =
         result.Events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = "max-heart-catch" -> Some trace.Action.Kind | _ -> None)
     eq [Selected; Counter] kinds
+
+[<TestCase(1,0,120)>]
+[<TestCase(2,0,132)>]
+[<TestCase(3,0,144)>]
+[<TestCase(4,0,156)>]
+[<TestCase(5,0,156)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor hanbyul-lee blue (gauge 100) (growth 3) (ap 300) (attack 100) (defense 1000)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (max-heart-catch {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor max-heart-catch {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,129)>]
+[<TestCase(2,0,129)>]
+[<TestCase(3,0,129)>]
+[<TestCase(4,0,141)>]
+[<TestCase(5,0,165)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor hanbyul-lee blue (gauge 100) (growth 3) (ap 300) (attack 100) (defense 1000)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (twinkle-twinkle {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor twinkle-twinkle {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

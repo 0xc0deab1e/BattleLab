@@ -31,7 +31,9 @@
         "https://outerpedia.com/characters/dahlia",
         "https://jp.outerpedia.com/characters/dahlia",
         "https://gamewith.jp/outerplane-jp/528284",
-        "https://games.mtlv.tech/outerplane/"
+        "https://games.mtlv.tech/outerplane/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
       "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도",
@@ -46,6 +48,10 @@
         {
           "rule": "S2 버스트 빙결 및 S3 상태별 저항 판정·순서, Import ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -53,11 +59,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·실드·초월 적중·체인",
-          "specification": "스킬 피해·보스/빙결/전용장비 피해 보정, B1 전체 실드, 4·6성 아군 효과 적중 +3%씩, WG·체인·협공",
-          "missing": "피해/실드 계수, 초월 적중 %의 엔진 포인트 환산 및 WG 모델",
-          "required": "인게임 관측 및 공통 전투 규칙 검증",
-          "impact": "S2 B1의 실드 및 S1/S2/S3 실피해 미재현. 4성 초월에 WG·적중 보정 없음.",
+          "subject": "실드·보스/장비 피해·초월 적중·체인",
+          "specification": "실드·보스/장비 피해·초월 적중·체인",
+          "missing": "추가 효과의 정확한 대상 및 발동 시점",
+          "required": "원본 효과와 실전 관측 비교",
+          "impact": "일반과 버스트의 공격계수·빙결 보정을 반영하며 실드·보스·장비·체인은 별도 검수합니다.",
           "observation": "observations/dahlia.md"
         }
       ]

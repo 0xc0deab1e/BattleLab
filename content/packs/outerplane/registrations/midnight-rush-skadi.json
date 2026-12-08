@@ -15,7 +15,9 @@
       "sources": [
         "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/",
         "https://kr.outerpedia.com/characters/midnight-rush-skadi",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000114.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000114.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
       "observations": [
@@ -29,19 +31,23 @@
         {
           "rule": "질주와 지속 피해 감소의 중첩, 전용장비 발동 턴 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "가시적인 턴 순서·받는 피해·반응만 분석하며 스킬 피해를 산출하지 않음"
+        "질주 중 S1은 적 반응 차단을 보존하는 비정량 접촉입니다. S1 누적에 따른 S3 보정, 특정 적 피해·실드는 산출하지 않습니다."
       ],
-      "scope": "질주·받는 피해·행동 게이지·반응 차단·추가타·버스트·장비",
+      "scope": "체력 비례 정량 피해(질주 중 S1 제외), 질주·받는 피해·행동 게이지·반응 차단·추가타·버스트·장비",
       "omissions": [
         {
-          "subject": "정량 피해·실드",
-          "specification": "최대 체력 비례 공격, S1의 S3 피해 스택, S2/6성 실드 및 보스·속성·관통 보정",
-          "missing": "공격과 실드의 기본 계수 및 적 범주 계약",
-          "required": "게임 관측과 보스·원소별 규칙 확인",
-          "impact": "공격은 접촉만 발생하며 처치·실드 흡수·누적 피해를 분석하지 않음",
+          "subject": "질주 중 S1 피해, 별도 피해 보정 및 실드",
+          "specification": "질주 상태의 S1 피해와 반응 차단, S1의 S3 피해 스택, S2/6성 실드 및 보스·이레귤러·성장 관통 보정",
+          "missing": "정량 접촉의 상태별 응답 정책, 누적의 제거/초기화 조건 및 적 범주 계약",
+          "required": "게임 관측과 상태별 접촉·스택 수명·보스 및 특수 대상 조건 확인",
+          "impact": "질주 상태 S1 피해, S3 누적 보정 및 실드 흡수는 계산하지 않음",
           "observation": "observations/midnight-rush-skadi.md"
         },
         {

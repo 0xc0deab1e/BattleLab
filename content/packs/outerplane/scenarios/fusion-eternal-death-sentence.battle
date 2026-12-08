@@ -3,7 +3,7 @@
  (skill wait (input_targets none)))
 (scenario
  (seed 17) (max_turns 2)
- (fighter e core-fusion-eternal blue (growth 6) (gauge 100) (effectiveness 500)
+ (fighter e core-fusion-eternal blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 6) (gauge 100) (effectiveness 500)
    (levels (death-sentence 5) (peaceful-death 5) (eternal-fusion-passive 2)))
  (fighter a fusion-eternal-dummy red (attack 100) (gauge 30))
  (fighter b fusion-eternal-dummy red (attack 200) (gauge 90))

@@ -15,7 +15,7 @@ let private s2 = "the-people-on-earth"
 let private s3 = "sanctuary-for-all"
 let private lab = """
 (unit lab
- (stats (speed 120) (max_hp 1000))
+ (stats (speed 120) (max_hp 10000))
  (skill strike (input_targets enemies 1) (effect hit (targets chosen (damage 10000))))
  (skill sweep (input_targets none) (effect hit (targets enemies (damage 10000))))
  (skill rest (input_targets none))
@@ -43,6 +43,14 @@ let private submit skill burst targets input =
 
 let private has id (unit: BattleUnit) = Map.containsKey id unit.Statuses
 let private remaining id (unit: BattleUnit) = unit.Statuses[id].Head.RemainingTurns
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/demiurge-astei.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 9, 20, false)>]
 [<TestCase(2, 8, 20, false)>]
@@ -217,7 +225,7 @@ let onlyLevelFiveEnhancedS1ReducesSanctuaryCooldown level remainingTurns =
 let martyrdomExpiresEvenWhenTheHolderCannotAct () =
     let custom = """
 (status fixture-block (category debuff) (duration permanent) (blocks_action true))
-(unit foe (stats (speed 120) (max_hp 1000))
+(unit foe (stats (speed 120) (max_hp 10000))
  (skill strike (input_targets enemies 1)
    (effect mark (targets chosen (apply fixture-block)))
    (effect hit (targets chosen (damage 10000)))))
@@ -236,7 +244,7 @@ let martyrdomExpiresEvenWhenTheHolderCannotAct () =
 [<Test>]
 let externalRevivalRemainsWhenTheSelfRevivalExecutesFirst () =
     let custom = """
-(unit helper (stats (speed 120) (max_hp 1000))
+(unit helper (stats (speed 120) (max_hp 10000))
  (skill protect (input_targets allies 1)
    (effect revival (targets chosen (apply outerplane-revival)))))
 (scenario (seed 4) (max_turns 5)
@@ -250,3 +258,61 @@ let externalRevivalRemainsWhenTheSelfRevivalExecutesFirst () =
     eq (astei.MaxHp / 5) astei.Hp
     eq true (has "outerplane-revival" astei)
     eq 1 (events |> List.filter (function Revived "astei" -> true | _ -> false) |> List.length)
+
+[<TestCase(1,0,150)>]
+[<TestCase(2,0,160)>]
+[<TestCase(3,0,175)>]
+[<TestCase(4,0,190)>]
+[<TestCase(5,0,210)>]
+[<TestCase(1,1,253)>]
+[<TestCase(5,1,354)>]
+[<TestCase(1,2,390)>]
+[<TestCase(5,2,546)>]
+[<TestCase(1,3,253)>]
+[<TestCase(5,3,354)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-astei blue (gauge 100) (growth {if tier=3 then 5 else 3}) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (the-gods-in-heaven {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor the-gods-in-heaven {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,286)>]
+[<TestCase(2,0,302)>]
+[<TestCase(3,0,302)>]
+[<TestCase(4,0,326)>]
+[<TestCase(5,0,358)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-astei blue (gauge 100) (growth {if tier=3 then 5 else 3}) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (sanctuary-for-all {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor sanctuary-for-all {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(3, 150)>]
+[<TestCase(5, 253)>]
+let caretakerChoosesSeparateFirstSkillClip growth damage =
+    let result = runCoefficient $"""
+    (unit dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element dark) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-astei blue (growth {growth}) (gauge 100) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%))
+      (fighter enemy dummy red)
+      (act actor the-gods-in-heaven enemy))"""
+    eq (10000-damage) result.State.Units["enemy"].Hp

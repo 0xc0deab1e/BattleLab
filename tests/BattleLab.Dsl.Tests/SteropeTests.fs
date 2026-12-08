@@ -20,6 +20,14 @@ let private pack =
       read "statuses/outerplane-speed-up.battle" ]
 let private run source = Dsl.loadMany (("sterope-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/sterope.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 3, 4, 2)>]
 [<TestCase(2, 2, 4, 2)>]
 [<TestCase(3, 2, 3, 2)>]
@@ -57,7 +65,7 @@ let shatterTestsBuffBeforeBurstSpeedAndPreservesTarget burst (cost: int) preBuff
         String.concat "\n" [
             "(unit probe (stats (speed 50) (max_hp 1000)) (skill wait (input_targets none)))"
             $"(scenario (seed 17) (max_turns {maxTurns})"
-            $" (fighter s sterope blue (growth 5) (gauge 105) (speed 1500) (ap {cost}) (effectiveness 500))"
+            $" (fighter s sterope blue (growth 5) (gauge 105) (speed 1500) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (ap {cost}) (effectiveness 500))"
             " (fighter a probe blue)"
             $" (fighter f probe red (gauge {enemiesGauge}))"
             " (fighter other probe red)"
@@ -77,3 +85,29 @@ let shatterTestsBuffBeforeBurstSpeedAndPreservesTarget burst (cost: int) preBuff
             | _ -> None)
     eq (if echo then ["f"] else []) echoes
     eq 0 result.State.Units["s"].ActionPoints
+
+[<TestCase(1,0,130)>]
+[<TestCase(2,0,135)>]
+[<TestCase(3,0,145)>]
+[<TestCase(4,0,160)>]
+[<TestCase(5,0,160)>]
+[<TestCase(1,1,149)>]
+[<TestCase(5,1,184)>]
+[<TestCase(1,2,149)>]
+[<TestCase(5,2,184)>]
+[<TestCase(1,3,201)>]
+[<TestCase(5,3,236)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor sterope blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (shatter {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor shatter {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

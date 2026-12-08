@@ -39,6 +39,7 @@ let private loadAme turns fighters =
           yield Path.Combine(root,"statuses/outerplane-immortality.battle")
           yield! Directory.EnumerateFiles(Path.Combine(root,"statuses"),"mystic-sage-ame-*.battle") |> Seq.sort ]
         |> List.map (fun file -> file, File.ReadAllText file)
+    let fighters = if (string fighters).Contains("mystic-sage-ame blue (speed 100) (attack 20)") then fighters else (string fighters).Replace("mystic-sage-ame blue", "mystic-sage-ame blue (attack 10)")
     let scenario = sprintf "(scenario (seed 1) (max_turns %d) %s)" turns fighters
     Dsl.loadMany (content @ ["lab.battle",support+scenario]) |> ok |> Scenario.prepare |> ok
 
@@ -56,6 +57,14 @@ let private submit expected skill targets (value: SimulationDecision) =
 let private cast actor skill targets sim = sim |> decision |> submit actor skill targets
 let private has (state: BattleState) actor status = Map.containsKey status state.Units[actor].Statuses
 let private stat (state: BattleState) actor key = EffectiveStats.value state state.Units[actor] key
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/mystic-sage-ame.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("mystic-sage-ame", "time-of-enlightenment", 80, 120, 160)>]
 [<TestCase("demiurge-luna", "heavens-fall", 100, 150, 200)>]
@@ -186,14 +195,15 @@ let s2UsesLevelGaugeAndCooldown level gauge cooldown =
 [<TestCase(3,980)>]
 [<TestCase(4,970)>]
 [<TestCase(5,970)>]
-let s1UsesOnlySupportedFixedDamage level hp =
+let s1KeepsSeparateFixedDamageAlongsideItsAttack level hp =
     let sim = loadAme 1 (sprintf """
         (fighter a mystic-sage-ame blue (gauge 100) (levels (repent %d))) (fighter e lab red)""" level)
     let result,events = cast "a" "repent" ["e"] sim
-    eq hp result.State.Units["e"].Hp
+    let fixedDamage = events |> List.sumBy (function DamageResolved row when row.Context.Profile.Kind = AdditionalDamage -> row.HpLost | _ -> 0)
+    eq (1000 - hp) fixedDamage
     eq false (has result.State "e" "mystic-sage-ame-defense-stacks")
     eq 1 result.State.Units["a"].Statuses["mystic-sage-ame-repent-uses"].Head.Stacks
-    eq false (events |> List.exists (function AttackHit _ -> true | _ -> false))
+    eq true (events |> List.exists (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> true | _ -> false))
 
 [<TestCase(3,false,4,0)>]
 [<TestCase(4,false,3,0)>]
@@ -209,7 +219,7 @@ let mandalaRanksLivingTargetsAndAppliesPerUseBonuses growth equipped bCooldown b
     let result, events = first |> cast "b" "prepare" []
     eq 2L result.State.TurnsConsumed
     eq 1L result.State.Units["a"].TurnsConsumed
-    eq 980 result.State.Units["e"].Hp
+    eq 957 result.State.Units["e"].Hp
     eq 1000 result.State.Units["f"].Hp
     eq (Rational.ofInt 95) (stat result.State "e" DefenseStat)
     eq (Rational.ofInt 40) result.State.Units["a"].Gauge
@@ -321,7 +331,7 @@ let automaticRepentExcludesDefeatedHigherAttackEnemy () =
     let killed,_ = cast "x" "strike" ["e"] applied
     let result,_ = cast "b" "idle" [] killed
     eq true result.State.Units["e"].IsDead
-    eq 980 result.State.Units["f"].Hp
+    eq 969 result.State.Units["f"].Hp
 
 [<Test>]
 let soloCaptureStaysUnslowedAfterRevivalAndRefreshRechecks () =
@@ -350,3 +360,58 @@ let extraTurnDoesNotKeepExpiredSelfStatuses () =
     eq Extra next.Action.Turn.Source
     eq false (has next.Action.State "a" mandala)
     eq false (has next.Action.State "a" immortality)
+
+[<TestCase(1,0,130)>]
+[<TestCase(2,0,140)>]
+[<TestCase(3,0,150)>]
+[<TestCase(4,0,150)>]
+[<TestCase(5,0,170)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor mystic-sage-ame blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (repent {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor repent {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "repent")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,120)>]
+[<TestCase(2,0,130)>]
+[<TestCase(3,0,130)>]
+[<TestCase(4,0,130)>]
+[<TestCase(5,0,150)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor mystic-sage-ame blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (sacred-paw {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor sacred-paw {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<Test>]
+let repentReadsOnlyEarlierUsesForItsQuantifiedHit () =
+    let result = runCoefficient """
+    (unit dummy (element light) (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 2)
+      (fighter actor mystic-sage-ame blue (growth 3) (gauge 100) (speed 100) (attack 100) (critical_rate 0%))
+      (fighter enemy dummy red)
+      (act actor repent enemy)
+      (act actor repent enemy))"""
+    let hits = result.Events |> List.choose (function
+        | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.HpLost
+        | _ -> None)
+    eq [130; 156] hits

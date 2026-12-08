@@ -28,7 +28,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/viella",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000108.json",
-        "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/"
+        "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 초월 속도 분리",
       "scope": "회복, 반격, 팀 약화 정화·면역·지속성 게이지, 버스트 AP와 초월",
@@ -43,6 +45,10 @@
         {
           "rule": "최저 비율, 수신자 체력 기준과 반격 접촉",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -50,11 +56,11 @@
       ],
       "omissions": [
         {
-          "subject": "중독·조건 협공 및 일반 공격",
-          "specification": "S2 저항 무시 단계와 중독 조건 S1 협공",
-          "missing": "정량 피해·독 규칙 및 계수",
-          "required": "인게임 관측과 관련 엔진 지원 검증",
-          "impact": "중독 시너지와 생존 예측 미지원",
+          "subject": "중독·조건 협공",
+          "specification": "S2 중독 저항 무시 단계와 중독 조건 S1 협공",
+          "missing": "별도 독 효과와 조건부 협공",
+          "required": "관련 엔진 지원과 인게임 검증",
+          "impact": "중독 시너지와 해당 독 피해는 미지원",
           "observation": "observations/viella.md"
         },
         {

@@ -4,7 +4,9 @@
       "sources": [
         "https://annoucements.outerplane.major7.kr/2026/07/27/patch_note_260728_en/",
         "https://kr.outerpedia.com/characters/lambda",
-        "https://outerpedia.com/characters/lambda"
+        "https://outerpedia.com/characters/lambda",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-07-28 공식 출시 및 Outerpedia GV 1.11.702 단계별 변수",
       "observations": [
@@ -46,6 +48,10 @@
         {
           "rule": "4인 수속성의 사망 팀원 포함 및 실드 교체·연장 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -54,11 +60,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해·전용장비·WG",
-          "specification": "공격 및 강화 공격 피해, 보스 피해 및 관통, 화속성 대비 장비 효과와 WG",
-          "missing": "기본 피해 계수 및 보스/속성 계산 범위",
-          "required": "스킬별 계수와 대상 분류, 조합을 관측",
-          "impact": "피해·브레이크 예측 및 전용장비 피해 분석 제외",
+          "subject": "전용장비·보스 피해·WG",
+          "specification": "전용장비·보스 피해·WG",
+          "missing": "해당 조건의 실전 검증",
+          "required": "원본 레코드와 재현 가능한 게임 관측 비교",
+          "impact": "일반/버스트 공격계수는 반영합니다. 보스 및 화속성 전용장비 조건과 약점 게이지는 별도 검수합니다.",
           "observation": "observations/lambda.md"
         },
         {

@@ -15,7 +15,7 @@ let private pack =
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
 let private run source = Dsl.loadMany (("ame-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
-    events |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
+    events |> List.choose (function DamageResolved row -> Some row.Context.TargetId | _ -> None)
 let private critical (result: ScenarioResult) id = EffectiveStats.value result.State result.State.Units[id] CriticalRateStat
 
 [<TestCase(900, 1, "ame-ume-ichirin", 1)>]
@@ -26,14 +26,17 @@ let private critical (result: ScenarioResult) id = EffectiveStats.value result.S
 [<TestCase(901, 5, "ame-sakura-chiru", 3)>]
 let flowerCharmUsesPreContactHpAndLevel hp level form duration =
     let result = run $"""
-    (unit foe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 80) (max_hp 1000) (critical_damage_reduction 80%%)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter a ame blue (gauge 100) (levels (flower-charm {level})))
+      (fighter a ame blue (attack 100) (damage_increase 0%%) (gauge 100) (levels (flower-charm {level})))
       (fighter e foe red (hp {hp}))
       (act a flower-charm e))
     """
     eq ["e"] (hits result.Events)
-    eq hp result.State.Units["e"].Hp
+    let loss = result.Events |> List.sumBy (function DamageResolved row when row.Context.TargetId = "e" -> row.HpLost | _ -> 0)
+    let factor = if level=1 then 2920 elif level<4 then 2970 elif level=4 then 3120 else 3220
+    eq ((factor * (if hp>900 then 10 else 12)) / 100) loss
+    eq (hp-loss) result.State.Units["e"].Hp
     eq (Some duration) result.State.Units["a"].Statuses[form].Head.RemainingTurns
     eq 4 result.State.Units["a"].Cooldowns["flower-charm"]
 
@@ -48,9 +51,9 @@ let sakuraExtraTurnMakesBloomingAreaWithoutAddingPriority () =
 [<Test>]
 let umeExtraTurnKeepsBloomingSingleAndRaisesPriority () =
     let result = run """
-    (unit foe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 80) (max_hp 1000) (critical_damage_reduction 80%)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
-      (fighter a ame blue (gauge 100) (levels (blooming 5) (flower-charm 3)))
+      (fighter a ame blue (attack 100) (damage_increase 0%) (gauge 100) (levels (blooming 5) (flower-charm 3)))
       (fighter e foe red (hp 900)) (fighter z foe red)
       (act a flower-charm e) (act a blooming e))
     """
@@ -63,9 +66,9 @@ let umeExtraTurnKeepsBloomingSingleAndRaisesPriority () =
 [<TestCase(3, 5, 160)>]
 let burstCombinesBothBranchesWithoutForm burst growth ap =
     let result = run $"""
-    (unit foe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 80) (max_hp 1000) (critical_damage_reduction 80%%)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter a ame blue (gauge 100) (growth {growth}) (ap {ap}) (levels (blooming 5)))
+      (fighter a ame blue (attack 100) (damage_increase 0%%) (gauge 100) (growth {growth}) (ap {ap}) (levels (blooming 5)))
       (fighter e foe red) (fighter z foe red)
       (act a blooming (burst {burst})))
     """
@@ -78,9 +81,9 @@ let burstCombinesBothBranchesWithoutForm burst growth ap =
 [<TestCase(4, 6, 46, 6)>]
 let pruningAndTeamCriticalTrackOwnLevelAndGrowth level growth selfRate allyRate =
     let result = run $"""
-    (unit foe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 80) (max_hp 1000) (critical_damage_reduction 80%%)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter a ame blue (gauge 100) (growth {growth}) (levels (pruning {level})))
+      (fighter a ame blue (attack 100) (damage_increase 0%%) (gauge 100) (growth {growth}) (levels (pruning {level})))
       (fighter ally foe blue) (fighter e foe red)
       (act a blooming e))
     """
@@ -91,7 +94,7 @@ let pruningAndTeamCriticalTrackOwnLevelAndGrowth level growth selfRate allyRate 
 [<Test>]
 let assembledInputSkipsOwnPruningAndGrowthButRetainsAllyAndEntryAp () =
     let result = run """
-    (unit foe (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 80) (max_hp 1000) (critical_damage_reduction 80%)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
       (fighter a ame blue (gauge 100) (growth 6) (levels (pruning 5))
         (stat_source assembled) (speed 124) (max_hp 1000) (attack 100) (defense 100)
@@ -104,3 +107,17 @@ let assembledInputSkipsOwnPruningAndGrowthButRetainsAllyAndEntryAp () =
     eq (Rational.ofDecimal 0.46m) (critical result "a")
     eq (Rational.ofDecimal 0.06m) (critical result "ally")
     eq 25 result.State.Units["a"].ActionPoints
+
+[<TestCase(0, 71)>]
+[<TestCase(1, 214)>]
+[<TestCase(2, 321)>]
+[<TestCase(3, 321)>]
+let bloomingUsesSeparateBurstFilm tier damage =
+    let b = if tier=0 then " enemy" else $" (burst {tier})"
+    let result = run $"""
+    (unit dummy (element earth) (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a ame blue (gauge 100) (growth 5) (ap 160) (attack 100) (damage_increase 0%%) (critical_rate 0%%))
+      (fighter enemy dummy red)
+      (act a blooming{b}))"""
+    eq (10000-damage) result.State.Units["enemy"].Hp

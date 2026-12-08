@@ -8,7 +8,7 @@
  (stats (speed 80) (max_hp 1000) (resilience 9999))
  (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 2)
- (fighter d heatwave-cop-delta blue (growth 5) (ap 100) (gauge 100) (levels (delta-wave 5) (freeze 5) (ride-or-die 5)))
+ (fighter d heatwave-cop-delta blue (attack 100) (speed 100) (critical_rate 0%) (damage_increase 0%) (growth 5) (ap 100) (gauge 100) (levels (delta-wave 5) (freeze 5) (ride-or-die 5)))
  (fighter a heatwave-delta-earth-ally blue)
  (fighter w heatwave-delta-water-ally blue)
  (fighter slow heatwave-delta-enemy red (speed 80))

@@ -33,13 +33,14 @@
         "https://kr.outerpedia.com/characters/dolly",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000013.json",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
-        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 단계별 원본 및 1/27 공식 변경 대조",
       "observations": [
         "observations/dolly.md"
       ],
-      "scope": "공격 접촉, 공격력·속도 감소, 실제 침묵 선택 제한, 버스트 해제·쿨타임, 초월 및 장비 속도",
+      "scope": "S1·S3 정량 공격, 공격력·속도 감소, 실제 침묵 선택 제한, 버스트 해제·쿨타임, 초월 및 장비 속도",
       "evidence": [
         {
           "rule": "기본 및 강화 단계별 효과 발동률, 지속시간·쿨타임, AP 및 장비 속도",
@@ -48,6 +49,10 @@
         {
           "rule": "대상별 발동 및 저항 판정, 버스트 해제와 침묵의 적용 순서",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1·S3 및 S3 버스트 강화 단계별 계수와 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -64,11 +69,11 @@
           "observation": "observations/dolly.md"
         },
         {
-          "subject": "정량 피해·WG·체인·협공",
-          "specification": "스킬 피해와 강화 계수, 체인·협공의 별도 약화, 약점 게이지",
-          "missing": "정량 피해 계수와 별도 WG/체인 산식",
-          "required": "정제 실측 피해 및 해당 시스템의 구현",
-          "impact": "S1·S3은 공격 접촉만 내며 기본 협공 계약을 사용합니다.",
+          "subject": "WG·체인·협공",
+          "specification": "체인·협공의 별도 약화와 약점 게이지",
+          "missing": "WG/체인 산식",
+          "required": "해당 시스템 구현",
+          "impact": "별도 협공 및 체인 피해·약화 효과 미지원",
           "observation": "observations/dolly.md"
         },
         {

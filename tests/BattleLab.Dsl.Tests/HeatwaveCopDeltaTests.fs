@@ -23,6 +23,14 @@ let private used (result: ScenarioResult) =
         | SkillUsed trace -> Some(trace.Action.Choice.SkillId, trace.Action.Kind, trace.Action.Choice.Targets)
         | _ -> None)
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/heatwave-cop-delta.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<Test>]
 let thirdBurstUsesIndependentFastestEnemyFollowUpAndEarthOnlyBuff () =
     let result = File.ReadAllText(Path.Combine(root, "scenarios/heatwave-delta-turn-loop.battle")) |> run
@@ -36,8 +44,8 @@ let thirdBurstUsesIndependentFastestEnemyFollowUpAndEarthOnlyBuff () =
     eq (Some 2) units["a"].Statuses["outerplane-attack-up"].Head.RemainingTurns
     eq (Some 1) units["w"].Statuses["outerplane-speed-up"].Head.RemainingTurns
     eq false (units["w"].Statuses.ContainsKey "outerplane-attack-up")
-    eq 1000 units["slow"].Hp
-    eq 1000 units["fast"].Hp
+    eq 205 units["slow"].Hp
+    eq 734 units["fast"].Hp
 
 [<TestCase(1, 4, 10)>]
 [<TestCase(2, 4, 10)>]
@@ -48,7 +56,7 @@ let rideOrDieCooldownAndGaugeFollowSkillLevel level cooldown gauge =
     let result = run (String.concat "\n" [
         dummy
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter d heatwave-cop-delta blue (gauge 100) (levels (ride-or-die {level})))"
+        $" (fighter d heatwave-cop-delta blue (attack 10) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (levels (ride-or-die {level})))"
         " (fighter a dummy blue) (fighter e dummy red)"
         " (act d ride-or-die e))" ])
     eq cooldown result.State.Units["d"].Cooldowns["ride-or-die"]
@@ -63,7 +71,7 @@ let freezeCooldownUsesItsOwnLevel level cooldown =
     let result = run (String.concat "\n" [
         dummy
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter d heatwave-cop-delta blue (gauge 100) (levels (freeze {level})))"
+        $" (fighter d heatwave-cop-delta blue (attack 10) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (levels (freeze {level})))"
         " (fighter e dummy red)"
         " (act d delta-wave e))" ])
     eq [("delta-wave", Selected, ["e"]); ("freeze", FollowUp, ["e"])] (used result)
@@ -74,7 +82,7 @@ let deltaWaveMaximumLevelLowersAnAlreadyRunningThirdSkill () =
     let result = run (String.concat "\n" [
         dummy
         "(scenario (seed 17) (max_turns 2)"
-        " (fighter d heatwave-cop-delta blue (speed 400) (gauge 100) (levels (delta-wave 5)))"
+        " (fighter d heatwave-cop-delta blue (attack 10) (critical_rate 0%) (damage_increase 0%) (speed 400) (gauge 100) (levels (delta-wave 5)))"
         " (fighter e dummy red)"
         " (act d ride-or-die e) (act d delta-wave e))" ])
     eq 2 result.State.Units["d"].Cooldowns["ride-or-die"]
@@ -87,6 +95,74 @@ let periodicProtectionDoesNotMitigateDirectDamage growth (kind: string) (hit: st
         "(unit foe (stats (speed 80) (max_hp 1000)) (skill strike (input_targets enemies 1)"
         $" (effect hit (targets chosen (profile_damage {kind} {hit} false true 100)))))"
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter d heatwave-cop-delta blue (growth {growth}) (max_hp 1000) (damage_reduction 0%%))"
+        $" (fighter d heatwave-cop-delta blue (attack 10) (critical_rate 0%%) (damage_increase 0%%) (growth {growth}) (max_hp 1000) (damage_reduction 0%%))"
         " (fighter e foe red (gauge 100)) (act e strike d))" ])
     eq hp result.State.Units["d"].Hp
+
+[<TestCase(1,0,162)>]
+[<TestCase(2,0,175)>]
+[<TestCase(3,0,175)>]
+[<TestCase(4,0,187)>]
+[<TestCase(5,0,212)>]
+[<TestCase(1,1,162)>]
+[<TestCase(5,1,212)>]
+[<TestCase(1,2,227)>]
+[<TestCase(5,2,297)>]
+[<TestCase(1,3,321)>]
+[<TestCase(5,3,394)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor heatwave-cop-delta blue (gauge 100) (growth {if tier=3 then 5 else 3}) (ap 300) (attack 100) (speed 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (delta-wave {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor delta-wave {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "delta-wave")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,212)>]
+[<TestCase(2,0,225)>]
+[<TestCase(3,0,225)>]
+[<TestCase(4,0,225)>]
+[<TestCase(5,0,250)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor heatwave-cop-delta blue (gauge 100) (growth {if tier=3 then 5 else 3}) (ap 300) (attack 100) (speed 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (freeze {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor delta-wave enemy))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "freeze")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,337)>]
+[<TestCase(2,0,350)>]
+[<TestCase(3,0,350)>]
+[<TestCase(4,0,350)>]
+[<TestCase(5,0,375)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor heatwave-cop-delta blue (gauge 100) (growth {if tier=3 then 5 else 3}) (ap 300) (attack 100) (speed 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (ride-or-die {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor ride-or-die {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

@@ -32,8 +32,16 @@ let private simulate scenario =
     Dsl.loadMany (("maxie-test.battle", fixture + scenario) :: pack) |> ok |> Scenario.run |> ok
 let private maxieContacts (result: ScenarioResult) =
     result.Events |> List.choose (function
-        | UnquantifiedAttackHit(trace, id, _) when trace.Action.ActorId = "m" -> Some(trace.Action.Kind, id)
+        | DamageResolved row when row.Context.SourceId = "m" -> row.Context.Origin |> Option.map (fun x -> x.Action.Kind, row.Context.TargetId)
         | _ -> None)
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/maxie.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 25, 4)>]
 [<TestCase(3, 25, 3)>]
@@ -41,7 +49,7 @@ let private maxieContacts (result: ScenarioResult) =
 let mageAreaQueuesOneHighestAttackFollowUpAndFiltersAp (level: int) gauge cooldown =
     let frame =
         [ "(scenario (seed 17) (max_turns 1)"
-          $" (fighter m maxie blue (levels (together-as-one {level})))"
+          $" (fighter m maxie blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (levels (together-as-one {level})))"
           " (fighter a maxie-test-mage blue (gauge 100))"
           " (fighter r maxie-test-ranger blue)"
           " (fighter d maxie-test-defender blue)"
@@ -62,7 +70,7 @@ let nonMageHitsAndNonAttackingMageActionsDoNotFollowUp (battleType: string) skil
     let action = if skill = "poke" then " (act a poke e))" else " (act a idle))"
     let frame =
         [ "(scenario (seed 17) (max_turns 1)"
-          " (fighter m maxie blue)"
+          " (fighter m maxie blue (attack 100) (critical_rate 0%) (damage_increase 0%))"
           $" (fighter a maxie-test-{battleType} blue (gauge 100))"
           " (fighter e maxie-test-defender red)"
           action ] |> String.concat "\n"
@@ -78,7 +86,7 @@ let basicAndBurstKeepOwnPriorityAndQueueOnlyBurstThree (level: int) burst (cost:
     let choice = if burst = 0 then "e" else $"(burst {burst}) e"
     let frame =
         [ "(scenario (seed 17) (max_turns 1)"
-          $" (fighter m maxie blue (growth 5) (gauge 100) (levels (playing-with-fire {level}) (together-as-one 5)) (ap {cost}))"
+          $" (fighter m maxie blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (growth 5) (gauge 100) (levels (playing-with-fire {level}) (together-as-one 5)) (ap {cost}))"
           " (fighter e maxie-test-defender red)"
           " (fighter f maxie-test-defender red (attack 250))"
           $" (act m playing-with-fire {choice}))" ] |> String.concat "\n"
@@ -93,7 +101,7 @@ let burstTwoResetsAnAlreadyActiveFollowUpCooldown () =
     let frame = """
 (scenario (seed 17) (max_turns 2)
  (fighter a maxie-test-mage blue (gauge 101))
- (fighter m maxie blue (levels (together-as-one 5)) (gauge 100) (ap 65))
+ (fighter m maxie blue (attack 100) (critical_rate 0%) (damage_increase 0%) (levels (together-as-one 5)) (gauge 100) (ap 65))
  (fighter e maxie-test-defender red)
  (act a poke e)
  (act m playing-with-fire (burst 2) e))
@@ -109,7 +117,7 @@ let burstTwoResetsAnAlreadyActiveFollowUpCooldown () =
 let ultimateUsesLevelCooldownAndSharedBuffs (level: int) cooldown turns penetration =
     let frame =
         [ "(scenario (seed 17) (max_turns 1)"
-          $" (fighter m maxie blue (gauge 100) (levels (little-sister-attack {level})))"
+          $" (fighter m maxie blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (levels (little-sister-attack {level})))"
           " (fighter e maxie-test-defender red)"
           " (fighter f maxie-test-defender red)"
           " (act m little-sister-attack))" ] |> String.concat "\n"
@@ -137,3 +145,70 @@ let growthAndEquipmentDoNotReapplyAssembledOwnerAttack (rank: int) (equipment: s
     eq (Rational.ofInt (if hasBuff then 260 else 200)) (EffectiveStats.value result.State own AttackStat)
     eq ap own.ActionPoints
     eq hasBuff (Map.containsKey "outerplane-attack-up" own.Statuses)
+
+[<TestCase(1,0,130)>]
+[<TestCase(2,0,140)>]
+[<TestCase(3,0,150)>]
+[<TestCase(4,0,160)>]
+[<TestCase(5,0,160)>]
+[<TestCase(1,1,130)>]
+[<TestCase(5,1,160)>]
+[<TestCase(1,2,130)>]
+[<TestCase(5,2,160)>]
+[<TestCase(1,3,130)>]
+[<TestCase(5,3,160)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor maxie blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (playing-with-fire {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor playing-with-fire {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "playing-with-fire")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,170)>]
+[<TestCase(2,0,180)>]
+[<TestCase(3,0,180)>]
+[<TestCase(4,0,195)>]
+[<TestCase(5,0,195)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (unit caster-unit (stats (speed 1) (max_hp 1000)) (battle_type mage) (skill poke (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor maxie blue  (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (together-as-one {level})))
+      (fighter enemy coefficient-dummy red )
+      (fighter caster caster-unit blue (gauge 100)) (act caster poke enemy))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,110)>]
+[<TestCase(2,0,120)>]
+[<TestCase(3,0,120)>]
+[<TestCase(4,0,120)>]
+[<TestCase(5,0,120)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor maxie blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (little-sister-attack {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor little-sister-attack {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

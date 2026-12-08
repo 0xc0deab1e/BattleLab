@@ -26,7 +26,9 @@
         "https://kr.outerpedia.com/characters/notia",
         "https://outerpedia.com/characters/notia",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000056.json",
-        "https://annoucements.outerplane.vagames.co.kr/2026/03/23/260324_update_kr/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/03/23/260324_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 원본 레벨별 명세와 공식 비교표",
       "dependencies": [
@@ -44,6 +46,10 @@
         {
           "rule": "지속시간·쿨타임·반응 경계는 관측 미확인 부분을 기록함",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -51,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "중독·피해·장비·체인",
-          "specification": "매서운 공세 또는 B1의 중독, 공격/버스트 피해, 속성 대상 피해와 협공/WG",
-          "missing": "실제 DoT·공격 계수와 체인 모델",
-          "required": "상태 틱과 피해 계수 검증 및 범용 계약",
-          "impact": "해당 효과의 피해·약화 연계를 계산하지 않으며 게이지·침묵·공격력 감소만 분석",
+          "subject": "중독·장비·체인 피해",
+          "specification": "매서운 공세 또는 B1의 중독, 속성 대상 피해와 협공/WG",
+          "missing": "DoT·전용장비·체인 피해 처리 확인",
+          "required": "상태 틱과 장비·협공 계수 검증",
+          "impact": "기본 공격과 버스트는 정량화했으며 중독·장비·협공 변형은 별도 확인",
           "observation": "observations/notia.md"
         }
       ],

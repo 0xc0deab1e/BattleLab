@@ -28,7 +28,8 @@
       "sources": [
         "https://kr.outerpedia.com/characters/faenan",
         "https://outerpedia.com/characters/faenan",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000027.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000027.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 속도 초월 분리",
       "scope": "회복, 행동 게이지, 면역, AP·버스트, 전용장비 +10 쿨타임 감소와 초월 속도",
@@ -43,6 +44,10 @@
         {
           "rule": "최저 비율, B1+ 시전자 포함, S2 자기 선택 제외",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 2701의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -58,11 +63,11 @@
           "observation": "observations/faenan.md"
         },
         {
-          "subject": "공격 계수·WG·체인·협공",
-          "specification": "광휘폭발 피해, 별도 협공 회복량, WG 및 체인 효과",
-          "missing": "공개 계수 및 별도 협공 동작",
-          "required": "수치 관측 및 관련 계약 검증",
-          "impact": "피해, 체인 및 별도 협공 회복 미반영",
+          "subject": "협공·WG·체인",
+          "specification": "별도 협공 회복량, WG 및 체인 효과",
+          "missing": "별도 협공 동작과 체인 기능",
+          "required": "별도 게임 관측 또는 공용 기능 검증",
+          "impact": "협공 회복 및 체인·WG 미반영",
           "observation": "observations/faenan.md"
         }
       ]

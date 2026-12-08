@@ -29,7 +29,8 @@
         "https://kr.outerpedia.com/characters/astei",
         "https://outerpedia.com/characters/astei",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000058.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/effects/debuffs.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/effects/debuffs.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 표시 및 고정 원본",
       "scope": "일반 아스테의 회복, 정화, AP·게이지 순환, 면역과 치명 확률 감소",
@@ -44,6 +45,10 @@
         {
           "rule": "S1의 S2 호출 시점, B1/B2 AP 귀속, 치명 확률 감소의 %p 단위",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 5801의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "일반 공격 피해와 WG/체인·협공",
-          "specification": "공격 피해, 약점 게이지와 체인의 자체 회복·시너지",
-          "missing": "정량 공격 계수와 현행 체인 모델",
-          "required": "인게임 관측 및 WG·체인 확장",
-          "impact": "S1은 접촉을 기록하며 정량 공격 결과는 산출하지 않습니다.",
+          "subject": "WG·체인·협공",
+          "specification": "약점 게이지와 체인의 자체 회복·시너지",
+          "missing": "현행 체인 모델",
+          "required": "별도 공용 기능 검증",
+          "impact": "WG·체인 자체 회복·시너지 미지원",
           "observation": "observations/astei.md"
         },
         {
