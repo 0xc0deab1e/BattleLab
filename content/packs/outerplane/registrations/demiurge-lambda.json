@@ -15,7 +15,8 @@
         "growth": [
           3,
           6
-        ]
+        ],
+        "released": "2026-10-06"
       },
       "file": "units/demiurge-lambda.battle",
       "dependencies": [

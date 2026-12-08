@@ -15,7 +15,8 @@
         "growth": [
           3,
           6
-        ]
+        ],
+        "released": "2026-09-22"
       },
       "file": "units/resonance-eliza.battle",
       "dependencies": [

@@ -15,7 +15,8 @@
         "growth": [
           3,
           6
-        ]
+        ],
+        "released": "2026-08-12"
       },
       "file": "units/demiurge-saeran.battle",
       "dependencies": [
