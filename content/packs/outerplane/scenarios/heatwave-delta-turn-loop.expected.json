@@ -8,8 +8,8 @@
     "d": 6526,
     "a": 1000,
     "w": 1000,
-    "slow": 1000,
-    "fast": 1000
+    "slow": 205,
+    "fast": 734
   },
   "skills": [
     "delta-wave",
