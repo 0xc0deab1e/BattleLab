@@ -153,7 +153,13 @@
       "baseline": "Outerpedia GV 1.11.702 fixed per-level source and official Core Fusion launch",
       "scope": "자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [
