@@ -31,8 +31,8 @@
         "https://kr.outerpedia.com/characters/viella",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000108.json",
         "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
         "https://game.naver.com/lounge/OUTERPLANE/board/detail/6834921"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 초월 속도 분리",
@@ -48,20 +48,16 @@
         {
           "rule": "반격의 실제 HP 피해 경계, 공용 중독 동작과 상태 간 교체 우선순위",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
         "실제 게임과 대조하지 않았다. 조건 협공은 등록된 일반 중독 상태를 인식한다."
       ],
       "omissions": [
-        {
-          "subject": "정량 피해",
-          "specification": "S1·S2 개별 공격의 정량 피해",
-          "missing": "이 브랜치의 개별 공격 피해는 모델링하지 않음",
-          "required": "별도 공격계수 보강과 타격 검증",
-          "impact": "공격 접촉은 계산하되 해당 직접 피해는 계산하지 않음",
-          "observation": "observations/viella.md"
-        },
         {
           "subject": "장비",
           "specification": "장비의 지속성 아군 HP와 중독 피해 보정",
@@ -111,8 +107,8 @@
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702",
       "scope": "아군별 수신자 최대 HP 15%로 2턴 흡수",

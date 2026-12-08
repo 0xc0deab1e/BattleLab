@@ -6,8 +6,8 @@
         "https://outerpedia.com/characters/ritri",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000048.json",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702, 2026-12-07; Lv.120 6성 기아스 ON 도감",
       "observations": [
@@ -30,7 +30,7 @@
       },
       "file": "units/ritri.battle",
       "implementation": "Partial",
-      "scope": "아군 피해 경감, 자체 정화, 아군 실드, 광역 접촉, 버스트와 피격 시 전용장비 쿨타임 감소",
+      "scope": "아군 피해 경감, 자체 정화, 아군 실드, 광역 공격, 버스트와 피격 시 전용장비 쿨타임 감소",
       "evidence": [
         {
           "rule": "한국어·영어 원본의 각 레벨 수치, 초월, 전용장비",
@@ -39,20 +39,16 @@
         {
           "rule": "피해 합성 순서, 부여자 사망 시 보호 종료, 피격과 접촉의 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
         "동일 패시브를 가진 복수 리트리의 합성 및 실제 피해 합성 순서는 검증되지 않았습니다."
       ],
       "omissions": [
-        {
-          "subject": "정량 피해",
-          "specification": "각 스킬·버스트의 정량 피해",
-          "missing": "피해 계수",
-          "required": "피해 계수 및 타격 검증",
-          "impact": "S3은 실드와 공격 접촉을 처리한다.",
-          "observation": "observations/ritri.md"
-        },
         {
           "subject": "피해 비례 회복",
           "specification": "S2 Lv.2 이후 리트리가 받은 피해의 10% 회복",
@@ -240,8 +236,8 @@
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, 2000048_3_1",
       "scope": "시전자 최대 HP 비례 2턴 실드",

@@ -7,7 +7,7 @@
  (skill enemy-special (slot 2) (input_targets none)))
 
 (scenario (seed 17) (max_turns 2)
- (fighter y yuri blue (gauge 100) (effectiveness 999)
+ (fighter y yuri blue (attack 100) (critical_rate 0%) (damage_increase 0%) (gauge 100) (effectiveness 999)
    (equipment yuri-ee yuri-ee-plus10))
  (fighter a yuri-fixture-ally blue)
  (fighter e yuri-fixture-enemy red (gauge 99))

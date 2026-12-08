@@ -21,6 +21,8 @@ let private skillIds events = events |> List.choose (function SkillUsed trace ->
 let private contacts events =
     events |> List.choose (function
         | UnquantifiedAttackHit(trace, target, suppressed) -> Some(trace.Action.Choice.SkillId, target, suppressed)
+        | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind ->
+            row.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId, row.Context.TargetId, false)
         | _ -> None)
 
 let private applications kind events =
@@ -36,6 +38,14 @@ let private defender = """
      (each self (set_cooldown ultimate 2) (set_cooldown other 2)))))
  """
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/demiurge-vlada.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(0, 1, 50, 2)>]
 [<TestCase(2, 1, 50, 3)>]
 [<TestCase(2, 2, 50, 3)>]
@@ -46,7 +56,7 @@ let private defender = """
 let singleCannonChangesOnlyTheDeclaredUltimate seed level (probability: int) expected =
     let result = batch (defender + $"""
       (scenario (seed {seed}) (max_turns 1)
-        (fighter vlada demiurge-vlada blue (gauge 100) (levels (twin-mega-cannon {level})))
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (gauge 100) (levels (twin-mega-cannon {level})))
         (fighter enemy defender red)
         (act vlada twin-mega-cannon enemy))
       """)
@@ -62,7 +72,7 @@ let burstConsumesSelectedCostAndOnlyTierThreeQueuesAnAreaFollowUp stage cost gau
     let targets = if stage = 3 then "" else "enemy"
     let result = batch (defender + $"""
       (scenario (seed 1) (max_turns 1)
-        (fighter vlada demiurge-vlada blue (gauge 100) (ap 100) (growth 5)
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (gauge 100) (ap 100) (growth 5)
           (levels (twin-mega-cannon 5)))
         (fighter enemy defender red)
         (act vlada twin-mega-cannon (burst {stage}) {targets}))
@@ -96,7 +106,7 @@ let destructionDispelControlsRaptorAndRunsBeforeContact resists =
     let resilience = if resists then 100000 else 0
     let result = batch (buffedOpponent + $"""
       (scenario (seed 0) (max_turns 1)
-        (fighter vlada demiurge-vlada blue (gauge 100)
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (gauge 100)
           (levels (destruction-blade 5) (crush-gear 5)))
         (fighter enemy defender red (resilience {resilience}))
         (act vlada destruction-blade))
@@ -111,7 +121,7 @@ let destructionDispelControlsRaptorAndRunsBeforeContact resists =
     eq true (enemy.Statuses.ContainsKey "outerplane-ether-boost")
     eq true (enemy.Statuses.ContainsKey "outerplane-defense-down")
     eq true (enemy.Statuses.ContainsKey "locked-buff")
-    let beforeContact = result.Events |> List.takeWhile (function UnquantifiedAttackHit _ -> false | _ -> true)
+    let beforeContact = result.Events |> List.takeWhile (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> false | _ -> true)
     for id in ["outerplane-immortality"; "outerplane-invincibility"] do
         let removed = beforeContact |> List.exists (function StatusRemoved("enemy", status, _, Dispelled) -> status = id | _ -> false)
         eq (not resists) removed
@@ -119,7 +129,7 @@ let destructionDispelControlsRaptorAndRunsBeforeContact resists =
     eq (if resists then ResistedApplication else PassedApplication) (applications BuffDispel result.Events).Head.Result
     if not resists then
         let index predicate = result.Events |> List.findIndex predicate
-        let blade = index (function UnquantifiedAttackHit(trace, _, _) -> trace.Action.Choice.SkillId = "destruction-blade" | _ -> false)
+        let blade = index (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> row.Context.Origin |> Option.exists (fun trace -> trace.Action.Choice.SkillId = "destruction-blade") | _ -> false)
         let healBlock = index (function StatusApplied("enemy", "outerplane-heal-block", _) -> true | _ -> false)
         let raptor = index (function SkillUsed trace -> trace.Action.Choice.SkillId = "crush-gear" | _ -> false)
         eq true (blade < healBlock && healBlock < raptor)
@@ -132,7 +142,7 @@ let destructionDispelControlsRaptorAndRunsBeforeContact resists =
 let destructionChecksBothProbabilitiesButEmptyDispelGrantsNothing level probability cooldown =
     let result = batch (defender + $"""
       (scenario (seed 2) (max_turns 1)
-        (fighter vlada demiurge-vlada blue (gauge 100) (levels (destruction-blade {level})))
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (gauge 100) (levels (destruction-blade {level})))
         (fighter enemy defender red)
         (act vlada destruction-blade))
       """)
@@ -150,7 +160,7 @@ let destructionChecksBothProbabilitiesButEmptyDispelGrantsNothing level probabil
 let raptorCooldownIsSharedAcrossOriginsAndRaptorIsNotSelectable level expected =
     let scenario = load (defender + $"""
       (scenario (seed 0) (max_turns 3)
-        (fighter vlada demiurge-vlada blue (gauge 100) (ap 200) (growth 5) (levels (crush-gear {level})))
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (gauge 100) (ap 200) (growth 5) (levels (crush-gear {level})))
         (fighter enemy defender red)
         (act vlada destruction-blade)
         (act vlada twin-mega-cannon (burst 3))
@@ -168,7 +178,7 @@ let raptorCooldownIsSharedAcrossOriginsAndRaptorIsNotSelectable level expected =
 let punishmentProtectsRaptorThroughTwoSubsequentHolderTurns () =
     let result = batch (buffedOpponent + """
       (scenario (seed 0) (max_turns 4)
-        (fighter vlada demiurge-vlada blue (gauge 100) (ap 250) (growth 5)
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%) (gauge 100) (ap 250) (growth 5)
           (levels (destruction-blade 5) (crush-gear 5)))
         (fighter enemy defender red)
         (act vlada destruction-blade)
@@ -202,7 +212,7 @@ let plusTenEffectivenessIsScopedToBurstApplicationChecks (element: string) (burs
     let tier = if burst = 0 then "" else "(burst 1)"
     let result = batch (defender + $"""
       (scenario (seed 0) (max_turns 2)
-        (fighter vlada demiurge-vlada blue (gauge 100) (ap 50) (growth 3)
+        (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (gauge 100) (ap 50) (growth 3)
           (equipment demiurge-vlada-ee-plus10) (levels (twin-mega-cannon 5)))
         (fighter enemy defender red (element {element}))
         (act vlada twin-mega-cannon {tier} enemy)
@@ -216,14 +226,16 @@ let plusTenEffectivenessIsScopedToBurstApplicationChecks (element: string) (burs
 let healBlockStopsDeltasHealingButKeepsItsGaugeEffect () =
     let result = batch """
       (scenario (seed 0) (max_turns 2)
-        (fighter vlada demiurge-vlada blue (growth 5) (gauge 101) (levels (destruction-blade 5)))
+        (fighter vlada demiurge-vlada blue (growth 5) (attack 100) (critical_rate 0%) (gauge 101) (levels (destruction-blade 5)))
         (fighter delta demiurge-delta red (growth 3) (gauge 100) (hp 1000) (resilience 0)
            (levels (code-purifier 5)))
         (act vlada destruction-blade)
         (act delta code-purifier vlada))
       """
     let delta = result.State.Units["delta"]
-    eq 1000 delta.Hp
+    let incoming = result.Events |> List.sumBy (function DamageResolved row when row.Context.TargetId = "delta" -> row.HpLost | _ -> 0)
+    eq true (incoming > 0)
+    eq (1000 - incoming) delta.Hp
     eq (Rational.ofInt 10) delta.Gauge
     eq (Some 1) delta.Statuses["outerplane-heal-block"].Head.RemainingTurns
 
@@ -270,3 +282,72 @@ let registeredFourUnitScenarioExercisesEtherBurstAndProtectedRaptor () =
     eq 50 result.State.Units["vlada"].ActionPoints
     eq ["luna"; "ame"] (contacts result.Events |> List.choose (function "crush-gear", target, true -> Some target | _ -> None))
     eq (Rational.ofDecimal 0.8m) result.State.Units["luna"].Gauge
+
+[<TestCase(1,0,100)>]
+[<TestCase(2,0,110)>]
+[<TestCase(3,0,110)>]
+[<TestCase(4,0,110)>]
+[<TestCase(5,0,120)>]
+[<TestCase(1,1,130)>]
+[<TestCase(5,1,156)>]
+[<TestCase(1,2,150)>]
+[<TestCase(5,2,180)>]
+[<TestCase(1,3,202)>]
+[<TestCase(5,3,232)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (true && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-vlada blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (twin-mega-cannon {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor twin-mega-cannon {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "twin-mega-cannon")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,75)>]
+[<TestCase(2,0,85)>]
+[<TestCase(3,0,95)>]
+[<TestCase(4,0,95)>]
+[<TestCase(5,0,110)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-vlada blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (crush-gear {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor destruction-blade))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "crush-gear")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,152)>]
+[<TestCase(2,0,168)>]
+[<TestCase(3,0,168)>]
+[<TestCase(4,0,184)>]
+[<TestCase(5,0,216)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-vlada blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (destruction-blade {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor destruction-blade {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "destruction-blade")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits

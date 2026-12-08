@@ -5,7 +5,7 @@
   (passive (trigger gear entered_battle owner 1 (each self (apply tamamo-test-buff-a) (apply tamamo-test-buff-b))))
   (skill strike (input_targets enemies 1) (effect hit (targets chosen (profile_damage attack true false true 100)))))
 (scenario (seed 17) (max_turns 1)
- (fighter t tamamo-no-mae blue (speed 80) (effectiveness 0) (growth 6)
+ (fighter t tamamo-no-mae blue (max_hp 500) (critical_rate 0%) (speed 80) (effectiveness 0) (growth 6)
   (levels (nirvanas-inferno 4)))
  (fighter ally test-target blue)
  (fighter foe test-foe red (element earth) (gauge 100))

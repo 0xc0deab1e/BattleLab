@@ -32,7 +32,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/skadi",
         "https://outerpedia.com/characters/skadi",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000101.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000101.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, raw 2000101; Lv.120 6성 기아스 ON 도감에서 초월 피해 증가 보정을 분리",
       "scope": "팀 버프·아군 쿨타임, 협공·전용장비 AP·초월 피해 증가",
@@ -47,6 +49,10 @@
         {
           "rule": "팀 버프 쌍의 공용 판정, 동일 ID 지속 연장 우선순위",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -70,11 +76,11 @@
           "observation": "observations/skadi.md"
         },
         {
-          "subject": "정량 피해·WG·체인 및 장비 주옵",
-          "specification": "피해량, B2 WG, 체인 피니시, 암속성 장비 피해 감소",
-          "missing": "산식 및 원본 수치, WG 실행 규칙",
-          "required": "인게임 수치·전투 관측 또는 원본 확인",
-          "impact": "접촉·지원 효과 위주로 분석합니다.",
+          "subject": "WG·체인 및 장비 주옵",
+          "specification": "B2 WG, 체인 피니시, 암속성 장비 피해 감소",
+          "missing": "WG와 체인 실행 및 조건부 장비 보정",
+          "required": "별도 게임 관측 및 범용 기능 검증",
+          "impact": "WG 및 장비 주옵을 적용하지 않습니다.",
           "observation": "observations/skadi.md"
         }
       ]

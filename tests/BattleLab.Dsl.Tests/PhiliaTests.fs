@@ -12,6 +12,7 @@ let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
     [ read "units/philia.battle"
       read "statuses/philia-shocked-marker.battle"
+      read "statuses/sigma-shock.battle"
       read "statuses/philia-growth-critical.battle"
       read "statuses/outerplane-stun.battle"
       read "statuses/outerplane-effectiveness-up.battle" ]
@@ -22,13 +23,21 @@ let private run source =
 let private getChecks (events: BattleEvent list) =
     events |> List.choose (function EffectApplicationChecked report -> Some report | _ -> None)
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/philia.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 40)>]
 [<TestCase(4, 50)>]
 let s1ShockUsesLevelChance level rate =
     let result = run $"""
     (unit philia-test-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter p philia blue (gauge 100) (effectiveness 999) (levels (just-the-two-of-us {level})))
+      (fighter p philia blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (effectiveness 999) (levels (just-the-two-of-us {level})))
       (fighter foe philia-test-target red)
       (act p just-the-two-of-us foe))
     """
@@ -42,7 +51,7 @@ let everyUnlockedBurstCarriesB1Shock burst growth ap =
     let result = run $"""
     (unit philia-test-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter p philia blue (gauge 100) (effectiveness 999) (growth {growth})
+      (fighter p philia blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (effectiveness 999) (growth {growth})
         (levels (the-apple-of-your-eye 5)) (ap {ap}))
       (fighter foe philia-test-target red)
       (act p the-apple-of-your-eye (burst {burst}) foe))
@@ -62,7 +71,7 @@ let gaugeImmunityIsSeparateFromGearShockAndStun equipment hasShock checksStun =
     (unit warded (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none))
       (passive (trigger enter entered_battle owner 1 (targets self (apply priority-ward)))))
     (scenario (seed 17) (max_turns 1)
-      (fighter p philia blue (gauge 100) (growth 6) (levels (out-of-my-way 3)) {equipment})
+      (fighter p philia blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (growth 6) (levels (out-of-my-way 3)) {equipment})
       (fighter foe warded red (gauge 70) (resilience 999))
       (act p out-of-my-way foe))
     """
@@ -99,3 +108,84 @@ let growthCritDoesNotDoubleAssembledStats growth assembled expectedCrit expected
     let philia = result.State.Units["p"]
     eq (Rational.ofDecimal (decimal expectedCrit / 100m)) (EffectiveStats.value result.State philia CriticalRateStat)
     eq expectedAp philia.ActionPoints
+
+[<TestCase(1,0,125)>]
+[<TestCase(2,0,135)>]
+[<TestCase(3,0,145)>]
+[<TestCase(4,0,145)>]
+[<TestCase(5,0,155)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor philia blue (critical_damage 100%%) (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (just-the-two-of-us {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor just-the-two-of-us {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,174)>]
+[<TestCase(2,0,184)>]
+[<TestCase(3,0,184)>]
+[<TestCase(4,0,199)>]
+[<TestCase(5,0,199)>]
+[<TestCase(1,1,174)>]
+[<TestCase(5,1,199)>]
+[<TestCase(1,2,261)>]
+[<TestCase(5,2,298)>]
+[<TestCase(1,3,295)>]
+[<TestCase(5,3,338)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor philia blue (critical_damage 100%%) (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (the-apple-of-your-eye {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor the-apple-of-your-eye {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,256)>]
+[<TestCase(2,0,256)>]
+[<TestCase(3,0,256)>]
+[<TestCase(4,0,271)>]
+[<TestCase(5,0,286)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor philia blue (critical_damage 100%%) (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (out-of-my-way {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor out-of-my-way {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("philia-shocked-marker")>]
+[<TestCase("sigma-shock")>]
+let preexistingShockAdds300PermilleBeforeBurstApplication shock =
+    let result = runCoefficient $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill wait (input_targets none))
+      (passive (trigger init entered_battle owner 1 (targets self (apply {shock})))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor philia blue (growth 3) (gauge 100) (ap 120) (attack 100)
+        (critical_rate 0%%) (critical_damage 100%%) (damage_increase 0%%))
+      (fighter enemy coefficient-dummy red)
+      (act actor the-apple-of-your-eye (burst 2) enemy))
+    """
+    eq (10000 - 313) result.State.Units["enemy"].Hp

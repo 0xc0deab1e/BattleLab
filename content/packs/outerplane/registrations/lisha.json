@@ -10,7 +10,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/lisha",
         "https://outerpedia.com/characters/lisha",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000005.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000005.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "id": "lisha",
       "kind": "unit",
@@ -45,6 +47,10 @@
         {
           "rule": "상태식, 1인 대상 안전 처리, 버스트 3 광역",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "스킬·버스트·전용장비 피해",
-          "specification": "대지 상대 S3 +20%, B1/B2 피해 증가, B3 관통, 전용장비 S3/강화 공격 대상 수별 피해 증가 및 +10 단일 대상 관통력 +30%",
-          "missing": "기본 피해, B1/B2 및 B3 일반 관통 수치와 장비 피해 산식 미확인",
-          "required": "직접 관측 후 정량 파이프라인에서 검증",
-          "impact": "피해·장비·관통 결과 미산정",
+          "subject": "S2 일부 클립·장비 피해",
+          "specification": "S2 일부 클립·장비 피해",
+          "missing": "일부 타격 분기의 피해 수치와 보호 또는 효과 계약",
+          "required": "원본 클립 확인 및 반응을 보존하는 정량 계약 검증",
+          "impact": "S1/S3와 S2 B3만 정량화했습니다. 일반 S2/B1/B2 및 장비 관통·보정은 별도 검수합니다.",
           "observation": "observations/lisha.md"
         },
         {

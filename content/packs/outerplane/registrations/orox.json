@@ -29,7 +29,9 @@
         "https://kr.outerpedia.com/characters/orox",
         "https://outerpedia.com/characters/orox",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000051.json",
-        "https://annoucements.outerplane.major7.kr/2026/08/24/0825pnkr/"
+        "https://annoucements.outerplane.major7.kr/2026/08/24/0825pnkr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, Lv.120 6성 기아스 ON 표시값",
       "scope": "광역 공격 접촉, 피격 우선도와 CT, 효과저항, 버스트 AP, 6성 입장 AP",
@@ -44,6 +46,10 @@
         {
           "rule": "공격 접촉의 피격 경계와 짧은/긴 상태의 교체",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -51,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·WG",
-          "specification": "HP 비례 피해, B2 피해, B3 관통, WG·체인·협공",
-          "missing": "피해 계수와 체인 계약",
-          "required": "실전 계수 관측 및 WG 지원",
-          "impact": "HP·WG와 실제 피해량은 분석할 수 없습니다.",
+          "subject": "B3 관통·WG·체인",
+          "specification": "B3 관통·WG·체인",
+          "missing": "추가 조건의 정확한 수치와 발동 시점",
+          "required": "원본 레코드와 실전 관측 비교",
+          "impact": "일반/버스트 계수와 HP 피해율은 반영하며, B3 관통 및 전용 협공을 포함한 체인 효과는 별도 검수합니다.",
           "observation": "observations/orox.md"
         },
         {

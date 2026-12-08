@@ -6,8 +6,8 @@
   },
   "hp": {
     "e": 700,
-    "a": 1000,
-    "b": 1000
+    "a": 495,
+    "b": 495
   },
   "skills": [
     "automaton-of-rupture",

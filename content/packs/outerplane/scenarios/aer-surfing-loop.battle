@@ -1,7 +1,7 @@
 (unit aer-fixture-dummy (stats (speed 80) (max_hp 1000))
  (skill idle (input_targets none)))
 (scenario (seed 17) (max_turns 2)
- (fighter a aer blue (growth 5) (gauge 100) (ap 160))
+ (fighter a aer blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (ap 160))
  (fighter d aer-fixture-dummy red (gauge 95))
  (act a gone-surfing d)
  (act a to-the-beach (burst 3) d))

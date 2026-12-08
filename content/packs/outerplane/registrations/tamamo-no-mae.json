@@ -6,7 +6,9 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000080.json",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/effects/debuffs.json",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
-        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702, 2026-12-07 한국어/고정 레벨 원본 및 공식 조정",
       "observations": [
@@ -27,6 +29,10 @@
         {
           "rule": "아군 피격 대상 범위와 팀 효과 적중의 비율 적용 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -35,11 +41,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해와 빗나감",
-          "specification": "최대 HP 비례 스킬 피해 및 지속성 필중",
-          "missing": "정량 계수 및 빗나감 경로",
+          "subject": "지속성 상대 필중",
+          "specification": "지속성 상대 피안의 겁화 필중",
+          "missing": "효과별 빗나감 예외 규칙 검증",
           "required": "직접 관측·명중 규칙",
-          "impact": "HP 및 빗나감 예측은 지원하지 않습니다.",
+          "impact": "정량 피해는 재현하지만 빗나감은 직접 비교하지 않습니다.",
           "observation": "observations/tamamo-no-mae.md"
         },
         {

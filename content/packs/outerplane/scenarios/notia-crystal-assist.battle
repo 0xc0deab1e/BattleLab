@@ -9,7 +9,7 @@
 (status notia-fixture-mark (category debuff) (duration owner_turn_end 1))
 (status notia-fixture-second (category debuff) (duration owner_turn_end 1))
 (scenario (seed 17) (max_turns 1)
- (fighter n notia blue (gauge 50) (growth 6) (effectiveness 999) (equipment notia-ee-plus10)
+ (fighter n notia blue (attack 100) (critical_rate 0%) (damage_increase 0%) (gauge 50) (growth 6) (effectiveness 999) (equipment notia-ee-plus10)
    (levels (swift-support 5)))
  (fighter a notia-fixture-ally blue (gauge 100))
  (fighter h notia-fixture-healer red)

@@ -5,10 +5,7 @@
  (element water) (battle_type defender) (growth_range 3 6) (ultimate endurance-cannon)
  (equipment_max_hp veronica-ee-plus10 20%)
  (skill battlefield-commander (slot 1) (display_name 전장지휘) (input_targets enemies 1)
-   (effect contact (sequence
-     (when (> burst_level 0) (targets self (apply veronica-burst-contact)))
-     (targets chosen (attack_contact))
-     (when (> burst_level 0) (targets self (remove veronica-burst-contact)))))
+   (effect contact (sequence (when (> burst_level 0) (targets self (apply veronica-burst-contact))) (targets chosen (integer_damage 1000 roll (hit 250 1 reuse) (hit 105 2 reuse) (hit 140 1 reuse) (hit 400 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (when (> burst_level 0) (targets self (remove veronica-burst-contact)))))
    (effect burst-taunt (when (> burst_level 0)
      (each chosen (attempt outerplane-taunt (+ 50% (if (>= burst_level 2) 30% 0%))
        normal check (apply outerplane-taunt)))))
@@ -24,7 +21,7 @@
        (and (has_status actor outerplane-defense-up) (not (has_status actor veronica-burst-contact))))))
      (targets (role event_target))
      (targets (highest other_allies attack) (assist)))
-   (level 2)
+   (level 2 (effect contact (sequence (when (> burst_level 0) (targets self (apply veronica-burst-contact))) (targets chosen (integer_damage 1100 roll (hit 250 1 reuse) (hit 105 2 reuse) (hit 140 1 reuse) (hit 400 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (when (> burst_level 0) (targets self (remove veronica-burst-contact))))))
    (level 3
      (effect burst-taunt (when (> burst_level 0)
      (each chosen (attempt outerplane-taunt (+ 60% (if (>= burst_level 2) 30% 0%))
@@ -33,8 +30,8 @@
      (when (and (event_skill battlefield-commander)
        (and (not (event_action_kind assist)) (not (has_status actor veronica-burst-contact)))))
      (each (role event_target) (attempt outerplane-taunt 60% normal check (apply outerplane-taunt)))))
-   (level 4)
-   (level 5
+   (level 4 (effect contact (sequence (when (> burst_level 0) (targets self (apply veronica-burst-contact))) (targets chosen (integer_damage 1200 roll (hit 250 1 reuse) (hit 105 2 reuse) (hit 140 1 reuse) (hit 400 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (when (> burst_level 0) (targets self (remove veronica-burst-contact))))))
+   (level 5 (effect contact (sequence (when (> burst_level 0) (targets self (apply veronica-burst-contact))) (targets chosen (integer_damage 1300 roll (hit 250 1 reuse) (hit 105 2 reuse) (hit 140 1 reuse) (hit 400 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (when (> burst_level 0) (targets self (remove veronica-burst-contact)))))
      (effect burst-taunt (when (> burst_level 0)
      (each chosen (attempt outerplane-taunt (+ 70% (if (>= burst_level 2) 30% 0%))
        normal check (apply outerplane-taunt)))))
@@ -52,16 +49,16 @@
    (level 5 (trigger v-cleanse turn_started owner unlimited (targets self (clear_debuffs 2)))))
  (skill endurance-cannon (slot 3) (display_name 인듀어런스 캐논)
    (input_targets none) (cooldown 4) (damage_policy area allow_revival)
-   (effect contact (targets enemies (attack_contact)))
+   (effect contact (targets enemies (integer_damage 2120 roll (hit 125 8 reuse))))
    (effect defense-up (targets allies (apply outerplane-defense-up)))
    (effect effectiveness-up (targets self (apply outerplane-effectiveness-up)))
    (effect dispel (each enemies (attempt buff_dispel 100% normal check (clear_buffs 1))))
    (level 2 (effect dispel (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 1)))))
-   (level 3)
+   (level 3 (effect contact (targets enemies (integer_damage 2220 roll (hit 125 8 reuse)))))
    (level 4
      (effect defense-up (each allies (apply outerplane-defense-up) (extend_status outerplane-defense-up 1)))
      (effect effectiveness-up (each self (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1))))
-   (level 5))
+   (level 5 (effect contact (targets enemies (integer_damage 2420 roll (hit 125 8 reuse))))))
  (unlock (growth 4 manual) battlefield-commander
    (trigger v-growth-4 entered_battle owner 1 (targets allies (apply veronica-growth-damage-reduction))))
  (unlock (growth 4 assembled) battlefield-commander

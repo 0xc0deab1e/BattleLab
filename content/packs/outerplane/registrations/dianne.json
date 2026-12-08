@@ -29,7 +29,9 @@
         "https://kr.outerpedia.com/characters/dianne",
         "https://outerpedia.com/characters/dianne",
         "https://gamewith.jp/outerplane-jp/528242",
-        "https://outerplane.fandom.com/wiki/Dianne"
+        "https://outerplane.fandom.com/wiki/Dianne",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
       "scope": "AG, 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP, 초월 속도·AP 및 전용장비 AG",
@@ -44,6 +46,10 @@
         {
           "rule": "회복 기준, 접촉 대상 집계, B1 전체 AG 산식, 초월 속도 단계, 장비 발동 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -59,11 +65,11 @@
           "observation": "observations/dianne.md"
         },
         {
-          "subject": "정량 피해 및 WG/CP/체인",
-          "specification": "스킬 피해·강화 피해·전용장비 암속성 피해·체인 및 협공 효과",
-          "missing": "스킬 계수와 체인 계약",
-          "required": "피해 실측과 체인 구현",
-          "impact": "피해와 WG/CP/체인 분석 제외",
+          "subject": "WG·CP·체인 및 장비 공격 보정",
+          "specification": "전용장비 암속성 피해 및 체인·협공 특수 효과",
+          "missing": "장비 적용과 체인 규칙",
+          "required": "별도 장비 및 체인 비교",
+          "impact": "WG·CP 및 별도 장비·체인 효과 제외",
           "observation": "observations/dianne.md"
         }
       ]

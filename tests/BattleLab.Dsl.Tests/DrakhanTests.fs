@@ -50,6 +50,14 @@ let private duration key (unit: BattleUnit) = unit.Statuses[key].Head.RemainingT
 let private blocked id events =
     events |> List.exists (function RevivalAttemptBlocked(target, _) when target = id -> true | _ -> false)
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/demiurge-drakhan.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(4, false)>]
 [<TestCase(5, true)>]
 let cryAppliesTwoTurnBuffsAndOnlyLevelFiveGrantsExtraTurn level extra =
@@ -132,8 +140,8 @@ let onlyExtinctionBurstsBlockAsteisSelfRevival burst extinct =
 let survivingABurstDoesNotProhibitAnUnrelatedDeath () =
     let simulation = start """
  (scenario (seed 1) (max_turns 6)
-   (fighter guard demiurge-drakhan blue (growth 5) (speed 500) (gauge 100) (ap 160))
-   (fighter astei demiurge-astei red (max_hp 1000) (hp 40) (speed 1)))
+   (fighter guard demiurge-drakhan blue (growth 5) (speed 500) (gauge 100) (ap 160) (max_hp 500) (critical_rate 0%) (damage_increase 0%))
+   (fighter astei demiurge-astei red (max_hp 1000) (hp 114) (speed 1)))
 """
     let after, events = simulation |> ready |> submit s1 2 ["astei"]
     eq 20 after.State.Units["astei"].Hp
@@ -144,10 +152,8 @@ let survivingABurstDoesNotProhibitAnUnrelatedDeath () =
     eq true (events |> List.exists (function Revived "astei" -> true | _ -> false))
 
 [<Test>]
-let quantifyingBreathInFixtureBlocksDeltaAndLaterActiveRevival () =
-    let addDamage (source: string) =
-        source.Replace("(cooldown 5) (damage_policy single block_revival)", "(cooldown 5) (damage_policy single block_revival) (effect kill (targets chosen (damage 10000)))")
-    let simulation = loadWith addDamage """
+let quantifiedBreathBlocksDeltaAndLaterActiveRevival () =
+    let simulation = loadWith id """
  (scenario (seed 1) (max_turns 8)
    (fighter guard demiurge-drakhan blue (gauge 99))
    (fighter witness probe blue (gauge 70))
@@ -208,13 +214,13 @@ let gaugeAndPenetrationTriggersRespectTheirDifferentLimits () =
 let burstThreeResetsBreathAfterTheEarlierUse () =
     let simulation = start """
  (scenario (seed 1) (max_turns 6)
-   (fighter guard demiurge-drakhan blue (growth 5) (gauge 100) (ap 160))
+   (fighter guard demiurge-drakhan blue (growth 5) (gauge 100) (ap 160) (max_hp 500) (critical_rate 0%) (damage_increase 0%))
    (fighter foe probe red (speed 1)))
 """
     let after, _ = simulation |> ready |> submit s3 0 ["foe"]
     eq (Some 4) (Map.tryFind s3 after.State.Units["guard"].Cooldowns)
     eq false after.State.Units["foe"].RevivalProhibited
-    eq 1000 after.State.Units["foe"].Hp
+    eq 730 after.State.Units["foe"].Hp
     let next, events = after |> ready |> submit s1 3 ["foe"]
     eq None (Map.tryFind s3 next.State.Units["guard"].Cooldowns)
     eq 50 next.State.Units["guard"].ActionPoints
@@ -225,9 +231,7 @@ let burstThreeResetsBreathAfterTheEarlierUse () =
 [<TestCase(true, true, 1012, 650)>]
 let onlyARealBreathCriticalHealsAndGearHpAppliesOnce assembled critical hp wardHp =
     let addDamage (source: string) =
-        if not critical then source
-        else source.Replace("(cooldown 5) (damage_policy single block_revival)",
-                            "(cooldown 5) (damage_policy single block_revival) (effect hit (targets chosen (profile_damage attack true true true 50)))")
+        source.Replace("integer_damage 2700 roll", if critical then "integer_damage 2700 critical" else "integer_damage 2700 normal")
     let stats =
         if assembled then
             "(stat_source assembled) (speed 120) (max_hp 1350) (hp 810) (attack 1000) (defense 10) (effectiveness 20) (resilience 30) (critical_rate 1) (critical_damage 1.5) (penetration 0) (damage_increase 0) (damage_reduction 0) (critical_damage_reduction 0)"
@@ -270,21 +274,81 @@ let assembledEntryPassivesKeepTheirEffectsOnAllies () =
     eq 25 healer.ActionPoints
     eq 50 mage.ActionPoints
 
-[<TestCase(0, 0)>]
-[<TestCase(1, 30)>]
-[<TestCase(2, 30)>]
-[<TestCase(3, 30)>]
-let firstBurstPenetrationIsActionScopedAndCumulative burst penetration =
-    let quantify (source: string) =
-        let fixedEffect = "(effect fixed (targets chosen (additional_damage (* (stat target max_hp) 2%))))"
-        source.Replace(fixedEffect, "(effect fixture-hit (targets chosen (scaled_damage 100 1 (critical never)))) " + fixedEffect)
-    let simulation = loadWith quantify """
+[<TestCase(0, 57)>]
+[<TestCase(1, 67)>]
+[<TestCase(2, 67)>]
+[<TestCase(3, 91)>]
+let firstBurstPenetrationIsActionScopedAndCumulative burst requested =
+    let simulation = start """
  (scenario (seed 1) (max_turns 5)
-   (fighter guard demiurge-drakhan blue (growth 5) (gauge 100) (ap 160))
+   (fighter guard demiurge-drakhan blue (growth 5) (gauge 100) (ap 160)
+      (max_hp 500) (critical_rate 0%) (damage_increase 0%))
    (fighter foe probe red (defense 1000) (speed 1)))
     """
-    let initial = Scenario.prepare simulation |> ok
-    let after, events = initial |> ready |> submit s1 burst ["foe"]
-    eq [Rational.ofDecimal (decimal penetration / 100m)] (events |> List.choose (function DamageCalculated trace -> Some trace.Calculation.EffectivePenetration | _ -> None))
+    let after, events = simulation |> ready |> submit s1 burst ["foe"]
+    eq [requested] (events |> List.choose (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.Requested | _ -> None))
     eq (Rational.ofInt 0) (EffectiveStats.value after.State after.State.Units["guard"] PenetrationStat)
-    eq [20] (events |> List.choose (function DamageResolved row when row.Context.Basis = FixedAmount -> Some row.Context.Requested | _ -> None))
+    eq [20] (events |> List.choose (function DamageResolved row when row.Context.Profile.Kind = AdditionalDamage -> Some row.Context.Requested | _ -> None))
+
+[<TestCase(1,0,115)>]
+[<TestCase(2,0,125)>]
+[<TestCase(3,0,135)>]
+[<TestCase(4,0,150)>]
+[<TestCase(5,0,170)>]
+[<TestCase(1,1,115)>]
+[<TestCase(5,1,170)>]
+[<TestCase(1,2,115)>]
+[<TestCase(5,2,170)>]
+[<TestCase(1,3,155)>]
+[<TestCase(5,3,210)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-drakhan blue (gauge 100) (growth 5) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (conquerors-fang {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor conquerors-fang {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "conquerors-fang")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,270)>]
+[<TestCase(2,0,280)>]
+[<TestCase(3,0,280)>]
+[<TestCase(4,0,295)>]
+[<TestCase(5,0,315)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-drakhan blue (gauge 100) (growth 3) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (dragon-rulers-breath {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor dragon-rulers-breath {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("conquerors-fang", 1, 1, 115)>]
+[<TestCase("conquerors-fang", 1, 2, 172)>]
+[<TestCase("conquerors-fang", 1, 3, 232)>]
+[<TestCase("dragon-rulers-breath", 4, 0, 295)>]
+[<TestCase("dragon-rulers-breath", 5, 0, 472)>]
+let onlyRelevantVariantsScaleWithCasterMissingHp skill rank tier requested =
+    let b = if tier=0 then "" else $" (burst {tier})"
+    let r = runCoefficient $"""
+    (unit dummy (stats (speed 1) (max_hp 10000)) (element light) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-drakhan blue (gauge 100) (growth 5) (ap 160) (max_hp 500) (hp 250)
+        (critical_rate 0%%) (damage_increase 0%%) (levels ({skill} {rank})))
+      (fighter enemy dummy red)
+      (act actor {skill}{b} enemy))"""
+    eq [requested] (r.Events |> List.choose (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.Requested | _ -> None))

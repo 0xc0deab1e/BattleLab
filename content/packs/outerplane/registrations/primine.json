@@ -30,8 +30,8 @@
       "sources": [
         "https://kr.outerpedia.com/characters/primine",
         "https://annoucements.outerplane.major7.kr/2026/02/09/260210_update_jp/",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
       "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·실드·침묵 행동 제한·초월 HP·AP 및 전용장비 +10",
@@ -46,6 +46,10 @@
         {
           "rule": "협공·회복의 조건, B3 대상과 면역(기존 면역 +1턴, 미보유 시 1턴), 신속 대응 경계, 전용장비 +10 지급 대상",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -61,11 +65,11 @@
           "observation": "observations/primine.md"
         },
         {
-          "subject": "피해 및 체인",
-          "specification": "S1 피해 및 WG·CP·체인, 협공 시 별도 회복",
-          "missing": "피해 계수와 체인 패시브",
-          "required": "실측 및 체인 모델",
-          "impact": "공격 접촉과 기본 스킬 효과만 처리",
+          "subject": "WG·CP·체인",
+          "specification": "WG·CP·체인 및 협공 전용 회복량",
+          "missing": "체인 패시브",
+          "required": "공용 기능 검증",
+          "impact": "WG·CP 및 별도 협공 회복은 미지원",
           "observation": "observations/primine.md"
         }
       ]
@@ -79,8 +83,8 @@
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, 2000113_3_3",
       "scope": "프리미네 최대 HP 20%만큼 흡수하는 3턴 S3 아군 실드",

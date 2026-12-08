@@ -41,7 +41,9 @@
         "https://kr.outerpedia.com/characters/mystic-sage-ame",
         "https://outerpedia.com/characters/mystic-sage-ame",
         "docs/game/GAME_RULES.md",
-        "사용자 제공 명세 및 관측 (2026-12-02 기준)"
+        "사용자 제공 명세 및 관측 (2026-12-02 기준)",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-02 제공 명세 / Lv.120·6성·기아스 ON 참조 표시값",
       "scope": "S1 비정량 접촉·고정 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한",
@@ -88,6 +90,10 @@
         {
           "rule": "사용자 명세의 S2 버스트, S3 공격 전 AP·방어력 감소 및 6성 반응 제한",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -97,11 +103,11 @@
       ],
       "omissions": [
         {
-          "subject": "S1 일반 피해 · 강화 · 사용 누적 보정",
-          "specification": "일반 공격과 누적 20% 최대 5회 및 Lv.2·3·5 피해 증가",
-          "missing": "일반 피해와 적용 배율",
-          "required": "기본 계수 및 동일·후속 사용 적용 순서",
-          "impact": "공격 적중 이벤트는 발생하며 일반 피해와 치명타는 계산하지 않음",
+          "subject": "6성 반응 보호 타격",
+          "specification": "6성 반응 보호 타격",
+          "missing": "정량 타격과 조건부 방지 반응을 함께 표시할 전투 계약",
+          "required": "단일 타격과 기존 반응 순서의 동치 검증",
+          "impact": "일반·만다라 S1와 S3를 정량화하되 6성의 반응 보호 접촉은 정량 미적용 상태로 보존합니다.",
           "observation": "레벨별 일반 피해, 첫 번째 및 반복 사용 피해"
         },
         {
@@ -111,14 +117,6 @@
           "required": "장비 효과와 발동 출처 정책",
           "impact": "장비 발동 비교 제한",
           "observation": "같은 장비를 낀 상태의 직접 S1과 자동 S1 비교"
-        },
-        {
-          "subject": "S3 공격 · 관통",
-          "specification": "범위 공격 및 30% 방어력 무시, 강화 피해",
-          "missing": "공격과 관통 적용",
-          "required": "기본 계수 확인",
-          "impact": "공격 접촉은 발생하며 정량 피해·치명타·처치는 산정하지 않음",
-          "observation": "대상별 일반 피해, 적용 계층"
         },
         {
           "subject": "CP 회복",

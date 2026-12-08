@@ -1,6 +1,7 @@
 module BattleLab.Dsl.FlambergeTests
 
 open System.IO
+open BattleLab.Engine
 open BattleLab.Content
 open BattleLab.Dsl
 open BattleLab.Dsl.Tests
@@ -79,3 +80,18 @@ let burstUsesSingleSupportTargetWithoutNarrowingTeamHeal tier cost speed ap =
     eq ap ally.ActionPoints
     let status = Map.tryFind "outerplane-speed-up" ally.Statuses
     eq (if speed = 0 then None else Some speed) (status |> Option.bind (fun entries -> entries.Head.RemainingTurns))
+
+[<TestCase(1,130)>]
+[<TestCase(2,140)>]
+[<TestCase(3,140)>]
+[<TestCase(4,150)>]
+[<TestCase(5,150)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a flamberge blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (like-a-fierce-whirlwind {level})))
+      (fighter d coefficient-dummy red) (act a like-a-fierce-whirlwind d))"""
+    eq (10000-damage) result.State.Units["d"].Hp

@@ -1,6 +1,6 @@
 (unit tanya-fixture-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
-  (fighter t tanya blue (growth 5) (gauge 100) (max_hp 1000) (ap 160) (effectiveness 999) (levels (break-surface 5)))
+  (fighter t tanya blue (attack 100) (defense 1000) (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (max_hp 1000) (ap 160) (effectiveness 999) (levels (break-surface 5)))
   (fighter open tanya-fixture-target red (gauge 70))
   (fighter guarded tanya-fixture-target red (gauge 60) (immunity outerplane-stun))
   (act t break-surface (burst 3)))

@@ -32,7 +32,9 @@
         "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/",
         "https://kr.outerpedia.com/characters/demiurge-astei",
         "https://outerpedia.com/characters/demiurge-astei",
-        "https://www.gacha.gg/outerplane/characters/demiurge-astei"
+        "https://www.gacha.gg/outerplane/characters/demiurge-astei",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-01-27 한국어 패치와 Lv.120 참조값, BattleLab 버스트 해금 정책",
       "scope": "비정량 공격 접촉, S2 자동 자체 부활, 관리자·순교, 버스트·초월·전용장비의 자원 및 상태 효과",
@@ -51,6 +53,10 @@
         {
           "rule": "강화 공격 범위, 피해 연산 계층 및 사망 누적의 게임 내 포함 범위",
           "level": "Unknown"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -58,11 +64,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해와 강화 공격",
-          "specification": "관리자 일반 +30%·보스 +80%, S3 방어 무시 30%·대상 수 최대 +60%·사망당 +5%, 6초월 최대 HP 비례 및 강화·버스트 보정",
-          "missing": "공격 계수, 강화 대상 범위, 대상 수 함수, 사망 집계 범위와 보정 계층",
-          "required": "공격별 계수, 대상 수별 실측과 부활·재사망 관측",
-          "impact": "아스테의 직접 공격은 HP를 차감하거나 처치를 발생시키지 않는다.",
+          "subject": "6성 대상 HP·관리자 보스 피해",
+          "specification": "6성 대상 HP·관리자 보스 피해",
+          "missing": "추가 조건을 적용할 대상과 전투 계약 확인",
+          "required": "원본 효과 및 실전 관측 비교",
+          "impact": "직접 공격, 관리자 일반 피해, 대상 수 및 누적 사망 보정을 반영합니다. 6성 대상 HP와 보스 조건은 별도 검수합니다.",
           "observation": "관리자 보유, 대상 수, 누적 사망 및 보스 여부를 분리해 피해 관측"
         },
         {

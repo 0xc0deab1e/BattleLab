@@ -14,9 +14,17 @@ let private pack =
       "statuses/resonance-rin-team-crit.battle"; "statuses/resonance-rin-attack.battle"
       "statuses/resonance-rin-growth-crit.battle" ] |> List.map read
 let private run lines = Dsl.loadMany (("resonance-rin-test.battle", String.concat "\n" lines) :: pack) |> ok |> Scenario.run |> ok
-let private target = "(unit dummy (stats (speed 1) (max_hp 5000)) (skill wait (input_targets none)))"
+let private target = "(unit dummy (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))"
 let private timer id (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind id |> Option.defaultValue 0
 let private stacks id (unit: BattleUnit) = unit.Statuses[id].Head.Stacks
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/resonance-rin.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(2, 3)>]
 [<TestCase(3, 2)>]
@@ -51,7 +59,7 @@ let swordPathPenetrationGaugeAndRealFollowUpUseLevelBoundaries level timerRemain
                   "(fighter a dummy blue) (fighter e dummy red) (act r the-one-true-sword-path))" ]
     let unit = r.State.Units["r"]
     let buff = r.Events |> List.findIndex (function StatusApplied ("r", "outerplane-penetration-up", _) -> true | _ -> false)
-    let hit = r.Events |> List.findIndex (function UnquantifiedAttackHit (_, "e", _) -> true | _ -> false)
+    let hit = r.Events |> List.findIndex (function DamageResolved row when row.Context.TargetId = "e" -> true | _ -> false)
     eq true (buff < hit)
     eq timerRemaining (timer "the-one-true-sword-path" unit)
     eq (Some duration) unit.Statuses["outerplane-penetration-up"].Head.RemainingTurns
@@ -65,7 +73,7 @@ let iaiDoesNotInventMultiTargetContactsButAppliesItsOneTeamIncrement () =
     let r = run [ target; "(scenario (seed 17) (max_turns 1)"
                   "(fighter r resonance-rin blue (growth 3) (gauge 100) (levels (the-one-true-sword-path 5)))"
                   "(fighter a dummy blue) (fighter e dummy red) (fighter f dummy red) (act r the-one-true-sword-path))" ]
-    let hits = r.Events |> List.choose (function UnquantifiedAttackHit (trace, id, _) -> Some(trace.Action.Choice.SkillId, id) | _ -> None)
+    let hits = r.Events |> List.choose (function DamageResolved row -> row.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId, row.Context.TargetId) | _ -> None)
     eq [ "the-one-true-sword-path", "e"; "the-one-true-sword-path", "f" ] (List.sort hits)
     eq 1 (stacks "resonance-rin-team-crit" r.State.Units["a"])
 
@@ -114,3 +122,82 @@ let staticTeamCritIsNotDoubledForAssembledOwner assembled =
                   "(fighter a ally blue) (fighter e dummy red) (act r the-one-true-sword-path))" ]
     eq (Rational.ofDecimal 1.88m) (EffectiveStats.value r.State r.State.Units["r"] CriticalDamageStat)
     eq (Rational.ofDecimal 1.84m) (EffectiveStats.value r.State r.State.Units["a"] CriticalDamageStat)
+
+[<TestCase(1,0,105)>]
+[<TestCase(2,0,115)>]
+[<TestCase(3,0,125)>]
+[<TestCase(4,0,135)>]
+[<TestCase(5,0,145)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor resonance-rin blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (falling-moon {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor falling-moon {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,125)>]
+[<TestCase(2,0,135)>]
+[<TestCase(3,0,135)>]
+[<TestCase(4,0,145)>]
+[<TestCase(5,0,160)>]
+[<TestCase(1,1,162)>]
+[<TestCase(5,1,208)>]
+[<TestCase(1,2,187)>]
+[<TestCase(5,2,240)>]
+[<TestCase(1,3,253)>]
+[<TestCase(5,3,305)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor resonance-rin blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (one-blade-moon-slash {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor one-blade-moon-slash {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,145)>]
+[<TestCase(2,0,155)>]
+[<TestCase(3,0,165)>]
+[<TestCase(4,0,180)>]
+[<TestCase(5,0,195)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor resonance-rin blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (the-one-true-sword-path {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor the-one-true-sword-path {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "the-one-true-sword-path")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase("water", 253)>]
+[<TestCase("fire", 405)>]
+let moonSlashThirdBurstAddsFireTargetBonus element damage =
+    let result = runCoefficient $"""
+    (unit dummy (stats (speed 1) (max_hp 10000)) (element {element}) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor resonance-rin blue (gauge 100) (growth 5) (ap 160) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%))
+      (fighter enemy dummy red)
+      (act actor one-blade-moon-slash (burst 3)))"""
+    eq (10000 - damage) result.State.Units["enemy"].Hp

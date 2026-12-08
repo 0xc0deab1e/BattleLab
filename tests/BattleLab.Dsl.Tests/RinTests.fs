@@ -14,8 +14,16 @@ let private pack =
       "statuses/rin-doujikiri-attack.battle"; "statuses/rin-growth-critical.battle" ] |> List.map read
 
 let private run source = Dsl.loadMany (("rin-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
-let private sample = "(unit dummy (stats (speed 1) (max_hp 5000)) (skill wait (input_targets none)))"
+let private sample = "(unit dummy (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))"
 let private cooldown id (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind id |> Option.defaultValue 0
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/rin.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("earth", 20)>]
 [<TestCase("fire", 40)>]
@@ -61,7 +69,7 @@ let doujikiriBuffPrecedesContactAndCooldownChangesAtLevelThree level expected =
           " (fighter e dummy red) (act r doujikiri-yasutsuna))" ] |> String.concat "\n" |> run
     let unit = result.State.Units["r"]
     let buff = result.Events |> List.findIndex (function StatusApplied ("r", "outerplane-critical-up", _) -> true | _ -> false)
-    let hit = result.Events |> List.findIndex (function UnquantifiedAttackHit (_, "e", _) -> true | _ -> false)
+    let hit = result.Events |> List.findIndex (function DamageResolved row when row.Context.TargetId = "e" -> true | _ -> false)
     eq true (buff < hit)
     eq (Some 2) unit.Statuses["outerplane-critical-up"].Head.RemainingTurns
     eq expected (cooldown "doujikiri-yasutsuna" unit)
@@ -132,3 +140,81 @@ let shuraAcceptsAnyOrdinaryBuffButNotTheEntryGrowthState () =
           "(scenario (seed 17) (max_turns 1)"
           " (fighter r rin blue (growth 6) (gauge 100)) (fighter e dummy red) (act r shura-slash))" ] |> String.concat "\n" |> run
     eq 3 (cooldown "shura-slash" without.State.Units["r"])
+
+[<TestCase(1,0,150)>]
+[<TestCase(2,0,160)>]
+[<TestCase(3,0,175)>]
+[<TestCase(4,0,185)>]
+[<TestCase(5,0,200)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rin blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (requiem {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor requiem {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,109)>]
+[<TestCase(2,0,119)>]
+[<TestCase(3,0,134)>]
+[<TestCase(4,0,144)>]
+[<TestCase(5,0,159)>]
+[<TestCase(1,1,141)>]
+[<TestCase(5,1,206)>]
+[<TestCase(1,2,163)>]
+[<TestCase(5,2,238)>]
+[<TestCase(1,3,235)>]
+[<TestCase(5,3,315)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rin blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (shura-slash {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor shura-slash {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,144)>]
+[<TestCase(2,0,154)>]
+[<TestCase(3,0,169)>]
+[<TestCase(4,0,179)>]
+[<TestCase(5,0,194)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rin blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (doujikiri-yasutsuna {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor doujikiri-yasutsuna {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("water", 235)>]
+[<TestCase("fire", 335)>]
+let enhancedShuraAddsFireTargetBonus element damage =
+    let result = runCoefficient $"""
+    (unit dummy (element {element}) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor rin blue (growth 5) (gauge 100) (ap 160) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%))
+      (fighter enemy dummy red)
+      (act actor shura-slash (burst 3)))"""
+    eq (10000 - damage) result.State.Units["enemy"].Hp

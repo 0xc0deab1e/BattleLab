@@ -31,7 +31,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/yuri",
         "https://outerpedia.com/characters/yuri",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000026.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000026.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
         "observations/yuri.md"
@@ -44,6 +46,10 @@
         {
           "rule": "유일한 협공 후보, 방어력 증가의 같은 ID 연장, 도발 타이밍과 강제 대상으로 공통 엔진 정책 적용",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -51,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해와 WG/체인",
-          "specification": "최대 체력 비례 기본 공격·협공, B2 피해 증가, 장비 대상 수속성 경감, WG/체인 AP",
-          "missing": "공개되지 않은 정량 피해/장비 경감 계수 및 WG/체인 모델",
+          "subject": "협공 피해와 WG/체인",
+          "specification": "협공 전용 피해, 장비 대상 수속성 경감, WG/체인 AP",
+          "missing": "협공 전용/장비 경감 구현 및 WG/체인 모델",
           "required": "실게임 관측과 체인 모델",
-          "impact": "도발·지원 분석에는 사용 가능하지만 피해·브레이크 예측에 사용할 수 없습니다.",
+          "impact": "특화 협공과 브레이크는 예측하지 않습니다.",
           "observation": "observations/yuri.md"
         },
         {

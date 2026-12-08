@@ -8,30 +8,30 @@
 
  (skill dolphin-charge (slot 1) (display_name "돌핀 차징!") (input_targets enemies 1)
    (effect fixed (targets chosen (additional_damage (* (stat actor max_hp) 10%))))
-   (effect contact (targets chosen (attack_contact)))
+   (effect contact (if (= burst_level 3) (sequence (targets self (attack_variant enhanced)) (targets enemies (integer_damage 1350 roll (hit 100 3 reuse) (hit 90 6 reuse) (hit 80 1 reuse) (hit 80 1 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))) (targets chosen (integer_damage 1000 roll (hit 125 4 reuse) (hit 125 4 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))))
    (effect strip (sequence
      (when (= burst_level 0) (each chosen (attempt buff_dispel 30% normal check (clear_buffs 1))))
      (when (and (> burst_level 0) (< burst_level 3))
        (each chosen (attempt buff_dispel 80% ignore check (clear_buffs 1))))
      (when (= burst_level 3) (each enemies (attempt buff_dispel 80% ignore check (clear_buffs 1))))))
    (effect will (targets self (apply summer-ember-azure-will)))
-   (level 2)
+   (level 2 (effect contact (if (= burst_level 3) (sequence (targets self (attack_variant enhanced)) (targets enemies (integer_damage 1450 roll (hit 100 3 reuse) (hit 90 6 reuse) (hit 80 1 reuse) (hit 80 1 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))) (targets chosen (integer_damage 1100 roll (hit 125 4 reuse) (hit 125 4 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200))))))
    (level 3 (effect strip (sequence
      (when (= burst_level 0) (each chosen (attempt buff_dispel 40% normal check (clear_buffs 1))))
      (when (and (> burst_level 0) (< burst_level 3))
        (each chosen (attempt buff_dispel 90% ignore check (clear_buffs 1))))
      (when (= burst_level 3) (each enemies (attempt buff_dispel 90% ignore check (clear_buffs 1)))))))
-   (level 4 (effect strip (sequence
+   (level 4 (effect contact (if (= burst_level 3) (sequence (targets self (attack_variant enhanced)) (targets enemies (integer_damage 1600 roll (hit 100 3 reuse) (hit 90 6 reuse) (hit 80 1 reuse) (hit 80 1 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))) (targets chosen (integer_damage 1250 roll (hit 125 4 reuse) (hit 125 4 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200))))) (effect strip (sequence
      (when (= burst_level 0) (each chosen (attempt buff_dispel 50% normal check (clear_buffs 1))))
      (when (and (> burst_level 0) (< burst_level 3))
        (each chosen (attempt buff_dispel 100% ignore check (clear_buffs 1))))
      (when (= burst_level 3) (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 1)))))))
-   (level 5 (effect will (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
+   (level 5 (effect contact (if (= burst_level 3) (sequence (targets self (attack_variant enhanced)) (targets enemies (integer_damage 1750 roll (hit 100 3 reuse) (hit 90 6 reuse) (hit 80 1 reuse) (hit 80 1 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))) (targets chosen (integer_damage 1400 roll (hit 125 4 reuse) (hit 125 4 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200))))) (effect will (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
    (burst 1 60 0)
    (burst 2 90 3)
    (burst 3 120 5 (input_targets none) (damage_policy area allow_revival)
      (effect fixed (targets enemies (additional_damage (* (stat actor max_hp) 10%))))
-     (effect contact (sequence (targets self (attack_variant enhanced)) (targets enemies (attack_contact))))
+     
      (effect more-will (targets self (apply summer-ember-azure-will)))))
 
  (skill master-spike (slot 2) (display_name "스승님, 스파이크!") (input_targets none)
@@ -39,11 +39,11 @@
    (effect support (each allies
      (when (not (has_status target outerplane-defense-up)) (apply summer-ember-defense-short))
      (when (not (has_status target outerplane-penetration-up)) (apply summer-ember-penetration-short))))
-   (effect contact (targets enemies (attack_contact)))
+   (effect contact (targets enemies (integer_damage 800 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200))))
    (effect momentum (targets self (gauge 20%p)))
-   (level 2)
+   (level 2 (effect contact (targets enemies (integer_damage 900 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200)))))
    (level 3 (cooldown 3))
-   (level 4 (effect support (each allies
+   (level 4 (effect contact (targets enemies (integer_damage 1000 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200)))) (effect support (each allies
      (remove summer-ember-defense-short) (remove summer-ember-penetration-short)
      (apply outerplane-defense-up) (apply outerplane-penetration-up))))
    (level 5))
@@ -53,13 +53,13 @@
    (effect fixed (each enemies
      (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 10%)))
      (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 5%)))))
-   (effect contact (targets enemies (attack_contact)))
+   (effect contact (targets enemies (integer_damage 1175 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200))))
    (effect team-momentum (each allies
      (when (>= (status_stacks actor summer-ember-azure-will) 5) (gauge 20%p))
      (when (< (status_stacks actor summer-ember-azure-will) 5) (gauge 10%p))))
    (effect spend (when (>= (status_stacks actor summer-ember-azure-will) 5)
      (targets self (force_remove summer-ember-azure-will))))
-   (level 2)
+   (level 2 (effect contact (targets enemies (integer_damage 1275 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200)))))
    (level 3 (effect fixed (each enemies
      (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 20%)))
      (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 10%))))))

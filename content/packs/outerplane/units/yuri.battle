@@ -7,18 +7,18 @@
  (element earth) (battle_type defender) (ultimate yiiiiiiiiikes)
 
  (skill i-cant-do-it (slot 1) (display_name 못하겠는데요…) (input_targets enemies 1)
-   (effect attack (targets chosen (attack_contact)))
-   (level 2) (level 3) (level 4) (level 5))
+   (effect attack (targets chosen (integer_damage 1020 roll (hit 1000 1 reuse) (stat_rate (stat actor max_hp) 15))))
+   (level 2 (effect attack (targets chosen (integer_damage 1120 roll (hit 1000 1 reuse) (stat_rate (stat actor max_hp) 15))))) (level 3 (effect attack (targets chosen (integer_damage 1220 roll (hit 1000 1 reuse) (stat_rate (stat actor max_hp) 15))))) (level 4 (effect attack (targets chosen (integer_damage 1320 roll (hit 1000 1 reuse) (stat_rate (stat actor max_hp) 15))))) (level 5 (effect attack (targets chosen (integer_damage 1420 roll (hit 1000 1 reuse) (stat_rate (stat actor max_hp) 15))))))
 
  (skill no-i-really-cant (slot 2) (display_name 아니, 이건 진짜 무리…!) (input_targets enemies 1) (cooldown 3)
-   (effect attack (targets chosen (attack_contact)))
+   (effect attack (targets chosen (integer_damage 1540 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)))))
    (effect taunt (each chosen
      (attempt outerplane-taunt (+ 40% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt))))
-   (level 2)
+   (level 2 (effect attack (targets chosen (integer_damage 1640 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0))))))
    (level 3 (effect taunt (each chosen
      (attempt outerplane-taunt (+ 50% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt)))))
-   (level 4)
-   (level 5 (effect taunt (each chosen
+   (level 4 (effect attack (targets chosen (integer_damage 1740 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0))))))
+   (level 5 (effect attack (targets chosen (integer_damage 1840 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0))))) (effect taunt (each chosen
      (attempt outerplane-taunt (+ 60% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt)))))
    (burst 1 80 0)
    (burst 2 120 3)

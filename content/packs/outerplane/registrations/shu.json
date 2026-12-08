@@ -48,6 +48,14 @@
         {
           "rule": "S1/B3 대상 최대 HP 계수, 자기 포함 AP, S3 조건별 대체 회복 계수",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S1 원본 스킬 3801의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "이미 지원하는 B1·B2 (3819–3820) 원본의 공격계수와 타격 클립도 기본과 같습니다.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -56,11 +64,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·약점 게이지·체인",
-          "specification": "공격 피해, 기본 장비 WG, 체인·협공 회복 효과",
-          "missing": "피해 계수와 독립된 WG/체인 구현·협공 회복량",
-          "required": "출처 확인 및 WG·체인 지원",
-          "impact": "공격은 접촉만 기록하고 협공은 일반 평타 계약을 따릅니다.",
+          "subject": "약점 게이지·체인",
+          "specification": "기본 장비 WG, 체인·협공 회복 효과",
+          "missing": "독립된 WG/체인 구현·협공 회복량",
+          "required": "원본 대조 및 WG·체인 지원",
+          "impact": "별도 협공·체인 회복 및 약점 게이지는 재현하지 않습니다.",
           "observation": "observations/shu.md"
         },
         {

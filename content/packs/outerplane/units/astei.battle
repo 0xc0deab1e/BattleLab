@@ -5,14 +5,14 @@
   (effectiveness 120) (resilience 246))
  (element fire) (battle_type healer) (ultimate the-love-in-our-hearts)
  (skill the-stars-in-heaven (slot 1) (display_name 하늘에는 별이) (input_targets enemies 1)
-  (effect contact (targets chosen (attack_contact)))
+  (effect contact (targets chosen (integer_damage 1400 roll (hit 333 3 reuse))))
   (effect cleanse (chance 70% (targets self (clear_debuffs 1)) (sequence)))
   (trigger flowers action_finished owner unlimited
    (when (and (event_skill the-stars-in-heaven) (event_action_kind selected)))
    (probability (if (> (status_count owner buff) 0) 70% 30%))
    (eligibility living true false)
    (use_skill the-flowers-on-earth keep))
-  (level 2)
+  (level 2 (effect contact (targets chosen (integer_damage 1500 roll (hit 333 3 reuse)))))
   (level 3
    (effect cleanse (chance 85% (targets self (clear_debuffs 1)) (sequence)))
    (trigger flowers action_finished owner unlimited
@@ -20,7 +20,7 @@
     (probability (if (> (status_count owner buff) 0) 85% 45%))
     (eligibility living true false)
     (use_skill the-flowers-on-earth keep)))
-  (level 4)
+  (level 4 (effect contact (targets chosen (integer_damage 1600 roll (hit 333 3 reuse)))))
   (level 5
    (effect cleanse (targets self (clear_debuffs 1)))
    (trigger flowers action_finished owner unlimited

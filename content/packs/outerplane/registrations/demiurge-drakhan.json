@@ -31,7 +31,9 @@
       "sources": [
         "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
         "https://kr.outerpedia.com/characters/demiurge-drakhan",
-        "https://outerpedia.com/characters/demiurge-drakhan"
+        "https://outerpedia.com/characters/demiurge-drakhan",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-02-24 밸런스 패치, Outerpedia Lv.120 참조",
       "scope": "S1 고정 피해와 소멸, S2 보호·버프, S3 비정량 접촉, 초월 반응과 전용장비",
@@ -46,20 +48,16 @@
         {
           "rule": "최대 HP 우선 분담, 피해 계층, 소멸의 고정 피해 승계 및 회복 산정",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
         "Lv.120 표시값을 편성 기본값으로 사용한다. 공통 초월 스탯을 중복 적용하지 않는다."
       ],
       "omissions": [
-        {
-          "subject": "정량 공격과 강화",
-          "specification": "S1·S3의 최대 HP 비례 피해, B2·S3 잃은 HP 보정과 S3 방어력 30% 무시, B3 강화 피해",
-          "missing": "일반·강화 공격의 기본 계수와 잃은 HP 함수",
-          "required": "스킬별 피해 계수와 적용 순서",
-          "impact": "S1 고정 피해가 실제 HP를 차감하고 일반 부분과 S3는 접촉을 기록한다.",
-          "observation": "최대 HP와 잃은 HP를 독립적으로 변경한 피해 비교"
-        },
         {
           "subject": "S2 실드",
           "specification": "자신을 제외한 생존 아군 실드 2턴, Lv.2/4 강화",

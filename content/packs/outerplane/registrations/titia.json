@@ -33,8 +33,8 @@
         "https://kr.outerpedia.com/characters/titia",
         "https://outerpedia.com/characters/titia",
         "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값(자체 치명 초월 제외)",
       "scope": "방어 감소, 관통 증가, AG, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 누적 피해 증가",
@@ -49,6 +49,10 @@
         {
           "rule": "영속 상태, 화속 편성 및 행동 종료 범위, Import ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -57,11 +61,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해·조건부 피해·체인",
-          "specification": "스킬 피해, 보스 방어 무시, 지속성 상대 피해 증가, WG/CP/체인·협공",
-          "missing": "계수·보스 및 속성별 피해 계약·체인 모델",
+          "subject": "조건부 피해·체인",
+          "specification": "보스 방어 무시, 지속성 상대 피해 증가, WG/CP/체인·협공",
+          "missing": "보스 및 속성별 피해 계약·체인 모델",
           "required": "게임 관측과 공통 기능",
-          "impact": "정량 피해와 해당 조건별 보정 제외",
+          "impact": "해당 조건별 보정 및 체인 제외",
           "observation": "observations/titia.md"
         }
       ]
@@ -78,8 +82,8 @@
         "https://kr.outerpedia.com/characters/titia",
         "https://outerpedia.com/characters/titia",
         "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회",
       "scope": "피해 감소 -5%p, 최대 5중첩",
@@ -108,8 +112,8 @@
         "https://kr.outerpedia.com/characters/titia",
         "https://outerpedia.com/characters/titia",
         "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회",
       "scope": "피해 감소 -15%p, 최대 5중첩",

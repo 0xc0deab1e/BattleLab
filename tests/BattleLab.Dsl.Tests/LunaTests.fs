@@ -56,6 +56,14 @@ let private lunaDocs =
         let file = Path.Combine(root, "outerplane/statuses", "outerplane-" + id + ".battle")
         file, File.ReadAllText file))
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/demiurge-luna.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<Test>]
 let sharedImmortalityRefreshesAcrossSources () =
     let source = """
@@ -75,6 +83,7 @@ let sharedImmortalityRefreshesAcrossSources () =
     eq 1 statuses.Length
     eq (Some 1) statuses.Head.RemainingTurns
 let private scenario turns fighters actions =
+    let fighters = (string fighters).Replace("demiurge-luna blue", "demiurge-luna blue (attack 10) (critical_rate 0)")
     let text = sprintf "(scenario (seed 99) (max_turns %d) %s %s)" turns fighters actions
     Dsl.loadMany (lunaDocs @ ["luna-fixture.battle",lab + text]) |> ok
 
@@ -95,7 +104,7 @@ let private has id status sim = (unit id sim).Statuses.ContainsKey status
 let private ct id skill sim = (unit id sim).Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
 let private gauge id sim = (unit id sim).Gauge
 let private contacts events =
-    events |> List.choose (function UnquantifiedAttackHit(trace,id,blocked) -> Some(trace.Action.Choice.SkillId,id,blocked) | _ -> None)
+    events |> List.choose (function UnquantifiedAttackHit(trace,id,blocked) -> Some(trace.Action.Choice.SkillId,id,blocked) | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> row.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId,row.Context.TargetId,false) | _ -> None)
 let private spells events =
     events |> List.choose (function SkillUsed trace -> Some(trace.Action.Kind, trace.Action.Choice.SkillId) | _ -> None)
 let private setup(extra: string) = "(fighter luna demiurge-luna blue (gauge 100) " + extra + ") (fighter e lab red)"
@@ -150,14 +159,14 @@ let polarUsesCapturedTargetsAndKeepsOneSkillId count =
 
 [<TestCase("dark",true)>]
 [<TestCase("light",false)>]
-let whiteChecksElementWithoutInventingDamage element expected =
+let whiteChecksElementAndAppliesQuantifiedDamage element expected =
     let fighters = sprintf "(fighter luna demiurge-luna blue (gauge 100)) (fighter e lab red (element %s) (speed 100) (gauge 99))" element
     let start = scenario 2 fighters "" |> Scenario.prepare |> ok
     let after,events = start |> run s3 ["e"]
     eq [(s3,"e",false)] (contacts events)
     eq expected (has "luna" invincibility after)
-    eq 100 (unit "e" after).Hp
-    eq false (events |> List.exists (function AttackHit _ | DamageResolved _ -> true | _ -> false))
+    eq (if expected then 64 else 70) (unit "e" after).Hp
+    eq true (events |> List.exists (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> true | _ -> false))
     let final,_ = after |> run "strike" ["luna"]
     eq ((unit "luna" after).Hp - (if expected then 0 else 10)) (unit "luna" final).Hp
 
@@ -196,7 +205,7 @@ let burstSpendsOnlyTheChosenCostAndUsesCumulativeEffects level cost =
     if level >= 2 then
         let index predicate = events |> List.findIndex predicate
         let buff = index (function StatusApplied(_,id,_) when id = criticalUp -> true | _ -> false)
-        let hit = index (function UnquantifiedAttackHit _ -> true | _ -> false)
+        let hit = index (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> true | _ -> false)
         eq true (buff < hit)
 
 [<TestCase(3,200,2,3)>]
@@ -240,7 +249,7 @@ let equipmentUsesAttackContactsOnly equipment skill expected =
 
 [<Test>]
 let equipmentReopensFourOwnerTurnsAfterFirstContact () =
-    let sim = scenario 14 "(fighter luna demiurge-luna blue (speed 100) (equipment demiurge-luna-ee demiurge-luna-ee-plus10)) (fighter e lab red (speed 100) (gauge 100))" "" |> Scenario.prepare |> ok
+    let sim = scenario 14 "(fighter luna demiurge-luna blue (speed 100) (equipment demiurge-luna-ee demiurge-luna-ee-plus10)) (fighter e lab red (speed 100) (gauge 100) (max_hp 1000))" "" |> Scenario.prepare |> ok
     let rec loop hits current =
         match Scenario.advance current |> ok with
         | TurnLimitReached _ -> List.rev hits
@@ -307,7 +316,7 @@ let ameAndLunaShareTheSameTurnAndEntryContracts growth initialAp lunaCooldown =
       (fighter ame mystic-sage-ame blue (speed 100) (attack 20) (gauge 100)
         (growth %d) (levels (time-of-enlightenment 5)) (equipment mystic-sage-ame-ee-plus10))
       (fighter luna demiurge-luna blue (speed 80) (attack 200) (gauge 75) (ap 175) (growth 5))
-      (fighter foe lab red))""" growth
+      (fighter foe lab red (max_hp 1000)))""" growth
     let initial = Dsl.loadMany (sources @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
     eq initialAp (unit "ame" initial).ActionPoints
     eq 200 (unit "luna" initial).ActionPoints
@@ -342,3 +351,49 @@ let unsuccessfulBurstLeavesTheOriginalDecisionReusable () =
     let final,_ = submit "test" 0 [] input
     eq 100 (unit "a" final).ActionPoints
     eq 2 (ct "a" "test" final)
+
+[<TestCase(1,0,150)>]
+[<TestCase(2,0,160)>]
+[<TestCase(3,0,175)>]
+[<TestCase(4,0,190)>]
+[<TestCase(5,0,210)>]
+[<TestCase(1,1,150)>]
+[<TestCase(5,1,210)>]
+[<TestCase(1,2,225)>]
+[<TestCase(5,2,315)>]
+[<TestCase(1,3,202)>]
+[<TestCase(5,3,262)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (true && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-luna blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (critical_damage 100%%) (damage_increase 0%%) (levels (heavens-fall {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor heavens-fall {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,300)>]
+[<TestCase(2,0,310)>]
+[<TestCase(3,0,325)>]
+[<TestCase(4,0,340)>]
+[<TestCase(5,0,360)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor demiurge-luna blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (moonlight-heralding-dawn {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor moonlight-heralding-dawn {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

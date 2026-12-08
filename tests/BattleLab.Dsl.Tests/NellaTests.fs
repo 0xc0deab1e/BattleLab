@@ -127,3 +127,33 @@ let equipmentEntryApDoesNotStack equipment =
       (act n fiends-courtesy e))
     """
     eq 85 result.State.Units["n"].ActionPoints
+
+[<TestCase(1,140)>]
+[<TestCase(2,150)>]
+[<TestCase(3,150)>]
+[<TestCase(4,160)>]
+[<TestCase(5,160)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a nella blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (fiends-courtesy {level})))
+      (fighter d coefficient-dummy red) (act a fiends-courtesy d))"""
+    eq (10000-damage) result.State.Units["d"].Hp
+
+[<TestCase(1,189)>]
+[<TestCase(2,199)>]
+[<TestCase(3,199)>]
+[<TestCase(4,209)>]
+[<TestCase(5,209)>]
+let enhancedAttackUsesItsOwnPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a nella blue (gauge 100) (growth 5) (ap 160) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (fiends-courtesy {level})))
+      (fighter d coefficient-dummy red) (act a fiends-courtesy (burst 3) d))"""
+    eq (10000-damage) result.State.Units["d"].Hp

@@ -52,6 +52,10 @@
         {
           "rule": "대상·시전자 회복 기준, 단계별 계수와 S2 CT, B1~B3 AP 대상, S3 대상 CT·AG",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S1 원본 스킬 2301의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -60,11 +64,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·체인·장비 속성 피해 감소",
-          "specification": "S1 피해 및 WG·CP·체인·협공 전용 효과, 수속성 대상 피해 감소",
-          "missing": "정량 피해 계수, 체인 계약 및 속성별 피해 보정",
-          "required": "관측 및 범용 기능 확장",
-          "impact": "해당 피해·체인·협공 효과 제외",
+          "subject": "체인·장비 속성 피해 감소",
+          "specification": "WG·CP·체인·협공 전용 효과, 수속성 대상 피해 감소",
+          "missing": "체인 계약 및 속성별 피해 보정",
+          "required": "별도 게임 관측 또는 공용 기능 검증",
+          "impact": "체인·협공 및 속성별 장비 피해 감소 미반영",
           "observation": "observations/saeran.md"
         }
       ]

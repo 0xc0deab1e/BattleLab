@@ -32,10 +32,12 @@
       "sources": [
         "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
         "https://outerpedia.com/characters/demiurge-vlada",
-        "사용자 제공 명세 (2026-12-03)"
+        "사용자 제공 명세 (2026-12-03)",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-03-24 밸런스 패치 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "S1과 S3 비정량 접촉, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중",
+      "scope": "S1·버스트 및 S3 정량 피해, 응징이 없는 S2 정량 피해, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중",
       "observations": [
         "observations/demiurge-vlada.md"
       ],
@@ -53,27 +55,27 @@
           "level": "Hypothesis"
         },
         {
-          "rule": "일반 피해와 대상 수·응징·장비 피해 계수",
-          "level": "Unknown"
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
         "표시값을 참가자의 기본값으로 사용합니다. 동일 조건의 블라다 자신의 초월 공격력은 표시값에 포함된 것으로 처리합니다.",
-        "보스, 정량 공격 피해, WG 및 체인 효과는 분석 범위에서 제외됩니다."
+        "파괴자의 응징 중 S2는 반격·복수·신속 대응을 금지하는 비정량 접촉입니다. 응징 피해 증가, 보스, WG 및 체인 효과는 분석 범위에서 제외됩니다."
       ],
       "omissions": [
         {
-          "subject": "공격 피해와 강화",
-          "specification": "S1·버스트·랩터·S3 피해 및 피해 강화, S3 대상 수에 따른 최대 60%, 파괴자의 응징 피해 증가",
-          "missing": "기본 피해·버스트·응징 계수와 S3 대상 수별 산식",
-          "required": "레벨·대상 수·응징 상태별 보정식",
-          "impact": "공격 접촉 및 효과 순서만 비교할 수 있으며 일반 피해·치명타·HP 변화는 계산하지 않습니다.",
+          "subject": "응징 중 랩터 피해와 응징 피해 보정",
+          "specification": "응징 중 랩터는 적 반응을 차단하고, 응징은 피해를 증가시킵니다.",
+          "missing": "상태에 따라 정량 피해와 적 반응 차단을 한 접촉에 결합하는 계약 및 응징 피해 보정의 발동 범위",
+          "required": "정량 접촉의 상태별 응답 정책과 응징 피해 보정 검증",
+          "impact": "응징 중 랩터 피해 및 응징 피해 보정은 산출하지 않습니다.",
           "observation": "대상 수·레벨·응징을 통제한 피해 비교"
         },
         {
           "subject": "보스 피해와 관통",
           "specification": "S2 보스 대상 피해 +50%, 5성 보스 관통 +30%",
-          "missing": "보스 분류와 정량 공격 피해",
+          "missing": "보스 분류",
           "required": "대상 분류, 적용 피해 범위 및 보정 계층",
           "impact": "보스와 일반 대상의 피해 및 관통을 비교할 수 없습니다.",
           "observation": "동일 방어력 보스와 일반 표적 비교"

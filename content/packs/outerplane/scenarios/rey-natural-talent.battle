@@ -1,6 +1,6 @@
 (unit water-target (stats (speed 1) (max_hp 5000)) (element water) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 5)
- (fighter r rey blue (gauge 100) (growth 6) (levels (blade-dance 4) (pulse-release 5) (faster-than-bullets 5)))
+ (fighter r rey blue (attack 100) (critical_rate 0%) (damage_increase 0%) (gauge 100) (growth 6) (levels (blade-dance 4) (pulse-release 5) (faster-than-bullets 5)))
  (fighter w water-target red)
  (act r blade-dance w)
  (act r pulse-release w)

@@ -29,7 +29,9 @@
         "https://kr.outerpedia.com/characters/roxie",
         "https://outerpedia.com/characters/roxie",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000082.json",
-        "https://annoucements.outerplane.vagames.co.kr/2026/04/20/260421_update_kr/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/04/20/260421_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치확 분리",
       "scope": "속도형 아군 공격 접촉의 추가타, 역할별 효과 적중, 게이지, 버스트 쿨타임과 초월",
@@ -44,6 +46,10 @@
         {
           "rule": "접촉한 공격당 한 번, 동속 대상 정책, EE +10 누적과 저항 적용",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -59,11 +65,11 @@
           "observation": "observations/roxie.md"
         },
         {
-          "subject": "정량 피해·상성",
-          "specification": "S1 강화 보유 피해 증가, S3 약화 수 비례와 항상 상성 우위, EE 화속 상대 치확",
-          "missing": "기본/조건별 피해 계수와 상성 강제의 정확한 경계",
-          "required": "스탯 및 상태 수를 통제한 실측",
-          "impact": "대상 체력·피해 반응·장비 치확 우위는 비교하지 않음.",
+          "subject": "상성 강제·감전·장비",
+          "specification": "상성 강제·감전·장비",
+          "missing": "해당 조건의 입력 분류·타격 경계 확인",
+          "required": "원본 레코드 및 실전 관측 비교",
+          "impact": "일반과 버스트 계수 및 피해 보정은 반영합니다. 우위 상성 강제와 감전·장비는 별도 검수합니다.",
           "observation": "observations/roxie.md"
         },
         {

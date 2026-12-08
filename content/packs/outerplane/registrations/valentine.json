@@ -46,25 +46,29 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "대상 선정·B1 게이지 가산 해석·S2 입력 계약·전용장비 속도 효과 지속과 중복",
+          "rule": "대상 선정·S2 입력 계약·전용장비 속도 효과 지속과 중복",
           "level": "Hypothesis"
         },
         {
           "rule": "단계별 쿨타임·AG·내성 판정·지속시간과 B1~B3 지원 효과 교체",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "정량 피해 미산정, 실제 게임 관측 없음.",
+        "실제 게임 관측 없음.",
         "S2 화속 공격력 증가의 3턴 전환은 GV 1.11.702 효과 행의 Lv.5를 사용합니다. 한국어 도감 Lv.4 표시와 차이가 있습니다."
       ],
       "omissions": [
         {
-          "subject": "피해·체인·WG·CP",
-          "specification": "S1/S3 피해 및 체인/협공 패시브",
-          "missing": "피해 계수와 별도 협공 패시브",
-          "required": "실측 및 체인 모델",
-          "impact": "일반 피해/체인 효과 제외",
+          "subject": "체인·WG·CP",
+          "specification": "별도 체인/협공 패시브",
+          "missing": "공용 체인 실행 및 협공 패시브",
+          "required": "공용 기능 검증",
+          "impact": "체인·WG·CP 영향은 제외",
           "observation": "observations/valentine.md"
         },
         {

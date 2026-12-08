@@ -30,7 +30,9 @@
         "https://kr.outerpedia.com/characters/sofia",
         "https://outerpedia.com/characters/sofia",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000006.json",
-        "https://kr.outerpedia.com/equipment/tempest"
+        "https://kr.outerpedia.com/equipment/tempest",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 단계별 원본 / Lv.120 6성 기아스 ON의 도감 수치, 치명 피해 초월 분리",
       "scope": "자기 행동 게이지, S2 속도·단일 아군 버스트 협공, 쿨타임, 4·6성 치명 피해 및 입장 AP, 장비 +10 게이지 효율",
@@ -45,6 +47,10 @@
         {
           "rule": "일반 협공 S1은 체인 패시브의 협공 전용 20%p 사용; B1 한 명의 단일 선택 지원",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "공격 피해·처치·피해 보정",
-          "specification": "S3 처치 시 행동 게이지 +50%p 및 3턴 공격력 증가; 공격 기본 계수, B2·B3 피해 증가와 전용장비 협공 피해 증가",
-          "missing": "스킬 피해 계수 및 협공 피해 보정량 미확인",
+          "subject": "처치 보상·협공 피해",
+          "specification": "S3 처치 시 AG +50%p·3턴 공격력 증가와 장비 협공 피해 증가",
+          "missing": "처치 트리거와 장비 피해 근거 검증",
           "required": "수치가 출처 또는 통제된 전투에서 확인된 뒤 기존 피해와 사망 이벤트에 연결",
-          "impact": "피해/처치 또는 처치 후 행동 순환을 예측하지 않음",
+          "impact": "처치 후 보상과 협공 피해 가산 미재현",
           "observation": "observations/sofia.md"
         },
         {

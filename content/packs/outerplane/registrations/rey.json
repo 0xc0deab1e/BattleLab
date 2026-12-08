@@ -29,7 +29,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/rey",
         "https://outerpedia.com/characters/rey",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000087.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000087.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치명 피해 분리",
       "scope": "재능 적립·소모, 자턴 추가 턴, 대상 속성 AP, 버스트와 입장 치명 피해",
@@ -44,6 +46,10 @@
         {
           "rule": "상한·소비 순서, B3 대상 확대 범위",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·처치·장비",
-          "specification": "방어 무시, 보스 및 이레귤러 피해, 특정 대상 처치 시 부활·소생 불가, 소닉 블레이드",
-          "missing": "검증된 피해 계수, 보스·이레귤러 분류, WG와 확정 피해 시점",
-          "required": "원본 공식 또는 통제한 실측과 합성 피해·사망 검증",
-          "impact": "피해량, 사망·부활, WG 및 장비 우위를 예측하지 않음.",
+          "subject": "이레귤러/보스 피해·방어 무시·소생 제한·장비",
+          "specification": "이레귤러/보스 피해·방어 무시·소생 제한·장비",
+          "missing": "추가 효과의 정확한 대상 및 발동 시점",
+          "required": "원본 효과와 실전 관측 비교",
+          "impact": "일반 및 버스트 피해는 반영하며 대상 분류·방어/부활·장비 보정은 별도 검수합니다.",
           "observation": "observations/rey.md"
         },
         {

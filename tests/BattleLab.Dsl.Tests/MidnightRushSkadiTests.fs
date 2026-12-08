@@ -14,6 +14,14 @@ let private pack =
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
 let private run source = Dsl.loadMany (("midnight-skadi-case.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/midnight-rush-skadi.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 85)>]
 [<TestCase(2, 85)>]
 [<TestCase(3, 80)>]
@@ -23,7 +31,7 @@ let hitAndHitUsesPerLevelPriorityAndIgnoresResistance (level: int) expected =
     let result = run (String.concat "\n" [
         "(unit dummy (stats (speed 80) (max_hp 1000) (resilience 9999)) (skill idle (input_targets none)))"
         "(scenario (seed 17) (max_turns 1)"
-        $"  (fighter s midnight-rush-skadi blue (gauge 100) (levels (hit-and-hit {level})))"
+        $"  (fighter s midnight-rush-skadi blue (max_hp 400) (gauge 100) (levels (hit-and-hit {level})))"
         "  (fighter d dummy red (gauge 95))"
         "  (act s hit-and-hit d))" ])
     eq (Rational.ofInt expected) result.State.Units["d"].Gauge
@@ -37,7 +45,7 @@ let sweetieDriverChecksRushForEachEnemyAndStillRespectsPriorityImmunity (growth:
         "(unit protected (stats (speed 80) (max_hp 1000)) (skill idle (input_targets none))"
         " (passive (trigger prep entered_battle owner 1 (targets self (apply ward)))))"
         "(scenario (seed 17) (max_turns 1)"
-        $"  (fighter s midnight-rush-skadi blue (gauge 100) (growth {growth}))"
+        $"  (fighter s midnight-rush-skadi blue (max_hp 400) (gauge 100) (growth {growth}))"
         "  (fighter e dummy red (gauge 95)) (fighter p protected red (gauge 95))"
         "  (act s sweetie-driver))" ])
     eq (Rational.ofInt expected) result.State.Units["e"].Gauge
@@ -79,9 +87,9 @@ let burstGrantsExtraTurnAndFollowUpUsesLowestCurrentHp () =
 [<Test>]
 let burstClearsAnUltimateThatActuallyHasCooldown () =
     let result = run (String.concat "\n" [
-        "(unit dummy (stats (speed 80) (max_hp 1000)) (skill idle (input_targets none)))"
+        "(unit dummy (stats (speed 80) (max_hp 10000)) (skill idle (input_targets none)))"
         "(scenario (seed 17) (max_turns 3)"
-        " (fighter s midnight-rush-skadi blue (growth 5) (ap 175) (gauge 100))"
+        " (fighter s midnight-rush-skadi blue (max_hp 400) (growth 5) (ap 175) (gauge 100))"
         " (fighter d dummy red)"
         " (act s catch-me-if-you-can d)"
         " (act s sweetie-driver (burst 3))"
@@ -90,3 +98,72 @@ let burstClearsAnUltimateThatActuallyHasCooldown () =
         | SkillUsed trace when trace.Action.Choice.SkillId = "catch-me-if-you-can" -> Some trace.Action.Kind
         | _ -> None)
     eq [Selected; Selected] s3
+
+[<TestCase(1,0,115)>]
+[<TestCase(2,0,125)>]
+[<TestCase(3,0,135)>]
+[<TestCase(4,0,145)>]
+[<TestCase(5,0,165)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor midnight-rush-skadi blue (gauge 100) (growth 3) (ap 300) (attack 777) (max_hp 400)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (hit-and-hit {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor hit-and-hit {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "hit-and-hit")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,113)>]
+[<TestCase(2,0,123)>]
+[<TestCase(3,0,123)>]
+[<TestCase(4,0,133)>]
+[<TestCase(5,0,143)>]
+[<TestCase(1,1,129)>]
+[<TestCase(5,1,164)>]
+[<TestCase(1,2,163)>]
+[<TestCase(5,2,207)>]
+[<TestCase(1,3,163)>]
+[<TestCase(5,3,207)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor midnight-rush-skadi blue (gauge 100) (growth 5) (ap 300) (attack 777) (max_hp 400)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (sweetie-driver {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor sweetie-driver {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "sweetie-driver")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits
+
+[<TestCase(1,0,540)>]
+[<TestCase(2,0,560)>]
+[<TestCase(3,0,560)>]
+[<TestCase(4,0,580)>]
+[<TestCase(5,0,620)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor midnight-rush-skadi blue (gauge 100) (growth 3) (ap 300) (attack 777) (max_hp 400)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (catch-me-if-you-can {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor catch-me-if-you-can {burst}{target}))"""
+    let result = runCoefficient scenario
+    let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "catch-me-if-you-can")) -> Some row.HpLost | _ -> None)
+    eq [damage] hits

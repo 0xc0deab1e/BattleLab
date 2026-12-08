@@ -11,7 +11,9 @@
         "https://kr.outerpedia.com/characters/kate",
         "https://outerpedia.com/characters/kate",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000030.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
         "observations/kate.md"
@@ -33,6 +35,10 @@
         {
           "rule": "아군 공통 발동 판정, 기절 적용 후 연장, 짧은 상태와 공통 상태의 우선순위",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -49,11 +55,11 @@
           "observation": "observations/kate.md"
         },
         {
-          "subject": "피해와 체인",
-          "specification": "피해량, B2 피해 증가, WG·체인",
-          "missing": "피해 계수와 체인 실행",
-          "required": "피해 관측 및 체인/WG 모델",
-          "impact": "피해 및 브레이크 미산출.",
+          "subject": "WG·체인",
+          "specification": "WG와 체인",
+          "missing": "공용 체인/WG 실행",
+          "required": "공용 기능 검증",
+          "impact": "WG 및 체인 브레이크 미지원",
           "observation": "observations/kate.md"
         },
         {

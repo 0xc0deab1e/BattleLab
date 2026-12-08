@@ -19,6 +19,13 @@ let private pack = [
 let private run source =
     Dsl.loadMany (("viella-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/viella.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 0, 3, 0, 7, 0)>]
 [<TestCase(2, 1, 3, 70, 7, 0)>]
 [<TestCase(3, 2, 3, 105, 10, 50)>]
@@ -33,18 +40,19 @@ let treatmentUsesLevelAndCumulativeBurst (level: int) burst (growth: int) (ap: i
     let result = run $"""
     (unit patient (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter v viella blue (max_hp 1000) (hp 800) (gauge 100)
+      (fighter v viella blue (max_hp 1000) (hp 800) (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
        (growth {growth}) (ap {ap}) (levels (time-for-treatment {level})))
       (fighter a patient blue (max_hp 200) (hp 100))
       (fighter b patient blue (hp 250))
-      (fighter e patient red)
+      (fighter e patient red (element earth))
       (act v time-for-treatment {suffix} e))
     """
     let u = result.State.Units
     eq (if burst = 0 then 800 else min 1000 (800 + 10 * percent)) u["v"].Hp
     eq (if burst = 0 then 100 else 100 + 2 * percent) u["a"].Hp
     eq (250 + 10 * percent) u["b"].Hp
-    eq 1000 u["e"].Hp
+    let expectedDamage = [140;150;150;160;160][level-1]
+    eq (1000 - expectedDamage) u["e"].Hp
     eq 0 u["v"].ActionPoints
     eq teamAp u["a"].ActionPoints
     eq teamAp u["b"].ActionPoints
@@ -58,10 +66,10 @@ let counterHealsOnlyWhenAllowed (level: int) protectedHit percent cooldown =
     let option = if protectedHit then "prevent_counter" else ""
     let result = run $"""
     (unit patient (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
-    (unit attacker (stats (speed 1) (max_hp 1000))
+    (unit attacker (stats (speed 1) (max_hp 1000)) (element earth)
       (skill strike (input_targets enemies 1) (effect touch (targets chosen (attack_contact {option})))))
     (scenario (seed 17) (max_turns 1)
-      (fighter v viella blue (max_hp 2000) (hp 1000) (effectiveness 999) (levels (frail-but-deadly {level})))
+      (fighter v viella blue (max_hp 2000) (hp 1000) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (effectiveness 999) (levels (frail-but-deadly {level})))
       (fighter a patient blue (hp 300))
       (fighter e attacker red (gauge 100))
       (fighter f attacker red)
@@ -72,7 +80,7 @@ let counterHealsOnlyWhenAllowed (level: int) protectedHit percent cooldown =
         | SkillUsed trace when trace.Action.Kind = Counter -> Some trace.Action.Choice.SkillId
         | _ -> None)
     let contacts = result.Events |> List.choose (function
-        | UnquantifiedAttackHit(trace, target, _) when trace.Action.Kind = Counter -> Some target
+        | AttackHit info when info.Result.Context.SourceId = "v" -> Some info.TargetId
         | _ -> None)
     eq (if protectedHit then [] else ["frail-but-deadly"]) counters
     eq (if protectedHit then [] else ["e"; "f"]) (List.sort contacts)
@@ -139,6 +147,50 @@ let entryGrowthDoesNotRepeatAssembledOwnerSpeed (growth: int) assembled ownSpeed
     eq (Rational.ofInt allySpeed) (EffectiveStats.value result.State u["a"] SpeedStat)
     eq ap u["v"].ActionPoints
 
+[<TestCase(1,0,140)>]
+[<TestCase(2,0,150)>]
+[<TestCase(3,0,150)>]
+[<TestCase(4,0,160)>]
+[<TestCase(5,0,160)>]
+[<TestCase(1,1,140)>]
+[<TestCase(5,1,160)>]
+[<TestCase(1,2,140)>]
+[<TestCase(5,2,160)>]
+[<TestCase(1,3,140)>]
+[<TestCase(5,3,160)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor viella blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (time-for-treatment {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor time-for-treatment {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,90)>]
+[<TestCase(2,0,100)>]
+[<TestCase(3,0,100)>]
+[<TestCase(4,0,100)>]
+[<TestCase(5,0,100)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor viella blue  (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (frail-but-deadly {level})))
+      (fighter enemy coefficient-dummy red (gauge 100))
+      (act enemy tap actor))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
 [<TestCase(false, 0)>]
 [<TestCase(true, 0)>]
 [<TestCase(true, 3)>]
@@ -152,7 +204,7 @@ let poisonOnChosenEnemyEnablesAssist armed burst =
       (skill idle (input_targets none))
       (passive (trigger enter entered_battle owner 1 {firstEffect})))
     (scenario (seed 17) (max_turns 1)
-      (fighter v viella blue (gauge 100) (growth 5) (ap 140))
+      (fighter v viella blue (gauge 100) (growth 5) (ap 140) (attack 100))
       (fighter a patient blue (attack 200))
       (fighter b patient blue (attack 100))
       (fighter e foe red)
@@ -178,5 +230,6 @@ let counterPoisonTicksFromViellaAttackAtEnemyTurnStart () =
       (act e strike v)
       (act e wait))
     """
-    eq 698 result.State.Units["e"].Hp
+    // Rank 5: 400 direct damage and floor(400 × 755‰) poison damage.
+    eq (1000 - 400 - 302) result.State.Units["e"].Hp
     eq false (Map.containsKey "laine-poison" result.State.Units["e"].Statuses)

@@ -2,7 +2,7 @@
 (scenario (seed 35) (max_turns 4)
  (fighter ame mystic-sage-ame blue (speed 100) (max_hp 100) (attack 20) (gauge 100)
    (growth 4) (levels (time-of-enlightenment 5)) (equipment mystic-sage-ame-ee-plus10))
- (fighter luna demiurge-luna blue (speed 80) (max_hp 100) (attack 200) (gauge 75) (ap 175) (growth 5))
+ (fighter luna demiurge-luna blue (speed 80) (max_hp 100) (attack 100) (critical_damage 100%) (gauge 75) (ap 175) (growth 5))
  (fighter foe reserve red (speed 1) (max_hp 1000))
  (act ame time-of-enlightenment)
  (act luna abraxas)

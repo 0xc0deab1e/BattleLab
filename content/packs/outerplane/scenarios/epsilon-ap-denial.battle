@@ -5,7 +5,7 @@
  (passive (trigger setup entered_battle owner 1
    (each self (apply epsilon-seed-buff-a) (apply epsilon-seed-buff-b)))))
 (scenario (seed 17) (max_turns 2)
- (fighter e epsilon blue (growth 5) (gauge 100) (effectiveness 999) (max_hp 1000) (hp 500) (ap 180)
+ (fighter e epsilon blue (attack 100) (critical_rate 0%) (damage_increase 0%)  (growth 5) (gauge 100) (effectiveness 999) (max_hp 1000) (hp 500) (ap 180)
    (levels (automaton-of-rupture 5) (the-world-is-ours 5)) (equipment epsilon-ee-plus10))
  (fighter a epsilon-seed-dummy red (ap 150))
  (fighter b epsilon-seed-dummy red (ap 150))

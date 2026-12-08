@@ -6,8 +6,8 @@
   },
   "hp": {
     "luna": 100,
-    "first": 100,
-    "second": 100
+    "first": 70,
+    "second": 70
   },
   "skills": [
     "abraxas",

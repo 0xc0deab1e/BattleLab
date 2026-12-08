@@ -125,3 +125,18 @@ let loveHealsAndIgnoresResilienceButNotImmunity (level: int) expectedHp cd durat
     eq (Some duration) (turns "outerplane-debuff-immunity" h)
     eq (Some duration) (turns "outerplane-critical-down" result.State.Units["e"])
     eq None (turns "outerplane-critical-down" result.State.Units["i"])
+
+[<TestCase(1,139)>]
+[<TestCase(2,149)>]
+[<TestCase(3,149)>]
+[<TestCase(4,159)>]
+[<TestCase(5,159)>]
+let basicAttackUsesPublishedCoefficient (level:int) (damage:int) =
+    let result = run $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a astei blue (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+         (levels (the-stars-in-heaven {level})))
+      (fighter d coefficient-dummy red) (act a the-stars-in-heaven d))"""
+    eq (10000-damage) result.State.Units["d"].Hp

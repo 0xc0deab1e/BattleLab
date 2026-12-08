@@ -33,12 +33,18 @@
       "sources": [
         "https://kr.outerpedia.com/characters/core-fusion-veronica",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700037.json",
-        "https://annoucements.outerplane.major7.kr/2025/11/17/11-18%ED%99%94-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4/"
+        "https://annoucements.outerplane.major7.kr/2025/11/17/11-18%ED%99%94-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 fixed per-level source and official Core Fusion launch",
       "evidence": [
         {
           "rule": "Level, listed effect, target, and action type cross-checked against pinned data, Korean page, and launch notes.",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
         }
       ],
@@ -51,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "Damage and shield",
-          "specification": "Normal and Burst 1 damage, counter shield and its damage scaling, boss-only DEF ignore, and equipment base damage",
-          "missing": "No verified coefficient or equivalent calibrated damage; no reliable boss classification applied here",
-          "required": "Controlled damage/shield measurements and boss-controlled comparison",
-          "impact": "Damage, shield, kill and boss outcomes cannot be inferred.",
+          "subject": "Shield, boss penetration and equipment damage",
+          "specification": "Counter shield scaling, boss-only DEF ignore, equipment base damage",
+          "missing": "Unverified shield/gear basis and boss classification",
+          "required": "Controlled shield/gear measurements and boss comparison",
+          "impact": "Ordinary and Burst coefficients use caster max HP; shield, boss-only and equipment modifiers are unmodeled.",
           "observation": "observations/core-fusion-veronica.md"
         },
         {

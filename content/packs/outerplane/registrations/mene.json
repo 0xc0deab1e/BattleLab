@@ -51,10 +51,18 @@
         {
           "rule": "대상 최대 HP 회복, B3 교체, 단계별 CT를 원본 추출 데이터에서 대조",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S1 원본 스킬 5401의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "B1–B3 (5419–5421) 원본의 공격계수와 타격 클립도 기본과 같습니다.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "정량 피해 미산정, 실제 게임 대조 미실시. 부활 직후 HP 1은 잠정 모델."
+        "실제 게임 대조 미실시. 부활 직후 HP 1은 잠정 모델."
       ],
       "omissions": [
         {

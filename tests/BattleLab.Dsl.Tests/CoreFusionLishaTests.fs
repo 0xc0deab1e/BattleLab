@@ -16,17 +16,25 @@ let private pack =
 let private run source = Dsl.loadMany (("fusion-lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private contacts skill events =
     events |> List.choose (function
-        | UnquantifiedAttackHit(trace, target, _) when trace.Action.Choice.SkillId = skill -> Some target
+        | DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = skill)) -> Some row.Context.TargetId
         | _ -> None)
 let private duration id (unit: BattleUnit) = unit.Statuses[id].Head.RemainingTurns
 let private gauge expected (unit: BattleUnit) = eq (Rational.ofInt expected) unit.Gauge
+
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/core-fusion-lisha.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 3, 2)>]
 [<TestCase(3, 2, 2)>]
 [<TestCase(5, 2, 3)>]
 let unbuffedStormUsesTwoTargetsAndOneEarthPriority level cooldown span =
     let result = run $"""
-    (unit foe (stats (speed 10) (max_hp 1000)) (element earth) (skill wait (input_targets none)))
+    (unit foe (stats (speed 10) (max_hp 10000)) (element earth) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
       (fighter l core-fusion-lisha blue (gauge 100) (levels (fierce-lightning-storm {level})))
       (fighter a foe red) (fighter b foe red) (fighter c foe red)
@@ -52,7 +60,7 @@ let ultimateBuffChangesStormToOneTargetAndReducesUltimate () =
 [<Test>]
 let burstThreeUsesAreaAndTakesImmediateExtraTurn () =
     let result = run """
-    (unit foe (stats (speed 200) (max_hp 1000)) (element water) (skill wait (input_targets none)))
+    (unit foe (stats (speed 200) (max_hp 10000)) (element water) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
       (fighter l core-fusion-lisha blue (gauge 100) (ap 160) (levels (swoosh-zap 5)))
       (fighter a foe red (gauge 99)) (fighter b foe red) (fighter c foe red)
@@ -72,7 +80,7 @@ let burstThreeUsesAreaAndTakesImmediateExtraTurn () =
 [<TestCase(5, true, 2)>]
 let basicBuffPrecedesContactAtEveryLevel level grants span =
     let result = run $"""
-    (unit foe (stats (speed 10) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 10) (max_hp 10000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
       (fighter l core-fusion-lisha blue (gauge 100) (levels (swoosh-zap {level})))
       (fighter a foe red)
@@ -80,7 +88,7 @@ let basicBuffPrecedesContactAtEveryLevel level grants span =
     """
     let beforeContact =
         result.Events |> List.takeWhile (function
-           | UnquantifiedAttackHit(trace, _, _) -> trace.Action.Choice.SkillId <> "swoosh-zap"
+           | DamageResolved row -> not (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "swoosh-zap"))
            | _ -> true)
     eq grants (beforeContact |> List.exists (function StatusApplied("l", "outerplane-attack-up", _) -> true | _ -> false))
     let status = Map.tryFind "outerplane-attack-up" result.State.Units["l"].Statuses
@@ -90,8 +98,8 @@ let basicBuffPrecedesContactAtEveryLevel level grants span =
 [<TestCase("striker", 0)>]
 let plusTenCountsOnlyOtherMageActionsAndCapsAtFive battleType stacks =
     let result = run $"""
-    (unit ally (stats (speed 1000) (max_hp 1000)) (battle_type {battleType}) (skill wait (input_targets none)))
-    (unit foe (stats (speed 10) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit ally (stats (speed 1000) (max_hp 10000)) (battle_type {battleType}) (skill wait (input_targets none)))
+    (unit foe (stats (speed 10) (max_hp 10000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 6)
       (fighter a ally blue (gauge 100))
       (fighter l core-fusion-lisha blue (speed 1) (equipment core-fusion-lisha-ee-plus10))
@@ -104,7 +112,7 @@ let plusTenCountsOnlyOtherMageActionsAndCapsAtFive battleType stacks =
 [<Test>]
 let assembledCritDoesNotReapplyTranscendence () =
     let result = run """
-    (unit foe (stats (speed 10) (max_hp 1000)) (skill wait (input_targets none)))
+    (unit foe (stats (speed 10) (max_hp 10000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
       (fighter m core-fusion-lisha blue (growth 5))
       (fighter l core-fusion-lisha blue (growth 6) (stat_source assembled)
@@ -117,3 +125,69 @@ let assembledCritDoesNotReapplyTranscendence () =
     eq (Rational.ofDecimal 0.18m) (EffectiveStats.value result.State result.State.Units["m"] CriticalRateStat)
     eq (Rational.ofDecimal 0.21m) (EffectiveStats.value result.State result.State.Units["l"] CriticalRateStat)
     eq 25 result.State.Units["l"].ActionPoints
+
+[<TestCase(1,0,169)>]
+[<TestCase(2,0,182)>]
+[<TestCase(3,0,182)>]
+[<TestCase(4,0,195)>]
+[<TestCase(5,0,195)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 130%%)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (unit prep-unit (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)) (passive (trigger prep entered_battle owner 1 (targets other_allies (apply outerplane-attack-up)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor core-fusion-lisha blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (swoosh-zap {level})))
+      (fighter enemy coefficient-dummy red )
+      (fighter prep prep-unit blue) (act actor swoosh-zap {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,132)>]
+[<TestCase(2,0,142)>]
+[<TestCase(3,0,142)>]
+[<TestCase(4,0,152)>]
+[<TestCase(5,0,162)>]
+[<TestCase(1,1,171)>]
+[<TestCase(5,1,210)>]
+[<TestCase(1,2,237)>]
+[<TestCase(5,2,291)>]
+[<TestCase(1,3,320)>]
+[<TestCase(5,3,393)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (true && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 130%%)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor core-fusion-lisha blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (fierce-lightning-storm {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor fierce-lightning-storm {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,144)>]
+[<TestCase(2,0,154)>]
+[<TestCase(3,0,154)>]
+[<TestCase(4,0,164)>]
+[<TestCase(5,0,174)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 130%%)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor core-fusion-lisha blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (walpurgis-light {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor walpurgis-light {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

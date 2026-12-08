@@ -1,7 +1,7 @@
 ; Source-derived deterministic Lv5 setup: +50pp before contact makes 50% crit guaranteed.
 (unit tamara-precision-fixture (stats (speed 1) (max_hp 5000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
- (fighter t tamara blue (growth 3) (gauge 100) (critical_rate 50%) (effectiveness 999) (levels (smoke-screen 5)))
+ (fighter t tamara blue (attack 100) (damage_increase 0%) (growth 3) (gauge 100) (critical_rate 50%) (effectiveness 999) (levels (smoke-screen 5)))
  (fighter a tamara-precision-fixture blue)
  (fighter e tamara-precision-fixture red)
  (act t smoke-screen e))

@@ -1,10 +1,23 @@
 {
   "seed": "17",
   "turns": "1",
-  "outcome": { "kind": "ongoing" },
-  "hp": { "eva": 1000, "partner": 530, "foe": 1000 },
-  "skills": ["moving-clockwork", "basic"],
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "eva": 1000,
+    "partner": 530,
+    "foe": 832
+  },
+  "skills": [
+    "moving-clockwork",
+    "basic"
+  ],
   "checks": {
-    "partner": { "actionPoints": 0, "gauge": "0", "cooldowns": {} }
+    "partner": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {}
+    }
   }
 }

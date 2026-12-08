@@ -5,7 +5,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/ais-wallenstein",
         "https://outerpedia.com/characters/ais-wallenstein",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000096.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000096.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
         "observations/ais-wallenstein.md"
@@ -43,18 +45,22 @@
         {
           "rule": "동일 이벤트에서 에어리얼 재부여/소비 및 장비 2턴 발동 제한은 문서화한 가설 범위다.",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨·버스트 원본 공격계수와 아리엘에 따른 클립 전환",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "공개 툴팁을 바탕으로 한 교체기·행동 순서 모델이며 정량 피해가 아닙니다."
+        "공개 툴팁을 바탕으로 한 교체기·행동 순서 모델이며 피해 계수와 타격 클립은 추출 원본으로 보완했지만 실전 최종 피해와 일치한다고 검증하지는 않았습니다."
       ],
       "omissions": [
         {
           "subject": "템페스트 연속 스탯 및 피해",
-          "specification": "HP 감소 비례 ATK/치확, 보스 피해 및 일반·강화 공격 피해, 릴 라파가 방어 무시",
-          "missing": "동적 HP 비례 상시 Modifier와 보스 분류, 세부 피해 공식",
-          "required": "원본 산식 또는 게임 관측과 범용 엔진 기능",
-          "impact": "추가 턴과 쿨타임/범위만 분석할 수 있고 피해·치명 수치 분석은 지원하지 않습니다.",
+          "specification": "HP 감소 비례 ATK/치확, 보스 피해 및 릴 라파가 관통",
+          "missing": "동적 HP 비례 Modifier와 보스 피해 및 관통 귀속 확인",
+          "required": "게임 관측과 범용 전투 계약",
+          "impact": "스킬·버스트와 양쪽 S3 클립의 공격계수는 반영하며 조건부 보스 피해·관통 조정은 제외합니다.",
           "observation": "observations/ais-wallenstein.md"
         },
         {

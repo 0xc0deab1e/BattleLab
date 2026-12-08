@@ -32,7 +32,8 @@
       "sources": [
         "https://kr.outerpedia.com/characters/monad-eva",
         "https://www.youtube.com/watch?v=xmzgtcPHmT4",
-        "사용자 제공 전투 관측 및 명세"
+        "사용자 제공 전투 관측 및 명세",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
       "scope": "협공과 회복, 약화 효과 대응 및 추가 스킬 봉인, 무적과 속도 증가, 초월과 전용장비",
@@ -51,6 +52,10 @@
         {
           "rule": "S2 단계별 역산, 체력 비율과 동률, B2 AP 지급 대상",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1 원본 스킬 8401의 Lv.1–5 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -58,11 +63,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해 및 전용장비 메인 옵션",
-          "specification": "S1 피해와 암속성 상대 피해 감소",
-          "missing": "피해 계수 및 속성 조건부 감소",
-          "required": "피해 수치 실측 및 전용장비 조건 검증",
-          "impact": "공격 접촉만 처리",
+          "subject": "전용장비 메인 옵션",
+          "specification": "암속성 상대 피해 감소",
+          "missing": "속성 조건부 감소",
+          "required": "전용장비 조건 검증",
+          "impact": "암속성 상대 전용장비 피해 감소 미지원",
           "observation": "observations/monad-eva.md"
         },
         {

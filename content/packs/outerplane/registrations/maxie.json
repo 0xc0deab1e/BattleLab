@@ -29,7 +29,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/maxie",
         "https://outerpedia.com/characters/maxie",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000081.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000081.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
       "scope": "마법형 아군 공격의 추가타와 속도형·마법형 AP, 행동 게이지, 버스트 쿨타임 초기화와 강제 추가타, S3 강화 및 초월",
@@ -44,6 +46,10 @@
         {
           "rule": "공격 접촉 단위에서 예약하며 같은 원인 행동에서 한 번만 발동; AP 직업 필터는 속도형인 본인 포함",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -51,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "화상·약화 연장·정량 피해",
-          "specification": "S1 버스트, S3 두 번의 화상, 전용장비 S2 화상 및 +10 화상 보정, B3 약화 연장, 공격 피해",
-          "missing": "화상 피해·독립 적용·피해 계수 및 약화 일괄 연장 미지원",
+          "subject": "화상·약화 연장",
+          "specification": "S1/S3/전용장비 화상, B3 약화 연장",
+          "missing": "화상 독립 적용 및 약화 일괄 연장",
           "required": "실측 수치 및 다중 상태와 피해 연산 계약 확인",
-          "impact": "화상, B3 약화 증가 및 피해량을 예측할 수 없음",
+          "impact": "화상 및 B3 약화 증가 미재현",
           "observation": "observations/maxie.md"
         },
         {

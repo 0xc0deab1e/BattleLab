@@ -9,7 +9,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/core-fusion-lisha",
         "https://annoucements.outerplane.vagames.co.kr/2026/01/12/updateen/",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700005.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700005.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "name": "Core Fusion Lisha",
       "localizedNames": {
@@ -46,6 +48,10 @@
         {
           "rule": "광역 버스트 우선순위, 대지 대상 게이지와 장비 행동 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -53,11 +59,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해·방어 무시·보스 보정",
-          "specification": "스킬 기본 피해와 S3의 관통 버프/지속성 조건, 융합 패시브의 상성·보스 피해",
-          "missing": "정량 스킬 계수·보스 대상 분류 및 방어 무시 위치 미확인",
-          "required": "실전 고정 입력 피해 비교",
-          "impact": "실제 피해는 계산하지 않음",
+          "subject": "보스·상성 피해와 관통",
+          "specification": "보스·상성 피해와 관통",
+          "missing": "조건의 정확한 대상과 발동 단계",
+          "required": "원본 효과 및 실제 동작 비교",
+          "impact": "일반과 버스트 피해는 반영합니다. 보스·상성 추가 보정과 방어 무시·관통은 별도 검수합니다.",
           "observation": "observations/core-fusion-lisha.md"
         },
         {

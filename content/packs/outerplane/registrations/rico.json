@@ -29,7 +29,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/rico",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000046.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 기아스 ON, 장비 효과 적중 분리",
       "scope": "S1 필살기 CT, S2 자가 회복·효과 적중 및 장비 게이지, S3 기절·버스트, 6성 입장 AP",
@@ -44,6 +46,10 @@
         {
           "rule": "버스트 부여 순서와 1턴/2턴 버프 병존 방지",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해·협공·체인",
-          "specification": "스킬 및 협공/체인 피해 강화, 협공 시 강화 해제, 체인 시 AP",
-          "missing": "공격 계수, 협공의 스킬 대체와 WG/CP",
-          "required": "피해와 협공 해제 판정 실측, WG/CP 엔진",
-          "impact": "공격의 피해량과 체인 경로를 예측하지 않음.",
+          "subject": "협공·체인",
+          "specification": "협공/체인 피해 보정, 협공 시 강화 해제 및 체인 시 AP",
+          "missing": "협공 스킬 대체와 WG/CP",
+          "required": "협공 해제 및 WG/CP 검증",
+          "impact": "별도 협공·체인 경로는 미지원",
           "observation": "observations/rico.md"
         },
         {

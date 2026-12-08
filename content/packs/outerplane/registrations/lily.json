@@ -16,7 +16,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/lily",
         "https://outerpedia.com/characters/lily",
-        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json"
+        "https://github.com/Sevih/outerpediaV2/blob/main/data/character/2000011.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
       "scope": "S1 표식 표지, S2 최고 공격력 협공·버스트, S3 광역 공격력 감소·장비 감속, 초월 AP",
@@ -31,6 +33,10 @@
         {
           "rule": "장비 발동의 적 대상별 판정과 B3 자기 게이지의 해석",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -54,11 +60,11 @@
           "observation": "observations/lily.md"
         },
         {
-          "subject": "피해, 협공·체인 고유 효과 및 장비 주옵션",
-          "specification": "스킬 피해·버스트 2, 협공 전용 표식, 체인/WG, 화속성 대상 효과 적중",
-          "missing": "피해 계수·장비 주옵션 수치 및 전용 협공/체인 계산",
-          "required": "계수 관측 및 전용 협공/체인 엔진 지원",
-          "impact": "HP 피해와 WG는 계산하지 않고 일반 협공의 실행 순서만 분석합니다.",
+          "subject": "협공·체인 고유 효과 및 장비 주옵션",
+          "specification": "협공 전용 표식, 체인/WG, 화속성 대상 효과 적중",
+          "missing": "장비 주옵션 수치 및 전용 협공/체인 계산",
+          "required": "전용 협공·체인 효과와 장비 발동 조건 검증",
+          "impact": "기본 및 버스트 피해와 일반 협공의 실행은 반영했으며, 전용 협공·체인 효과는 반영하지 않습니다.",
           "observation": "observations/lily.md"
         }
       ],

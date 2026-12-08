@@ -6,8 +6,8 @@
   },
   "hp": {
     "a": 1000,
-    "foe": 1000,
-    "immune": 1000
+    "foe": 866,
+    "immune": 866
   },
   "skills": [
     "night-at-the-opera"

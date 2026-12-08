@@ -5,9 +5,9 @@
     "kind": "ongoing"
   },
   "hp": {
-    "s": 13293,
-    "high": 1000,
-    "low": 500
+    "s": 400,
+    "high": 713,
+    "low": 293
   },
   "skills": [
     "sweetie-driver",

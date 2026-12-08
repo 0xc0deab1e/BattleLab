@@ -21,6 +21,13 @@ let private pack =
 let private run source =
     Dsl.loadMany (("ritri-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/ritri.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 805)>]
 [<TestCase(2, 805)>]
 [<TestCase(3, 810)>]
@@ -54,6 +61,50 @@ let burstSpendsExactApAndOnlyB3AddsPriority burst growth ap expectedGauge =
     eq 0 ritri.ActionPoints
     eq (Rational.ofInt expectedGauge) ritri.Gauge
     eq 3 ritri.Cooldowns["triple-thump-smash"]
+
+[<TestCase(1,0,96)>]
+[<TestCase(2,0,106)>]
+[<TestCase(3,0,116)>]
+[<TestCase(4,0,116)>]
+[<TestCase(5,0,126)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor ritri blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (double-thump-smash {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor double-thump-smash {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,104)>]
+[<TestCase(2,0,114)>]
+[<TestCase(3,0,114)>]
+[<TestCase(4,0,114)>]
+[<TestCase(5,0,129)>]
+[<TestCase(1,1,135)>]
+[<TestCase(5,1,167)>]
+[<TestCase(1,2,156)>]
+[<TestCase(5,2,193)>]
+[<TestCase(1,3,156)>]
+[<TestCase(5,3,193)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor ritri blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (triple-thump-smash {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor triple-thump-smash {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
 
 [<TestCase(1, 0, 150)>]
 [<TestCase(2, 1, 150)>]

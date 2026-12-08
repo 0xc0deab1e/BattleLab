@@ -20,6 +20,13 @@ let private run source =
 let private getChecks (events: BattleEvent list) =
     events |> List.choose (function EffectApplicationChecked report -> Some report | _ -> None)
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/alpha.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 40, 70)>]
 [<TestCase(3, 50, 85)>]
 [<TestCase(5, 60, 100)>]
@@ -27,7 +34,7 @@ let attackAndDefenseDownHaveDifferentLevelCurves level defenseChance attackChanc
     let result = run $"""
     (unit target (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
-      (fighter a alpha blue (gauge 100) (levels (wailing-rhapsody {level}) (valiant-concerto {level})))
+      (fighter a alpha blue (gauge 100) (attack 100) (critical_rate 0%%) (levels (wailing-rhapsody {level}) (valiant-concerto {level})))
       (fighter enemy target red)
       (fighter other target red)
       (act a wailing-rhapsody enemy)
@@ -72,3 +79,66 @@ let burstUsesOneRollPerTargetWithGrowthGates level burst growth ap rate checksRe
     eq cooldown result.State.Units["a"].Cooldowns["night-at-the-opera"]
     if burst = 3 && rate = 100 then
         eq (Some 1) result.State.Units["foe"].Statuses["outerplane-stun"].Head.RemainingTurns
+
+[<TestCase(1,0,120)>]
+[<TestCase(2,0,130)>]
+[<TestCase(3,0,130)>]
+[<TestCase(4,0,140)>]
+[<TestCase(5,0,150)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor alpha blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (wailing-rhapsody {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor wailing-rhapsody {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,87)>]
+[<TestCase(2,0,97)>]
+[<TestCase(3,0,97)>]
+[<TestCase(4,0,107)>]
+[<TestCase(5,0,117)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor alpha blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (valiant-concerto {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor valiant-concerto {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,114)>]
+[<TestCase(2,0,124)>]
+[<TestCase(3,0,124)>]
+[<TestCase(4,0,134)>]
+[<TestCase(5,0,134)>]
+[<TestCase(1,1,114)>]
+[<TestCase(5,1,134)>]
+[<TestCase(1,2,114)>]
+[<TestCase(5,2,134)>]
+[<TestCase(1,3,114)>]
+[<TestCase(5,3,134)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor alpha blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (night-at-the-opera {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor night-at-the-opera {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

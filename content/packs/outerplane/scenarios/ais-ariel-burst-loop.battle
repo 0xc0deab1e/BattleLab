@@ -1,7 +1,7 @@
 (unit ais-fixture-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
 
 (scenario (seed 17) (max_turns 2)
- (fighter a ais-wallenstein blue (gauge 100) (ap 160) (growth 5) (levels (gale-of-sword-princess 4)))
+ (fighter a ais-wallenstein blue (attack 100) (critical_rate 0%) (damage_increase 0%) (gauge 100) (ap 160) (growth 5) (levels (gale-of-sword-princess 4)))
  (fighter e ais-fixture-target red)
  (fighter f ais-fixture-target red)
  (act a swift-strike (burst 3) e)

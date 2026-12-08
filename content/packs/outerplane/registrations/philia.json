@@ -23,7 +23,8 @@
         "outerplane/philia-shocked-marker",
         "outerplane/philia-growth-critical",
         "outerplane/outerplane-stun",
-        "outerplane/outerplane-effectiveness-up"
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/sigma-shock"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -31,7 +32,9 @@
         "https://kr.outerpedia.com/characters/philia",
         "https://outerpedia.com/characters/philia",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000018.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON 표시값의 4·6성 치확 제외",
       "scope": "단일 대상 게이지·기절, 감전 부여 표지, 버스트 AP 및 장비 적용, 초월 치확·AP",
@@ -46,6 +49,10 @@
         {
           "rule": "게이지 감소 저항 판정, 감전 재부여, 장비 공격 접촉 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -53,11 +60,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해 및 감전",
-          "specification": "스킬·버스트 피해, 감전 대상 S2 피해 증가, 감전의 지속 피해 및 AP 획득 감소",
-          "missing": "스킬 및 감전 피해 계수, 감전에 의한 AP 획득 수정의 구체적 적용 범위",
+          "subject": "감전 지속 피해·AP",
+          "specification": "감전 지속 피해 및 AP 획득 감소",
+          "missing": "감전 피해의 합산 범위와 AP 적용 규칙",
           "required": "스킬·감전 계수 실측 및 AP 획득 규칙 검증",
-          "impact": "HP와 감전에 의한 AP 변동은 계산하지 않으며 감전은 부여·지속시간 표지만 모델링합니다.",
+          "impact": "필리아 표지의 틱 피해·AP는 미재현",
           "observation": "observations/philia.md"
         },
         {

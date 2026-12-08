@@ -3,13 +3,13 @@
    (critical_rate 15%) (critical_damage 180%) (effectiveness 190) (resilience 144))
  (element water) (battle_type speed) (growth_range 2 6) (ultimate frostblow)
  (skill frigid-hail-fire (slot 1) (display_name 서리 엘프식 연사) (input_targets enemies 1)
-   (effect attack (targets chosen (attack_contact)))
+   (effect attack (targets chosen (integer_damage 1160 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))
    (effect fire-priority
      (each (where chosen (element_is target fire))
        (attempt gauge_reduction skip normal check (gauge -10%p))))
-   (level 2) (level 3) (level 4) (level 5))
+   (level 2 (effect attack (targets chosen (integer_damage 1260 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 3 (effect attack (targets chosen (integer_damage 1410 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 4 (effect attack (targets chosen (integer_damage 1510 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 5 (effect attack (targets chosen (integer_damage 1660 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))))
  (skill ice-chunk (slot 2) (display_name 고드름) (input_targets enemies 1) (cooldown 3)
-   (effect attack (targets chosen (attack_contact)))
+   (effect attack (targets chosen (integer_damage 1450 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000))))
    (effect freeze (each chosen
      (when (= burst_level 0)
        (attempt outerplane-freeze 40% normal check (apply outerplane-freeze)))
@@ -27,8 +27,8 @@
      (when (>= burst_level 2)
        (attempt outerplane-freeze 90% normal check
          (sequence (apply outerplane-freeze) (extend_status outerplane-freeze 1)))))))
-   (level 3) (level 4)
-   (level 5
+   (level 3 (effect attack (targets chosen (integer_damage 1550 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000))))) (level 4 (effect attack (targets chosen (integer_damage 1650 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1750 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000))))
    (effect freeze (each chosen
      (when (= burst_level 0)
        (attempt outerplane-freeze 80% normal check (apply outerplane-freeze)))
@@ -42,20 +42,20 @@
    (burst 3 200 5))
  (skill frostblow (slot 3) (display_name 서릿발)
    (input_targets none) (cooldown 4) (damage_policy area allow_revival)
-   (effect attack (targets enemies (attack_contact)))
+   (effect attack (targets enemies (integer_damage 1067 roll (hit 400 1 reuse) (hit 120 5 reuse) (stat_rate (stat actor speed) 1000))))
    (effect reduce (each enemies
      (attempt gauge_reduction skip normal check
        (sequence
          (when (element_is target fire) (gauge -25%p))
          (when (not (element_is target fire)) (gauge -15%p))))))
-   (level 2)
+   (level 2 (effect attack (targets enemies (integer_damage 1167 roll (hit 400 1 reuse) (hit 120 5 reuse) (stat_rate (stat actor speed) 1000)))))
    (level 3
    (effect reduce (each enemies
      (attempt gauge_reduction skip normal check
        (sequence
          (when (element_is target fire) (gauge -30%p))
          (when (not (element_is target fire)) (gauge -20%p)))))))
-   (level 4)
+   (level 4 (effect attack (targets enemies (integer_damage 1267 roll (hit 400 1 reuse) (hit 120 5 reuse) (stat_rate (stat actor speed) 1000)))))
    (level 5
    (effect reduce (each enemies
      (attempt gauge_reduction skip normal check
