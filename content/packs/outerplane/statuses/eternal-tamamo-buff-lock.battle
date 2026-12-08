@@ -1,0 +1,1 @@
+(status eternal-tamamo-buff-lock (category debuff) (duration owner_turn_end 3) (stacking refresh_duration) (block_buffs new refresh stack extend))

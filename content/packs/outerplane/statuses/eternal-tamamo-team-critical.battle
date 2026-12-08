@@ -1,0 +1,1 @@
+(status eternal-tamamo-team-critical (category buff) (duration owner_turn_end 2) (dispellable false) (duration_tick skip_holder_grant_turn) (modifier critical_damage flat 1/2 always dynamic))

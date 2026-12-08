@@ -1,0 +1,1 @@
+(status eternal-tamamo-ally-defense (category unique) (dispellable false) (modifier final_damage_reduction flat 1/2 living_other_ally dynamic))
