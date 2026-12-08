@@ -1,0 +1,8 @@
+(unit resonance-eliza-test-enemy (stats (speed 1) (max_hp 12000)) (skill wait (input_targets none)))
+(unit resonance-eliza-test-ally (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 41) (max_turns 1)
+ (fighter actor resonance-eliza blue (growth 3) (gauge 100) (attack 100) (defense 100) (max_hp 1000) (critical_rate 0%) (damage_increase 0%) (ap 120) (effectiveness 9999) (levels (blood-levy 5)))
+ (fighter dummy resonance-eliza-test-enemy red (gauge 80))
+ (fighter friend resonance-eliza-test-ally blue (gauge 20))
+ 
+ (act actor blood-levy (burst 2)))

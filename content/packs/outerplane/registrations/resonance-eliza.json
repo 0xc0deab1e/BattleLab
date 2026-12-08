@@ -1,0 +1,294 @@
+{
+  "entries": [
+    {
+      "id": "resonance-eliza",
+      "kind": "unit",
+      "name": "Resonance Eliza",
+      "localizedNames": {
+        "ko": "레조넌스 엘리제"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      },
+      "file": "units/resonance-eliza.battle",
+      "dependencies": [
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-stun",
+        "outerplane/resonance-eliza-bleed",
+        "outerplane/resonance-eliza-bleed-six",
+        "outerplane/resonance-eliza-defense-erosion",
+        "outerplane/resonance-eliza-domain",
+        "outerplane/resonance-eliza-effectiveness",
+        "outerplane/resonance-eliza-response-protected"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "출혈과 폭발, 게이지·기절·버스트·침묵 면역·진 선혈의 영역·5/6성 및 양 장비 효과",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-eliza.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-eliza.md"
+        },
+        {
+          "subject": "dot-family-aura",
+          "specification": "4성 출혈 효과 증폭, 다른 캐릭터가 만든 출혈에도 5성·행동 후 반응 적용",
+          "missing": "출혈 가족 존재 조건과 대상 DoT 피해 배율/상한 조정",
+          "required": "출혈 가족 존재 조건과 대상 DoT 피해 배율/상한 조정",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-eliza.md"
+        },
+        {
+          "subject": "conditional-damage-cap",
+          "specification": "진 선혈의 영역의 즉시 피해 5000 상한",
+          "missing": "상태에 따른 피해 상한 수치/계층",
+          "required": "상태에 따른 피해 상한 수치/계층",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-eliza.md"
+        },
+        {
+          "subject": "protected-quantified-hit",
+          "specification": "+10 전용장비 아래 정량 타격과 적 반응 억제를 결합",
+          "missing": "정량 타격과 적 반응 억제 결합",
+          "required": "정량 타격과 적 반응 억제 결합",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-eliza.md"
+        }
+      ]
+    },
+    {
+      "id": "resonance-eliza-bleed",
+      "kind": "status",
+      "name": "resonance eliza bleed",
+      "file": "statuses/resonance-eliza-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "레조넌스 엘리제 출혈 725‰, 시전자 사망 시 종료",
+      "evidence": [
+        {
+          "rule": "레조넌스 엘리제 출혈 725‰, 시전자 사망 시 종료",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-eliza-bleed-six",
+      "kind": "status",
+      "name": "resonance eliza bleed six",
+      "file": "statuses/resonance-eliza-bleed-six.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "6성 별도 출혈 755‰, 시전자 사망 시 종료",
+      "evidence": [
+        {
+          "rule": "6성 별도 출혈 755‰, 시전자 사망 시 종료",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-eliza-domain",
+      "kind": "status",
+      "name": "resonance eliza domain",
+      "file": "statuses/resonance-eliza-domain.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "진 선혈의 영역의 최종 피해 경감",
+      "evidence": [
+        {
+          "rule": "진 선혈의 영역의 최종 피해 경감",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-eliza-defense-erosion",
+      "kind": "status",
+      "name": "resonance eliza defense erosion",
+      "file": "statuses/resonance-eliza-defense-erosion.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "5성 시작 턴 출혈 대상 방어력 −5%, 최대 네 번",
+      "evidence": [
+        {
+          "rule": "5성 시작 턴 출혈 대상 방어력 −5%, 최대 네 번",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-eliza-response-protected",
+      "kind": "status",
+      "name": "resonance eliza response protected",
+      "file": "statuses/resonance-eliza-response-protected.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "장비 +10으로 적 반응 억제",
+      "evidence": [
+        {
+          "rule": "장비 +10으로 적 반응 억제",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-eliza-effectiveness",
+      "kind": "status",
+      "name": "resonance eliza effectiveness",
+      "file": "statuses/resonance-eliza-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "장비 기본 효과 적중 +100%",
+      "evidence": [
+        {
+          "rule": "장비 기본 효과 적중 +100%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "resonance-eliza-regression",
+      "file": "scenarios/resonance-eliza-regression.battle",
+      "definitions": [
+        "outerplane/resonance-eliza"
+      ],
+      "description": "S2 Lv5 B2 피해 및 사전·사후 출혈 중첩과 게이지 감소를 검증한다."
+    }
+  ]
+}

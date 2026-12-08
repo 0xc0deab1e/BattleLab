@@ -1,0 +1,1 @@
+(status resonance-eliza-domain (category unique) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn) (dispellable false) (stacking refresh_duration) (interceptor incoming 22 (scale 20%)))

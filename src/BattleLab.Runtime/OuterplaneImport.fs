@@ -112,6 +112,7 @@ module internal OuterplaneImport =
               (2000124, None), ("demiurge-lambda", ["cutting-laser"; "maximum-depth"; "spear-of-the-deep"])
               (2000129, None), ("demiurge-saeran", ["carve-the-scar"; "demon-god-descent"; "authority-of-pain"])
               (2700021, None), ("resonance-hanbyul-lee", ["angel-attack"; "star-shine"; "sparkling-spectrum"])
+              (2700035, None), ("resonance-eliza", ["heart-harvest"; "blood-levy"; "blood-feast"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
