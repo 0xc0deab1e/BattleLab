@@ -1,0 +1,2 @@
+(status akari-ee-effectiveness
+ (category unique) (dispellable false) (modifier effectiveness rate 100% always dynamic))

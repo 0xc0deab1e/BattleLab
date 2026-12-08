@@ -1,0 +1,2 @@
+(status akari-resilience-down
+ (category debuff) (duration owner_turn_end 2) (stacking refresh_duration) (modifier resilience rate -100% always dynamic))

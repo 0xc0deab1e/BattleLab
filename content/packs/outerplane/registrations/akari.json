@@ -1,0 +1,239 @@
+{
+  "entries": [
+    {
+      "id": "akari",
+      "kind": "unit",
+      "name": "Akari",
+      "file": "units/akari.battle",
+      "dependencies": [
+        "outerplane/akari-buff-lock",
+        "outerplane/akari-ee-effectiveness",
+        "outerplane/akari-growth-damage-increase",
+        "outerplane/akari-resilience-down",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-critical-down",
+        "outerplane/outerplane-defense-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/akari",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/juzumaru-tsunetsugu",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "observations": [
+        "observations/akari.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "랭크별 반격·복수·신속 대응 억제",
+          "specification": "랭크별 반격·복수·신속 대응 억제",
+          "missing": "Lv1–4 억제 80%·Lv5 확정은 피해 행동의 속성으로 무조건 선언하거나 비정량 접촉만 보호 가능",
+          "required": "probabilistic-response-block",
+          "impact": "공격 피해를 유지하고 기존 적 반응을 차단하지 않음",
+          "observation": "observations/akari.md"
+        },
+        {
+          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "required": "equipment-main-option",
+          "impact": "메인 옵션(암속성 대상 효과 적중)과 보조 AP 옵션은 부여하지 않음",
+          "observation": "observations/akari.md"
+        },
+        {
+          "subject": "WG·체인 및 체인 고유 효과",
+          "specification": "WG·체인 및 체인 고유 효과",
+          "missing": "약점 게이지와 체인 공격 실행 미지원",
+          "required": "weakness-chain-combat",
+          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "observation": "observations/akari.md"
+        },
+        {
+          "subject": "협공 전용 클립과 고유 효과",
+          "specification": "협공 전용 클립과 고유 효과",
+          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
+          "required": "distinct-assist-skill",
+          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "observation": "observations/akari.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "아카리"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-10-09"
+      }
+    },
+    {
+      "id": "akari-buff-lock",
+      "kind": "status",
+      "name": "akari-buff-lock",
+      "file": "statuses/akari-buff-lock.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/akari",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/juzumaru-tsunetsugu",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "강화 불가",
+      "observations": [
+        "observations/akari.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화 불가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "akari-resilience-down",
+      "kind": "status",
+      "name": "akari-resilience-down",
+      "file": "statuses/akari-resilience-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/akari",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/juzumaru-tsunetsugu",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "효과 저항 감소 2턴",
+      "observations": [
+        "observations/akari.md"
+      ],
+      "evidence": [
+        {
+          "rule": "효과 저항 감소 2턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "akari-growth-damage-increase",
+      "kind": "status",
+      "name": "akari-growth-damage-increase",
+      "file": "statuses/akari-growth-damage-increase.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/akari",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/juzumaru-tsunetsugu",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "초월 damage_increase 보정 (4/6성)",
+      "observations": [
+        "observations/akari.md"
+      ],
+      "evidence": [
+        {
+          "rule": "초월 damage_increase 보정 (4/6성)",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "akari-ee-effectiveness",
+      "kind": "status",
+      "name": "akari-ee-effectiveness",
+      "file": "statuses/akari-ee-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/akari",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/juzumaru-tsunetsugu",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "+10 장비 효과 적중 100% 증가",
+      "observations": [
+        "observations/akari.md"
+      ],
+      "evidence": [
+        {
+          "rule": "+10 장비 효과 적중 100% 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "akari-extend-last",
+      "file": "scenarios/akari-extend-last.battle",
+      "definitions": [
+        "outerplane/akari"
+      ],
+      "description": "B3 applies all debuffs before attempting last-position duration extension."
+    }
+  ]
+}
