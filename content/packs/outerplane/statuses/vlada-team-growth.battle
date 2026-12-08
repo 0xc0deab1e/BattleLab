@@ -1,0 +1,1 @@
+(status vlada-team-growth (category unique) (dispellable false) (stacking add_stacks 2) (modifier critical_damage flat 1/25 always dynamic))

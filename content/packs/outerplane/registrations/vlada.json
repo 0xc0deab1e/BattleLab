@@ -1,0 +1,146 @@
+{
+  "entries": [
+    {
+      "id": "vlada",
+      "kind": "unit",
+      "name": "Vlada",
+      "file": "units/vlada.battle",
+      "dependencies": [
+        "outerplane/vlada-burn",
+        "outerplane/vlada-team-growth"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vlada",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "observations": [
+        "observations/vlada.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "+10 공격력 및 지속 대상 주옵션",
+          "specification": "+10 공격력 및 지속 대상 주옵션",
+          "missing": "공격력 +20%를 조립 스탯에 다시 덧붙이지 않으며 수동용 결합 게이트와 장비 주옵션 값 확인을 남깁니다.",
+          "required": "equipment-stat-assembly",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/vlada.md"
+        },
+        {
+          "subject": "전용 협공 화상",
+          "specification": "전용 협공 화상",
+          "missing": "협공은 현재 기본 S1 경로이고 별도 확률/클립은 분리하지 않았습니다.",
+          "required": "assist-clips",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/vlada.md"
+        },
+        {
+          "subject": "WG/체인",
+          "specification": "WG/체인",
+          "missing": "약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.",
+          "required": "chain-wg-cp",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/vlada.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "블라다"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-02-27"
+      }
+    },
+    {
+      "id": "vlada-burn",
+      "kind": "status",
+      "name": "vlada-burn",
+      "file": "statuses/vlada-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vlada",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/vlada.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "vlada-team-growth",
+      "kind": "status",
+      "name": "vlada-team-growth",
+      "file": "statuses/vlada-team-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/vlada",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/vlada.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": []
+}
