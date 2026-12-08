@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ "units/rey.battle"; "statuses/rey-natural-talent.battle"; "statuses/rey-reset-pending.battle"
+    [ "units/rey.battle"; "statuses/rey-action-pierce.battle"; "statuses/rey-natural-talent.battle"; "statuses/rey-reset-pending.battle"
       "statuses/rey-growth-critical.battle" ]
     |> List.map read
 
@@ -174,3 +174,48 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor faster-than-bullets {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("water","striker",0,300)>]
+[<TestCase("earth","healer",1,300)>]
+[<TestCase("water","healer",2,300)>]
+[<TestCase("earth","striker",0,0)>]
+let pulsePiercesWaterOrHealersOnlyOnce element battleType tier (pierce:int) =
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element {element}) (battle_type {battleType})
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r rey blue (element {element}) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (growth 5) (ap 160))
+      (fighter e foe red)
+      (act r pulse-release{burst} e))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 1900I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = (if tier=0 then 1000I else 1300I)
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000 - result.State.Units["e"].Hp))
+    eq false (Map.containsKey "rey-action-pierce" result.State.Units["r"].Statuses)
+
+[<TestCase(4, false, 0, 1000)>]
+[<TestCase(5, false, 300, 1000)>]
+[<TestCase(5, true, 300, 1300)>]
+let ultimateConsumesFiveToPierceAndBossDamageIsIndependent stacks boss (pierce:int) (multiplier:int) =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let applications = List.replicate stacks "(apply rey-natural-talent)" |> String.concat " "
+    let result = run $"""
+    (unit prep (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none))
+      (passive (trigger start entered_battle owner 1 (each other_allies {applications}))))
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element earth) {tags} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r rey blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (growth 3))
+      (fighter a prep blue) (fighter e foe red)
+      (act r faster-than-bullets e))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 2500I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = bigint multiplier
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000-result.State.Units["e"].Hp))
+    eq (if stacks=5 then 0 else 3) (cooldown "faster-than-bullets" result.State.Units["r"])
