@@ -23,7 +23,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
-      "scope": "최대 체력 조건 협공과 버스트, 스턴 면역, 광역 보호와 피해 분담, 반격 석화, 전용장비 체력 및 초월 지원",
+      "scope": "최대 체력 조건 협공과 버스트, 스턴 면역, 광역 보호와 피해 분담, 반격 석화, 전용장비 체력 및 초월 지원·S3 강화 단축 및 공격 한정 관통·S3 강화 지속시간 감소",
       "observations": [
         "observations/hilde.md"
       ],
@@ -47,19 +47,19 @@
       ],
       "omissions": [
         {
-          "subject": "S3 관통·장비 피해 옵션",
-          "specification": "S3 관통·장비 피해 옵션",
+          "subject": "장비 피해 옵션",
+          "specification": "장비의 추가 피해 조건",
           "missing": "현재 구현하지 않은 조건과 발동 범위",
           "required": "효과 발동 조건 및 전투 관측",
-          "impact": "일반·버스트 계수와 최대 HP 피해 기반은 반영합니다. 관통 및 장비의 추가 피해 조건은 반영하지 않습니다.",
+          "impact": "계수·관통을 반영하되 장비 별도 피해 조건은 미반영.",
           "observation": "observations/hilde.md"
         },
         {
-          "subject": "S3 강화 지속 감소 및 체인",
-          "specification": "공격 전에 대상 버프를 한 턴 단축, 체인 효과 적중/WG",
+          "subject": "체인",
+          "specification": "체인 효과 적중과 WG",
           "missing": "강화 카테고리 감소 연산과 체인 화력 모델",
           "required": "공통 연산과 적용 순서 검증",
-          "impact": "CT와 접촉만 추적하며 강화 수명과 WG가 유지됩니다.",
+          "impact": "체인·WG는 유지.",
           "observation": "observations/hilde.md"
         },
         {
