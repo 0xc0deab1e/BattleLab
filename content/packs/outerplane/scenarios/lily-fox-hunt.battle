@@ -1,7 +1,7 @@
 (unit lily-partner (stats (speed 80) (max_hp 1000) (attack 200)) (skill jab (input_targets enemies 1)))
 (unit lily-idle (stats (speed 80) (max_hp 1000) (attack 100)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
- (fighter l lily blue (growth 5) (gauge 100) (max_hp 1000) (ap 160) (levels (fox-hunt 3)))
+ (fighter l lily blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (max_hp 1000) (ap 160) (levels (fox-hunt 3)))
  (fighter partner lily-partner blue (gauge 40))
  (fighter reserve lily-idle blue (gauge 60))
  (fighter d lily-idle red (gauge 70))
