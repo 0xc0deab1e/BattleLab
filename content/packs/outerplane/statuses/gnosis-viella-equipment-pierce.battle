@@ -1,0 +1,1 @@
+(status gnosis-viella-equipment-pierce (category unique) (duration permanent) (dispellable false) (modifier penetration flat 30/100 always dynamic))

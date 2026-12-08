@@ -1,0 +1,1 @@
+(status gnosis-viella-acid-poison (category debuff) (duration owner_turn_end 2) (stacking independent) (ends_on_source_death true) (periodic_damage poison owner_turn_start source_max_hp 360 dynamic once))

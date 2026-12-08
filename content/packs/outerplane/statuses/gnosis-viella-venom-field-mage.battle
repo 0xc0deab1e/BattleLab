@@ -1,0 +1,1 @@
+(status gnosis-viella-venom-field-mage (category unique) (dispellable false) (duration owner_turn_end 1) (stacking refresh_duration) (ends_on_source_death true) (modifier attack rate -50% always dynamic))
