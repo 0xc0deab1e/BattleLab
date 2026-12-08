@@ -95,7 +95,7 @@
       "name": "필리아 감전 표지",
       "file": "statuses/philia-shocked-marker.battle",
       "dependencies": [],
-      "implementation": "Partial",
+      "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/philia",
