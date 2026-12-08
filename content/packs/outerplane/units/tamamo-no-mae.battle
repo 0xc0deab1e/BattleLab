@@ -45,7 +45,11 @@
    (cooldown 5) (damage_policy area allow_revival)
    (effect hit (targets enemies (integer_damage 1180 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200))))
    (effect recovery (targets allies (apply outerplane-sustained-recovery)))
-   (level 2 (effect hit (targets enemies (integer_damage 1280 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200))))) (level 3 (effect hit (targets enemies (integer_damage 1380 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200)))) (cooldown 4)) (level 4) (level 5 (effect hit (targets enemies (integer_damage 1480 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200))))))
+   (effect boss-cooldown (each (where enemies (combat_tag target boss))
+     (attempt cooldown_increase skip ignore check (raise_all_cooldowns configured 1))))
+   (level 2 (effect hit (targets enemies (integer_damage 1280 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200))))) (level 3 (effect hit (targets enemies (integer_damage 1380 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200)))) (cooldown 4)) (level 4) (level 5 (effect hit (targets enemies (integer_damage 1480 roll (hit 150 5 reuse) (hit 250 1 reuse) (attack_rate (stat actor max_hp) 200))))
+     (effect boss-cooldown (each (where enemies (combat_tag target boss))
+     (attempt cooldown_increase skip ignore check (raise_all_cooldowns configured 2))))))
 
  (unlock (growth 4 manual) reign-of-terror
    (trigger tamamo-growth-4 entered_battle owner 1 (targets allies (apply tamamo-growth-effectiveness))))
