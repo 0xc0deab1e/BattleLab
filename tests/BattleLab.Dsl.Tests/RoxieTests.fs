@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read key = File.ReadAllText(Path.Combine(root, key))
 let private documents =
-    [ "units/roxie.battle"; "statuses/roxie-growth-crit.battle"; "statuses/outerplane-effectiveness-up.battle" ]
+    [ "units/roxie.battle"; "statuses/sigma-shock.battle"; "statuses/roxie-growth-crit.battle"; "statuses/outerplane-effectiveness-up.battle" ]
     |> List.map (fun file -> file, read file)
 let private run source = Dsl.loadMany (("roxie-case.battle", source) :: documents) |> ok |> Scenario.run |> ok
 let private fixture = read "scenarios/roxie-ranger-response.battle"
@@ -136,11 +136,11 @@ let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
 
-[<TestCase(1,0,133)>]
-[<TestCase(2,0,143)>]
-[<TestCase(3,0,163)>]
-[<TestCase(4,0,163)>]
-[<TestCase(5,0,163)>]
+[<TestCase(1,0,159)>]
+[<TestCase(2,0,171)>]
+[<TestCase(3,0,195)>]
+[<TestCase(4,0,195)>]
+[<TestCase(5,0,195)>]
 let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let target = if ""="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
@@ -156,9 +156,9 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
 
-[<TestCase("", 133)>]
-[<TestCase("(apply first)", 159)>]
-[<TestCase("(apply first) (apply second) (apply tagged)", 186)>]
+[<TestCase("", 159)>]
+[<TestCase("(apply first)", 186)>]
+[<TestCase("(apply first) (apply second) (apply tagged)", 212)>]
 let tornadoCountsOnlyDebuffInstances setup damage =
     let result = runCoefficient $"""
     (status first (category debuff))
@@ -172,3 +172,43 @@ let tornadoCountsOnlyDebuffInstances setup damage =
       (fighter enemy dummy red)
       (act actor twin-tornado))"""
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(0, 1, 50, 2)>]
+[<TestCase(1, 2, 100, 2)>]
+[<TestCase(2, 2, 100, 3)>]
+[<TestCase(3, 2, 100, 3)>]
+let burstUsesTwoIndependentShockChecksAndUpperTiersExtend tier checks rate turns =
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element water) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor roxie blue (growth 5) (gauge 100) (ap 140) (attack 100) (effectiveness 9999)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (chilling-isnt-it 5)))
+      (fighter enemy foe red)
+      (act actor chilling-isnt-it{burst} enemy))
+    """
+    let rates = result.Events |> List.choose (function
+      | EffectApplicationChecked a when a.Kind = StatusEffect "sigma-shock" -> a.ActivationRate
+      | _ -> None)
+    eq (List.replicate checks (Rational.ofDecimal (decimal rate / 100m))) rates
+    if tier>0 then
+        let active = result.State.Units["enemy"].Statuses["sigma-shock"]
+        eq 2 active.Length
+        eq [Some turns; Some turns] (active |> List.map _.RemainingTurns)
+
+[<TestCase("ranger", true)>]
+[<TestCase("speed", true)>]
+[<TestCase("defender", false)>]
+let speedClassAliasesTriggerSameFollowUp battleType shouldFollow =
+    let result = run $"""
+    (unit partner (stats (speed 10) (max_hp 1000)) (battle_type {battleType})
+      (skill tap (input_targets enemies 1) (effect contact (targets chosen (attack_contact)))))
+    (unit foe (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter a partner blue (gauge 100)) (fighter r roxie blue (speed 1) (attack 100))
+      (fighter e foe red) (act a tap e))
+    """
+    let actual = result.Events |> List.exists (function
+      | DamageResolved row -> row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "help-me-sis")
+      | _ -> false)
+    eq shouldFollow actual
