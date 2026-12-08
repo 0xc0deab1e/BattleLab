@@ -1,0 +1,49 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9925,
+    "h": 10000
+  },
+  "skills": [
+    "chainsaw-girl"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 30,
+      "gauge": "20",
+      "cooldowns": {
+        "chainsaw-girl": 3
+      },
+      "statuses": [
+        "mero-vampiric"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-defense-down"
+      ]
+    },
+    "h": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": [
+        "mero-vampiric"
+      ]
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "chainsaw-girl",
+      "burstLevel": 2
+    }
+  ]
+}

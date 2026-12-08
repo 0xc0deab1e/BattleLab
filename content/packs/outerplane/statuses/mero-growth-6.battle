@@ -1,0 +1,2 @@
+(status mero-growth-6 (category unique) (dispellable false) (duration permanent) (stacking independent) 
+ (modifier damage_increase flat 2/100 always dynamic))

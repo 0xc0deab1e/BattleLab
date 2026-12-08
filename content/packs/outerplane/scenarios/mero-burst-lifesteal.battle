@@ -1,0 +1,6 @@
+(unit clean-target (stats (speed 1) (max_hp 10000) (resilience 0)) (skill idle (input_targets none)))
+(unit healing-ally (stats (speed 1) (max_hp 10000)) (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter x mero blue (gauge 100) (growth 3) (ap 120) (max_hp 1000) (attack 100) (critical_rate 0%))
+ (fighter h healing-ally blue) (fighter e clean-target red)
+ (act x chainsaw-girl (burst 2)))
