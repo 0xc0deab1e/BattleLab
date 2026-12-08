@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ "units/noa.battle"; "statuses/noa-kaizer-energy.battle"; "statuses/noa-growth-critical.battle"
+    [ "units/noa.battle"; "statuses/noa-burst-critical.battle"; "statuses/noa-kaizer-energy.battle"; "statuses/noa-growth-critical.battle"
       "statuses/outerplane-critical-up.battle" ]
     |> List.map read
 let private run source = Dsl.loadMany (("noa-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -184,3 +184,21 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor noa-kaizer-x {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,80)>]
+[<TestCase(2,120)>]
+[<TestCase(3,160)>]
+let auditBurstCritBuffEndsBeforeKaizerCannon tier cost =
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter actor noa blue (gauge 100) (growth 5) (ap {cost}) (attack 100) (critical_rate 0%%))
+      (fighter e foe red)
+      (act actor kaizer-knuckle (burst {tier}) e))
+    """
+    let hits = result.Events |> List.choose (function
+        | DamageResolved r -> r.Context.Origin |> Option.map (fun a -> a.Action.Choice.SkillId,r.Context.Profile.IsCritical)
+        | _ -> None)
+    eq true (hits |> List.exists ((=) ("kaizer-knuckle",true)))
+    eq true (hits |> List.exists ((=) ("kaizer-cannon",false)))
+    eq false (result.State.Units["actor"].Statuses.ContainsKey "noa-burst-critical")
