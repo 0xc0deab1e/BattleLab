@@ -106,6 +106,7 @@ module internal OuterplaneImport =
               (2000001, None), ("k", ["shield-rush"; "sliding-uppercut"; "raging-storm"])
               (2000103, None), ("luna", ["moonlight-slash"; "heros-emergence"; "someday-i-will-reach-the-moon"])
               (2000105, None), ("fran", ["surefire-headshot"; "dopamine-boost"; "hidden-event"])
+              (2000107, None), ("fortuna", ["execution-of-discipline"; "virtuss-due"; "fate-of-the-traitor"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
