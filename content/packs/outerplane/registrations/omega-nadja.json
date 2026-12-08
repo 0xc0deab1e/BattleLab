@@ -1,0 +1,379 @@
+{
+  "entries": [
+    {
+      "id": "omega-nadja",
+      "kind": "unit",
+      "name": "Omega Nadja",
+      "localizedNames": {
+        "ko": "오메가 나쟈"
+      },
+      "file": "units/omega-nadja.battle",
+      "dependencies": [
+        "outerplane/omega-nadja-barrier",
+        "outerplane/omega-nadja-ee-effectiveness",
+        "outerplane/omega-nadja-ee-effectiveness-plus10",
+        "outerplane/omega-nadja-ee-team-dot",
+        "outerplane/omega-nadja-growth-deep-infection",
+        "outerplane/omega-nadja-growth-effectiveness",
+        "outerplane/omega-nadja-growth-resilience",
+        "outerplane/omega-nadja-infection",
+        "outerplane/omega-nadja-infection-deep",
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-taunt"
+      ],
+      "profile": {
+        "element": "dark",
+        "battleType": "defender",
+        "subclass": "phalanx",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-05-07"
+      },
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "WG·CP·체인·연계 실행",
+          "specification": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "missing": "WG·CP·체인·연계 실행",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "observation": "observations/omega-nadja.md"
+        },
+        {
+          "subject": "공격 문맥 조건부 피해 절감",
+          "specification": "실드 보유 아군 30% 피해 경감과 감염 적의 DoT 제외 피해 감소, 6성 감염 대상 +50% 팀 조건은 일반 공격 문맥을 보존하며 적용할 수 없다.",
+          "missing": "공격 문맥 조건부 피해 절감",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "실드 보유 아군 30% 피해 경감과 감염 적의 DoT 제외 피해 감소, 6성 감염 대상 +50% 팀 조건은 일반 공격 문맥을 보존하며 적용할 수 없다.",
+          "observation": "observations/omega-nadja.md"
+        },
+        {
+          "subject": "공개 원본과 게임 표현 의미 추가 확인",
+          "specification": "감염 턴 시작의 상대 진영 약화 시간 단축은 상태 보유자와 시전자 팀 문맥을 동시에 검증하지 못해 제외했다. S2 공격 후 −50%p는 살아 있는 감염 적에 적용한다.",
+          "missing": "공개 원본과 게임 표현 의미 추가 확인",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "감염 턴 시작의 상대 진영 약화 시간 단축은 상태 보유자와 시전자 팀 문맥을 동시에 검증하지 못해 제외했다. S2 공격 후 −50%p는 살아 있는 감염 적에 적용한다.",
+          "observation": "observations/omega-nadja.md"
+        },
+        {
+          "subject": "스탯 출처 정책과 합성 검증",
+          "specification": "전용장비 수동 최대 HP 35%와 효과 적중 증가, +10 아군 주기 피해 30% 경감을 선언했다. 조립으로 이미 반영된 전용장비 효과 적중은 계정 전투에서 미확인이다.",
+          "missing": "스탯 출처 정책과 합성 검증",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "전용장비 수동 최대 HP 35%와 효과 적중 증가, +10 아군 주기 피해 30% 경감을 선언했다. 조립으로 이미 반영된 전용장비 효과 적중은 계정 전투에서 미확인이다.",
+          "observation": "observations/omega-nadja.md"
+        },
+        {
+          "subject": "전용장비의 대상 속성별 수치",
+          "specification": "명속 대상 피해 감소 주옵션 미지원.",
+          "missing": "전용장비의 대상 속성별 수치",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "명속 대상 피해 감소 주옵션 미지원.",
+          "observation": "observations/omega-nadja.md"
+        },
+        {
+          "subject": "캐릭터별 협공 클립·협공 정책",
+          "specification": "협공 전용 클립과 50% 감속은 기본기 대체와 다르다.",
+          "missing": "캐릭터별 협공 클립·협공 정책",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "협공 전용 클립과 50% 감속은 기본기 대체와 다르다.",
+          "observation": "observations/omega-nadja.md"
+        }
+      ],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-barrier",
+      "kind": "status",
+      "name": "omega-nadja-barrier",
+      "file": "statuses/omega-nadja-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-ee-effectiveness",
+      "kind": "status",
+      "name": "omega-nadja-ee-effectiveness",
+      "file": "statuses/omega-nadja-ee-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-ee-effectiveness-plus10",
+      "kind": "status",
+      "name": "omega-nadja-ee-effectiveness-plus10",
+      "file": "statuses/omega-nadja-ee-effectiveness-plus10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-ee-team-dot",
+      "kind": "status",
+      "name": "omega-nadja-ee-team-dot",
+      "file": "statuses/omega-nadja-ee-team-dot.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-growth-deep-infection",
+      "kind": "status",
+      "name": "omega-nadja-growth-deep-infection",
+      "file": "statuses/omega-nadja-growth-deep-infection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-growth-effectiveness",
+      "kind": "status",
+      "name": "omega-nadja-growth-effectiveness",
+      "file": "statuses/omega-nadja-growth-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-growth-resilience",
+      "kind": "status",
+      "name": "omega-nadja-growth-resilience",
+      "file": "statuses/omega-nadja-growth-resilience.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-infection",
+      "kind": "status",
+      "name": "omega-nadja-infection",
+      "file": "statuses/omega-nadja-infection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    },
+    {
+      "id": "omega-nadja-infection-deep",
+      "kind": "status",
+      "name": "omega-nadja-infection-deep",
+      "file": "statuses/omega-nadja-infection-deep.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/omega-nadja",
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/omega-nadja.md"
+      ]
+    }
+  ]
+}

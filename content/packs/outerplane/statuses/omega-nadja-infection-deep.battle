@@ -1,0 +1,1 @@
+(status omega-nadja-infection-deep (category debuff) (dispellable false) (duration owner_turn_end 1) (stacking refresh_duration) (ends_on_source_death true) (trigger shorten-infection turn_started owner 1 (targets self (shorten_buffs 2))))
