@@ -113,6 +113,8 @@ module internal Projection =
             match outcome with
             | TargetSelected(count,index) ->
                 obj ["kind",str "target_selection"; "candidateCount",intNode count; "index",intNode index]
+            | BuffSelected(count,index,instance) ->
+                obj ["kind",str "buff_selection"; "candidateCount",intNode count; "index",intNode index; "instanceId",str (string instance)]
             | ChanceDecided(source,chance) ->
                 let kind, id =
                     match source with
