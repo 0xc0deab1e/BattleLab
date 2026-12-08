@@ -1,0 +1,1 @@
+(status bell-cranel-burn (category debuff) (duration owner_turn_end 2) (dispellable true) (stacking independent) (ends_on_source_death true) (periodic_damage burn owner_turn_start source_attack 500 dynamic once))

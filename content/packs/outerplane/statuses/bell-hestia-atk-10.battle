@@ -1,0 +1,1 @@
+(status bell-hestia-atk-10 (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier attack rate 10% always dynamic))
