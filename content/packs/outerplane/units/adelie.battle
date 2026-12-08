@@ -36,15 +36,26 @@
    (burst 3 160 5 (damage_policy area allow_revival 30%)))
  (skill captain-ready (slot 3) (display_name 준비 됐나? 네, 선장님!) (input_targets none) (cooldown 4)
    (skill_class attack) (damage_policy area allow_revival)
-   (effect damage (targets enemies (integer_damage 1210 roll (hit 120 5 reuse) (hit 400 1 reuse))))
+   (effect anchor-pierce (sequence))
+   (effect damage (targets enemies (integer_damage 1210 roll (hit 120 5 reuse) (hit 400 1 reuse) (missing_targets_rate (if (> (target_count enemies) 4) 4 (target_count enemies)) (if (has_status actor adelie-anchor-enabled) 100 0)))))
+   (effect anchor-cleanup (sequence))
    (effect boost (targets self (apply_for outerplane-attack-up 2)))
-   (level 2 (effect damage (targets enemies (integer_damage 1310 roll (hit 120 5 reuse) (hit 400 1 reuse)))))
-   (level 3 (effect damage (targets enemies (integer_damage 1410 roll (hit 120 5 reuse) (hit 400 1 reuse)))))
-   (level 4 (effect damage (targets enemies (integer_damage 1560 roll (hit 120 5 reuse) (hit 400 1 reuse)))))
-   (level 5 (effect damage (targets enemies (integer_damage 1710 roll (hit 120 5 reuse) (hit 400 1 reuse))))))
+   (level 2 (effect damage (targets enemies (integer_damage 1310 roll (hit 120 5 reuse) (hit 400 1 reuse) (missing_targets_rate (if (> (target_count enemies) 4) 4 (target_count enemies)) (if (has_status actor adelie-anchor-enabled) 100 0))))))
+   (level 3 (effect damage (targets enemies (integer_damage 1410 roll (hit 120 5 reuse) (hit 400 1 reuse) (missing_targets_rate (if (> (target_count enemies) 4) 4 (target_count enemies)) (if (has_status actor adelie-anchor-enabled) 100 0))))))
+   (level 4 (effect damage (targets enemies (integer_damage 1560 roll (hit 120 5 reuse) (hit 400 1 reuse) (missing_targets_rate (if (> (target_count enemies) 4) 4 (target_count enemies)) (if (has_status actor adelie-anchor-enabled) 100 0))))))
+   (level 5 (effect damage (targets enemies (integer_damage 1710 roll (hit 120 5 reuse) (hit 400 1 reuse) (missing_targets_rate (if (> (target_count enemies) 4) 4 (target_count enemies)) (if (has_status actor adelie-anchor-enabled) 100 0)))))))
  (unlock (growth 4 manual) sardines-for-dinner
    (trigger adelie-crit-4 entered_battle owner 1 (targets self (apply adelie-growth-crit))))
  (unlock (growth 6 manual) sardines-for-dinner
    (trigger adelie-crit-6 entered_battle owner 1 (targets self (apply adelie-growth-crit))))
  (unlock (growth 6) sardines-for-dinner
-   (trigger adelie-entry-ap entered_battle owner 1 (targets self (ap 25)))))
+   (trigger adelie-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment adelie-ee) sardines-for-dinner
+   (trigger anchor entered_battle owner 1 (targets self (apply adelie-anchor-enabled))))
+ (unlock (equipment adelie-ee-plus10) sardines-for-dinner
+   (trigger anchor entered_battle owner 1 (targets self (apply adelie-anchor-enabled))))
+ (unlock (equipment adelie-ee-plus10) captain-ready
+   (effect anchor-pierce (when (= (target_count enemies) 1) (targets self (apply adelie-anchor-single-pierce)))))
+ (unlock (equipment adelie-ee-plus10) captain-ready
+   (effect anchor-cleanup (when (has_status actor adelie-anchor-single-pierce) (targets self (force_remove adelie-anchor-single-pierce)))))
+)
