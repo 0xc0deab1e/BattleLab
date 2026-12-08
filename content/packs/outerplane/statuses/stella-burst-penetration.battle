@@ -1,0 +1,2 @@
+(status stella-burst-penetration (category buff) (dispellable true) (duration owner_turn_end 1) (stacking refresh_duration) (duration_tick skip_holder_grant_turn)
+ (modifier penetration flat 30/100 always dynamic))

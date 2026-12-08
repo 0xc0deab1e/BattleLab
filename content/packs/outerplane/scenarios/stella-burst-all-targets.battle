@@ -1,0 +1,5 @@
+(unit clean-target (stats (speed 1) (max_hp 10000) (resilience 0)) (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter x stella blue (gauge 100) (growth 5) (speed 100) (ap 200) (max_hp 1000) (attack 100) (critical_rate 0%))
+ (fighter e clean-target red (gauge 60)) (fighter f clean-target red (gauge 60))
+ (act x equal-judgment (burst 3)))

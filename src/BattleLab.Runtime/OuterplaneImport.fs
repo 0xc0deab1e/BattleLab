@@ -140,6 +140,7 @@ module internal OuterplaneImport =
               (2000028, None), ("maxwell", ["flash-of-rupture"; "mana-converter"; "all-mages-rejoice"])
               (2000032, None), ("parti", ["lunch-special"; "high-heat-stir-fry"; "fine-dining"])
               (2000035, None), ("eliza", ["heart-seeker"; "bloody-roar"; "bloody-tyrant"])
+              (2000039, None), ("stella", ["equal-judgment"; "steadfast-vow"; "unforgivable-sinner"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
