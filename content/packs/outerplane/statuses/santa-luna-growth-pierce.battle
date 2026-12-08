@@ -1,0 +1,2 @@
+(status santa-luna-growth-pierce (category unique) (dispellable false) (duration permanent)
+ (stacking replace) (modifier penetration flat 3/10 always dynamic))

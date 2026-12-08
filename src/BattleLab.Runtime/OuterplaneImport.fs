@@ -22,6 +22,7 @@ module internal OuterplaneImport =
     let private definitions =
         Map [ (2000110, None), ("mystic-sage-ame", ["repent"; "time-of-enlightenment"; "sacred-paw"])
               (2000050, None), ("flamberge", ["like-a-fierce-whirlwind"; "like-a-peaceful-forest"; "like-a-noble-mountain"])
+              (2000125, None), ("santa-sweetheart-luna", ["santa-cannon"; "santas-spree"; "gifty-holiday"])
               (2000123, None), ("aisla", ["fierce-introduction"; "simple-solution"; "temnein-ton-desmon"])
               (2000080, None), ("tamamo-no-mae", ["reign-of-terror"; "nirvanas-inferno"; "eternal-enlightenment"])
               (2000101, None), ("skadi", ["close-range-fire"; "mid-range-acrobatic-shooting"; "voltaic-arrowstorm"])

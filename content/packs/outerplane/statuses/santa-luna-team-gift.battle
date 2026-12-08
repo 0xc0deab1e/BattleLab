@@ -1,0 +1,2 @@
+(status santa-luna-team-gift (category unique) (dispellable false) (duration permanent)
+ (stacking replace) (ends_on_source_death true) (modifier damage_increase flat 1/2 always dynamic))

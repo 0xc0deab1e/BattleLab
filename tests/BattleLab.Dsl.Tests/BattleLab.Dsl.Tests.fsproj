@@ -12,6 +12,7 @@
   <Compile Include="LambdaTests.fs" />
   <Compile Include="StandardAmeTests.fs" />
   <Compile Include="LunaTests.fs" />
+  <Compile Include="SantaSweetheartLunaTests.fs" />
   <Compile Include="LiselotteTests.fs" />
   <Compile Include="AerTests.fs" />
   <Compile Include="CoreFusionEternalTests.fs" />

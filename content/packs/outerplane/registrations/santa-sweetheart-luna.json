@@ -1,0 +1,233 @@
+{
+  "entries": [
+    {
+      "id": "santa-sweetheart-luna",
+      "kind": "unit",
+      "name": "Santa Sweetheart Luna",
+      "file": "units/santa-sweetheart-luna.battle",
+      "dependencies": [
+        "outerplane/santa-luna-gift-boxes",
+        "outerplane/santa-luna-team-gift",
+        "outerplane/santa-luna-holiday-master",
+        "outerplane/santa-luna-gear-attack",
+        "outerplane/santa-luna-growth-pierce",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-petrify",
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-silence"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "박스·공격·버스트·면역·초월·업그레이드 장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "45% 피해 상한",
+          "specification": "45% 피해 상한",
+          "missing": "협공·추가타를 포함한 피해 집계 정책",
+          "required": "엔진 지원 또는 재현 가능한 인게임 관측",
+          "impact": "받는 피해 상한은 시뮬레이션하지 않습니다.",
+          "observation": "observations/santa-sweetheart-luna.md"
+        },
+        {
+          "subject": "다수 생존 시 후속타와 강제 속성 우위",
+          "specification": "다수 생존 시 후속타와 강제 속성 우위",
+          "missing": "후속타 대상 규칙과 대상별 우위 정책",
+          "required": "엔진 지원 또는 재현 가능한 인게임 관측",
+          "impact": "대상이 확정되는 경우에만 후속타를 실행합니다.",
+          "observation": "observations/santa-sweetheart-luna.md"
+        },
+        {
+          "subject": "WG·체인·협공 전용 클립·수속 상대 장비 주옵션",
+          "specification": "WG·체인·협공 전용 클립·수속 상대 장비 주옵션",
+          "missing": "약점·체인 실행 및 장비의 조건부 수치",
+          "required": "엔진 지원 또는 재현 가능한 인게임 관측",
+          "impact": "해당 효과는 계산에 포함하지 않습니다.",
+          "observation": "observations/santa-sweetheart-luna.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "산타 걸프렌드 루나"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-12-08"
+      }
+    },
+    {
+      "id": "santa-luna-gift-boxes",
+      "kind": "status",
+      "name": "기프트 박스 10개 상한",
+      "file": "statuses/santa-luna-gift-boxes.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "기프트 박스 10개 상한",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "기프트 박스 10개 상한",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-team-gift",
+      "kind": "status",
+      "name": "10개 도달 시 다른 아군 피해율 50% 증가",
+      "file": "statuses/santa-luna-team-gift.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "10개 도달 시 다른 아군 피해율 50% 증가",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "10개 도달 시 다른 아군 피해율 50% 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-holiday-master",
+      "kind": "status",
+      "name": "기프티 홀리데이 피해율 25% 증가, 4회",
+      "file": "statuses/santa-luna-holiday-master.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "기프티 홀리데이 피해율 25% 증가, 4회",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "기프티 홀리데이 피해율 25% 증가, 4회",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-gear-attack",
+      "kind": "status",
+      "name": "장비의 S3 후 공격력 15%, 3회",
+      "file": "statuses/santa-luna-gear-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "장비의 S3 후 공격력 15%, 3회",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "장비의 S3 후 공격력 15%, 3회",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-growth-pierce",
+      "kind": "status",
+      "name": "수동 5성 관통 30%p",
+      "file": "statuses/santa-luna-growth-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "수동 5성 관통 30%p",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "수동 5성 관통 30%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "santa-luna-holiday-loop",
+      "file": "scenarios/santa-luna-holiday-loop.battle",
+      "definitions": [
+        "outerplane/santa-sweetheart-luna"
+      ],
+      "description": "Holiday is restored by Santa Cannon B3 before a second Holiday."
+    }
+  ]
+}
