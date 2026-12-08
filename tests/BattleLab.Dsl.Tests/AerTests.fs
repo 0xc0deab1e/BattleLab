@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack =
-    [ "units/aer.battle"; "statuses/outerplane-critical-up.battle"; "statuses/aer-growth-critical-damage.battle" ]
+    [ "units/aer.battle"; "statuses/aer-gear-pierce.battle"; "statuses/outerplane-critical-up.battle"; "statuses/aer-growth-critical-damage.battle" ]
     |> List.map read
 let private run source =
     Dsl.loadMany (("aer-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -156,3 +156,54 @@ let beachBurstsAddEarthRateSeparatelyFromElementAdvantage tier damage =
       (fighter enemy dummy red)
       (act actor to-the-beach (burst {tier}) enemy))"""
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("", "to-the-beach", 0, 0)>]
+[<TestCase("(equipment aer-ee)", "to-the-beach", 0, 200)>]
+[<TestCase("(equipment aer-ee-plus10)", "to-the-beach", 0, 200)>]
+[<TestCase("(equipment aer-ee aer-ee-plus10)", "to-the-beach", 3, 200)>]
+[<TestCase("(equipment aer-ee)", "gone-surfing", 0, 0)>]
+[<TestCase("(equipment aer-ee-plus10)", "gone-surfing", 0, 200)>]
+let gearPenetrationIsLimitedToOriginatingSkills equipment skill tier (pierce:int) =
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter a aer blue (growth 5) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (ap 160) {equipment})
+      (fighter e foe red)
+      (act a {skill}{burst} e))
+    """
+    let factor = if skill="gone-surfing" then 2500 elif tier=3 then 2565 else 1900
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = bigint factor; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = (if tier=3 then 1500I else 1000I)
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000 - result.State.Units["e"].Hp))
+    eq false (Map.containsKey "aer-gear-pierce" result.State.Units["a"].Statuses)
+
+[<TestCase(200, true)>]
+[<TestCase(10000, false)>]
+let surfingGrantsAnExtraTurnForDefeatingBuffedFoes hp shouldGrant =
+    let result = run $"""
+    (status boon (category buff))
+    (unit foe (stats (speed 1) (max_hp {hp})) (skill wait (input_targets none))
+      (passive (trigger opening entered_battle owner 1 (targets self (apply boon)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter a aer blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100))
+      (fighter e foe red) (fighter reserve foe red)
+      (act a gone-surfing e))
+    """
+    eq (if shouldGrant then Some "a" else None) result.State.ExtraTurn
+
+[<TestCase("earth", true, 400)>]
+[<TestCase("earth", false, 0)>]
+[<TestCase("water", true, 0)>]
+let surfingBossModifierRequiresEarthAndBoss element boss extra =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element {element}) {tags} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter a aer blue (attack 100) (element {element}) (critical_rate 0%%) (damage_increase 0%%) (gauge 100))
+      (fighter e foe red) (act a gone-surfing e))
+    """
+    eq ((250*(1000+extra))/1000) (10000-result.State.Units["e"].Hp)
