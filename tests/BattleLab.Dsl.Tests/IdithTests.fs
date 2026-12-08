@@ -59,7 +59,7 @@ let preventionBlocksCounterAndItsGear () =
 let private helper =
     "(unit idith-test-helper (stats (speed 1) (max_hp 1000)) (skill poke (input_targets enemies 1) (effect attack (targets chosen (attack_contact)))))"
 
-[<TestCase(1, "idith-defense-up-short", 1, 3)>]
+[<TestCase(1, "outerplane-defense-up", 1, 3)>]
 [<TestCase(3, "outerplane-defense-up", 2, 3)>]
 [<TestCase(5, "outerplane-defense-up", 2, 2)>]
 let swordcraftUsesPublishedDurationAndCooldown level status duration cooldown =
