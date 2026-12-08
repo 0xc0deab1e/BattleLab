@@ -12,7 +12,7 @@ let private read name = name, File.ReadAllText(Path.Combine(root,name))
 let private pack =
     [ "units/notia.battle"; "statuses/outerplane-attack-down.battle"; "statuses/outerplane-silence.battle"
       "statuses/notia-fierce-offensive.battle"; "statuses/notia-attack-down-short.battle"
-      "statuses/notia-growth-attack.battle" ] |> List.map read
+      "statuses/notia-growth-attack.battle"; "statuses/laine-poison.battle" ] |> List.map read
 let private run source =
     Dsl.loadMany (("notia-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private duration key (unit: BattleUnit) = unit.Statuses[key].Head.RemainingTurns
@@ -62,6 +62,11 @@ let successfulAllyDebuffQueuesOneFollowUp level gear cooldown turns priority sil
     eq (Some turns) (duration down e)
     eq silences (h.Statuses.ContainsKey "outerplane-silence")
     eq false (e.Statuses.ContainsKey "outerplane-silence")
+    for target in [h;e] do
+        let poison = Map.tryFind "laine-poison" target.Statuses
+        eq silences (Option.isSome poison)
+        poison |> Option.iter (fun xs -> eq (Some turns) xs.Head.RemainingTurns)
+    if silences then eq (Some turns) (duration "outerplane-silence" h)
 
 [<TestCase("blue", "harmless")>]
 [<TestCase("red", "mark")>]
@@ -154,7 +159,12 @@ let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
       (fighter enemy coefficient-dummy red )
        (act actor nimble-dance {burst}{target}))"""
     let result = runCoefficient scenario
-    eq (10000 - damage) result.State.Units["enemy"].Hp
+    let direct =
+        result.Events |> List.sumBy (function
+            | DamageResolved row when row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "nimble-dance") -> row.HpLost
+            | _ -> 0)
+    eq damage direct
+    eq (if tier > 0 then [FollowUp] else []) (crystalCasts result)
 
 [<TestCase(1,0,94)>]
 [<TestCase(2,0,94)>]
@@ -201,3 +211,20 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
 let followUpDamageChecksPreHitForm equipment hp =
     let source = reactionFixture 5 equipment "blue" "mark" |> fun s -> s.Replace("(critical_rate 0%)", "(critical_rate 0%) (damage_increase 0%)")
     eq hp (run source).State.Units["h"].Hp
+
+[<TestCase(1,80,false)>]
+[<TestCase(2,120,false)>]
+[<TestCase(3,160,true)>]
+let normalNotiaBurstPoisonPromotesFromOneTargetToAll tier cost all =
+    let choice = if all then "" else " a"
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter n notia blue (growth 5) (ap {cost}) (gauge 100) (effectiveness 999) (attack 100))
+      (fighter a foe red) (fighter b foe red)
+      (act n nimble-dance (burst {tier}){choice}))
+    """
+    let primary = result.State.Units["a"].Statuses["laine-poison"]
+    eq (Some 2) primary.Head.RemainingTurns
+    eq 1 primary.Length
+    eq all (result.State.Units["b"].Statuses.ContainsKey "laine-poison")

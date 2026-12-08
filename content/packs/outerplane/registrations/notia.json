@@ -21,7 +21,7 @@
       "file": "units/notia.battle",
       "implementation": "Partial",
       "verification": "Tested",
-      "scope": "약화 성공 추가타, 매서운 공세, 게이지, 침묵 및 초월",
+      "scope": "약화 성공 추가타, 매서운 공세, 게이지, 침묵 및 초월·일반 중독 및 단계별 침묵",
       "sources": [
         "https://kr.outerpedia.com/characters/notia",
         "https://outerpedia.com/characters/notia",
@@ -36,7 +36,8 @@
         "outerplane/outerplane-silence",
         "outerplane/notia-fierce-offensive",
         "outerplane/notia-attack-down-short",
-        "outerplane/notia-growth-attack"
+        "outerplane/notia-growth-attack",
+        "outerplane/laine-poison"
       ],
       "evidence": [
         {
@@ -53,15 +54,15 @@
         }
       ],
       "limitations": [
-        "공세 중 중독과 정량 피해는 모델링하지 않습니다. 1/2턴 공격력 감소가 다른 캐릭터와 경합할 때는 별도 관측이 필요합니다."
+        "중독의 실제 부여 턴 차감과 기존 다른 CC 경합은 검증 전."
       ],
       "omissions": [
         {
-          "subject": "중독·장비·체인 피해",
-          "specification": "매서운 공세 또는 B1의 중독, 속성 대상 피해와 협공/WG",
+          "subject": "장비·협공·체인",
+          "specification": "계정 장비 메인 및 WG/체인·협공",
           "missing": "DoT·전용장비·체인 피해 처리 확인",
           "required": "상태 틱과 장비·협공 계수 검증",
-          "impact": "기본 공격과 버스트는 정량화했으며 중독·장비·협공 변형은 별도 확인",
+          "impact": "정량 공격과 일반 중독을 반영하며 장비·WG/체인 미반영.",
           "observation": "observations/notia.md"
         }
       ],
