@@ -1,0 +1,2 @@
+(status eliza-blood-domain-reduction (category unique) (dispellable false) (duration permanent) (stacking replace) (ends_on_source_death true)
+ (modifier damage_reduction flat 30/100 always dynamic))
