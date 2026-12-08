@@ -33,7 +33,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/leo",
         "https://outerpedia.com/characters/leo",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000042.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000042.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON; 스킬 강화 수준별 원본 JSON",
       "scope": "용기의 수호영역 팀 방어·실드, 사랑의 저스티스 다이브 효과 저항·무적, 팀 초월 보정 및 +10 부활",
@@ -48,6 +50,10 @@
         {
           "rule": "스킬 효과 처리 순서, S3 대상별 결합 판정과 1턴 상태 구분",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -59,15 +65,15 @@
           "specification": "S1 실드 방어 비례, B1 도발, B2 저항 무시, B3 광역 도발/방어 비례 피해",
           "missing": "실드 계수 및 부여자 대상 강제 행동 DSL/피해 계수",
           "required": "S1 실드 흡수 관측, 도발 공통 정책",
-          "impact": "S1은 접촉만 남고 버스트는 선택할 수 없습니다.",
+          "impact": "S1 기본 피해는 반영하되 실드 및 선택 가능한 버스트를 구현하지 않습니다.",
           "observation": "observations/leo.md"
         },
         {
-          "subject": "정량 공격 피해·체인",
-          "specification": "S1/S3 및 버스트 피해, 체인 스타터 전원 CT 감소와 협공 방어 비례 피해",
-          "missing": "공격 계수와 체인/WG 의미론",
-          "required": "게임 관측과 체인/WG 모델",
-          "impact": "접촉은 추적되지만 HP/WG 및 체인 CT에 반영되지 않습니다.",
+          "subject": "체인·별도 협공·버스트",
+          "specification": "체인 스타터 전원 CT 감소, 협공 방어 비례 피해, 레오 모델의 미구현 버스트",
+          "missing": "체인/WG 의미론과 버스트 도발",
+          "required": "별도 공용 기능 및 도발 검증",
+          "impact": "체인과 미구현 버스트 제외",
           "observation": "observations/leo.md"
         },
         {

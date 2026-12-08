@@ -17,6 +17,13 @@ let private pack =
 let private run source =
     Dsl.loadMany (("leo-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/leo.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 3, 1, 0)>]
 [<TestCase(2, 3, 1, 150)>]
 [<TestCase(3, 2, 1, 150)>]
@@ -68,3 +75,41 @@ let plusTenRevivesOnceAtFifteenPercent equipment turns expected =
       {second})
     """
     eq expected result.State.Units["l"].Hp
+
+[<TestCase(1,0,100)>]
+[<TestCase(2,0,110)>]
+[<TestCase(3,0,120)>]
+[<TestCase(4,0,135)>]
+[<TestCase(5,0,150)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor leo blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (justices-quad-strike {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor justices-quad-strike {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,90)>]
+[<TestCase(2,0,90)>]
+[<TestCase(3,0,90)>]
+[<TestCase(4,0,105)>]
+[<TestCase(5,0,125)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor leo blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (loving-justice-dive {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor loving-justice-dive {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

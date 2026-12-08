@@ -4,8 +4,8 @@
    (effectiveness 80) (resilience 209))
  (element light) (battle_type defender) (growth_range 3 6) (ultimate loving-justice-dive)
  (skill justices-quad-strike (slot 1) (display_name 정의의 사자사연격) (input_targets enemies 1)
-   (effect contact (targets chosen (attack_contact)))
-   (level 2) (level 3) (level 4) (level 5))
+   (effect contact (targets chosen (integer_damage 1000 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse))))
+   (level 2 (effect contact (targets chosen (integer_damage 1100 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse))))) (level 3 (effect contact (targets chosen (integer_damage 1200 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse))))) (level 4 (effect contact (targets chosen (integer_damage 1350 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse))))) (level 5 (effect contact (targets chosen (integer_damage 1500 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse))))))
  (skill courageous-protection (slot 2) (display_name 용기의 수호영역) (input_targets none) (cooldown 4)
    (effect defense-up (each allies
      (when (not (has_status target outerplane-defense-up)) (apply leo-defense-up-short))))
@@ -17,7 +17,7 @@
      (effect barrier (each allies (apply leo-barrier (stat actor defense)) (extend_status leo-barrier 1)))))
  (skill loving-justice-dive (slot 3) (display_name 사랑의 저스티스 다이브) (input_targets none) (cooldown 5)
    (damage_policy area allow_revival)
-   (effect contact (targets enemies (attack_contact)))
+   (effect contact (targets enemies (integer_damage 900 roll (hit 400 1 reuse) (hit 200 3 reuse))))
    (effect protection (each allies (chance 70% (sequence
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
      (apply outerplane-invincibility)) (sequence))))
@@ -25,8 +25,8 @@
    (level 3 (effect protection (each allies (chance 85% (sequence
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
      (apply outerplane-invincibility)) (sequence)))))
-   (level 4)
-   (level 5 (effect protection (each allies
+   (level 4 (effect contact (targets enemies (integer_damage 1050 roll (hit 400 1 reuse) (hit 200 3 reuse)))))
+   (level 5 (effect contact (targets enemies (integer_damage 1250 roll (hit 400 1 reuse) (hit 200 3 reuse)))) (effect protection (each allies
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
      (apply outerplane-invincibility)))))
  (unlock (growth 4 manual) justices-quad-strike
