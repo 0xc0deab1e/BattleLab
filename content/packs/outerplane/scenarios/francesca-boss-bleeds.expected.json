@@ -1,0 +1,31 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9820
+  },
+  "skills": [
+    "pretzel"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 0,
+      "gauge": "30",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "francesca-bleed",
+        "francesca-bleed"
+      ]
+    }
+  }
+}

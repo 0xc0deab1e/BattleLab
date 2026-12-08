@@ -1,0 +1,33 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9330
+  },
+  "skills": [
+    "pilgrimage",
+    "francesca-pilgrimage-follow-1",
+    "nine-inch-nails"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "pilgrimage": 2,
+        "nine-inch-nails": 4
+      },
+      "statuses": []
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "7/20",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

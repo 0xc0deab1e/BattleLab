@@ -1,0 +1,2 @@
+(status francesca-growth-4 (category unique) (dispellable false) (duration permanent) (stacking independent) 
+ (modifier critical_damage flat 4/100 always dynamic))
