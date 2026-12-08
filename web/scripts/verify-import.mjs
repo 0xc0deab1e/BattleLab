@@ -28,8 +28,7 @@ try {
     assert.equal(roster.characters.length, 78);
     assert.equal(roster.characters.filter(row => row.complete).length, 73);
     assert(roster.characters.some(row => row.contentId && row.stats));
-    assert(roster.characters.some(row => row.fusionDefinitionId && !row.contentId));
-    assert(roster.characters.some(row => !row.contentId && row.stats));
+    assert(roster.characters.some(row => row.fusionDefinitionId && row.contentId));
     server = await createServer({ root: web, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
     await server.listen();
     browser = await chromium.launch();
@@ -41,6 +40,20 @@ try {
         return (await globalThis.importTestClient.request(input)).response;
     }, input);
     assert.deepEqual(data(await wasm(request)), roster);
+    // A fully registered roster need not contain an unsupported account character.
+    // Check that fallback explicitly, without modifying any file in the import kit.
+    const unknownId = 2147483647;
+    const unknownRequest = { ...request, files: request.files.map(file => {
+        if (file.file !== 'user_character.json') return file;
+        const snapshot = JSON.parse(file.source);
+        snapshot.CharList[0] = { ...snapshot.CharList[0], CharID: unknownId, FusionCharID: 0 };
+        return { ...file, source: JSON.stringify(snapshot) };
+    }) };
+    const withUnknown = data(await native.request(unknownRequest));
+    const unknown = withUnknown.characters.find(row => row.definitionId === unknownId);
+    assert(unknown);
+    assert.equal(unknown.contentId, null);
+    assert.deepEqual(data(await wasm(unknownRequest)), withUnknown);
     const partial = roster.characters.find(row => row.stats && row.diagnostics.some(d => d.code === 'effective-level-unverified'));
     const override = { ...request, overrides: [{ position: partial.position, level: partial.progress.earnedLevel }] };
     const overridden = data(await native.request(override));
