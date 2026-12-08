@@ -29,7 +29,9 @@
         "https://kr.outerpedia.com/characters/cindy",
         "https://outerpedia.com/characters/cindy",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000031.json",
-        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/pn/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 스킬 강화 수준별 원본 JSON",
       "scope": "전원 공격·속도 증가, 전원 강화 효과 연장, 버스트 속도, 전용장비 게이지, 6성 입장 AP",
@@ -44,6 +46,10 @@
         {
           "rule": "연장 1회 공용 판정, 버스트 속도의 대상과 처리 순서",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -51,11 +57,11 @@
       ],
       "omissions": [
         {
-          "subject": "공격 피해 및 체인",
-          "specification": "속도 비례 일반 공격, 스톰 크리스탈 피해 및 B2/+10 보정, 체인·협공",
-          "missing": "피해 계수·속도 환산율과 WG/체인 모델",
-          "required": "인게임 관측 및 WG/체인 지원",
-          "impact": "공격 접촉만 기록하고 HP·WG를 줄이지 않습니다.",
+          "subject": "장비 추가 피해·WG·협공 고유 효과",
+          "specification": "장비 추가 피해·WG·협공 고유 효과",
+          "missing": "추가 조건의 정확한 수치와 발동 시점",
+          "required": "원본 레코드와 실전 관측 비교",
+          "impact": "장비 조건과 WG·전용 협공 효과는 별도 검수합니다.",
           "observation": "observations/cindy.md"
         },
         {
