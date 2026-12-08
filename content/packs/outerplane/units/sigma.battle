@@ -26,16 +26,18 @@
  (skill launcher-strike (slot 3) (display_name "애드온: 런처 스트라이크") (input_targets none)
    (skill_class attack) (damage_policy area allow_revival) (cooldown 5)
    (effect damage (targets enemies (integer_damage 1200 roll (hit 50 4 reuse) (hit 160 5 reuse) (damage_rate (if (and (combat_tag target boss) (has_status actor sigma-gear-boss)) 500 0))))) (effect shock (each (where enemies (or (has_status target sigma-shock) (has_status target philia-shocked-marker))) (attempt sigma-shock 80% normal check (apply sigma-shock))))
-   (effect team-gauge (targets allies (gauge 10%p)))
+   (effect team-gauge (targets allies (gauge (* 2.5%p (distinct_hits action)))))
    (effect boss-refund (when (not (empty (where enemies (combat_tag target boss)))) (targets self (lower_cooldown homing-laser 1))))
    (level 2 (cooldown 4))
    (level 3 (effect damage (targets enemies (integer_damage 1350 roll (hit 50 4 reuse) (hit 160 5 reuse) (damage_rate (if (and (combat_tag target boss) (has_status actor sigma-gear-boss)) 500 0))))))
    (level 4 (effect damage (targets enemies (integer_damage 1500 roll (hit 50 4 reuse) (hit 160 5 reuse) (damage_rate (if (and (combat_tag target boss) (has_status actor sigma-gear-boss)) 500 0))))) (effect shock (each (where enemies (or (has_status target sigma-shock) (has_status target philia-shocked-marker))) (attempt sigma-shock 100% normal check (apply sigma-shock)))))
-   (level 5 (effect damage (targets enemies (integer_damage 1600 roll (hit 50 4 reuse) (hit 160 5 reuse) (damage_rate (if (and (combat_tag target boss) (has_status actor sigma-gear-boss)) 500 0))))) (effect team-gauge (targets allies (gauge 20%p)))))
+   (level 5 (effect damage (targets enemies (integer_damage 1600 roll (hit 50 4 reuse) (hit 160 5 reuse) (damage_rate (if (and (combat_tag target boss) (has_status actor sigma-gear-boss)) 500 0))))) (effect team-gauge (targets allies (gauge (* 5%p (distinct_hits action)))))))
  (unlock (growth 4 manual) beam-sword (trigger sigma-growth entered_battle owner 1 (targets allies (apply sigma-team-attack-5)))) (unlock (growth 4 assembled) beam-sword (trigger sigma-growth entered_battle owner 1 (targets other_allies (apply sigma-team-attack-5))))
  (unlock (growth 6 manual) beam-sword (trigger sigma-growth entered_battle owner 1 (targets allies (apply sigma-team-attack-10)))) (unlock (growth 6 assembled) beam-sword (trigger sigma-growth entered_battle owner 1 (targets other_allies (apply sigma-team-attack-10))))
  (unlock (growth 6) beam-sword (trigger sigma-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment sigma-ee) launcher-strike
+   (effect gear-stun (each (where enemies (or (has_status target sigma-shock) (has_status target philia-shocked-marker))) (attempt outerplane-stun 75% normal check (apply outerplane-stun)))))
+ (unlock (equipment sigma-ee-plus10) launcher-strike
    (effect gear-stun (each (where enemies (or (has_status target sigma-shock) (has_status target philia-shocked-marker))) (attempt outerplane-stun 75% normal check (apply outerplane-stun)))))
  (unlock (equipment sigma-ee-plus10) beam-sword
    (trigger sigma-equipment-boss entered_battle owner 1 (targets self (apply sigma-gear-boss)))))
