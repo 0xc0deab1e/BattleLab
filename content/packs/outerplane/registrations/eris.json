@@ -1,0 +1,372 @@
+{
+  "entries": [
+    {
+      "id": "eris",
+      "kind": "unit",
+      "name": "Eris",
+      "localizedNames": {
+        "ko": "에리스"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      },
+      "file": "units/eris.battle",
+      "dependencies": [
+        "outerplane/eris-bleed",
+        "outerplane/eris-boss-pierce",
+        "outerplane/eris-burn",
+        "outerplane/eris-ee-critical",
+        "outerplane/eris-ee-protection",
+        "outerplane/eris-s2-ramping",
+        "outerplane/eris-striker-ramping",
+        "outerplane/eris-team-critical-damage-base",
+        "outerplane/eris-team-critical-damage-high"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "공격계수·S1 쿨타임·버스트 화상/출혈과 폭발·S2 피해 누적·입장 화상·사망 행동 게이지·S3 보스 관통 및 이레귤러 추가 턴·초월·전용장비",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/eris.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/eris.md"
+        },
+        {
+          "subject": "protected-quantified-hit",
+          "specification": "전용장비 +10 S3는 반격·복수·신속 대응을 막되 정량 피해도 입힘",
+          "missing": "정량 타격과 적 반응 억제 결합",
+          "required": "정량 타격과 적 반응 억제 결합",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/eris.md"
+        }
+      ]
+    },
+    {
+      "id": "eris-burn",
+      "kind": "status",
+      "name": "eris burn",
+      "file": "statuses/eris-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "화상: 원본 500‰, 시전자 사망 시 종료",
+      "evidence": [
+        {
+          "rule": "화상: 원본 500‰, 시전자 사망 시 종료",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-bleed",
+      "kind": "status",
+      "name": "eris bleed",
+      "file": "statuses/eris-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "출혈: 시전자 공격력 × 725‰",
+      "evidence": [
+        {
+          "rule": "출혈: 시전자 공격력 × 725‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-striker-ramping",
+      "kind": "status",
+      "name": "eris striker ramping",
+      "file": "statuses/eris-striker-ramping.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "공격형 아군에게 누적 피해 증가 20%p",
+      "evidence": [
+        {
+          "rule": "공격형 아군에게 누적 피해 증가 20%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-s2-ramping",
+      "kind": "status",
+      "name": "eris s2 ramping",
+      "file": "statuses/eris-s2-ramping.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "5레벨 S2 전용 피해 누적 단계당 20%",
+      "evidence": [
+        {
+          "rule": "5레벨 S2 전용 피해 누적 단계당 20%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-boss-pierce",
+      "kind": "status",
+      "name": "eris boss pierce",
+      "file": "statuses/eris-boss-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "S3 보스 단일 대상 관통 +30%p",
+      "evidence": [
+        {
+          "rule": "S3 보스 단일 대상 관통 +30%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-ee-critical",
+      "kind": "status",
+      "name": "eris ee critical",
+      "file": "statuses/eris-ee-critical.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "전용장비 공격형 아군 치명 피해 +50%p",
+      "evidence": [
+        {
+          "rule": "전용장비 공격형 아군 치명 피해 +50%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-ee-protection",
+      "kind": "status",
+      "name": "eris ee protection",
+      "file": "statuses/eris-ee-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "전용장비 +10일 때 S3 반응 억제 표식",
+      "evidence": [
+        {
+          "rule": "전용장비 +10일 때 S3 반응 억제 표식",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-team-critical-damage-base",
+      "kind": "status",
+      "name": "eris team critical damage base",
+      "file": "statuses/eris-team-critical-damage-base.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eris-team-critical-damage-high",
+      "kind": "status",
+      "name": "eris team critical damage high",
+      "file": "statuses/eris-team-critical-damage-high.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/10/310pn/",
+        "https://kr.outerpedia.com/characters/eris",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/eris.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "eris-regression",
+      "file": "scenarios/eris-regression.battle",
+      "definitions": [
+        "outerplane/eris"
+      ],
+      "description": "S3 Lv5 사전 화상·출혈과 약화 수에 비례하는 정량 피해를 확인한다."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+(status eris-team-critical-damage-base (category unique) (duration permanent) (dispellable false) (modifier critical_damage flat 0.04 always dynamic) (stacking independent))
