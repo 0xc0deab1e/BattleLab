@@ -12,9 +12,11 @@
 
 `DamageResult`는 최초 요청, HP 적용 시도량, 실제 HP 감소량과 오버킬을 구분한다. HP 변경은 즉시 보이지만 사망 확정과 `Died` 발행은 피해 정산 경계에, 유보 게이지의 반영은 턴 정산과 최종 정산에 속한다. 예약된 행동자의 자격과 스킬별 대상 유효성은 별개로 평가한다. 피해 정산은 반응과 후속 행동에 따라 한 턴 안에서도 반복될 수 있다.
 
+분석과 탐색은 [BattleLab.Content](../src/BattleLab.Content/)에서 동일한 전투 전이와 선택 계약을 재사용한다. 분석 조건·목적함수, 입력 탐색, 난수 분기 및 정책 선택은 엔진 상태와 사건을 관측하며 별도의 전투 규칙을 만들지 않는다. 선택 가능 정보, 종료 경계, 불완전한 결과 및 최적성의 계약은 [시뮬레이션 가이드](SIMULATION_GUIDE.md)를 따른다.
+
 ## 계획된 수집 데이터 흐름
 
-현재 실행 입력은 수동 시나리오와 콘텐츠 정의에서 얻는다. [OUTERPLANE Import 모듈](OUTERPLANE_IMPORT.md)은 호출자가 주입한 정적 테이블과 계정 JSON을 정규화하고, 수동 시나리오가 사용할 수 있는 스탯 값을 제공한다. 아래는 수집과 저장을 연결할 때의 데이터 경계다.
+실행 입력은 수동 시나리오와 콘텐츠 정의에서 구성한다. [OUTERPLANE Import 모듈](OUTERPLANE_IMPORT.md)은 호출자가 주입한 정적 테이블과 계정 JSON을 정규화하고, 브라우저 편성에 사용할 스탯과 진단을 제공한다. 아래는 수집과 저장을 연결할 때의 데이터 경계다.
 
 ```text
 게임 PC → Steam 수집기 → 로컬 스냅샷 ─┐
@@ -72,7 +74,7 @@ Console과 WASM Host에서 공통 `Runtime → DSL → Content → Engine`을 �
 
 ## Effect DSL
 
-`EffectAst.Effect`는 전체 실행 범위다. `Sequence`, `When`, `Chance`와 대상 선택을 합성한다. `TargetEffect`는 확정된 한 대상에 바인딩된다. `Execute`, `TargetSequence`, `TargetWhen`, `TargetChance`, `Attempt`를 조합하며 직접 적용 대상을 바꾸는 케이스가 없다. `Value`와 `Condition`은 다른 단위의 스탯과 상태, 사건, 대상 집합을 읽을 수 있다. 향후 외부 DSL 파서도 두 범위를 동일하게 검사해야 한다.
+`EffectAst.Effect`는 전체 실행 범위다. `Sequence`, `When`, `Chance`와 대상 선택을 합성한다. `TargetEffect`는 확정된 한 대상에 바인딩된다. `Execute`, `TargetSequence`, `TargetWhen`, `TargetChance`, `Attempt`를 조합하며 직접 적용 대상을 바꾸는 케이스가 없다. `Value`와 `Condition`은 다른 단위의 스탯과 상태, 사건, 대상 집합을 읽을 수 있다. 외부 DSL 파서의 범위 및 유효성 계약은 [DSL 가이드](DSL_GUIDE.md)를 따른다.
 
 `ForTargets`는 단일 `Operation`만 받는다. 먼저 대상을 고르고, 같은 상태 스냅샷에서 모든 대상의 연산을 평가한 뒤 선택 순서대로 적용한다. 대상 선택 난수는 연산 적용 전에 기록하고, 피해 연산의 치명타 등은 기존대로 적용 순서에 따라 판정한다. 이 배치는 복합 `TargetEffect`를 받지 않으므로 순차 판정이나 상태 변경의 중간 가시성을 따로 정의할 필요가 없다.
 
