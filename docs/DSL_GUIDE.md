@@ -225,3 +225,6 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 ## 초월 HP 보정
 
 유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.
+`(fighter boss target red (weakness_gauge 12 8))`는 최대 WG 12와 초기 WG 8을 지정한다. 초기값 생략 시 최대치에서 시작한다. `(targets (contacts action) (wg_damage 3))`는 현재 행동의 접촉 대상에게 WG를 차감한다. 정량 피해량과 AP는 별도로 처리한다. 동일 행동에서 각 대상의 첫 양수 차감만 적용하며, 광역 대상과 별도로 실행되는 협공 행동은 각각 집계한다. 증감 보정은 같은 효과의 최종 차감량에 합산한다.
+
+WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직접 행동은 건너뛴다. `(targets self (restore_wg))`는 WG를 최대로 채우며 브레이크가 활성 중인 경우 `break_recovered`를 발행한다. 시나리오 또는 트리거가 회복 경계를 명시한다. 자동 지속시간, 턴 삽입, 피해·저항 배율과 게이지 초기화는 이 계약에 포함되지 않는다. [WG와 브레이크 용어](https://outerpedia.com/guides/general-guides/terminology)
