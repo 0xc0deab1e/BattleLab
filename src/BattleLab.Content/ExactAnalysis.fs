@@ -46,6 +46,7 @@ type ExactSummary =
       Unexplored: Rational
       Error: Rational
       Evaluated: Rational
+      UnquantifiedDamageMass: Rational
       Total: Rational
       SuccessUpperBound: Rational
       ObservedConditionalSuccess: Rational option
@@ -139,6 +140,7 @@ module ExactAnalysis =
                 let mutable splitCap = false
                 let mutable running = true
                 let mutable success, failure, excluded, rejected, unexplored, errors = zero, zero, zero, zero, zero, zero
+                let mutable unknownDamage = zero
                 let mutable distribution = Map.empty<decimal, Rational>
                 let latest = window |> Option.bind _.ThroughTime
                 let boundaries = SearchSemantics.boundaries window
@@ -169,8 +171,9 @@ module ExactAnalysis =
                         leaves.Add { Route = List.rev branch.Route; Weight = weight; Disposition = disposition; History = history }
                     | None -> ()
 
-                let history state depth path checkpoints reason =
-                    { Path = { Actions = List.rev path; FinalState = state; ChoicesConsumed = depth; End = reason }
+                let history state depth path (checkpoints: SearchCheckpoint list) reason =
+                    { Path = { Actions = List.rev path; FinalState = state; ChoicesConsumed = depth; End = reason
+                               DamageCoverage = checkpoints |> Seq.collect _.Events |> DamageCoverage.ofEvents }
                       Prior = request.Settings.PriorHistory
                       Checkpoints = List.rev checkpoints }
 
@@ -178,6 +181,8 @@ module ExactAnalysis =
                     let result = history state depth path checkpoints reason
                     let disposition =
                         if Analysis.qualifies request.Constraints result then
+                            if single.IsSome && result.Path.DamageCoverage.UnquantifiedContacts > 0 then
+                                unknownDamage <- add unknownDamage branch.Weight
                             let value = (Analysis.measurePath request.Metric result).Value
                             if (Analysis.evaluate request.Goal result).IsSome then ExactDisposition.Succeeded value
                             else ExactDisposition.Failed value
@@ -344,7 +349,7 @@ module ExactAnalysis =
                                 |> Option.map (fun second -> Rational.subtract second (mul mean mean)))
                         let allDefined = evaluated = one
                         { Success = success; Failure = failure; ConstraintExcluded = excluded; PolicyRejected = rejected
-                          Unexplored = unexplored; Error = errors; Evaluated = evaluated
+                          Unexplored = unexplored; Error = errors; Evaluated = evaluated; UnquantifiedDamageMass = unknownDamage
                           Total = [success; failure; excluded; rejected; unexplored; errors] |> List.fold add zero
                           SuccessUpperBound = add success (add unexplored errors)
                           ObservedConditionalSuccess = Rational.tryDivide success evaluated

@@ -67,6 +67,43 @@ let eventBoundaryIncludesMatchingEventAndExcludesLaterEffects () =
     eq [] (changes "a" paths.Head)
 
 [<Test>]
+let eventBoundaryDoesNotEvaluateAnUnknownDamageTotalAfterTheCut () =
+    let source = """
+(unit actor (stats (speed 100) (max_hp 100))
+ (skill hit (input_targets enemies 1)
+   (effect contact (targets chosen (attack_contact roll_critical)))
+   (effect invalid (targets self (ap (total_hp_lost previous))))))
+(unit dummy (stats (speed 50) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1)
+ (fighter a actor blue (gauge 100)) (fighter b dummy red) (act a hit b))
+"""
+    let scenario = source |> load |> ok
+    match Scenario.runDetailed scenario with
+    | Error(ScenarioRunError.Engine(EffectFailed(_, UnquantifiedDamageInScope))) -> ()
+    | result -> Assert.Fail(sprintf "Expected an explicit unavailable damage total, got %A" result)
+    let window = { ThroughTime = Some(Rational.ofInt 1); StopAt = [WindowBoundary.Event DamageCoverage.isUnquantified] }
+    let paths, stats = run window limits source
+    let history = List.exactlyOne paths
+    eq true stats.IsComplete
+    eq PathEnd.EventBoundary history.Path.End
+    eq 1 history.Path.DamageCoverage.UnquantifiedContacts
+    eq None history.Path.DamageCoverage.TotalHpLost
+    eq 100 history.Path.FinalState.Units["b"].Hp
+    let events history = history.Checkpoints |> List.collect (fun (point: SearchCheckpoint) -> point.Events)
+    eq true (history |> events |> List.last |> DamageCoverage.isUnquantified)
+    let request =
+        { Settings = { SearchSettings.Default with Window = Some window }
+          Mode = ExactMode.Single(fun view -> Seq.tryHead view.Choices); Limits = limits
+          Budget = { MaxAttempts = None; MaxSplits = None }
+          Goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true)
+                   Predicate = fun view -> view.DamageCoverage.TotalHpLost.IsNone }
+          Constraints = []; Metric = fun view -> decimal view.DamageCoverage.UnquantifiedContacts
+          RetainLeaves = true }
+    let exact = ExactAnalysis.run request scenario |> ok
+    eq (Rational.ofInt 1) exact.Summary.Value.Success
+    eq history.Path.DamageCoverage (List.exactlyOne exact.Leaves).History.Value.Path.DamageCoverage
+
+[<Test>]
 let closureIsIndependentFromDepthNodeAndScenarioLimits () =
     let paths, stats = run (timed 1m) { limits with MaxDepth = 1 } timing
     eq 1 stats.IncompletePaths

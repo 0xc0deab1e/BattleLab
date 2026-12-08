@@ -11,6 +11,8 @@ let private printStatistics (statistics: SearchStatistics) =
     printfn "Nodes=%d Paths=%d IncompletePaths=%d MaxDepth=%d ElapsedMs=%.3f Complete=%b"
         statistics.VisitedNodes statistics.CompletedPaths statistics.IncompletePaths statistics.MaxDepthReached
         statistics.Elapsed.TotalMilliseconds statistics.IsComplete
+    if statistics.PathsWithUnquantifiedDamage > 0 then
+        printfn "PathsWithUnquantifiedDamage=%d" statistics.PathsWithUnquantifiedDamage
     if statistics.IsComplete then 0 else 3
 
 let private result show = function
@@ -205,6 +207,8 @@ let runExpectimax mode actor attemptCap splitCap limits scenario =
                     choice.SkillId choice.BurstLevel choice.Targets (show node.SelectedValue)
                     (show node.Bounds.Lower) (show node.Bounds.Upper)
         let selected = report.Selected
+        if selected.UnquantifiedDamageMass.Numerator > 0I then
+            printfn "UnquantifiedDamageMass=%s" (fraction selected.UnquantifiedDamageMass)
         printfn "Value=%s Bounds=[%s,%s] ProvenOptimal=%b ExplorationComplete=%b"
             (show selected.Expectation) (show report.Root.Bounds.Lower) (show report.Root.Bounds.Upper)
             report.IsProvenOptimal report.ExplorationComplete
@@ -264,6 +268,8 @@ let runExpectiminimax actor attack defense attemptCap splitCap limits (scenario:
                     for choice, child in point.Candidates do
                         printfn "    %s burst=%d targets=%A value=%s bounds=%s" choice.SkillId choice.BurstLevel choice.Targets (show child.SelectedValue) (bounds child)
                 let selected = report.Selected
+                if selected.UnquantifiedDamageMass.Numerator > 0I then
+                    printfn "  UnquantifiedDamageMass=%s" (fraction selected.UnquantifiedDamageMass)
                 printfn "  Success=%s Failure=%s Rejected=%s Excluded=%s Unexplored=%s Error=%s Distribution=%A"
                     (fraction selected.Success) (fraction selected.Failure) (fraction selected.Rejected) (fraction selected.Excluded)
                     (fraction selected.Unexplored) (fraction selected.Error)
@@ -389,6 +395,8 @@ let runExact mode subject attemptCap splitCap limits (scenario: Scenario) =
             for message in report.ErrorMessages do eprintfn "Execution error: %s" message
             match report.Summary with
             | Some summary ->
+                if summary.UnquantifiedDamageMass.Numerator > 0I then
+                    printfn "UnquantifiedDamageMass=%s" (fraction summary.UnquantifiedDamageMass)
                 printfn "Success=%s Failure=%s Excluded=%s PolicyRejected=%s Unexplored=%s Error=%s Total=%s Complete=%b"
                     (fraction summary.Success) (fraction summary.Failure) (fraction summary.ConstraintExcluded)
                     (fraction summary.PolicyRejected) (fraction summary.Unexplored) (fraction summary.Error)

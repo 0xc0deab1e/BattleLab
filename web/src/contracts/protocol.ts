@@ -101,7 +101,8 @@ export const decisionSchema = z.object({
 const observations = z.array(z.object({ afterEvent: z.int().positive(), kind: z.enum(['action', 'settled']), state: stateSchema })).optional();
 const dataSchema = z.discriminatedUnion('kind', [
     catalog, analysis, outerplaneImport,
-    z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean() }),
+    z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
+        pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
     z.object({ kind: z.enum(['decision', 'input_required']), decisionId: handle, state: stateSchema,
@@ -109,7 +110,9 @@ const dataSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.enum(['prepared', 'turn_advanced', 'simulation']), simulationId: handle, state: stateSchema,
         outcome: outcomeSchema, events: z.array(eventSchema).optional(), observations, engine: z.string().optional() }),
     z.object({ kind: z.enum(['simulation_ended', 'turn_limit']), simulationId: handle.optional(), state: stateSchema,
-        outcome: outcomeSchema, events: z.array(eventSchema), observations })
+        outcome: outcomeSchema, events: z.array(eventSchema), observations,
+        damageCoverage: z.object({ resolvedRequests: z.int().nonnegative(), unquantifiedContacts: z.int().nonnegative(),
+            modeledHpLost: natural, totalHpLost: natural.nullable() }).optional() })
 ]);
 const errorSchema = z.object({ code: z.string().min(1), message: z.string(),
     location: z.object({ file: z.string(), line: natural, column: natural }).nullable() });

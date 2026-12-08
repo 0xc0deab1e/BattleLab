@@ -26,6 +26,27 @@ let private value skillId (point: ExpectimaxDecision) =
     point.Candidates |> List.find (fun (choice, _) -> choice.SkillId = skillId) |> snd |> _.SelectedValue
 
 [<Test>]
+let selectedPolicyReportsUnquantifiedDamageMassWithReplay () =
+    let source = """
+(unit a (stats (speed 100) (max_hp 100))
+ (skill mixed (input_targets enemies 1)
+   (effect outcome (chance 50%
+     (sequence (targets chosen (attack_contact)) (targets self (ap 100)))
+     (targets self (ap 50)))))
+ (skill safe (input_targets none) (effect safe (targets self (ap 25)))))
+(unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1)
+ (fighter a a blue (gauge 100)) (fighter b b red))
+"""
+    let scenario = source |> load |> ok
+    let report = Expectimax.run (request 1) scenario |> ok
+    eq "mixed" (skill (decision report))
+    eq (Some(r 75)) report.OptimalValue
+    eq (ratio 1 2) report.Selected.UnquantifiedDamageMass
+    let replay = Expectimax.replay report scenario |> ok
+    eq report.Selected.UnquantifiedDamageMass replay.UnquantifiedDamageMass
+
+[<Test>]
 let choosesExpectedMetricOrGoalWithDifferentBestActions () =
     let options = request 1
     let report = Expectimax.run options payoff |> ok

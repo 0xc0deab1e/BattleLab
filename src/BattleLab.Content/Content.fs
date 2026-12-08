@@ -462,12 +462,14 @@ module Scenario =
 
     let advance simulation = advanceObserved None simulation
 
-    let internal advanceThrough latest simulation =
+    let internal advanceThroughObserved observe latest simulation =
         match latest, simulation.Outcome with
         | Some time, Ongoing when simulation.Turns < simulation.MaxTurns ->
-            Battle.tryAdvanceWithContractThrough time simulation.Contract simulation.Rules simulation.Triggers simulation.Current
+            Battle.tryAdvanceWithContractThroughObserved observe time simulation.Contract simulation.Rules simulation.Triggers simulation.Current
             |> Result.map (Option.map (progress simulation))
-        | _ -> advance simulation |> Result.map Some
+        | _ -> advanceObserved observe simulation |> Result.map Some
+
+    let internal advanceThrough latest simulation = advanceThroughObserved None latest simulation
 
     let advanceUntilInput simulation =
         let rec loop history current =

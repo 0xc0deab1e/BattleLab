@@ -572,6 +572,32 @@ type BattleEvent =
     | TurnConsumed of BattleTurn
     | TurnEnded of BattleTurn
 
+/// Coverage of damage settlement in an event stream, independent of traversal completeness.
+type DamageCoverage =
+    { ResolvedRequests: int
+      UnquantifiedContacts: int
+      ModeledHpLost: int64 }
+    member coverage.TotalHpLost =
+        if coverage.UnquantifiedContacts = 0 then Some coverage.ModeledHpLost else None
+
+[<RequireQualifiedAccess>]
+module DamageCoverage =
+    let empty = { ResolvedRequests = 0; UnquantifiedContacts = 0; ModeledHpLost = 0L }
+
+    let isUnquantified = function
+        | UnquantifiedAttackHit _ | CriticalAttackContact _ -> true
+        | _ -> false
+
+    let record coverage = function
+        | DamageResolved result ->
+            { coverage with ResolvedRequests = coverage.ResolvedRequests + 1
+                            ModeledHpLost = coverage.ModeledHpLost + int64 result.HpLost }
+        | event when isUnquantified event ->
+            { coverage with UnquantifiedContacts = coverage.UnquantifiedContacts + 1 }
+        | _ -> coverage
+
+    let ofEvents events = Seq.fold record empty events
+
 exception internal ProbabilityEventBoundary of Rational * BattleEvent list
 
 type TriggerEvent =
@@ -608,6 +634,7 @@ type EffectEvaluationError =
     | MissingEffectRole of role: string
     | MissingHpChange
     | MissingDamageEvent
+    | UnquantifiedDamageInScope
     | RandomEvaluationFailed of RandomError
     | RandomTargetOutsideExecution
     | InvalidEffectValue of parameter: string * Rational

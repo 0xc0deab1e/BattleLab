@@ -84,6 +84,7 @@ type RuntimeSession() =
         | InputTargetEvaluationFailed _ -> "input_target_evaluation_failed"
         | SkillAvailabilityEvaluationFailed _ -> "skill_availability_evaluation_failed"
         | UnsupportedProvocation _ -> "unsupported_provocation"
+        | EffectFailed(_, UnquantifiedDamageInScope) -> "unquantified_damage"
         | PendingActionLimitExceeded _ -> "pending_action_limit"
         | _ -> "engine_error"
 
@@ -281,6 +282,7 @@ type RuntimeSession() =
                             |> function Ok report -> report | Error error -> fail "search_error" (sprintf "%A" error)
                         Projection.obj ["kind",Projection.str "prefix_analysis"; "actor",Projection.str decision.Action.Turn.ActorId
                                         "visited",Projection.str(string result.VisitedNodes); "paths",Projection.intNode result.CompletedPaths
+                                        "pathsWithUnquantifiedDamage",Projection.intNode result.PathsWithUnquantifiedDamage
                                         "complete",Projection.flag result.IsComplete]
                     | "validate" ->
                         let scenario = measure "parseMs" (fun () -> load request)
@@ -305,6 +307,7 @@ type RuntimeSession() =
                             Projection.obj ["kind",Projection.str (if result.Outcome = Ongoing then "turn_limit" else "simulation_ended")
                                             "state",battle (metadata None scenario) result.State
                                             "outcome",Projection.outcome result.Outcome
+                                            "damageCoverage",result.Events |> DamageCoverage.ofEvents |> Projection.damageCoverage
                                             "events",Projection.array Projection.event result.Events])
                     | "prepare" ->
                         let scenario = measure "parseMs" (fun () -> load request)

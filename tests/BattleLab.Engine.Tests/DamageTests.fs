@@ -57,6 +57,44 @@ let private turn actor skill operations triggers state =
     state |> arm actor |> complete (rule skill (fun _ -> [ fun _ _ -> operations ])) triggers
 
 [<Test>]
+let mixedClipSettlesOnceBeforeSharingShieldFloorsAndSourceDeath () =
+    let mark = { Policy = { StatusPolicy.create "mark" with Duration = OwnerTurnEnd 2; EndsOnSourceDeath = true }; Triggers = [] }
+    let guard = share "guard" 0.4m 0
+    let triggers = TriggerEvaluator.compileWithStatuses [shield; immortal; guard; mark] []
+    let initial = fresh ()
+    let units = initial.Units |> Map.add "a" { initial.Units["a"] with Hp = 33 }
+                              |> Map.add "d" { initial.Units["d"] with Hp = 12 }
+    let initial = { initial with Units = units }
+    let input =
+        { AttackStat = 101I; SkillFactor = 1000I; HitFactor = 1000I; Defense = 1000I; PiercePowerRate = 0I
+          FlatPiercePower = 0I; DamageRate = 1000I; ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    let plan =
+        { Input = input; CriticalDamageRate = 1500I; EvadeChance = r 0; CriticalChance = r 0
+          OpeningDecision = ResolveHitAs CriticalHit; Hits = [400, 2, None; 200, 0, Some(ResolveHitAs MissedHit)] }
+    let after, events =
+        turn "e" "cast"
+            [ grant "a" "shield" 12; grant "d" "shield" 8; grant "d" "guard" 0; grant "a" "immortal" 0
+              ApplyDefinedStatus("d", "mark", "a", r 0)
+              ApplyIntegerDamage("a", plan, (DamageProfile.attack false).Policy)
+              RemoveStatus("a", "immortal"); Damage("a", 1) ] triggers initial
+    let damage = results events
+    // 30 + 30 + 5 is corrected to 75 by the critical total-factor reference.
+    // The guard receives 30; shields absorb 12 and 8; both units reach their floors.
+    eq [("a",75,30,12,32,1); ("d",30,0,8,11,11); ("a",1,0,0,1,0)]
+        (damage |> List.map (fun x -> x.Context.TargetId,x.Context.Requested,x.Shared,x.Absorbed,x.HpLost,x.Limited))
+    eq 1 (hits events).Length
+    eq true (hits events).Head.Result.Context.Profile.IsCritical
+    eq 0I after.Random.DrawCount
+    eq (true, 1L, 1) (after.Units["a"].IsDead, after.Units["a"].DeathCount, after.Units["d"].Hp)
+    let order = events |> List.choose (function
+        | DamageResolved x -> Some $"damage:{x.Context.TargetId}"
+        | ShieldAbsorbed(context, _) -> Some $"shield:{context.TargetId}"
+        | Died "a" -> Some "death:a"
+        | StatusRemoved("d", "mark", _, SourceDeath) -> Some "end:mark"
+        | _ -> None)
+    eq ["damage:a"; "shield:a"; "damage:d"; "shield:d"; "damage:a"; "death:a"; "end:mark"] order
+
+[<Test>]
 let ``attack critical and damage cause are independent with action and target history`` () =
     let flags = { DamageProfile.additional with IsAttackHit = true; IsCritical = true }
     let triggers = TriggerEvaluator.compile []

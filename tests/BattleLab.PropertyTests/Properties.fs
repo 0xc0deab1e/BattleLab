@@ -152,6 +152,14 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
             { Id = { TurnNumber = 1L; Index = 1L }; SourceId = "a"; TargetId = "b"; Origin = None
               Profile = DamageProfile.attack true; Basis = FixedAmount; Requested = amount; CurrentAmount = amount; Transfer = None }
         let result = Damage.resolve state context
+        let allocation = amount / 4
+        let absorbed = min shield (amount - allocation)
+        let attempted = amount - allocation - absorbed
+        let lost = min attempted (max 0 (hp - floor))
+        let rootExpected (row: DamageResolution) =
+            let root = row.Result
+            (root.Shared, root.Absorbed, root.HpAttempted, root.HpLost, root.HpAfter) =
+                (allocation, absorbed, attempted, lost, hp - lost)
         let consistent (row: DamageResolution) =
             let x = row.Result
             x.Modified = x.Blocked+x.Shared+x.Absorbed+x.HpAttempted
@@ -160,14 +168,39 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
             && x.Shared >= 0 && x.HpAttempted >= 0 && x.Absorbed >= 0
         result = Damage.resolve state context && List.forall consistent result
         && (match result with
-            | [root] -> root.Result.Absorbed <= shield && root.Result.Shared = 0
+            | [root] -> rootExpected root && allocation = 0
             | [root;child] ->
-                root.Result.Absorbed <= shield && root.Result.Shared = child.Result.Context.Requested
+                rootExpected root && allocation > 0 && root.Result.Shared = child.Result.Context.Requested
                 && child.Result.Shared = 0 && not child.Result.Context.Profile.IsCritical
                 && not child.Result.Context.Profile.CanKill && child.Result.HpFloor = 1
                 && child.Result.HpAfter = max 1 (guardHp - child.Result.Context.Requested)
                 && (child.Result.Context.Transfer |> Option.exists (fun transfer -> transfer.ParentId = context.Id))
             | _ -> false))
+
+[<Test>]
+let integerClipCountsZeroRepeatOnceWithoutLosingTruncationRemainder () =
+    let generator = gen {
+        let! attack = positive 2000
+        let! first = positive 1000
+        let! second = positive 1000
+        let! repeat = positive 12
+        return attack, first, second, repeat
+    }
+    check generator (fun _ -> Seq.empty) (fun (attack, first, second, repeat) ->
+        let input =
+            { AttackStat = bigint attack; SkillFactor = 1000I; HitFactor = bigint first; Defense = 0I
+              PiercePowerRate = 0I; FlatPiercePower = 0I; DamageRate = 1000I; ElementRate = 1000I
+              FinalReductions = []; Marked = false; Outcome = NormalHit }
+        let expected factor = bigint (max 1 (attack * factor / 1000))
+        let totalFactor = first + second * repeat
+        let separateHits = expected first + expected second * bigint repeat
+        let reference = expected totalFactor
+        let actual = QuantifiedDamage.calculateClip input [input, 0; { input with HitFactor = bigint second }, repeat]
+        actual.TotalFactor = bigint totalFactor
+        && actual.HitRuns = [expected first, 1; expected second, repeat]
+        && actual.ReferenceDamage = reference
+        && actual.LastHitCorrection = max 0I (reference - separateHits)
+        && actual.RequestedDamage = max separateHits reference)
 
 [<Test>]
 let ``bounded RNG is reproducible and edge decisions do not consume entropy`` () =

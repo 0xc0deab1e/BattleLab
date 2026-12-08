@@ -968,7 +968,7 @@ module Battle =
                         let choice = choice |> Option.orElse (previous |> Option.map ResolveHitAs)
                         decide index current (defaultArg choice plan.OpeningDecision)
                         |> Result.bind (fun (outcome, next) ->
-                            let hit = inputFor outcome (bigint (factor: int)), max 1 count
+                            let hit = inputFor outcome (bigint (factor: int)), count
                             calculateGroups (index + 1) (Some outcome) next (hit :: resolved) remaining)
                 match calculateGroups 0 None execution [] groups with
                 | Error error -> { execution with Failure = Some(ClipRollFailed error) }
@@ -1698,8 +1698,11 @@ module Battle =
 
     let advanceWithContract contract rules triggers state = advanceObserved None contract rules triggers state
 
+    let internal tryAdvanceWithContractThroughObserved observe latestTime contract rules triggers state =
+        advanceRegistered observe (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
+
     let tryAdvanceWithContractThrough latestTime contract rules triggers state =
-        advanceRegistered None (fun time -> Rational.compare time latestTime <= 0) (Some contract) rules triggers state
+        tryAdvanceWithContractThroughObserved None latestTime contract rules triggers state
 
     let enumerateChoices (decision: ActionDecision) =
         // Chosen targets retain input order, including for per-target effects and rolls.

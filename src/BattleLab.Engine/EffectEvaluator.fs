@@ -61,8 +61,12 @@ module EffectEvaluator =
     let private hits context scope =
         eventsIn context scope |> List.choose (function AttackHit info -> Some info.TargetId | _ -> None)
 
-    let private damage context scope =
-        eventsIn context scope |> List.choose (function DamageResolved result -> Some result | _ -> None)
+    let private damageTotal (read: DamageResult -> int) context scope =
+        let events = eventsIn context scope
+        if events |> List.exists DamageCoverage.isUnquantified then Error UnquantifiedDamageInScope
+        else
+            events |> List.sumBy (function DamageResolved result -> bigint (read result) | _ -> 0I)
+            |> Rational.ofBigInt |> Ok
 
     let private hitTargets context scope = hits context scope |> List.distinct
 
@@ -255,10 +259,8 @@ module EffectEvaluator =
         | ContactCount scope -> Ok(contacts context scope |> List.length |> Rational.ofInt)
         | DistinctHitCount scope -> hitTargets context scope |> List.length |> Rational.ofInt |> Ok
         | HitCount scope -> hits context scope |> List.length |> Rational.ofInt |> Ok
-        | TotalDamage scope ->
-            damage context scope |> List.sumBy (fun result -> bigint result.HpAttempted) |> Rational.ofBigInt |> Ok
-        | TotalHpLost scope ->
-            damage context scope |> List.sumBy (fun result -> bigint result.HpLost) |> Rational.ofBigInt |> Ok
+        | TotalDamage scope -> damageTotal _.HpAttempted context scope
+        | TotalHpLost scope -> damageTotal _.HpLost context scope
         | EventHpBefore -> eventHp (_.Before >> Rational.ofInt)
         | EventHpAfter -> eventHp (_.After >> Rational.ofInt)
         | EventHpBeforeRatio -> eventHp (hpRatio _.Before)

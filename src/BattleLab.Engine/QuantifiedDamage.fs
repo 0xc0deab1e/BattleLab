@@ -71,6 +71,7 @@ module QuantifiedDamage =
 
     /// HitRuns preserve execution order. Apply LastHitCorrection to the final positive-factor hit.
     let calculateClip baseline (hits: (IntegerDamageInput * int) list) =
+        let hits = hits |> List.map (fun (input, count) -> input, max 1 count)
         let factor = hits |> List.sumBy (fun (input, count) -> input.HitFactor * bigint count)
         let reference = calculate { baseline with HitFactor = factor }
         let runs = hits |> List.map (fun (input, count) -> calculate input, count)

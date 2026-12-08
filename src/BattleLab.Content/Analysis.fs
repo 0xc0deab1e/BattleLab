@@ -12,6 +12,7 @@ type EvaluationContext =
       TurnsConsumed: int64
       Outcome: BattleOutcome
       End: PathEnd option }
+    member context.DamageCoverage = DamageCoverage.ofEvents context.Events
 
 type Predicate = EvaluationContext -> bool
 type Metric = EvaluationContext -> decimal

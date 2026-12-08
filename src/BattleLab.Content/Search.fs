@@ -117,7 +117,8 @@ type SearchPath =
     { Actions: SearchAction list
       FinalState: BattleState
       ChoicesConsumed: int
-      End: PathEnd }
+      End: PathEnd
+      DamageCoverage: DamageCoverage }
 
 type SearchCheckpoint =
     { State: BattleState
@@ -135,6 +136,7 @@ type SearchHistory =
 type SearchStatistics =
     { VisitedNodes: int64
       CompletedPaths: int
+      PathsWithUnquantifiedDamage: int
       IncompletePaths: int
       PolicyRejectedPaths: int
       MaxDepthReached: int
@@ -151,6 +153,8 @@ type SearchReport =
       Elapsed: TimeSpan
       NodeLimitReached: bool }
     member report.CompletedPaths = report.Paths.Length
+    member report.PathsWithUnquantifiedDamage =
+        report.Paths |> List.sumBy (fun path -> if path.DamageCoverage.UnquantifiedContacts > 0 then 1 else 0)
     member report.IsComplete = not report.NodeLimitReached && report.IncompletePaths = 0
 
 [<RequireQualifiedAccess>]
@@ -215,6 +219,8 @@ module internal SearchSemantics =
 
 [<RequireQualifiedAccess>]
 module Search =
+    exception private EventReached of Rational * BattleEvent list
+
     let private traverse captureHistory (selectOne: (PolicyContext -> ActionChoice option) option) (settings: SearchSettings) onPath onRejected (limits: SearchLimits) start =
         let initial, startingDecision =
             match start with
@@ -237,30 +243,37 @@ module Search =
             Error SearchError.InvalidWindow
         else
             let timer = Stopwatch.StartNew()
-            let pending = Stack<Simulation * SimulationDecision * int * SearchAction list * SearchCheckpoint list * IEnumerator<ActionChoice>>()
+            let pending = Stack<Simulation * SimulationDecision * int * SearchAction list * (SearchCheckpoint list * DamageCoverage) * IEnumerator<ActionChoice>>()
+            let startHistory = [], DamageCoverage.empty
             let mutable visited = 0L
             let mutable completed = 0
+            let mutable pathsWithUnquantifiedDamage = 0
             let mutable incomplete = 0
             let mutable rejected = 0
             let mutable deepest = 0
             let mutable truncated = false
             let mutable failure = None
 
-            let result state depth path history reason =
+            let result state depth path (history, coverage) reason =
                     { Checkpoints = if captureHistory then List.rev history else []
                       Prior = priorHistory
                       Path =
                         { Actions = List.rev path; FinalState = state
-                          ChoicesConsumed = depth; End = reason } }
+                          ChoicesConsumed = depth; End = reason
+                          DamageCoverage = coverage } }
 
             let finish state depth path history reason =
                 completed <- completed + 1
+                if (snd history).UnquantifiedContacts > 0 then
+                    pathsWithUnquantifiedDamage <- pathsWithUnquantifiedDamage + 1
                 onPath (result state depth path history reason)
 
-            let checkpoint state time turns depth choice events history =
-                if collectHistory then
-                    { State = state; Time = time; TurnsConsumed = turns; Choice = choice; Depth = depth; Events = events } :: history
-                else history
+            let checkpoint state time turns depth choice events (history, coverage) =
+                let next =
+                    if collectHistory then
+                        { State = state; Time = time; TurnsConsumed = turns; Choice = choice; Depth = depth; Events = events } :: history
+                    else history
+                next, List.fold DamageCoverage.record coverage events
 
             let settled (state: BattleState) depth choice events history =
                 checkpoint state state.Time state.TurnsConsumed depth choice events history
@@ -269,28 +282,32 @@ module Search =
                 visited <- visited + 1L
                 deepest <- max deepest depth
 
-            let cutAtEvent (state: BattleState) time depth path history choice events =
-                if List.isEmpty eventBoundaries then false
+            let finishAtEvent (state: BattleState) time depth path history choice events =
+                let turns = events |> List.sumBy (function TurnConsumed _ -> 1L | _ -> 0L)
+                let history = checkpoint state time (state.TurnsConsumed + turns) depth choice events history
+                finish state depth path history PathEnd.EventBoundary
+
+            let observeUntil prefix run =
+                if List.isEmpty eventBoundaries then Choice1Of2(run None)
                 else
-                    match SearchSemantics.eventPrefix eventBoundaries [] events with
-                    | None -> false
-                    | Some prefix ->
-                        let turns = prefix |> List.sumBy (function TurnConsumed _ -> 1L | _ -> 0L)
-                        let history = checkpoint state time (state.TurnsConsumed + turns) depth choice prefix history
-                        finish state depth path history PathEnd.EventBoundary
-                        true
+                    let mutable events = List.rev prefix
+                    let observe event (state: BattleState) =
+                        events <- event :: events
+                        if eventBoundaries |> List.exists (fun matches -> matches event) then
+                            raise (EventReached(state.Time, List.rev events))
+                    try Choice1Of2(run (Some observe))
+                    with EventReached(time, events) -> Choice2Of2(time, events)
 
             let queueDecision (simulation: Simulation) (decision: SimulationDecision) depth path history anchored =
                 let action = decision.Action
                 let events = if anchored then [] else action.Events
-                if not (cutAtEvent simulation.State action.State.Time depth path history None events) then
-                    let allowed = SearchSemantics.choices selectOne settings.Policies priorHistory decision depth path history events
-                    if constrained && Seq.isEmpty allowed then
-                        rejected <- rejected + 1
-                        let history = settled action.State depth None events history
-                        onRejected (result action.State depth path history PathEnd.PolicyRejected)
-                    elif depth = limits.MaxDepth then incomplete <- incomplete + 1
-                    else pending.Push(simulation, decision, depth, path, history, allowed.GetEnumerator())
+                let allowed = SearchSemantics.choices selectOne settings.Policies priorHistory decision depth path (fst history) events
+                if constrained && Seq.isEmpty allowed then
+                    rejected <- rejected + 1
+                    let history = settled action.State depth None events history
+                    onRejected (result action.State depth path history PathEnd.PolicyRejected)
+                elif depth = limits.MaxDepth then incomplete <- incomplete + 1
+                else pending.Push(simulation, decision, depth, path, history, allowed.GetEnumerator())
 
             let rec continueFrom (simulation: Simulation) depth path history =
                 let state = simulation.State
@@ -303,17 +320,17 @@ module Search =
                     | Ongoing when window.IsNone && depth = limits.MaxDepth ->
                         finish state depth path history PathEnd.DepthLimit
                     | Ongoing ->
-                        match Scenario.advanceThrough latest simulation with
-                        | Ok None -> finish state depth path history (PathEnd.TimeBoundary latest.Value)
-                        | Ok(Some(TurnAdvanced(next, events))) ->
-                            if not (cutAtEvent state next.State.Time depth path history None events) then
-                                continueFrom next depth path (settled next.State depth None events history)
-                        | Ok(Some(InputRequired decision)) ->
+                        match observeUntil [] (fun observe -> Scenario.advanceThroughObserved observe latest simulation) with
+                        | Choice2Of2(time, events) -> finishAtEvent state time depth path history None events
+                        | Choice1Of2(Ok None) -> finish state depth path history (PathEnd.TimeBoundary latest.Value)
+                        | Choice1Of2(Ok(Some(TurnAdvanced(next, events)))) ->
+                            continueFrom next depth path (settled next.State depth None events history)
+                        | Choice1Of2(Ok(Some(InputRequired decision))) ->
                             queueDecision simulation decision depth path history false
-                        | Ok(Some(SimulationEnded(final, outcome))) ->
+                        | Choice1Of2(Ok(Some(SimulationEnded(final, outcome)))) ->
                             finishBattle final.State depth path history outcome
-                        | Ok(Some(TurnLimitReached _)) -> invalidOp "Scenario turn limit should already be checked"
-                        | Error error -> failure <- Some(SearchError.Engine error)
+                        | Choice1Of2(Ok(Some(TurnLimitReached _))) -> invalidOp "Scenario turn limit should already be checked"
+                        | Choice1Of2(Error error) -> failure <- Some(SearchError.Engine error)
                     | outcome -> finishBattle state depth path history outcome
             and finishBattle state depth path history outcome =
                 if window.IsNone || boundaries |> List.exists (function WindowBoundary.BattleEnd -> true | _ -> false) then
@@ -325,11 +342,12 @@ module Search =
                 match startingDecision with
                 | None ->
                     let entry = if initial.TurnsCompleted = 0 then initial.InitialEvents else []
-                    if not (cutAtEvent initial.EntryState initial.State.Time 0 [] [] None entry) then
-                        continueFrom initial 0 [] (settled initial.State 0 None entry [])
+                    match SearchSemantics.eventPrefix eventBoundaries [] entry with
+                    | Some events -> finishAtEvent initial.EntryState initial.State.Time 0 [] startHistory None events
+                    | None -> continueFrom initial 0 [] (settled initial.State 0 None entry startHistory)
                 | Some decision ->
                     let state = decision.Action.State
-                    let history = settled state 0 None [] []
+                    let history = settled state 0 None [] startHistory
                     if boundaries |> List.exists (SearchSemantics.stateBoundary state) then
                         finish state 0 [] history PathEnd.StateBoundary
                     elif window.IsNone && limits.MaxDepth = 0 then
@@ -348,19 +366,22 @@ module Search =
                         truncated <- true
                     else
                         let choice = choices.Current
-                        match Scenario.submit choice decision with
-                        | Ok(TurnAdvanced(next, events)) ->
-                            let action = { ActorId = decision.Action.Turn.ActorId; Choice = choice }
-                            let anchored = depth = 0 && startingDecision.IsSome
-                            let events = if anchored then List.skip decision.Action.Events.Length events else events
+                        let action = { ActorId = decision.Action.Turn.ActorId; Choice = choice }
+                        let anchored = depth = 0 && startingDecision.IsSome
+                        let prefix = if anchored then [] else decision.Action.Events
+                        let depth = depth + 1
+                        let path = action :: path
+                        match observeUntil prefix (fun observe -> Scenario.submitObserved observe choice decision) with
+                        | Choice2Of2(time, events) ->
                             let before = if anchored then decision.Action.State else prior.State
-                            let depth = depth + 1
-                            let path = action :: path
                             advanceCounters depth
-                            if not (cutAtEvent before next.State.Time depth path history (Some action) events) then
-                                continueFrom next depth path (settled next.State depth (Some action) events history)
-                        | Error error -> failure <- Some(SearchError.Engine error)
-                        | Ok _ -> invalidOp "submit did not return a completed turn"
+                            finishAtEvent before time depth path history (Some action) events
+                        | Choice1Of2(Ok(TurnAdvanced(next, events))) ->
+                            let events = if anchored then List.skip decision.Action.Events.Length events else events
+                            advanceCounters depth
+                            continueFrom next depth path (settled next.State depth (Some action) events history)
+                        | Choice1Of2(Error error) -> failure <- Some(SearchError.Engine error)
+                        | Choice1Of2(Ok _) -> invalidOp "submit did not return a completed turn"
             finally
                 for _, _, _, _, _, choices in pending do choices.Dispose()
 
@@ -368,7 +389,8 @@ module Search =
             | Some error -> Error error
             | None ->
                 timer.Stop()
-                Ok { CompletedPaths = completed; IncompletePaths = incomplete; PolicyRejectedPaths = rejected
+                Ok { CompletedPaths = completed; PathsWithUnquantifiedDamage = pathsWithUnquantifiedDamage
+                     IncompletePaths = incomplete; PolicyRejectedPaths = rejected
                      VisitedNodes = visited; MaxDepthReached = deepest
                      Elapsed = timer.Elapsed; NodeLimitReached = truncated }
 
