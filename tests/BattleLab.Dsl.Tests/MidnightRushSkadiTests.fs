@@ -141,13 +141,19 @@ let sweetieDriverCountersTheActualAttackerOnce () =
     (unit ambusher (stats (speed 80) (max_hp 2000)) (element fire)
       (skill hit (slot 1) (input_targets enemies 1) (effect twice (each chosen (attack_contact) (attack_contact)))))
     (scenario (seed 33) (max_turns 2)
-      (fighter s midnight-rush-skadi blue (gauge 100) (growth 3) (max_hp 800))
+      (fighter s midnight-rush-skadi blue (gauge 100) (growth 3) (max_hp 800) (critical_rate 0%) (damage_increase 0%))
       (fighter e ambusher red (gauge 99))
       (act s sweetie-driver)
       (act e hit s))
     """
     let counters = result.Events |> List.choose (function SkillUsed trace when trace.Action.Kind = Counter -> Some trace | _ -> None)
     eq [("s","hit-and-hit",["e"])] (counters |> List.map (fun trace -> trace.Action.ActorId,trace.Action.Choice.SkillId,trace.Action.Choice.Targets))
+    let counterDamage = result.Events |> List.choose (function
+        | DamageResolved row when row.Context.TargetId = "e" &&
+                                  (row.Context.Origin |> Option.exists (fun a -> a.Action.Kind = Counter)) -> Some row.HpLost
+        | _ -> None)
+    // A Fire-on-Fire Lv1 counter still receives the single 1.2 multiplier.
+    eq [276] counterDamage
 
 [<TestCase(799, 1)>]
 [<TestCase(800, 2)>]
@@ -196,7 +202,7 @@ let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
     let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
     let scenario = $"""
-    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element neutral)
       (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
     
     (scenario (seed 89) (max_turns 1)
@@ -223,7 +229,7 @@ let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
     let target = if ""="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
     let scenario = $"""
-    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element neutral)
       (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
     
     (scenario (seed 89) (max_turns 1)
@@ -244,7 +250,7 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
     let scenario = $"""
-    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element neutral)
       (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
     
     (scenario (seed 89) (max_turns 1)
@@ -255,3 +261,26 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "catch-me-if-you-can")) -> Some row.HpLost | _ -> None)
     eq [damage] hits
+
+[<Test>]
+let sweetieDriverHasPermanentAttackAdvantageWithoutRushOrGrowth () =
+    let elements = ["fire"; "water"; "earth"; "light"; "dark"; "neutral"]
+    let foes =
+        elements |> List.map (fun e ->
+            $"(unit foe-{e} (element {e}) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))")
+        |> String.concat "\n"
+    let fighters = elements |> List.map (fun e -> $"(fighter {e} foe-{e} red)") |> String.concat "\n"
+    let result = run $"""
+    {foes}
+    (scenario (seed 17) (max_turns 1)
+      (fighter s midnight-rush-skadi blue (growth 3) (gauge 100) (max_hp 400)
+        (critical_rate 0%%) (damage_increase 0%%))
+      {fighters}
+      (act s sweetie-driver))
+    """
+    let skadi = result.State.Units["s"]
+    eq false (Map.containsKey "midnight-skadi-rush" skadi.Statuses)
+    eq Fire (EffectiveStats.element skadi)
+    for e in elements do
+        // Base Lv1: (400 × 25%) × 1.13; advantage × 1.2, truncated once.
+        eq (if e = "neutral" then 113 else 135) (10000 - result.State.Units[e].Hp)
