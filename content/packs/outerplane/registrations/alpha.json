@@ -32,7 +32,9 @@
         "https://kr.outerpedia.com/characters/alpha",
         "https://outerpedia.com/characters/alpha",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000007.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 스탯; 효과 적중 분리",
       "observations": [
@@ -47,6 +49,10 @@
         {
           "rule": "확률 대상별 판정, 버스트 누적, 1턴 장비 효과의 턴 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -54,11 +60,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해 및 장비 +10 처치 효과",
-          "specification": "스킬 피해·피해 강화와 처치 시 1턴 효과 적중 증가",
-          "missing": "공격 피해 계수와 +10 입장 효과 승계 근거 미확인",
-          "required": "치명·비치명 피해 실측으로 계수 도출, 처치 후 장비 상태와 입장 상태 확인",
-          "impact": "자신의 공격으로 HP를 감소시키거나 +10 효과를 발생시키지 않으며, +10은 기본 입장 효과만 보존하는 가설입니다.",
+          "subject": "장비 +10 처치 효과",
+          "specification": "처치 확정 시 1턴 효과 적중 증가",
+          "missing": "장비 상태의 입장 효과 승계와 처치 후 별도 효과",
+          "required": "처치 후 장비 상태와 입장 상태 확인",
+          "impact": "공격 피해는 반영하지만 +10은 기본 입장 효과만 보존하는 가설을 유지한다.",
           "observation": "observations/alpha.md"
         },
         {
