@@ -8,7 +8,10 @@
       "dependencies": [
         "outerplane/outerplane-silence",
         "outerplane/midnight-skadi-rush",
-        "outerplane/midnight-skadi-passive-protection"
+        "outerplane/midnight-skadi-passive-protection",
+        "outerplane/midnight-skadi-shield",
+        "outerplane/midnight-skadi-entry-shield",
+        "outerplane/midnight-skadi-counter"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -17,6 +20,7 @@
         "https://kr.outerpedia.com/characters/midnight-rush-skadi",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000114.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
@@ -38,24 +42,16 @@
         }
       ],
       "limitations": [
-        "질주 중 S1은 적 반응 차단을 보존하는 비정량 접촉입니다. S1 누적에 따른 S3 보정, 특정 적 피해·실드는 산출하지 않습니다."
+        "질주 중 S1은 적 반응 차단을 보존하는 비정량 접촉입니다. 두 실드의 중첩·흡수 순서와 실제 반격 경계는 미검증입니다."
       ],
-      "scope": "체력 비례 정량 피해(질주 중 S1 제외), 질주·받는 피해·행동 게이지·반응 차단·추가타·버스트·장비",
+      "scope": "체력 비례 정량 피해(질주 중 S1 제외), 질주·받는 피해·행동 게이지·반응 차단·추가타·버스트·장비·S2 실드/반격·S3 단축·6성 입장 실드",
       "omissions": [
         {
-          "subject": "질주 중 S1 피해, 별도 피해 보정 및 실드",
-          "specification": "질주 상태의 S1 피해와 반응 차단, S1의 S3 피해 스택, S2/6성 실드 및 보스·이레귤러·성장 관통 보정",
+          "subject": "질주 중 S1 피해·별도 피해 보정",
+          "specification": "질주 S1 피해 및 반응 차단, S3 누적 피해, 보스·이레귤러와 성장 관통 보정",
           "missing": "정량 접촉의 상태별 응답 정책, 누적의 제거/초기화 조건 및 적 범주 계약",
           "required": "게임 관측과 상태별 접촉·스택 수명·보스 및 특수 대상 조건 확인",
-          "impact": "질주 상태 S1 피해, S3 누적 보정 및 실드 흡수는 계산하지 않음",
-          "observation": "observations/midnight-rush-skadi.md"
-        },
-        {
-          "subject": "강화 지속 감소·반격",
-          "specification": "S3의 낮은 최대 체력 대상 강화 −1턴 및 S2의 자체 반격",
-          "missing": "강화 지속 감소와 정확한 공용 반격 계약",
-          "required": "기존 상태 정책 및 게임 발동 경계 확인",
-          "impact": "대상 강화 유지와 반격으로 인한 후속 턴을 가정하지 않음",
+          "impact": "질주 S1 피해와 S3의 누적·상대 종류별 보정은 계산하지 않음",
           "observation": "observations/midnight-rush-skadi.md"
         },
         {
@@ -148,6 +144,72 @@
         "가시적인 턴 순서·받는 피해·반응만 분석하며 스킬 피해를 산출하지 않음"
       ],
       "scope": "지속 피해 50% 감소, 침묵과 게이지 감소 면역",
+      "omissions": []
+    },
+    {
+      "id": "midnight-skadi-shield",
+      "kind": "status",
+      "name": "미드나이트 스카디 스위티 드라이버 실드",
+      "file": "statuses/midnight-skadi-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "S2 모든 버스트에서 시전자 최대 HP 20%, 2/3턴",
+      "evidence": [
+        {
+          "rule": "S2 모든 버스트에서 시전자 최대 HP 20%, 2/3턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "midnight-skadi-entry-shield",
+      "kind": "status",
+      "name": "미드나이트 스카디 6성 입장 실드",
+      "file": "statuses/midnight-skadi-entry-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "6성 입장 시 시전자 최대 HP 20%, 해제 불가 1턴",
+      "evidence": [
+        {
+          "rule": "6성 입장 시 시전자 최대 HP 20%, 해제 불가 1턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "midnight-skadi-counter",
+      "kind": "status",
+      "name": "미드나이트 스카디 반격",
+      "file": "statuses/midnight-skadi-counter.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "5/19 공식 출시 및 Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "S2 반격 허용 상태, 2/3턴",
+      "evidence": [
+        {
+          "rule": "S2 반격 허용 상태, 2/3턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
       "omissions": []
     }
   ],
