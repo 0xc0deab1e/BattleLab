@@ -92,3 +92,15 @@ let growthDamageIsReplacedRatherThanAccumulating (growth: int) (id: string) (ap:
  (fighter d dummy red) (act l hail-mother-nature d))""")
     eq [id] (r.State.Units["l"].Statuses |> Map.keys |> List.ofSeq)
     eq ap r.State.Units["l"].ActionPoints
+
+[<TestCase("", 116)>]
+[<TestCase("(equipment laine-ee)", 139)>]
+[<TestCase("(equipment laine-ee-plus10)", 139)>]
+[<TestCase("(equipment laine-ee laine-ee-plus10)", 139)>]
+let upgradedGearStillGrantsOneSpeedDamageBonus equipment (damage:int) =
+    let result = run (units + $"""
+    (scenario (seed 17) (max_turns 1)
+      (fighter l laine blue (growth 2) (speed 200) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) {equipment})
+      (fighter e dummy red) (act l hail-mother-nature e))
+    """)
+    eq damage (10000-result.State.Units["e"].Hp)
