@@ -64,8 +64,8 @@
       ],
       "omissions": [
         {
-          "subject": "6성 대상 HP·관리자 보스 피해",
-          "specification": "6성 대상 HP·관리자 보스 피해",
+          "subject": "6성 대상 HP 추가 보정",
+          "specification": "6성 대상 HP 추가 보정",
           "missing": "추가 조건을 적용할 대상과 전투 계약 확인",
           "required": "원본 효과 및 실전 관측 비교",
           "impact": "직접 공격, 관리자 일반 피해, 대상 수 및 누적 사망 보정을 반영합니다. 6성 대상 HP와 보스 조건은 별도 검수합니다.",

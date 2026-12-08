@@ -316,3 +316,18 @@ let caretakerChoosesSeparateFirstSkillClip growth damage =
       (fighter enemy dummy red)
       (act actor the-gods-in-heaven enemy))"""
     eq (10000-damage) result.State.Units["enemy"].Hp
+
+[<TestCase(3, true, 150)>]
+[<TestCase(5, false, 253)>]
+[<TestCase(5, true, 351)>]
+let caretakerAddsTheBossBonusOnlyWhileActive (growth:int) boss (expected:int) =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element dark) {tags} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter a demiurge-astei blue (growth {growth}) (gauge 100) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%))
+      (fighter e foe red)
+      (act a the-gods-in-heaven e))
+    """
+    eq expected (10000-result.State.Units["e"].Hp)
