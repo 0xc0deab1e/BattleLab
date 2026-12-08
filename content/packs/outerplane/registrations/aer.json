@@ -15,7 +15,9 @@
         "https://kr.outerpedia.com/characters/aer",
         "https://outerpedia.com/characters/aer",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000055.json",
-        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
       "scope": "해제·치명 강화·조건부 추가 턴·버스트 쿨타임·초월",
@@ -30,6 +32,10 @@
         {
           "rule": "해제 면역 및 다중 부여 시 기존 정책",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -37,11 +43,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해와 처치",
-          "specification": "피해 및 대상 처치 시 추가 턴; 조건부 피해·버스트·관통",
-          "missing": "확정 피해 계수와 보스 분류",
-          "required": "게임 관측 및 엔진 지원 확인",
-          "impact": "피해 및 처치 분기의 추가 턴을 산출하지 않음",
+          "subject": "처치 추가 턴·보스 보정",
+          "specification": "처치 추가 턴·보스 보정",
+          "missing": "해당 조건의 실전 검증",
+          "required": "원본 레코드와 재현 가능한 게임 관측 비교",
+          "impact": "일반과 버스트의 공격계수는 반영합니다. 처치에 의한 추가 턴과 지속성 보스 보정은 별도 검수합니다.",
           "observation": "observations/aer.md"
         },
         {
