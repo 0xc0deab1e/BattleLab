@@ -138,7 +138,13 @@
       "baseline": "Outerpedia GV 1.11.702 고정 원본과 한국어 도감",
       "scope": "S2 B2/B3 최고 공격력 아군이 피격 시 자기 기본 공격으로 반격하는 2턴 상태",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "S2 B2/B3 최고 공격력 아군이 피격 시 자기 기본 공격으로 반격하는 2턴 상태 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [
