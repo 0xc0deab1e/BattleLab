@@ -116,7 +116,7 @@ try {
     }] });
     assert.deepEqual(weakness.events.filter(event => ['weakness_gauge_changed', 'break_entered', 'break_recovered'].includes(event.kind))
         .map(({ kind, data }) => [kind, data.unitId, data.after ?? null]),
-        [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b'], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b']]);
+        [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b', null], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b', null]]);
     assert.deepEqual(weakness.state.units.find(unit => unit.id === 'b').weaknessGauge, { current: 5, maximum: 5 });
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
