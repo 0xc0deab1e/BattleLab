@@ -34,7 +34,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, Lv.120 6성 기아스 ON 표시값",
-      "scope": "광역 공격 접촉, 피격 우선도와 CT, 효과저항, 버스트 AP, 6성 입장 AP",
+      "scope": "광역 공격 접촉, 피격 우선도와 CT, 효과저항, 버스트 AP, 6성 입장 AP·B3 공격 한정 관통",
       "observations": [
         "observations/orox.md"
       ],
@@ -53,15 +53,15 @@
         }
       ],
       "limitations": [
-        "공격은 HP를 감소시키지 않으며 전용장비 효과를 시뮬레이션하지 않습니다."
+        "원본 공격계수와 B3 관통을 반영합니다. 전용장비 저체력 반격 및 장비 상시 효과는 미확인입니다."
       ],
       "omissions": [
         {
-          "subject": "B3 관통·WG·체인",
-          "specification": "B3 관통·WG·체인",
+          "subject": "WG·체인",
+          "specification": "WG·체인·별도 협공",
           "missing": "추가 조건의 정확한 수치와 발동 시점",
           "required": "원본 레코드와 실전 관측 비교",
-          "impact": "일반/버스트 계수와 HP 피해율은 반영하며, B3 관통 및 전용 협공을 포함한 체인 효과는 별도 검수합니다.",
+          "impact": "WG·체인 및 전용 협공 효과는 별도 검수.",
           "observation": "observations/orox.md"
         },
         {
