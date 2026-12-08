@@ -1,0 +1,330 @@
+{
+  "entries": [
+    {
+      "id": "demiurge-saeran",
+      "kind": "unit",
+      "name": "Demiurge Saeran",
+      "localizedNames": {
+        "ko": "데미우르고스 세이란"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      },
+      "file": "units/demiurge-saeran.battle",
+      "dependencies": [
+        "outerplane/demiurge-saeran-ee-attack",
+        "outerplane/demiurge-saeran-growth-boss",
+        "outerplane/demiurge-saeran-growth-debuff",
+        "outerplane/demiurge-saeran-growth-pierce",
+        "outerplane/demiurge-saeran-protected",
+        "outerplane/demiurge-saeran-protected-assembled",
+        "outerplane/demiurge-saeran-sin",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-defense-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "전환 전 S1/버스트 정량 피해·해제·자해·추가 턴·초기화, S3 방어/치명 피해·팀 AP·자해, 죄업 중 일부 제약과 성장·장비",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-saeran.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-saeran.md"
+        },
+        {
+          "subject": "transform-before-defeat",
+          "specification": "HP가 0일 때 마신 전환, AP를 입장 기준 재설정, 효과/장비 갱신, 즉시 별도 공격과 스킬 세트",
+          "missing": "사망 전환/형태별 액션·스탯 초기화 계약과 형태 원본",
+          "required": "사망 전환/형태별 액션·스탯 초기화 계약과 형태 원본",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-saeran.md"
+        },
+        {
+          "subject": "status-family-mitigation",
+          "specification": "죄업의 실드·부활·소생 등 전부 금지와 강화 촉진",
+          "missing": "효과 가족 차단 및 강화 강도 변경",
+          "required": "효과 가족 차단 및 강화 강도 변경",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-saeran.md"
+        },
+        {
+          "subject": "protected-quantified-hit",
+          "specification": "6성 보호 S1에 정량 피해 동시 적용",
+          "missing": "정량 타격과 적 반응 억제 결합",
+          "required": "정량 타격과 적 반응 억제 결합",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/demiurge-saeran.md"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-saeran-sin",
+      "kind": "status",
+      "name": "demiurge saeran sin",
+      "file": "statuses/demiurge-saeran-sin.battle",
+      "dependencies": [
+        "outerplane/outerplane-immortality",
+        "outerplane/outerplane-invincibility"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "죄업의 회복 제한·최종 피격 피해 반감 및 공용 불사/무적 면역",
+      "evidence": [
+        {
+          "rule": "죄업의 회복 제한·최종 피격 피해 반감 및 공용 불사/무적 면역",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-growth-pierce",
+      "kind": "status",
+      "name": "demiurge saeran growth pierce",
+      "file": "statuses/demiurge-saeran-growth-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "4성 팀 관통 +10%p",
+      "evidence": [
+        {
+          "rule": "4성 팀 관통 +10%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-growth-boss",
+      "kind": "status",
+      "name": "demiurge saeran growth boss",
+      "file": "statuses/demiurge-saeran-growth-boss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "5성 보스 피해 증가",
+      "evidence": [
+        {
+          "rule": "5성 보스 피해 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-growth-debuff",
+      "kind": "status",
+      "name": "demiurge saeran growth debuff",
+      "file": "statuses/demiurge-saeran-growth-debuff.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "5성 대상 약화 1개당 피해 증가",
+      "evidence": [
+        {
+          "rule": "5성 대상 약화 1개당 피해 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-protected",
+      "kind": "status",
+      "name": "demiurge saeran protected",
+      "file": "statuses/demiurge-saeran-protected.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "6성 추가 관통 및 반응 차단",
+      "evidence": [
+        {
+          "rule": "6성 추가 관통 및 반응 차단",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-ee-attack",
+      "kind": "status",
+      "name": "demiurge saeran ee attack",
+      "file": "statuses/demiurge-saeran-ee-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "전용장비 공격력 +30%",
+      "evidence": [
+        {
+          "rule": "전용장비 공격력 +30%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-saeran-protected-assembled",
+      "kind": "status",
+      "name": "demiurge saeran protected assembled",
+      "file": "statuses/demiurge-saeran-protected-assembled.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "https://kr.outerpedia.com/characters/demiurge-saeran",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/demiurge-saeran.md"
+      ],
+      "scope": "6성 조립 입력 반응 차단 표식",
+      "evidence": [
+        {
+          "rule": "6성 조립 입력 반응 차단 표식",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "demiurge-saeran-regression",
+      "file": "scenarios/demiurge-saeran-regression.battle",
+      "definitions": [
+        "outerplane/demiurge-saeran"
+      ],
+      "description": "전환 전 S3 강화 지속시간·AP 및 99% 고정 자해를 검증한다."
+    }
+  ]
+}

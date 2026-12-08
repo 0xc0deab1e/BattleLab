@@ -1,0 +1,42 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 10,
+    "dummy": 12000,
+    "friend": 1000
+  },
+  "skills": [
+    "authority-of-pain"
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 100,
+      "gauge": "0",
+      "cooldowns": {
+        "authority-of-pain": 3
+      },
+      "statuses": [
+        "demiurge-saeran-sin"
+      ]
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "80",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "friend": {
+      "actionPoints": 100,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-critical-damage-up",
+        "outerplane-defense-up"
+      ]
+    }
+  }
+}
