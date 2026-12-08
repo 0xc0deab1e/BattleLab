@@ -16,7 +16,9 @@
       "sources": [
         "https://kr.outerpedia.com/characters/idith",
         "https://outerpedia.com/characters/idith",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000010.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000010.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
         "observations/idith.md"
@@ -29,6 +31,10 @@
         {
           "rule": "접촉당 반격 제한 및 공격자에게 예약하는 순서",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -36,11 +42,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해·체인",
-          "specification": "기본 피해·방어력 비례·반격 피해·버스트 피해, 장비 수속성 피해 감소, WG/체인",
-          "missing": "정량 계수와 WG/체인 모델",
-          "required": "피해 관측과 체인 모델",
-          "impact": "피해와 브레이크는 예측하지 않습니다.",
+          "subject": "앙심 반격 방지·장비·WG/체인",
+          "specification": "앙심 반격 방지·장비·WG/체인",
+          "missing": "일부 타격 분기의 피해 수치와 보호 또는 효과 계약",
+          "required": "원본 클립 확인 및 반응을 보존하는 정량 계약 검증",
+          "impact": "S1/S3·버스트는 정량화, S2는 기존 반격 방지 접촉을 유지합니다.",
           "observation": "observations/idith.md"
         },
         {

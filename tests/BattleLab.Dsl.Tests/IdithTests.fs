@@ -21,6 +21,14 @@ let private counterUses events =
         | SkillUsed trace when trace.Action.Choice.SkillId = "antipathy" -> Some trace.Action
         | _ -> None)
 
+
+let private runCoefficient scenario =
+    let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(packRoot, "units/idith.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 1, "", true, 2)>]
 [<TestCase(2, 1, "(equipment idith-ee)", true, 1)>]
 [<TestCase(3, 1, "(equipment idith-ee)", false, 2)>]
@@ -58,7 +66,7 @@ let swordcraftUsesPublishedDurationAndCooldown level status duration cooldown =
     let result = run $"""
     {helper}
     (scenario (seed 1) (max_turns 1)
-      (fighter i idith blue (gauge 100) (growth 6) (levels (noble-swordcraft {level})))
+      (fighter i idith blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (growth 6) (levels (noble-swordcraft {level})))
       (fighter d idith-test-helper red)
       (act i noble-swordcraft d))
     """
@@ -74,7 +82,7 @@ let burstCallsSingleEligibleAllyOnOriginalTarget burst growth ap =
     let result = run $"""
     {helper}
     (scenario (seed 1) (max_turns 1)
-      (fighter i idith blue (gauge 100) (growth {growth}) (ap {ap}))
+      (fighter i idith blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (growth {growth}) (ap {ap}))
       (fighter a idith-test-helper blue)
       (fighter d idith-test-helper red)
       (act i triple-slash (burst {burst}) d))
@@ -85,3 +93,49 @@ let burstCallsSingleEligibleAllyOnOriginalTarget burst growth ap =
             | _ -> None)
     eq [ (Selected, "i", ["d"]); (Assist, "a", ["d"]) ] actions
     eq 0 result.State.Units["i"].ActionPoints
+
+[<TestCase(1,0,143)>]
+[<TestCase(2,0,149)>]
+[<TestCase(3,0,155)>]
+[<TestCase(4,0,166)>]
+[<TestCase(5,0,189)>]
+[<TestCase(1,1,143)>]
+[<TestCase(5,1,189)>]
+[<TestCase(1,2,206)>]
+[<TestCase(5,2,272)>]
+[<TestCase(1,3,231)>]
+[<TestCase(5,3,305)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor idith blue (gauge 100) (growth 5) (ap 300) (attack 100) (defense 1000)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (triple-slash {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor triple-slash {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,213)>]
+[<TestCase(2,0,223)>]
+[<TestCase(3,0,223)>]
+[<TestCase(4,0,233)>]
+[<TestCase(5,0,243)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" || (false && tier=3) then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor idith blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (noble-swordcraft {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor noble-swordcraft {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
