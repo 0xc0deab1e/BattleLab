@@ -1,0 +1,2 @@
+(status santa-luna-gear-attack (category unique) (dispellable false) (duration permanent)
+ (stacking independent) (modifier attack rate 15% always dynamic))

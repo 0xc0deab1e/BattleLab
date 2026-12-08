@@ -1,0 +1,17 @@
+{
+  "seed": "77",
+  "turns": "3",
+  "outcome": { "kind": "ongoing" },
+  "hp": { "l": 600, "e": 547 },
+  "skills": ["gifty-holiday", "santa-cannon", "gifty-holiday"],
+  "bursts": [{ "skillId": "santa-cannon", "burstLevel": 3 }],
+  "checks": {
+    "l": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": { "gifty-holiday": 4 },
+      "statuses": ["santa-luna-gift-boxes", "santa-luna-growth-pierce", "santa-luna-holiday-master"]
+    },
+    "e": { "actionPoints": 0, "gauge": "50/67", "cooldowns": {}, "statuses": [] }
+  }
+}
