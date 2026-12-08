@@ -415,3 +415,29 @@ let repentReadsOnlyEarlierUsesForItsQuantifiedHit () =
         | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.HpLost
         | _ -> None)
     eq [130; 156] hits
+
+[<TestCase(2,120,0)>]
+[<TestCase(3,160,30)>]
+let auditBurstPenetrationAttachesOnlyToEnhancedDamage tier cost (percent:int) =
+    let target = if tier=2 then "" else ""
+    let source = $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element water) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter actor ame blue (growth 5) (gauge 100) (attack 100) (max_hp 1000)
+        (ap {cost}) (critical_rate 0%%) (damage_increase 0%%))
+      (fighter e foe red)
+      (act actor blooming (burst {tier}){target}))
+    """
+    let unitPath = Path.Combine(root, "units/ame.battle")
+    let statuses = Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    let result = Dsl.loadMany (("ame-burst-pierce.battle",source)::content) |> ok |> Scenario.run |> ok
+    let found =
+        result.Events
+        |> List.choose (function
+            | DamageResolved row when row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "blooming") ->
+                Some row.Context.Profile.Policy.PenetrationBonus
+            | _ -> None)
+    eq false (List.isEmpty found)
+    for value in found do
+        eq (bigint percent * value.Denominator) (100I * value.Numerator)
