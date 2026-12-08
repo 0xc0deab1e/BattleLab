@@ -82,7 +82,7 @@
       "name": "화상 표시",
       "file": "statuses/eternal-burn-marker.battle",
       "dependencies": [],
-      "implementation": "Partial",
+      "implementation": "Implemented",
       "verification": "Untested",
       "sources": [
         "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
