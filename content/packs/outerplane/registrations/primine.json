@@ -22,16 +22,19 @@
       "dependencies": [
         "outerplane/outerplane-debuff-immunity",
         "outerplane/outerplane-freeze",
-        "outerplane/outerplane-silence"
+        "outerplane/outerplane-silence",
+        "outerplane/primine-barrier"
       ],
       "implementation": "Partial",
       "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/primine",
-        "https://annoucements.outerplane.major7.kr/2026/02/09/260210_update_jp/"
+        "https://annoucements.outerplane.major7.kr/2026/02/09/260210_update_jp/",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
-      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·침묵 상태·초월 HP·AP 및 전용장비 +10",
+      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·실드·침묵 행동 제한·초월 HP·AP 및 전용장비 +10",
       "observations": [
         "observations/primine.md"
       ],
@@ -46,23 +49,15 @@
         }
       ],
       "limitations": [
-        "실드 및 일반 침묵의 행동 제한은 미구현이다. 실제 게임과의 대조는 수행하지 않았다."
+        "실드 중첩·피해 조건 및 침묵의 자동 반응 범위는 인게임에서 검증하지 않았다."
       ],
       "omissions": [
         {
-          "subject": "실드와 레테",
-          "specification": "S3 실드 및 실드 아군 피해 증가, 속성 조건부 피해 감소",
-          "missing": "실드 계수와 조건부 피해 모델",
-          "required": "실드 수치 관측 및 장비 규칙 확인",
-          "impact": "실드 생존 효과와 피해 보너스 제외",
-          "observation": "observations/primine.md"
-        },
-        {
-          "subject": "일반 침묵",
-          "specification": "침묵 중 사용 가능 스킬 제한",
-          "missing": "행동 선택 제한",
-          "required": "침묵 규칙 모델링",
-          "impact": "상태와 면역만 처리",
+          "subject": "실드 보유 시 피해 보너스와 레테",
+          "specification": "실드 아군 피해 증가 및 장비의 속성 조건부 피해 감소",
+          "missing": "조건부 피해 규칙",
+          "required": "실드 보유 범위와 장비 규칙 실측",
+          "impact": "실드 자체는 반영하고 피해 보너스는 제외",
           "observation": "observations/primine.md"
         },
         {
@@ -74,6 +69,34 @@
           "observation": "observations/primine.md"
         }
       ]
+    },
+    {
+      "id": "primine-barrier",
+      "kind": "status",
+      "name": "프리미네 천벌 실드",
+      "file": "statuses/primine-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.702, 2000113_3_3",
+      "scope": "프리미네 최대 HP 20%만큼 흡수하는 3턴 S3 아군 실드",
+      "observations": [
+        "observations/primine.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Caster HP 200‰, MY_TEAM, 3턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "다른 실드와의 동시 적용이나 교체 우선순위는 미관측이다."
+      ],
+      "omissions": []
     }
   ],
   "scenarios": [
