@@ -12,7 +12,7 @@ let private pack =
     [ for file in [ "units/core-fusion-eternal.battle"; "statuses/outerplane-defense-down.battle"
                     "statuses/outerplane-speed-down.battle"; "statuses/outerplane-heal-block.battle"
                     "statuses/outerplane-attack-down.battle"; "statuses/outerplane-attack-up.battle"
-                    "statuses/outerplane-speed-up.battle" ] do
+                    "statuses/outerplane-speed-up.battle"; "statuses/fusion-eternal-burst-shield.battle" ] do
           yield file, File.ReadAllText(Path.Combine(root, file)) ]
 
 let private dummy = """
@@ -173,3 +173,25 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor death-sentence {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,5,0,0,0)>]
+[<TestCase(1,5,70,250,1)>]
+[<TestCase(3,5,105,250,2)>]
+[<TestCase(5,5,140,250,3)>]
+let auditShieldUsesPinnedStatAndTargets level growth cost amount tier =
+    let burst = if tier=0 then "" else $"(burst {tier})"
+    let result = runCoefficient $"""
+    (unit dummy (stats (speed 1) (max_hp 10000) (attack 500)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter s core-fusion-eternal blue (gauge 100) (growth {growth}) (ap {cost})
+        (max_hp 1000) (attack 100) (critical_rate 0%%) (levels (guiding-lantern {level})))
+      (fighter a dummy blue)
+      (fighter e dummy red)
+      (act s guiding-lantern {burst} e))
+    """
+    for id in ["s";"a";"e"] do
+        let barrier = result.State.Units[id].Statuses |> Map.tryFind "fusion-eternal-burst-shield"
+        eq (amount > 0 && List.contains id ["s"]) (Option.isSome barrier)
+        barrier |> Option.iter (fun xs ->
+            eq (Rational.ofInt amount) xs.Head.Value
+            eq (Some 1) xs.Head.RemainingTurns)
