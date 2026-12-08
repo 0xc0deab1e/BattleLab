@@ -1,0 +1,1 @@
+(status fatal-team-growth (category unique) (dispellable false) (stacking add_stacks 2) (modifier attack rate 1/20 always dynamic))
