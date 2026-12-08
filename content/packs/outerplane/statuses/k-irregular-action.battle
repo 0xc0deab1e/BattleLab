@@ -1,0 +1,2 @@
+(status k-irregular-action
+ (category unique) (duration owner_turn_end 1) (dispellable false) (stacking replace))

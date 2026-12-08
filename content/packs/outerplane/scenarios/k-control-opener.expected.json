@@ -29,6 +29,7 @@
         "sliding-uppercut": 2
       },
       "statuses": [
+        "k-burst-shield",
         "k-growth-damage-reduction"
       ]
     }
