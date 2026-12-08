@@ -17,6 +17,13 @@ let private pack =
 let private run source =
     Dsl.loadMany (("skadi-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/skadi.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(3, 3, 2)>]
 [<TestCase(4, 2, 2)>]
 [<TestCase(5, 2, 3)>]
@@ -67,7 +74,7 @@ let closeRangeCarriesSingleAllyAssistAcrossBursts tier growth ap =
         "(unit helper (stats (speed 1) (max_hp 1000) (attack 5000)) (skill poke (slot 1) (input_targets enemies 1) (effect fixture-hit (targets chosen (profile_damage attack true false true 13))) (effect fixture-ap (targets self (ap 19)))))"
         "(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
         "(scenario (seed 17) (max_turns 1)"
-        $"  (fighter s skadi blue (gauge 100) (growth {growth}) (ap {ap}) (levels (close-range-fire 5)))"
+        $"  (fighter s skadi blue (gauge 100) (growth {growth}) (ap {ap}) (attack 1) (critical_rate 0%%) (levels (close-range-fire 5)))"
         "  (fighter a helper blue)"
         "  (fighter e dummy red)"
         $"  (act s close-range-fire (burst {tier}) e))" ]
@@ -76,4 +83,67 @@ let closeRangeCarriesSingleAllyAssistAcrossBursts tier growth ap =
     eq (Some 1) result.State.Units["a"].Statuses["outerplane-attack-up"].Head.RemainingTurns
     eq false (result.State.Units["s"].Statuses.ContainsKey "outerplane-attack-up")
     eq 19 result.State.Units["a"].ActionPoints
-    eq 987 result.State.Units["e"].Hp
+    eq 982 result.State.Units["e"].Hp // 5 minimum-damage hits, then the 13-damage ally assist.
+
+[<TestCase(1,0,85)>]
+[<TestCase(2,0,95)>]
+[<TestCase(3,0,95)>]
+[<TestCase(4,0,106)>]
+[<TestCase(5,0,116)>]
+[<TestCase(1,1,85)>]
+[<TestCase(5,1,116)>]
+[<TestCase(1,2,85)>]
+[<TestCase(5,2,116)>]
+[<TestCase(1,3,85)>]
+[<TestCase(5,3,116)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor skadi blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (close-range-fire {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor close-range-fire {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,105)>]
+[<TestCase(2,0,115)>]
+[<TestCase(3,0,115)>]
+[<TestCase(4,0,115)>]
+[<TestCase(5,0,135)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor skadi blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (critical_damage 50%%) (damage_increase 0%%) (levels (mid-range-acrobatic-shooting {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor mid-range-acrobatic-shooting {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,98)>]
+[<TestCase(2,0,108)>]
+[<TestCase(3,0,108)>]
+[<TestCase(4,0,108)>]
+[<TestCase(5,0,128)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor skadi blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (voltaic-arrowstorm {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor voltaic-arrowstorm {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
