@@ -33,7 +33,9 @@
         "https://kr.outerpedia.com/characters/tamara",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000060.json",
         "https://annoucements.outerplane.vagames.co.kr/2025/12/15/251216_update_kr/",
-        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/260210_update_kr/"
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/260210_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, Lv.120 6성 Geas ON",
       "scope": "치명 협공·팀 버프와 침묵·방어 감소·버스트·초월·장비 입장 AP",
@@ -48,6 +50,10 @@
         {
           "rule": "공통 발동 롤, 대상별 저항 및 선택 행동 협공 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -55,11 +61,11 @@
       ],
       "omissions": [
         {
-          "subject": "광역 치명 기반 쿨타임·이레귤러 관통",
-          "specification": "치명 적중 후 적 모든 스킬 CT 증가 및 이레귤러 관통 누적",
-          "missing": "모든 스킬 CT 증가와 이레귤러 분류",
+          "subject": "협공 속도 피해·WG·체인",
+          "specification": "협공 속도 피해, WG 및 체인 표식",
+          "missing": "협공 정량 근거와 체인 시스템",
           "required": "저항과 무쿨타임 슬롯 검증",
-          "impact": "쿨타임 교란·보스 관통 분석 불가",
+          "impact": "협공 속도 보정과 체인 미재현",
           "observation": "observations/tamara.md"
         },
         {
