@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-speed-up",
-        "outerplane/outerplane-speed-down"
+        "outerplane/outerplane-speed-down",
+        "outerplane/dahlia-burst-shield"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -55,18 +56,40 @@
         }
       ],
       "limitations": [
-        "정량 피해·실드와 일부 성장 효과 미지원; 게임 실측 대조 없음."
+        "게임 실측 대조 없음. B2의 대상 적중·빙결 판정과 원본의 장비·성장 범위는 미확인."
       ],
       "omissions": [
         {
-          "subject": "실드·보스/장비 피해·초월 적중·체인",
-          "specification": "실드·보스/장비 피해·초월 적중·체인",
+          "subject": "장비 피해·초월 적중·체인",
+          "specification": "빙결 상대 장비 피해·초월 효과 적중·체인",
           "missing": "추가 효과의 정확한 대상 및 발동 시점",
           "required": "원본 효과와 실전 관측 비교",
-          "impact": "일반과 버스트의 공격계수·빙결 보정을 반영하며 실드·보스·장비·체인은 별도 검수합니다.",
+          "impact": "기본/버스트 정량 피해, 실드와 B2 보스 피해는 반영. 장비, 초월 적중과 체인 제외.",
           "observation": "observations/dahlia.md"
         }
       ]
+    },
+    {
+      "id": "dahlia-burst-shield",
+      "kind": "status",
+      "name": "달리아 앱솔루트 제로 실드",
+      "file": "statuses/dahlia-burst-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
+      "scope": "버스트 모든 단계에서 시전자 공격력 70%의 아군 전체 실드 2턴",
+      "evidence": [
+        {
+          "rule": "고정 BT_SHIELD_BASED_CASTER 700‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [

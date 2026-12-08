@@ -206,3 +206,46 @@ let zeroReadsPreHitFreezeButEnhancedHasItsOwnBonus tier frozen damage =
       (fighter enemy dummy red)
       (act actor absolute-zero{burst}))"""
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(0,0,false,false,90)>]
+[<TestCase(1,60,true,true,90)>]
+[<TestCase(2,90,true,true,135)>]
+[<TestCase(3,120,true,true,170)>]
+let absoluteZeroShieldIsInheritedAndBossDamageOnlyBelongsToBurstTwo tier cost shield boss damage =
+    let tag = if boss then "(combat_tags boss)" else ""
+    let choice = if tier = 0 then "" else $"(burst {tier})"
+    let result = run $"""
+    (unit dummy (stats (speed 1) (max_hp 10000) (attack 1000)) (element water) {tag}
+      (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (growth 5) (ap {cost}) (attack 100) (critical_rate 0%%))
+      (fighter a dummy blue)
+      (fighter e dummy red)
+      (act d absolute-zero {choice}))
+    """
+    for id in ["d";"a"] do
+        let barrier = result.State.Units[id].Statuses |> Map.tryFind "dahlia-burst-shield"
+        eq shield (Option.isSome barrier)
+        barrier |> Option.iter (fun x ->
+            eq (Rational.ofInt 70) x.Head.Value
+            eq (Some 2) x.Head.RemainingTurns)
+    eq (10000-damage) result.State.Units["e"].Hp
+
+[<TestCase(1,60,true)>]
+[<TestCase(3,120,false)>]
+let enhancedDispelIgnoresDispelImmunityAndDoesNotSkipFrozenTargets burst cost remains =
+    let result = run $"""
+    (status buff-protection (category buff) (immunity buff_dispel) (dispellable false))
+    (status ordinary (category buff))
+    (unit dummy (stats (speed 1) (max_hp 10000))
+      (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1
+        (each self (apply buff-protection) (apply ordinary) (apply outerplane-freeze)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter d dahlia blue (gauge 100) (growth 5) (ap {cost}) (attack 100) (effectiveness 9999))
+      (fighter e dummy red)
+      (act d absolute-zero (burst {burst})))
+    """
+    let statuses = result.State.Units["e"].Statuses
+    eq remains (Map.containsKey "ordinary" statuses)
+    eq true (Map.containsKey "buff-protection" statuses)
