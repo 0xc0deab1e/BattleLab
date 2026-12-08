@@ -1,0 +1,49 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 650,
+    "dummy": 12000,
+    "friend": 650
+  },
+  "skills": [
+    "star-shine"
+  ],
+  "bursts": [
+    {
+      "skillId": "star-shine",
+      "burstLevel": 2
+    }
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "star-shine": 2
+      },
+      "statuses": [
+        "outerplane-debuff-immunity",
+        "resonance-hanbyul-resilience"
+      ]
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "80",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "friend": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-debuff-immunity",
+        "resonance-hanbyul-resilience"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+(status resonance-hanbyul-exposure (category debuff) (duration permanent) (stacking add_stacks 3) (modifier damage_reduction flat -0.2 always dynamic))

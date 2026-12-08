@@ -1,0 +1,1 @@
+(status resonance-hanbyul-unbuffable (category debuff) (duration owner_turn_end 2) (stacking refresh_duration) (block_buffs new refresh stack extend))
