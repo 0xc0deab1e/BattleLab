@@ -17,6 +17,13 @@ let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.Rema
 let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
 let private cd skill (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/dianne.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1,20)>]
 [<TestCase(5,30)>]
 let s1AdvancesHighestAttack level points =
@@ -124,3 +131,66 @@ let equipmentGrantsGaugeOnceForMultipleContacts equipment points =
     """
     eq (Rational.ofInt points) result.State.Units["a"].Gauge
     eq (Rational.ofInt (20 + points)) result.State.Units["d"].Gauge
+
+[<TestCase(1,0,98)>]
+[<TestCase(2,0,108)>]
+[<TestCase(3,0,108)>]
+[<TestCase(4,0,118)>]
+[<TestCase(5,0,118)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor dianne blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (hubby-captured {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor hubby-captured {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,72)>]
+[<TestCase(2,0,82)>]
+[<TestCase(3,0,82)>]
+[<TestCase(4,0,82)>]
+[<TestCase(5,0,82)>]
+[<TestCase(1,1,72)>]
+[<TestCase(5,1,82)>]
+[<TestCase(1,2,72)>]
+[<TestCase(5,2,82)>]
+[<TestCase(1,3,97)>]
+[<TestCase(5,3,107)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor dianne blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (not-letting-you-go {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor not-letting-you-go {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,94)>]
+[<TestCase(2,0,104)>]
+[<TestCase(3,0,104)>]
+[<TestCase(4,0,104)>]
+[<TestCase(5,0,104)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element light)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor dianne blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (blessed-wedding-road {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor blessed-wedding-road {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
