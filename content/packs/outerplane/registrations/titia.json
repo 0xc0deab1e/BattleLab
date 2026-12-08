@@ -28,11 +28,13 @@
         "outerplane/titia-ee-damage"
       ],
       "implementation": "Partial",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/titia",
         "https://outerpedia.com/characters/titia",
-        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값(자체 치명 초월 제외)",
       "scope": "방어 감소, 관통 증가, AG, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 누적 피해 증가",
@@ -45,12 +47,13 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "현행 표와 출시 공지 차이의 해석, 영속 상태, 화속 편성 및 행동 종료 범위, Import ID",
+          "rule": "영속 상태, 화속 편성 및 행동 종료 범위, Import ID",
           "level": "Hypothesis"
         }
       ],
       "limitations": [
-        "스킬 레벨별 피해 감소 저하 상태 ID가 다르므로 혼합 레벨 중첩 한도 공유 미지원. 실제 게임 대조 없음."
+        "스킬 레벨별 피해 감소 저하 상태 ID가 다르므로 혼합 레벨 중첩 한도 공유 미지원. 실제 게임 대조 없음.",
+        "비지속성 대상 B2/B3의 추가 AG +10%p는 출시 문구와 원본 조건이 달라 검증 전까지 유지한다."
       ],
       "omissions": [
         {
@@ -70,14 +73,16 @@
       "file": "statuses/titia-reduction.battle",
       "dependencies": [],
       "implementation": "Implemented",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/titia",
         "https://outerpedia.com/characters/titia",
-        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회",
-      "scope": "피해 감소 -15%p, 최대 5중첩",
+      "scope": "피해 감소 -5%p, 최대 5중첩",
       "evidence": [
         {
           "rule": "수치 및 최대 중첩",
@@ -98,14 +103,16 @@
       "file": "statuses/titia-reduction-max.battle",
       "dependencies": [],
       "implementation": "Implemented",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/titia",
         "https://outerpedia.com/characters/titia",
-        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/"
+        "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회",
-      "scope": "피해 감소 -25%p, 최대 5중첩",
+      "scope": "피해 감소 -15%p, 최대 5중첩",
       "evidence": [
         {
           "rule": "수치 및 최대 중첩",

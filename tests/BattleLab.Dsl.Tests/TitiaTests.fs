@@ -24,7 +24,7 @@ let basicIgnoresResistanceButNotImmunity () =
     (unit ward (stats (speed 1) (max_hp 1000)) (innate_immunity outerplane-defense-down)
       (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
-      (fighter t titia blue (gauge 100))
+      (fighter t titia blue (gauge 100) (levels (perfect-rebuttal 5)))
       (fighter a helper red (resilience 99999))
       (fighter b ward red)
       (act t perfect-rebuttal a) (act t perfect-rebuttal b))
@@ -32,9 +32,12 @@ let basicIgnoresResistanceButNotImmunity () =
     eq (Some 2) (duration "outerplane-defense-down" result.State.Units["a"])
     eq false (has "outerplane-defense-down" result.State.Units["b"])
 
-[<TestCase(1,"earth",3,20,2)>]
-[<TestCase(5,"earth",4,20,1)>]
-[<TestCase(5,"water",4,0,1)>]
+[<TestCase(1,"earth",2,20,3)>]
+[<TestCase(2,"earth",2,20,3)>]
+[<TestCase(3,"earth",2,20,2)>]
+[<TestCase(4,"earth",2,20,2)>]
+[<TestCase(5,"earth",3,20,2)>]
+[<TestCase(5,"water",3,0,2)>]
 let s2ElementAndDuration level element turns gauge cooldown =
     let result = run $"""
     (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
@@ -61,11 +64,11 @@ let burstUnlockAndReset growth burst cost gauge =
     """
     eq 0 result.State.Units["t"].ActionPoints
     eq (Rational.ofInt gauge) result.State.Units["t"].Gauge
-    eq (if burst = 3 then 0 else 2) (cd "closing-argument" result.State.Units["t"])
+    eq (if burst = 3 then 0 else 3) (cd "closing-argument" result.State.Units["t"])
 
-[<TestCase(1,"fire",3,15)>]
-[<TestCase(5,"fire",3,25)>]
-[<TestCase(5,"water",4,25)>]
+[<TestCase(1,"fire",3,5)>]
+[<TestCase(5,"fire",3,15)>]
+[<TestCase(5,"water",4,15)>]
 let s3FireTeamConditionAndReduction level element expectedCd reduction =
     let result = run $"""
     (unit helper (stats (speed 1) (max_hp 1000))
@@ -113,3 +116,22 @@ let equipmentDamageStacksCapAtFourAndOnlyFire actions expectedStacks =
     eq (Rational.ofDecimal (decimal expectedStacks * 0.15m))
         (EffectiveStats.value result.State result.State.Units["a"] DamageIncreaseStat)
     eq false (has "titia-ee-damage" result.State.Units["b"])
+
+[<TestCase(1, 70)>]
+[<TestCase(2, 70)>]
+[<TestCase(3, 85)>]
+[<TestCase(4, 85)>]
+[<TestCase(5, 100)>]
+let s1ReportsRankSpecificProcRate level rate =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t titia blue (gauge 100) (levels (perfect-rebuttal {level})))
+      (fighter e helper red)
+      (act t perfect-rebuttal e))
+    """
+    let rates =
+        result.Events |> List.choose (function
+            | EffectApplicationChecked report when report.Kind = StatusEffect "outerplane-defense-down" -> Some report.ActivationRate
+            | _ -> None)
+    eq [Some (Rational.ofDecimal (decimal rate / 100m))] rates
