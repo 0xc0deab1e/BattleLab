@@ -36,10 +36,11 @@
         "outerplane/outerplane-critical-damage-up",
         "outerplane/outerplane-penetration-up",
         "outerplane/lisha-growth-critical",
-        "outerplane/core-fusion-lisha-gear-attack"
+        "outerplane/core-fusion-lisha-gear-attack",
+        "outerplane/cf-lisha-action-pierce"
       ],
       "implementation": "Partial",
-      "scope": "치명 피해 증가 시 S2 단일 전환·쿨타임·대지 게이지·B3 추가 턴·장비 중첩",
+      "scope": "치명 피해 조건부 S2·버스트·장비 중첩과 조건부 S3 관통",
       "evidence": [
         {
           "rule": "융합 해금·기존 초월 보존 및 스킬 레벨, 쿨타임, AP, +10 장비 수치",
@@ -52,18 +53,22 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "치명 피해 조건부 S2·버스트·장비 중첩과 조건부 S3 관통",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "정량 피해 및 방어 무시 효과는 산정하지 않는다."
+        "혼합 광역의 지속성 대상별 관통 보정은 지원하지 않습니다."
       ],
       "omissions": [
         {
-          "subject": "보스·상성 피해와 관통",
-          "specification": "보스·상성 피해와 관통",
-          "missing": "조건의 정확한 대상과 발동 단계",
-          "required": "원본 효과 및 실제 동작 비교",
-          "impact": "일반과 버스트 피해는 반영합니다. 보스·상성 추가 보정과 방어 무시·관통은 별도 검수합니다.",
+          "subject": "S3 광역 대상별 상성 관통",
+          "specification": "S3 광역 대상별 상성 관통",
+          "missing": "원본 해석 또는 현재 엔진의 대상별 실행 지원",
+          "required": "고정 원본과 재현 가능한 관측 또는 공용 엔진 기능",
+          "impact": "시전자 관통 강화 보유 조건은 반영. 지속성에만 적용할 +30%p를 혼합 광역 전체에 적용하지 않음.",
           "observation": "observations/core-fusion-lisha.md"
         },
         {
@@ -115,6 +120,35 @@
       "limitations": [
         "장비 중첩 행동의 자동 반응 포함 여부는 미관측."
       ],
+      "omissions": []
+    },
+    {
+      "id": "cf-lisha-action-pierce",
+      "kind": "status",
+      "name": "코어 융합 리샤 S3 행동 관통 20%p",
+      "file": "statuses/cf-lisha-action-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-lisha",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/12/updateen/",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700005.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702",
+      "scope": "코어 융합 리샤 S3 행동 관통 20%p",
+      "observations": [
+        "observations/core-fusion-lisha.md"
+      ],
+      "evidence": [
+        {
+          "rule": "코어 융합 리샤 S3 행동 관통 20%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
       "omissions": []
     }
   ],
