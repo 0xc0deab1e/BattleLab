@@ -1024,3 +1024,37 @@ let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =
     eq (2 - remaining) (result.Events |> List.sumBy (function StatusRemoved(_, "burn", _, Detonated) -> 1 | _ -> 0))
     eq 0I result.State.Random.DrawCount
 
+
+[<TestCase(false, 10)>]
+[<TestCase(true, 15)>]
+let dotFamilyAndSourceComposeForTicksAndDetonation aura otherBurn =
+    let source = """
+(status burn (category debuff) (stacking independent) (duration owner_turn_end 3)
+  (periodic_damage fire owner_turn_end (fixed 10) 1000 dynamic once))
+(status poison (category debuff) (duration owner_turn_end 3)
+  (periodic_damage poison owner_turn_end (fixed 7) 1000 dynamic once))
+(status amplify (category debuff)
+  (interceptor incoming 0 (scale 150%) (dot_family fire) (source status_source)))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1) (effect burn (targets chosen (apply burn))))
+  (skill blast (input_targets enemies 1)
+    (effect grant (each chosen (apply burn) (apply poison) (apply amplify)))
+    (effect count (each chosen (ap (dot_count target fire)) (ap (dot_count target fire actor))))
+    (effect blast (targets chosen (explode_dot (family fire from actor) 1000 keep)))))
+(unit dummy (stats (speed 80) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 2) (max_turns 3) (fighter a caster red (gauge 100)) (fighter c caster red (gauge 90))
+  (fighter b dummy blue (gauge 80)) (act a cast b) (act c blast b) (act b wait))
+"""
+    let fixture =
+        if aura then
+            source.Replace("incoming 0", "enemy_incoming 0").Replace("source status_source", "source ally_of_holder")
+                .Replace("(apply poison) (apply amplify)", "(apply poison)))(effect aura (targets self (apply amplify)")
+        else source
+    let result = fixture |> load |> ok |> Scenario.run |> ok
+    eq (63 - otherBurn) result.State.Units["b"].Hp
+    eq 3 result.State.Units["b"].ActionPoints
+    let damage = result.Events |> List.choose (function
+        | DamageResolved row -> Some(row.Context.SourceId, row.Context.Profile.DotFamily, row.HpLost)
+        | _ -> None)
+    eq ["c", Some "fire", 15; "a", Some "fire", otherBurn; "c", Some "fire", 15; "c", Some "poison", 7] damage
+

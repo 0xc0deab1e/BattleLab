@@ -24,10 +24,15 @@ module internal Damage =
         | AbsorbWithStatusValue -> rule.Scope = Incoming
         | _ -> true
 
-    let private condition (context: DamageContext) amount =
+    let private condition (state: BattleState) (context: DamageContext) (instance: StatusInstance) amount =
         let rec matches = function
             | AnyDamage -> true
             | DamageKindIs kind -> context.Profile.Kind = kind
+            | DamageDotFamilyIs family -> context.Profile.DotFamily = Some family
+            | DamageFromStatusSource -> context.SourceId = instance.SourceId
+            | DamageFromHolderAlly ->
+                state.Units |> Map.tryFind context.SourceId
+                |> Option.exists (fun source -> source.Team = state.Units[instance.HolderId].Team)
             | DamageBasisIs basis -> context.Basis = basis
             | DamageIsAttackHit expected -> context.Profile.IsAttackHit = expected
             | DamageIsCritical expected -> context.Profile.IsCritical = expected
@@ -52,6 +57,7 @@ module internal Damage =
                             match rule.Scope with
                             | Incoming -> id = target.Id
                             | OtherAllyIncoming -> id <> target.Id && owner.Team = target.Team
+                            | EnemyIncoming -> owner.Team <> target.Team
                         if inScope then Some(order, instance, index, rule) else None))
                 |> Seq.toList)
         |> List.concat
@@ -92,8 +98,8 @@ module internal Damage =
         let rules = rulesFor state target
         let modified, stopped =
             rules
-            |> List.fold (fun (amount, blocked) (_, rule) ->
-                if blocked || not (condition context amount rule.Condition) then amount, blocked
+            |> List.fold (fun (amount, blocked) (instance, rule) ->
+                if blocked || not (condition state context instance amount rule.Condition) then amount, blocked
                 else
                     match rule.Intervention with
                     | AddDamage delta -> integer (bigint amount + bigint delta), false
@@ -111,7 +117,7 @@ module internal Damage =
                             let owner = state.Units[instance.HolderId]
                             let amount = scale available factor
                             if owner.Hp > 0 && amount > 0 then Some(owner, amount, ranked) else None
-                        if not (condition context available rule.Condition) then None
+                        if not (condition state context instance available rule.Condition) then None
                         else
                             match rule.Intervention with
                             | ShareDamage factor -> offer false factor
@@ -127,7 +133,7 @@ module internal Damage =
             rules
             |> List.fold (fun (amount, unit, absorptions) (binding, rule) ->
                 match rule.Intervention with
-                | AbsorbWithStatusValue when amount > 0 && condition context amount rule.Condition ->
+                | AbsorbWithStatusValue when amount > 0 && condition state context binding amount rule.Condition ->
                     match StatusInstance.tryFind binding unit.Statuses with
                     | Some instance ->
                         let capacity = integer (instance.Value.Numerator / instance.Value.Denominator)
@@ -140,9 +146,9 @@ module internal Damage =
                     | None -> amount, unit, absorptions
                 | _ -> amount, unit, absorptions) (available - shared, target, [])
         let floor =
-            rules |> List.fold (fun floor (_, rule) ->
+            rules |> List.fold (fun floor (instance, rule) ->
                 match rule.Intervention with
-                | RetainHp minimum when condition context hpAttempted rule.Condition -> max floor minimum
+                | RetainHp minimum when condition state context instance hpAttempted rule.Condition -> max floor minimum
                 | _ -> floor) (if context.Profile.CanKill then 0 else 1)
         let capacity = max 0 (target.Hp - floor)
         let lost = min hpAttempted capacity

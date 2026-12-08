@@ -835,7 +835,9 @@ module Battle =
         let amount = QuantifiedDamage.calculateDot input * bigint factor / 1000I
         match QuantifiedDamage.toRequest amount with
         | Error error -> { execution with Failure = Some(DamageCalculationFailed(holder.Id, error)) }
-        | Ok amount -> applyDamageWithBasis rules origin status.SourceId execution holder.Id amount DamageProfile.periodic StatFormula
+        | Ok amount ->
+            let profile = { DamageProfile.periodic with DotFamily = Some policy.Family }
+            applyDamageWithBasis rules origin status.SourceId execution holder.Id amount profile StatFormula
 
     let private tickStatusDots timing rules holder execution =
         execution.State.Units[holder].Statuses
@@ -850,9 +852,11 @@ module Battle =
                 | _ -> current
             | _ -> current) execution
 
-    let private detonateDots rules origin id selector factor consume shorten execution =
+    let private detonateDots rules origin id selector source factor consume shorten execution =
         let matches (status: StatusInstance) (policy: StatusDotPolicy) =
-            match selector with DotStatus name -> status.Definition.Id = name | DotFamily name -> policy.Family = name
+            let selected =
+                match selector with DotStatus name -> status.Definition.Id = name | DotFamily name -> policy.Family = name
+            selected && (source |> Option.forall ((=) status.SourceId))
         let shortenInstance current (status: StatusInstance) =
             let key = status.Definition.Id
             match status.RemainingTurns with
@@ -1026,8 +1030,8 @@ module Battle =
         | ApplyScaledDamage(id, input, elementMultiplier, rate, policy, damagePolicy) ->
             applyScaledDamage rules origin source execution id input elementMultiplier rate policy damagePolicy
         | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
-        | DetonateDots(id, selector, factor, consume, shorten) ->
-            detonateDots rules origin id selector factor consume shorten execution
+        | DetonateDots(id, selector, source, factor, consume, shorten) ->
+            detonateDots rules origin id selector source factor consume shorten execution
         | ApplyDotDamage(id, input) ->
             match Map.tryFind id execution.State.Units with
             | Some target when alive target ->

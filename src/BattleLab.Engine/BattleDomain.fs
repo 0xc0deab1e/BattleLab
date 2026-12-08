@@ -80,21 +80,25 @@ type DamageProfile =
       IsAttackHit: bool
       IsCritical: bool
       CanKill: bool
-      Policy: DamagePolicy }
+      Policy: DamagePolicy
+      DotFamily: string option }
 
 [<RequireQualifiedAccess>]
 module DamageProfile =
-    let attack critical = { Kind = AttackDamageKind; IsAttackHit = true; IsCritical = critical; CanKill = true; Policy = DamagePolicy.standard }
-    let additional = { Kind = AdditionalDamage; IsAttackHit = false; IsCritical = false; CanKill = true; Policy = DamagePolicy.standard }
+    let attack critical = { Kind = AttackDamageKind; IsAttackHit = true; IsCritical = critical; CanKill = true; Policy = DamagePolicy.standard; DotFamily = None }
+    let additional = { Kind = AdditionalDamage; IsAttackHit = false; IsCritical = false; CanKill = true; Policy = DamagePolicy.standard; DotFamily = None }
     let periodic = { additional with Kind = PeriodicDamage }
 
 type DamageBasis = FixedAmount | StatFormula | SharedAllocation
 
-type DamageScope = Incoming | OtherAllyIncoming
+type DamageScope = Incoming | OtherAllyIncoming | EnemyIncoming
 
 type DamageCondition =
     | AnyDamage
     | DamageKindIs of DamageKind
+    | DamageDotFamilyIs of string
+    | DamageFromStatusSource
+    | DamageFromHolderAlly
     | DamageBasisIs of DamageBasis
     | DamageIsAttackHit of bool
     | DamageIsCritical of bool
@@ -662,7 +666,7 @@ type BattleOperation =
     | ApplyScaledDamage of targetId: string * DamageFormulaInput * elementMultiplier: Rational * criticalRate: Rational * CriticalPolicy * DamagePolicy
     | ApplyIntegerDamage of targetId: string * IntegerDamagePlan * DamagePolicy
     | ApplyDotDamage of targetId: string * DotDamageInput
-    | DetonateDots of targetId: string * DotSelector * permille: int * consume: bool * shorten: int
+    | DetonateDots of targetId: string * DotSelector * sourceId: string option * permille: int * consume: bool * shorten: int
     | Heal of targetId: string * amount: int
     | SpendHp of actorId: string * amount: int
     | Revive of targetId: string * hp: int

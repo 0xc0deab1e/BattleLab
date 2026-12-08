@@ -226,6 +226,16 @@ module EffectEvaluator =
                 unit.Statuses |> StatusInstance.all
                 |> Seq.filter (fun status -> status.Definition.Category = category)
                 |> Seq.length |> Rational.ofInt)
+        | DotCount(reference, family, source) ->
+            let sourceId = source |> Option.map (resolveUnit context >> Result.map (fun unit -> Some unit.Id))
+                                  |> Option.defaultValue (Ok None)
+            sourceId |> Result.bind (fun id ->
+                resolveUnit context reference |> Result.map (fun unit ->
+                    unit.Statuses |> StatusInstance.all
+                    |> Seq.filter (fun status ->
+                        (id |> Option.forall ((=) status.SourceId))
+                        && (status.Definition.PeriodicDamage |> Option.exists (fun dot -> dot.Family = family)))
+                    |> Seq.length |> Rational.ofInt))
         | StatusValue | StatusStacks | StatusValueAtEvent | StatusStacksAtEvent ->
             let instance =
                 match value with
@@ -554,10 +564,13 @@ module EffectEvaluator =
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | DealIntegerDamage skill -> integerDamage current target skill
         | DealDotDamage(scaling, rate, flatPierce) -> dotDamage current target scaling rate flatPierce
-        | ExplodeDots(selector, factor, consume, shorten) ->
-            integer current "detonation multiplier" 0 factor |> Result.bind (fun multiplier ->
-                integer current "detonation duration reduction" 0 shorten |> Result.map (fun reduction ->
-                    DetonateDots(target.Id, selector, multiplier, consume, reduction)))
+        | ExplodeDots(selector, source, factor, consume, shorten) ->
+            let sourceId = source |> Option.map (resolveUnit current >> Result.map (fun unit -> Some unit.Id))
+                                  |> Option.defaultValue (Ok None)
+            sourceId |> Result.bind (fun id ->
+                integer current "detonation multiplier" 0 factor |> Result.bind (fun multiplier ->
+                    integer current "detonation duration reduction" 0 shorten |> Result.map (fun reduction ->
+                        DetonateDots(target.Id, selector, id, multiplier, consume, reduction))))
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | PayHpCost value -> integerValue "HP cost" 0 value (fun amount -> SpendHp(context.Action.ActorId, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
