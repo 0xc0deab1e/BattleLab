@@ -1,0 +1,223 @@
+{
+  "entries": [
+    {
+      "id": "bryn",
+      "kind": "unit",
+      "name": "Bryn",
+      "file": "units/bryn.battle",
+      "dependencies": [
+        "outerplane/bryn-barrier",
+        "outerplane/bryn-charisma",
+        "outerplane/bryn-showmanship",
+        "outerplane/bryn-team-growth",
+        "outerplane/outerplane-attack-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "카리스마가 일으키는 전용 반응/EE 상호작용",
+          "specification": "카리스마가 일으키는 전용 반응/EE 상호작용",
+          "missing": "부여와 지속은 표시하되 카리스마 소유자와 상대를 매개로 하는 별도 행동·EE 효과를 대체 구현하지 않았습니다.",
+          "required": "charisma-reaction",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/bryn.md"
+        },
+        {
+          "subject": "장비 실드 보유 팀원 피해 +30/60%",
+          "specification": "장비 실드 보유 팀원 피해 +30/60%",
+          "missing": "지원하는 modifier 조건에는 수혜자 실드 여부가 없습니다.",
+          "required": "conditional-shield-aura",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/bryn.md"
+        },
+        {
+          "subject": "협공 전용 실드/클립",
+          "specification": "협공 전용 실드/클립",
+          "missing": "별도 협공 정의 대신 공통 S1 경로를 사용하며 협공 종료의 전용 30% 공격력 실드를 생략했습니다.",
+          "required": "assist-clips",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/bryn.md"
+        },
+        {
+          "subject": "WG/체인",
+          "specification": "WG/체인",
+          "missing": "약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.",
+          "required": "chain-wg-cp",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/bryn.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "브린"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "위저드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-09-10"
+      }
+    },
+    {
+      "id": "bryn-showmanship",
+      "kind": "status",
+      "name": "bryn-showmanship",
+      "file": "statuses/bryn-showmanship.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bryn-charisma",
+      "kind": "status",
+      "name": "bryn-charisma",
+      "file": "statuses/bryn-charisma.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bryn-barrier",
+      "kind": "status",
+      "name": "bryn-barrier",
+      "file": "statuses/bryn-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bryn-team-growth",
+      "kind": "status",
+      "name": "bryn-team-growth",
+      "file": "statuses/bryn-team-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bryn",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/bryn.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": []
+}

@@ -1,0 +1,1 @@
+(status bryn-team-growth (category unique) (dispellable false) (stacking add_stacks 2) (modifier critical_rate flat 3/100 always dynamic))

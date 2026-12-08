@@ -122,6 +122,7 @@ module internal OuterplaneImport =
               (2000069, None), ("iota", ["code-khepri"; "code-medjed"; "code-anubis"])
               (2000072, None), ("edelweiss", ["ninja-variety-combo"; "elven-kuji-in"; "ninja-waterspout"])
               (2000073, None), ("vlada", ["soldiers-poem"; "path-of-glory"; "apocalypse"])
+              (2000076, None), ("bryn", ["fan-service-time"; "lovely-solo"; "dream-stage"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
