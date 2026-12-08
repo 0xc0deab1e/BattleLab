@@ -6,7 +6,7 @@
  (stats (speed 80) (max_hp 1000))
  (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
- (fighter s sofia blue (growth 6) (levels (quick-assault 5)) (gauge 100) (ap 55))
+ (fighter s sofia blue (attack 100) (critical_rate 0%) (damage_increase 0%)  (growth 6) (levels (quick-assault 5)) (gauge 100) (ap 55))
  (fighter a sofia-test-partner blue)
  (fighter e sofia-test-defender red)
  (act s quick-assault (burst 1) e))
