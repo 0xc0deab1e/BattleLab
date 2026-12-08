@@ -1,0 +1,1 @@
+(status anarky-defense-stacks (category unique) (duration permanent) (dispellable false) (stacking add_stacks 3) (modifier defense rate status_value always dynamic))

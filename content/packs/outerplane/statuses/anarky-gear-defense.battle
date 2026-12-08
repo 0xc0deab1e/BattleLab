@@ -1,0 +1,1 @@
+(status anarky-gear-defense (category unique) (duration permanent) (dispellable false) (ends_on_source_death true) (modifier defense rate 20% always dynamic))
