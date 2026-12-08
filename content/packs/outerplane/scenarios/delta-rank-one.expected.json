@@ -1,0 +1,32 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 400,
+    "f": 747
+  },
+  "skills": [
+    "forbidden-technique"
+  ],
+  "checks": {
+    "h": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "forbidden-technique": 4
+      },
+      "statuses": [
+        "delta-retaliation"
+      ]
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

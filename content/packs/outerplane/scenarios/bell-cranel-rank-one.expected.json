@@ -1,0 +1,25 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 400,
+    "f": 857
+  },
+  "skills": [
+    "swift-link",
+    "hestias-cheer"
+  ],
+  "checks": {
+    "f": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "bell-cranel-burn"
+      ]
+    }
+  }
+}

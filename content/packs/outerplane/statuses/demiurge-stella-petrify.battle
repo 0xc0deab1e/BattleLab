@@ -1,0 +1,2 @@
+(status demiurge-stella-petrify
+ (category debuff) (duration owner_turn_end 1) (ends_on_source_death true) (stacking refresh_duration) (blocks_action true))

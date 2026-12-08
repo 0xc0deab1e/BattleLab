@@ -1,0 +1,283 @@
+{
+  "entries": [
+    {
+      "id": "alice",
+      "kind": "unit",
+      "name": "Alice",
+      "file": "units/alice.battle",
+      "dependencies": [
+        "outerplane/alice-buff-block",
+        "outerplane/alice-ee-effectiveness",
+        "outerplane/alice-ee-powered",
+        "outerplane/alice-effectiveness-down",
+        "outerplane/alice-growth-4",
+        "outerplane/alice-growth-6",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/character-release.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+      "evidence": [
+        {
+          "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "게임 실제 계정·전투의 실행 데이터는 검증하지 않았다."
+      ],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "missing": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/alice.md"
+        },
+        {
+          "subject": "assist-clips",
+          "specification": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "missing": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/alice.md"
+        },
+        {
+          "subject": "source-element-damage-interception",
+          "specification": "S3 「사형! 사형!」의 지속성 공격자 한정 받는 피해 증가를 범용 피해 가로채기 조건에서 표현할 수 없다.",
+          "missing": "S3 「사형! 사형!」의 지속성 공격자 한정 받는 피해 증가를 범용 피해 가로채기 조건에서 표현할 수 없다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/alice.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "앨리스"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "alice-growth-4",
+      "kind": "status",
+      "name": "alice-growth-4",
+      "file": "statuses/alice-growth-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "alice-growth-6",
+      "kind": "status",
+      "name": "alice-growth-6",
+      "file": "statuses/alice-growth-6.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "alice-effectiveness-down",
+      "kind": "status",
+      "name": "alice-effectiveness-down",
+      "file": "statuses/alice-effectiveness-down.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "alice-buff-block",
+      "kind": "status",
+      "name": "alice-buff-block",
+      "file": "statuses/alice-buff-block.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "alice-ee-effectiveness",
+      "kind": "status",
+      "name": "alice-ee-effectiveness",
+      "file": "statuses/alice-ee-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "alice-ee-powered",
+      "kind": "status",
+      "name": "alice-ee-powered",
+      "file": "statuses/alice-ee-powered.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/alice",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/alice.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "alice-teacup-priority",
+      "file": "scenarios/alice-teacup-priority.battle",
+      "definitions": [
+        "outerplane/alice"
+      ],
+      "description": "Teacup gains 25 Priority per damaged target; only Water suffers Speed Down."
+    }
+  ]
+}

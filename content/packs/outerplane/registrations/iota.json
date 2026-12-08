@@ -1,0 +1,124 @@
+{
+  "entries": [
+    {
+      "id": "iota",
+      "kind": "unit",
+      "name": "Iota",
+      "file": "units/iota.battle",
+      "dependencies": [
+        "outerplane/iota-team-growth",
+        "outerplane/outerplane-immortality",
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-stun"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/iota",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "observations": [
+        "observations/iota.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "장비 +10 수동 효과 적중",
+          "specification": "장비 +10 수동 효과 적중",
+          "missing": "계정 스탯 조립에서 +100을 조립하므로 콘텐츠는 중복 가산하지 않습니다. 수동으로 실행할 때 효과 적중 수치에 직접 반영해야 합니다.",
+          "required": "equipment-stat-assembly",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/iota.md"
+        },
+        {
+          "subject": "명속 상대 효과 적중 주옵션",
+          "specification": "명속 상대 효과 적중 주옵션",
+          "missing": "전용장비의 대상 속성별 적용 계층을 공용 정적 스탯과 분리하지 못했습니다.",
+          "required": "equipment-target-stat",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/iota.md"
+        },
+        {
+          "subject": "별도 협공 클립/일반 AP",
+          "specification": "별도 협공 클립/일반 AP",
+          "missing": "게임 협공 경계와 일반 기술 AP 자동생성은 공용으로 미확인이라 기본 공격 경로만 활성화했습니다.",
+          "required": "assist-clips",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/iota.md"
+        },
+        {
+          "subject": "WG/체인",
+          "specification": "WG/체인",
+          "missing": "약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.",
+          "required": "chain-wg-cp",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/iota.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "요타"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-02-13"
+      }
+    },
+    {
+      "id": "iota-team-growth",
+      "kind": "status",
+      "name": "iota-team-growth",
+      "file": "statuses/iota-team-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/iota",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/iota.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": []
+}

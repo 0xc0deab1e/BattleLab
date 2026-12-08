@@ -1,0 +1,1 @@
+(status fran-barrier (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn) (stacking replace) (interceptor incoming 10 (shield)))

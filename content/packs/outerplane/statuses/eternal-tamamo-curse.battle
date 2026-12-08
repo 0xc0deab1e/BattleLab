@@ -1,0 +1,1 @@
+(status eternal-tamamo-curse (category debuff) (duration owner_turn_end 2) (dispellable false) (stacking independent) (ends_on_source_death true) (periodic_damage curse owner_turn_start holder_max_hp 30 dynamic once))

@@ -1,0 +1,2 @@
+(status stella-growth-6 (category unique) (dispellable false) (duration permanent) (stacking independent) 
+ (modifier attack rate 5% always dynamic))

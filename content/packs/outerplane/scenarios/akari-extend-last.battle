@@ -1,0 +1,8 @@
+; B3 applies all debuffs before attempting last-position duration extension.
+(unit fixture-target (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+
+(scenario (seed 17) (max_turns 1)
+  (fighter u akari blue (speed 100) (max_hp 1000) (attack 100) (critical_rate 0%) (effectiveness 99999) (growth 5) (gauge 100) (ap 120)
+    (levels (barrier-of-ryouran 5)))
+  (fighter e fixture-target red)
+  (act u barrier-of-ryouran (burst 3)))

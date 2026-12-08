@@ -1,0 +1,1 @@
+(status gnosis-viella-growth-defense (category unique) (duration permanent) (dispellable false) (modifier defense rate 10% always dynamic) (ends_on_source_death true))

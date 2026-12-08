@@ -1,0 +1,2 @@
+(status christina-protection
+ (category unique) (dispellable false) (modifier damage_reduction flat 0.10 always dynamic))

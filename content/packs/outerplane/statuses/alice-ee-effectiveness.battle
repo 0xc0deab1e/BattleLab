@@ -1,0 +1,2 @@
+(status alice-ee-effectiveness (category unique) (dispellable false) (duration permanent) (stacking replace) 
+ (modifier effectiveness rate 100% always dynamic))

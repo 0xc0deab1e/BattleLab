@@ -1,0 +1,1 @@
+(status anarky-penetration-aura (category unique) (duration permanent) (dispellable false) (ends_on_source_death true) (modifier penetration flat -20/100 always dynamic))

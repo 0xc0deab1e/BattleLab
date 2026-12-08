@@ -1,0 +1,47 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9900,
+    "f": 9850
+  },
+  "skills": [
+    "bloody-tyrant"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "bloody-tyrant": 4
+      },
+      "statuses": [
+        "eliza-blood-domain-crit",
+        "eliza-blood-domain-reduction",
+        "eliza-own-reduction"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-defense-down"
+      ]
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "25",
+      "cooldowns": {},
+      "statuses": [
+        "eliza-fastest-bleed",
+        "eliza-fastest-bleed",
+        "outerplane-defense-down"
+      ]
+    }
+  }
+}

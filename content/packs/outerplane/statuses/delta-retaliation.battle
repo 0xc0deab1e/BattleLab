@@ -1,0 +1,1 @@
+(status delta-retaliation (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (trigger self-counter attack_contact enemy (per_action 1) (target owner) (counter_basic)))

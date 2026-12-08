@@ -1,0 +1,1 @@
+(status gnosis-nella-seal (category debuff) (dispellable false) (duration owner_turn_end 2) (stacking refresh_duration) (block_buffs new refresh stack extend))

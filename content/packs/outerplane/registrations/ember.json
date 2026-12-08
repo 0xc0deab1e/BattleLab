@@ -1,0 +1,335 @@
+{
+  "entries": [
+    {
+      "id": "ember",
+      "kind": "unit",
+      "name": "Ember",
+      "file": "units/ember.battle",
+      "dependencies": [
+        "outerplane/ember-blazing-will",
+        "outerplane/ember-burn",
+        "outerplane/ember-burst-barrier",
+        "outerplane/ember-ee-effectiveness",
+        "outerplane/ember-self-mark",
+        "outerplane/ember-team-reduction-four",
+        "outerplane/ember-team-reduction-six",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-taunt"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "찬란한 의지 분기·도발, 피격 대응 화상, 광역 반응 차단·화상, 버스트 실드/연장 및 아군 초월·장비",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "찬란한 의지 분기·도발, 피격 대응 화상, 광역 반응 차단·화상, 버스트 실드/연장 및 아군 초월·장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": [
+        {
+          "subject": "weakness-gauge-chain-backup",
+          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "required": "weakness-gauge-chain-backup",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/ember.md"
+        },
+        {
+          "subject": "damage-family-amplifier",
+          "specification": "찬란한 의지 중 아군 화상 피해 +50%에 대한 계열/발생 진영 필터가 없다.",
+          "missing": "찬란한 의지 중 아군 화상 피해 +50%에 대한 계열/발생 진영 필터가 없다.",
+          "required": "damage-family-amplifier",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/ember.md"
+        },
+        {
+          "subject": "conditional-team-damage-aura",
+          "specification": "약화 개수당 피해 증가 +5%는 엠버의 행동에만 적용한다. 아군 전체가 주는 피해에 이 조건을 가산할 방법이 없다.",
+          "missing": "약화 개수당 피해 증가 +5%는 엠버의 행동에만 적용한다. 아군 전체가 주는 피해에 이 조건을 가산할 방법이 없다.",
+          "required": "conditional-team-damage-aura",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/ember.md"
+        },
+        {
+          "subject": "target-priority-mark",
+          "specification": "자기 표식은 상태로 기록하지만 표식 대상에 대한 자동 우선 조준은 미지원이다.",
+          "missing": "자기 표식은 상태로 기록하지만 표식 대상에 대한 자동 우선 조준은 미지원이다.",
+          "required": "target-priority-mark",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/ember.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "엠버"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "방어형",
+        "subclass": "sweeper",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-02-11"
+      }
+    },
+    {
+      "id": "ember-blazing-will",
+      "kind": "status",
+      "name": "ember-blazing-will",
+      "file": "statuses/ember-blazing-will.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-blazing-will",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-blazing-will",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "ember-self-mark",
+      "kind": "status",
+      "name": "ember-self-mark",
+      "file": "statuses/ember-self-mark.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-self-mark",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-self-mark",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "ember-burn",
+      "kind": "status",
+      "name": "ember-burn",
+      "file": "statuses/ember-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-burn",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-burn",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "ember-burst-barrier",
+      "kind": "status",
+      "name": "ember-burst-barrier",
+      "file": "statuses/ember-burst-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-burst-barrier",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-burst-barrier",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "ember-ee-effectiveness",
+      "kind": "status",
+      "name": "ember-ee-effectiveness",
+      "file": "statuses/ember-ee-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-ee-effectiveness",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-ee-effectiveness",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "ember-team-reduction-four",
+      "kind": "status",
+      "name": "ember-team-reduction-four",
+      "file": "statuses/ember-team-reduction-four.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-team-reduction-four",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-team-reduction-four",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "ember-team-reduction-six",
+      "kind": "status",
+      "name": "ember-team-reduction-six",
+      "file": "statuses/ember-team-reduction-six.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ember",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Ember: ember-team-reduction-six",
+      "observations": [
+        "observations/ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Ember: ember-team-reduction-six",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ember-rank-one",
+      "file": "scenarios/ember-rank-one.battle",
+      "definitions": [
+        "outerplane/ember"
+      ],
+      "description": "찬란한 의지 분기·도발, 피격 대응 화상, 광역 반응 차단·화상, 버스트 실드/연장 및 아군 초월·장비"
+    }
+  ]
+}

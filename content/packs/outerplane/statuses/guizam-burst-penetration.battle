@@ -1,0 +1,2 @@
+(status guizam-burst-penetration
+ (category unique) (dispellable false) (modifier penetration flat 0.30 always dynamic))

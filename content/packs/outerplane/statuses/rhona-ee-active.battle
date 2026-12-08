@@ -1,0 +1,2 @@
+(status rhona-ee-active (category unique) (dispellable false) (duration permanent) (stacking replace) 
+ (modifier damage_increase flat 20/100 always dynamic))

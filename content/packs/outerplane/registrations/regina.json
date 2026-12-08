@@ -1,0 +1,174 @@
+{
+  "entries": [
+    {
+      "id": "regina",
+      "kind": "unit",
+      "name": "Regina",
+      "file": "units/regina.battle",
+      "dependencies": [
+        "outerplane/regina-growth-critical-rate",
+        "outerplane/regina-ultimate-penetration"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/regina",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/update-02-10tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/harry-houdini",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "observations": [
+        "observations/regina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "받는 공격 빗나감과 쿨타임",
+          "specification": "받는 공격 빗나감과 쿨타임",
+          "missing": "피격자 보유 효과로 들어오는 빗나감 확률을 바꾸거나 빗나감 사건을 판정할 수 없음",
+          "required": "defender-miss-resolution",
+          "impact": "기본 10%·반격 후 15% 빗나감 및 실패 후 S3 쿨타임 −1 생략; 현재 AttackHit로 반격",
+          "observation": "observations/regina.md"
+        },
+        {
+          "subject": "레지나의 세계",
+          "specification": "레지나의 세계",
+          "missing": "담당 공격자의 효과 적중 증가 상태를 검사하는 카운트형 피해 차단 미지원, BT_GROUP 수치도 누락 및 공식 패치와 현 표시 초기 횟수의 차이",
+          "required": "attacker-conditioned-interceptor",
+          "impact": "세계 부여·감소 및 피해 완화는 모델링하지 않음",
+          "observation": "observations/regina.md"
+        },
+        {
+          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "required": "equipment-main-option",
+          "impact": "메인 옵션(암속성 대상 치명 확률)과 보조 AP 옵션은 부여하지 않음",
+          "observation": "observations/regina.md"
+        },
+        {
+          "subject": "WG·체인 및 체인 고유 효과",
+          "specification": "WG·체인 및 체인 고유 효과",
+          "missing": "약점 게이지와 체인 공격 실행 미지원",
+          "required": "weakness-chain-combat",
+          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "observation": "observations/regina.md"
+        },
+        {
+          "subject": "협공 전용 클립과 고유 효과",
+          "specification": "협공 전용 클립과 고유 효과",
+          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
+          "required": "distinct-assist-skill",
+          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "observation": "observations/regina.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "레지나"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "마법형",
+        "subclass": "위자드",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-01-30"
+      }
+    },
+    {
+      "id": "regina-ultimate-penetration",
+      "kind": "status",
+      "name": "regina-ultimate-penetration",
+      "file": "statuses/regina-ultimate-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/regina",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/update-02-10tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/harry-houdini",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "궁극기 타격 중 관통력 +30%p",
+      "observations": [
+        "observations/regina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "궁극기 타격 중 관통력 +30%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "regina-growth-critical-rate",
+      "kind": "status",
+      "name": "regina-growth-critical-rate",
+      "file": "statuses/regina-growth-critical-rate.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/regina",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/update-02-10tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/harry-houdini",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "초월 critical_rate 보정 (4/6성)",
+      "observations": [
+        "observations/regina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "초월 critical_rate 보정 (4/6성)",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "regina-dispel-before-damage",
+      "file": "scenarios/regina-dispel-before-damage.battle",
+      "definitions": [
+        "outerplane/regina"
+      ],
+      "description": "Regina’s ultimate dispels both buffs before the published Lv5 damage clip."
+    }
+  ]
+}

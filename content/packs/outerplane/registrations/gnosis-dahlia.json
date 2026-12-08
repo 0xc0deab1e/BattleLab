@@ -1,0 +1,369 @@
+{
+  "entries": [
+    {
+      "id": "gnosis-dahlia",
+      "kind": "unit",
+      "name": "Gnosis Dahlia",
+      "file": "units/gnosis-dahlia.battle",
+      "dependencies": [
+        "outerplane/gnosis-dahlia-barrier",
+        "outerplane/gnosis-dahlia-boss-growth",
+        "outerplane/gnosis-dahlia-ee-boost",
+        "outerplane/gnosis-dahlia-pride",
+        "outerplane/gnosis-dahlia-pride-eternal",
+        "outerplane/gnosis-dahlia-team-crit",
+        "outerplane/gnosis-dahlia-winter-half-defense",
+        "outerplane/gnosis-dahlia-winter-no-defense",
+        "outerplane/outerplane-attack-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "강화 S1 클립·확률과 게이지, 피격 방패·게이지, 치명 반응 S2, 오만 영역, 버스트·초월·장비",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화 S1 클립·확률과 게이지, 피격 방패·게이지, 치명 반응 S2, 오만 영역, 버스트·초월·장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": [
+        {
+          "subject": "weakness-gauge-chain-backup",
+          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "required": "weakness-gauge-chain-backup",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-dahlia.md"
+        },
+        {
+          "subject": "action-aggregate-damage-cap",
+          "specification": "오만의 영역 중 95%→70% 최대 HP 피해 상한은 협공·추가타를 포함해 묶고 DoT를 제외해야 한다.",
+          "missing": "오만의 영역 중 95%→70% 최대 HP 피해 상한은 협공·추가타를 포함해 묶고 DoT를 제외해야 한다.",
+          "required": "action-aggregate-damage-cap",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-dahlia.md"
+        },
+        {
+          "subject": "ranked-target-tie-policy",
+          "specification": "동일 최대 HP가 여럿이면 엔진 최고 최대 HP 결정적 순서를 사용한다. 동률 우선순위는 원본 실전 자료가 없다.",
+          "missing": "동일 최대 HP가 여럿이면 엔진 최고 최대 HP 결정적 순서를 사용한다. 동률 우선순위는 원본 실전 자료가 없다.",
+          "required": "ranked-target-tie-policy",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-dahlia.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "그노시스 달리아"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "공격형",
+        "subclass": "attacker",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-07-30"
+      }
+    },
+    {
+      "id": "gnosis-dahlia-pride",
+      "kind": "status",
+      "name": "gnosis-dahlia-pride",
+      "file": "statuses/gnosis-dahlia-pride.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-pride",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-pride",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-pride-eternal",
+      "kind": "status",
+      "name": "gnosis-dahlia-pride-eternal",
+      "file": "statuses/gnosis-dahlia-pride-eternal.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-pride-eternal",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-pride-eternal",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-barrier",
+      "kind": "status",
+      "name": "gnosis-dahlia-barrier",
+      "file": "statuses/gnosis-dahlia-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-barrier",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-barrier",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-team-crit",
+      "kind": "status",
+      "name": "gnosis-dahlia-team-crit",
+      "file": "statuses/gnosis-dahlia-team-crit.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-team-crit",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-team-crit",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-boss-growth",
+      "kind": "status",
+      "name": "gnosis-dahlia-boss-growth",
+      "file": "statuses/gnosis-dahlia-boss-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-boss-growth",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-boss-growth",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-ee-boost",
+      "kind": "status",
+      "name": "gnosis-dahlia-ee-boost",
+      "file": "statuses/gnosis-dahlia-ee-boost.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-ee-boost",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-ee-boost",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-winter-half-defense",
+      "kind": "status",
+      "name": "gnosis-dahlia-winter-half-defense",
+      "file": "statuses/gnosis-dahlia-winter-half-defense.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-winter-half-defense",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-winter-half-defense",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-dahlia-winter-no-defense",
+      "kind": "status",
+      "name": "gnosis-dahlia-winter-no-defense",
+      "file": "statuses/gnosis-dahlia-winter-no-defense.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/gnosis-dahlia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Dahlia: gnosis-dahlia-winter-no-defense",
+      "observations": [
+        "observations/gnosis-dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Dahlia: gnosis-dahlia-winter-no-defense",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "gnosis-dahlia-rank-one",
+      "file": "scenarios/gnosis-dahlia-rank-one.battle",
+      "definitions": [
+        "outerplane/gnosis-dahlia"
+      ],
+      "description": "강화 S1 클립·확률과 게이지, 피격 방패·게이지, 치명 반응 S2, 오만 영역, 버스트·초월·장비"
+    }
+  ]
+}

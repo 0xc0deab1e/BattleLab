@@ -1,0 +1,1 @@
+(status ember-blazing-will (category unique) (duration owner_turn_end 2) (dispellable false) (stacking refresh_duration) (duration_tick skip_holder_grant_turn) (ends_on_holder_death true))

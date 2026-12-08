@@ -1,0 +1,1 @@
+(status ember-ee-effectiveness (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier effectiveness rate 100% always dynamic))

@@ -1,0 +1,1 @@
+(status demiurge-lambda-passive-defense (category unique) (duration permanent) (dispellable false) (interceptor incoming 21 (scale 50%) (kind periodic)) (attack_element_advantage light))

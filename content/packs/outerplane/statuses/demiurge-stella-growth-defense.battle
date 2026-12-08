@@ -1,0 +1,3 @@
+(status demiurge-stella-growth-defense
+ (category unique) (dispellable false) (stacking add_stacks 2)
+ (modifier defense rate 10% always dynamic))

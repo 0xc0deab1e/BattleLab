@@ -1,0 +1,33 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 400,
+    "f": 900
+  },
+  "skills": [
+    "final-winter"
+  ],
+  "checks": {
+    "h": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "final-winter": 4
+      },
+      "statuses": [
+        "gnosis-dahlia-pride",
+        "outerplane-attack-up"
+      ]
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

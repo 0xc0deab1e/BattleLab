@@ -1,0 +1,1 @@
+(status demiurge-saeran-sin (category unique) (duration permanent) (dispellable false) (blocks_healing true) (interceptor incoming 1 (scale 50%)) (immunity outerplane-immortality outerplane-invincibility))

@@ -1,0 +1,2 @@
+(status stella-ranger-gear (category unique) (dispellable false) (duration permanent) (stacking add_stacks 3) 
+ (modifier attack rate 10% always dynamic))

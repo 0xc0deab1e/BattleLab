@@ -1,0 +1,3 @@
+(status maxwell-mage-equipment (category unique) (dispellable false) (ends_on_source_death true)
+ (modifier attack rate 30% always dynamic)
+ (modifier defense rate 30% always dynamic))

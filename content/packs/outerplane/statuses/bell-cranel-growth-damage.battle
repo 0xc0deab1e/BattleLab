@@ -1,0 +1,1 @@
+(status bell-cranel-growth-damage (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier damage_increase flat 0.05 always dynamic))

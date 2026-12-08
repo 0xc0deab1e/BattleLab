@@ -1,0 +1,1 @@
+(status gnosis-domine-defense-stacks (category unique) (duration permanent) (dispellable false) (stacking add_stacks 3) (modifier defense rate 20% always dynamic))

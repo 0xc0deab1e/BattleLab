@@ -1,0 +1,11 @@
+; S1 B3 opens the ultimate, differentiates bosses, and grants the extra turn.
+(unit fixture-target (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+
+(unit fixture-boss (stats (speed 1) (max_hp 10000)) (combat_tags boss) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+  (fighter u demiurge-stella blue (speed 100) (max_hp 1000) (attack 100) (critical_rate 0%) (growth 5) (gauge 100) (ap 300)
+    (equipment demiurge-stella-ee-plus10))
+  (fighter e fixture-target red)
+  (fighter boss fixture-boss red)
+  (act u flight-of-abraxas (burst 3))
+  (act u the-world-is-mine))

@@ -1,0 +1,294 @@
+{
+  "entries": [
+    {
+      "id": "resonance-hanbyul-lee",
+      "kind": "unit",
+      "name": "Resonance Hanbyul Lee",
+      "localizedNames": {
+        "ko": "레조넌스 이한별"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "방어형",
+        "subclass": "팔랑크스",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2026-11-20"
+      },
+      "file": "units/resonance-hanbyul-lee.battle",
+      "dependencies": [
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/resonance-hanbyul-exposure",
+        "outerplane/resonance-hanbyul-flat-resilience",
+        "outerplane/resonance-hanbyul-resilience",
+        "outerplane/resonance-hanbyul-team-resilience-base",
+        "outerplane/resonance-hanbyul-team-resilience-high",
+        "outerplane/resonance-hanbyul-unbuffable"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "S1 최대 HP 비례와 최고 공격력 협공 요청·아군 게이지, S2 해제·면역·중첩 저항·버스트 회복, S3 반응 차단·저항 무시 게이지/강화 불가, 성장 및 장비 발동",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-hanbyul-lee.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-hanbyul-lee.md"
+        },
+        {
+          "subject": "generic-buff-steal",
+          "specification": "S3 최고 공격력 적 강화 2개 강탈 및 협공 시 강화 강탈",
+          "missing": "이름을 모르는 강화 효과 개수 기반 이전",
+          "required": "이름을 모르는 강화 효과 개수 기반 이전",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-hanbyul-lee.md"
+        },
+        {
+          "subject": "protected-quantified-hit",
+          "specification": "S3 정량 HP 비례 타격과 반응 차단의 동시 실행",
+          "missing": "정량 타격과 적 반응 억제 결합",
+          "required": "정량 타격과 적 반응 억제 결합",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-hanbyul-lee.md"
+        },
+        {
+          "subject": "dynamic-ultimate-cooldown",
+          "specification": "B3 지속성 아군 각자의 필살기 쿨타임 감소",
+          "missing": "대상 필살기 ID를 런타임으로 발견해 감소",
+          "required": "대상 필살기 ID를 런타임으로 발견해 감소",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/resonance-hanbyul-lee.md"
+        }
+      ]
+    },
+    {
+      "id": "resonance-hanbyul-resilience",
+      "kind": "status",
+      "name": "resonance hanbyul resilience",
+      "file": "statuses/resonance-hanbyul-resilience.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "스타 샤인 저항 +30%, 최대 3회",
+      "evidence": [
+        {
+          "rule": "스타 샤인 저항 +30%, 최대 3회",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-hanbyul-unbuffable",
+      "kind": "status",
+      "name": "resonance hanbyul unbuffable",
+      "file": "statuses/resonance-hanbyul-unbuffable.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "강화 불가 2/3턴",
+      "evidence": [
+        {
+          "rule": "강화 불가 2/3턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-hanbyul-flat-resilience",
+      "kind": "status",
+      "name": "resonance hanbyul flat resilience",
+      "file": "statuses/resonance-hanbyul-flat-resilience.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "5성 팀 저항 +150",
+      "evidence": [
+        {
+          "rule": "5성 팀 저항 +150",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-hanbyul-exposure",
+      "kind": "status",
+      "name": "resonance hanbyul exposure",
+      "file": "statuses/resonance-hanbyul-exposure.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "6성 적 피해 감소 -20%p, 최대 3회",
+      "evidence": [
+        {
+          "rule": "6성 적 피해 감소 -20%p, 최대 3회",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-hanbyul-team-resilience-base",
+      "kind": "status",
+      "name": "resonance hanbyul team resilience base",
+      "file": "statuses/resonance-hanbyul-team-resilience-base.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-hanbyul-team-resilience-high",
+      "kind": "status",
+      "name": "resonance hanbyul team resilience high",
+      "file": "statuses/resonance-hanbyul-team-resilience-high.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/16/11-2026-update-preview/",
+        "https://kr.outerpedia.com/characters/resonance-hanbyul-lee",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-hanbyul-lee.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "resonance-hanbyul-lee-regression",
+      "file": "scenarios/resonance-hanbyul-lee-regression.battle",
+      "definitions": [
+        "outerplane/resonance-hanbyul-lee"
+      ],
+      "description": "S2 Lv5 B2가 아군 전체를 회복하고 2턴 면역을 부여한다."
+    }
+  ]
+}

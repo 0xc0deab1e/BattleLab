@@ -1,0 +1,41 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 1000,
+    "dummy": 11591,
+    "friend": 1000
+  },
+  "skills": [
+    "brutal-performance-review"
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "brutal-performance-review": 3
+      },
+      "statuses": []
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "80",
+      "cooldowns": {},
+      "statuses": [
+        "eris-bleed",
+        "eris-burn",
+        "eris-burn"
+      ]
+    },
+    "friend": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

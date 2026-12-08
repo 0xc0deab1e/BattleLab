@@ -1,0 +1,8 @@
+; Guizam’s +10 S3 B3 combines missing-HP scaling and Bleed/Boss bonuses.
+(unit fixture-target (stats (speed 1) (max_hp 10000)) (combat_tags boss)
+  (skill wait (input_targets none))
+  (passive (trigger entry-bleed entered_battle owner 1 (targets self (apply beth-bleed)))))
+(scenario (seed 17) (max_turns 1)
+  (fighter u guizam blue (speed 100) (max_hp 1000) (hp 500) (attack 100) (critical_rate 0%) (growth 5) (gauge 100) (ap 160) (equipment guizam-ee-plus10))
+  (fighter e fixture-target red)
+  (act u painful-demise (burst 3) e))

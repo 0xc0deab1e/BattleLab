@@ -1,0 +1,1 @@
+(status core-fusion-notia-poison (category debuff) (duration owner_turn_end 2) (stacking independent) (ends_on_source_death true) (periodic_damage poison owner_turn_start source_attack 755 dynamic once))

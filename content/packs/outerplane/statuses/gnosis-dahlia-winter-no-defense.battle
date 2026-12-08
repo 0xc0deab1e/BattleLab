@@ -1,0 +1,1 @@
+(status gnosis-dahlia-winter-no-defense (category unique) (duration owner_turn_end 1) (dispellable false) (ends_on_holder_death true) (stacking refresh_duration) (modifier defense rate -100% always dynamic))

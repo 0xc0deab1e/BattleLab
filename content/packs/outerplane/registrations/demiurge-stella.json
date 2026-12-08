@@ -1,0 +1,470 @@
+{
+  "entries": [
+    {
+      "id": "demiurge-stella",
+      "kind": "unit",
+      "name": "Demiurge Stella",
+      "file": "units/demiurge-stella.battle",
+      "dependencies": [
+        "outerplane/demiurge-stella-barrier",
+        "outerplane/demiurge-stella-boss-pierce",
+        "outerplane/demiurge-stella-domination",
+        "outerplane/demiurge-stella-growth-defense",
+        "outerplane/demiurge-stella-petrify",
+        "outerplane/demiurge-stella-pierce",
+        "outerplane/demiurge-stella-selfish-god",
+        "outerplane/demiurge-stella-single-reduction-1",
+        "outerplane/demiurge-stella-single-reduction-3",
+        "outerplane/demiurge-stella-single-reduction-5",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-petrify",
+        "outerplane/outerplane-stun"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "이기적인 신 비교 효과와 복수 발동 경계",
+          "specification": "이기적인 신 비교 효과와 복수 발동 경계",
+          "missing": "상대와 비교하는 스탯 코드 1 및 방어 팀 정산 시 원본 조건의 세부 범위 미검증",
+          "required": "reaction-role-boundary",
+          "impact": "비교 게이지 +10%p는 적용하지 않고 실제 아군 약화 적용 사건으로 복수를 예약",
+          "observation": "observations/demiurge-stella.md"
+        },
+        {
+          "subject": "지배욕 상한 초과 및 추가 행동의 자원",
+          "specification": "지배욕 상한 초과 및 추가 행동의 자원",
+          "missing": "궁극기는 5개 소비하나 5개 초과 보유 규칙·지원/복수에서의 획득은 원본·툴팁 방향이 상충",
+          "required": "beyond-cap-resource",
+          "impact": "5개 상한·선택 S1만 적용하는 합성 정책",
+          "observation": "observations/demiurge-stella.md"
+        },
+        {
+          "subject": "혼합 광역 타격 순서",
+          "specification": "혼합 광역 타격 순서",
+          "missing": "단일 광역 연산 안에서 보스 대상에게만 스킬 관통 수치를 줄 수 없어 비보스·보스 그룹으로 나누어 타격",
+          "required": "mixed-aoe-penetration",
+          "impact": "타격 순서와 난수 배정은 실제 전투와 다를 수 있음",
+          "observation": "observations/demiurge-stella.md"
+        },
+        {
+          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "required": "equipment-main-option",
+          "impact": "메인 옵션(암속성 대상 받는 피해 감소)과 보조 AP 옵션은 부여하지 않음",
+          "observation": "observations/demiurge-stella.md"
+        },
+        {
+          "subject": "WG·체인 및 체인 고유 효과",
+          "specification": "WG·체인 및 체인 고유 효과",
+          "missing": "약점 게이지와 체인 공격 실행 미지원",
+          "required": "weakness-chain-combat",
+          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "observation": "observations/demiurge-stella.md"
+        },
+        {
+          "subject": "협공 전용 클립과 고유 효과",
+          "specification": "협공 전용 클립과 고유 효과",
+          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
+          "required": "distinct-assist-skill",
+          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "observation": "observations/demiurge-stella.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "데미우르고스 스텔라"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-06-20"
+      }
+    },
+    {
+      "id": "demiurge-stella-domination",
+      "kind": "status",
+      "name": "demiurge-stella-domination",
+      "file": "statuses/demiurge-stella-domination.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "궁극기 자원 지배욕",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "궁극기 자원 지배욕",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-selfish-god",
+      "kind": "status",
+      "name": "demiurge-stella-selfish-god",
+      "file": "statuses/demiurge-stella-selfish-god.battle",
+      "dependencies": [
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-petrify",
+        "outerplane/outerplane-stun"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "이기적인 신과 행동 제한 면역",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "이기적인 신과 행동 제한 면역",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-single-reduction-1",
+      "kind": "status",
+      "name": "demiurge-stella-single-reduction-1",
+      "file": "statuses/demiurge-stella-single-reduction-1.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "단일 공격 피해 감소 20%",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단일 공격 피해 감소 20%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-single-reduction-3",
+      "kind": "status",
+      "name": "demiurge-stella-single-reduction-3",
+      "file": "statuses/demiurge-stella-single-reduction-3.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "단일 공격 피해 감소 30%",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단일 공격 피해 감소 30%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-single-reduction-5",
+      "kind": "status",
+      "name": "demiurge-stella-single-reduction-5",
+      "file": "statuses/demiurge-stella-single-reduction-5.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "단일 공격 피해 감소 50%",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단일 공격 피해 감소 50%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-barrier",
+      "kind": "status",
+      "name": "demiurge-stella-barrier",
+      "file": "statuses/demiurge-stella-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "버스트·초월 최대 HP 25% 실드",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "버스트·초월 최대 HP 25% 실드",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-petrify",
+      "kind": "status",
+      "name": "demiurge-stella-petrify",
+      "file": "statuses/demiurge-stella-petrify.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "공격 후 저항 무시 석화",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공격 후 저항 무시 석화",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-pierce",
+      "kind": "status",
+      "name": "demiurge-stella-pierce",
+      "file": "statuses/demiurge-stella-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "S1·S3 공격 중 관통력 10%p",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S1·S3 공격 중 관통력 10%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-boss-pierce",
+      "kind": "status",
+      "name": "demiurge-stella-boss-pierce",
+      "file": "statuses/demiurge-stella-boss-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "S3 보스 공격 추가 관통력 40%p",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "S3 보스 공격 추가 관통력 40%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-stella-growth-defense",
+      "kind": "status",
+      "name": "demiurge-stella-growth-defense",
+      "file": "statuses/demiurge-stella-growth-defense.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/demiurge-stella",
+        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/ksais-core",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "초월 defense 보정 (4/6성)",
+      "observations": [
+        "observations/demiurge-stella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "초월 defense 보정 (4/6성)",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "demiurge-stella-desire-burst",
+      "file": "scenarios/demiurge-stella-desire-burst.battle",
+      "definitions": [
+        "outerplane/demiurge-stella"
+      ],
+      "description": "S1 B3 opens the ultimate, differentiates bosses, and grants the extra turn."
+    }
+  ]
+}

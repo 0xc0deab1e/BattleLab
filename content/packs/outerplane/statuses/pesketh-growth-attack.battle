@@ -1,0 +1,3 @@
+(status pesketh-growth-attack
+ (category unique) (dispellable false) (stacking add_stacks 2)
+ (modifier attack rate 5% always dynamic))

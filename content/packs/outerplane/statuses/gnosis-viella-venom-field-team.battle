@@ -1,0 +1,1 @@
+(status gnosis-viella-venom-field-team (category unique) (dispellable false) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (ends_on_source_death true) (modifier final_damage_reduction flat 30/100 always dynamic))

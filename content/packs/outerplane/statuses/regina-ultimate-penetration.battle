@@ -1,0 +1,2 @@
+(status regina-ultimate-penetration
+ (category unique) (dispellable false) (modifier penetration flat 0.30 always dynamic))

@@ -1,0 +1,394 @@
+{
+  "entries": [
+    {
+      "id": "eliza",
+      "kind": "unit",
+      "name": "Eliza",
+      "file": "units/eliza.battle",
+      "dependencies": [
+        "outerplane/eliza-bleed",
+        "outerplane/eliza-blood-domain-crit",
+        "outerplane/eliza-blood-domain-reduction",
+        "outerplane/eliza-fastest-bleed",
+        "outerplane/eliza-gear-active",
+        "outerplane/eliza-gear-bleed",
+        "outerplane/eliza-growth-4",
+        "outerplane/eliza-growth-6",
+        "outerplane/eliza-own-reduction",
+        "outerplane/outerplane-defense-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/character-release.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+      "evidence": [
+        {
+          "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "게임 실제 계정·전투의 실행 데이터는 검증하지 않았다."
+      ],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "missing": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/eliza.md"
+        },
+        {
+          "subject": "assist-clips",
+          "specification": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "missing": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/eliza.md"
+        },
+        {
+          "subject": "dot-family-query",
+          "specification": "출혈 조건(영역 게이지, S3 피해·게이지)은 엘리제가 정의한 출혈 ID에 한정한다.",
+          "missing": "출혈 조건(영역 게이지, S3 피해·게이지)은 엘리제가 정의한 출혈 ID에 한정한다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/eliza.md"
+        },
+        {
+          "subject": "dot-family-amplification",
+          "specification": "영역의 아군 출혈 피해 +50%는 다른 DoT 또는 상대 출혈에는 영향을 주지 않아야 한다. 현재 피해 조정기는 DoT 종류/공격 진영을 함께 검사하지 못한다.",
+          "missing": "영역의 아군 출혈 피해 +50%는 다른 DoT 또는 상대 출혈에는 영향을 주지 않아야 한다. 현재 피해 조정기는 DoT 종류/공격 진영을 함께 검사하지 못한다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/eliza.md"
+        },
+        {
+          "subject": "equipment-response-protection",
+          "specification": "+10 장비의 모든 공격 반격·복수·신속 대응 방지는 피해가 있는 정규 스킬에 장비 선택 여부에 따라 조건부로 부여할 수 없다.",
+          "missing": "+10 장비의 모든 공격 반격·복수·신속 대응 방지는 피해가 있는 정규 스킬에 장비 선택 여부에 따라 조건부로 부여할 수 없다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/eliza.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "엘리제"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "속도형",
+        "subclass": "택티션",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "eliza-growth-4",
+      "kind": "status",
+      "name": "eliza-growth-4",
+      "file": "statuses/eliza-growth-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-growth-6",
+      "kind": "status",
+      "name": "eliza-growth-6",
+      "file": "statuses/eliza-growth-6.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-bleed",
+      "kind": "status",
+      "name": "eliza-bleed",
+      "file": "statuses/eliza-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-fastest-bleed",
+      "kind": "status",
+      "name": "eliza-fastest-bleed",
+      "file": "statuses/eliza-fastest-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-gear-bleed",
+      "kind": "status",
+      "name": "eliza-gear-bleed",
+      "file": "statuses/eliza-gear-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-gear-active",
+      "kind": "status",
+      "name": "eliza-gear-active",
+      "file": "statuses/eliza-gear-active.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-blood-domain-crit",
+      "kind": "status",
+      "name": "eliza-blood-domain-crit",
+      "file": "statuses/eliza-blood-domain-crit.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-blood-domain-reduction",
+      "kind": "status",
+      "name": "eliza-blood-domain-reduction",
+      "file": "statuses/eliza-blood-domain-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "eliza-own-reduction",
+      "kind": "status",
+      "name": "eliza-own-reduction",
+      "file": "statuses/eliza-own-reduction.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/eliza.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "eliza-blood-domain",
+      "file": "scenarios/eliza-blood-domain.battle",
+      "definitions": [
+        "outerplane/eliza"
+      ],
+      "description": "Entry and own-turn Bleeds select the highest-speed foe, who takes the intended extra ultimate damage and Priority loss."
+    }
+  ]
+}

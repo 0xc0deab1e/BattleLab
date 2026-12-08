@@ -1,0 +1,384 @@
+{
+  "entries": [
+    {
+      "id": "bell-cranel",
+      "kind": "unit",
+      "name": "Bell Cranel",
+      "file": "units/bell-cranel.battle",
+      "dependencies": [
+        "outerplane/bell-cranel-burn",
+        "outerplane/bell-cranel-ee-argonaut",
+        "outerplane/bell-cranel-ee-swift",
+        "outerplane/bell-cranel-growth-damage",
+        "outerplane/bell-cranel-unremovable-burn",
+        "outerplane/bell-hestia-atk-10",
+        "outerplane/bell-hestia-atk-20",
+        "outerplane/bell-hestia-atk-30",
+        "outerplane/outerplane-attack-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": [
+        {
+          "subject": "weakness-gauge-chain-backup",
+          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "required": "weakness-gauge-chain-backup",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/bell-cranel.md"
+        },
+        {
+          "subject": "conditional-team-damage-aura",
+          "specification": "4성은 화상 보유 대상을 아군이 공격할 때만 주는 피해를 늘린다. 진영의 대상별 피해 조건 지원이 없다.",
+          "missing": "4성은 화상 보유 대상을 아군이 공격할 때만 주는 피해를 늘린다. 진영의 대상별 피해 조건 지원이 없다.",
+          "required": "conditional-team-damage-aura",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/bell-cranel.md"
+        },
+        {
+          "subject": "status-stat-buff-amplification",
+          "specification": "6성 강화 촉진은 기존 능력치 Buff 효율을 2배로 만들고 새 Buff에도 적용해야 한다. 단순 자가 능력치 상승으로 대체하지 않았다.",
+          "missing": "6성 강화 촉진은 기존 능력치 Buff 효율을 2배로 만들고 새 Buff에도 적용해야 한다. 단순 자가 능력치 상승으로 대체하지 않았다.",
+          "required": "status-stat-buff-amplification",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/bell-cranel.md"
+        },
+        {
+          "subject": "variant-action-response-policy",
+          "specification": "S2 Lv5의 적 반응 차단은 현재 스킬 레벨 변경으로 켤 수 없다. S2 자체를 비공격으로 두어 접촉 반응은 없지만 앞선 S1/S3에는 영향이 없다.",
+          "missing": "S2 Lv5의 적 반응 차단은 현재 스킬 레벨 변경으로 켤 수 없다. S2 자체를 비공격으로 두어 접촉 반응은 없지만 앞선 S1/S3에는 영향이 없다.",
+          "required": "variant-action-response-policy",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/bell-cranel.md"
+        },
+        {
+          "subject": "source-conflict",
+          "specification": "S3 한국어 공개 툴팁은 화상 확률도 70%→100%라 기재하나 원본 화상 행은 100%로 일정하다. 공개 표기의 단계에 맞췄다.",
+          "missing": "S3 한국어 공개 툴팁은 화상 확률도 70%→100%라 기재하나 원본 화상 행은 100%로 일정하다. 공개 표기의 단계에 맞췄다.",
+          "required": "source-conflict",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/bell-cranel.md"
+        },
+        {
+          "subject": "game-rng-weights",
+          "specification": "처녀신의 은총 3가지 결과의 공식 분포는 공개되지 않아 균등 난수 가설을 사용했다.",
+          "missing": "처녀신의 은총 3가지 결과의 공식 분포는 공개되지 않아 균등 난수 가설을 사용했다.",
+          "required": "game-rng-weights",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/bell-cranel.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "벨 크라넬"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "마법형",
+        "subclass": "wizard",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-03-25"
+      }
+    },
+    {
+      "id": "bell-cranel-burn",
+      "kind": "status",
+      "name": "bell-cranel-burn",
+      "file": "statuses/bell-cranel-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-cranel-burn",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-cranel-burn",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-cranel-unremovable-burn",
+      "kind": "status",
+      "name": "bell-cranel-unremovable-burn",
+      "file": "statuses/bell-cranel-unremovable-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-cranel-unremovable-burn",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-cranel-unremovable-burn",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-cranel-ee-argonaut",
+      "kind": "status",
+      "name": "bell-cranel-ee-argonaut",
+      "file": "statuses/bell-cranel-ee-argonaut.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-cranel-ee-argonaut",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-cranel-ee-argonaut",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-cranel-ee-swift",
+      "kind": "status",
+      "name": "bell-cranel-ee-swift",
+      "file": "statuses/bell-cranel-ee-swift.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-cranel-ee-swift",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-cranel-ee-swift",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-cranel-growth-damage",
+      "kind": "status",
+      "name": "bell-cranel-growth-damage",
+      "file": "statuses/bell-cranel-growth-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-cranel-growth-damage",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-cranel-growth-damage",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-hestia-atk-10",
+      "kind": "status",
+      "name": "bell-hestia-atk-10",
+      "file": "statuses/bell-hestia-atk-10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-hestia-atk-10",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-hestia-atk-10",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-hestia-atk-20",
+      "kind": "status",
+      "name": "bell-hestia-atk-20",
+      "file": "statuses/bell-hestia-atk-20.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-hestia-atk-20",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-hestia-atk-20",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "bell-hestia-atk-30",
+      "kind": "status",
+      "name": "bell-hestia-atk-30",
+      "file": "statuses/bell-hestia-atk-30.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/bell-cranel",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Bell Cranel: bell-hestia-atk-30",
+      "observations": [
+        "observations/bell-cranel.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Bell Cranel: bell-hestia-atk-30",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "bell-cranel-rank-one",
+      "file": "scenarios/bell-cranel-rank-one.battle",
+      "definitions": [
+        "outerplane/bell-cranel"
+      ],
+      "description": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP"
+    }
+  ]
+}

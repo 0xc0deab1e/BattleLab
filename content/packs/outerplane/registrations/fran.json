@@ -1,0 +1,217 @@
+{
+  "entries": [
+    {
+      "id": "fran",
+      "kind": "unit",
+      "name": "Fran",
+      "localizedNames": {
+        "ko": "프랑"
+      },
+      "file": "units/fran.battle",
+      "dependencies": [
+        "outerplane/fran-barrier",
+        "outerplane/fran-counter",
+        "outerplane/fran-equipment-duration",
+        "outerplane/fran-growth-team-damage",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-speed-up"
+      ],
+      "profile": {
+        "element": "earth",
+        "battleType": "ranger",
+        "subclass": "tactician",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2025-07-29"
+      },
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/fran",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "WG·CP·체인·연계 실행",
+          "specification": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "missing": "WG·CP·체인·연계 실행",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "observation": "observations/fran.md"
+        },
+        {
+          "subject": "고유자원 일괄 제거",
+          "specification": "S3의 대상 고유자원 수량 전체 제거는 지원하지 않는다.",
+          "missing": "고유자원 일괄 제거",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "S3의 대상 고유자원 수량 전체 제거는 지원하지 않는다.",
+          "observation": "observations/fran.md"
+        },
+        {
+          "subject": "공격 문맥 조건부 피해 절감",
+          "specification": "EE 착용 여부에 따른 S2 정량 공격의 반격·복수·신속 대응 방지는 보존하지 못한다.",
+          "missing": "공격 문맥 조건부 피해 절감",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "EE 착용 여부에 따른 S2 정량 공격의 반격·복수·신속 대응 방지는 보존하지 못한다.",
+          "observation": "observations/fran.md"
+        },
+        {
+          "subject": "전용장비의 대상 속성별 수치",
+          "specification": "수속 대상 피해를 증가시키는 전용장비 주옵션은 지원하지 않는다.",
+          "missing": "전용장비의 대상 속성별 수치",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "수속 대상 피해를 증가시키는 전용장비 주옵션은 지원하지 않는다.",
+          "observation": "observations/fran.md"
+        },
+        {
+          "subject": "캐릭터별 협공 클립·협공 정책",
+          "specification": "협공 전용 클립·최대 HP 상위 대상에게 +20%p 부여는 기본기 대체와 다르다.",
+          "missing": "캐릭터별 협공 클립·협공 정책",
+          "required": "범용 엔진 기능 또는 인게임 관측",
+          "impact": "협공 전용 클립·최대 HP 상위 대상에게 +20%p 부여는 기본기 대체와 다르다.",
+          "observation": "observations/fran.md"
+        }
+      ],
+      "observations": [
+        "observations/fran.md"
+      ]
+    },
+    {
+      "id": "fran-barrier",
+      "kind": "status",
+      "name": "fran-barrier",
+      "file": "statuses/fran-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/fran",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/fran.md"
+      ]
+    },
+    {
+      "id": "fran-counter",
+      "kind": "status",
+      "name": "fran-counter",
+      "file": "statuses/fran-counter.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/fran",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/fran.md"
+      ]
+    },
+    {
+      "id": "fran-equipment-duration",
+      "kind": "status",
+      "name": "fran-equipment-duration",
+      "file": "statuses/fran-equipment-duration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/fran",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/fran.md"
+      ]
+    },
+    {
+      "id": "fran-growth-team-damage",
+      "kind": "status",
+      "name": "fran-growth-team-damage",
+      "file": "statuses/fran-growth-team-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://kr.outerpedia.com/characters/fran",
+        "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "캐릭터 스킬 스코프의 상태 정의",
+      "evidence": [
+        {
+          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [],
+      "observations": [
+        "observations/fran.md"
+      ]
+    }
+  ]
+}

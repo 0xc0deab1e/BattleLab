@@ -1,0 +1,42 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "u": 500,
+    "e": 9395
+  },
+  "skills": [
+    "painful-demise"
+  ],
+  "checks": {
+    "u": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "painful-demise": 5
+      },
+      "statuses": [
+        "guizam-ee-boss",
+        "guizam-ee-enabled",
+        "guizam-growth-critical-damage"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "beth-bleed"
+      ]
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "painful-demise",
+      "burstLevel": 3
+    }
+  ]
+}

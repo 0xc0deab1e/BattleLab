@@ -1,0 +1,46 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 1000,
+    "dummy": 11825,
+    "friend": 1000
+  },
+  "skills": [
+    "blood-levy"
+  ],
+  "bursts": [
+    {
+      "skillId": "blood-levy",
+      "burstLevel": 2
+    }
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "blood-levy": 2
+      },
+      "statuses": []
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "60",
+      "cooldowns": {},
+      "statuses": [
+        "resonance-eliza-bleed",
+        "resonance-eliza-bleed"
+      ]
+    },
+    "friend": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

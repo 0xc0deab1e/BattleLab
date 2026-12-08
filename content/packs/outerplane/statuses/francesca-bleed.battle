@@ -1,0 +1,2 @@
+(status francesca-bleed (category debuff) (dispellable true) (duration owner_turn_end 2) (stacking independent) (ends_on_source_death true)
+ (periodic_damage bleed owner_turn_start source_attack 725 dynamic once))

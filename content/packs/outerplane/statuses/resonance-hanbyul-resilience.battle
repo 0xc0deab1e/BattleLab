@@ -1,0 +1,1 @@
+(status resonance-hanbyul-resilience (category buff) (duration permanent) (stacking add_stacks 3) (modifier resilience rate 30% always dynamic))

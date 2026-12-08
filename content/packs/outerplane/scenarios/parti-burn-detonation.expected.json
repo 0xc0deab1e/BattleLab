@@ -1,0 +1,39 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9490
+  },
+  "skills": [
+    "lunch-special",
+    "fine-dining"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 40,
+      "gauge": "0",
+      "cooldowns": {
+        "fine-dining": 3
+      },
+      "statuses": [
+        "parti-growth-4"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "1/2",
+      "cooldowns": {},
+      "statuses": []
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "lunch-special",
+      "burstLevel": 3
+    }
+  ]
+}

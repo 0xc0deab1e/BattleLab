@@ -1,0 +1,45 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9860,
+    "f": 9860
+  },
+  "skills": [
+    "equal-judgment"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 40,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "stella-burst-penetration",
+        "stella-control-immunity",
+        "stella-growth-4"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "60",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "40",
+      "cooldowns": {},
+      "statuses": []
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "equal-judgment",
+      "burstLevel": 3
+    }
+  ]
+}

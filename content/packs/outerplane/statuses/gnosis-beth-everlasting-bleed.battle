@@ -1,0 +1,1 @@
+(status gnosis-beth-everlasting-bleed (category debuff) (duration owner_turn_end 2) (stacking independent) (ends_on_source_death true) (periodic_damage everlasting-bleed owner_turn_start value 1000 dynamic once))

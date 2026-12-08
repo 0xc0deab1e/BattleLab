@@ -1,0 +1,1 @@
+(status fatal-stealth (category buff) (duration owner_turn_end 1) (stacking refresh_duration) (duration_tick skip_holder_grant_turn))

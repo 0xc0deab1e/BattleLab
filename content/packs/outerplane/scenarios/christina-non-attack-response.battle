@@ -1,0 +1,8 @@
+; An enemy non-attack reserves Lv5 Bursting Patriotism and grants two ally buffs.
+(unit fixture-target (stats (speed 100) (max_hp 10000)) (skill wait (skill_class non_attack) (input_targets none)))
+(unit fixture-ally (stats (speed 1) (max_hp 1000)) (element fire) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+  (fighter u christina blue (speed 99) (max_hp 1000) (attack 100) (critical_rate 0%) (growth 3) (levels (bursting-patriotism 5)))
+  (fighter a fixture-ally blue)
+  (fighter e fixture-target red (gauge 100))
+  (act e wait))

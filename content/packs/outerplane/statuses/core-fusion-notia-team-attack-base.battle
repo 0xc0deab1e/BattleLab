@@ -1,0 +1,1 @@
+(status core-fusion-notia-team-attack-base (category unique) (duration permanent) (dispellable false) (modifier attack rate 5% always dynamic) (stacking independent))

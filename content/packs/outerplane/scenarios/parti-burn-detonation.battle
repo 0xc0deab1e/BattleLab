@@ -1,0 +1,6 @@
+(unit clean-target (stats (speed 1) (max_hp 10000) (resilience 0)) (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 2)
+ (fighter x parti blue (gauge 100) (growth 5) (speed 200) (ap 200) (max_hp 1000) (attack 100) (critical_rate 0%))
+ (fighter e clean-target red)
+ (act x lunch-special (burst 3) e)
+ (act x fine-dining e))

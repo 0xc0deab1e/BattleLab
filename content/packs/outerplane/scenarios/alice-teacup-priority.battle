@@ -1,0 +1,6 @@
+(unit clean-target (stats (speed 1) (max_hp 10000) (resilience 0)) (skill idle (input_targets none)))
+(unit water-target (stats (speed 1) (max_hp 10000) (resilience 0)) (element water) (skill idle (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter x alice blue (gauge 100) (growth 3) (max_hp 1000) (attack 100) (critical_rate 0%) (levels (hatters-teacup 5)))
+ (fighter e clean-target red) (fighter w water-target red)
+ (act x hatters-teacup))

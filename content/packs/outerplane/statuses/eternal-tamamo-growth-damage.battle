@@ -1,0 +1,1 @@
+(status eternal-tamamo-growth-damage (category unique) (dispellable false) (stacking add_stacks 5) (modifier damage_increase flat 1/2 always dynamic))

@@ -1,0 +1,1 @@
+(status poolside-regina-gear-critical (category unique) (dispellable false) (stacking add_stacks 3) (modifier critical_damage flat 3/10 always dynamic))

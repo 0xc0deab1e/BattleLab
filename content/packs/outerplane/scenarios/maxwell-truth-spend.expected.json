@@ -1,0 +1,37 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 1000,
+    "e": 9375
+  },
+  "skills": [
+    "mana-converter",
+    "all-mages-rejoice"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 20,
+      "gauge": "0",
+      "cooldowns": {
+        "mana-converter": 2
+      },
+      "statuses": []
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "1/2",
+      "cooldowns": {},
+      "statuses": []
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "mana-converter",
+      "burstLevel": 1
+    }
+  ]
+}

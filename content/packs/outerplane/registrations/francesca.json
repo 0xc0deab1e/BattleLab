@@ -1,0 +1,339 @@
+{
+  "entries": [
+    {
+      "id": "francesca",
+      "kind": "unit",
+      "name": "Francesca",
+      "file": "units/francesca.battle",
+      "dependencies": [
+        "outerplane/francesca-bleed",
+        "outerplane/francesca-burst-bleed",
+        "outerplane/francesca-ee-active",
+        "outerplane/francesca-ee-boss",
+        "outerplane/francesca-ee-boss-pierce",
+        "outerplane/francesca-growth-4",
+        "outerplane/francesca-growth-6",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-penetration-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/06/01/0602pne/",
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/character-release.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+      "evidence": [
+        {
+          "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "게임 실제 계정·전투의 실행 데이터는 검증하지 않았다."
+      ],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "missing": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/francesca.md"
+        },
+        {
+          "subject": "assist-clips",
+          "specification": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "missing": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/francesca.md"
+        },
+        {
+          "subject": "dot-family-query",
+          "specification": "조건 판단은 해당 캐릭터의 두 출혈 ID에 한정되며 엔진에 출혈 종류 존재 판정은 없다. 폭발 동작은 출혈 종류 전체를 정산한다.",
+          "missing": "조건 판단은 해당 캐릭터의 두 출혈 ID에 한정되며 엔진에 출혈 종류 존재 판정은 없다. 폭발 동작은 출혈 종류 전체를 정산한다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/francesca.md"
+        },
+        {
+          "subject": "per-clip-hit-effects",
+          "specification": "원본 호출 지점은 첫 타격/세 번째 타격이지만 정수 클립은 단일 합산 정산 후 출혈을 적용한다. 애니메이션 스킵 클립은 별도 계산하지 않는다.",
+          "missing": "원본 호출 지점은 첫 타격/세 번째 타격이지만 정수 클립은 단일 합산 정산 후 출혈을 적용한다. 애니메이션 스킵 클립은 별도 계산하지 않는다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/francesca.md"
+        },
+        {
+          "subject": "published-spec-conflict",
+          "specification": "6/2 공식 B1 설명은 출혈 지속 +1턴, 원본은 기존 2턴과 별도 1턴 출혈 효과 ID를 함께 준다. 모델은 원본의 두 독립 인스턴스를 유지한다.",
+          "missing": "6/2 공식 B1 설명은 출혈 지속 +1턴, 원본은 기존 2턴과 별도 1턴 출혈 효과 ID를 함께 준다. 모델은 원본의 두 독립 인스턴스를 유지한다.",
+          "required": "인게임 독립 출혈 인스턴스 관측",
+          "impact": "원본 구조와 공개 설명의 차이를 관측 기록에 표기",
+          "observation": "observations/francesca.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "프란시스카"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "francesca-growth-4",
+      "kind": "status",
+      "name": "francesca-growth-4",
+      "file": "statuses/francesca-growth-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "francesca-growth-6",
+      "kind": "status",
+      "name": "francesca-growth-6",
+      "file": "statuses/francesca-growth-6.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "francesca-bleed",
+      "kind": "status",
+      "name": "francesca-bleed",
+      "file": "statuses/francesca-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "francesca-burst-bleed",
+      "kind": "status",
+      "name": "francesca-burst-bleed",
+      "file": "statuses/francesca-burst-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "francesca-ee-active",
+      "kind": "status",
+      "name": "francesca-ee-active",
+      "file": "statuses/francesca-ee-active.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "francesca-ee-boss",
+      "kind": "status",
+      "name": "francesca-ee-boss",
+      "file": "statuses/francesca-ee-boss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "francesca-ee-boss-pierce",
+      "kind": "status",
+      "name": "francesca-ee-boss-pierce",
+      "file": "statuses/francesca-ee-boss-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://kr.outerpedia.com/characters/francesca",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/francesca.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "francesca-boss-bleeds",
+      "file": "scenarios/francesca-boss-bleeds.battle",
+      "definitions": [
+        "outerplane/francesca"
+      ],
+      "description": "Lv5 Pretzel applies two independent Bleeding instances to a boss and grants 30 Priority."
+    },
+    {
+      "id": "francesca-pilgrimage-detonation",
+      "file": "scenarios/francesca-pilgrimage-detonation.battle",
+      "definitions": [
+        "outerplane/francesca"
+      ],
+      "description": "Pilgrimage triggers its published additive clip after its own Bleeding; the next ultimate consumes it with +50% detonation."
+    }
+  ]
+}

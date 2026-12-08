@@ -1,0 +1,33 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "h": 400,
+    "f": 925
+  },
+  "skills": [
+    "painful-frame"
+  ],
+  "checks": {
+    "h": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "painful-frame": 3
+      },
+      "statuses": []
+    },
+    "f": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "gnosis-beth-everlasting-bleed",
+        "gnosis-beth-everlasting-bleed"
+      ]
+    }
+  }
+}

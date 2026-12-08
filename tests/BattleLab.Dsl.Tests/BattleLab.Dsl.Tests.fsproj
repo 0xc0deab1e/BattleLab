@@ -94,6 +94,22 @@
   <Compile Include="SeedAnalysisTests.fs" />
   <Compile Include="ExactTests.fs" />
   <Compile Include="ExpectimaxTests.fs" />
+  <Compile Include="LunaGv801Tests.fs" />
+  <Compile Include="FranGv801Tests.fs" />
+  <Compile Include="FortunaGv801Tests.fs" />
+  <Compile Include="AnarkyGv801Tests.fs" />
+  <Compile Include="OmegaNadjaGv801Tests.fs" />
+  <Compile Include="GnosisViellaGv801Tests.fs" />
+  <Compile Include="MonadIotaGv801Tests.fs" />
+  <Compile Include="GnosisDomineGv801Tests.fs" />
+  <Compile Include="RemainingIotaTests.fs" />
+  <Compile Include="RemainingEdelweissTests.fs" />
+  <Compile Include="RemainingRegularVladaTests.fs" />
+  <Compile Include="RemainingBrynTests.fs" />
+  <Compile Include="RemainingFatalTests.fs" />
+  <Compile Include="RemainingKuroTests.fs" />
+  <Compile Include="RemainingPoolsideTricksterReginaTests.fs" />
+  <Compile Include="RemainingKitsuneOfEternityTamamoTests.fs" />
   <ProjectReference Include="../../src/BattleLab.Dsl/BattleLab.Dsl.fsproj" />
   <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
   <PackageReference Include="NUnit" Version="4.3.2" />

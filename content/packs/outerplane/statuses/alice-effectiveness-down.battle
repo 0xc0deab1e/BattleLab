@@ -1,0 +1,2 @@
+(status alice-effectiveness-down (category debuff) (dispellable true) (duration owner_turn_end 1) (stacking refresh_duration) 
+ (modifier effectiveness rate -100% always dynamic))

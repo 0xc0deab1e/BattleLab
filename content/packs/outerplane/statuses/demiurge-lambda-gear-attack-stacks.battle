@@ -1,0 +1,1 @@
+(status demiurge-lambda-gear-attack-stacks (category unique) (duration permanent) (dispellable false) (stacking add_stacks 10) (ends_on_holder_death true) (modifier attack rate 5% always dynamic))

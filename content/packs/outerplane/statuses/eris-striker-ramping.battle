@@ -1,0 +1,1 @@
+(status eris-striker-ramping (category unique) (duration permanent) (dispellable false) (stacking add_stacks 3) (modifier damage_increase flat 0.2 always dynamic))

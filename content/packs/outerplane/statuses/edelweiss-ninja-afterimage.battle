@@ -1,0 +1,1 @@
+(status edelweiss-ninja-afterimage (category unique) (dispellable false) (ends_on_holder_death true) (interceptor other_ally_incoming 20 (share 25%)))
