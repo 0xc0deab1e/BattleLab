@@ -12,7 +12,10 @@ let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
     [ read "units/ais-wallenstein.battle"
       read "statuses/ais-ariel.battle"
-      read "statuses/ais-growth-defense.battle" ]
+      read "statuses/ais-growth-defense.battle"
+      read "statuses/ais-action-pierce.battle"
+      read "statuses/ais-boss-rate.battle"
+      read "statuses/ais-boss-rate-five.battle" ]
 let private run source = Dsl.loadMany (("ais-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 let private fixture =
@@ -123,3 +126,27 @@ let galeUsesFormTargetingAndClip growth =
         action ]
     eq 827 result.State.Units["e"].Hp
     eq (if growth=3 then 1000 else 827) result.State.Units["f"].Hp
+
+[<TestCase(3,1,false,0,0)>]
+[<TestCase(3,1,true,0,300)>]
+[<TestCase(4,1,false,300,0)>]
+[<TestCase(4,5,true,300,500)>]
+let galeFiltersBossDamageAndPiercesOnlyInAriel growth tempest boss (pierce:int) (bonus:int) =
+    let tag = if boss then "(combat_tags boss)" else ""
+    let choice = if growth >= 4 then "" else " e"
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element light) {tag}
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter a ais-wallenstein blue (gauge 100) (attack 100) (growth {growth})
+        (critical_rate 0%%) (damage_increase 0%%) (levels (tempest {tempest})))
+      (fighter e foe red)
+      (act a gale-of-sword-princess{choice}))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 1430I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I + bigint bonus
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000-result.State.Units["e"].Hp))
+    eq false (result.State.Units["a"].Statuses.ContainsKey "ais-action-pierce")

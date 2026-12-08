@@ -1,0 +1,2 @@
+(status ais-boss-rate
+ (category unique) (duration permanent) (dispellable false) (stacking replace))
