@@ -34,6 +34,13 @@ let private run lines = parse lines |> Scenario.run |> ok
 let private assists result =
     result.Events |> List.choose (function SkillUsed row when row.Action.Kind = Assist -> Some row.Action | _ -> None)
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/veronica.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase(1, 0, 3, 0, 50, 0)>]
 [<TestCase(3, 0, 3, 0, 60, 0)>]
 [<TestCase(5, 0, 3, 0, 70, 0)>]
@@ -44,7 +51,7 @@ let tauntRatesAndCumulativeBurst level burst growth ap rate count =
     let variant = if burst = 0 then "" else $"(burst {burst})"
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter v veronica blue (growth {growth}) (gauge 100) (ap {ap}) (levels (battlefield-commander {level})))"
+        $" (fighter v veronica blue (attack 100) (critical_rate 0%%) (growth {growth}) (gauge 100) (ap {ap}) (levels (battlefield-commander {level})))"
         " (fighter a command-ally blue) (fighter b command-ally blue (attack 250)) (fighter e command-foe red)"
         $" (act v battlefield-commander {variant} e))" ]
     let checks =
@@ -64,7 +71,7 @@ let tauntRatesAndCumulativeBurst level burst growth ap rate count =
 let turnCleanseAndCannonIndependentlyCohere cannon passive duration keepsBoon =
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter v veronica blue (gauge 100) (levels (endurance-cannon {cannon}) (commanders-resolve {passive})))"
+        $" (fighter v veronica blue (attack 100) (critical_rate 0%%) (gauge 100) (levels (endurance-cannon {cannon}) (commanders-resolve {passive})))"
         " (fighter a command-ally blue) (fighter e command-foe red)"
         " (act v endurance-cannon))" ]
     let v = result.State.Units["v"]
@@ -87,7 +94,7 @@ let ordinaryAssistNeedsDefenseAndUsesHighestAttack () =
         " (passive (trigger buff entered_battle owner 1 (targets allies (apply outerplane-defense-up))))"
         " (skill buffer-tap (slot 1) (input_targets enemies 1)))"
         "(scenario (seed 17) (max_turns 1)"
-        " (fighter v veronica blue (gauge 100)) (fighter a command-buffer blue)"
+        " (fighter v veronica blue (attack 100) (critical_rate 0%) (gauge 100)) (fighter a command-buffer blue)"
         " (fighter b command-ally blue (attack 300)) (fighter e command-foe red)"
         " (act v battlefield-commander e))" ]
     eq [("b", ["e"])] (assists result |> List.map (fun x -> x.ActorId, x.Choice.Targets))
@@ -96,7 +103,7 @@ let ordinaryAssistNeedsDefenseAndUsesHighestAttack () =
 let guaranteedBurstTauntBlocksAnotherTargetOnExactEngine () =
     let lines action = [
         "(scenario (seed 17) (max_turns 2)"
-        " (fighter v veronica blue (gauge 100) (ap 90) (effectiveness 999) (levels (battlefield-commander 5)))"
+        " (fighter v veronica blue (attack 100) (critical_rate 0%) (gauge 100) (ap 90) (effectiveness 999) (levels (battlefield-commander 5)))"
         " (fighter a command-ally blue) (fighter e command-foe red (gauge 99))"
         $" (act v battlefield-commander (burst 2) e) {action})" ]
     lines "(act e foe-tap v)" |> parse |> Scenario.run |> ok |> ignore
@@ -109,7 +116,7 @@ let guaranteedBurstTauntBlocksAnotherTargetOnExactEngine () =
 let equipmentAndGrowthAreAppliedToManualInput gear maxHp growth ap =
     let result = run [
         "(scenario (seed 17) (max_turns 1)"
-        $" (fighter v veronica blue (growth {growth}) (max_hp 1000) (gauge 100) {gear})"
+        $" (fighter v veronica blue (attack 100) (critical_rate 0%%) (growth {growth}) (max_hp 1000) (gauge 100) {gear})"
         " (fighter a command-ally blue) (fighter e command-foe red)"
         " (act v endurance-cannon))" ]
     let v = result.State.Units["v"]
@@ -118,3 +125,47 @@ let equipmentAndGrowthAreAppliedToManualInput gear maxHp growth ap =
     eq ap v.ActionPoints
     for unit in [v; a] do
         eq (Rational.ofDecimal 0.048m) (EffectiveStats.value result.State unit DamageReductionStat)
+
+[<TestCase(1,0,100)>]
+[<TestCase(2,0,110)>]
+[<TestCase(3,0,110)>]
+[<TestCase(4,0,120)>]
+[<TestCase(5,0,130)>]
+[<TestCase(1,1,130)>]
+[<TestCase(5,1,169)>]
+[<TestCase(1,2,130)>]
+[<TestCase(5,2,169)>]
+[<TestCase(1,3,130)>]
+[<TestCase(5,3,169)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor veronica blue (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (battlefield-commander {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor battlefield-commander {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,212)>]
+[<TestCase(2,0,212)>]
+[<TestCase(3,0,222)>]
+[<TestCase(4,0,222)>]
+[<TestCase(5,0,242)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element water)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor veronica blue (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (endurance-cannon {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor endurance-cannon {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
