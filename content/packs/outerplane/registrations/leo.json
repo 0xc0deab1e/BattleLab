@@ -20,13 +20,13 @@
       },
       "file": "units/leo.battle",
       "dependencies": [
-        "outerplane/leo-defense-up-short",
         "outerplane/leo-resilience-up-short",
         "outerplane/leo-barrier",
         "outerplane/leo-growth-resilience",
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-effect-resistance",
-        "outerplane/outerplane-invincibility"
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-taunt"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,7 +38,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON; 스킬 강화 수준별 원본 JSON",
-      "scope": "용기의 수호영역 팀 방어·실드, 사랑의 저스티스 다이브 효과 저항·무적, 팀 초월 보정 및 +10 부활",
+      "scope": "용기의 수호영역 팀 방어·실드, 사랑의 저스티스 다이브 효과 저항·무적, 팀 초월 보정 및 +10 부활·S1 방어 비례 실드와 버스트 도발",
       "observations": [
         "observations/leo.md"
       ],
@@ -57,25 +57,9 @@
         }
       ],
       "limitations": [
-        "기존 상태와 별개 ID를 쓰는 1턴 버프에 다른 출처가 나중에 같은 계통 버프를 적용하면 중첩될 수 있습니다. 실드의 타 캐릭터 실드 경합은 모델 범위 밖입니다."
+        "실제 게임 대조 미실시. S2 실드 대상은 명시적 원본 MY_TEAM_WITHOUT_ME; S3 발동 롤 상관관계는 추정."
       ],
       "omissions": [
-        {
-          "subject": "S1 실드 및 버스트 도발",
-          "specification": "S1 실드 방어 비례, B1 도발, B2 저항 무시, B3 광역 도발/방어 비례 피해",
-          "missing": "실드 계수 및 부여자 대상 강제 행동 DSL/피해 계수",
-          "required": "S1 실드 흡수 관측, 도발 공통 정책",
-          "impact": "S1 기본 피해는 반영하되 실드 및 선택 가능한 버스트를 구현하지 않습니다.",
-          "observation": "observations/leo.md"
-        },
-        {
-          "subject": "체인·별도 협공·버스트",
-          "specification": "체인 스타터 전원 CT 감소, 협공 방어 비례 피해, 레오 모델의 미구현 버스트",
-          "missing": "체인/WG 의미론과 버스트 도발",
-          "required": "별도 공용 기능 및 도발 검증",
-          "impact": "체인과 미구현 버스트 제외",
-          "observation": "observations/leo.md"
-        },
         {
           "subject": "기본 장비·성장 스탯",
           "specification": "HP 저하 시 전용장비 방어력 증가 및 암속성 상대 피해 감소, 성장별 기본 스탯",
