@@ -97,7 +97,13 @@
       "baseline": "Outerpedia GV 1.11.702, Lv.120 6성 도감 Geas ON",
       "scope": "쇄도 모든 버스트 저항 무시 2턴 강화 불가",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "쇄도 모든 버스트 저항 무시 2턴 강화 불가 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [
