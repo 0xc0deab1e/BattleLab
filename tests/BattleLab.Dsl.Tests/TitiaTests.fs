@@ -24,13 +24,20 @@ let basicIgnoresResistanceButNotImmunity () =
     (unit ward (stats (speed 1) (max_hp 1000)) (innate_immunity outerplane-defense-down)
       (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
-      (fighter t titia blue (gauge 100))
+      (fighter t titia blue (attack 10) (gauge 100))
       (fighter a helper red (resilience 99999))
       (fighter b ward red)
       (act t perfect-rebuttal a) (act t perfect-rebuttal b))
     """
     eq (Some 2) (duration "outerplane-defense-down" result.State.Units["a"])
     eq false (has "outerplane-defense-down" result.State.Units["b"])
+
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/titia.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1,"earth",3,20,2)>]
 [<TestCase(5,"earth",4,20,1)>]
@@ -39,7 +46,7 @@ let s2ElementAndDuration level element turns gauge cooldown =
     let result = run $"""
     (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter t titia blue (gauge 100) (levels (incisive-reasoning {level})))
+      (fighter t titia blue (attack 10) (gauge 100) (levels (incisive-reasoning {level})))
       (fighter a helper blue) (fighter e helper red (element {element}))
       (act t incisive-reasoning e))
     """
@@ -54,7 +61,7 @@ let burstUnlockAndReset growth burst cost gauge =
     let result = run $"""
     (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 2)
-      (fighter t titia blue (growth {growth}) (gauge 100) (ap {cost}))
+      (fighter t titia blue (attack 10) (growth {growth}) (gauge 100) (ap {cost}))
       (fighter e helper red (element earth))
       (act t closing-argument e)
       (act t incisive-reasoning (burst {burst}) e))
@@ -72,7 +79,7 @@ let s3FireTeamConditionAndReduction level element expectedCd reduction =
       (skill wait (input_targets none) (cooldown 4))
       (passive (trigger entry entered_battle owner 1 (targets self (set_cooldown wait 4)))))
     (scenario (seed 17) (max_turns 1)
-      (fighter t titia blue (gauge 100) (levels (closing-argument {level})))
+      (fighter t titia blue (attack 10) (gauge 100) (levels (closing-argument {level})))
       (fighter a helper blue (element fire)) (fighter b helper blue (element fire))
       (fighter c helper blue (element {element})) (fighter e helper red (resilience 99999))
       (act t closing-argument e))
@@ -89,7 +96,7 @@ let growthCriticalAndAp growth bonus ap =
     let result = run $"""
     (unit helper (stats (speed 1) (max_hp 1000) (critical_rate {criticalRate})) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter t titia blue (gauge 100) (growth {growth}))
+      (fighter t titia blue (attack 10) (gauge 100) (growth {growth}))
       (fighter a helper blue) (fighter e helper red)
       (act t perfect-rebuttal e))
     """
@@ -104,7 +111,7 @@ let equipmentDamageStacksCapAtFourAndOnlyFire actions expectedStacks =
     let result = run $"""
     (unit helper (stats (speed 1) (max_hp 1000) (damage_increase 0)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns {actions})
-      (fighter t titia blue (gauge 100) (equipment titia-ee-plus10))
+      (fighter t titia blue (attack 10) (gauge 100) (equipment titia-ee-plus10))
       (fighter a helper blue (element fire)) (fighter b helper blue (element water))
       (fighter e helper red)
       {commands})
@@ -113,3 +120,66 @@ let equipmentDamageStacksCapAtFourAndOnlyFire actions expectedStacks =
     eq (Rational.ofDecimal (decimal expectedStacks * 0.15m))
         (EffectiveStats.value result.State result.State.Units["a"] DamageIncreaseStat)
     eq false (has "titia-ee-damage" result.State.Units["b"])
+
+[<TestCase(1,0,125)>]
+[<TestCase(2,0,135)>]
+[<TestCase(3,0,135)>]
+[<TestCase(4,0,145)>]
+[<TestCase(5,0,155)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor titia blue (stat_source assembled) (speed 100) (max_hp 8000) (defense 0) (effectiveness 0) (resilience 0) (critical_damage 180%%) (penetration 0%%) (damage_reduction 0%%) (critical_damage_reduction 0%%) (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (perfect-rebuttal {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor perfect-rebuttal {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,135)>]
+[<TestCase(2,0,145)>]
+[<TestCase(3,0,145)>]
+[<TestCase(4,0,155)>]
+[<TestCase(5,0,165)>]
+[<TestCase(1,1,135)>]
+[<TestCase(5,1,165)>]
+[<TestCase(1,2,135)>]
+[<TestCase(5,2,165)>]
+[<TestCase(1,3,135)>]
+[<TestCase(5,3,165)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor titia blue (stat_source assembled) (speed 100) (max_hp 8000) (defense 0) (effectiveness 0) (resilience 0) (critical_damage 180%%) (penetration 0%%) (damage_reduction 0%%) (critical_damage_reduction 0%%) (gauge 100) (growth 5) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (incisive-reasoning {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor incisive-reasoning {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,245)>]
+[<TestCase(2,0,255)>]
+[<TestCase(3,0,255)>]
+[<TestCase(4,0,270)>]
+[<TestCase(5,0,280)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor titia blue (stat_source assembled) (speed 100) (max_hp 8000) (defense 0) (effectiveness 0) (resilience 0) (critical_damage 180%%) (penetration 0%%) (damage_reduction 0%%) (critical_damage_reduction 0%%) (gauge 100) (growth 3) (ap 300) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (closing-argument {level})))
+      (fighter enemy coefficient-dummy red )
+      (act actor closing-argument {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
