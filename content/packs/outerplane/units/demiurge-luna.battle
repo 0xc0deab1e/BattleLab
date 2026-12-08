@@ -38,13 +38,18 @@
    (slot 3) (display_name 문라이트 헤럴딩 던)
   (input_targets (if (has_status actor demiurge-luna-polar-night) (targets none) (targets enemies 1)))
   (cooldown 6) (cooldown_before_effects true)
+  (effect white-before (when (not (has_status actor demiurge-luna-polar-night))
+    (sequence (targets self (apply demiurge-luna-white-action-pierce))
+      (when (element_advantage actor (single chosen))
+        (targets self (apply outerplane-invincibility))))))
   (effect attack (if (has_status actor demiurge-luna-polar-night) (targets enemies (integer_damage 3000 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse))) (targets chosen (integer_damage 3000 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse)))))
+  (effect white-cleanup (when (has_status actor demiurge-luna-white-action-pierce)
+    (targets self (force_remove demiurge-luna-white-action-pierce))))
   (effect form (if (has_status actor demiurge-luna-polar-night)
     (each self
       (lower_cooldown moonlight-heralding-dawn (contacts action))
       (gauge (* 25%p (contacts action))))
-    (when (element_advantage actor (single chosen))
-      (targets self (apply outerplane-invincibility)))))
+    (sequence)))
   (level 2 (effect attack (if (has_status actor demiurge-luna-polar-night) (targets enemies (integer_damage 3100 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse))) (targets chosen (integer_damage 3100 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse)))))) (level 3 (effect attack (if (has_status actor demiurge-luna-polar-night) (targets enemies (integer_damage 3250 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse))) (targets chosen (integer_damage 3250 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse)))))) (level 4 (effect attack (if (has_status actor demiurge-luna-polar-night) (targets enemies (integer_damage 3400 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse))) (targets chosen (integer_damage 3400 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse)))))) (level 5 (effect attack (if (has_status actor demiurge-luna-polar-night) (targets enemies (integer_damage 3600 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse))) (targets chosen (integer_damage 3600 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 50 10 reuse)))))))
  (unlock (growth 4) heavens-fall
    (trigger luna-entry-ally-critical entered_battle owner 1
