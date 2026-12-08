@@ -1,0 +1,2 @@
+(status santa-luna-light-dark-advantage (category unique) (dispellable false) (duration permanent)
+ (attack_element_advantage light dark))

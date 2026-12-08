@@ -10,7 +10,7 @@
       "actionPoints": 0,
       "gauge": "0",
       "cooldowns": { "gifty-holiday": 4 },
-      "statuses": ["santa-luna-gift-boxes", "santa-luna-growth-pierce", "santa-luna-holiday-master"]
+      "statuses": ["santa-luna-gift-boxes", "santa-luna-growth-pierce", "santa-luna-holiday-master", "santa-luna-light-dark-advantage"]
     },
     "e": { "actionPoints": 0, "gauge": "50/67", "cooldowns": {}, "statuses": [] }
   }
