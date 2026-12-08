@@ -1,0 +1,1 @@
+(status monad-iota-gear-crit (category unique) (duration permanent) (dispellable false) (modifier critical_damage flat 50/100 always dynamic) (ends_on_source_death true))

@@ -117,6 +117,7 @@ module internal OuterplaneImport =
               (2000070, Some 2700070), ("core-fusion-epsilon", ["efficient-cleanup"; "victory-spell"; "planet-purification-protocol"])
               (2000102, None), ("omega-nadja", ["feeding-frenzy"; "species-extinction-protocol"; "end-of-protoform"])
               (2000109, None), ("gnosis-viella", ["piercing-pleasure"; "surging-domain"; "cocoon-of-rebirth"])
+              (2000111, None), ("monad-iota", ["eradicate-creation"; "descent-of-the-solar-deity"; "code-ra"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =
