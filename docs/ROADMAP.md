@@ -9,14 +9,14 @@
 | 영역 | 확보한 기반 | 남은 범위 |
 | --- | --- | --- |
 | 엔진·Effect DSL | 정확 수치 게이지, 단계별 실행, 상태·효과·반응, AP·버스트, 정수 피해·정산, 명시적 난수 | 실제 게임과의 동치성, 미지원 효과·모드 규칙 |
-| 콘텐츠 | OUTERPLANE 캐릭터 정의 84개 및 등록 시나리오, 출처·관측 기록, 피해 데이터 변환 | 계수·효과·강화 단계 및 장비/초월의 완전성; 등록 수가 정확성이나 지원 완료를 뜻하지 않음 |
-| 분석 | 조건·측정·최적화, 행동 정책, 종료 경계와 중간 상태 시작, 입력 Sweep 및 후보 극값·구간, Seed 분석 및 정확 확률 탐색 | 선언적 조건 모델, 반례 설명, 장비·파티 및 제약 최적화, 대규모 탐색 효율 |
+| 콘텐츠 | [OUTERPLANE 캐릭터 정의](../content/packs/outerplane/units/) 및 등록 시나리오, 출처·관측 기록, 피해 데이터 변환 | 계수·효과·강화 단계 및 장비/초월의 완전성; 등록 수가 정확성이나 지원 완료를 뜻하지 않음 |
+| 분석 | 조건·측정·최적화, 행동 정책, 종료 경계와 중간 상태 시작, 입력 Sweep 및 후보 극값·구간, Seed 분석, 정확 확률 탐색, Expectimax 및 Expectiminimax | 선언적 조건 모델, 반례 설명, 장비·파티 및 제약 최적화, 대규모 탐색 효율 |
 | 계정 Import | 로컬 JSON 정규화·스탯 조립, 브라우저 편성 연동, 부분 결과 진단 | 실제 계정과 계산의 대조, 매핑·전투 옵션 확대, 수집 및 갱신 |
 | UI·실행 | 브라우저 시나리오 빌더, 콘텐츠 라이브러리, 속도·게이지 비교, Native/WASM 실행 | 고급 분석 조건과 결과의 표현, 장시간 분석 UX, 중앙 저장·서버 운영 |
 | 검증 | NUnit·FsCheck, GitHub Actions의 Native 테스트·웹 빌드·Native/WASM/라이브러리 비교, 선택적 확장 UI 검증 | 게임 관측 회귀, 콘텐츠 의미 검증, 변경별 적정 검증 범위 |
 | 성능 | BenchmarkDotNet, 브라우저 Interpreter/AOT+Trimming 초기 비교 | 동일 조건 반복 측정, 할당 및 DTO/Interop 비용 분리, 탐색 프로파일 |
 
-관련 문서: [엔진](ENGINE_GUIDE.md), [DSL](DSL_GUIDE.md), [시뮬레이션](SIMULATION_GUIDE.md), [Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md), [벤치마크](BENCHMARKS.md). [통합 검수](ENGINE_INTEGRATION_AUDIT.md)는 검수 시점의 1,547 Native 테스트 통과(외부 계정 선택 테스트 1건 제외), 정의 304개·등록 시나리오 92개의 호스트 비교 및 미산정 피해/이벤트 경계 보정을 기록한다. 이는 현재 모든 게임 규칙이 검증됐다는 뜻이 아니다.
+관련 문서: [엔진](ENGINE_GUIDE.md), [DSL](DSL_GUIDE.md), [시뮬레이션](SIMULATION_GUIDE.md), [Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md), [벤치마크](BENCHMARKS.md). [통합 검수](ENGINE_INTEGRATION_AUDIT.md)는 당시 테스트·호스트 비교 결과 및 미산정 피해/이벤트 경계 보정을 기록한다. 이는 현재 모든 게임 규칙이 검증됐다는 뜻이 아니다.
 
 ## 가까운 시일 내 탐색할 문제
 
