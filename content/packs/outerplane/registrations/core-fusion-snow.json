@@ -30,7 +30,9 @@
         "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
         "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_en/",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700003.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 원본 및 Lv.120 6★ 기아스 ON 비장착 도감 스냅샷",
       "scope": "빙결, 화속 게이지, 속도 증가, B3 광역 전환과 필살기 초기화, 6★ 입장 AP",
@@ -45,6 +47,10 @@
         {
           "rule": "화속 감소 판정 수와 누적 버스트·빙결 연장 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -52,11 +58,11 @@
       ],
       "omissions": [
         {
-          "subject": "정량 피해와 WG·체인",
-          "specification": "속도·빙결·상성·보스 조건으로 피해 증가, 슬롯 및 체인 조건 WG 감소",
-          "missing": "피해 계수, 보스 및 모드 구분, 체인 규칙",
-          "required": "재현 가능한 게임 내 측정과 엔진 경계 검증",
-          "impact": "체력·처치·약점 결과 산정 불가",
+          "subject": "빙결 버스트 보정·보스 피해·WG/체인",
+          "specification": "빙결 버스트 보정·보스 피해·WG/체인",
+          "missing": "추가 조건의 정확한 수치와 발동 시점",
+          "required": "원본 레코드와 실전 관측 비교",
+          "impact": "일반 S2의 기존 빙결 보너스와 버스트 자체 보너스를 반영합니다. 선빙결 대상 버스트 보너스의 중첩과 보스·체인은 별도 검증합니다.",
           "observation": "observations/core-fusion-snow.md"
         },
         {
