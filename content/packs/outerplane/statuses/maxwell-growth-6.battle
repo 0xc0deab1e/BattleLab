@@ -1,0 +1,2 @@
+(status maxwell-growth-6 (category unique) (dispellable false) (duration permanent) (stacking independent) 
+ (modifier critical_rate flat 3/100 always dynamic))
