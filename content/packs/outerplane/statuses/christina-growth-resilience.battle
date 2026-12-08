@@ -1,0 +1,3 @@
+(status christina-growth-resilience
+ (category unique) (dispellable false) (stacking add_stacks 2)
+ (modifier resilience rate 3% always dynamic))

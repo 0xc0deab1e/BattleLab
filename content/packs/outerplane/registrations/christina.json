@@ -1,0 +1,317 @@
+{
+  "entries": [
+    {
+      "id": "christina",
+      "kind": "unit",
+      "name": "Christina",
+      "file": "units/christina.battle",
+      "dependencies": [
+        "outerplane/christina-buff-lock",
+        "outerplane/christina-burst-effectiveness",
+        "outerplane/christina-ee-effectiveness",
+        "outerplane/christina-fire-protection",
+        "outerplane/christina-growth-resilience",
+        "outerplane/christina-protection",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-defense-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "부활 패시브 전용 신속 대응",
+          "specification": "부활 패시브 전용 신속 대응",
+          "missing": "공격 아닌 선택 스킬과 부활 패시브 분류, 추가 스킬 봉인 무시 조건은 현재 이벤트로 정확히 함께 판정할 수 없음",
+          "required": "revival-passive-trigger",
+          "impact": "일반 비공격 선택 스킬 경로만 적용",
+          "observation": "observations/christina.md"
+        },
+        {
+          "subject": "버스트 협공 제공자 선택",
+          "specification": "버스트 협공 제공자 선택",
+          "missing": "예약 연산은 결정적 선택자만 지원",
+          "required": "random-assist-provider",
+          "impact": "아군 편성의 첫 생존 후보를 사용",
+          "observation": "observations/christina.md"
+        },
+        {
+          "subject": "B1 적중 증가와 S3 해제 시점",
+          "specification": "B1 적중 증가와 S3 해제 시점",
+          "missing": "B1 도감 공격 전/원본 SKILL_FINISH, S3 도감 확정 해제/원본 단계별 확률 상충",
+          "required": "source-order-conflict",
+          "impact": "B1은 도감 순서, S3는 원본 확률 채택",
+          "observation": "observations/christina.md"
+        },
+        {
+          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "required": "equipment-main-option",
+          "impact": "메인 옵션(지속성 대상 효과 적중)과 보조 AP 옵션은 부여하지 않음",
+          "observation": "observations/christina.md"
+        },
+        {
+          "subject": "WG·체인 및 체인 고유 효과",
+          "specification": "WG·체인 및 체인 고유 효과",
+          "missing": "약점 게이지와 체인 공격 실행 미지원",
+          "required": "weakness-chain-combat",
+          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "observation": "observations/christina.md"
+        },
+        {
+          "subject": "협공 전용 클립과 고유 효과",
+          "specification": "협공 전용 클립과 고유 효과",
+          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
+          "required": "distinct-assist-skill",
+          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "observation": "observations/christina.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "크리스티나"
+      },
+      "profile": {
+        "element": "fire",
+        "battleType": "방어형",
+        "subclass": "팔랑크스",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-09-25"
+      }
+    },
+    {
+      "id": "christina-buff-lock",
+      "kind": "status",
+      "name": "christina-buff-lock",
+      "file": "statuses/christina-buff-lock.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "강화 불가 2턴",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "강화 불가 2턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "christina-burst-effectiveness",
+      "kind": "status",
+      "name": "christina-burst-effectiveness",
+      "file": "statuses/christina-burst-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "버스트 효과 적중 증가",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "버스트 효과 적중 증가",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "christina-protection",
+      "kind": "status",
+      "name": "christina-protection",
+      "file": "statuses/christina-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "자신 제외 아군 피해 감소 10%",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "자신 제외 아군 피해 감소 10%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "christina-fire-protection",
+      "kind": "status",
+      "name": "christina-fire-protection",
+      "file": "statuses/christina-fire-protection.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "화속 아군 추가 피해 감소 20%",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "화속 아군 추가 피해 감소 20%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "christina-growth-resilience",
+      "kind": "status",
+      "name": "christina-growth-resilience",
+      "file": "statuses/christina-growth-resilience.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "초월 resilience 보정 (4/6성)",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "초월 resilience 보정 (4/6성)",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "christina-ee-effectiveness",
+      "kind": "status",
+      "name": "christina-ee-effectiveness",
+      "file": "statuses/christina-ee-effectiveness.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/christina",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/love-is-war",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "전용장비 효과 적중 +100%",
+      "observations": [
+        "observations/christina.md"
+      ],
+      "evidence": [
+        {
+          "rule": "전용장비 효과 적중 +100%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "christina-non-attack-response",
+      "file": "scenarios/christina-non-attack-response.battle",
+      "definitions": [
+        "outerplane/christina"
+      ],
+      "description": "An enemy non-attack reserves Lv5 Bursting Patriotism and grants two ally buffs."
+    }
+  ]
+}
