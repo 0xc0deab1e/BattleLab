@@ -1,0 +1,30 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "u": 1000,
+    "e": 9705
+  },
+  "skills": [
+    "the-show-must-go-on"
+  ],
+  "checks": {
+    "u": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "the-show-must-go-on": 3
+      },
+      "statuses": []
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  }
+}

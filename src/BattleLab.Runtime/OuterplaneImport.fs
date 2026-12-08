@@ -149,6 +149,7 @@ module internal OuterplaneImport =
               (2000061, None), ("christina", ["voice-of-a-songbird"; "bursting-patriotism"; "perforator"])
               (2000062, None), ("drakhan", ["dragon-tusk"; "burning-fist"; "conquering-dragon-meteor-fist"])
               (2000064, None), ("akari", ["saikashuu-gunnery"; "barrier-of-ryouran"; "juzumaru-tsunetsugu"])
+              (2000067, None), ("regina", ["magicians-choice"; "its-checkmate"; "the-show-must-go-on"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

@@ -1,0 +1,11 @@
+; Regina’s ultimate dispels both buffs before the published Lv5 damage clip.
+(status fixture-shield (category buff) (duration owner_turn_end 2) (interceptor incoming 10 (shield)))
+(status fixture-defense (category buff) (duration owner_turn_end 2) (modifier defense flat 2000 always dynamic))
+(unit fixture-target (stats (speed 1) (max_hp 10000) (resilience 99999))
+ (skill wait (input_targets none))
+ (passive (trigger fixture-enter entered_battle owner 1 (each self (apply fixture-shield 9000) (apply fixture-defense)))))
+(scenario (seed 17) (max_turns 1)
+  (fighter u regina blue (speed 100) (max_hp 1000) (attack 100) (critical_rate 0%) (growth 3) (gauge 100)
+    (levels (the-show-must-go-on 5)))
+  (fighter e fixture-target red)
+  (act u the-show-must-go-on e))
