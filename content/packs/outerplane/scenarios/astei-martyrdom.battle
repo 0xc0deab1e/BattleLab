@@ -1,4 +1,4 @@
-; Synthetic damage for testing two branches. Astei's published attacks remain unquantified.
+; Synthetic damage for testing two branches. The S1-only fixture hit isolates the martyrdom outcome.
 (status fixture-fatal-s1
  (trigger finish attack_contact owner unlimited (target enemy)
    (when (event_skill the-gods-in-heaven))
@@ -10,7 +10,7 @@
    (effect hit (targets chosen (damage 10000)))))
 (scenario
  (seed 42) (max_turns 2)
- (fighter astei demiurge-astei blue (gauge 90) (levels (the-people-on-earth 5)))
+ (fighter astei demiurge-astei blue (attack 100) (critical_rate 0%) (gauge 90) (levels (the-people-on-earth 5)))
  (fighter enemy fixture-attacker red (gauge 100))
  (act enemy strike astei)
  (act astei sanctuary-for-all))
