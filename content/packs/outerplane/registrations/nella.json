@@ -23,12 +23,13 @@
         "outerplane/outerplane-debuff-immunity"
       ],
       "implementation": "Partial",
-      "verification": "Untested",
+      "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/nella",
         "https://outerpedia.com/characters/nella",
         "https://www.gacha.gg/outerplane/characters/nella",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 표시값, HP 초월 근사 역산",
       "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP",
@@ -41,8 +42,12 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "초월 단계, B2 가산, 강화 공격, 신속 대응 경계, 강화 부활 HP/CT, 기본 HP 및 Import ID",
+          "rule": "초월 단계, 강화 공격, 신속 대응 경계, 강화 부활 HP/CT, 기본 HP 및 Import ID",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별 쿨타임·시전자 기준 회복·행동 게이지·면역 지속시간과 버스트 회복 교체",
+          "level": "SourceDerived"
         },
         {
           "rule": "S1 원본 스킬 8301의 Lv.1–5 공격계수와 타격 클립",

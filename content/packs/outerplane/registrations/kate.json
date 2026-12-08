@@ -5,7 +5,7 @@
       "kind": "unit",
       "name": "Kate",
       "file": "units/kate.battle",
-      "scope": "팀 효과 적중·효과 저항, 장비 자가 회복, 단일 대상 기절·버스트와 입장 AP",
+      "scope": "팀 효과 적중·효과 저항, 장비 자가 회복, 단일 대상 기절·버스트와 입장 AP·S2 팀 실드 2턴, 시전자 최대 HP 10/15/20/25/30%",
       "baseline": "Outerpedia GV 1.11.702; 2026-12-07 공개 도감 Lv.120/6★ 및 원본 스킬 데이터",
       "sources": [
         "https://kr.outerpedia.com/characters/kate",
@@ -24,7 +24,8 @@
         "outerplane/kate-resistance-short",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/outerplane-effect-resistance",
-        "outerplane/outerplane-stun"
+        "outerplane/outerplane-stun",
+        "outerplane/kate-s2-shield"
       ],
       "implementation": "Partial",
       "evidence": [
@@ -42,18 +43,9 @@
         }
       ],
       "limitations": [
-        "비정량 공격 접촉. 인게임 직접 관측 없음.",
-        "S2 실드 및 피해를 반영하지 않아 탱킹·생존력 분석에 사용하지 않습니다."
+        "실드 흡수 순서 및 성장 스탯·장비 속성 보정은 게임과 별도 대조가 필요합니다."
       ],
       "omissions": [
-        {
-          "subject": "S2 팀 실드",
-          "specification": "케이트 최대 체력에 비례하고 2턴 유지되며 강화 시 증가",
-          "missing": "레벨별 실드 계수와 교체 경계",
-          "required": "레벨 및 HP를 달리한 인게임 관측",
-          "impact": "실드·흡수에 의존한 생존력과 상호작용은 분석할 수 없습니다.",
-          "observation": "observations/kate.md"
-        },
         {
           "subject": "WG·체인",
           "specification": "WG와 체인",
@@ -152,6 +144,28 @@
       "limitations": [
         "이후 외부 공용 버프가 들어오는 경합은 검증하지 않습니다."
       ],
+      "omissions": []
+    },
+    {
+      "id": "kate-s2-shield",
+      "kind": "status",
+      "name": "케이트 단조 실드",
+      "file": "statuses/kate-s2-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702; 2026-12-07 공개 도감 Lv.120/6★ 및 원본 스킬 데이터",
+      "scope": "S2 팀 실드 2턴, 시전자 최대 HP 10/15/20/25/30%",
+      "evidence": [
+        {
+          "rule": "S2 팀 실드 2턴, 시전자 최대 HP 10/15/20/25/30%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
       "omissions": []
     }
   ],

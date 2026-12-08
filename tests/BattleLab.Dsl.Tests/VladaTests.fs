@@ -351,3 +351,35 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "destruction-blade")) -> Some row.HpLost | _ -> None)
     eq [damage] hits
+
+[<TestCase("", false, 100)>]
+[<TestCase("", true, 150)>]
+[<TestCase("(equipment demiurge-vlada-ee)", false, 120)>]
+[<TestCase("(equipment demiurge-vlada-ee-plus10)", true, 170)>]
+[<TestCase("(equipment demiurge-vlada-ee demiurge-vlada-ee-plus10)", true, 170)>]
+let bossAndEquipmentHpDamageAreIndependent equipment boss expected =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element dark) {tags} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v demiurge-vlada blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) {equipment})
+      (fighter e foe red)
+      (act v twin-mega-cannon e))
+    """
+    eq expected (10000-result.State.Units["e"].Hp)
+
+[<Test>]
+let destructionDispelBypassesImmunityButHealBlockDoesNot () =
+    let result = runCoefficient """
+    (status boon (category buff))
+    (status purge-guard (category buff) (dispellable false) (immunity buff_dispel))
+    (unit foe (stats (speed 1) (max_hp 10000)) (element dark)
+      (skill wait (input_targets none))
+      (passive (trigger start entered_battle owner 1 (each self (apply boon) (apply purge-guard)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v demiurge-vlada blue (effectiveness 9999) (attack 100) (gauge 100) (levels (destruction-blade 5)))
+      (fighter e foe red (immunity outerplane-heal-block))
+      (act v destruction-blade))
+    """
+    eq false (Map.containsKey "boon" result.State.Units["e"].Statuses)
+    eq false (Map.containsKey "outerplane-heal-block" result.State.Units["e"].Statuses)

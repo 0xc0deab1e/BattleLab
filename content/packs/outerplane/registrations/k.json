@@ -22,7 +22,9 @@
       "dependencies": [
         "outerplane/outerplane-taunt",
         "outerplane/outerplane-attack-down",
-        "outerplane/k-growth-damage-reduction"
+        "outerplane/k-growth-damage-reduction",
+        "outerplane/k-burst-shield",
+        "outerplane/k-irregular-action"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -45,28 +47,20 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "강화 해제, 도발, 광역 공격력 감소, 제한된 협공, 초월 피해 감소와 AP",
+      "scope": "강화 해제, 도발, 광역 공격력 감소, 제한된 협공, 초월 피해 감소와 AP·B2/B3 2턴 실드, 시전자 공격력 150%·이레귤러 공격 피해/아군 쿨타임",
       "observations": [
         "observations/k.md"
       ],
       "limitations": [
-        "이레귤러·피해·실드·WG·체인 및 복수 후보 협공 선택은 지원하지 않음."
+        "이레귤러 팀 태그의 실제 판별 경계와 복수 후보 협공, 장비 옵션, WG·체인은 미확인."
       ],
       "omissions": [
         {
-          "subject": "이레귤러",
-          "specification": "S3 이레귤러 공격 피해 증가 및 아군 쿨타임 감소",
-          "missing": "몬스터 분류 미지원 및 피해량 미확인",
-          "required": "대상 분류, 피해 수치, 타깃 조건의 게임 관측",
-          "impact": "이레귤러 전용 팀 회전을 예측하지 않음",
-          "observation": "observations/k.md"
-        },
-        {
-          "subject": "실드·WG·장비·이레귤러 피해",
-          "specification": "B2 실드, 장비 피해 감소, 체인 및 이레귤러 피해",
+          "subject": "WG·전용장비 피해 감소",
+          "specification": "장비 속성별 피해 감소, WG·체인",
           "missing": "추가 효과의 대상·계수·발동 확인",
           "required": "게임 관측과 관계된 엔진 계약 확인",
-          "impact": "일반·버스트 피해는 반영하며 추가 대상 보정과 실드·체인은 별도 검수",
+          "impact": "원본 공격과 B2–3 실드 및 이레귤러 조건은 반영.",
           "observation": "observations/k.md"
         },
         {
@@ -101,6 +95,50 @@
         }
       ],
       "scope": "수동 성장 4성/6성 피해 감소 각 2.4%p",
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "k-burst-shield",
+      "kind": "status",
+      "name": "케이 슬라이딩 어퍼 실드",
+      "file": "statuses/k-burst-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 레벨별 원본 및 공식 1/27 패치",
+      "scope": "B2/B3 2턴 실드, 시전자 공격력 150%",
+      "evidence": [
+        {
+          "rule": "B2/B3 2턴 실드, 시전자 공격력 150%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "k-irregular-action",
+      "kind": "status",
+      "name": "케이 이레귤러 공격 처리",
+      "file": "statuses/k-irregular-action.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 레벨별 원본 및 공식 1/27 패치",
+      "scope": "S3 이레귤러 대상 존재 검사 및 보정의 행동 범위",
+      "evidence": [
+        {
+          "rule": "S3 이레귤러 대상 존재 검사 및 보정의 행동 범위",
+          "level": "SourceDerived"
+        }
+      ],
       "limitations": [],
       "omissions": []
     }

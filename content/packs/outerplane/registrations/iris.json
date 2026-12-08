@@ -25,7 +25,8 @@
         "outerplane/iris-growth-effectiveness-6",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-defense-up",
-        "outerplane/eternal-burn-marker"
+        "outerplane/eternal-burn-marker",
+        "outerplane/maxie-burn"
       ],
       "implementation": "Partial",
       "scope": "독립 화상·방어 무시 턴 시작 피해, S2 버스트 추가 턴과 확률 상승, 화상 대상 피해 보정 및 전용장비 독립 강화",

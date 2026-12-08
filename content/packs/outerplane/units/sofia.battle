@@ -27,6 +27,9 @@
    (burst 3 160 5))
  (skill noble-strike (slot 3) (display_name 노블 스트라이크) (input_targets enemies 1) (cooldown 5)
    (effect contact (targets chosen (integer_damage 2430 roll (hit 150 4 reuse) (hit 50 3 reuse) (hit 250 1 reuse))))
+   (trigger noble-defeat death owner (per_action 1) (target enemy)
+     (when (and (event_skill noble-strike) (event_attack_defeat)))
+     (each self (apply_for outerplane-attack-up 3) (gauge 50%p)))
    (level 2 (effect contact (targets chosen (integer_damage 2530 roll (hit 150 4 reuse) (hit 50 3 reuse) (hit 250 1 reuse))))) (level 3 (cooldown 4)) (level 4 (effect contact (targets chosen (integer_damage 2630 roll (hit 150 4 reuse) (hit 50 3 reuse) (hit 250 1 reuse))))) (level 5 (effect contact (targets chosen (integer_damage 2730 roll (hit 150 4 reuse) (hit 50 3 reuse) (hit 250 1 reuse)))) (cooldown 3)))
  (unlock (growth 4 manual) lunge
    (trigger sofia-growth-critical-4 entered_battle owner 1 (targets self (apply sofia-growth-critical))))

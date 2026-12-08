@@ -203,3 +203,28 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor eternal-enlightenment {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1, false, 1)>]
+[<TestCase(5, false, 2)>]
+[<TestCase(5, true, 0)>]
+let s3IncreasesEveryConfiguredBossCooldownButKeepsImmunity (rank:int) immune (increase:int) =
+    let immunity = if immune then "(apply cooldown-guard)" else "(sequence)"
+    let result = runCoefficient $"""
+    (status cooldown-guard (category buff) (immunity cooldown_increase))
+    (unit boss (stats (speed 1) (max_hp 10000) (resilience 99999)) (element earth) (combat_tags boss)
+      (skill tap (slot 1) (input_targets none)) (skill aware (slot 2) (input_targets none) (cooldown 2))
+      (skill recast (slot 3) (input_targets none) (cooldown 4))
+      (passive (trigger prep entered_battle owner 1 (each self (set_cooldown recast 1) {immunity}))))
+    (unit normal (stats (speed 1) (max_hp 10000)) (element earth)
+      (skill tap (slot 1) (input_targets none)) (skill aware (slot 2) (input_targets none) (cooldown 2)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t tamamo-no-mae blue (max_hp 1000) (attack 100) (critical_rate 0%%) (gauge 100)
+        (levels (eternal-enlightenment {rank})))
+      (fighter b boss red) (fighter n normal red)
+      (act t eternal-enlightenment))
+    """
+    let ct id skill = result.State.Units[id].Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
+    eq increase (ct "b" "aware")
+    eq (1+increase) (ct "b" "recast")
+    eq 0 (ct "b" "tap")
+    eq 0 (ct "n" "aware")

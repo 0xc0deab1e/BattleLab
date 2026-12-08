@@ -21,7 +21,8 @@
       "file": "units/ryu-lion.battle",
       "dependencies": [
         "outerplane/outerplane-speed-up",
-        "outerplane/mystic-sage-ame-growth-speed"
+        "outerplane/mystic-sage-ame-growth-speed",
+        "outerplane/ryu-buff-lock"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,7 +35,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702, Lv.120 6성 도감 Geas ON",
-      "scope": "쇄도의 난격 예약과 쿨타임 순환, 독립 아군 속도 판정, 루미노스 윈드 게이지, 초월과 B3",
+      "scope": "쇄도의 난격 예약과 쿨타임 순환, 독립 아군 속도 판정, 루미노스 윈드 게이지, 초월과 B3·공격 한정 관통·강화 불가·루미노스 윈드 추가 게이지",
       "observations": [
         "observations/ryu-lion.md"
       ],
@@ -53,7 +54,7 @@
         }
       ],
       "limitations": [
-        "비정량 공격 접촉이며 피해 또는 실제 보스 결과를 예측하지 않습니다."
+        "쇄도의 보스·처치 시 확률 배가와 장비·별도 편성 등은 확인이 필요합니다."
       ],
       "omissions": [
         {
@@ -65,11 +66,11 @@
           "observation": "observations/ryu-lion.md"
         },
         {
-          "subject": "B1 강화 불가",
-          "specification": "대상에 2턴 저항 무시 강화 불가",
+          "subject": "쇄도 조건별 쿨타임",
+          "specification": "보스 공격·처치 시 쿨타임 감소 확률 배가",
           "missing": "실제 강화 적용 차단과 면역 경계",
           "required": "공유 강화 불가 모델",
-          "impact": "B1은 AP를 소비하지만 강화 적용을 막지 않습니다.",
+          "impact": "기본 강화별 확률 유지; 실제 처치 처리 타이밍과 버스트별 유지 검수 필요.",
           "observation": "observations/ryu-lion.md"
         },
         {
@@ -79,6 +80,28 @@
           "required": "계정/시나리오 편성 검증",
           "impact": "두 캐릭터를 같이 실행한 결과는 실제 게임 조합을 대표하지 않습니다.",
           "observation": "observations/ryu-lion.md"
+        }
+      ]
+    },
+    {
+      "id": "ryu-buff-lock",
+      "kind": "status",
+      "name": "류 리온 강화 불가",
+      "file": "statuses/ryu-buff-lock.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702, Lv.120 6성 도감 Geas ON",
+      "scope": "쇄도 모든 버스트 저항 무시 2턴 강화 불가",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "쇄도 모든 버스트 저항 무시 2턴 강화 불가 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
         }
       ]
     }

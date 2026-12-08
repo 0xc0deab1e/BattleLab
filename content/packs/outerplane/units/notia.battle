@@ -18,10 +18,13 @@
    (level 3 (effect contact (if (= burst_level 3) (each enemies (attack_variant enhanced) (integer_damage 1782 roll (hit 100 4 reuse) (hit 600 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)) (damage_rate (if (has_status actor notia-fierce-offensive) 300 0)))) (targets chosen (integer_damage 1320 roll (hit 300 1 reuse) (hit 300 1 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)) (damage_rate (if (has_status actor notia-fierce-offensive) 300 0))))))) (level 4 (effect contact (if (= burst_level 3) (each enemies (attack_variant enhanced) (integer_damage 1984 roll (hit 100 4 reuse) (hit 600 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)) (damage_rate (if (has_status actor notia-fierce-offensive) 300 0)))) (targets chosen (integer_damage 1470 roll (hit 300 1 reuse) (hit 300 1 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)) (damage_rate (if (has_status actor notia-fierce-offensive) 300 0)))))))
    (level 5 (effect priority (if (has_status actor notia-fierce-offensive)
      (targets allies (gauge 20%p)) (targets self (gauge 20%p)))))
-   (burst 1 80 0 (effect extend-form (targets self (extend_status notia-fierce-offensive 1))))
+   (burst 1 80 0
+     (effect poison (each chosen (attempt laine-poison skip normal check (apply_for laine-poison 2))))
+     (effect extend-form (targets self (extend_status notia-fierce-offensive 1))))
    (burst 2 120 3)
    (burst 3 160 5
-     (input_targets none) (damage_policy area allow_revival)))
+     (input_targets none) (damage_policy area allow_revival)
+     (effect poison (each enemies (attempt laine-poison skip normal check (apply_for laine-poison 2))))))
 
  (skill swift-support (slot 2) (display_name 결정 쇄도) (input_targets none)
    (selectable false) (damage_policy area allow_revival) (cooldown 4)
@@ -31,8 +34,15 @@
    (effect silence (when (has_status actor notia-fierce-offensive)
      (each (where enemies (battle_type target healer))
        (attempt outerplane-silence skip normal check (apply outerplane-silence)))))
+   (effect poison (when (has_status actor notia-fierce-offensive)
+      (each enemies (attempt laine-poison skip normal check (apply_for laine-poison 1)))))
    (level 2 (cooldown 3))
-   (level 3 (effect attack-down (each enemies
+   (level 3
+     (effect silence (when (has_status actor notia-fierce-offensive)
+      (each (where enemies (battle_type target healer)) (attempt outerplane-silence skip normal check (apply_for outerplane-silence 2)))))
+     (effect poison (when (has_status actor notia-fierce-offensive)
+      (each enemies (attempt laine-poison skip normal check (apply_for laine-poison 2)))))
+     (effect attack-down (each enemies
      (attempt outerplane-attack-down skip normal check
        (sequence (force_remove notia-attack-down-short) (apply outerplane-attack-down))))))
    (level 4 (effect contact (targets enemies (integer_damage 1090 roll (hit 50 1 reuse) (hit 100 7 reuse) (hit 250 1 reuse) (damage_rate (if (has_status actor notia-fierce-offensive) 300 0))))))

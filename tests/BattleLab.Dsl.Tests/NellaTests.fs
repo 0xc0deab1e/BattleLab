@@ -16,10 +16,10 @@ let private run source = Dsl.loadMany (("nella-fixture.battle", source) :: pack)
 let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
 let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
 
-[<TestCase(1,850,1000,200)>]
-[<TestCase(1,851,851,350)>]
-[<TestCase(5,600,850,200)>]
-[<TestCase(5,900,900,450)>]
+[<TestCase(1,850,900,200)>]
+[<TestCase(1,851,851,250)>]
+[<TestCase(5,600,750,200)>]
+[<TestCase(5,900,900,350)>]
 let basicHealUsesPreAttackHealthThreshold level hp expectedSelf expectedAlly =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
@@ -33,10 +33,12 @@ let basicHealUsesPreAttackHealthThreshold level hp expectedSelf expectedAlly =
     eq expectedSelf result.State.Units["n"].Hp
     eq expectedAlly result.State.Units["a"].Hp
 
-[<TestCase(1,70,200)>]
-[<TestCase(2,80,200)>]
-[<TestCase(5,90,300)>]
-let swiftResponseHealsAndGrantsApWithoutOwnTurn level gauge heal =
+[<TestCase(1,50,100,4)>]
+[<TestCase(2,60,100,4)>]
+[<TestCase(3,60,100,3)>]
+[<TestCase(4,70,100,3)>]
+[<TestCase(5,70,200,3)>]
+let swiftResponseHealsAndGrantsApWithoutOwnTurn level gauge heal cooldown =
     let result = run $"""
     (unit striker (stats (speed 200) (max_hp 1000))
       (skill hit (input_targets enemies 1) (effect contact (targets chosen (attack_contact)))))
@@ -52,28 +54,36 @@ let swiftResponseHealsAndGrantsApWithoutOwnTurn level gauge heal =
     eq 25 result.State.Units["a"].ActionPoints
     eq 0 result.State.Units["n"].ActionPoints
     eq 0L result.State.Units["n"].TurnsConsumed
+    eq cooldown result.State.Units["n"].Cooldowns["oath-of-darkness"]
 
-[<TestCase(3,1,80,0,false)>]
-[<TestCase(3,2,120,50,false)>]
-[<TestCase(5,3,160,50,true)>]
-let burstCostsAndUnlock growth burst cost ap immunity =
+[<TestCase(3,1,80,0,false,1,50)>]
+[<TestCase(3,2,120,50,false,1,200)>]
+[<TestCase(5,3,160,50,true,1,200)>]
+[<TestCase(3,2,120,50,false,3,250)>]
+[<TestCase(5,3,160,50,true,5,300)>]
+let burstCostsAndUnlock growth burst cost ap immunity level healing =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter n nella blue (growth {growth}) (gauge 100) (max_hp 1000) (ap {cost}))
-      (fighter a helper blue)
+      (fighter n nella blue (growth {growth}) (gauge 100) (max_hp 1000) (ap {cost}) (levels (fiends-courtesy {level})))
+      (fighter a helper blue (max_hp 2000) (hp 400))
       (fighter e helper red)
       (act n fiends-courtesy (burst {burst}) e))
     """
     let a = result.State.Units["a"]
+    let scale = if growth >= 4 then 105 else 100
+    eq (400 * scale / 100 + healing * scale / 100) a.Hp
     eq ap a.ActionPoints
     eq 0 result.State.Units["n"].ActionPoints
     eq immunity (has "outerplane-debuff-immunity" a)
     if immunity then eq (Some 2) (duration "outerplane-debuff-immunity" a)
 
-[<TestCase(1,20,200,2)>]
-[<TestCase(5,30,300,3)>]
-let coronationGrantsLivingAlliesGaugeAndImmunity level gauge heal turns =
+[<TestCase(1,10,100,1,4)>]
+[<TestCase(2,20,100,1,4)>]
+[<TestCase(3,20,200,1,4)>]
+[<TestCase(4,20,200,1,3)>]
+[<TestCase(5,20,200,2,3)>]
+let coronationGrantsLivingAlliesGaugeAndImmunity level gauge heal turns cooldown =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
@@ -85,6 +95,7 @@ let coronationGrantsLivingAlliesGaugeAndImmunity level gauge heal turns =
     eq (400 + heal) result.State.Units["a"].Hp
     eq (Rational.ofInt gauge) result.State.Units["a"].Gauge
     eq (Some turns) (duration "outerplane-debuff-immunity" result.State.Units["a"])
+    eq cooldown result.State.Units["n"].Cooldowns["coronation"]
 
 [<Test>]
 let coronationRevivesBeforeHealingAndImmunity () =
@@ -100,8 +111,8 @@ let coronationRevivesBeforeHealingAndImmunity () =
     """
     let a = result.State.Units["a"]
     eq false a.IsDead
-    eq 301 a.Hp
-    eq (Some 3) (duration "outerplane-debuff-immunity" a)
+    eq 201 a.Hp
+    eq (Some 2) (duration "outerplane-debuff-immunity" a)
     eq true (result.Events |> List.exists (function Revived "a" -> true | _ -> false))
 
 [<TestCase("nella-ee")>]

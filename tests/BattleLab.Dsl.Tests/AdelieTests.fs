@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read path = path, File.ReadAllText(Path.Combine(root, path))
 let private pack =
-    [ read "units/adelie.battle"; read "statuses/adelie-growth-crit.battle"
+    [ read "units/adelie.battle"; read "statuses/adelie-anchor-enabled.battle"; read "statuses/adelie-anchor-single-pierce.battle"; read "statuses/adelie-growth-crit.battle"
       read "statuses/outerplane-attack-up.battle" ]
 let private enemy = """
 (unit test-target (stats (speed 80) (max_hp 5000) (defense 0))
@@ -60,3 +60,26 @@ let registeredFixtureShowsKillAndOneSurvivingEnemy () =
     eq 1080 result.State.Units["tough"].Hp
     eq Map.empty result.State.Units["captain"].Cooldowns
     eq 1 (resetCount result)
+
+[<TestCase("", 1, 0, 0)>]
+[<TestCase("(equipment adelie-ee)", 1, 300, 0)>]
+[<TestCase("(equipment adelie-ee)", 3, 100, 0)>]
+[<TestCase("(equipment adelie-ee)", 4, 0, 0)>]
+[<TestCase("(equipment adelie-ee)", 5, 0, 0)>]
+[<TestCase("(equipment adelie-ee-plus10)", 1, 300, 300)>]
+[<TestCase("(equipment adelie-ee adelie-ee-plus10)", 2, 200, 0)>]
+let anchorAppliesMissingTargetDamageAndSingleTargetPierce equipment (n:int) (bonus:int) (pierce:int) =
+    let fighters = [1..n] |> List.map (fun i -> $"(fighter e{i} test-target red (defense 900))") |> String.concat "\n"
+    let result = run $"""
+    (scenario (seed 17) (max_turns 1)
+      (fighter a adelie blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) {equipment})
+      {fighters}
+      (act a captain-ready))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 1210I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = bigint (1000 + bonus)
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (5000-result.State.Units["e1"].Hp))
+    eq false (Map.containsKey "adelie-anchor-single-pierce" result.State.Units["a"].Statuses)

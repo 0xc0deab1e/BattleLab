@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ "units/ryu-lion.battle"; "statuses/outerplane-speed-up.battle"; "statuses/mystic-sage-ame-growth-speed.battle" ]
+    [ "units/ryu-lion.battle"; "statuses/ryu-buff-lock.battle"; "statuses/outerplane-speed-up.battle"; "statuses/mystic-sage-ame-growth-speed.battle" ]
     |> List.map read
 let private run source = Dsl.loadMany (("ryu-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private dummy = "(unit ryu-fixture (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
@@ -186,3 +186,38 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor luminous-wind {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("",10000,20)>]
+[<TestCase("(combat_tags boss)",10000,40)>]
+[<TestCase("",40,40)>]
+[<TestCase("(combat_tags boss)",40,40)>]
+let ryuHighestAttackReceivesAtMostOneBossOrDefeatReward tag hp points =
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) {tag} (skill wait (input_targets none)))
+    (unit other (stats (speed 1) (max_hp 10000) (attack 5000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r ryu-lion blue (growth 3) (gauge 100) (attack 100) (levels (luminous-wind 5)))
+      (fighter a other blue)
+      (fighter e foe red (hp {hp})) (fighter f other red)
+      (act r luminous-wind e))
+    """
+    eq (Rational.ofInt points) result.State.Units["a"].Gauge
+
+[<TestCase(1,60)>]
+[<TestCase(2,90)>]
+[<TestCase(3,120)>]
+let ryuBurstCarriesBuffLockAndUsesThirtyPenetration tier cost =
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900) (resilience 99999)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r ryu-lion blue (growth 5) (gauge 100) (attack 100) (ap {cost}))
+      (fighter e foe red)
+      (act r surge (burst {tier}) e))
+    """
+    eq (Some 2) result.State.Units["e"].Statuses["ryu-buff-lock"].Head.RemainingTurns
+    let profiles = result.Events |> List.choose (function
+        | DamageResolved row when row.Context.Origin |> Option.exists (fun t -> t.Action.Choice.SkillId = "surge") -> Some row.Context.Profile.Policy.PenetrationBonus
+        | _ -> None)
+    eq false profiles.IsEmpty
+    for penetration in profiles do
+        eq (3I*penetration.Denominator) (10I*penetration.Numerator)

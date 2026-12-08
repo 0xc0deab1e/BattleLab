@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ read "units/veronica.battle"
+    [ read "units/veronica.battle"; read "statuses/veronica-turn-barrier.battle"
       read "statuses/veronica-growth-damage-reduction.battle"
       read "statuses/veronica-burst-contact.battle"
       read "statuses/outerplane-defense-up.battle"
@@ -169,3 +169,26 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor endurance-cannon {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1, 200, false)>]
+[<TestCase(2, 250, false)>]
+[<TestCase(3, 300, false)>]
+[<TestCase(4, 350, false)>]
+[<TestCase(5, 400, false)>]
+[<TestCase(5, 400, true)>]
+let startOfTurnBarrierUsesCasterHpAndLowestRatioIncludingSelf (rank:int) (amount:int) selfLowest =
+    let ownHp = if selfLowest then 325 else 1000
+    let recipient = if selfLowest then "v" else "injured"
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v veronica blue (max_hp 1000) (hp {ownHp}) (attack 100) (gauge 100)
+        (levels (commanders-resolve {rank})))
+      (fighter injured foe blue (max_hp 2000) (hp 800))
+      (fighter healthier foe blue (max_hp 1000) (hp 500))
+      (fighter e foe red)
+      (act v endurance-cannon))
+    """
+    eq (Rational.ofInt amount) result.State.Units[recipient].Statuses["veronica-turn-barrier"].Head.Value
+    eq (Some 1) result.State.Units[recipient].Statuses["veronica-turn-barrier"].Head.RemainingTurns
+    eq false (Map.containsKey "veronica-turn-barrier" result.State.Units["healthier"].Statuses)

@@ -26,7 +26,8 @@
         "outerplane/outerplane-critical-up",
         "outerplane/outerplane-invincibility",
         "outerplane/outerplane-immortality",
-        "outerplane/demiurge-luna-growth-critical"
+        "outerplane/demiurge-luna-growth-critical",
+        "outerplane/demiurge-luna-white-action-pierce"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -42,7 +43,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "백야·극야, S1·S3 비정량 적중, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p",
+      "scope": "백야·극야, S1·S3 비정량 적중, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p·백야 S3 공격 한정 관통 및 선행 무적",
       "observations": [
         "observations/demiurge-luna.md"
       ],
@@ -89,8 +90,7 @@
         }
       ],
       "limitations": [
-        "행동 순서와 자원·상태 분석을 지원합니다. 일반 공격별 피해량, 치명타, HP 감소, 처치는 산출하지 않습니다.",
-        "Lv.120·6성·기아스 ON 표시 스탯을 참조합니다. 초월 단계별 HP·ATK·DEF 환산과 누적 스탯 보너스는 적용하지 않습니다."
+        "정량 공격은 원본 타격 계수를 사용하며, 전용장비 +10의 반격 제한 타격은 비정량 접촉을 유지합니다."
       ],
       "omissions": [
         {
@@ -208,6 +208,28 @@
       ],
       "limitations": [],
       "omissions": []
+    },
+    {
+      "id": "demiurge-luna-white-action-pierce",
+      "kind": "status",
+      "name": "루나 백야 공격 관통",
+      "file": "statuses/demiurge-luna-white-action-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
+      "scope": "백야 S3 공격 한정 관통 +30%p",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "백야 S3 공격 한정 관통 +30%p (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [

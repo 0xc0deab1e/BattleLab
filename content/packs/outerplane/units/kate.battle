@@ -15,10 +15,12 @@
      (each allies (when (not (has_status target outerplane-effectiveness-up)) (apply kate-effectiveness-short)))
      (sequence)))))
  (skill let-the-forging-begin (slot 2) (display_name 단조 들어갑니다!) (input_targets none) (cooldown 4)
-   (level 2 (cooldown 3))
-   (level 3)
-   (level 4 (cooldown 2))
-   (level 5 (effect resistance
+   (effect shield (targets allies (apply kate-s2-shield (* (stat actor max_hp) 10%))))
+   (level 2 (cooldown 3) (effect shield (targets allies (apply kate-s2-shield (* (stat actor max_hp) 15%)))))
+   (level 3 (effect shield (targets allies (apply kate-s2-shield (* (stat actor max_hp) 20%)))))
+   (level 4 (cooldown 2) (effect shield (targets allies (apply kate-s2-shield (* (stat actor max_hp) 25%)))))
+   (level 5 (effect shield (targets allies (apply kate-s2-shield (* (stat actor max_hp) 30%))))
+     (effect resistance
      (each allies (when (not (has_status target outerplane-effect-resistance)) (apply kate-resistance-short))))))
  (skill walk-off-grand-slam (slot 3) (display_name 9회말 역전 만루 홈런!) (input_targets enemies 1) (cooldown 5)
    (effect contact (targets chosen (integer_damage 2090 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)))))

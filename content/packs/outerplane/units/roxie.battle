@@ -7,14 +7,22 @@
 
  (passive
    (trigger roxie-ranger-reaction attack_contact other_ally (per_action 1)
-     (when (battle_type event_source ranger))
+     (when (or (battle_type event_source ranger) (battle_type event_source speed)))
      (targets self (follow_up help-me-sis (highest enemies speed)))))
 
  (skill chilling-isnt-it (slot 1) (display_name 짜릿하지?) (input_targets enemies 1)
    (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1755 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1300 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0))))))
-   (level 2 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1855 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1400 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0))))))) (level 3 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1955 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1500 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0))))))) (level 4 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 2055 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1600 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0))))))) (level 5)
+   (level 2 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1855 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1400 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0))))))) (level 3 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1955 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1500 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0))))))) (level 4 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 2055 roll (hit 100 4 reuse) (hit 300 2 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))) (targets chosen (integer_damage 1600 roll (hit 100 5 reuse) (hit 100 5 reuse) (damage_rate (if (> (status_count actor buff) 0) 200 0)))))))
+   (effect shock (if (> burst_level 0)
+     (each chosen (attempt sigma-shock 80% normal check (apply sigma-shock))
+               (attempt sigma-shock 80% normal check (apply sigma-shock)))
+     (each chosen (attempt sigma-shock 30% normal check (apply sigma-shock)))))
+   (level 5 (effect shock (if (> burst_level 0)
+     (each chosen (attempt sigma-shock 100% normal check (apply sigma-shock))
+               (attempt sigma-shock 100% normal check (apply sigma-shock)))
+     (each chosen (attempt sigma-shock 50% normal check (apply sigma-shock))))))
    (burst 1 70 0)
-   (burst 2 105 3)
+   (burst 2 105 3 (effect shock-extend (targets chosen (extend_debuffs 1))))
    (burst 3 140 5
      (effect reset (targets self (clear_all_cooldowns)))
      (effect queue-sis (targets self (follow_up help-me-sis (highest enemies speed))))))
@@ -24,12 +32,13 @@
    (effect contact (targets chosen (integer_damage 1800 roll (hit 50 5 reuse) (hit 50 5 reuse) (hit 125 4 reuse))))
    (effect gain-gauge (targets self (gauge 25%p)))
    (effect team-effectiveness
-     (targets (where allies (or (battle_type target mage) (battle_type target ranger))) (apply outerplane-effectiveness-up)))
+     (targets (where allies (or (battle_type target mage) (or (battle_type target ranger) (battle_type target speed)))) (apply outerplane-effectiveness-up)))
    (level 2 (effect contact (targets chosen (integer_damage 1900 roll (hit 50 5 reuse) (hit 50 5 reuse) (hit 125 4 reuse))))) (level 3 (cooldown 3))
    (level 4 (effect gain-gauge (targets self (gauge 40%p)))) (level 5 (effect contact (targets chosen (integer_damage 2050 roll (hit 50 5 reuse) (hit 50 5 reuse) (hit 125 4 reuse))))))
 
  (skill twin-tornado (slot 3) (display_name "트윈 토네이도!") (input_targets none)
    (damage_policy area allow_revival) (cooldown 5)
+   (effect opening-shock (each enemies (attempt sigma-shock 100% normal check (apply sigma-shock))))
    (effect contact (targets enemies (integer_damage 1330 roll (hit 40 4 reuse) (hit 120 7 reuse) (damage_rate (* (status_count target debuff) 200)))))
    (level 2 (effect contact (targets enemies (integer_damage 1430 roll (hit 40 4 reuse) (hit 120 7 reuse) (damage_rate (* (status_count target debuff) 200)))))) (level 3 (effect contact (targets enemies (integer_damage 1630 roll (hit 40 4 reuse) (hit 120 7 reuse) (damage_rate (* (status_count target debuff) 200)))))) (level 4 (cooldown 4)) (level 5))
 

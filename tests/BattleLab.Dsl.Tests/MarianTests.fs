@@ -104,3 +104,15 @@ let assembledStatsExcludeDuplicateEffectivenessButKeepEntryAp () =
  (fighter d dummy red) (act m passing-through d))""")
     eq true (status "m" "marian-growth-effectiveness-6" r).IsEmpty
     eq 25 r.State.Units["m"].ActionPoints
+
+[<TestCase("(equipment marian-ee)", 2)>]
+[<TestCase("(equipment marian-ee-plus10)", 2)>]
+[<TestCase("(equipment marian-ee marian-ee-plus10)", 2)>]
+let upgradedGearKeepsTwoBaseSecondSkillCurses equipment expected =
+    let result = run $"""
+    (unit target (stats (speed 1) (max_hp 10000)) (element dark) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter m marian blue (growth 3) (gauge 100) (attack 100) (effectiveness 9999) {equipment})
+      (fighter e target red) (act m welcome e))
+    """
+    eq expected result.State.Units["e"].Statuses["marian-curse"].Length

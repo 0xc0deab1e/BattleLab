@@ -32,7 +32,7 @@
         "observations/laine.md"
       ],
       "limitations": [
-        "중독 복수 인스턴스의 게이지 감소와 장비 강화 연장 순서를 인게임 미대조."
+        "장비 수속성 효과 적중 주옵션, 체인·WG·별도 협공 미구현."
       ],
       "omissions": [
         {
@@ -55,6 +55,10 @@
       "evidence": [
         {
           "rule": "레벨별 툴팁·타격·버스트·효과 레코드 대조",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "전용장비 +10은 기본 속도 보정을 보존",
           "level": "SourceDerived"
         }
       ]

@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack =
-    [ read "units/core-fusion-snow.battle"; read "statuses/outerplane-freeze.battle"
+    [ read "units/core-fusion-snow.battle"; read "statuses/cf-snow-ee-penetration.battle"; read "statuses/cf-snow-boss-pierce.battle"; read "statuses/outerplane-freeze.battle"
       read "statuses/outerplane-speed-up.battle" ]
 let private dummy =
     "(unit frost-target (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
@@ -181,3 +181,23 @@ let ordinarySnowBreakChecksFreezeBeforeItsOwnHit status damage =
       (fighter enemy dummy red)
       (act actor snow-break enemy))"""
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("", true, 0)>]
+[<TestCase("(equipment core-fusion-snow-ee-plus10)", false, 0)>]
+[<TestCase("(equipment core-fusion-snow-ee-plus10)", true, 300)>]
+let upgradedIciclePiercesOnlyBossAndDoesNotPersist equipment boss (pierce:int) =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element water) {tags} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s core-fusion-snow blue (speed 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100) {equipment})
+      (fighter e foe red)
+      (act s icicle-arrow e))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 1235I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1100I
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000-result.State.Units["e"].Hp))
+    eq false (Map.containsKey "cf-snow-boss-pierce" result.State.Units["s"].Statuses)

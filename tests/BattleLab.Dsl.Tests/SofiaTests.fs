@@ -12,6 +12,7 @@ let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack =
     [ read "units/sofia.battle"
       read "statuses/outerplane-speed-up.battle"
+      read "statuses/outerplane-attack-up.battle"
       read "statuses/sofia-growth-critical.battle"
       read "statuses/sofia-tempest-priority.battle" ]
 
@@ -149,3 +150,21 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor noble-strike {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1000,"",0)>]
+[<TestCase(50,"",50)>]
+[<TestCase(50,"(equipment sofia-ee-plus10)",65)>]
+let nobleStrikeGrantsOnlyItsAttackDefeatReward hp equipment gauge =
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 1000)) (element water) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s sofia blue (growth 3) (gauge 100) (attack 100) (critical_rate 0%%) {equipment})
+      (fighter e foe red (hp {hp}))
+      (fighter other foe red)
+      (act s noble-strike e))
+    """
+    let actor = result.State.Units["s"]
+    eq (Rational.ofInt gauge) actor.Gauge
+    let attack = actor.Statuses |> Map.tryFind "outerplane-attack-up"
+    eq (gauge>0) (Option.isSome attack)
+    attack |> Option.iter (fun x -> eq (Some 3) x.Head.RemainingTurns)

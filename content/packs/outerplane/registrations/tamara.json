@@ -25,7 +25,8 @@
         "outerplane/outerplane-critical-damage-up",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/outerplane-silence",
-        "outerplane/outerplane-defense-down"
+        "outerplane/outerplane-defense-down",
+        "outerplane/tamara-irregular-penetration"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,7 +39,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, Lv.120 6성 Geas ON",
-      "scope": "치명 협공·팀 버프와 침묵·방어 감소·버스트·초월·장비 입장 AP",
+      "scope": "치명 협공·팀 버프와 침묵·방어 감소·버스트·초월·장비 입장 AP·궁극기 치명 쿨타임 증가·이레귤러 관통 누적",
       "observations": [
         "observations/tamara.md"
       ],
@@ -57,7 +58,7 @@
         }
       ],
       "limitations": [
-        "피해량·모든 스킬 CT 증가·이레귤러는 계산하지 않음."
+        "이레귤러 팀 표식의 전체 범위와 관통 누적의 정확한 제거 정책은 인게임 미검증."
       ],
       "omissions": [
         {
@@ -66,14 +67,6 @@
           "missing": "협공 정량 근거와 체인 시스템",
           "required": "저항과 무쿨타임 슬롯 검증",
           "impact": "협공 속도 보정과 체인 미재현",
-          "observation": "observations/tamara.md"
-        },
-        {
-          "subject": "피해·WG·체인",
-          "specification": "일반 피해, 협공 속도 피해, WG 및 체인 표식",
-          "missing": "정량 계수와 체인 시스템",
-          "required": "피해 관측과 WG/CP/체인 구현",
-          "impact": "치명 결과와 교대는 검증하나 피해·처치를 예측하지 않음",
           "observation": "observations/tamara.md"
         },
         {
@@ -105,6 +98,29 @@
       "evidence": [
         {
           "rule": "4성 및 6성 각각 아군 피해 증가 +2%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "tamara-irregular-penetration",
+      "kind": "status",
+      "name": "타마라 이레귤러 관통",
+      "file": "statuses/tamara-irregular-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.702, Lv.120 6성 Geas ON",
+      "scope": "S3 이레귤러 공격 후 팀 관통 +3%p, 최대 5스택",
+      "evidence": [
+        {
+          "rule": "S3 이레귤러 공격 후 팀 관통 +3%p, 최대 5스택",
           "level": "SourceDerived"
         }
       ],

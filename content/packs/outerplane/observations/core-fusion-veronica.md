@@ -5,7 +5,7 @@
 - Source-derived: S1 taunt 50/50/60/60/70%; Burst 2 adds 30 percentage points and ignores resistance, not immunity. S1 calls the highest-ATK other ally before attempting the 1t attack-down while Veronica is DEF-buffed (current pinned data 100% at all levels; launch listed 80→100%). The short status uses the shared −30% ATK magnitude but will not overwrite an already active shared 2t status. Overlap if a shared status is applied second remains unvalidated. Burst 3 calls two other allies only if exactly two are eligible; selection among three was not invented.
 - Source-derived: S2 self + lowest-HP ally cleanse 1/1/1/1/2, then an independent hit response aimed at the fastest enemy (CT 4/4/4/3/3, taunt 80/80/100/100/100%). Hypotheses: lowest HP means ratio and excludes self; incoming attack contact gates response and Asphodel +10 (+30% gauge; once per 2 owner turns); selection follows the engine's Speed comparator. These may differ from shielded hits or game tick boundaries.
 - Source-derived: S3 removes 1/1/2/2/2 enemy buffs before contact, with resistance bypass and immunity checked; DEF up for the party and effectiveness for self last 2/2/2/2/3 turns (CT 5). Core Fusion passive grants 2t critical damage up at entry; growth adds team damage reduction +2.4 percentage points at inherited 4★ (first playable at 5★) and again at 6★ plus self AP +25.
-- Omitted: uncalibrated normal/Burst 1 damage and S2 shield, boss-specific DEF ignore and baseline equipment damage, Lv2 Fusion passive damage increase while DEF-buffed, WG/chain, and unresolved multiple-candidate Burst 3 selection. Contact-only scenarios are timing and status tests, not damage or shield predictions.
+- Omitted: uncalibrated normal/Burst 1 damage and boss-specific DEF ignore and baseline equipment damage, Lv2 Fusion passive damage increase while DEF-buffed, WG/chain, and unresolved multiple-candidate Burst 3 selection. Contact-only scenarios are timing and status tests, not damage or shield predictions.
 
 
 ## 공격계수 보완
@@ -19,3 +19,5 @@
 - S3 (`guardian-sword-of-the-kingdom`, 원본 3753): Lv.1–5 2120/2220/2220/2420/2420‰, 클립 [(200, 1), (100, 4), (50, 8)]
 
 모든 공격은 ATK 대신 시전자 유효 최대 HP×200‰를 기준으로 하며 S1 B1–B3 모두 +300‰를 가산한다. 자동 반격 S2는 수동 시전으로 바꾸지 않고 반응 발동으로 검증했다.
+
+고정 원본 S2 턴 시작 실드는 시전자 최대 HP의 20/20/20/35/35%로 1턴이다. 기존 해제와 같은 최저 HP 비율 다른 아군을 사용한다. 자기 선택 포함 여부와 보스 전용 관통의 대상별 범위는 별도 검수한다.

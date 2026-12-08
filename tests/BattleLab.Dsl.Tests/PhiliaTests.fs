@@ -134,12 +134,12 @@ let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
 [<TestCase(3,0,184)>]
 [<TestCase(4,0,199)>]
 [<TestCase(5,0,199)>]
-[<TestCase(1,1,174)>]
-[<TestCase(5,1,199)>]
-[<TestCase(1,2,261)>]
-[<TestCase(5,2,298)>]
-[<TestCase(1,3,295)>]
-[<TestCase(5,3,338)>]
+[<TestCase(1,1,226)>]
+[<TestCase(5,1,258)>]
+[<TestCase(1,2,313)>]
+[<TestCase(5,2,358)>]
+[<TestCase(1,3,348)>]
+[<TestCase(5,3,398)>]
 let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
     let target = if "enemy"="" then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
@@ -189,3 +189,22 @@ let preexistingShockAdds300PermilleBeforeBurstApplication shock =
       (act actor the-apple-of-your-eye (burst 2) enemy))
     """
     eq (10000 - 313) result.State.Units["enemy"].Hp
+
+[<TestCase(0, false, 0, 174)>]
+[<TestCase(1, false, 1, 226)>]
+[<TestCase(2, false, 1, 313)>]
+[<TestCase(3, false, 1, 348)>]
+[<TestCase(1, true, 0, 174)>]
+let burstShockIsCheckedBeforeDamageAndTicksOnce tier immune ticks directDamage =
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let immunity = if immune then "(immunity outerplane-stun philia-shocked-marker)" else "(immunity outerplane-stun)"
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element dark) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter p philia blue (attack 100) (effectiveness 999) (critical_rate 0%%) (damage_increase 0%%)
+        (gauge 100) (growth 5) (ap 160))
+      (fighter foe foe red (speed 100) (gauge 90) {immunity})
+      (act p the-apple-of-your-eye{burst} foe)
+      (act foe wait))
+    """
+    eq (10000-directDamage-68*ticks) result.State.Units["foe"].Hp

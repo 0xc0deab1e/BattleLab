@@ -36,10 +36,13 @@
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-speed-up",
         "outerplane/mystic-sage-ame-growth-speed",
-        "outerplane/heatwave-delta-periodic-protection"
+        "outerplane/heatwave-delta-periodic-protection",
+        "outerplane/heatwave-delta-action-penetration",
+        "outerplane/heatwave-delta-earned-attack",
+        "outerplane/heatwave-delta-buff-lock"
       ],
       "implementation": "Partial",
-      "scope": "턴 순환·추가타·스킬 CT·게이지·4/5성",
+      "scope": "턴 순환·추가타·스킬 CT·게이지·4/5성·공격 관통·보스·처치 보상·강화 불가",
       "evidence": [
         {
           "rule": "단계별 CT/확률·우선 대상·버스트 AP·4/5성",
@@ -55,23 +58,15 @@
         }
       ],
       "limitations": [
-        "일반 피해 및 류 리온과의 동시 편성을 모델링하지 않습니다."
+        "류 리온 동시 편성, 즉시 부활·최고 공격력 선정 경계와 S2 팀 피해 보너스 자료 충돌."
       ],
       "omissions": [
         {
-          "subject": "콜라보 조건·팀 피해·처치·보스·장비",
-          "specification": "콜라보 편성 조건과 팀 피해, 처치·보스 보정, 장비",
+          "subject": "콜라보 조건·팀 피해·성장·장비",
+          "specification": "콜라보 편성 조건과 S2 팀 피해, 6성 수속성 피해 경감과 특이점 보스 효과, 장비",
           "missing": "그룹 2300121 구성과 패시브 수명·대상 확인",
           "required": "원본 편성 태그 및 실제 동작 비교",
-          "impact": "기본/버스트의 속도 기반 피해는 반영하며 콜라보 조건·보스·장비 보정은 미반영",
-          "observation": "observations/heatwave-cop-delta.md"
-        },
-        {
-          "subject": "강화 불가",
-          "specification": "B1 저항 무시 강화 불가 2턴 및 B2 WG",
-          "missing": "강화 차단과 WG 여부",
-          "required": "범용 강화 적용 금지 및 전투 자원 계약 확인",
-          "impact": "버스트 피해는 반영했으나 강화 불가 또는 WG는 별도 검수",
+          "impact": "S2 Lv5 팀 피해 수치는 자료 충돌로 미반영; 특이점 보스 분류와 장비 별도 검증.",
           "observation": "observations/heatwave-cop-delta.md"
         },
         {
@@ -112,6 +107,72 @@
       "limitations": [
         "기존 주기 피해 파이프라인에 한함"
       ],
+      "omissions": []
+    },
+    {
+      "id": "heatwave-delta-action-penetration",
+      "kind": "status",
+      "name": "히트 웨이브 델타 공격 관통",
+      "file": "statuses/heatwave-delta-action-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 및 2026-07-14/21 공식 패치 (2026-12-07 확인)",
+      "scope": "S1 및 S3 Lv4–5 공격 중 +30%p 관통, 다음 후속 행동 전에 제거",
+      "evidence": [
+        {
+          "rule": "S1 및 S3 Lv4–5 공격 중 +30%p 관통, 다음 후속 행동 전에 제거",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "heatwave-delta-earned-attack",
+      "kind": "status",
+      "name": "히트 웨이브 델타 공격력 누적",
+      "file": "statuses/heatwave-delta-earned-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 및 2026-07-14/21 공식 패치 (2026-12-07 확인)",
+      "scope": "S1 보스 공격 또는 처치 시 ATK +10%, 최대 3스택",
+      "evidence": [
+        {
+          "rule": "S1 보스 공격 또는 처치 시 ATK +10%, 최대 3스택",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "heatwave-delta-buff-lock",
+      "kind": "status",
+      "name": "히트 웨이브 델타 강화 불가",
+      "file": "statuses/heatwave-delta-buff-lock.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 및 2026-07-14/21 공식 패치 (2026-12-07 확인)",
+      "scope": "모든 버스트의 2턴 강화 차단, 저항 무시",
+      "evidence": [
+        {
+          "rule": "모든 버스트의 2턴 강화 차단, 저항 무시",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
       "omissions": []
     }
   ],

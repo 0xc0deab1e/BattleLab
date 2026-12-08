@@ -10,7 +10,7 @@ open BattleLab.Dsl.Tests
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ for file in [ "units/kappa.battle"; "statuses/outerplane-defense-up.battle"
-                    "statuses/kappa-defense-up-short.battle"; "statuses/kappa-growth-reduction.battle" ] do
+                    "statuses/kappa-barrier.battle"; "statuses/kappa-burst-penetration.battle"; "statuses/kappa-growth-reduction.battle" ] do
           yield file, File.ReadAllText(Path.Combine(root, file)) ]
 
 let private fixtures =
@@ -49,7 +49,8 @@ let private runCoefficient scenario =
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
     Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
-[<TestCase(1, "kappa-defense-up-short", 1)>]
+[<TestCase(1, "outerplane-defense-up", 1)>]
+[<TestCase(2, "outerplane-defense-up", 1)>]
 [<TestCase(3, "outerplane-defense-up", 2)>]
 let desertWrathWaterRoutesExileAfterBuff (level: int) buff turns =
     let result = run $"(levels (exile {level}) (desert-wrath 5))" "water-dummy" "desert-wrath w"
@@ -73,6 +74,57 @@ let onlySecondAndThirdBasicBurstsQueueOneExile (tier: int) (cost: int) exile =
     eq (if exile then [ "merciless-assault"; "exile" ] else [ "merciless-assault" ]) (used result)
     eq (if exile then 150 else 0) (fixedDamageOn "w" result)
     eq 0 result.State.Units["k"].ActionPoints
+
+[<TestCase(1, 0, 0, 1, 70)>]
+[<TestCase(1, 1, 80, 1, 70)>]
+[<TestCase(1, 2, 120, 1, 70)>]
+[<TestCase(1, 3, 160, 1, 70)>]
+[<TestCase(2, 0, 0, 1, 70)>]
+[<TestCase(2, 1, 80, 1, 70)>]
+[<TestCase(2, 2, 120, 1, 70)>]
+[<TestCase(2, 3, 160, 1, 70)>]
+[<TestCase(3, 0, 0, 1, 70)>]
+[<TestCase(3, 1, 80, 1, 70)>]
+[<TestCase(3, 2, 120, 1, 70)>]
+[<TestCase(3, 3, 160, 1, 70)>]
+[<TestCase(4, 0, 0, 2, 70)>]
+[<TestCase(4, 1, 80, 2, 70)>]
+[<TestCase(4, 2, 120, 2, 70)>]
+[<TestCase(4, 3, 160, 2, 70)>]
+[<TestCase(5, 0, 0, 2, 100)>]
+[<TestCase(5, 1, 80, 2, 100)>]
+[<TestCase(5, 2, 120, 2, 100)>]
+[<TestCase(5, 3, 160, 2, 100)>]
+let kappaUsesCasterDefenseForRankAndBurst level burst cost turns amount =
+    let choice = if burst = 0 then "" else $"(burst {burst})"
+    let result = runCoefficient $"""
+    (unit helper (stats (speed 1) (max_hp 2500) (defense 900)) (element light) (skill wait (input_targets none)))
+    (scenario (seed 88) (max_turns 1)
+      (fighter k kappa blue (gauge 100) (growth 5) (ap {cost}) (defense 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (merciless-assault {level})))
+      (fighter a helper blue) (fighter f helper red)
+      (act k merciless-assault {choice} f))
+    """
+    let check id =
+        let shield = result.State.Units[id].Statuses["kappa-barrier"].Head
+        eq (Rational.ofInt amount) shield.Value
+        eq (Some turns) shield.RemainingTurns
+    check "k"
+    if burst > 0 then check "a"
+    else eq false (Map.containsKey "kappa-barrier" result.State.Units["a"].Statuses)
+    eq false (Map.containsKey "kappa-burst-penetration" result.State.Units["k"].Statuses)
+    if burst = 3 then
+        let expected =
+            QuantifiedDamage.calculate
+                { AttackStat = 110I; SkillFactor = bigint ([1350;1450;1550;1550;1650][level-1]); HitFactor = 1000I
+                  Defense = 900I; PiercePowerRate = 300I; FlatPiercePower = 0I; DamageRate = 1000I
+                  ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+        let actual =
+            result.Events |> List.sumBy (function
+                | DamageResolved row when row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "merciless-assault") ->
+                    bigint row.HpLost
+                | _ -> 0I)
+        eq expected actual
 
 [<TestCase(false, 180)>]
 [<TestCase(true, 150)>]

@@ -15,7 +15,8 @@ let private pack =
       read "statuses/ritri-guard-standard.battle"
       read "statuses/ritri-guard-strong.battle"
       read "statuses/ritri-guard-max.battle"
-      read "statuses/ritri-growth-resilience.battle" ]
+      read "statuses/ritri-growth-resilience.battle"
+      read "statuses/ritri-barrier.battle" ]
 
 let private run source =
     Dsl.loadMany (("ritri-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -104,3 +105,27 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor triple-thump-smash {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1, 0, 150)>]
+[<TestCase(2, 1, 150)>]
+[<TestCase(3, 2, 150)>]
+[<TestCase(4, 3, 300)>]
+[<TestCase(5, 0, 450)>]
+[<TestCase(5, 3, 450)>]
+let barrierUsesCasterMaxHpAndLowestAllyHpRatio level burst amount =
+    let command = if burst = 0 then "" else $" (burst {burst})"
+    let result = run $"""
+    (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r ritri blue (gauge 100) (growth 5) (max_hp 1000) (ap 160)
+        (levels (triple-thump-smash {level})))
+      (fighter low-ratio dummy blue (max_hp 2000) (hp 800))
+      (fighter low-hp dummy blue (max_hp 1000) (hp 600))
+      (fighter foe dummy red)
+      (act r triple-thump-smash{command}))
+    """
+    let barrier = result.State.Units["low-ratio"].Statuses["ritri-barrier"].Head
+    eq (Rational.ofInt amount) barrier.Value
+    eq (Some 2) barrier.RemainingTurns
+    for id in ["r"; "low-hp"; "foe"] do
+        eq false (Map.containsKey "ritri-barrier" result.State.Units[id].Statuses)

@@ -24,7 +24,8 @@
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/veronica-growth-damage-reduction",
-        "outerplane/veronica-burst-contact"
+        "outerplane/veronica-burst-contact",
+        "outerplane/veronica-turn-barrier"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -44,22 +45,26 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "도발과 협공, 턴 시작 약화 해제·실드, 광역 강화 해제와 초월·장비",
+          "level": "SourceDerived"
         }
       ],
-      "scope": "도발, 협공, 턴 시작 약화 해제, 광역 강화 해제, 아군 방어력/자신 효과 적중, 초월 및 장비 +10",
+      "scope": "도발과 협공, 턴 시작 약화 해제·실드, 광역 강화 해제와 초월·장비",
       "observations": [
         "observations/veronica.md"
       ],
       "limitations": [
-        "HP 기반 보호막·피해·속성 스탯 및 WG/체인 제외. B3 협공 대상 수가 정확히 2일 때만 모델링."
+        "B3 협공 대상 수가 정확히 2일 때만 모델링합니다."
       ],
       "omissions": [
         {
-          "subject": "보호막 및 장비 추가 피해",
-          "specification": "매 턴 최대 HP 비례 보호막, 전용장비 기본 HP 비례 추가 피해",
-          "missing": "DSL로 검증된 효과 모델",
-          "required": "공식 정량 값 또는 통제된 전투 표본",
-          "impact": "보호막·장비 추가 피해의 생존 결과는 예측하지 않음",
+          "subject": "장비 기본 추가 피해",
+          "specification": "장비 기본 추가 피해",
+          "missing": "원본 해석 또는 현재 엔진의 대상별 실행 지원",
+          "required": "고정 원본과 재현 가능한 관측 또는 공용 엔진 기능",
+          "impact": "전용장비 공격 증가 수식의 완전한 증거 없음. S2 실드는 원본의 단계별 수치로 적용.",
           "observation": "observations/veronica.md"
         },
         {
@@ -128,6 +133,35 @@
       "limitations": [
         "게임 상태가 아닌 순간적인 DSL 구현용 상태."
       ],
+      "omissions": []
+    },
+    {
+      "id": "veronica-turn-barrier",
+      "kind": "status",
+      "name": "베로니카 턴 시작 실드",
+      "file": "statuses/veronica-turn-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/veronica",
+        "https://outerpedia.com/characters/veronica",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000037.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702",
+      "scope": "베로니카 턴 시작 실드",
+      "observations": [
+        "observations/veronica.md"
+      ],
+      "evidence": [
+        {
+          "rule": "베로니카 턴 시작 실드",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
       "omissions": []
     }
   ],

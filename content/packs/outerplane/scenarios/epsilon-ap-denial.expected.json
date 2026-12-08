@@ -21,7 +21,7 @@
   ],
   "checks": {
     "e": {
-      "actionPoints": 0,
+      "actionPoints": 70,
       "gauge": "0",
       "cooldowns": {
         "automaton-of-rupture": 1,

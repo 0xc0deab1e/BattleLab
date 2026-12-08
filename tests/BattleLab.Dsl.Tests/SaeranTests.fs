@@ -16,29 +16,30 @@ let private run source = Dsl.loadMany (("saeran-fixture.battle", source) :: pack
 let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
 let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
 
-[<Test>]
-let basicMaxLevelHealsAndCleansesAll () =
-    let result = run """
+[<TestCase(17,1,100)>]
+[<TestCase(17,5,300)>]
+let basicHealsLowestRatioUsingTargetMaxHp seed level healing =
+    let result = run $"""
     (status bruise (category debuff) (duration owner_turn_end 3))
     (unit helper (stats (speed 80) (max_hp 1000))
       (skill wait (input_targets none))
       (passive (trigger entry entered_battle owner 1 (targets self (apply bruise)))))
-    (scenario (seed 17) (max_turns 1)
-      (fighter s saeran blue (gauge 100) (max_hp 1000) (levels (power-of-light 5)))
-      (fighter a helper blue (hp 200))
+    (scenario (seed {seed}) (max_turns 1)
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (levels (power-of-light {level})))
+      (fighter a helper blue (max_hp 2000) (hp 200))
       (fighter b helper blue (hp 300))
       (fighter e helper red)
       (act s power-of-light e))
     """
-    eq 450 result.State.Units["a"].Hp
+    eq (200 + healing) result.State.Units["a"].Hp
     eq 300 result.State.Units["b"].Hp
-    for id in ["a";"b"] do eq false (has "bruise" result.State.Units[id])
+    eq (has "bruise" result.State.Units["a"]) (has "bruise" result.State.Units["b"])
 
-[<TestCase(1,350,2)>]
-[<TestCase(2,400,2)>]
-[<TestCase(3,450,2)>]
-[<TestCase(4,550,2)>]
-[<TestCase(5,550,1)>]
+[<TestCase(1,150,3)>]
+[<TestCase(2,200,3)>]
+[<TestCase(3,250,3)>]
+[<TestCase(4,350,3)>]
+[<TestCase(5,350,2)>]
 let teamRecoveryElementScopeAndCooldown level healing cooldown =
     let result = run $"""
     (status bruise (category debuff) (duration owner_turn_end 3))
@@ -72,11 +73,14 @@ let sustainedRecoveryUsesHolderMaxHpAtNextTurn () =
       (fighter e helper red)
       (act s gaze-upon-us) (act a wait))
     """
-    eq 850 result.State.Units["a"].Hp
+    eq 650 result.State.Units["a"].Hp
     eq false (has "outerplane-sustained-recovery" result.State.Units["a"])
 
-[<TestCase(1,1000,2,100,4)>]
-[<TestCase(5,1450,3,150,3)>]
+[<TestCase(1,1100,1,50,4)>]
+[<TestCase(2,1400,1,50,4)>]
+[<TestCase(3,1700,1,50,4)>]
+[<TestCase(4,1800,1,50,3)>]
+[<TestCase(5,1800,2,100,3)>]
 let ultimateSupportRespectsElementAndUpgrade level healing reduction gauge cooldown =
     let result = run $"""
     (status bruise (category debuff) (duration owner_turn_end 3))
@@ -101,24 +105,25 @@ let ultimateSupportRespectsElementAndUpgrade level healing reduction gauge coold
     eq true (has "bruise" result.State.Units["b"])
     eq (Some cooldown) (Map.tryFind "arise" result.State.Units["s"].Cooldowns)
 
-[<TestCase(3,1,80,false,false,200,500)>]
-[<TestCase(3,2,120,true,false,200,500)>]
+[<TestCase(3,1,80,false,false,1,200,300)>]
+[<TestCase(3,2,120,true,false,2,200,350)>]
 // The 4★ team HP bonus applies to both the ally's starting HP and Saeran's max HP.
-[<TestCase(5,3,160,true,true,210,525)>]
-let burstStagesAreCumulative growth burst cost cleanseAll revival initialHp healing =
+[<TestCase(5,3,160,true,true,1,210,315)>]
+[<TestCase(5,3,160,true,true,5,210,525)>]
+let burstsReplaceHealingAndOnlyGrantApToOtherAllies growth burst cost cleanseAll revival level initialHp healing =
     let result = run $"""
     (status bruise (category debuff) (duration owner_turn_end 3))
     (unit helper (stats (speed 80) (max_hp 2000))
       (skill wait (input_targets none))
       (passive (trigger entry entered_battle owner 1 (targets self (apply bruise)))))
     (scenario (seed 17) (max_turns 1)
-      (fighter s saeran blue (gauge 100) (max_hp 1000) (growth {growth}) (ap {cost}))
+      (fighter s saeran blue (gauge 100) (max_hp 1000) (growth {growth}) (ap {cost}) (levels (gaze-upon-us {level})))
       (fighter a helper blue (element water) (hp 200))
       (fighter e helper red)
       (act s gaze-upon-us (burst {burst})))
     """
     eq (initialHp + healing) result.State.Units["a"].Hp
-    eq 25 result.State.Units["s"].ActionPoints
+    eq 0 result.State.Units["s"].ActionPoints
     eq 50 result.State.Units["a"].ActionPoints
     eq (not cleanseAll) (has "bruise" result.State.Units["a"])
     eq revival (has "outerplane-revival" result.State.Units["a"])

@@ -37,21 +37,33 @@ let normalPrayerHealsCasterAndSelectedAlly level selfHp allyHp cooldown =
     eq (Rational.ofInt 10) units["b"].Gauge
     eq cooldown units["f"].Cooldowns["healing-prayer"]
 
-[<TestCase(1, 2, 100, 0)>]
-[<TestCase(2, 3, 150, 0)>]
-[<TestCase(3, 5, 200, 50)>]
-let burstPrayerHealsAndRaisesGaugeForAllies burst growth cost expectedAp =
+[<TestCase(1, 1, 2, 100, 0, 15)>]
+[<TestCase(1, 2, 3, 150, 0, 25)>]
+[<TestCase(1, 3, 5, 200, 50, 25)>]
+[<TestCase(2, 1, 2, 100, 0, 20)>]
+[<TestCase(2, 2, 3, 150, 0, 30)>]
+[<TestCase(2, 3, 5, 200, 50, 30)>]
+[<TestCase(3, 1, 2, 100, 0, 20)>]
+[<TestCase(3, 2, 3, 150, 0, 30)>]
+[<TestCase(3, 3, 5, 200, 50, 30)>]
+[<TestCase(4, 1, 2, 100, 0, 25)>]
+[<TestCase(4, 2, 3, 150, 0, 35)>]
+[<TestCase(4, 3, 5, 200, 50, 35)>]
+[<TestCase(5, 1, 2, 100, 0, 30)>]
+[<TestCase(5, 2, 3, 150, 0, 40)>]
+[<TestCase(5, 3, 5, 200, 50, 40)>]
+let burstPrayerHealsAndRaisesGaugeForAllies level burst growth cost expectedAp rate =
     let result = run $"""
     (unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter f faenan blue (growth {growth}) (max_hp 1000) (hp 400) (gauge 100) (ap {cost}))
+      (fighter f faenan blue (growth {growth}) (max_hp 1000) (hp 400) (gauge 100) (ap {cost}) (levels (healing-prayer {level})))
       (fighter a dummy blue (max_hp 2000) (hp 500) (gauge 20))
       (fighter e dummy red)
       (act f healing-prayer (burst {burst})))
     """
     let units = result.State.Units
-    eq 550 units["f"].Hp
-    eq 800 units["a"].Hp
+    eq (400+10*rate) units["f"].Hp
+    eq (500+20*rate) units["a"].Hp
     eq (Rational.ofInt 20) units["f"].Gauge
     eq (Rational.ofInt 40) units["a"].Gauge
     eq expectedAp units["f"].ActionPoints

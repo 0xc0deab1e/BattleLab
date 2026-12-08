@@ -1,0 +1,3 @@
+(status tamara-irregular-penetration
+ (category buff) (duration permanent) (stacking add_stacks 5)
+ (modifier penetration flat 3/100 always dynamic))

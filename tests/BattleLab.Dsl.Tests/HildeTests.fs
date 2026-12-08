@@ -9,9 +9,9 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private names =
-    [ "units/hilde.battle"; "statuses/hilde-area-protection.battle"
-      "statuses/hilde-damage-sharing.battle"; "statuses/hilde-growth-reduction.battle"
-      "statuses/outerplane-stun.battle"; "statuses/outerplane-petrify.battle"
+    [ "units/hilde.battle"; "statuses/hilde-area-protection.battle";
+      "statuses/hilde-damage-sharing.battle"; "statuses/hilde-growth-reduction.battle";
+      "statuses/outerplane-stun.battle"; "statuses/outerplane-petrify.battle";
       "statuses/outerplane-effectiveness-up.battle" ]
 let private pack = names |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root, p)))
 let private probe =
@@ -169,3 +169,28 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor for-pandemonium {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(4,0)>]
+[<TestCase(5,300)>]
+let auditUltimateShortensBeforeAttackAndPiercesOnlyAtFive level (pierce:int) =
+    let result = runCoefficient $"""
+    (status fixture-boon (category buff) (duration owner_turn_end 2))
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element dark)
+      (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply fixture-boon)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter actor hilde blue (growth 3) (gauge 100) (max_hp 1000)
+        (critical_rate 0%%) (damage_increase 0%%) (effectiveness 999) (levels (for-pandemonium {level})))
+      (fighter enemy foe red)
+      (act actor for-pandemonium enemy))
+    """
+    eq (Some 1) result.State.Units["enemy"].Statuses["fixture-boon"].Head.RemainingTurns
+    let shortened = result.Events |> List.findIndex (function StatusDurationReduced("enemy","fixture-boon",_,_) -> true | _ -> false)
+    let damage = result.Events |> List.findIndex (function DamageResolved row when row.Context.TargetId="enemy" -> true | _ -> false)
+    eq true (shortened < damage)
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 160I; SkillFactor = 2100I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000-result.State.Units["enemy"].Hp))

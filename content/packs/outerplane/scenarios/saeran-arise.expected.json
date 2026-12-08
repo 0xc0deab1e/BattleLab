@@ -6,7 +6,7 @@
   },
   "hp": {
     "s": 1000,
-    "a": 1650,
+    "a": 2000,
     "e": 2000
   },
   "skills": [
@@ -15,7 +15,7 @@
   "checks": {
     "a": {
       "actionPoints": 0,
-      "gauge": "150",
+      "gauge": "100",
       "cooldowns": {}
     }
   }

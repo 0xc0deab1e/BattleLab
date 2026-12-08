@@ -24,7 +24,8 @@
         "outerplane/outerplane-debuff-immunity",
         "outerplane/outerplane-taunt",
         "outerplane/hanbyul-self-counter",
-        "outerplane/hanbyul-growth-resilience"
+        "outerplane/hanbyul-growth-resilience",
+        "outerplane/hanbyul-granted-counter"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -46,7 +47,7 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "팀 게이지와 방어, 자가 반격, 광역 도발, 버스트와 초월 및 장비 게이지",
+      "scope": "팀 게이지와 방어, 자가 반격, 광역 도발, 버스트와 초월 및 장비 게이지·B2/B3 최고 공격력 아군 반격",
       "observations": [
         "observations/hanbyul-lee.md"
       ],
@@ -120,6 +121,30 @@
       "scope": "4성·6성 팀 효과 저항 각 3%",
       "limitations": [],
       "omissions": []
+    },
+    {
+      "id": "hanbyul-granted-counter",
+      "kind": "status",
+      "name": "한별이 부여한 반격",
+      "file": "statuses/hanbyul-granted-counter.battle",
+      "dependencies": [
+        "outerplane/hanbyul-self-counter"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 고정 원본과 한국어 도감",
+      "scope": "S2 B2/B3 최고 공격력 아군이 피격 시 자기 기본 공격으로 반격하는 2턴 상태",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "S2 B2/B3 최고 공격력 아군이 피격 시 자기 기본 공격으로 반격하는 2턴 상태 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [

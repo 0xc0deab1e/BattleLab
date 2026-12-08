@@ -19,7 +19,11 @@
 
  (skill pulse-release (slot 2) (display_name 펄스 전개) (input_targets enemies 1)
    (cooldown 4) (cooldown_before_effects true)
+   (effect pierce-pre (when
+     (and (< burst_level 3) (or (element_is (single chosen) water) (battle_type (single chosen) healer)))
+     (targets self (apply rey-action-pierce))))
    (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2565 roll (hit 50 10 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 1900 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0))))))
+   (effect pierce-post (when (has_status actor rey-action-pierce) (targets self (force_remove rey-action-pierce))))
    (trigger rey-s2-talent action_finished owner (per_action 1)
      (when (and (event_skill pulse-release) (event_action_kind selected)))
      (targets self (apply rey-natural-talent)))
@@ -37,7 +41,10 @@
 
  (skill faster-than-bullets (slot 3) (display_name 총알보다 빠르게!) (input_targets enemies 1)
    (cooldown 4) (cooldown_before_effects true)
-   (effect attack (targets chosen (integer_damage 2500 roll (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+   (effect pierce-pre (when (or (>= (status_stacks actor rey-natural-talent) 5) (has_status actor rey-reset-pending))
+     (targets self (apply rey-action-pierce))))
+   (effect attack (targets chosen (integer_damage 2500 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+   (effect pierce-post (when (has_status actor rey-action-pierce) (targets self (force_remove rey-action-pierce))))
    (trigger rey-s3-talent action_finished owner (per_action 1)
      (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
      (sequence
@@ -47,8 +54,8 @@
    (level 2 (trigger rey-s3-extra action_finished owner (per_action 1)
      (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
      (targets self (extra_turn))))
-   (level 3 (effect attack (targets chosen (integer_damage 2600 roll (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))) (cooldown 3)) (level 4 (effect attack (targets chosen (integer_damage 2700 roll (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))))
-   (level 5 (effect attack (targets chosen (integer_damage 2900 roll (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))) (trigger rey-s3-talent action_finished owner (per_action 1)
+   (level 3 (effect attack (targets chosen (integer_damage 2600 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))) (cooldown 3)) (level 4 (effect attack (targets chosen (integer_damage 2700 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 2900 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))) (trigger rey-s3-talent action_finished owner (per_action 1)
      (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
      (sequence
        (when (has_status actor rey-reset-pending)

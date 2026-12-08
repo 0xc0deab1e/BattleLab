@@ -10,7 +10,8 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ "units/midnight-rush-skadi.battle"; "statuses/midnight-skadi-rush.battle"
-      "statuses/midnight-skadi-passive-protection.battle"; "statuses/outerplane-silence.battle" ]
+      "statuses/midnight-skadi-passive-protection.battle"; "statuses/midnight-skadi-shield.battle";
+      "statuses/midnight-skadi-counter.battle"; "statuses/midnight-skadi-entry-shield.battle"; "statuses/outerplane-silence.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
 let private run source = Dsl.loadMany (("midnight-skadi-case.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
@@ -98,6 +99,93 @@ let burstClearsAnUltimateThatActuallyHasCooldown () =
         | SkillUsed trace when trace.Action.Choice.SkillId = "catch-me-if-you-can" -> Some trace.Action.Kind
         | _ -> None)
     eq [Selected; Selected] s3
+
+[<TestCase(1, 0, 0, 2)>]
+[<TestCase(1, 1, 100, 2)>]
+[<TestCase(1, 2, 150, 2)>]
+[<TestCase(1, 3, 200, 2)>]
+[<TestCase(2, 0, 0, 2)>]
+[<TestCase(2, 1, 100, 2)>]
+[<TestCase(2, 2, 150, 2)>]
+[<TestCase(2, 3, 200, 2)>]
+[<TestCase(3, 0, 0, 2)>]
+[<TestCase(3, 1, 100, 2)>]
+[<TestCase(3, 2, 150, 2)>]
+[<TestCase(3, 3, 200, 2)>]
+[<TestCase(4, 0, 0, 2)>]
+[<TestCase(4, 1, 100, 2)>]
+[<TestCase(4, 2, 150, 2)>]
+[<TestCase(4, 3, 200, 2)>]
+[<TestCase(5, 0, 0, 3)>]
+[<TestCase(5, 1, 100, 3)>]
+[<TestCase(5, 2, 150, 3)>]
+[<TestCase(5, 3, 200, 3)>]
+let sweetieDriverGrantsBarrierAndCounterAtEveryRankAndBurst level burst cost duration =
+    let choice = if burst = 0 then "" else $"(burst {burst})"
+    let result = run $"""
+    (unit waiting (stats (speed 1) (max_hp 9000)) (skill wait (input_targets none)))
+    (scenario (seed 33) (max_turns 1)
+      (fighter s midnight-rush-skadi blue (gauge 100) (growth 5) (max_hp 2000) (ap {cost})
+        (levels (sweetie-driver {level})))
+      (fighter e waiting red)
+      (act s sweetie-driver {choice}))
+    """
+    let statuses = result.State.Units["s"].Statuses
+    eq (Rational.ofInt 400) statuses["midnight-skadi-shield"].Head.Value
+    eq (Some duration) statuses["midnight-skadi-shield"].Head.RemainingTurns
+    eq (Some duration) statuses["midnight-skadi-counter"].Head.RemainingTurns
+
+[<Test>]
+let sweetieDriverCountersTheActualAttackerOnce () =
+    let result = run """
+    (unit ambusher (stats (speed 80) (max_hp 2000)) (element fire)
+      (skill hit (slot 1) (input_targets enemies 1) (effect twice (each chosen (attack_contact) (attack_contact)))))
+    (scenario (seed 33) (max_turns 2)
+      (fighter s midnight-rush-skadi blue (gauge 100) (growth 3) (max_hp 800))
+      (fighter e ambusher red (gauge 99))
+      (act s sweetie-driver)
+      (act e hit s))
+    """
+    let counters = result.Events |> List.choose (function SkillUsed trace when trace.Action.Kind = Counter -> Some trace | _ -> None)
+    eq [("s","hit-and-hit",["e"])] (counters |> List.map (fun trace -> trace.Action.ActorId,trace.Action.Choice.SkillId,trace.Action.Choice.Targets))
+
+[<TestCase(799, 1)>]
+[<TestCase(800, 2)>]
+[<TestCase(801, 2)>]
+let ultimateShortensOnlyLowerMaxHpTargetBeforeAttack maxHp expected =
+    let result = run $"""
+    (status armor (category buff) (duration owner_turn_end 2))
+    (unit enemy (stats (speed 1) (max_hp 800) (resilience 99999))
+      (skill idle (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply armor)))))
+    (scenario (seed 33) (max_turns 1)
+      (fighter s midnight-rush-skadi blue (gauge 100) (growth 3) (max_hp 800) (critical_rate 0%%))
+      (fighter target enemy red (max_hp {maxHp}))
+      (act s catch-me-if-you-can target))
+    """
+    eq (Some expected) result.State.Units["target"].Statuses["armor"].Head.RemainingTurns
+    let reduced = result.Events |> List.tryFindIndex (function StatusDurationReduced("target", "armor", _, _) -> true | _ -> false)
+    if expected = 1 then
+        let attack = result.Events |> List.findIndex (function DamageResolved row when row.Context.TargetId = "target" -> true | _ -> false)
+        eq true (reduced |> Option.exists (fun i -> i < attack))
+    else eq None reduced
+
+[<TestCase(5,false)>]
+[<TestCase(6,true)>]
+let entryBarrierIsRestrictedToSixStars growth applies =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 2000)) (skill wait (input_targets none)))
+    (scenario (seed 33) (max_turns 1)
+      (fighter s midnight-rush-skadi blue (growth {growth}) (max_hp 800))
+      (fighter actor helper blue (gauge 100))
+      (fighter e helper red)
+      (act actor wait))
+    """
+    let status = Map.tryFind "midnight-skadi-entry-shield" result.State.Units["s"].Statuses
+    eq applies (Option.isSome status)
+    status |> Option.iter (fun xs ->
+        eq (Some 1) xs.Head.RemainingTurns
+        eq (Rational.ofInt 160) xs.Head.Value)
 
 [<TestCase(1,0,115)>]
 [<TestCase(2,0,125)>]

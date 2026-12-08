@@ -25,7 +25,8 @@
         "outerplane/outerplane-speed-down",
         "outerplane/outerplane-heal-block",
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/fusion-eternal-burst-shield"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,7 +38,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Lv.120 6성 장비 없음 참조, 융합 최소 5성",
-      "scope": "2인 공격 접촉, 적 전체 약화, 게이지·해제·버스트와 융합 패시브",
+      "scope": "2인 공격 접촉, 적 전체 약화, 게이지·해제·버스트와 융합 패시브·S2 모든 버스트 1턴 시전자 최대 HP 25% 실드",
       "observations": [
         "observations/core-fusion-eternal.md"
       ],
@@ -56,18 +57,40 @@
         }
       ],
       "limitations": [
-        "정량 피해·화상·강탈·미확인 실드 및 원래 장비 미산정. 패시브 Lv2는 수동 설정만 제공."
+        "보호 타격·화상·강탈과 패시브 강화 조립 범위는 미해결. 실드는 B1부터 적용합니다."
       ],
       "omissions": [
         {
-          "subject": "전용장비 +10 보호 타격·실드·화상·강탈",
-          "specification": "전용장비 +10 보호 타격·실드·화상·강탈",
+          "subject": "전용장비 +10 보호 타격·화상·강탈",
+          "specification": "전용장비 +10 보호 타격·화상·강탈",
           "missing": "일부 타격 분기의 피해 수치와 보호 또는 효과 계약",
           "required": "원본 클립 확인 및 반응을 보존하는 정량 계약 검증",
           "impact": "일반 스킬과 버스트를 정량화하고, S3 +10 반응 차단은 접촉으로 보존합니다.",
           "observation": "observations/core-fusion-eternal.md"
         }
       ]
+    },
+    {
+      "id": "fusion-eternal-burst-shield",
+      "kind": "status",
+      "name": "코어 융합 이터널 등불 실드",
+      "file": "statuses/fusion-eternal-burst-shield.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Lv.120 6성 장비 없음 참조, 융합 최소 5성",
+      "scope": "S2 모든 버스트 1턴 시전자 최대 HP 25% 실드",
+      "evidence": [
+        {
+          "rule": "S2 모든 버스트 1턴 시전자 최대 HP 25% 실드",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [

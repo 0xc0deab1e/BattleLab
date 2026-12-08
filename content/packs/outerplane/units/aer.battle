@@ -15,8 +15,10 @@
    (level 4 (effect attack (targets chosen (integer_damage 1750 roll (hit 250 1 reuse) (hit 350 1 reuse) (hit 400 1 reuse))))) (level 5 (effect attack (targets chosen (integer_damage 1900 roll (hit 250 1 reuse) (hit 350 1 reuse) (hit 400 1 reuse))))))
 
  (skill to-the-beach (slot 2) (display_name 여름으로 가는 물?) (input_targets enemies 1) (cooldown 4)
+   (effect gear-pierce-pre (sequence))
    (effect dispel (each chosen (attempt buff_dispel skip ignore check (clear_buffs all))))
    (effect attack (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2565 roll (hit 150 3 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))) (damage_rate (if (and (> burst_level 0) (element_is target earth)) 300 0)))) (targets chosen (integer_damage 1900 roll (hit 200 1 reuse) (hit 100 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))) (damage_rate (if (and (> burst_level 0) (element_is target earth)) 300 0))))))
+   (effect gear-pierce-post (sequence))
    (effect priority (when (has_status actor outerplane-critical-up) (targets self (gauge 20%p))))
    (level 2 (effect priority (when (has_status actor outerplane-critical-up) (targets self (gauge 25%p)))))
    (level 3 (cooldown 3))
@@ -28,11 +30,16 @@
      (effect reset (targets self (set_cooldown gone-surfing 0)))))
 
  (skill gone-surfing (slot 3) (display_name 다들 서핑하러 갔대!) (input_targets enemies 1) (cooldown 5)
-   (effect attack (targets chosen (integer_damage 2500 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)))))
+   (effect gear-pierce-pre (sequence))
+   (effect attack (targets chosen (integer_damage 2500 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)) (damage_rate (if (and (combat_tag target boss) (element_is target earth)) 400 0)))))
+   (effect gear-pierce-post (sequence))
    (effect follow-up-turn (when (= (target_count (where chosen (= (status_count target buff) 0))) 1) (targets self (extra_turn))))
-   (level 2 (effect attack (targets chosen (integer_damage 2600 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0))))))
+   (trigger defeat-turn death owner (per_action 1) (target enemy)
+     (when (and (event_skill gone-surfing) (event_attack_defeat)))
+     (targets self (extra_turn)))
+   (level 2 (effect attack (targets chosen (integer_damage 2600 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)) (damage_rate (if (and (combat_tag target boss) (element_is target earth)) 400 0))))))
    (level 3 (cooldown 4))
-   (level 4 (effect attack (targets chosen (integer_damage 2750 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)))))) (level 5 (effect attack (targets chosen (integer_damage 2950 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)))))))
+   (level 4 (effect attack (targets chosen (integer_damage 2750 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)) (damage_rate (if (and (combat_tag target boss) (element_is target earth)) 400 0)))))) (level 5 (effect attack (targets chosen (integer_damage 2950 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse) (damage_rate (if (> (status_count target buff) 0) 500 0)) (damage_rate (if (and (combat_tag target boss) (element_is target earth)) 400 0)))))))
 
  (unlock (growth 4 manual) whatever
    (trigger aer-entry-critical entered_battle owner 1 (targets allies (apply aer-growth-critical-damage))))
@@ -42,5 +49,17 @@
    (trigger aer-entry-critical-extra entered_battle owner 1 (targets allies (apply aer-growth-critical-damage))))
  (unlock (growth 6 assembled) whatever
    (trigger aer-entry-critical-extra entered_battle owner 1 (targets other_allies (apply aer-growth-critical-damage))))
+ (unlock (equipment aer-ee) to-the-beach
+   (effect gear-pierce-pre (targets self (apply aer-gear-pierce))))
+ (unlock (equipment aer-ee) to-the-beach
+   (effect gear-pierce-post (targets self (force_remove aer-gear-pierce))))
+ (unlock (equipment aer-ee-plus10) to-the-beach
+   (effect gear-pierce-pre (targets self (apply aer-gear-pierce))))
+ (unlock (equipment aer-ee-plus10) to-the-beach
+   (effect gear-pierce-post (targets self (force_remove aer-gear-pierce))))
+ (unlock (equipment aer-ee-plus10) gone-surfing
+   (effect gear-pierce-pre (targets self (apply aer-gear-pierce))))
+ (unlock (equipment aer-ee-plus10) gone-surfing
+   (effect gear-pierce-post (targets self (force_remove aer-gear-pierce))))
  (unlock (growth 6) whatever
    (trigger aer-entry-ap entered_battle owner 1 (targets self (ap 25)))))

@@ -38,7 +38,7 @@
       "observations": [
         "observations/epsilon.md"
       ],
-      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 장비 +10, 아군 성장 보정",
+      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 장비 +10, 아군 성장 보정·S3 적중 대상별 AP",
       "evidence": [
         {
           "rule": "레벨별 발동률·AP·CT와 대상 범위, 버스트 비용, 장비와 초월",
@@ -54,18 +54,9 @@
         }
       ],
       "limitations": [
-        "S1 1턴 방어 상승은 공용 2턴 상태와 별도 ID를 사용합니다. 동일 계통의 교체·중첩은 미검증입니다.",
-        "자신의 성장 스탯은 입력값에 포함된 것으로 보고 중복 가산하지 않습니다."
+        "S3은 정량 공격에서 고유 적중 대상마다 AP를 지급한다. 완전 흡수·차단은 게임 미검증."
       ],
       "omissions": [
-        {
-          "subject": "S3 타격당 AP",
-          "specification": "피해 대상마다 AP +35",
-          "missing": "실제 피해를 처리할 계수와 차단 경계",
-          "required": "실드·무적 조건별 피해 및 AP 관측",
-          "impact": "접촉을 피해로 간주하지 않으므로 AP 수급을 재현하지 않습니다.",
-          "observation": "observations/epsilon.md"
-        },
         {
           "subject": "기본 전용장비",
           "specification": "광역 피격 시 AG +50%/턴, 명속성 대상 피해 증가",

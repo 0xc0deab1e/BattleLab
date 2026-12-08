@@ -66,6 +66,13 @@ let growthHpIsCumulativeWithoutDoubleApplyingAssembled growth assembled expected
     eq expectedSelf result.State.Units["p"].MaxHp
     eq expectedAlly result.State.Units["ally"].MaxHp
     eq 1000 result.State.Units["foe"].MaxHp
+    let expectedBarrier = Rational.ofInt (expectedSelf / 5)
+    for id in ["p"; "ally"] do
+        let statuses = result.State.Units[id].Statuses
+        eq expectedBarrier statuses["primine-barrier"].Head.Value
+        eq (Some 3) statuses["primine-barrier"].Head.RemainingTurns
+        eq (Some 3) statuses["outerplane-debuff-immunity"].Head.RemainingTurns
+    eq false (Map.containsKey "primine-barrier" result.State.Units["foe"].Statuses)
 
 
 [<Test>]

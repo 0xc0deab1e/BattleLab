@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ "units/resonance-rin.battle"; "statuses/outerplane-penetration-up.battle"
+    [ "units/resonance-rin.battle"; "statuses/resonance-rin-ee-boss.battle"; "statuses/resonance-rin-ee-fire.battle"; "statuses/outerplane-penetration-up.battle"
       "statuses/resonance-rin-team-crit.battle"; "statuses/resonance-rin-attack.battle"
       "statuses/resonance-rin-growth-crit.battle" ] |> List.map read
 let private run lines = Dsl.loadMany (("resonance-rin-test.battle", String.concat "\n" lines) :: pack) |> ok |> Scenario.run |> ok
@@ -201,3 +201,21 @@ let moonSlashThirdBurstAddsFireTargetBonus element damage =
       (fighter enemy dummy red)
       (act actor one-blade-moon-slash (burst 3)))"""
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("", "fire", true, 0)>]
+[<TestCase("(equipment resonance-rin-ee)","fire",true,500)>]
+[<TestCase("(equipment resonance-rin-ee)","fire",false,0)>]
+[<TestCase("(equipment resonance-rin-ee-plus10)","water",true,500)>]
+[<TestCase("(equipment resonance-rin-ee-plus10)","fire",false,750)>]
+[<TestCase("(equipment resonance-rin-ee resonance-rin-ee-plus10)","fire",true,1250)>]
+let gearDamageAppliesIndependentlyToBossesAndFire equipment element boss (bonus:int) =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element {element}) {tags} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r resonance-rin blue (element {element}) (attack 100) (gauge 100)
+        (critical_rate 0%%) (damage_increase 0%%) {equipment})
+      (fighter e foe red)
+      (act r falling-moon e))
+    """
+    eq ((105*(1000+bonus))/1000) (10000-result.State.Units["e"].Hp)

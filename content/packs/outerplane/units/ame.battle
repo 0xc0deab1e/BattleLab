@@ -17,7 +17,7 @@
      (targets self (gauge 20%p)))))
    (burst 1 80 0 (input_targets none))
    (burst 2 120 3)
-   (burst 3 160 5)
+   (burst 3 160 5 (damage_policy area allow_revival 30%))
    (trigger ame-assist-ap action_finished owner unlimited
      (when (and (event_skill blooming) (event_action_kind assist)))
      (targets self (ap 15))))

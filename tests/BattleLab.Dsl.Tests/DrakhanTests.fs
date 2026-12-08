@@ -58,12 +58,15 @@ let private runCoefficient scenario =
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
     Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
-[<TestCase(4, false)>]
-[<TestCase(5, true)>]
-let cryAppliesTwoTurnBuffsAndOnlyLevelFiveGrantsExtraTurn level extra =
+[<TestCase(1, 3, 200, false)>]
+[<TestCase(2, 3, 400, false)>]
+[<TestCase(3, 2, 400, false)>]
+[<TestCase(4, 2, 600, false)>]
+[<TestCase(5, 2, 600, true)>]
+let cryAppliesTwoTurnBuffsAndOnlyLevelFiveGrantsExtraTurn level cooldown shield extra =
     let simulation = start $"""
  (scenario (seed 1) (max_turns 6)
-   (fighter guard demiurge-drakhan blue (gauge 100) (levels ({s2} {level})))
+   (fighter guard demiurge-drakhan blue (max_hp 2000) (gauge 100) (levels ({s2} {level})))
    (fighter ward probe blue)
    (fighter foe probe red))
     """
@@ -72,7 +75,12 @@ let cryAppliesTwoTurnBuffsAndOnlyLevelFiveGrantsExtraTurn level extra =
     let ward = next.State.Units["ward"]
     eq (Some 2) (duration loyalty guard)
     eq false (has loyalty ward)
-    eq (Some 1) (Map.tryFind s2 guard.Cooldowns)
+    eq (Some cooldown) (Map.tryFind s2 guard.Cooldowns)
+    let barrier = "demiurge-drakhan-barrier"
+    eq false (has barrier guard)
+    eq (Rational.ofInt shield) ward.Statuses[barrier].Head.Value
+    eq (Some 2) (duration barrier ward)
+    eq false (has barrier next.State.Units["foe"])
     for unit in [guard; ward] do
         eq (Some 2) (duration "outerplane-defense-up" unit)
         eq (Some 2) (duration "outerplane-penetration-up" unit)
@@ -218,7 +226,7 @@ let burstThreeResetsBreathAfterTheEarlierUse () =
    (fighter foe probe red (speed 1)))
 """
     let after, _ = simulation |> ready |> submit s3 0 ["foe"]
-    eq (Some 4) (Map.tryFind s3 after.State.Units["guard"].Cooldowns)
+    eq (Some 5) (Map.tryFind s3 after.State.Units["guard"].Cooldowns)
     eq false after.State.Units["foe"].RevivalProhibited
     eq 730 after.State.Units["foe"].Hp
     let next, events = after |> ready |> submit s1 3 ["foe"]
@@ -352,3 +360,18 @@ let onlyRelevantVariantsScaleWithCasterMissingHp skill rank tier requested =
       (fighter enemy dummy red)
       (act actor {skill}{b} enemy))"""
     eq [requested] (r.Events |> List.choose (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.Requested | _ -> None))
+
+[<TestCase(1, 5)>]
+[<TestCase(2, 5)>]
+[<TestCase(3, 4)>]
+[<TestCase(4, 4)>]
+[<TestCase(5, 4)>]
+let breathCooldownMatchesRank level cooldown =
+    let simulation = start $"""
+ (scenario (seed 1) (max_turns 1)
+   (fighter guard demiurge-drakhan blue (gauge 100) (max_hp 200)
+     (levels ({s3} {level})))
+   (fighter foe probe red))
+    """
+    let next, _ = simulation |> ready |> submit s3 0 ["foe"]
+    eq (Some cooldown) (Map.tryFind s3 next.State.Units["guard"].Cooldowns)

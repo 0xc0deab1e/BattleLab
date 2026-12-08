@@ -2,6 +2,7 @@ module BattleLab.Dsl.KateTests
 
 open System.IO
 open BattleLab.Content
+open BattleLab.Engine
 open BattleLab.Dsl
 open BattleLab.Dsl.Tests
 open NUnit.Framework
@@ -18,7 +19,7 @@ let private run seed skill fighterSettings actionArgs enemySettings =
               $"  (fighter e kate-test-target red (gauge 70) {enemySettings})"
               $"  (act k {skill} {actionArgs}))" ]
     let documents =
-        [ for name in [ "units/kate.battle"; "statuses/kate-effectiveness-short.battle"; "statuses/kate-resistance-short.battle"
+        [ for name in [ "units/kate.battle"; "statuses/kate-effectiveness-short.battle"; "statuses/kate-resistance-short.battle"; "statuses/kate-s2-shield.battle"
                         "statuses/outerplane-effectiveness-up.battle"; "statuses/outerplane-effect-resistance.battle"; "statuses/outerplane-stun.battle" ] do
               yield name, File.ReadAllText(Path.Combine(root, name))
           yield "fixture.battle", scenario ]
@@ -111,3 +112,26 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor walk-off-grand-slam {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,5,0,100,0)>]
+[<TestCase(2,5,0,150,0)>]
+[<TestCase(3,5,0,200,0)>]
+[<TestCase(4,5,0,250,0)>]
+[<TestCase(5,5,0,300,0)>]
+let auditShieldUsesPinnedStatAndTargets level growth cost amount tier =
+    let burst = if tier=0 then "" else $"(burst {tier})"
+    let result = runCoefficient $"""
+    (unit dummy (stats (speed 1) (max_hp 10000) (attack 500)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter s kate blue (gauge 100) (growth {growth}) (ap {cost})
+        (max_hp 1000) (attack 100) (critical_rate 0%%) (levels (let-the-forging-begin {level})))
+      (fighter a dummy blue)
+      (fighter e dummy red)
+      (act s let-the-forging-begin {burst}))
+    """
+    for id in ["s";"a";"e"] do
+        let barrier = result.State.Units[id].Statuses |> Map.tryFind "kate-s2-shield"
+        eq (amount > 0 && List.contains id ["s";"a"]) (Option.isSome barrier)
+        barrier |> Option.iter (fun xs ->
+            eq (Rational.ofInt amount) xs.Head.Value
+            eq (Some 2) xs.Head.RemainingTurns)

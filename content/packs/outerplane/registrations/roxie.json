@@ -21,7 +21,8 @@
       "file": "units/roxie.battle",
       "dependencies": [
         "outerplane/roxie-growth-crit",
-        "outerplane/outerplane-effectiveness-up"
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/sigma-shock"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,7 +35,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치확 분리",
-      "scope": "속도형 아군 공격 접촉의 추가타, 역할별 효과 적중, 게이지, 버스트 쿨타임과 초월",
+      "scope": "속도형 아군 추가타, 효과 적중, 게이지, 감전 및 약화 연장",
       "observations": [
         "observations/roxie.md"
       ],
@@ -50,26 +51,22 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "속도형 아군 추가타, 효과 적중, 게이지, 감전 및 약화 연장",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "공격 접촉과 턴 순환만 모델링. 감전의 행동 및 피해 영향은 포함하지 않음."
+        "강제 유리 상성의 정확한 명중·피해 경로는 미지원입니다."
       ],
       "omissions": [
         {
-          "subject": "감전·약화 연장",
-          "specification": "S1·S3의 2턴 감전 부여와 S1 버스트 감전·약화 지속 증가",
-          "missing": "검증된 감전 피해/AP 규칙과 적용 단위, 약화 연장 연산",
-          "required": "감전 복수 인스턴스, 지급 AP, 저항과 B2 적용 범위 관측",
-          "impact": "감전으로 인한 피해·AP 및 약화 지속 효과는 계산하지 않음.",
-          "observation": "observations/roxie.md"
-        },
-        {
-          "subject": "상성 강제·감전·장비",
-          "specification": "상성 강제·감전·장비",
-          "missing": "해당 조건의 입력 분류·타격 경계 확인",
-          "required": "원본 레코드 및 실전 관측 비교",
-          "impact": "일반과 버스트 계수 및 피해 보정은 반영합니다. 우위 상성 강제와 감전·장비는 별도 검수합니다.",
+          "subject": "강제 우위 상성 및 감전 AP",
+          "specification": "강제 우위 상성 및 감전 AP",
+          "missing": "원본 해석 또는 현재 엔진의 대상별 실행 지원",
+          "required": "고정 원본과 재현 가능한 관측 또는 공용 엔진 기능",
+          "impact": "항상 우위 상성의 명중·피해 정책과 감전 AP 효과는 반영하지 않음.",
           "observation": "observations/roxie.md"
         },
         {

@@ -1,0 +1,3 @@
+(status kappa-burst-penetration
+ (category unique) (duration owner_turn_end 1) (dispellable false)
+ (stacking replace) (modifier penetration flat 3/10 always dynamic))

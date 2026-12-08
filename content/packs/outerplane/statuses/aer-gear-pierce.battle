@@ -1,0 +1,2 @@
+(status aer-gear-pierce (category unique) (duration owner_turn_end 1) (dispellable false)
+ (stacking replace) (modifier penetration flat 1/5 always dynamic))

@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-speed-up",
         "outerplane/sofia-growth-critical",
-        "outerplane/sofia-tempest-priority"
+        "outerplane/sofia-tempest-priority",
+        "outerplane/outerplane-attack-up"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,7 +36,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 단계별 원본 / Lv.120 6성 기아스 ON의 도감 수치, 치명 피해 초월 분리",
-      "scope": "자기 행동 게이지, S2 속도·단일 아군 버스트 협공, 쿨타임, 4·6성 치명 피해 및 입장 AP, 장비 +10 게이지 효율",
+      "scope": "자기 행동 게이지, S2 속도·단일 아군 버스트 협공, 쿨타임, 4·6성 치명 피해 및 입장 AP, 장비 +10 게이지 효율·S3 처치 보상",
       "observations": [
         "observations/sofia.md"
       ],
@@ -54,15 +55,15 @@
         }
       ],
       "limitations": [
-        "피해·S3 처치 보상·복수 아군 B1·WG/체인 미지원. 실전과 대조하지 않음."
+        "실전과 대조하지 않음. 다수 아군 B1의 선택 순서 및 WG/체인 제외."
       ],
       "omissions": [
         {
-          "subject": "처치 보상·협공 피해",
-          "specification": "S3 처치 시 AG +50%p·3턴 공격력 증가와 장비 협공 피해 증가",
+          "subject": "장비 협공 피해",
+          "specification": "전용장비 팀 협공 피해 증가",
           "missing": "처치 트리거와 장비 피해 근거 검증",
           "required": "수치가 출처 또는 통제된 전투에서 확인된 뒤 기존 피해와 사망 이벤트에 연결",
-          "impact": "처치 후 보상과 협공 피해 가산 미재현",
+          "impact": "기본 장비 협공 강화 미반영.",
           "observation": "observations/sofia.md"
         },
         {

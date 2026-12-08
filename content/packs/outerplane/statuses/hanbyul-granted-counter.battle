@@ -1,0 +1,6 @@
+(status hanbyul-granted-counter
+ (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn)
+ (stacking refresh_duration)
+ (trigger hanbyul-granted-basic-counter attack_contact enemy (per_action 1) (target owner)
+   (when (and (not (has_status actor hanbyul-self-counter)) (not (event_action_kind counter))))
+   (counter_basic)))

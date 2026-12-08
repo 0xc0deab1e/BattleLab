@@ -12,6 +12,9 @@ let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
     [ read "units/heatwave-cop-delta.battle"
       read "statuses/heatwave-delta-periodic-protection.battle"
+      read "statuses/heatwave-delta-action-penetration.battle"
+      read "statuses/heatwave-delta-earned-attack.battle"
+      read "statuses/heatwave-delta-buff-lock.battle"
       read "statuses/mystic-sage-ame-growth-speed.battle"
       read "statuses/outerplane-speed-up.battle"
       read "statuses/outerplane-attack-up.battle" ]
@@ -166,3 +169,90 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor ride-or-die {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(0,0,false)>]
+[<TestCase(1,60,true)>]
+[<TestCase(2,90,true)>]
+[<TestCase(3,120,true)>]
+let everyBurstInheritsResistanceIgnoringBuffLock burst cost expected =
+    let choice = if burst = 0 then "" else $"(burst {burst})"
+    let result = run $"""
+    (unit enemy (stats (speed 1) (max_hp 10000) (resilience 999999))
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s heatwave-cop-delta blue (gauge 100) (growth 5) (ap {cost}) (attack 10))
+      (fighter e enemy red)
+      (act s delta-wave {choice} e))
+    """
+    let lock = result.State.Units["e"].Statuses |> Map.tryFind "heatwave-delta-buff-lock"
+    eq expected (Option.isSome lock)
+    lock |> Option.iter (fun xs -> eq (Some 2) xs.Head.RemainingTurns)
+
+[<TestCase(0,true)>]
+[<TestCase(60,false)>]
+let burstBlockPreventsNewBuffRatherThanOnlyMarkingTheTarget cost buffApplies =
+    let choice = if cost = 0 then "" else "(burst 1)"
+    let result = run $"""
+    (status guard (category buff))
+    (unit enemy (stats (speed 1) (max_hp 10000))
+      (skill armor (input_targets none) (effect guard (targets self (apply guard)))))
+    (scenario (seed 17) (max_turns 2)
+      (fighter s heatwave-cop-delta blue (gauge 100) (growth 3) (ap {cost}) (attack 10))
+      (fighter e enemy red (gauge 100))
+      (act s delta-wave {choice} e) (act e armor))
+    """
+    eq buffApplies (Map.containsKey "guard" result.State.Units["e"].Statuses)
+
+[<TestCase("delta-wave","",10000,false,5,0)>]
+[<TestCase("delta-wave","(combat_tags boss)",10000,true,5,0)>]
+[<TestCase("delta-wave","",40,true,5,0)>]
+[<TestCase("delta-wave","(combat_tags boss)",40,true,5,0)>]
+[<TestCase("ride-or-die","(combat_tags boss)",10000,true,1,20)>]
+[<TestCase("ride-or-die","",40,true,5,40)>]
+[<TestCase("ride-or-die","(combat_tags boss)",40,true,5,40)>]
+[<TestCase("ride-or-die","",10000,false,5,20)>]
+let bossOrDefeatGrantsExactlyOneSkillSpecificBonus skill tag hp qualifies level allyGauge =
+    let result = run $"""
+    (unit enemy (stats (speed 1) (max_hp 10000)) {tag} (element light) (skill wait (input_targets none)))
+    (unit ally (stats (speed 1) (max_hp 10000) (attack 5000)) (element water) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s heatwave-cop-delta blue (gauge 100) (growth 3) (attack 100) (critical_rate 0%%)
+        (levels ({skill} {level})))
+      (fighter a ally blue)
+      (fighter e enemy red (hp {hp}))
+      (fighter other ally red (speed 80))
+      (act s {skill} e))
+    """
+    let caster = result.State.Units["s"]
+    let stacks =
+        caster.Statuses |> Map.tryFind "heatwave-delta-earned-attack"
+        |> Option.map (fun xs -> xs.Head.Stacks) |> Option.defaultValue 0
+    eq (if skill = "delta-wave" && qualifies then 1 else 0) stacks
+    eq (Rational.ofInt allyGauge) result.State.Units["a"].Gauge
+    eq false (Map.containsKey "heatwave-delta-action-penetration" caster.Statuses)
+
+[<TestCase("delta-wave",1,1300,300)>]
+[<TestCase("ride-or-die",3,2800,0)>]
+[<TestCase("ride-or-die",4,2800,300)>]
+[<TestCase("ride-or-die",5,3000,300)>]
+let temporaryPenetrationAppliesOnlyToTheDocumentedSkillRanks skill level (factor:int) (pierce:int) =
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element light)
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s heatwave-cop-delta blue (gauge 100) (growth 3) (speed 100) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels ({skill} {level})))
+      (fighter e foe red)
+      (act s {skill} e))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = bigint factor; HitFactor = 1000I
+              Defense = 900I; PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1250I
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    let actual =
+        result.Events |> List.sumBy (function
+            | DamageResolved row when row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = skill) ->
+                bigint row.HpLost
+            | _ -> 0I)
+    eq expected actual

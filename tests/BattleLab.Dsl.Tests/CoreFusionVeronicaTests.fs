@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
-    [ for name in ["units/core-fusion-veronica.battle"; "statuses/outerplane-taunt.battle";
+    [ for name in ["units/core-fusion-veronica.battle"; "statuses/cf-veronica-turn-barrier.battle"; "statuses/outerplane-taunt.battle";
                    "statuses/outerplane-defense-up.battle"; "statuses/outerplane-effectiveness-up.battle";
                    "statuses/outerplane-attack-down.battle"; "statuses/outerplane-critical-damage-up.battle";
                    "statuses/cf-veronica-growth-reduction.battle"; "statuses/cf-veronica-attack-down-short.battle"] do
@@ -149,3 +149,24 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor guardian-sword-of-the-kingdom {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,200)>]
+[<TestCase(3,200)>]
+[<TestCase(4,350)>]
+[<TestCase(5,350)>]
+let auditShieldAtOwnerTurnStartUsesCasterHpAndSharesCleanseTarget level expected =
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 2000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v core-fusion-veronica blue (growth 5) (gauge 100) (max_hp 1000) (hp 100)
+        (levels (sword-destroyer {level})))
+      (fighter a foe blue (hp 900))
+      (fighter b foe blue (hp 300))
+      (fighter e foe red)
+      (act v resolute-command e))
+    """
+    let barrier = result.State.Units["b"].Statuses["cf-veronica-turn-barrier"].Head
+    eq (Some 1) barrier.RemainingTurns
+    eq (Rational.ofInt expected) barrier.Value
+    for id in ["a";"v";"e"] do
+        eq false (result.State.Units[id].Statuses.ContainsKey "cf-veronica-turn-barrier")

@@ -7,8 +7,9 @@
       "file": "units/kappa.battle",
       "dependencies": [
         "outerplane/outerplane-defense-up",
-        "outerplane/kappa-defense-up-short",
-        "outerplane/kappa-growth-reduction"
+        "outerplane/kappa-growth-reduction",
+        "outerplane/kappa-barrier",
+        "outerplane/kappa-burst-penetration"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -20,7 +21,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
-      "scope": "해제·추방·수속성 고정 피해·방어력 지원과 AP/초월",
+      "scope": "해제·추방·수속성 고정 피해·방어력 지원과 AP/초월·강화별 실드·B3 공격 관통",
       "observations": [
         "observations/kappa.md"
       ],
@@ -37,11 +38,11 @@
       "limitations": [],
       "omissions": [
         {
-          "subject": "비수속 처치·실드",
-          "specification": "비수속 처치·실드",
+          "subject": "비수속성 처치 후 추방",
+          "specification": "S3 비수속성 적 처치 뒤 추방",
           "missing": "현재 구현하지 않은 조건과 발동 범위",
           "required": "효과 발동 조건 및 전투 관측",
-          "impact": "방어력 기반 일반·버스트 피해와 S3 Lv.5 보정은 반영하며, 실드와 비수속성 처치 분기는 별도 검수합니다.",
+          "impact": "비수속성 처치의 처리 시점과 부활 예외는 미반영.",
           "observation": "observations/kappa.md"
         },
         {
@@ -50,14 +51,6 @@
           "missing": "계수와 체인 계약",
           "required": "공식 수치 및 엔진 지원",
           "impact": "+10 장비 방어력만 수동 기본값에 적용.",
-          "observation": "observations/kappa.md"
-        },
-        {
-          "subject": "공용 방어력 증가 재부여",
-          "specification": "1턴과 2턴을 같은 방어력 증가로 처리",
-          "missing": "적용별 지속시간 지정",
-          "required": "공용 상태 기반 지속시간 정책",
-          "impact": "다른 제공자가 2턴 버프를 나중에 부여하면 중첩될 수 있습니다.",
           "observation": "observations/kappa.md"
         }
       ],
@@ -133,6 +126,52 @@
       "evidence": [
         {
           "rule": "4·6성 각각 받는 피해 감소 +2.4%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "kappa-barrier",
+      "kind": "status",
+      "name": "카파 방어력 비례 실드",
+      "file": "statuses/kappa-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "시전자 방어력의 70%/100%, S1 1/2턴",
+      "evidence": [
+        {
+          "rule": "시전자 방어력의 70%/100%, S1 1/2턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "kappa-burst-penetration",
+      "kind": "status",
+      "name": "카파 B3 관통",
+      "file": "statuses/kappa-burst-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 (2026-12-07)",
+      "scope": "B3 공격 중 관통 +30%p, 공격 직후 제거",
+      "evidence": [
+        {
+          "rule": "B3 공격 중 관통 +30%p, 공격 직후 제거",
           "level": "SourceDerived"
         }
       ],

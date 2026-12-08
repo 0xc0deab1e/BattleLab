@@ -13,24 +13,24 @@
    (level 5 (effect heal (targets (lowest allies hp_ratio) (heal (* (stat target max_hp) 10%))))))
  (skill healing-prayer (slot 2) (display_name 치유 기도) (input_targets other_allies 1) (cooldown 5)
    (effect heal (if (> burst_level 0)
-     (targets allies (heal (* (stat target max_hp) 15%)))
+     (targets allies (heal (* (stat target max_hp) (+ 15% (if (>= burst_level 2) 10% 0%)))))
      (sequence
        (targets self (heal (* (stat target max_hp) 15%)))
        (targets chosen (heal (* (stat target max_hp) 15%))))))
    (effect priority (if (> burst_level 0) (targets allies (gauge 20%p)) (targets chosen (gauge 20%p))))
    (level 2 (effect heal (if (> burst_level 0)
-     (targets allies (heal (* (stat target max_hp) 20%)))
+     (targets allies (heal (* (stat target max_hp) (+ 20% (if (>= burst_level 2) 10% 0%)))))
      (sequence
        (targets self (heal (* (stat target max_hp) 20%)))
        (targets chosen (heal (* (stat target max_hp) 20%)))))))
    (level 3 (cooldown 4))
    (level 4 (effect heal (if (> burst_level 0)
-     (targets allies (heal (* (stat target max_hp) 25%)))
+     (targets allies (heal (* (stat target max_hp) (+ 25% (if (>= burst_level 2) 10% 0%)))))
      (sequence
        (targets self (heal (* (stat target max_hp) 25%)))
        (targets chosen (heal (* (stat target max_hp) 25%)))))))
    (level 5 (cooldown 3) (effect heal (if (> burst_level 0)
-     (targets allies (heal (* (stat target max_hp) 30%)))
+     (targets allies (heal (* (stat target max_hp) (+ 30% (if (>= burst_level 2) 10% 0%)))))
      (sequence
        (targets self (heal (* (stat target max_hp) 30%)))
        (targets chosen (heal (* (stat target max_hp) 30%)))))))

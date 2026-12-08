@@ -1,6 +1,6 @@
 (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 1)
  (fighter m mene blue (growth 3) (max_hp 1000) (gauge 100) (levels (sharks-are-friends 5)))
- (fighter a helper blue (hp 200))
+ (fighter a helper blue (max_hp 2000) (hp 200))
  (fighter e helper red)
  (act m sharks-are-friends))

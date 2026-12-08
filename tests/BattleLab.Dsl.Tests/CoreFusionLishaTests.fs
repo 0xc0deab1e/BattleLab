@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
-    [ for file in ["units/core-fusion-lisha.battle"; "statuses/core-fusion-lisha-gear-attack.battle"
+    [ for file in ["units/core-fusion-lisha.battle"; "statuses/cf-lisha-action-pierce.battle"; "statuses/core-fusion-lisha-gear-attack.battle"
                    "statuses/outerplane-attack-up.battle"; "statuses/outerplane-critical-damage-up.battle"
                    "statuses/outerplane-penetration-up.battle"; "statuses/lisha-growth-critical.battle"] do
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
@@ -191,3 +191,24 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor walpurgis-light {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(false, 0)>]
+[<TestCase(true, 500)>]
+let walpurgisAddsTwentyPierceOnlyWhenNormalPenetrationIsAlreadyActive active (pierce:int) =
+    let prep = if active then "(passive (trigger start entered_battle owner 1 (targets other_allies (apply outerplane-penetration-up))))" else ""
+    let result = run $"""
+    (unit partner (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)) {prep})
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element fire) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter l core-fusion-lisha blue (element fire) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100))
+      (fighter a partner blue) (fighter e foe red)
+      (act l walpurgis-light))
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 1440I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000-result.State.Units["e"].Hp))
+    eq active (Map.containsKey "outerplane-penetration-up" result.State.Units["l"].Statuses)
+    eq false (Map.containsKey "cf-lisha-action-pierce" result.State.Units["l"].Statuses)

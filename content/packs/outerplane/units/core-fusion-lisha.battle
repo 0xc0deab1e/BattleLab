@@ -35,7 +35,11 @@
  (skill walpurgis-light (slot 3) (display_name "발푸르기스의 빛!") (input_targets none)
    (cooldown 5) (damage_policy area allow_revival)
    (effect self-critical (targets self (apply outerplane-critical-damage-up)))
+   (effect pierce-pre (when (has_status actor outerplane-penetration-up)
+     (targets self (apply cf-lisha-action-pierce))))
    (effect contact (targets enemies (integer_damage 1440 roll (hit 250 1 reuse) (hit 75 4 reuse) (hit 75 6 reuse))))
+   (effect pierce-post (when (has_status actor cf-lisha-action-pierce)
+     (targets self (force_remove cf-lisha-action-pierce))))
    (level 2 (effect contact (targets enemies (integer_damage 1540 roll (hit 250 1 reuse) (hit 75 4 reuse) (hit 75 6 reuse))))) (level 3 (cooldown 4)) (level 4 (effect contact (targets enemies (integer_damage 1640 roll (hit 250 1 reuse) (hit 75 4 reuse) (hit 75 6 reuse)))))
    (level 5 (effect contact (targets enemies (integer_damage 1740 roll (hit 250 1 reuse) (hit 75 4 reuse) (hit 75 6 reuse)))) (effect self-critical (each self (apply outerplane-critical-damage-up) (extend_status outerplane-critical-damage-up 1)))))
  (unlock (growth 5 manual) swoosh-zap

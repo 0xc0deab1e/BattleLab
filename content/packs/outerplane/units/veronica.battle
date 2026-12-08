@@ -44,9 +44,21 @@
    (burst 3 120 5 (effect call-dual
      (when (= (target_count other_allies) 2) (targets (highest other_allies attack 2) (assist))))))
  (skill commanders-resolve (slot 2) (display_name 기사단장의 결의) (input_targets none) (selectable false)
-   (trigger v-cleanse turn_started owner unlimited (targets self (clear_debuffs 1)))
-   (level 2) (level 3) (level 4)
-   (level 5 (trigger v-cleanse turn_started owner unlimited (targets self (clear_debuffs 2)))))
+   (trigger v-cleanse turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 1))
+       (each (lowest allies hp_ratio) (apply veronica-turn-barrier (* (stat actor max_hp) 20%)))))
+   (level 2 (trigger v-cleanse turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 1))
+       (each (lowest allies hp_ratio) (apply veronica-turn-barrier (* (stat actor max_hp) 25%))))))
+   (level 3 (trigger v-cleanse turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 1))
+       (each (lowest allies hp_ratio) (apply veronica-turn-barrier (* (stat actor max_hp) 30%))))))
+   (level 4 (trigger v-cleanse turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 1))
+       (each (lowest allies hp_ratio) (apply veronica-turn-barrier (* (stat actor max_hp) 35%))))))
+   (level 5 (trigger v-cleanse turn_started owner unlimited
+     (sequence (targets self (clear_debuffs 2))
+       (each (lowest allies hp_ratio) (apply veronica-turn-barrier (* (stat actor max_hp) 40%)))))))
  (skill endurance-cannon (slot 3) (display_name 인듀어런스 캐논)
    (input_targets none) (cooldown 4) (damage_policy area allow_revival)
    (effect contact (targets enemies (integer_damage 2120 roll (hit 125 8 reuse))))

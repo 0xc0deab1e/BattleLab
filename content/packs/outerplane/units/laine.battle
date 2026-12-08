@@ -38,4 +38,7 @@
    (trigger laine-speed-scaling entered_battle owner 1 (targets self (apply laine-gear-scaling))))
  (unlock (equipment laine-ee-plus10) destroy-civilization
    (effect gear-extension
-     (when (has_status (single chosen) laine-poison) (targets allies (extend_buffs 1))))))
+     (when (has_status (single chosen) laine-poison) (targets allies (extend_buffs 1)))))
+ (unlock (equipment laine-ee-plus10) hail-mother-nature
+   (trigger laine-speed-scaling entered_battle owner 1 (targets self (apply laine-gear-scaling))))
+)

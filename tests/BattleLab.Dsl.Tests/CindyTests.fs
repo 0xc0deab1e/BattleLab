@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read name = name, File.ReadAllText(Path.Combine(root, name))
-let private pack = [ read "units/cindy.battle"; read "statuses/outerplane-attack-up.battle"; read "statuses/outerplane-speed-up.battle" ]
+let private pack = [ read "units/cindy.battle"; read "statuses/cindy-gear-speed-damage.battle"; read "statuses/outerplane-attack-up.battle"; read "statuses/outerplane-speed-up.battle" ]
 let private run source =
     Dsl.loadMany (("cindy-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private duration id (unit: BattleUnit) = unit.Statuses[id].Head.RemainingTurns
@@ -92,12 +92,12 @@ let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
 [<TestCase(3,0,121)>]
 [<TestCase(4,0,121)>]
 [<TestCase(5,0,136)>]
-[<TestCase(1,1,127)>]
-[<TestCase(5,1,149)>]
-[<TestCase(1,2,185)>]
-[<TestCase(5,2,217)>]
-[<TestCase(1,3,127)>]
-[<TestCase(5,3,149)>]
+[<TestCase(1,1,116)>]
+[<TestCase(5,1,136)>]
+[<TestCase(1,2,174)>]
+[<TestCase(5,2,204)>]
+[<TestCase(1,3,116)>]
+[<TestCase(5,3,136)>]
 let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let target = if ""="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
@@ -112,3 +112,22 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor storm-crystal {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("(equipment cindy-ee)", 200, 0, 116)>]
+[<TestCase("(equipment cindy-ee-plus10)", 200, 0, 150)>]
+[<TestCase("(equipment cindy-ee-plus10)", 200, 1, 150)>]
+[<TestCase("(equipment cindy-ee-plus10)", 200, 2, 208)>]
+[<TestCase("(equipment cindy-ee-plus10)", 200, 3, 150)>]
+[<TestCase("(equipment cindy-ee-plus10)", 900, 0, 232)>]
+let extraEquipmentDamageIsSpeedScaledAndCappedForEveryTier equipment (speed:int) tier expected =
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let result = run $"""
+    (unit dummy (stats (speed 1) (max_hp 10000)) (element water) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter c cindy blue (speed {speed}) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+        (gauge 100) (ap 120) (growth 5) {equipment})
+      (fighter e dummy red)
+      (act c storm-crystal{burst}))
+    """
+    eq expected (10000-result.State.Units["e"].Hp)
+    eq false (Map.containsKey "cindy-gear-speed-damage" result.State.Units["c"].Statuses)

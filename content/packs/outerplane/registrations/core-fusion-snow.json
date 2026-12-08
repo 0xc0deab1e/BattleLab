@@ -21,7 +21,9 @@
       "file": "units/core-fusion-snow.battle",
       "dependencies": [
         "outerplane/outerplane-freeze",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/cf-snow-ee-penetration",
+        "outerplane/cf-snow-boss-pierce"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -74,6 +76,68 @@
           "observation": "observations/core-fusion-snow.md"
         }
       ]
+    },
+    {
+      "id": "cf-snow-ee-penetration",
+      "kind": "status",
+      "name": "코어 융합 스노우 +10 장비 표지",
+      "file": "statuses/cf-snow-ee-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-snow",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_en/",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700003.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702",
+      "scope": "코어 융합 스노우 +10 장비 표지",
+      "observations": [
+        "observations/core-fusion-snow.md"
+      ],
+      "evidence": [
+        {
+          "rule": "코어 융합 스노우 +10 장비 표지",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "cf-snow-boss-pierce",
+      "kind": "status",
+      "name": "코어 융합 스노우 장비 보스 관통",
+      "file": "statuses/cf-snow-boss-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/core-fusion-snow",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/23/patch_note_en/",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700003.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702",
+      "scope": "코어 융합 스노우 장비 보스 관통",
+      "observations": [
+        "observations/core-fusion-snow.md"
+      ],
+      "evidence": [
+        {
+          "rule": "코어 융합 스노우 장비 보스 관통",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [

@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ for name in ["units/k.battle"; "statuses/outerplane-taunt.battle";
-                   "statuses/outerplane-attack-down.battle"; "statuses/k-growth-damage-reduction.battle"] do
+                   "statuses/outerplane-attack-down.battle"; "statuses/k-growth-damage-reduction.battle"; "statuses/k-burst-shield.battle"; "statuses/k-irregular-action.battle"] do
         yield name, File.ReadAllText(Path.Combine(root, name)) ]
 let private parse source = Dsl.loadMany (("k-fixture.battle", source) :: pack) |> ok
 let private run source = parse source |> Scenario.run |> ok
@@ -168,3 +168,42 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor raging-storm {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,5,80,0,1)>]
+[<TestCase(1,5,120,150,2)>]
+[<TestCase(5,5,160,150,3)>]
+let auditShieldUsesPinnedStatAndTargets level growth cost amount tier =
+    let burst = if tier=0 then "" else $"(burst {tier})"
+    let result = runCoefficient $"""
+    (unit dummy (stats (speed 1) (max_hp 10000) (attack 500)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter s k blue (gauge 100) (growth {growth}) (ap {cost})
+        (max_hp 1000) (attack 100) (critical_rate 0%%) (levels (sliding-uppercut {level})))
+      (fighter a dummy blue)
+      (fighter e dummy red)
+      (act s sliding-uppercut {burst} e))
+    """
+    for id in ["s";"a";"e"] do
+        let barrier = result.State.Units[id].Statuses |> Map.tryFind "k-burst-shield"
+        eq (amount > 0 && List.contains id ["s"]) (Option.isSome barrier)
+        barrier |> Option.iter (fun xs ->
+            eq (Rational.ofInt amount) xs.Head.Value
+            eq (Some 2) xs.Head.RemainingTurns)
+
+[<TestCase("",120,3)>]
+[<TestCase("(combat_tags irregular)",180,2)>]
+let ragingStormUsesIrregularTeamTagForDamageAndOtherAllyCooldown tag damage remaining =
+    let result = runCoefficient $"""
+    (unit ally (stats (speed 80) (max_hp 10000)) (skill setup (input_targets none) (cooldown 4)))
+    (unit foe (stats (speed 1) (max_hp 10000)) (element fire) {tag} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter k k blue (gauge 100) (growth 3) (attack 100) (critical_rate 0%%) (damage_increase 0%%))
+      (fighter a ally blue (gauge 110))
+      (fighter e foe red)
+      (act a setup)
+      (act k raging-storm))
+    """
+    eq (10000-damage) result.State.Units["e"].Hp
+    eq remaining result.State.Units["a"].Cooldowns["setup"]
+    eq 2 result.State.Units["k"].Cooldowns["raging-storm"]
+    eq false (Map.containsKey "k-irregular-action" result.State.Units["k"].Statuses)

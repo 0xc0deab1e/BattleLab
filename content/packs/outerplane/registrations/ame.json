@@ -41,7 +41,7 @@
         "outerplane/ame-growth-critical"
       ],
       "implementation": "Partial",
-      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP",
+      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP·B3 공격 한정 관통",
       "evidence": [
         {
           "rule": "S3 경계와 강화별 지속시간, S1 확률, AP와 치확",
@@ -57,7 +57,7 @@
         }
       ],
       "limitations": [
-        "공격은 비정량 접촉이며 정량 피해·피해 반응·WG·체인은 분석하지 않습니다."
+        "정량 공격과 B3 관통을 반영합니다. 강제 상성과 보스 조건, WG·체인은 별도 검수입니다."
       ],
       "omissions": [
         {

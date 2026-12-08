@@ -12,23 +12,27 @@ let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack = [read "units/shu.battle"; read "statuses/shu-growth-speed.battle"]
 let private run source = Dsl.loadMany (("shu-case.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
-[<TestCase(0, 0, 105, 300, 0)>]
-[<TestCase(1, 100, 105, 440, 0)>]
-[<TestCase(2, 150, 105, 440, 25)>]
-let basicUsesAbsoluteCurrentHpAndBurstExpandsOnlyHealing burst ap selfHp allyHp expectedAp =
+[<TestCase(0, 0, 3, 3, 200, 580, 0)>]
+[<TestCase(1, 100, 3, 3, 270, 580, 0)>]
+[<TestCase(2, 150, 3, 3, 270, 580, 25)>]
+[<TestCase(3, 200, 5, 1, 350, 900, 25)>]
+[<TestCase(3, 200, 5, 3, 370, 980, 25)>]
+[<TestCase(3, 200, 5, 5, 400, 1100, 25)>]
+let basicUsesLowestHpRatioAndBurstThreeReplacesRecovery burst ap growth level selfHp allyHp expectedAp =
     let selection = if burst = 0 then "" else $"(burst {burst})"
     let result = run $"""
     (unit case-dummy (stats (speed 80) (max_hp 2000)) (element water) (skill idle (input_targets none)))
     (scenario (seed 17) (max_turns 1)
-      (fighter s shu blue (gauge 100) (growth 3) (ap {ap}) (max_hp 1000) (hp 35) (attack 100) (critical_rate 0%%)
-        (levels (dropping-the-beat 3)))
-      (fighter a case-dummy blue (hp 300))
+      (fighter s shu blue (gauge 100) (growth {growth}) (ap {ap}) (max_hp 1000) (hp 200) (attack 100) (critical_rate 0%%)
+        (levels (dropping-the-beat {level})))
+      (fighter a case-dummy blue (max_hp 4000) (hp 300))
       (fighter e case-dummy red)
       (act s dropping-the-beat {selection} e))
     """
     eq selfHp result.State.Units["s"].Hp
     eq allyHp result.State.Units["a"].Hp
-    eq 1859 result.State.Units["e"].Hp // 2000 − 100 × 1.410
+    let damage = match level with 1 -> 131 | 5 -> 151 | _ -> 141
+    eq (2000 - damage) result.State.Units["e"].Hp
     eq expectedAp result.State.Units["s"].ActionPoints
     eq expectedAp result.State.Units["a"].ActionPoints
 
@@ -55,9 +59,9 @@ let stripUsesLevelQuantityPreservesUndispellableAndDoesNotAttack level left cool
     eq 1000 enemy.Hp
     eq cooldown result.State.Units["s"].Cooldowns["lets-get-the-party-started"]
 
-[<TestCase(1, 450, 505, 1, 5)>]
-[<TestCase(3, 550, 745, 1, 4)>]
-[<TestCase(5, 550, 745, 0, 3)>]
+[<TestCase(1, 450, 600, 1, 5)>]
+[<TestCase(3, 550, 800, 1, 4)>]
+[<TestCase(5, 550, 800, 0, 3)>]
 let teamHealTestsDebuffBeforeRemovingIt level cleanHp debuffedHp left cooldown =
     let result = run $"""
     (status lab-party-debuff (category debuff) (duration owner_turn_end 4))

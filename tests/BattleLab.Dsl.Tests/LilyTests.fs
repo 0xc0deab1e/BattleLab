@@ -13,7 +13,7 @@ let private pack =
     [ read "units/lily.battle"
       read "statuses/lily-marked-marker.battle"
       read "statuses/lily-growth-damage.battle"
-      read "statuses/lily-ee-speed-down.battle"
+      read "statuses/outerplane-speed-down.battle"
       read "statuses/outerplane-attack-down.battle" ]
 let private run source =
     Dsl.loadMany (("lily-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -56,8 +56,8 @@ let bearHuntUsesOneTurnEquipmentAndTwoTurnAttackDown equipment firstSlow secondS
     for id, expectedSlow in [ "d", firstSlow; "e", secondSlow ] do
         let statuses = result.State.Units[id].Statuses
         eq (Some 2) statuses["outerplane-attack-down"].Head.RemainingTurns
-        eq expectedSlow (Map.containsKey "lily-ee-speed-down" statuses)
-        if expectedSlow then eq (Some 1) statuses["lily-ee-speed-down"].Head.RemainingTurns
+        eq expectedSlow (Map.containsKey "outerplane-speed-down" statuses)
+        if expectedSlow then eq (Some 1) statuses["outerplane-speed-down"].Head.RemainingTurns
 
 [<TestCase(1,0,112)>]
 [<TestCase(2,0,122)>]

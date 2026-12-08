@@ -12,9 +12,11 @@
    (effect priority (targets self (gauge 10%p)))
    (level 2 (effect contact (targets chosen (integer_damage 1400 roll (hit 100 7 reuse) (hit 60 5 reuse))))) (level 3 (effect contact (targets chosen (integer_damage 1500 roll (hit 100 7 reuse) (hit 60 5 reuse))))) (level 4 (effect contact (targets chosen (integer_damage 1600 roll (hit 100 7 reuse) (hit 60 5 reuse)))))
    (level 5 (effect priority (targets self (gauge 20%p))))
-   (burst 1 60 0)
+   (burst 1 60 0 (effect burn (each chosen (attempt maxie-burn skip normal check (apply_for maxie-burn 1)))))
    (burst 2 90 3 (effect reset-follow-up (targets self (clear_cooldown together-as-one))))
-   (burst 3 120 5 (effect force-follow-up (targets self (follow_up together-as-one)))))
+   (burst 3 120 5
+     (effect extend-ailments (each chosen (attempt maxie-burn skip normal ignore (extend_debuffs 1))))
+     (effect force-follow-up (targets self (follow_up together-as-one)))))
  (skill together-as-one (slot 2) (display_name 둘이서 하나) (selectable false)
    (input_targets none) (cooldown 4) (cooldown_before_effects true)
    (effect contact (targets (highest enemies attack) (integer_damage 1700 roll (hit 100 2 reuse) (hit 150 1 reuse) (hit 150 1 reuse) (hit 100 5 reuse))))
@@ -28,12 +30,18 @@
  (skill little-sister-attack (slot 3) (display_name 여동생 어택!) (input_targets none)
    (cooldown 5) (damage_policy area allow_revival)
    (effect contact (targets enemies (integer_damage 1100 roll (hit 250 4 reuse))))
-   (effect growth (targets self (apply outerplane-attack-up)))
-   (level 2 (effect contact (targets enemies (integer_damage 1200 roll (hit 250 4 reuse))))) (level 3)
+   (effect burn (each enemies (attempt maxie-burn skip normal check (apply_for maxie-burn 1))
+      (attempt maxie-burn skip normal check (apply_for maxie-burn 1))))
+   (effect growth (each self (apply_for outerplane-attack-up 1) (apply_for outerplane-penetration-up 1)))
+   (level 2 (effect contact (targets enemies (integer_damage 1200 roll (hit 250 4 reuse))))) (level 3 (effect burn (each enemies (attempt maxie-burn skip normal check (apply_for maxie-burn 2))
+      (attempt maxie-burn skip normal check (apply_for maxie-burn 2)))))
    (level 4 (cooldown 4))
    (level 5 (effect growth (each self
-     (apply outerplane-attack-up) (extend_status outerplane-attack-up 1)
-     (apply outerplane-penetration-up)))))
+     (apply_for outerplane-attack-up 2) (apply_for outerplane-penetration-up 2)))))
+ (unlock (equipment maxie-ee) together-as-one
+   (effect gear-burn (each (contacts action) (attempt maxie-burn skip normal check (apply_for maxie-burn 2)))))
+ (unlock (equipment maxie-ee-plus10) together-as-one
+   (effect gear-burn (each (contacts action) (attempt maxie-burn skip normal check (apply_for maxie-burn 2)))))
  (unlock (growth 4) playing-with-fire
    (trigger maxie-team-attack-four entered_battle owner 1
      (targets other_allies (apply maxie-growth-attack))))

@@ -147,3 +147,20 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor cannot-live-forever {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(false, 100)>]
+[<TestCase(true, 0)>]
+let burnUsesSourceAttackAtTwoTargetTurnStarts immune totalBurn =
+    let immunity = if immune then "(immunity eternal-burn-marker)" else ""
+    let result = run $"""
+    (unit foe (stats (speed 100) (max_hp 10000)) (element fire) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 3)
+      (fighter a eternal blue (speed 1) (attack 100) (effectiveness 9999)
+        (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (levels (fools-paradise 5)))
+      (fighter e foe red (gauge 90) {immunity})
+      (act a fools-paradise e)
+      (act e wait)
+      (act e wait))
+    """
+    eq (10000-150-totalBurn) result.State.Units["e"].Hp
+    eq false (Map.containsKey "eternal-burn-marker" result.State.Units["e"].Statuses)

@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/maxie-growth-attack",
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-penetration-up"
+        "outerplane/outerplane-penetration-up",
+        "outerplane/maxie-burn"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,7 +35,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
-      "scope": "마법형 아군 공격의 추가타와 속도형·마법형 AP, 행동 게이지, 버스트 쿨타임 초기화와 강제 추가타, S3 강화 및 초월",
+      "scope": "마법형 아군 공격의 추가타와 속도형·마법형 AP, 행동 게이지, 버스트 쿨타임 초기화와 강제 추가타, S3 강화 및 초월·S3 단계별 1/2턴 공격력/관통 증가·화상·B3 약화 연장·장비 발동 화상",
       "observations": [
         "observations/maxie.md"
       ],
@@ -53,23 +54,15 @@
         }
       ],
       "limitations": [
-        "공격 피해 및 화상 피해는 계산하지 않음. 맥시 본인의 도감 공격력과 조립 공격력에 팀 상시 초월 보정을 재적용하지 않음."
+        "화상 2회 저항 공유 및 B3 자체 화상 연장 순서는 인게임 미검증. WG/체인 및 별도 협공 효과 제외."
       ],
       "omissions": [
         {
-          "subject": "화상·약화 연장",
-          "specification": "S1/S3/전용장비 화상, B3 약화 연장",
-          "missing": "화상 독립 적용 및 약화 일괄 연장",
-          "required": "실측 수치 및 다중 상태와 피해 연산 계약 확인",
-          "impact": "화상 및 B3 약화 증가 미재현",
-          "observation": "observations/maxie.md"
-        },
-        {
-          "subject": "초반 관통력 지속시간",
-          "specification": "S3 Lv1–4의 자기 관통력 강화 1턴",
-          "missing": "공유 관통력 강화 정의는 2턴이고 부여 단위에서 1턴으로 지정할 수 없음",
-          "required": "같은 상태 ID를 유지하는 부여 지속시간 재정의 지원",
-          "impact": "S3 Lv1–4의 관통 효과만 제외; Lv5 2턴은 구현",
+          "subject": "화상과 연장의 실전 경계",
+          "specification": "2회 화상의 저항 공유와 B3 약화 연장 순서",
+          "missing": "실제 판정 순서",
+          "required": "인게임 관측",
+          "impact": "독립 인스턴스와 저항·연장 순서는 현행 모형",
           "observation": "observations/maxie.md"
         },
         {
@@ -105,6 +98,28 @@
       ],
       "limitations": [],
       "omissions": []
+    },
+    {
+      "id": "maxie-burn",
+      "kind": "status",
+      "name": "맥시 화상",
+      "file": "statuses/maxie-burn.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
+      "scope": "시전자 ATK 500‰ 주기 피해, 1/2턴, 독립 인스턴스, 시전자 사망 해제",
+      "limitations": [],
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "시전자 ATK 500‰ 주기 피해, 1/2턴, 독립 인스턴스, 시전자 사망 해제 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [

@@ -160,3 +160,24 @@ let thirdBurstHasItsOwnCompleteClip level damage =
       (fighter enemy dummy red)
       (act actor lightning-bolt (burst 3)))"""
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(3,160,30)>]
+let auditBurstPenetrationAttachesOnlyToEnhancedDamage tier cost (percent:int) =
+    let target = if tier=2 then " e" else ""
+    let result = runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element light) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter actor lisha blue (growth 5) (gauge 100) (attack 100) (max_hp 1000)
+        (ap {cost}) (critical_rate 0%%) (damage_increase 0%%))
+      (fighter e foe red)
+      (act actor lightning-bolt (burst {tier}){target}))
+    """
+    let found =
+        result.Events
+        |> List.choose (function
+            | DamageResolved row when row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "lightning-bolt") ->
+                Some row.Context.Profile.Policy.PenetrationBonus
+            | _ -> None)
+    eq false (List.isEmpty found)
+    for value in found do
+        eq (bigint percent * value.Denominator) (100I * value.Numerator)

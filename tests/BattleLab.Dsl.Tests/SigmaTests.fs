@@ -109,7 +109,7 @@ let launcherRefundsLaserCooldownOnceWithMultipleBosses () =
  (act s homing-laser) (act s launcher-strike))"""
     eq false (Map.containsKey "homing-laser" r.State.Units["s"].Cooldowns)
     eq [Some 2;Some 2] (dur "d" "sigma-shock" r)
-    eq (g 20) r.State.Units["s"].Gauge
+    eq (g 10) r.State.Units["s"].Gauge
 
 [<Test>]
 let shockTicksFromCurrentSourceAttackAtTheHoldersNextTurn () =
@@ -122,3 +122,35 @@ let shockTicksFromCurrentSourceAttackAtTheHoldersNextTurn () =
     // 1300 × 1.43 initial damage, then floor(1300 × .685) at the enemy turn start.
     eq (10000-1859-890) r.State.Units["d"].Hp
     eq [Some 1] (dur "d" "sigma-shock" r)
+
+[<TestCase(1,1,2.5)>]
+[<TestCase(1,3,7.5)>]
+[<TestCase(5,1,5.0)>]
+[<TestCase(5,3,15.0)>]
+let launcherGainsGaugeByDistinctDamagedFoes (level:int) (count:int) (expected:float) =
+    let enemies = [1..count] |> List.map (fun i -> $"(fighter e{i} dummy red)") |> String.concat "\n"
+    let result = run $"""
+    (scenario (seed 17) (max_turns 1)
+      (fighter s sigma blue (growth 3) (gauge 100) (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+        (levels (launcher-strike {level})))
+      (fighter a dummy blue) {enemies}
+      (act s launcher-strike))
+    """
+    eq (Rational.ofDecimal (decimal expected)) result.State.Units["s"].Gauge
+    eq (Rational.ofDecimal (decimal expected)) result.State.Units["a"].Gauge
+
+[<TestCase("(equipment sigma-ee)", true)>]
+[<TestCase("(equipment sigma-ee-plus10)", true)>]
+[<TestCase("", false)>]
+let upgradedEquipmentRetainsExistingShockStun equipment expectsCheck =
+    let result = run $"""
+    (unit target (stats (speed 1) (max_hp 10000)) (element dark) (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply sigma-shock)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s sigma blue (growth 3) (gauge 100) (attack 100) (critical_rate 0%%) {equipment})
+      (fighter e target red) (act s launcher-strike))
+    """
+    let checks = result.Events |> List.choose (function
+      | EffectApplicationChecked a when a.Kind = StatusEffect "outerplane-stun" -> Some a.ActivationRate
+      | _ -> None)
+    eq (if expectsCheck then [Some(Rational.ofDecimal 0.75m)] else []) checks

@@ -18,7 +18,8 @@
         "outerplane/ritri-guard-standard",
         "outerplane/ritri-guard-strong",
         "outerplane/ritri-guard-max",
-        "outerplane/ritri-growth-resilience"
+        "outerplane/ritri-growth-resilience",
+        "outerplane/ritri-barrier"
       ],
       "verification": "Tested",
       "id": "ritri",
@@ -29,7 +30,7 @@
       },
       "file": "units/ritri.battle",
       "implementation": "Partial",
-      "scope": "아군 피해 경감, 자체 정화, 광역 접촉, 버스트와 피격 시 전용장비 쿨타임 감소",
+      "scope": "아군 피해 경감, 자체 정화, 아군 실드, 광역 공격, 버스트와 피격 시 전용장비 쿨타임 감소",
       "evidence": [
         {
           "rule": "한국어·영어 원본의 각 레벨 수치, 초월, 전용장비",
@@ -49,18 +50,10 @@
       ],
       "omissions": [
         {
-          "subject": "S3 실드",
-          "specification": "최대 HP 비례 실드",
-          "missing": "실드 계수 및 보호막 적용 경계",
-          "required": "인게임 계수 관측",
-          "impact": "S3 실드 흡수는 미반영",
-          "observation": "observations/ritri.md"
-        },
-        {
           "subject": "피해 비례 회복",
           "specification": "S2 Lv.2 이후 리트리가 받은 피해의 10% 회복",
-          "missing": "트리거 이벤트의 단일 피해 HP 감소량을 읽는 값 문법",
-          "required": "단일 피해 이벤트 값과 실드·사망 경계 관측",
+          "missing": "실드 흡수와 실제 HP 감소 중 회복 기준 및 치명타격 시 처리 순서",
+          "required": "실드 전부 흡수·부분 흡수 및 사망 시 인게임 회복 관측",
           "impact": "리트리 자신의 피해 후 회복은 계산하지 않습니다.",
           "observation": "observations/ritri.md"
         },
@@ -232,6 +225,34 @@
         }
       ],
       "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "ritri-barrier",
+      "kind": "status",
+      "name": "리트리 필살기 실드",
+      "file": "statuses/ritri-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.702, 2000048_3_1",
+      "scope": "시전자 최대 HP 비례 2턴 실드",
+      "observations": [
+        "observations/ritri.md"
+      ],
+      "evidence": [
+        {
+          "rule": "최저 HP 비율 생존 아군 한 명, 시전자 최대 HP 150/150/150/300/450‰, 2턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "타 실드와의 교체 순서 및 실게임 피해 경감 전후 계산은 미관측이다."
+      ],
       "omissions": []
     }
   ],

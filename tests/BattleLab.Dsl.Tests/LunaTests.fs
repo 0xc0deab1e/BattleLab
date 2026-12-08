@@ -166,6 +166,10 @@ let whiteChecksElementAndAppliesQuantifiedDamage element expected =
     eq [(s3,"e",false)] (contacts events)
     eq expected (has "luna" invincibility after)
     eq (if expected then 64 else 70) (unit "e" after).Hp
+    if expected then
+        let active = events |> List.findIndex (function StatusApplied("luna", "outerplane-invincibility", _) -> true | _ -> false)
+        let damage = events |> List.findIndex (function DamageResolved row when row.Context.TargetId = "e" -> true | _ -> false)
+        eq true (active < damage)
     eq true (events |> List.exists (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> true | _ -> false))
     let final,_ = after |> run "strike" ["luna"]
     eq ((unit "luna" after).Hp - (if expected then 0 else 10)) (unit "luna" final).Hp
@@ -397,3 +401,22 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor moonlight-heralding-dawn {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(false,300)>]
+[<TestCase(true,0)>]
+let auditOnlyWhiteNightPiercesWithSamePublishedAttack polar (pierce:int) =
+    let actions = if polar then "(act l abraxas) (act l moonlight-heralding-dawn)" else "(act l moonlight-heralding-dawn e)"
+    let result = runCoefficient $"""
+    (unit actor-dummy (stats (speed 1) (max_hp 10000) (defense 900)) (element light) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns {if polar then 2 else 1})
+      (fighter l demiurge-luna blue (gauge 100) (growth 3) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%))
+      (fighter e actor-dummy red) {actions})
+    """
+    let expected =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 3000I; HitFactor = 1000I; Defense = 900I
+              PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq expected (bigint (10000-result.State.Units["e"].Hp))
+    eq false (result.State.Units["l"].Statuses.ContainsKey "demiurge-luna-white-action-pierce")

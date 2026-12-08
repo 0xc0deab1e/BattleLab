@@ -9,7 +9,7 @@
    (burst 1 80 0 (effect resilience (each self
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short)))))
    (burst 2 120 3)
-   (burst 3 160 5))
+   (burst 3 160 5 (damage_policy area allow_revival 30%)))
  (skill sturdy-body (slot 2) (display_name 튼튼한 육체) (input_targets none) (selectable false)
    (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 30%)
      (each self (lower_cooldown pressure-festival 1) (gauge 20%p)))

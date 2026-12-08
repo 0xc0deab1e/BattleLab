@@ -12,7 +12,7 @@ let private read path = path, File.ReadAllText(Path.Combine(root, path))
 let private pack =
     read "units/iris.battle" ::
     (["iris-burn"; "iris-growth-effectiveness-3"; "iris-growth-effectiveness-6"
-      "outerplane-attack-up"; "outerplane-defense-up"; "eternal-burn-marker"]
+      "outerplane-attack-up"; "outerplane-defense-up"; "eternal-burn-marker"; "maxie-burn"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
 let private run scenario = Dsl.loadMany (("iris-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """
@@ -20,6 +20,7 @@ let private units = """
 (unit marker (stats (speed 1) (max_hp 6000) (attack 1000)) (element fire)
  (skill mark (input_targets enemies 1) (effect mark (targets chosen (apply eternal-burn-marker))))
  (skill dot (input_targets enemies 1) (effect burn (targets chosen (apply iris-burn))))
+ (skill maxie-dot (input_targets enemies 1) (effect burn (targets chosen (apply maxie-burn))))
  (skill kill (input_targets enemies 1) (effect damage (targets chosen (damage 20000)))))
 """
 let private rates result =
@@ -57,6 +58,7 @@ let flameBlastAttemptsTwoBurnsPerTarget (tier: int) (ap: int) (level: int) (chan
 
 [<TestCase("mark", "elemental-burst", 0, 2132, 1640)>]
 [<TestCase("dot", "elemental-burst", 0, 2132, 1640)>]
+[<TestCase("maxie-dot", "elemental-burst", 0, 2132, 1640)>]
 [<TestCase("mark", "flame-blast (burst 3)", 200, 2340, 1170)>]
 let amplificationAppliesOnlyToAlreadyBurningTargets (mark: string) (skill: string) (ap: int) (first: int) (other: int) =
     let r = run (units + $"""
@@ -91,7 +93,7 @@ let gearRequiresBurnAndItsUpgradeIncreasesBothSeparateProcRates () =
             (if has "i" "outerplane-attack-up" r then 1 else 0),
             (if has "i" "outerplane-defense-up" r then 1 else 0))
     let baseGear = counts "iris-ee" "mark"
-    let reinforced = counts "iris-ee iris-ee-plus10" "mark"
+    let reinforced = counts "iris-ee iris-ee-plus10" "maxie-dot"
     let control = counts "iris-ee iris-ee-plus10" "kill"
     eq 0 (control |> List.sumBy fst)
     eq 0 (control |> List.sumBy snd)

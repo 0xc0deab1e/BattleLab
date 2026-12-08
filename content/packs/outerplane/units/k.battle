@@ -30,17 +30,22 @@
    (level 5 (effect contact (if (= burst_level 1) (each chosen (attack_variant enhanced) (integer_damage 1840 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (hit 300 1 reuse))) (if (= burst_level 2) (each chosen (attack_variant enhanced) (integer_damage 1840 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (hit 300 1 reuse))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1840 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (hit 300 1 reuse))) (targets chosen (integer_damage 1840 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse))))))) (effect taunt (each chosen (attempt outerplane-taunt 50% normal check (apply outerplane-taunt)))))
    (burst 1 80 2
      (effect call-assist (when (= (target_count other_allies) 1) (targets other_allies (assist)))))
-   (burst 2 120 3)
+   (burst 2 120 3 (effect barrier (targets self (apply k-burst-shield (* (stat actor attack) 150%)))))
    (burst 3 160 5
      (effect call-assist (when (= (target_count other_allies) 2) (targets other_allies (assist))))))
  (skill raging-storm (slot 3) (display_name 레이징 스톰)
    (input_targets none) (cooldown 3)
-   (effect contact (targets enemies (integer_damage 1200 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse))))
+   (effect irregular-start (when (not (empty (where enemies (combat_tag target irregular))))
+     (targets self (apply k-irregular-action))))
+   (effect contact (targets enemies (integer_damage 1200 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse) (damage_rate (if (has_status actor k-irregular-action) 500 0)))))
+   (effect irregular-reward (when (has_status actor k-irregular-action)
+     (sequence (targets other_allies (lower_all_cooldowns 1))
+       (targets self (force_remove k-irregular-action)))))
    (effect weaken (each enemies (attempt outerplane-attack-down 70% normal check (apply outerplane-attack-down))))
-   (level 2 (effect contact (targets enemies (integer_damage 1300 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse)))))
+   (level 2 (effect contact (targets enemies (integer_damage 1300 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse) (damage_rate (if (has_status actor k-irregular-action) 500 0))))))
    (level 3 (effect weaken (each enemies (attempt outerplane-attack-down 85% normal check (apply outerplane-attack-down)))))
-   (level 4 (effect contact (targets enemies (integer_damage 1400 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse)))))
-   (level 5 (effect contact (targets enemies (integer_damage 1500 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse)))) (effect weaken (each enemies (attempt outerplane-attack-down 100% normal check (apply outerplane-attack-down))))))
+   (level 4 (effect contact (targets enemies (integer_damage 1400 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse) (damage_rate (if (has_status actor k-irregular-action) 500 0))))))
+   (level 5 (effect contact (targets enemies (integer_damage 1500 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse) (damage_rate (if (has_status actor k-irregular-action) 500 0))))) (effect weaken (each enemies (attempt outerplane-attack-down 100% normal check (apply outerplane-attack-down))))))
  (unlock (growth 4 manual) shield-rush
    (trigger k-growth-4 entered_battle owner 1 (targets self (apply k-growth-damage-reduction))))
  (unlock (growth 6 manual) shield-rush
