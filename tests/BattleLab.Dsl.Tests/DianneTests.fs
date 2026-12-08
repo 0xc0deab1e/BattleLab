@@ -24,12 +24,17 @@ let private runCoefficient scenario =
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
     Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
-[<TestCase(1,20)>]
-[<TestCase(5,30)>]
-let s1AdvancesHighestAttack level points =
+[<TestCase(89,1,10)>]
+[<TestCase(89,2,10)>]
+[<TestCase(17,1,0)>]
+[<TestCase(17,2,0)>]
+[<TestCase(17,3,10)>]
+[<TestCase(17,4,10)>]
+[<TestCase(17,5,20)>]
+let s1AdvancesHighestAttack seed level points =
     let result = run $"""
     (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
-    (scenario (seed 17) (max_turns 1)
+    (scenario (seed {seed}) (max_turns 1)
       (fighter d dianne blue (gauge 100) (attack 1) (levels (hubby-captured {level})))
       (fighter a helper blue (attack 300)) (fighter b helper blue (attack 100))
       (fighter e helper red)
@@ -38,10 +43,11 @@ let s1AdvancesHighestAttack level points =
     eq (Rational.ofInt points) result.State.Units["a"].Gauge
     eq (Rational.ofInt 0) result.State.Units["b"].Gauge
 
-[<TestCase(1,200,3,3)>]
-[<TestCase(3,200,4,3)>]
-[<TestCase(4,200,4,2)>]
-[<TestCase(5,300,4,2)>]
+[<TestCase(1,200,2,4)>]
+[<TestCase(2,200,2,4)>]
+[<TestCase(3,200,3,4)>]
+[<TestCase(4,200,3,3)>]
+[<TestCase(5,400,3,3)>]
 let s2ExtendsFiniteBuffsAndHeals level healing turns cooldown =
     let result = run $"""
     (status blessing (category buff) (duration owner_turn_end 2))
@@ -53,7 +59,7 @@ let s2ExtendsFiniteBuffsAndHeals level healing turns cooldown =
         (each self (apply blessing) (apply permanent-blessing) (apply bruise)))))
     (scenario (seed 17) (max_turns 1)
       (fighter d dianne blue (gauge 100) (max_hp 1000) (levels (not-letting-you-go {level})))
-      (fighter a helper blue (hp 400))
+      (fighter a helper blue (max_hp 2000) (hp 400))
       (fighter e1 helper red) (fighter e2 helper red)
       (act d not-letting-you-go))
     """
@@ -65,9 +71,11 @@ let s2ExtendsFiniteBuffsAndHeals level healing turns cooldown =
     eq (Rational.ofInt 20) result.State.Units["d"].Gauge
     eq cooldown (cd "not-letting-you-go" result.State.Units["d"])
 
-[<TestCase(1,350,3,3)>]
-[<TestCase(4,450,3,2)>]
-[<TestCase(5,550,4,2)>]
+[<TestCase(1,300,2,4)>]
+[<TestCase(2,300,2,4)>]
+[<TestCase(3,300,2,3)>]
+[<TestCase(4,500,2,3)>]
+[<TestCase(5,700,3,3)>]
 let s3CleansesAndGrantsImmunity level healing turns cooldown =
     let result = run $"""
     (status bruise (category debuff) (duration owner_turn_end 3))
@@ -76,7 +84,7 @@ let s3CleansesAndGrantsImmunity level healing turns cooldown =
       (passive (trigger entry entered_battle owner 1 (targets self (apply bruise)))))
     (scenario (seed 17) (max_turns 1)
       (fighter d dianne blue (gauge 100) (max_hp 1000) (levels (blessed-wedding-road {level})))
-      (fighter a helper blue (hp 100))
+      (fighter a helper blue (max_hp 2000) (hp 100))
       (fighter e helper red)
       (act d blessed-wedding-road))
     """
@@ -102,6 +110,29 @@ let burstUsesCorrectUnlockAndApScope growth burst cost selfAp allyAp =
     eq allyAp result.State.Units["a"].ActionPoints
     eq (Rational.ofInt 20) result.State.Units["a"].Gauge
     eq (Rational.ofInt 20) result.State.Units["d"].Gauge
+    if burst >= 2 then
+        eq (Some 1) (duration "outerplane-sustained-recovery" result.State.Units["a"])
+        eq (Some 1) (duration "outerplane-sustained-recovery" result.State.Units["d"])
+    else
+        eq false (has "outerplane-sustained-recovery" result.State.Units["a"])
+
+[<TestCase(1,100,800)>]
+[<TestCase(2,150,1100)>]
+[<TestCase(3,200,1100)>]
+let s2SustainedRecoveryTicksOnceOnRecipientsTurn burst cost expected =
+    let result = run $"""
+    (unit helper (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter d dianne blue (growth 5) (gauge 100) (ap {cost}) (attack 1) (max_hp 1000)
+        (levels (not-letting-you-go 5)))
+      (fighter a helper blue (max_hp 2000) (hp 400) (gauge 99))
+      (fighter e helper red)
+      (act d not-letting-you-go (burst {burst}))
+      (act a wait))
+    """
+    let ally = result.State.Units["a"]
+    eq expected ally.Hp
+    eq false (has "outerplane-sustained-recovery" ally)
 
 [<TestCase(3,0,0)>]
 [<TestCase(4,5,0)>]

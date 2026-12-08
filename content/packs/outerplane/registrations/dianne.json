@@ -21,7 +21,8 @@
       "file": "units/dianne.battle",
       "dependencies": [
         "outerplane/outerplane-debuff-immunity",
-        "outerplane/dianne-growth-speed"
+        "outerplane/dianne-growth-speed",
+        "outerplane/outerplane-sustained-recovery"
       ],
       "implementation": "Partial",
       "verification": "Untested",
@@ -31,20 +32,21 @@
         "https://gamewith.jp/outerplane-jp/528242",
         "https://outerplane.fandom.com/wiki/Dianne",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000074.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
-      "scope": "AG, 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP, 초월 속도·AP 및 전용장비 AG",
+      "scope": "공격, AG, 대상 최대 HP 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP·지속 회복, 초월 속도·AP 및 전용장비 AG",
       "observations": [
         "observations/dianne.md"
       ],
       "evidence": [
         {
-          "rule": "공개 스킬 강화·버스트 비용 및 AP·전용장비 AG 수치",
+          "rule": "강화별 회복·쿨타임·발동률·지속시간, 버스트 AP·지속 회복, 초월 속도·입장 AP",
           "level": "SourceDerived"
         },
         {
-          "rule": "회복 기준, 접촉 대상 집계, B1 전체 AG 산식, 초월 속도 단계, 장비 발동 경계",
+          "rule": "S2 피해 대상의 접촉 집계, B3 전체 AG 산식, 지속 회복과 전용장비의 정확한 발동 경계",
           "level": "Hypothesis"
         },
         {
@@ -53,17 +55,9 @@
         }
       ],
       "limitations": [
-        "정량 피해 미산정, 게임 대조 미실시."
+        "실게임 대조 미실시. B3의 접촉당 AG는 별도 피해 발동 원본 행 없이 유지."
       ],
       "omissions": [
-        {
-          "subject": "B2 지속 회복",
-          "specification": "지속 회복 +1턴",
-          "missing": "지속 회복 상태와 기본 부여 조건·회복량",
-          "required": "실제 B2 회복률 및 지속 효과 관측",
-          "impact": "지속 회복 생존 효과 미반영",
-          "observation": "observations/dianne.md"
-        },
         {
           "subject": "WG·CP·체인 및 장비 공격 보정",
           "specification": "전용장비 암속성 피해 및 체인·협공 특수 효과",
@@ -90,8 +84,8 @@
       "scope": "아군 속도 +5씩 최대 두 단계",
       "evidence": [
         {
-          "rule": "4/6성 각각 +5 속도는 현행 합계와 과거 표를 기반으로 한 가설",
-          "level": "Hypothesis"
+          "rule": "고정 캐릭터 데이터의 4/6성에서 각각 아군 속도 +5",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [],

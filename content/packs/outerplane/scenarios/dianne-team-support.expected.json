@@ -6,7 +6,7 @@
   },
   "hp": {
     "d": 1000,
-    "a": 700,
+    "a": 600,
     "e1": 918,
     "e2": 918
   },
@@ -18,7 +18,7 @@
       "actionPoints": 0,
       "gauge": "20",
       "cooldowns": {
-        "not-letting-you-go": 2
+        "not-letting-you-go": 3
       }
     },
     "a": {
