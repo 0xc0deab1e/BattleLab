@@ -171,6 +171,7 @@ type StatusPolicy =
       Modifiers: Modifier list
       ModifierRefresh: ModifierRefreshPolicy
       ElementOverride: Element option
+      AttackAdvantageAgainst: Set<Element>
       Immunities: Set<ImmunityRule>
       Interceptors: DamageInterceptor list
       Dispellable: bool
@@ -197,6 +198,7 @@ module StatusPolicy =
           Modifiers = []
           ModifierRefresh = KeepApplicationConditions
           ElementOverride = None
+          AttackAdvantageAgainst = Set.empty
           Immunities = Set.empty
           Interceptors = []
           Dispellable = true
@@ -657,7 +659,7 @@ type BattleOperation =
     | Damage of targetId: string * amount: int
     | Strike of targetId: string * amount: int * critical: bool
     | InflictDamage of targetId: string * amount: int * DamageProfile
-    | ApplyScaledDamage of targetId: string * DamageFormulaInput * criticalRate: Rational * CriticalPolicy * DamagePolicy
+    | ApplyScaledDamage of targetId: string * DamageFormulaInput * elementMultiplier: Rational * criticalRate: Rational * CriticalPolicy * DamagePolicy
     | ApplyIntegerDamage of targetId: string * IntegerDamagePlan * DamagePolicy
     | ApplyDotDamage of targetId: string * DotDamageInput
     | DetonateDots of targetId: string * DotSelector * permille: int * consume: bool * shorten: int

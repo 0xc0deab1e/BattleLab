@@ -121,6 +121,14 @@ module EffectiveStats =
         |> Seq.tryPick (fun instance -> instance.Definition.ElementOverride)
         |> Option.defaultValue unit.DamageStats.Element
 
+    let internal attackElementMultiplier (attacker: BattleUnit) (target: BattleUnit) =
+        let targetElement = element target
+        let forcedAdvantage =
+            attacker.Statuses |> StatusInstance.all
+            |> Seq.exists (fun status -> Set.contains targetElement status.Definition.AttackAdvantageAgainst)
+        if forcedAdvantage then DamageFormula.advantageMultiplier
+        else DamageFormula.elementMultiplier (element attacker) targetElement
+
 [<RequireQualifiedAccess>]
 module Battle =
     let private zero = Rational.ofInt 0
@@ -882,7 +890,7 @@ module Battle =
                 | _ -> prepared
             | _ -> current) execution
 
-    let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) rate policy damagePolicy =
+    let private applyScaledDamage rules (origin: ActionTrace option) source execution id (input: DamageFormulaInput) elementMultiplier rate policy damagePolicy =
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
             let probability =
@@ -902,7 +910,7 @@ module Battle =
             | Error error -> { execution with Failure = Some(CriticalRollFailed error) }
             | Ok(decision, updated) ->
                 let adjusted = { input with Penetration = Rational.add input.Penetration damagePolicy.PenetrationBonus }
-                match DamageFormula.calculate decision.Succeeded adjusted with
+                match DamageFormula.calculateWithElementMultiplier elementMultiplier decision.Succeeded adjusted with
                 | Error error -> { execution with Failure = Some(DamageCalculationFailed(id, error)) }
                 | Ok calculation ->
                     let randomTrace =
@@ -1015,7 +1023,8 @@ module Battle =
         | Damage(id, amount) -> applyDamage rules origin source execution id amount DamageProfile.additional
         | Strike(id, amount, critical) -> applyDamage rules origin source execution id amount (DamageProfile.attack critical)
         | InflictDamage(id, amount, profile) -> applyDamage rules origin source execution id amount profile
-        | ApplyScaledDamage(id, input, rate, policy, damagePolicy) -> applyScaledDamage rules origin source execution id input rate policy damagePolicy
+        | ApplyScaledDamage(id, input, elementMultiplier, rate, policy, damagePolicy) ->
+            applyScaledDamage rules origin source execution id input elementMultiplier rate policy damagePolicy
         | ApplyIntegerDamage(id, plan, policy) -> applyIntegerDamage rules origin source execution id plan policy
         | DetonateDots(id, selector, factor, consume, shorten) ->
             detonateDots rules origin id selector factor consume shorten execution

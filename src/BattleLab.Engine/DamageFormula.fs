@@ -77,9 +77,11 @@ module DamageFormula =
     let internal clampRate value =
         if Rational.compare value one > 0 then one else atLeast zero value
 
+    let internal advantageMultiplier = Rational.ofDecimal 1.2m
+
     let internal elementMultiplier attacker defender =
         match attacker, defender with
-        | Fire, Earth | Earth, Water | Water, Fire | Light, Dark | Dark, Light -> Rational.ofDecimal 1.2m
+        | Fire, Earth | Earth, Water | Water, Fire | Light, Dark | Dark, Light -> advantageMultiplier
         | Earth, Fire | Water, Earth | Fire, Water -> Rational.ofDecimal 0.8m
         | _ -> one
 
@@ -87,7 +89,7 @@ module DamageFormula =
         Rational.subtract (Rational.add one input.FinalDamageIncrease) input.FinalDamageReduction
         |> atLeast zero
 
-    let calculate critical (input: DamageFormulaInput) =
+    let internal calculateWithElementMultiplier element critical (input: DamageFormulaInput) =
         let baseDamage = Rational.add (Rational.multiply input.ScalingStat input.SkillMultiplier) input.BaseBonus
         let invalid =
             [ "scaling stat", input.ScalingStat; "skill multiplier", input.SkillMultiplier
@@ -107,7 +109,6 @@ module DamageFormula =
                 |> fun value -> Rational.subtract value input.DamageReduction
                 |> fun value -> Rational.subtract value criticalReduction
             let multiplier = atLeast floor additive
-            let element = elementMultiplier input.AttackerElement input.DefenderElement
             let final = finalMultiplier input
             let exact = List.fold Rational.multiply baseDamage [ multiplier; defense; element; final ]
             let requested = exact.Numerator / exact.Denominator
@@ -129,3 +130,6 @@ module DamageFormula =
                       FinalMultiplier = final
                       ExactDamage = exact
                       RequestedDamage = int requested }
+
+    let calculate critical (input: DamageFormulaInput) =
+        calculateWithElementMultiplier (elementMultiplier input.AttackerElement input.DefenderElement) critical input

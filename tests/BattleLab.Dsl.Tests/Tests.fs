@@ -10,6 +10,77 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<TestCase("all", 120, 120, 120, 120)>]
+[<TestCase("light dark", 80, 100, 120, 120)>]
+let attackAdvantageIsResolvedPerTargetAcrossBothFormulas elements water fire light dark =
+    let source = $"""
+(status edge (category buff) (attack_element_advantage {elements}))
+(unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))
+  (skill cast (input_targets none)
+    (effect baseline (targets enemies (integer_damage 1000 normal)))
+    (effect grant (targets self (apply edge)))
+    (effect relationship (each enemies
+      (when (and (element_is actor fire) (element_advantage actor target)) (ap 1))))
+    (effect old (targets enemies (scaled_damage (stat actor attack) 1 (critical never))))
+    (effect new (targets enemies (integer_damage 1000 normal)))
+    (effect remove (targets self (clear_buffs 1)))
+    (effect restored (targets enemies (integer_damage 1000 normal)))))
+(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+  (fighter w dummy blue (element water)) (fighter e dummy blue (element earth))
+  (fighter f dummy blue (element fire)) (fighter l dummy blue (element light))
+  (fighter d dummy blue (element dark)) (fighter n dummy blue)
+  (act a cast))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    for id, baseline, overrideDamage in
+        ["w", 80, water; "e", 120, 120; "f", 100, fire; "l", 100, light; "d", 100, dark; "n", 100, 100] do
+        let requests = result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = id -> Some row.Context.Requested
+            | _ -> None)
+        eq [baseline; overrideDamage; overrideDamage; baseline] requests
+        eq (if overrideDamage = 120 then 1 else 0) result.State.Units[id].ActionPoints
+    eq Fire (EffectiveStats.element result.State.Units["a"])
+    eq 0I result.State.Random.DrawCount
+
+[<TestCase(4, 100)>]
+[<TestCase(5, 120)>]
+[<TestCase(6, 120)>]
+let attackAdvantageUsesTheActualPerformerAndGrowthUnlock growth assistDamage =
+    let source = $"""
+(status all-edge (attack_element_advantage all))
+(status light-edge (attack_element_advantage light dark))
+(status retaliate (trigger answer attack_hit enemy 1 (counter_basic)))
+(unit lead (element fire) (stats (speed 100) (max_hp 1000) (attack 100))
+  (skill cast (input_targets enemies 1)
+    (effect hit (targets chosen (integer_damage 1000 normal)))
+    (effect edge (targets self (apply all-edge)))
+    (effect ally (targets other_allies (assist)))
+    (effect again (targets self (follow_up extra enemies))))
+  (skill extra (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+(unit partner (element fire) (growth_range 3 6) (stats (speed 2) (max_hp 1000) (attack 100))
+  (skill jab (slot 1) (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal))))
+  (unlock (growth 5) jab (trigger growth-edge entered_battle owner 1 (targets self (apply light-edge)))))
+(unit defender (element dark) (stats (speed 1) (max_hp 1000) (attack 100))
+  (passive (trigger setup entered_battle owner 1 (each self (apply all-edge) (apply retaliate))))
+  (skill jab (slot 1) (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+(scenario (seed 0) (max_turns 1) (fighter a lead red (gauge 100)) (fighter p partner red (growth {growth}))
+  (fighter d defender blue) (act a cast d))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let requested kind source target =
+        result.Events |> List.choose (function
+            | DamageResolved row when row.Context.SourceId = source && row.Context.TargetId = target ->
+                match row.Context.Origin with
+                | Some trace when trace.Action.Kind = kind -> Some row.Context.Requested
+                | _ -> None
+            | _ -> None)
+    eq [100] (requested Selected "a" "d")
+    eq [120] (requested FollowUp "a" "d")
+    eq [assistDamage] (requested Assist "p" "d")
+    eq [120] (requested Counter "d" "a")
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase(15, true)>]
 [<TestCase(100, false)>]
 let hpCostNeverConsumesShieldsOrPublishesAttackEvents cost affordable =
