@@ -113,7 +113,13 @@
       "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
       "scope": "시전자 ATK 500‰ 주기 피해, 1/2턴, 독립 인스턴스, 시전자 사망 해제",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "시전자 ATK 500‰ 주기 피해, 1/2턴, 독립 인스턴스, 시전자 사망 해제 (고정 GV 1.11.702 원본 대조)",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [
