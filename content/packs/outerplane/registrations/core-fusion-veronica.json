@@ -26,7 +26,8 @@
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-attack-down",
         "outerplane/outerplane-effectiveness-up",
-        "outerplane/outerplane-critical-damage-up"
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/cf-veronica-turn-barrier"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -48,20 +49,20 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "S1 taunt/assist and conditional ATK down, S2 start-of-turn cleanse and fastest-enemy counter, S3 pre-hit dispel and buffs, entry critical damage, growth reduction/AP, and +10 equipment priority.",
+      "scope": "S1 taunt/assist and conditional ATK down, S2 start-of-turn cleanse and fastest-enemy counter, S3 pre-hit dispel and buffs, entry critical damage, growth reduction/AP, and +10 equipment priority.·자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴",
       "observations": [
         "observations/core-fusion-veronica.md"
       ],
       "limitations": [
-        "Attack contact only; no damage or shield. S2 targeting/event boundary and equipment reuse are DSL hypotheses. See rationale and omissions."
+        "Quantified attacks and turn-start barrier are modeled. Lowest-HP selection, event boundaries, and equipment reuse remain hypotheses."
       ],
       "omissions": [
         {
-          "subject": "Shield, boss penetration and equipment damage",
-          "specification": "Counter shield scaling, boss-only DEF ignore, equipment base damage",
-          "missing": "Unverified shield/gear basis and boss classification",
-          "required": "Controlled shield/gear measurements and boss comparison",
-          "impact": "Ordinary and Burst coefficients use caster max HP; shield, boss-only and equipment modifiers are unmodeled.",
+          "subject": "Boss-only penetration and equipment damage",
+          "specification": "Boss-only DEF ignore, equipment base damage",
+          "missing": "Exact per-target penetration behavior and equipment option basis",
+          "required": "Mixed boss/ordinary damage and gear tests",
+          "impact": "Ordinary and Burst coefficients and turn-start shield are modeled; boss-only and equipment modifiers remain unmodeled.",
           "observation": "observations/core-fusion-veronica.md"
         },
         {
@@ -135,6 +136,22 @@
         }
       ],
       "scope": "2.4%p ally damage reduction per applicable grade (5★ inherited, 6★ additional).",
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "cf-veronica-turn-barrier",
+      "kind": "status",
+      "name": "코어 융합 베로니카 턴 시작 실드",
+      "file": "statuses/cf-veronica-turn-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702 fixed per-level source and official Core Fusion launch",
+      "scope": "자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴",
       "limitations": [],
       "omissions": []
     }
