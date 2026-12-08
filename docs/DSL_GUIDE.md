@@ -226,3 +226,5 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.
 `(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
+
+`(assist (damage_rate (if (element_is target dark) 500 0)))`는 예약하는 시점의 협공자 속성을 평가해 해당 협공의 산식 피해 증가율에 500‰를 더한다. `target`은 이 식에서 협공자로 해석된다. 보정은 `integer_damage`와 `scaled_damage`에만 적용되며, 이후 직접 행동·반격·추가 행동에는 이어지지 않는다. 게임에서 별도의 곱셈 계층을 쓰는지는 콘텐츠별로 확인해야 한다.

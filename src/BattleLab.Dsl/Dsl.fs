@@ -425,7 +425,11 @@ module Dsl =
             if kind = "clear_buffs" then ClearBuffs limit else ClearDebuffs limit
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
         | "shorten_debuffs", [amount] -> ShortenDebuffs(turns amount)
-        | "assist", [] -> AssistAttack
+        | "assist", [] -> AssistAttack(number 0)
+        | "assist", [option] ->
+            match parts option with
+            | "damage_rate", [rate] -> AssistAttack(value statuses true rate)
+            | _ -> fail option "Expected (damage_rate VALUE)"
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with

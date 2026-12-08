@@ -436,7 +436,9 @@ module EffectEvaluator =
                               Defense = defenderStat DefenseStat
                               Penetration = attackerStat PenetrationStat
                               CriticalDamage = attackerStat CriticalDamageStat
-                              DamageIncrease = attackerStat DamageIncreaseStat
+                              DamageIncrease =
+                                  let bonus = Rational.ofDecimal (decimal context.Action.AssistDamageRate / 1000m)
+                                  Rational.add (attackerStat DamageIncreaseStat) bonus
                               DamageReduction = defenderStat DamageReductionStat
                               CriticalDamageReduction = defenderStat CriticalDamageReductionStat
                               AttackerElement = EffectiveStats.element attacker
@@ -485,7 +487,7 @@ module EffectEvaluator =
                                 let rate outcome =
                                     QuantifiedDamage.damageRate false outcome
                                         (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
-                                        (toPermille (attackStat DamageIncreaseStat) :: bonuses)
+                                        (toPermille (attackStat DamageIncreaseStat) :: bigint context.Action.AssistDamageRate :: bonuses)
                                         [toPermille (defendStat DamageReductionStat)]
                                 let input =
                                     { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
@@ -614,9 +616,9 @@ module EffectEvaluator =
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; BurstLevel = 0; Targets = [] }))
         | InvokeSkill(id, targets, eligibility) -> invoke id targets eligibility PreserveInputContract
         | InvokeSkillWithContract(id, selector, eligibility, contract) -> invoke id (Some selector) eligibility contract
-        | AssistAttack ->
+        | AssistAttack damageRate ->
             match context.Action.Choice.Targets with
-            | [id] -> Ok(QueueAssist(target.Id, id))
+            | [id] -> integerValue "assist damage rate" 0 damageRate (fun rate -> QueueAssist(target.Id, id, rate))
             | ids -> Error(ExpectedSingleTarget ids.Length)
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.

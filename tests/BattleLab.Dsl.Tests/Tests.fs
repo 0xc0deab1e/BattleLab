@@ -26,16 +26,22 @@ let dedicatedAssistFixture = """
  (act a call b))
 """
 
-[<Test>]
-let dedicatedAssistPreservesOriginalTargetAndRunsItsOwnClip () =
-    let scenario = dedicatedAssistFixture |> load |> ok
+[<TestCase(false, 87)>]
+[<TestCase(true, 82)>]
+let dedicatedAssistPreservesOriginalTargetAndRunsItsOwnClip modified expectedHp =
+    let source =
+        if modified then
+            dedicatedAssistFixture.Replace("(assist)", "(assist (damage_rate (if (element_is target dark) 500 0)))")
+                .Replace("(fighter h dedicated blue (attack 10))", "(fighter h dedicated blue (attack 10) (element dark))")
+        else dedicatedAssistFixture
+    let scenario = source |> load |> ok
     let result = Scenario.run scenario |> ok
     let assists = result.Events |> List.choose (function
         | SkillUsed trace when trace.Action.Kind = Assist ->
             Some(trace.Action.ActorId,trace.Action.Choice.SkillId,trace.Action.Choice.Targets)
         | _ -> None)
     eq ["h","clip",["b"]; "f","basic",["b"]] assists
-    eq (87,4,1L,0L) (result.State.Units["b"].Hp,result.State.Units["h"].ActionPoints,
+    eq (expectedHp,4,1L,0L) (result.State.Units["b"].Hp,result.State.Units["h"].ActionPoints,
                       result.State.TurnsConsumed,result.State.Units["h"].TurnsConsumed)
 
 [<TestCase("all", 120, 120, 120, 120)>]

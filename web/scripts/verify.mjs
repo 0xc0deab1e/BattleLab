@@ -105,15 +105,17 @@ try {
     const dedicatedAssist = await bothData({ op: 'batch', documents: [{
         file: 'dedicated-assist.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))
-          (skill hit (input_targets enemies 1) (effect call (targets other_allies (assist)))))
-        (unit h (stats (speed 50) (max_hp 100)) (assist_skill clip)
+          (skill hit (input_targets enemies 1)
+            (effect call (targets other_allies (assist (damage_rate (if (element_is target dark) 500 0)))))))
+        (unit h (element dark) (stats (speed 50) (max_hp 100) (attack 6)) (assist_skill clip)
           (skill basic (slot 1) (input_targets enemies 1))
-          (skill clip (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 6)))))
+          (skill clip (selectable false) (input_targets enemies 1)
+            (effect hit (targets chosen (scaled_damage (stat actor attack) 1 (critical never))))))
         (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
         (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100)) (fighter h h blue)
           (fighter b b red) (act a hit b))`,
     }] });
-    assert.equal(dedicatedAssist.state.units.find(unit => unit.id === 'b').hp, 94);
+    assert.equal(dedicatedAssist.state.units.find(unit => unit.id === 'b').hp, 91);
     assert(dedicatedAssist.events.some(event => event.kind === 'skill_used' && event.data.action.actionKind === 'Assist'
         && event.data.action.skillId === 'clip'));
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
