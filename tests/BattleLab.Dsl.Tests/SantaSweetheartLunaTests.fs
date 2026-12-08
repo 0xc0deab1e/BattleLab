@@ -15,7 +15,7 @@ let private holiday = "santa-luna-holiday-master"
 let private gearAttack = "santa-luna-gear-attack"
 let private docs =
     [ yield "units/" + id + ".battle"
-      for key in [boxes; aura; holiday; gearAttack; "santa-luna-growth-pierce";
+      for key in [boxes; aura; holiday; gearAttack; "santa-luna-growth-pierce"; "santa-luna-light-dark-advantage";
                   "outerplane-attack-up"; "outerplane-stun"; "outerplane-freeze";
                   "outerplane-silence"; "outerplane-petrify"; "outerplane-invincibility"] do
         yield "statuses/" + key + ".battle" ]
@@ -124,6 +124,7 @@ let growthPolicyDoesNotDoubleAssembledPenetration (growth:int) assembled (ap:int
       (fighter e foe red) (act l gifty-holiday e))
     """)
     let l=result.State.Units["l"]
+    eq (growth >= 5) (Map.containsKey "santa-luna-light-dark-advantage" l.Statuses)
     eq ap l.ActionPoints
     eq (Rational.ofDecimal (decimal pierce/1000m)) (EffectiveStats.value result.State l PenetrationStat)
     eq (if growth=6 then 5 else 4) (stacks l boxes)
@@ -237,3 +238,34 @@ let assistsUseTheExistingBasicSkillFallback () =
     let l=result.State.Units["l"]
     eq 3 (stacks l boxes)
     eq (Rational.ofInt 10) l.Gauge
+
+[<TestCase(4, false)>]
+[<TestCase(5, false)>]
+[<TestCase(5, true)>]
+let santasSpreeHasLightDarkAdvantageFromFiveStarsInBothStatModes (growth:int) assembled =
+    let elements = ["fire"; "water"; "earth"; "light"; "dark"; "neutral"]
+    let foes =
+        elements |> List.map (fun e ->
+            $"(unit foe-{e} (element {e}) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))")
+        |> String.concat "\n"
+    let fighters = elements |> List.map (fun e -> $"(fighter {e} foe-{e} red)") |> String.concat "\n"
+    let mode =
+        if assembled then "(stat_source assembled) (speed 134) (max_hp 1000) (attack 100) (defense 0) (effectiveness 140) (resilience 110) (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"
+        else "(attack 100) (critical_rate 0%) (damage_increase 0%)"
+    let result = run $"""
+    {foes}
+    (scenario (seed 17) (max_turns 1)
+      (fighter l santa-sweetheart-luna blue (growth {growth}) (gauge 100) {mode})
+      {fighters}
+      (act l santas-spree))
+    """
+    eq Earth (EffectiveStats.element result.State.Units["l"])
+    for e in elements do
+        // Base Lv1 with two Gift Boxes: 200; Earth still wins vs Water and loses vs Fire.
+        let expected =
+            match e with
+            | "water" -> 240
+            | "fire" -> 160
+            | "light" | "dark" when growth >= 5 -> 240
+            | _ -> 200
+        eq expected (10000 - result.State.Units[e].Hp)

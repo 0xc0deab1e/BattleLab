@@ -11,6 +11,7 @@
         "outerplane/santa-luna-holiday-master",
         "outerplane/santa-luna-gear-attack",
         "outerplane/santa-luna-growth-pierce",
+        "outerplane/santa-luna-light-dark-advantage",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-invincibility",
         "outerplane/outerplane-freeze",
@@ -27,13 +28,17 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비",
+      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위",
       "observations": [
         "observations/santa-sweetheart-luna.md"
       ],
       "evidence": [
         {
           "rule": "박스·공격·버스트·면역·초월·업그레이드 장비",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "5성 명·암 대상 공격 상성 우위",
           "level": "SourceDerived"
         }
       ],
@@ -48,9 +53,9 @@
           "observation": "observations/santa-sweetheart-luna.md"
         },
         {
-          "subject": "다수 생존 시 후속타와 강제 속성 우위",
-          "specification": "다수 생존 시 후속타와 강제 속성 우위",
-          "missing": "후속타 대상 규칙과 대상별 우위 정책",
+          "subject": "다수 생존 시 후속타",
+          "specification": "다수 생존 시 후속타",
+          "missing": "후속타 대상 규칙",
           "required": "엔진 지원 또는 재현 가능한 인게임 관측",
           "impact": "대상이 확정되는 경우에만 후속타를 실행합니다.",
           "observation": "observations/santa-sweetheart-luna.md"
@@ -213,6 +218,32 @@
       "evidence": [
         {
           "rule": "수동 5성 관통 30%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-light-dark-advantage",
+      "kind": "status",
+      "name": "5성 명·암 공격 상성 우위",
+      "file": "statuses/santa-luna-light-dark-advantage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "5성부터 명·암 대상 정량 공격에 상성 우위 (수동·조립 공통)",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "5성 명·암 대상 공격 상성 우위",
           "level": "SourceDerived"
         }
       ],

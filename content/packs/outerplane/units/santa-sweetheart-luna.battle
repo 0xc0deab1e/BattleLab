@@ -50,6 +50,8 @@
 
  (unlock (growth 4) santa-cannon (trigger entry-ap entered_battle owner 1 (targets self (ap 50))))
  (unlock (growth 4) santa-cannon (trigger debuff-tick turn_started owner unlimited (targets self (shorten_debuffs 1))))
+ (unlock (growth 5) santa-cannon
+   (trigger growth-light-dark-advantage entered_battle owner 1 (targets self (apply santa-luna-light-dark-advantage))))
  (unlock (growth 5 manual) santa-cannon (trigger growth-penetration entered_battle owner 1 (targets self (apply santa-luna-growth-pierce))))
  (unlock (growth 6) santa-cannon
    (trigger turn-gift turn_started owner unlimited
