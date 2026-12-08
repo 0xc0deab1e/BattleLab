@@ -1,0 +1,44 @@
+{
+  "seed": "41",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "actor": 1000,
+    "dummy": 11620,
+    "friend": 1000
+  },
+  "skills": [
+    "planet-purification-protocol"
+  ],
+  "checks": {
+    "actor": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "planet-purification-protocol": 3
+      },
+      "statuses": [
+        "core-fusion-epsilon-team-defense-base",
+        "outerplane-critical-damage-up",
+        "outerplane-invincibility"
+      ]
+    },
+    "dummy": {
+      "actionPoints": 0,
+      "gauge": "80",
+      "cooldowns": {},
+      "statuses": []
+    },
+    "friend": {
+      "actionPoints": 0,
+      "gauge": "20",
+      "cooldowns": {},
+      "statuses": [
+        "core-fusion-epsilon-team-defense-base",
+        "outerplane-critical-damage-up"
+      ]
+    }
+  }
+}

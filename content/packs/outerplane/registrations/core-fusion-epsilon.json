@@ -1,0 +1,167 @@
+{
+  "entries": [
+    {
+      "id": "core-fusion-epsilon",
+      "kind": "unit",
+      "name": "Core Fusion Epsilon",
+      "localizedNames": {
+        "ko": "코어 융합 엡실론"
+      },
+      "profile": {
+        "element": "dark",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          5,
+          6
+        ]
+      },
+      "file": "units/core-fusion-epsilon.battle",
+      "dependencies": [
+        "outerplane/core-fusion-epsilon-team-defense-base",
+        "outerplane/core-fusion-epsilon-team-defense-high",
+        "outerplane/outerplane-critical-damage-up",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-invincibility"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/06/01/0602pne/",
+        "https://kr.outerpedia.com/characters/core-fusion-epsilon",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-epsilon.md"
+      ],
+      "scope": "방어력 환산 공격 및 방어력 증가 보유·상성 우위 시 피해 증가, S2/S3 AP 감소, 강화·회복·무적·성장·기본 장비",
+      "evidence": [
+        {
+          "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인·협공 전용 클립·보조/약점 게이지",
+          "missing": "체인·WG 정산과 별도 지원 행동 계약",
+          "required": "체인·WG 정산과 별도 지원 행동 계약",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-epsilon.md"
+        },
+        {
+          "subject": "equipment-main-stat",
+          "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
+          "missing": "장비 수치 조립·관측",
+          "required": "장비 수치 조립·관측",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-epsilon.md"
+        },
+        {
+          "subject": "generic-buff-steal",
+          "specification": "S2 일반 및 버스트 강화 강탈",
+          "missing": "이름을 모르는 강화 효과 개수 기반 이전",
+          "required": "이름을 모르는 강화 효과 개수 기반 이전",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-epsilon.md"
+        },
+        {
+          "subject": "qualified-boss-class",
+          "specification": "5성 및 +10 장비 차원 특이점 보스 전용 관통·방어 상승",
+          "missing": "일반 보스와 차원 특이점을 구별하는 태그",
+          "required": "일반 보스와 차원 특이점을 구별하는 태그",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-epsilon.md"
+        },
+        {
+          "subject": "fusion-stage",
+          "specification": "코어 융합 레벨 2의 전속성 강제 우위",
+          "missing": "초월과 독립된 융합 레벨 입력 및 판정",
+          "required": "초월과 독립된 융합 레벨 입력 및 판정",
+          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "observation": "observations/core-fusion-epsilon.md"
+        }
+      ]
+    },
+    {
+      "id": "core-fusion-epsilon-team-defense-base",
+      "kind": "status",
+      "name": "core fusion epsilon team defense base",
+      "file": "statuses/core-fusion-epsilon-team-defense-base.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/06/01/0602pne/",
+        "https://kr.outerpedia.com/characters/core-fusion-epsilon",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-epsilon.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "core-fusion-epsilon-team-defense-high",
+      "kind": "status",
+      "name": "core fusion epsilon team defense high",
+      "file": "statuses/core-fusion-epsilon-team-defense-high.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/06/01/0602pne/",
+        "https://kr.outerpedia.com/characters/core-fusion-epsilon",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-epsilon.md"
+      ],
+      "scope": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+      "evidence": [
+        {
+          "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "core-fusion-epsilon-regression",
+      "file": "scenarios/core-fusion-epsilon-regression.battle",
+      "definitions": [
+        "outerplane/core-fusion-epsilon"
+      ],
+      "description": "S3 Lv5의 방어력 환산 피해, 아군 치명 피해 상승과 자신 무적을 확인한다."
+    }
+  ]
+}

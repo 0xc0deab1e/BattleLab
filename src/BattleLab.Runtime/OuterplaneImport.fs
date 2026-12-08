@@ -114,6 +114,7 @@ module internal OuterplaneImport =
               (2700021, None), ("resonance-hanbyul-lee", ["angel-attack"; "star-shine"; "sparkling-spectrum"])
               (2700035, None), ("resonance-eliza", ["heart-harvest"; "blood-levy"; "blood-feast"])
               (2000056, Some 2700056), ("core-fusion-notia", ["gale-sword"; "crystal-surge"; "sanctuary-guardian"])
+              (2000070, Some 2700070), ("core-fusion-epsilon", ["efficient-cleanup"; "victory-spell"; "planet-purification-protocol"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

@@ -1,0 +1,8 @@
+(unit core-fusion-epsilon-test-enemy (stats (speed 1) (max_hp 12000)) (skill wait (input_targets none)))
+(unit core-fusion-epsilon-test-ally (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+(scenario (seed 41) (max_turns 1)
+ (fighter actor core-fusion-epsilon blue (growth 5) (gauge 100) (attack 100) (defense 100) (max_hp 1000) (critical_rate 0%) (damage_increase 0%) (levels (planet-purification-protocol 5)))
+ (fighter dummy core-fusion-epsilon-test-enemy red (gauge 80))
+ (fighter friend core-fusion-epsilon-test-ally blue (gauge 20))
+ 
+ (act actor planet-purification-protocol dummy))
