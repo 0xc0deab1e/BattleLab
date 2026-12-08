@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ "units/tamara.battle"; "statuses/tamara-growth-damage.battle"
+    [ "units/tamara.battle"; "statuses/tamara-growth-damage.battle"; "statuses/tamara-irregular-penetration.battle"
       "statuses/outerplane-critical-up.battle"; "statuses/outerplane-critical-damage-up.battle"
       "statuses/outerplane-effectiveness-up.battle"; "statuses/outerplane-silence.battle"
       "statuses/outerplane-defense-down.battle" ] |> List.map read
@@ -170,3 +170,60 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor maximum-range-fire {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(17,0,5,0)>]
+[<TestCase(17,100,1,1)>]
+[<TestCase(17,100,3,0)>]
+[<TestCase(89,100,3,1)>]
+[<TestCase(89,100,4,1)>]
+[<TestCase(17,100,5,2)>]
+let ultimateRaisesOnlyCooldownBearingSkillsOnceAndRespectsImmunity seed crit level increase =
+    let result = run $"""
+    (unit foe (stats (speed 1) (max_hp 100000))
+      (skill basic (slot 1) (input_targets none))
+      (skill special (slot 2) (input_targets none) (cooldown 3)))
+    (unit irregular (stats (speed 1) (max_hp 100000)) (combat_tags irregular)
+      (skill basic (slot 1) (input_targets none))
+      (skill special (slot 2) (input_targets none) (cooldown 3)))
+    (status ct-guard (category buff) (immunity cooldown_increase))
+    (unit guarded (stats (speed 1) (max_hp 100000))
+      (skill basic (slot 1) (input_targets none))
+      (skill special (slot 2) (input_targets none) (cooldown 3))
+      (passive (trigger add-guard entered_battle owner 1 (targets self (apply ct-guard)))))
+    (scenario (seed {seed}) (max_turns 1)
+      (fighter t tamara blue (growth 3) (attack 100) (gauge 100) (effectiveness 999)
+        (critical_rate {crit}%%) (levels (maximum-range-fire {level})))
+      (fighter a foe blue)
+      (fighter e foe red)
+      (fighter f irregular red)
+      (fighter i guarded red)
+      (act t maximum-range-fire))
+    """
+    for id, expected in ["e",increase;"f",increase;"i",0] do
+        eq expected (result.State.Units[id].Cooldowns |> Map.tryFind "special" |> Option.defaultValue 0)
+        eq false (Map.containsKey "basic" result.State.Units[id].Cooldowns)
+    for id in ["t";"a"] do
+        let u = result.State.Units[id]
+        eq 1 u.Statuses["tamara-irregular-penetration"].Head.Stacks
+        let actual = EffectiveStats.value result.State u PenetrationStat
+        eq (3I,100I) (actual.Numerator,actual.Denominator)
+
+[<TestCase("",0)>]
+[<TestCase("(combat_tags irregular)",5)>]
+let irregularPenetrationCapsAtFiveOnlyForTaggedTargets tag expected =
+    let unitText = $"(unit target (stats (speed 1) (max_hp 100000)) {tag} (skill wait (input_targets none)))"
+    let casters =
+        [ for i in 1..6 ->
+            $"(fighter t{i} tamara blue (growth 3) (gauge 100) (speed {200-i}) (critical_rate 0%%) (attack 1))" ]
+    let actions = [ for i in 1..6 -> $"(act t{i} maximum-range-fire)" ]
+    let result =
+        [ yield unitText
+          yield "(scenario (seed 17) (max_turns 6) (fighter enemy target red)"
+          yield! casters
+          yield! actions
+          yield ")" ] |> String.concat "\n" |> run
+    let unit = result.State.Units["t1"]
+    let stacks =
+        unit.Statuses |> Map.tryFind "tamara-irregular-penetration"
+        |> Option.map (fun xs -> xs.Head.Stacks) |> Option.defaultValue 0
+    eq expected stacks
