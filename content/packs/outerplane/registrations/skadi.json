@@ -25,7 +25,8 @@
         "outerplane/outerplane-critical-damage-up",
         "outerplane/outerplane-effect-resistance",
         "outerplane/outerplane-effectiveness-up",
-        "outerplane/skadi-growth-damage"
+        "outerplane/skadi-growth-damage",
+        "outerplane/outerplane-defense-down"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,7 +38,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, raw 2000101; Lv.120 6성 기아스 ON 도감에서 초월 피해 증가 보정을 분리",
-      "scope": "팀 버프·아군 쿨타임, 협공·전용장비 AP·초월 피해 증가",
+      "scope": "팀 버프·아군 쿨타임, 협공·전용장비 AP·초월 피해 증가·이레귤러 대상 전용 방어 감소",
       "observations": [
         "observations/skadi.md"
       ],
@@ -60,11 +61,11 @@
       ],
       "omissions": [
         {
-          "subject": "이레귤러 및 표식",
-          "specification": "S2 이레귤러 방어력 감소, B3 표식",
+          "subject": "표식·WG/체인·별도 장비",
+          "specification": "B3 표식, WG/체인 및 장비 메인",
           "missing": "이레귤러 분류 조건, 표식의 타깃과 피해 정책",
           "required": "범용 몬스터 분류 및 표식 규칙 검증",
-          "impact": "일반 적에게 조건을 확대 적용하지 않습니다.",
+          "impact": "이레귤러 방어 감소를 반영하며 팀 표식 및 WG 미반영.",
           "observation": "observations/skadi.md"
         },
         {

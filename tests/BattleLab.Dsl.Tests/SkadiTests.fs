@@ -13,7 +13,7 @@ let private pack =
     [ "units/skadi.battle"; "statuses/outerplane-attack-up.battle"
       "statuses/outerplane-critical-up.battle"; "statuses/outerplane-critical-damage-up.battle"
       "statuses/outerplane-effect-resistance.battle"; "statuses/outerplane-effectiveness-up.battle"
-      "statuses/skadi-growth-damage.battle" ] |> List.map read
+      "statuses/skadi-growth-damage.battle"; "statuses/outerplane-defense-down.battle" ] |> List.map read
 let private run source =
     Dsl.loadMany (("skadi-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
@@ -147,3 +147,28 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor voltaic-arrowstorm {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,false,0)>]
+[<TestCase(1,true,2)>]
+[<TestCase(4,true,2)>]
+[<TestCase(5,true,3)>]
+let irregularDefenseDownPrecedesAttackAndBypassesBothChecks level irregular turns =
+    let tag = if irregular then "(combat_tags irregular)" else ""
+    let result = run $"""
+    (status guard (category buff) (immunity debuff))
+    (unit foe (stats (speed 1) (max_hp 10000) (defense 900) (resilience 99999))
+      {tag} (skill wait (input_targets none))
+      (passive (trigger entry entered_battle owner 1 (targets self (apply guard)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s skadi blue (growth 3) (gauge 100) (effectiveness 0) (attack 100)
+        (levels (mid-range-acrobatic-shooting {level})))
+      (fighter e foe red)
+      (act s mid-range-acrobatic-shooting e))
+    """
+    let status = Map.tryFind "outerplane-defense-down" result.State.Units["e"].Statuses
+    eq irregular (Option.isSome status)
+    if irregular then
+        eq (Some turns) status.Value.Head.RemainingTurns
+        let bind = result.Events |> List.findIndex (function StatusApplied("e","outerplane-defense-down",_) -> true | _ -> false)
+        let hit = result.Events |> List.findIndex (function DamageResolved row when row.Context.TargetId="e" -> true | _ -> false)
+        eq true (bind < hit)
