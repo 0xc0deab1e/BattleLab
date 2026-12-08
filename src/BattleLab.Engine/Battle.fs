@@ -1203,7 +1203,7 @@ module Battle =
             if sealedSkill execution.State action then execution
             else { execution with Reactions = pending :: execution.Reactions }
         | QueueAssist(actor, target) ->
-            match execution.ActionContract |> Option.bind (fun contract -> contract.BasicSkill actor) with
+            match execution.ActionContract |> Option.bind (fun contract -> contract.AssistSkill actor |> Option.orElseWith (fun () -> contract.BasicSkill actor)) with
             | None -> execution
             | Some skill ->
                 let action = PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown)

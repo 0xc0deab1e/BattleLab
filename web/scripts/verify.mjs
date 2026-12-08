@@ -102,6 +102,20 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const dedicatedAssist = await bothData({ op: 'batch', documents: [{
+        file: 'dedicated-assist.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100))
+          (skill hit (input_targets enemies 1) (effect call (targets other_allies (assist)))))
+        (unit h (stats (speed 50) (max_hp 100)) (assist_skill clip)
+          (skill basic (slot 1) (input_targets enemies 1))
+          (skill clip (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 6)))))
+        (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100)) (fighter h h blue)
+          (fighter b b red) (act a hit b))`,
+    }] });
+    assert.equal(dedicatedAssist.state.units.find(unit => unit.id === 'b').hp, 94);
+    assert(dedicatedAssist.events.some(event => event.kind === 'skill_used' && event.data.action.actionKind === 'Assist'
+        && event.data.action.skillId === 'clip'));
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

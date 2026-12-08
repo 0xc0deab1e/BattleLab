@@ -754,6 +754,7 @@ type ActionContract =
     { HasSkill: string -> string -> bool
       SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
+      AssistSkill: string -> string option
       SkillMetadata: string -> ActionChoice -> bool * SkillClassification option
       CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool

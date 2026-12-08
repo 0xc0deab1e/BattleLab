@@ -60,6 +60,7 @@ type UnitDefinition =
       CombatTags: Set<CombatTag>
       UltimateSkill: string option
       BasicSkill: string option
+      AssistSkill: string option
       InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
       Passive: Trigger list
@@ -350,6 +351,7 @@ module Scenario =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
+              AssistSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.AssistSkill)
               SkillMetadata = fun actor choice ->
                 let skill = variant actor choice
                 skill.DamagePolicy.IsArea, skill.Classification
