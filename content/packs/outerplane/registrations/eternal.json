@@ -35,7 +35,9 @@
         "https://annoucements.outerplane.major7.kr/2025/12/29/251230_update_kr/",
         "https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/",
         "https://kr.outerpedia.com/characters/eternal",
-        "https://github.com/Sevih/gear-solver/blob/0a5ac15fca28bf42fd9d7dd9fbcfebb5a1c50e57/data/derived/characters.json"
+        "https://github.com/Sevih/gear-solver/blob/0a5ac15fca28bf42fd9d7dd9fbcfebb5a1c50e57/data/derived/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Lv.120 6성 장비 없음 기준 참조 스탯, 초월 팀 효과는 별도",
       "scope": "2인 공격 접촉·적 전체 약화·해제·버스트·초월·전용장비",
@@ -50,6 +52,10 @@
         {
           "rule": "상태 공통 배율, 해제·화상 판정, 참조 스탯 해석",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -57,11 +63,11 @@
       ],
       "omissions": [
         {
-          "subject": "피해 및 강탈",
-          "specification": "공격 피해·화상 틱·B3 버프 강탈",
-          "missing": "피해 및 강탈 처리 근거/계약",
-          "required": "실측과 기존 DSL 이후 평가",
-          "impact": "정량 피해와 버프 이동 제외",
+          "subject": "화상 및 강탈",
+          "specification": "화상 틱·B3 버프 강탈",
+          "missing": "화상 틱 및 강탈 처리 근거/계약",
+          "required": "지속 피해와 버프 이동 별도 검증",
+          "impact": "기본 공격과 버스트는 정량화했으며 화상 피해와 버프 이동은 제외",
           "observation": "observations/eternal.md"
         }
       ]
