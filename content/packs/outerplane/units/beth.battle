@@ -41,4 +41,7 @@
   (trigger beth-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment beth-ee) scissor-alert
   (trigger beth-demonic-twin action_finished enemy unlimited
+   (when (has_status event_source beth-bleed)) (targets self (gauge 70%p))))
+ (unlock (equipment beth-ee-plus10) scissor-alert
+  (trigger beth-demonic-twin action_finished enemy unlimited
    (when (has_status event_source beth-bleed)) (targets self (gauge 70%p)))))

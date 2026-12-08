@@ -93,10 +93,11 @@ let growthReplacesCritAndKeepsAssembledOwnerSeparate (growth:int) (assembled:boo
     eq (if assembled then [] else expected) (names "b")
     eq ap r.State.Units["b"].ActionPoints
 
-[<TestCase(false, 0)>]
-[<TestCase(true, 70)>]
-let gearAdvancesOnEnemyActionWithBleeding (gear:bool) (gauge:int) =
-    let gear = if gear then "(equipment beth-ee)" else ""
+[<TestCase("", 0)>]
+[<TestCase("(equipment beth-ee)", 70)>]
+[<TestCase("(equipment beth-ee-plus10)", 70)>]
+[<TestCase("(equipment beth-ee beth-ee-plus10)", 70)>]
+let gearAdvancesOnEnemyActionWithBleeding (gear:string) (gauge:int) =
     let r = run $"""
 (scenario (seed 89) (max_turns 1)
  (fighter b beth blue (growth 3) {gear})
