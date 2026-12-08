@@ -41,4 +41,8 @@
  (unlock (equipment alpha-ee) wailing-rhapsody
    (trigger alpha-gear-effectiveness entered_battle owner 1 (targets self (apply alpha-gear-effectiveness))))
  (unlock (equipment alpha-ee-plus10) wailing-rhapsody
-   (trigger alpha-gear-effectiveness entered_battle owner 1 (targets self (apply alpha-gear-effectiveness)))))
+   (trigger alpha-gear-effectiveness entered_battle owner 1 (targets self (apply alpha-gear-effectiveness))))
+ (unlock (equipment alpha-ee-plus10) wailing-rhapsody
+   (trigger alpha-gear-defeat death owner (per_action 1) (target enemy)
+     (when (event_attack_defeat))
+     (targets self (apply alpha-gear-effectiveness)))))

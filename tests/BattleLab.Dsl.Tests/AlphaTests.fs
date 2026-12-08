@@ -142,3 +142,21 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor night-at-the-opera {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("(equipment alpha-ee)", 100, 1)>]
+[<TestCase("(equipment alpha-ee-plus10)", 100, 2)>]
+[<TestCase("(equipment alpha-ee-plus10)", 10000, 1)>]
+let onlyPlusTenRefreshesEffectivenessOnAttackDefeat equipment hp applications =
+    let result = run $"""
+    (unit target (stats (speed 1) (max_hp {hp})) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter a alpha blue (attack 100) (gauge 100) {equipment})
+      (fighter enemy target red) (fighter reserve target red (max_hp 10000))
+      (act a wailing-rhapsody enemy)
+      (act a wailing-rhapsody reserve))
+    """
+    let defeatGrants = result.Events |> List.filter (function
+      | StatusApplied("a","alpha-gear-effectiveness",_)
+      | StatusRefreshed("a","alpha-gear-effectiveness",_,_) -> true
+      | _ -> false)
+    eq applications defeatGrants.Length

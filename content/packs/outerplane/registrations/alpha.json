@@ -40,7 +40,7 @@
       "observations": [
         "observations/alpha.md"
       ],
-      "scope": "공격 접촉, 약화 제어, 스킬 강화·버스트·초월·장비 입장 효과",
+      "scope": "공격 피해, 약화 제어, 강화·버스트·초월과 +10 처치 후 효과 적중",
       "evidence": [
         {
           "rule": "스킬별 약화, 강화 발동률·CT, 버스트 AP·효과 및 초월 단계",
@@ -53,20 +53,16 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "공격 피해, 약화 제어, 강화·버스트·초월과 +10 처치 후 효과 적중",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "인게임 직접 비교 없음. 정량 딜러나 처치 시뮬레이션이 아닌 제어 분석 모델입니다."
+        "비공격 처치의 장비 발동 경계와 인게임 직접 비교는 미확인입니다."
       ],
       "omissions": [
-        {
-          "subject": "장비 +10 처치 효과",
-          "specification": "처치 확정 시 1턴 효과 적중 증가",
-          "missing": "장비 상태의 입장 효과 승계와 처치 후 별도 효과",
-          "required": "처치 후 장비 상태와 입장 상태 확인",
-          "impact": "공격 피해는 반영하지만 +10은 기본 입장 효과만 보존하는 가설을 유지한다.",
-          "observation": "observations/alpha.md"
-        },
         {
           "subject": "체인·협공·장비 주옵션",
           "specification": "전용 체인·협공 방어 감소, WG, 화속성 대상 효과 적중",
@@ -131,7 +127,7 @@
       "observations": [
         "observations/alpha.md"
       ],
-      "scope": "입장 시 1턴 효과 적중 +100 공통 보정",
+      "scope": "입장과 +10의 공격 처치 후 1턴 효과 적중",
       "evidence": [
         {
           "rule": "입장 시 1턴 효과 적중 +100 공통 보정",
