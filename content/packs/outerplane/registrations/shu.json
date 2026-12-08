@@ -27,25 +27,32 @@
       "sources": [
         "https://kr.outerpedia.com/characters/shu",
         "https://outerpedia.com/characters/shu",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000038.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000038.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, 2000038 단계별 원본과 Lv.120 6성 도감",
       "observations": [
         "observations/shu.md"
       ],
-      "scope": "단일·팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임",
+      "scope": "HP 비율 우선 단일 회복·B1–B3 팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임",
       "evidence": [
         {
           "rule": "단계별 회복·해제 수치, CT, B1/B2, 초월 및 전용장비 확률",
           "level": "SourceDerived"
         },
         {
-          "rule": "최대 HP 기준과 회복 배율, S2 적 대상, B2 자기 포함",
+          "rule": "S2 해제 저항과 S3 조건 ID의 관측 미확인",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "S1/B3 대상 최대 HP 계수, 자기 포함 AP, S3 조건별 대체 회복 계수",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "피해량 및 약점 게이지를 계산하지 않는 지원 모델입니다."
+        "피해량 및 약점 게이지를 계산하지 않는 지원 모델입니다.",
+        "S3 Lv.5 약화 대상 회복률은 GV 1.11.702 원본 20%를 사용합니다. 번역 툴팁의 추가 회복 문구와 차이가 있어 실전 대조가 필요합니다."
       ],
       "omissions": [
         {
@@ -57,11 +64,11 @@
           "observation": "observations/shu.md"
         },
         {
-          "subject": "B3·전용장비 주옵·초월 조립",
-          "specification": "B3 회복 강화, 화속 피격 피해 감소, 단계별 공·방·체",
-          "missing": "회복 강화량과 주옵 계수 및 레벨별 스탯 조립",
-          "required": "회복량과 스탯 관측",
-          "impact": "B3를 제공하지 않으며 조립 입력은 그대로 사용합니다.",
+          "subject": "전용장비 주옵·초월 조립",
+          "specification": "화속 피격 피해 감소, 단계별 공·방·체",
+          "missing": "주옵 계수 및 레벨별 스탯 조립",
+          "required": "스탯 및 전용장비 관측",
+          "impact": "조립 입력은 그대로 사용합니다.",
           "observation": "observations/shu.md"
         }
       ]
