@@ -11,14 +11,14 @@
  (skill twin-mega-cannon
    (slot 1) (display_name 트윈 메가 캐논)
    (input_targets enemies 1)
-   (effect attack (targets chosen (attack_contact)))
+   (effect attack (if (= burst_level 3) (targets enemies (integer_damage 1350 roll (hit 50 3 reuse) (hit 50 3 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))))) (targets chosen (integer_damage 1000 roll (hit 100 4 reuse) (hit 100 3 reuse) (hit 150 2 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0)))))))
    (effect delay (each (contacts action)
      (attempt cooldown_increase 50% normal check (raise_ultimate_cooldown 1))))
-   (level 2)
+   (level 2 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 1450 roll (hit 50 3 reuse) (hit 50 3 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))))) (targets chosen (integer_damage 1100 roll (hit 100 4 reuse) (hit 100 3 reuse) (hit 150 2 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))))))))
    (level 3 (effect delay (each (contacts action)
      (attempt cooldown_increase 75% normal check (raise_ultimate_cooldown 1)))))
    (level 4)
-   (level 5 (effect delay (each (contacts action)
+   (level 5 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 1550 roll (hit 50 3 reuse) (hit 50 3 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))))) (targets chosen (integer_damage 1200 roll (hit 100 4 reuse) (hit 100 3 reuse) (hit 150 2 reuse) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))))))) (effect delay (each (contacts action)
      (attempt cooldown_increase 100% normal check (raise_ultimate_cooldown 1)))))
    (burst 1 50 0
      (effect defense-down (each (contacts action)
@@ -26,21 +26,17 @@
    (burst 2 75 0 (effect advance (targets self (gauge 20%p))))
    (burst 3 100 5
      (input_targets none)
-     (effect attack (targets enemies (attack_contact)))
+     
      (effect raptor (targets self (follow_up crush-gear)))))
 
  (skill crush-gear
    (slot 2) (display_name 크러시 기어)
    (selectable false) (input_targets none) (cooldown 3)
-   (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment)
-     (sequence
-       (targets self (lower_cooldown destruction-blade 1))
-       (targets enemies (attack_contact prevent_responses)))
-     (targets enemies (attack_contact))))
-   (level 2)
-   (level 3)
+   (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 750 roll (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse)))))
+   (level 2 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 850 roll (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))))
+   (level 3 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 950 roll (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))))
    (level 4 (cooldown 2))
-   (level 5 (cooldown 1)))
+   (level 5 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 1100 roll (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))) (cooldown 1)))
 
  (skill destruction-blade
    (slot 3) (display_name 디스트럭션 블레이드)
@@ -49,17 +45,17 @@
      (clear_buffs all))))
    (effect punishment (when (> (dispelled_enemy_buffs action) 0)
      (targets self (apply demiurge-vlada-destroyers-punishment))))
-   (effect attack (targets enemies (attack_contact)))
+   (effect attack (targets enemies (integer_damage 950 roll (hit 75 4 reuse) (hit 70 4 reuse) (hit 60 7 reuse) (damage_rate (if (< (target_count enemies) 4) (* (- 4 (target_count enemies)) 200) 0)))))
    (effect heal-block (each enemies (attempt outerplane-heal-block 70% normal check
      (apply outerplane-heal-block))))
    (effect raptor (targets self (follow_up crush-gear)))
-   (level 2)
+   (level 2 (effect attack (targets enemies (integer_damage 1050 roll (hit 75 4 reuse) (hit 70 4 reuse) (hit 60 7 reuse) (damage_rate (if (< (target_count enemies) 4) (* (- 4 (target_count enemies)) 200) 0))))))
    (level 3 (cooldown 4)
      (effect dispel (each enemies (attempt buff_dispel 80% normal check (clear_buffs all))))
      (effect heal-block (each enemies (attempt outerplane-heal-block 80% normal check
        (apply outerplane-heal-block)))))
-   (level 4)
-   (level 5
+   (level 4 (effect attack (targets enemies (integer_damage 1150 roll (hit 75 4 reuse) (hit 70 4 reuse) (hit 60 7 reuse) (damage_rate (if (< (target_count enemies) 4) (* (- 4 (target_count enemies)) 200) 0))))))
+   (level 5 (effect attack (targets enemies (integer_damage 1350 roll (hit 75 4 reuse) (hit 70 4 reuse) (hit 60 7 reuse) (damage_rate (if (< (target_count enemies) 4) (* (- 4 (target_count enemies)) 200) 0)))))
      (effect dispel (each enemies (attempt buff_dispel 100% normal check (clear_buffs all))))
      (effect heal-block (each enemies (attempt outerplane-heal-block 100% normal check
        (apply outerplane-heal-block))))))

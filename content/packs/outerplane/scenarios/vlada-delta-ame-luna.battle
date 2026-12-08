@@ -1,6 +1,6 @@
 (scenario (seed 20260324) (max_turns 3)
  (fighter delta demiurge-delta blue (speed 1) (gauge 101) (growth 3))
- (fighter vlada demiurge-vlada blue (speed 100) (gauge 100) (growth 5)
+ (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%) (speed 100) (gauge 100) (growth 5)
    (levels (twin-mega-cannon 5) (crush-gear 5) (destruction-blade 5)))
  (fighter luna demiurge-luna red (speed 1) (growth 3))
  (fighter ame mystic-sage-ame red (speed 1) (growth 3))
