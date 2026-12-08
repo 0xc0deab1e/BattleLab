@@ -1,0 +1,1 @@
+(status gnosis-beth-team-damage (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier damage_increase flat 0.04 always dynamic))

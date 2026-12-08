@@ -1,0 +1,321 @@
+{
+  "entries": [
+    {
+      "id": "gnosis-beth",
+      "kind": "unit",
+      "name": "Gnosis Beth",
+      "file": "units/gnosis-beth.battle",
+      "dependencies": [
+        "outerplane/gnosis-beth-bleed-boss",
+        "outerplane/gnosis-beth-bleed-growth",
+        "outerplane/gnosis-beth-eternal-domain",
+        "outerplane/gnosis-beth-everlasting-bleed",
+        "outerplane/gnosis-beth-punishment",
+        "outerplane/gnosis-beth-team-damage"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": [
+        {
+          "subject": "weakness-gauge-chain-backup",
+          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "required": "weakness-gauge-chain-backup",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-beth.md"
+        },
+        {
+          "subject": "equipment-action-response-policy",
+          "specification": "+10에서만 S3 직후 적 반격/복수/신속 대응을 차단할 수 없어 장비에 의한 억제는 생략했다.",
+          "missing": "+10에서만 S3 직후 적 반격/복수/신속 대응을 차단할 수 없어 장비에 의한 억제는 생략했다.",
+          "required": "equipment-action-response-policy",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-beth.md"
+        },
+        {
+          "subject": "stealth-target-priority",
+          "specification": "S2 아군 은신은 선택/자동 공격/전체 공격에서의 대상 자격, 받는 피해 및 경계 규칙이 없어 대체하지 않았다.",
+          "missing": "S2 아군 은신은 선택/자동 공격/전체 공격에서의 대상 자격, 받는 피해 및 경계 규칙이 없어 대체하지 않았다.",
+          "required": "stealth-target-priority",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-beth.md"
+        },
+        {
+          "subject": "source-conditional-damage-mitigation",
+          "specification": "4성 출혈 대상에게 받는 피해 감소를 피해자에게 조건 없이 가산하면 범위가 달라져 생략했다.",
+          "missing": "4성 출혈 대상에게 받는 피해 감소를 피해자에게 조건 없이 가산하면 범위가 달라져 생략했다.",
+          "required": "source-conditional-damage-mitigation",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-beth.md"
+        },
+        {
+          "subject": "dynamic-periodic-source-stat",
+          "specification": "영원한 출혈의 효과 적중(7000‰)을 적용 시점에 스냅샷으로 취급했다. 틱 시점 원본 재평가, 강화 보정 합산 및 폭발 소비·잔여 턴 정산은 실전 대조가 필요하다.",
+          "missing": "영원한 출혈의 효과 적중(7000‰)을 적용 시점에 스냅샷으로 취급했다. 틱 시점 원본 재평가, 강화 보정 합산 및 폭발 소비·잔여 턴 정산은 실전 대조가 필요하다.",
+          "required": "dynamic-periodic-source-stat",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-beth.md"
+        },
+        {
+          "subject": "source-conflict",
+          "specification": "B3 묘사의 광역화와 원본의 버스트 3 대상 레인지가 충돌한다. 광역은 공개 명세를 채택하고 계수는 원본을 사용했다.",
+          "missing": "B3 묘사의 광역화와 원본의 버스트 3 대상 레인지가 충돌한다. 광역은 공개 명세를 채택하고 계수는 원본을 사용했다.",
+          "required": "source-conflict",
+          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "observation": "observations/gnosis-beth.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "그노시스 베스"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "속도형",
+        "subclass": "tactician",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ]
+      }
+    },
+    {
+      "id": "gnosis-beth-punishment",
+      "kind": "status",
+      "name": "gnosis-beth-punishment",
+      "file": "statuses/gnosis-beth-punishment.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Beth: gnosis-beth-punishment",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Beth: gnosis-beth-punishment",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-beth-eternal-domain",
+      "kind": "status",
+      "name": "gnosis-beth-eternal-domain",
+      "file": "statuses/gnosis-beth-eternal-domain.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Beth: gnosis-beth-eternal-domain",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Beth: gnosis-beth-eternal-domain",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-beth-bleed-growth",
+      "kind": "status",
+      "name": "gnosis-beth-bleed-growth",
+      "file": "statuses/gnosis-beth-bleed-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Beth: gnosis-beth-bleed-growth",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Beth: gnosis-beth-bleed-growth",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-beth-bleed-boss",
+      "kind": "status",
+      "name": "gnosis-beth-bleed-boss",
+      "file": "statuses/gnosis-beth-bleed-boss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Beth: gnosis-beth-bleed-boss",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Beth: gnosis-beth-bleed-boss",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-beth-team-damage",
+      "kind": "status",
+      "name": "gnosis-beth-team-damage",
+      "file": "statuses/gnosis-beth-team-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Beth: gnosis-beth-team-damage",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Beth: gnosis-beth-team-damage",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "gnosis-beth-everlasting-bleed",
+      "kind": "status",
+      "name": "gnosis-beth-everlasting-bleed",
+      "file": "statuses/gnosis-beth-everlasting-bleed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2025/12/01/update-12-02-tue-patch-note/",
+        "https://kr.outerpedia.com/characters/gnosis-beth",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
+      "scope": "Gnosis Beth: gnosis-beth-everlasting-bleed",
+      "observations": [
+        "observations/gnosis-beth.md"
+      ],
+      "evidence": [
+        {
+          "rule": "Gnosis Beth: gnosis-beth-everlasting-bleed",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실전 전투가 아닌 합성 재현."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "gnosis-beth-rank-one",
+      "file": "scenarios/gnosis-beth-rank-one.battle",
+      "definitions": [
+        "outerplane/gnosis-beth"
+      ],
+      "description": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비"
+    }
+  ]
+}
