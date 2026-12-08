@@ -30,12 +30,18 @@
         "https://kr.outerpedia.com/characters/k",
         "https://outerpedia.com/characters/k",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000001.json",
-        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/"
+        "https://annoucements.outerplane.major7.kr/2026/01/26/260127_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 고정 레벨별 원본 및 공식 1/27 패치",
       "evidence": [
         {
           "rule": "스킬 레벨·장비·버스트는 고정 원본과 한국어 명세를 대조",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
         }
       ],
@@ -56,11 +62,11 @@
           "observation": "observations/k.md"
         },
         {
-          "subject": "피해·실드·WG·장비 기본 속성",
-          "specification": "정량 피해, 공격력 비례 B2 실드, 장비 속성 피해 감소, 체인 피니시",
-          "missing": "피해·실드·장비 속성 계수와 WG/체인 모형 미확인",
-          "required": "공식 수치 또는 통제된 관측, WG/체인 계약",
-          "impact": "피해·실드·체인 결과를 예측하지 않음",
+          "subject": "실드·WG·장비·이레귤러 피해",
+          "specification": "B2 실드, 장비 피해 감소, 체인 및 이레귤러 피해",
+          "missing": "추가 효과의 대상·계수·발동 확인",
+          "required": "게임 관측과 관계된 엔진 계약 확인",
+          "impact": "일반·버스트 피해는 반영하며 추가 대상 보정과 실드·체인은 별도 검수",
           "observation": "observations/k.md"
         },
         {
