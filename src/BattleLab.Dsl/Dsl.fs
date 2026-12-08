@@ -725,7 +725,7 @@ module Dsl =
                 | "modifier", _ -> item::mods,trigs,rest
                 | "trigger", _ -> mods,item::trigs,rest
                 | _ -> mods,trigs,item::rest) ([],[],[])
-        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"immunity";"burst_cost_reduction"] (List.rev rest)
+        let opts = byName ["duration";"duration_tick";"ends_on_holder_death";"ends_on_source_death";"stacking";"modifier_refresh";"category";"dispellable";"blocks_action";"blocks_reaction_skills";"basic_skill_only";"provoke_to_source";"blocks_healing";"block_buffs";"turn_start_damage";"periodic_damage";"element";"attack_element_advantage";"immunity";"burst_cost_reduction"] (List.rev rest)
         let periodic =
             match Map.tryFind "periodic_damage" opts with
             | None -> None
@@ -840,11 +840,17 @@ module Dsl =
                 | "ap_reduction" -> ImmuneToEffect ActionPointReduction
                 | _ -> ImmuneToEffect(StatusEffect(reference statuses node)))
             |> Set.ofList
-        let element =
-            arg n "element" opts |> Option.map (fun node ->
-                match atom node with
-                | "neutral" -> Neutral | "fire" -> Fire | "water" -> Water | "earth" -> Earth
-                | "light" -> Light | "dark" -> Dark | _ -> fail node "Unknown element")
+        let elementOverride = arg n "element" opts |> Option.map element
+        let attackAdvantage =
+            match Map.tryFind "attack_element_advantage" opts with
+            | None -> Set.empty
+            | Some [Atom(_, "all")] -> Set.ofList [Fire; Water; Earth; Light; Dark]
+            | Some [] -> fail n "Expected all or one or more target elements"
+            | Some targets ->
+                targets |> List.map (fun node ->
+                    match element node with
+                    | Neutral -> fail node "An untyped target cannot be listed as an element"
+                    | target -> target) |> Set.ofList
         let plans = List.rev triggers |> List.map (trigger statuses Set.empty)
         let ids = List.map (fun (plan: Trigger) -> plan.Id) plans
         if List.distinct ids <> ids then fail n "Duplicate status trigger"
@@ -852,7 +858,8 @@ module Dsl =
             { StatusPolicy.create id with
                 Duration = duration; StackPolicy = stacking; ModifierRefresh = refresh
                 Category = category; Dispellable = dispellable; Modifiers = List.rev modifiers |> List.map modifier
-                DurationTick = tick; Immunities = immunity; ElementOverride = element
+                DurationTick = tick; Immunities = immunity; ElementOverride = elementOverride
+                AttackAdvantageAgainst = attackAdvantage
                 EndsOnHolderDeath = arg n "ends_on_holder_death" opts |> Option.map boolean |> Option.defaultValue false
                 EndsOnSourceDeath = arg n "ends_on_source_death" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false

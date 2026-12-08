@@ -96,6 +96,29 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 상태 정의와 동일성
 
+### 공격 상성 우위
+
+상태에 `(attack_element_advantage all)` 또는 `(attack_element_advantage light dark)`를 선언한다. `all`은 불·물·땅·빛·어둠을 대상으로 하고 속성이 없는 `neutral`에는 기본 상성을 적용한다. 목록 문법은 다섯 속성 중 하나 이상을 받는다. 여러 상태가 활성화되어 있으면 대상 목록의 합집합을 사용한다. 기본 우위와 강제 우위가 겹쳐도 기존 우위 배율은 한 번 적용한다.
+
+공격을 실제 수행하는 유닛의 활성 상태와 각 대상의 현재 유효 속성으로 판정한다. 이 규칙은 `scaled_damage`, `integer_damage`, `(element_advantage ATTACKER TARGET)`에서 같다. 속성 자체와 `element_is`는 기존 값을 사용한다. 일반 공격과 반격·협공·추가타에 같은 규칙을 적용하며 광역 공격은 대상마다 계산한다. 피해 리터럴, 고정 추가 피해, 지속 피해, 비정량 접촉은 기존 정산을 사용한다. 명중·치명·약화 적용 등 별도의 유리 상성 부수 효과는 관측 범위 밖이다.
+
+상시 패시브는 해제 불가 영구 상태를 입장에서 부여한다. 성장 패시브는 해당 스킬의 `unlock`에 입장 트리거를 등록한다. 아래 두 트리거는 각각 상시 우위와 성장 5 이상 조건의 독립 예제다. 일시적 효과에는 원하는 `duration`과 부여 경계를 사용한다. 상태가 해제되거나 만료되면 다음 판정부터 남은 상태 또는 기본 상성을 사용한다.
+
+```lisp
+(status all-element-edge (dispellable false)
+  (attack_element_advantage all))
+(status light-dark-edge (dispellable false)
+  (attack_element_advantage light dark))
+
+;; 상시형 유닛 정의 내부
+(passive (trigger grant-edge entered_battle owner 1
+  (targets self (apply all-element-edge))))
+
+;; 성장형 유닛 정의 내부. strike는 그 유닛의 기존 스킬 ID
+(unlock (growth 5) strike (trigger growth-edge entered_battle owner 1
+  (targets self (apply light-dark-edge))))
+```
+
 `(event_status_end expired|dispelled|forced|depleted|source_death|end_condition|inverted|detonated|transferred|replaced)`는 종료 이유를 판별한다. 교체는 `status_replaced` 트리거에서, 나머지는 `status_removed` 트리거에서 읽는다. `ended_status_value`, `ended_status_stacks`, `ended_status_turns`는 제거되거나 교체된 인스턴스의 스냅샷을 읽는다. 턴 수는 유한 상태에만 존재한다. 보유자 사망이나 부활 시 종료는 기존 `end_condition` 이유를 사용한다.
 
 `(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.

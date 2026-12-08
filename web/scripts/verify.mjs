@@ -102,6 +102,26 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
+        (status edge (category buff) (attack_element_advantage water))
+        (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))
+          (skill cast (input_targets none)
+            (effect grant (targets self (apply edge)))
+            (effect condition (each enemies (when (element_advantage actor target) (ap 1))))
+            (effect old (targets enemies (scaled_damage (stat actor attack) 1 (critical never))))
+            (effect new (targets enemies (integer_damage 1000 normal)))
+            (effect clear (targets self (clear_buffs 1)))
+            (effect restored (targets enemies (integer_damage 1000 normal)))))
+        (unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+        (scenario (seed 0) (max_turns 1) (fighter a caster red (gauge 100))
+          (fighter w dummy blue (element water)) (fighter d dummy blue (element dark)) (act a cast))
+    ` }] });
+    const attackRequests = id => attackAdvantage.events.filter(event =>
+        event.kind === 'damage_resolved' && event.data.context.targetId === id).map(event => event.data.context.requested);
+    assert.deepEqual(attackRequests('w'), [120, 120, 80]);
+    assert.deepEqual(attackRequests('d'), [100, 100, 100]);
+    assert.equal(attackAdvantage.state.units.find(unit => unit.id === 'w').actionPoints, 1);
+    assert.equal(attackAdvantage.state.drawCount, '0');
     const periodic = await bothData({ op: 'batch', documents: [{ file: 'periodic-status.battle', source: `
         (status fire (category debuff) (duration owner_turn_end 3)
           (periodic_damage fire owner_turn_end (fixed 12) 1000 snapshot once))

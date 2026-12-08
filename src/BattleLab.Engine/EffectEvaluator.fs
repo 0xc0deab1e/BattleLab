@@ -297,7 +297,7 @@ module EffectEvaluator =
         | HasElementAdvantage(attacker, target) ->
             resolveUnit context attacker |> Result.bind (fun a ->
                 resolveUnit context target |> Result.map (fun b ->
-                    Rational.compare (DamageFormula.elementMultiplier (EffectiveStats.element a) (EffectiveStats.element b)) (Rational.ofInt 1) > 0))
+                    EffectiveStats.attackElementMultiplier a b = DamageFormula.advantageMultiplier))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)
         | HasCombatTag(reference, tag) -> resolveUnit context reference |> Result.map (fun unit -> Set.contains tag unit.CombatTags)
@@ -444,7 +444,9 @@ module EffectEvaluator =
                               FinalDamageIncrease = attackerStat FinalDamageIncreaseStat
                               FinalDamageReduction = defenderStat FinalDamageReductionStat }
                         addDamageBonuses context input (attackerStat CriticalRateStat) bonuses
-                        |> Result.map (fun (adjusted, rate) -> ApplyScaledDamage(target.Id, adjusted, rate, skill.Critical, DamagePolicy.standard)))))
+                        |> Result.map (fun (adjusted, rate) ->
+                            let elementMultiplier = EffectiveStats.attackElementMultiplier attacker target
+                            ApplyScaledDamage(target.Id, adjusted, elementMultiplier, rate, skill.Critical, DamagePolicy.standard)))))
 
     let private truncate (value: Rational) = value.Numerator / value.Denominator
     let private toPermille value = truncate (Rational.multiply value (Rational.ofInt 1000))
@@ -490,7 +492,7 @@ module EffectEvaluator =
                                       Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
                                       PiercePowerRate = toPermille (attackStat PenetrationStat); FlatPiercePower = if skill.IgnoreDefense then 0I else flat
                                       DamageRate = rate NormalHit
-                                      ElementRate = toPermille (DamageFormula.elementMultiplier (EffectiveStats.element actor) (EffectiveStats.element target))
+                                      ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
                                       FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
                                 let plan =
                                     { Input = input; CriticalDamageRate = rate CriticalHit
@@ -814,7 +816,8 @@ module EffectEvaluator =
                 match operation with
                 | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = damagePolicy })
                 | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = damagePolicy })
-                | ApplyScaledDamage(id, input, rate, critical, _) -> ApplyScaledDamage(id, input, rate, critical, damagePolicy)
+                | ApplyScaledDamage(id, input, elementMultiplier, rate, critical, _) ->
+                    ApplyScaledDamage(id, input, elementMultiplier, rate, critical, damagePolicy)
                 | ApplyIntegerDamage(id, plan, _) -> ApplyIntegerDamage(id, plan, damagePolicy)
                 | _ -> operation
         let rec program (context: Context) work =
