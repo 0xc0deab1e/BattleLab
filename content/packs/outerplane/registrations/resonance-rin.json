@@ -31,7 +31,9 @@
         "https://kr.outerpedia.com/characters/resonance-rin",
         "https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters-slug-to-id.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / 공식 2026-09-08",
       "limitations": [
@@ -48,11 +50,11 @@
           "observation": "observations/resonance-rin.md"
         },
         {
-          "subject": "5★ 피해 감소·정량 피해·장비·협공 보너스·WG/체인",
-          "specification": "화속성 출처 받는 최종 피해 −40%, 전용장비 피해 보정 및 피해/WG 계수",
-          "missing": "피해 출처 원소 조건, 보스 분류, 피해 계수 및 WG 계약",
-          "required": "기존 피해 계약 대조와 별도 피해 실측",
-          "impact": "현재 모델은 턴 순환·팀 스탯 지원만 검증합니다.",
+          "subject": "5★ 피해 감소·장비·협공 보너스·WG/체인",
+          "specification": "5★ 피해 감소·장비·협공 보너스·WG/체인",
+          "missing": "조건의 정확한 대상과 발동 단계",
+          "required": "원본 효과 및 실제 동작 비교",
+          "impact": "일반/버스트와 단일 적 거합 피해를 반영합니다. 다수 대상 거합, 기타 피해 감소·장비·체인은 별도 검수합니다.",
           "observation": "observations/resonance-rin.md"
         }
       ],
@@ -68,6 +70,10 @@
         {
           "rule": "고유 중첩 분류 및 거합 다중 대상 경계",
           "level": "Hypothesis"
+        },
+        {
+          "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
+          "level": "SourceDerived"
         }
       ]
     },

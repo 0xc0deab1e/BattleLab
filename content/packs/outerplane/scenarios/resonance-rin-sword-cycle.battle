@@ -3,7 +3,7 @@
 (unit resonance-rin-practice-ally (stats (speed 1) (max_hp 1000))
  (skill wait (input_targets none)))
 (scenario (seed 17) (max_turns 3)
- (fighter r resonance-rin blue (growth 6) (gauge 100) (ap 55)
+ (fighter r resonance-rin blue (attack 100) (critical_rate 0%) (damage_increase 0%) (growth 6) (gauge 100) (ap 55)
    (levels (the-one-true-sword-path 5)))
  (fighter a resonance-rin-practice-ally blue)
  (fighter e resonance-rin-practice-foe red)
