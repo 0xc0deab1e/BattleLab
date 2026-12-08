@@ -1,0 +1,2 @@
+(status rhona-ee-speed (category unique) (dispellable false) (duration permanent) (stacking replace) 
+ (modifier speed flat 40 always dynamic))

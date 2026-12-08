@@ -1,0 +1,297 @@
+{
+  "entries": [
+    {
+      "id": "rhona",
+      "kind": "unit",
+      "name": "Rhona",
+      "file": "units/rhona.battle",
+      "dependencies": [
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-defense-up",
+        "outerplane/rhona-boss-penetration",
+        "outerplane/rhona-ee-active",
+        "outerplane/rhona-ee-speed",
+        "outerplane/rhona-ee-water",
+        "outerplane/rhona-growth-4",
+        "outerplane/rhona-growth-6"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/character-release.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+      "evidence": [
+        {
+          "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "게임 실제 계정·전투의 실행 데이터는 검증하지 않았다."
+      ],
+      "omissions": [
+        {
+          "subject": "chain-wg",
+          "specification": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "missing": "체인 스킬·약점 게이지·체인 전용 부가 효과",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/rhona.md"
+        },
+        {
+          "subject": "assist-clips",
+          "specification": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "missing": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/rhona.md"
+        },
+        {
+          "subject": "per-target-penetration",
+          "specification": "보스에게만 관통 +30%p인 광역/2대상 공격의 비율 관통은 현재 정수 피해 DSL에서 대상별로 별도 전달할 수 없다.",
+          "missing": "보스에게만 관통 +30%p인 광역/2대상 공격의 비율 관통은 현재 정수 피해 DSL에서 대상별로 별도 전달할 수 없다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/rhona.md"
+        },
+        {
+          "subject": "equipment-source-element-resistance",
+          "specification": "전용장비 주옵션의 수속성 공격 출처 한정 피해 감소는 별도 적용하지 않는다.",
+          "missing": "전용장비 주옵션의 수속성 공격 출처 한정 피해 감소는 별도 적용하지 않는다.",
+          "required": "자료 확인 또는 해당 범용 엔진 지원",
+          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
+          "observation": "observations/rhona.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "로나"
+      },
+      "profile": {
+        "element": "earth",
+        "battleType": "공격형",
+        "subclass": "브루저",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-04-19"
+      }
+    },
+    {
+      "id": "rhona-growth-4",
+      "kind": "status",
+      "name": "rhona-growth-4",
+      "file": "statuses/rhona-growth-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rhona-growth-6",
+      "kind": "status",
+      "name": "rhona-growth-6",
+      "file": "statuses/rhona-growth-6.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rhona-ee-active",
+      "kind": "status",
+      "name": "rhona-ee-active",
+      "file": "statuses/rhona-ee-active.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rhona-ee-water",
+      "kind": "status",
+      "name": "rhona-ee-water",
+      "file": "statuses/rhona-ee-water.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rhona-ee-speed",
+      "kind": "status",
+      "name": "rhona-ee-speed",
+      "file": "statuses/rhona-ee-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rhona-boss-penetration",
+      "kind": "status",
+      "name": "rhona-boss-penetration",
+      "file": "statuses/rhona-boss-penetration.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://kr.outerpedia.com/characters/rhona",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "observations": [
+        "observations/rhona.md"
+      ],
+      "scope": "고정 원본에 따른 캐릭터 전용 상태",
+      "evidence": [
+        {
+          "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "rhona-burst-recovery",
+      "file": "scenarios/rhona-burst-recovery.battle",
+      "definitions": [
+        "outerplane/rhona"
+      ],
+      "description": "Lv5 B1 recovers 25% Max HP and grants two-turn Defense Up."
+    }
+  ]
+}

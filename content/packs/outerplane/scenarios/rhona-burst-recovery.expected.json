@@ -1,0 +1,38 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "x": 750,
+    "e": 9265
+  },
+  "skills": [
+    "tidal-wave"
+  ],
+  "checks": {
+    "x": {
+      "actionPoints": 20,
+      "gauge": "0",
+      "cooldowns": {
+        "tidal-wave": 2
+      },
+      "statuses": [
+        "outerplane-defense-up"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": []
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "tidal-wave",
+      "burstLevel": 1
+    }
+  ]
+}
