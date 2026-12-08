@@ -21,7 +21,8 @@
       "file": "units/cindy.battle",
       "dependencies": [
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/cindy-gear-speed-damage"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,7 +35,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 스킬 강화 수준별 원본 JSON",
-      "scope": "전원 공격·속도 증가, 전원 강화 효과 연장, 버스트 속도, 전용장비 게이지, 6성 입장 AP",
+      "scope": "아군 공격·속도 및 버프 연장, 버스트와 +10 속도 피해율 보정",
       "observations": [
         "observations/cindy.md"
       ],
@@ -50,20 +51,16 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "아군 공격·속도 및 버프 연장, 버스트와 +10 속도 피해율 보정",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "정량 피해와 체인을 계산하지 않는 턴 순환 모델입니다."
+        "WG·전용 협공과 체인을 계산하지 않습니다."
       ],
       "omissions": [
-        {
-          "subject": "장비 추가 피해·WG·협공 고유 효과",
-          "specification": "장비 추가 피해·WG·협공 고유 효과",
-          "missing": "추가 조건의 정확한 수치와 발동 시점",
-          "required": "원본 레코드와 실전 관측 비교",
-          "impact": "장비 조건과 WG·전용 협공 효과는 별도 검수합니다.",
-          "observation": "observations/cindy.md"
-        },
         {
           "subject": "성장·장비 스탯",
           "specification": "초월별 장비 미착용 기본 스탯과 화속성 상대 장비 피해 감소",
@@ -73,6 +70,36 @@
           "observation": "observations/cindy.md"
         }
       ]
+    },
+    {
+      "id": "cindy-gear-speed-damage",
+      "kind": "status",
+      "name": "신디 +10 스톰 크리스탈 피해율 적용 범위",
+      "file": "statuses/cindy-gear-speed-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/cindy",
+        "https://outerpedia.com/characters/cindy",
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000031.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/26/pn/",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.702",
+      "scope": "신디 +10 스톰 크리스탈 피해율 적용 범위",
+      "observations": [
+        "observations/cindy.md"
+      ],
+      "evidence": [
+        {
+          "rule": "신디 +10 스톰 크리스탈 피해율 적용 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [

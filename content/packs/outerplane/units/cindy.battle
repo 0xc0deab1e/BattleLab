@@ -16,16 +16,22 @@
    (level 5 (cooldown 3)))
  (skill storm-crystal (slot 3) (display_name 스톰 크리스탈)
    (input_targets none) (cooldown 5) (damage_policy area allow_revival)
-   (effect attack (targets enemies (integer_damage 1160 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (> burst_level 0) (stat actor speed) 0)))))
+   (effect gear-damage-start (sequence))
+   (effect attack (targets enemies (integer_damage 1160 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0)))))
+   (effect gear-damage-end (sequence))
    (effect extend (chance 70% (targets allies (extend_buffs 1)) (sequence)))
-   (level 2 (effect attack (targets enemies (integer_damage 1210 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (> burst_level 0) (stat actor speed) 0))))))
+   (level 2 (effect attack (targets enemies (integer_damage 1210 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0))))))
    (level 3 (effect extend (chance 85% (targets allies (extend_buffs 1)) (sequence))))
    (level 4 (cooldown 4))
-   (level 5 (effect attack (targets enemies (integer_damage 1360 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (> burst_level 0) (stat actor speed) 0))))) (effect extend (targets allies (extend_buffs 1))))
+   (level 5 (effect attack (targets enemies (integer_damage 1360 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0))))) (effect extend (targets allies (extend_buffs 1))))
    (burst 1 60 0 (effect burst-speed (targets self (apply outerplane-speed-up))))
    (burst 2 90 3)
    (burst 3 120 5 (effect burst-speed (each self
-     (apply outerplane-speed-up) (extend_status outerplane-speed-up 1)))))
+     (apply_for outerplane-speed-up 2)))))
+ (unlock (equipment cindy-ee-plus10) storm-crystal
+   (effect gear-damage-start (targets self (apply cindy-gear-speed-damage))))
+ (unlock (equipment cindy-ee-plus10) storm-crystal
+   (effect gear-damage-end (targets self (force_remove cindy-gear-speed-damage))))
  (unlock (growth 6) shooting-crystal
    (trigger cindy-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment cindy-ee) storm-crystal
