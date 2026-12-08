@@ -18,6 +18,13 @@ let private pack =
 let private run source =
     Dsl.loadMany (("tamamo-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+
+let private runCoefficient scenario =
+    let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
+    let unitPath = Path.Combine(root, "units/tamamo-no-mae.battle")
+    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
 [<TestCase("earth", 1, true, 3, false)>]
 [<TestCase("earth", 4, true, 3, true)>]
 [<TestCase("earth", 5, true, 2, true)>]
@@ -39,7 +46,7 @@ let counterTargetsAttackerAndBypassesResistanceOnlyForEarth element level bypass
     eq cooldown result.State.Units["t"].Cooldowns["nirvanas-inferno"]
     let indexed = List.indexed result.Events
     let contact = indexed |> List.pick (function
-        | index, UnquantifiedAttackHit(trace, "foe", _) when trace.Action.Choice.SkillId = "nirvanas-inferno" -> Some index
+        | index, DamageResolved row when row.Context.TargetId = "foe" && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "nirvanas-inferno")) -> Some index
         | _ -> None)
     let checks = indexed |> List.choose (function
         | index, EffectApplicationChecked report -> Some(index, report)
@@ -67,7 +74,7 @@ let defenseChanceAndResistanceFollowLevelAndBurst level burst ap rate =
     let source = $"""
     {dummy}
     (scenario (seed 17) (max_turns 1)
-      (fighter t tamamo-no-mae blue (growth 3) (gauge 100) (ap {ap}) (effectiveness 0) (levels (reign-of-terror {level})))
+      (fighter t tamamo-no-mae blue (max_hp 500) (critical_rate 0%%) (growth 3) (gauge 100) (ap {ap}) (effectiveness 0) (levels (reign-of-terror {level})))
       (fighter foe tamamo-fixture-dummy red (resilience 999))
       (act t reign-of-terror {choice} foe))
     """
@@ -82,11 +89,11 @@ let defenseChanceAndResistanceFollowLevelAndBurst level burst ap rate =
         eq (Some 1) result.State.Units["foe"].Statuses["tamamo-defense-down-short"].Head.RemainingTurns
 
 [<Test>]
-let burstThreeClearsTheRemainingUltimateCooldownWithoutInventingDamage () =
+let burstThreeClearsTheRemainingUltimateCooldown () =
     let source = $"""
     {dummy}
     (scenario (seed 17) (max_turns 2)
-      (fighter t tamamo-no-mae blue (growth 5) (gauge 100) (ap 160) (speed 200)
+      (fighter t tamamo-no-mae blue (max_hp 500) (critical_rate 0%%) (growth 5) (gauge 100) (ap 160) (speed 200)
         (levels (eternal-enlightenment 3)))
       (fighter foe tamamo-fixture-dummy red (resilience 999))
       (act t eternal-enlightenment)
@@ -95,7 +102,7 @@ let burstThreeClearsTheRemainingUltimateCooldownWithoutInventingDamage () =
     let result = run source
     eq 0 (Map.tryFind "eternal-enlightenment" result.State.Units["t"].Cooldowns |> Option.defaultValue 0)
     eq 0 result.State.Units["t"].ActionPoints
-    eq 1000 result.State.Units["foe"].Hp
+    eq 694 result.State.Units["foe"].Hp
 
 [<Test>]
 let plusTenAddsAnIndependentFiftyPercentAttemptOnlyOnTamamosAssist () =
@@ -104,7 +111,7 @@ let plusTenAddsAnIndependentFiftyPercentAttemptOnlyOnTamamosAssist () =
     (unit tamamo-fixture-helper (stats (speed 1) (max_hp 1000)) (skill call (input_targets enemies 1)
       (effect call (targets other_allies (assist)))))
     (scenario (seed 17) (max_turns 1)
-      (fighter t tamamo-no-mae blue (growth 3) (equipment tamamo-no-mae-ee-plus10))
+      (fighter t tamamo-no-mae blue (max_hp 500) (critical_rate 0%%) (growth 3) (equipment tamamo-no-mae-ee-plus10))
       (fighter h tamamo-fixture-helper blue (gauge 100))
       (fighter foe tamamo-fixture-dummy red)
       (act h call foe))
@@ -133,3 +140,66 @@ let teamRecoveryAndEntryGrowthRespectAssembledSelfStats input selfGrowth =
     eq 25 result.State.Units["t"].ActionPoints
     eq selfGrowth (Map.containsKey "tamamo-growth-effectiveness" result.State.Units["t"].Statuses)
     eq true (Map.containsKey "tamamo-growth-effectiveness" result.State.Units["ally"].Statuses)
+
+[<TestCase(1,0,125)>]
+[<TestCase(2,0,135)>]
+[<TestCase(3,0,135)>]
+[<TestCase(4,0,145)>]
+[<TestCase(5,0,145)>]
+[<TestCase(1,1,125)>]
+[<TestCase(5,1,145)>]
+[<TestCase(1,2,125)>]
+[<TestCase(5,2,145)>]
+[<TestCase(1,3,168)>]
+[<TestCase(5,3,188)>]
+let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor tamamo-no-mae blue (gauge 100) (growth 5) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (reign-of-terror {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor reign-of-terror {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,180)>]
+[<TestCase(2,0,190)>]
+[<TestCase(3,0,200)>]
+[<TestCase(4,0,200)>]
+[<TestCase(5,0,200)>]
+let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
+    let target = if "enemy"="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor tamamo-no-mae blue  (growth 3) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (nirvanas-inferno {level})))
+      (fighter enemy coefficient-dummy red (gauge 100))
+      (fighter ally coefficient-dummy blue) (act enemy tap ally))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase(1,0,118)>]
+[<TestCase(2,0,128)>]
+[<TestCase(3,0,138)>]
+[<TestCase(4,0,138)>]
+[<TestCase(5,0,148)>]
+let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
+    let target = if ""="" then "" else " enemy"
+    let burst = if tier=0 then "" else $" (burst {tier})"
+    let scenario = $"""
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000)) (element fire)
+      (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
+    (scenario (seed 89) (max_turns 1)
+      (fighter actor tamamo-no-mae blue (gauge 100) (growth 3) (ap 300) (attack 100) (max_hp 500)
+        (critical_rate 0%%) (damage_increase 0%%) (levels (eternal-enlightenment {level})))
+      (fighter enemy coefficient-dummy red )
+       (act actor eternal-enlightenment {burst}{target}))"""
+    let result = runCoefficient scenario
+    eq (10000 - damage) result.State.Units["enemy"].Hp

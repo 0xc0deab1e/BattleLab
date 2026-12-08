@@ -5,9 +5,9 @@
     "kind": "ongoing"
   },
   "hp": {
-    "t": 7326,
+    "t": 500,
     "ally": 900,
-    "foe": 1000
+    "foe": 760
   },
   "skills": [
     "strike",
