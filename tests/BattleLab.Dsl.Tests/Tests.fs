@@ -10,6 +10,32 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+let quantifiedResponseFixture = """
+(unit caster (stats (speed 150) (max_hp 100) (attack 10))
+ (passive (trigger reward attack_hit owner unlimited (targets self (ap 9))))
+ (skill strike (input_targets enemies 1)
+  (effect hit (targets chosen (integer_damage 1000 critical)))
+  (level 2 (damage_policy single allow_revival (suppress_responses counter swift_response)))))
+(unit defender (stats (speed 5) (max_hp 100))
+ (skill wait (input_targets none))
+ (passive (trigger counter attack_hit enemy unlimited (target owner) (kind counter) (targets self (ap 1))))
+ (passive (trigger revenge attack_hit enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
+ (passive (trigger swift attack_hit enemy unlimited (target owner) (kind swift_response) (targets self (ap 4)))))
+(scenario (seed 5) (max_turns 1) (fighter a caster blue (gauge 100) (levels (strike LEVEL)))
+ (fighter b defender red) (act a strike b))
+"""
+
+[<TestCase(1,7)>]
+[<TestCase(2,2)>]
+let quantifiedResponsePolicyFiltersOnlyTheSpecifiedEnemyResponses level expected =
+    let result = quantifiedResponseFixture.Replace("LEVEL",string level) |> load |> ok |> Scenario.run |> ok
+    let hits = result.Events |> List.choose (function AttackHit hit -> Some(hit.Result.HpLost,hit.Result.Context.Profile.IsCritical) | _ -> None)
+    eq [15,true] hits
+    eq 9 result.State.Units["a"].ActionPoints
+    eq expected result.State.Units["b"].ActionPoints
+    eq 85 result.State.Units["b"].Hp
+    eq 0I result.State.Random.DrawCount
+
 [<TestCase("all", 120, 120, 120, 120)>]
 [<TestCase("light dark", 80, 100, 120, 120)>]
 let attackAdvantageIsResolvedPerTargetAcrossBothFormulas elements water fire light dark =

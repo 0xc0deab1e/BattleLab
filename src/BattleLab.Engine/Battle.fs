@@ -256,7 +256,7 @@ module Battle =
         (Map.tryFind action.ActorId state.Units
          |> Option.exists (fun unit -> unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksReactionSkills)))
 
-    let private permitsReaction preventsOtherResponses (state: BattleState) (origin: ActionTrace option) event (action: PendingAction) =
+    let private permitsReaction preventsOtherResponses (state: BattleState) (origin: ActionTrace option) (damage: DamageContext option) event (action: PendingAction) =
         let enemies source =
             match Map.tryFind action.ActorId state.Units, Map.tryFind source state.Units with
             | Some responder, Some attacker -> responder.Team <> attacker.Team
@@ -269,7 +269,15 @@ module Battle =
             | _ -> false
         let protectedAction =
             origin |> Option.exists (fun trace -> trace.PreventsEnemyResponses && enemies trace.Action.ActorId)
-        if sealedSkill state action then false
+        let suppressedDamage =
+            let response =
+                match action.Kind with
+                | Counter -> Some SuppressCounter | Revenge -> Some SuppressRevenge
+                | SwiftResponse -> Some SuppressSwiftResponse | _ -> None
+            damage |> Option.exists (fun hit ->
+                hit.Profile.IsAttackHit && enemies hit.SourceId
+                && (response |> Option.exists (fun kind -> hit.Profile.Policy.SuppressedResponses.Contains kind)))
+        if sealedSkill state action || suppressedDamage then false
         else
             match action.Kind with
             | Reaction | Assist -> true
@@ -465,7 +473,7 @@ module Battle =
                 | _ -> origin |> Option.map _.Action
             let scheduled =
                 rules.OnEvent execution.State legacyOrigin event
-                |> List.filter (permitsReaction preventsOtherResponses execution.State origin event)
+                |> List.filter (permitsReaction preventsOtherResponses execution.State origin damage event)
                 |> List.fold (fun current action ->
                     { current with Reactions = { Action = action; ParentAction = origin |> Option.map _.Id
                                                  Trigger = None; Invocation = None } :: current.Reactions }) logged
@@ -496,7 +504,7 @@ module Battle =
                             | _ -> None
                     match plan.Observe execution.State roles |> Result.map (Option.bind resolveBasic) with
                     | Error error -> { current with Failure = Some(EffectFailed(ownerAction, error)) }
-                    | Ok(Some action) when permitsReaction preventsOtherResponses execution.State origin event action ->
+                    | Ok(Some action) when permitsReaction preventsOtherResponses execution.State origin damage event action ->
                         match tryReserve plan signal current with
                         | None -> current
                         | Some consume ->

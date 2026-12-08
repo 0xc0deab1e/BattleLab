@@ -225,3 +225,4 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 ## 초월 HP 보정
 
 유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.
+`(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.

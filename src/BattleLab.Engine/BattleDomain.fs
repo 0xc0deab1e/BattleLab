@@ -69,11 +69,19 @@ type Modifier =
 
 type DamageKind = AttackDamageKind | PeriodicDamage | AdditionalDamage | SharedDamage
 
-type DamagePolicy = { IsArea: bool; PreventsRevival: bool; PenetrationBonus: Rational }
+type SuppressedResponse = SuppressCounter | SuppressRevenge | SuppressSwiftResponse
+
+type DamagePolicy =
+    { IsArea: bool
+      PreventsRevival: bool
+      PenetrationBonus: Rational
+      SuppressedResponses: Set<SuppressedResponse> }
 
 [<RequireQualifiedAccess>]
 module DamagePolicy =
-    let standard = { IsArea = false; PreventsRevival = false; PenetrationBonus = Rational.ofInt 0 }
+    let standard =
+        { IsArea = false; PreventsRevival = false; PenetrationBonus = Rational.ofInt 0
+          SuppressedResponses = Set.empty }
 
 type DamageProfile =
     { Kind: DamageKind
