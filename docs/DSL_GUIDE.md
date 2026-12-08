@@ -61,7 +61,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/basi
 
 `duration`은 `owner_turn_start` 또는 `owner_turn_end`를 쓴다. 생략하면 영속 상태다. 그 밖에 `category`와 `dispellable`을 지정할 수 있다. `dynamic`은 기존 조건을 쓰고 `on_application`은 `OnApplication`으로 감싼다. `recheck_application_conditions`는 `refresh_duration`에서만 유효하다. 기본값 `keep_application_conditions`는 기존 결과를 유지한다. `add_stacks`는 결과를 유지하고 `replace`와 `independent`는 새 인스턴스에서 평가한다. `extend_status`는 동일 ID의 유한 지속시간 인스턴스 전체를 연장하는 `ExtendDefinedStatus`로 변환한다. `apply`는 상태의 재부여 정책을 사용한다. [엔진 가이드](ENGINE_GUIDE.md)
 
-미지원 폼은 의미 오류다. 개별 상태 인스턴스 연장, 사용자 정의 난수 알고리즘, AP·CP·WG와 자동 전투는 이번 범위 밖이다. 더 많은 예제는 [시나리오 폴더](../examples/scenarios)에 있다.
+미지원 폼은 의미 오류다. 자원별 구문과 전투 경계는 아래의 개별 계약에 따른다. 더 많은 예제는 [시나리오 폴더](../examples/scenarios)에 있다.
 
 
 ## 행동 선택과 콘텐츠 결합
