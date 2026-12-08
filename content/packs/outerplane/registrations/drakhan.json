@@ -1,0 +1,224 @@
+{
+  "entries": [
+    {
+      "id": "drakhan",
+      "kind": "unit",
+      "name": "Drakhan",
+      "file": "units/drakhan.battle",
+      "dependencies": [
+        "outerplane/drakhan-curse",
+        "outerplane/drakhan-ee-curse-enabled",
+        "outerplane/drakhan-ee-enabled",
+        "outerplane/drakhan-growth-critical-damage",
+        "outerplane/outerplane-critical-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/drakhan",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/royal-fang",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "observations": [
+        "observations/drakhan.md"
+      ],
+      "evidence": [
+        {
+          "rule": "일반·강화·버스트·초월·지원 범위의 전용장비",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": [
+        {
+          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
+          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "required": "equipment-main-option",
+          "impact": "메인 옵션(암속성 대상 피해 증가)과 보조 AP 옵션은 부여하지 않음",
+          "observation": "observations/drakhan.md"
+        },
+        {
+          "subject": "WG·체인 및 체인 고유 효과",
+          "specification": "WG·체인 및 체인 고유 효과",
+          "missing": "약점 게이지와 체인 공격 실행 미지원",
+          "required": "weakness-chain-combat",
+          "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
+          "observation": "observations/drakhan.md"
+        },
+        {
+          "subject": "협공 전용 클립과 고유 효과",
+          "specification": "협공 전용 클립과 고유 효과",
+          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
+          "required": "distinct-assist-skill",
+          "impact": "엔진의 일반 기본기 협공 경로를 사용",
+          "observation": "observations/drakhan.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "드레이칸"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "공격형",
+        "subclass": "어태커",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2023-11-07"
+      }
+    },
+    {
+      "id": "drakhan-curse",
+      "kind": "status",
+      "name": "drakhan-curse",
+      "file": "statuses/drakhan-curse.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/drakhan",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/royal-fang",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "저주: 피격자 최대 체력 30‰",
+      "observations": [
+        "observations/drakhan.md"
+      ],
+      "evidence": [
+        {
+          "rule": "저주: 피격자 최대 체력 30‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "drakhan-ee-enabled",
+      "kind": "status",
+      "name": "drakhan-ee-enabled",
+      "file": "statuses/drakhan-ee-enabled.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/drakhan",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/royal-fang",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "약화 대상 공격 후 게이지 +35%p 장비 표식",
+      "observations": [
+        "observations/drakhan.md"
+      ],
+      "evidence": [
+        {
+          "rule": "약화 대상 공격 후 게이지 +35%p 장비 표식",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "drakhan-ee-curse-enabled",
+      "kind": "status",
+      "name": "drakhan-ee-curse-enabled",
+      "file": "statuses/drakhan-ee-curse-enabled.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/drakhan",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/royal-fang",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "궁극기 공격 전 저주를 적용하는 +10 전용장비 표식",
+      "observations": [
+        "observations/drakhan.md"
+      ],
+      "evidence": [
+        {
+          "rule": "궁극기 공격 전 저주를 적용하는 +10 전용장비 표식",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "drakhan-growth-critical-damage",
+      "kind": "status",
+      "name": "drakhan-growth-critical-damage",
+      "file": "statuses/drakhan-growth-critical-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/drakhan",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://kr.outerpedia.com/equipment/royal-fang",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
+      "scope": "초월 critical_damage 보정 (4/6성)",
+      "observations": [
+        "observations/drakhan.md"
+      ],
+      "evidence": [
+        {
+          "rule": "초월 critical_damage 보정 (4/6성)",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "drakhan-burning-fist-burst",
+      "file": "scenarios/drakhan-burning-fist-burst.battle",
+      "definitions": [
+        "outerplane/drakhan"
+      ],
+      "description": "Burning Fist B3 uses the enhanced clip and double Curse on a Dark target."
+    }
+  ]
+}

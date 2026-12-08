@@ -1,0 +1,44 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "u": 1000,
+    "e": 9171
+  },
+  "skills": [
+    "burning-fist"
+  ],
+  "checks": {
+    "u": {
+      "actionPoints": 0,
+      "gauge": "35",
+      "cooldowns": {
+        "burning-fist": 2
+      },
+      "statuses": [
+        "drakhan-ee-curse-enabled",
+        "drakhan-ee-enabled",
+        "drakhan-growth-critical-damage"
+      ]
+    },
+    "e": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "drakhan-curse",
+        "drakhan-curse",
+        "outerplane-critical-down"
+      ]
+    }
+  },
+  "bursts": [
+    {
+      "skillId": "burning-fist",
+      "burstLevel": 3
+    }
+  ]
+}
