@@ -12,6 +12,8 @@ let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack = [
     read "units/viella.battle"
     read "statuses/viella-growth-speed.battle"
+    read "statuses/viella-barrier.battle"
+    read "statuses/laine-poison.battle"
     read "statuses/outerplane-debuff-immunity.battle"
 ]
 let private run source =
@@ -21,7 +23,11 @@ let private run source =
 [<TestCase(2, 1, 3, 70, 7, 0)>]
 [<TestCase(3, 2, 3, 105, 10, 50)>]
 [<TestCase(4, 2, 3, 105, 10, 50)>]
-[<TestCase(5, 3, 5, 140, 13, 50)>]
+[<TestCase(1, 3, 5, 140, 32, 50)>]
+[<TestCase(2, 3, 5, 140, 32, 50)>]
+[<TestCase(3, 3, 5, 140, 35, 50)>]
+[<TestCase(4, 3, 5, 140, 35, 50)>]
+[<TestCase(5, 3, 5, 140, 38, 50)>]
 let treatmentUsesLevelAndCumulativeBurst (level: int) burst (growth: int) (ap: int) percent teamAp =
     let suffix = if burst > 0 then $"(burst {burst})" else ""
     let result = run $"""
@@ -35,7 +41,7 @@ let treatmentUsesLevelAndCumulativeBurst (level: int) burst (growth: int) (ap: i
       (act v time-for-treatment {suffix} e))
     """
     let u = result.State.Units
-    eq (if burst = 0 then 800 else 800 + 10 * percent) u["v"].Hp
+    eq (if burst = 0 then 800 else min 1000 (800 + 10 * percent)) u["v"].Hp
     eq (if burst = 0 then 100 else 100 + 2 * percent) u["a"].Hp
     eq (250 + 10 * percent) u["b"].Hp
     eq 1000 u["e"].Hp
@@ -46,6 +52,7 @@ let treatmentUsesLevelAndCumulativeBurst (level: int) burst (growth: int) (ap: i
 [<TestCase(1, false, 10, 4)>]
 [<TestCase(3, false, 10, 3)>]
 [<TestCase(4, false, 20, 3)>]
+[<TestCase(5, false, 20, 3)>]
 [<TestCase(5, true, 0, 0)>]
 let counterHealsOnlyWhenAllowed (level: int) protectedHit percent cooldown =
     let option = if protectedHit then "prevent_counter" else ""
@@ -54,7 +61,7 @@ let counterHealsOnlyWhenAllowed (level: int) protectedHit percent cooldown =
     (unit attacker (stats (speed 1) (max_hp 1000))
       (skill strike (input_targets enemies 1) (effect touch (targets chosen (attack_contact {option})))))
     (scenario (seed 17) (max_turns 1)
-      (fighter v viella blue (max_hp 2000) (hp 1000) (levels (frail-but-deadly {level})))
+      (fighter v viella blue (max_hp 2000) (hp 1000) (effectiveness 999) (levels (frail-but-deadly {level})))
       (fighter a patient blue (hp 300))
       (fighter e attacker red (gauge 100))
       (fighter f attacker red)
@@ -71,6 +78,15 @@ let counterHealsOnlyWhenAllowed (level: int) protectedHit percent cooldown =
     eq (if protectedHit then [] else ["e"; "f"]) (List.sort contacts)
     eq (1000 + 20 * percent) u["v"].Hp
     eq (300 + 10 * percent) u["a"].Hp
+    for id, cap in ["v", 300; "a", 150] do
+        let barrier = Map.tryFind "viella-barrier" u[id].Statuses
+        if protectedHit then eq None barrier
+        else
+            eq (Rational.ofInt cap) barrier.Value.Head.Value
+            eq (Some 2) barrier.Value.Head.RemainingTurns
+    for id in ["e"; "f"] do
+        eq (if protectedHit then None else Some (if id = "e" then 1 else 2))
+           (Map.tryFind "laine-poison" u[id].Statuses |> Option.bind (fun statuses -> statuses.Head.RemainingTurns))
     eq cooldown (Map.tryFind "frail-but-deadly" u["v"].Cooldowns |> Option.defaultValue 0)
 
 [<TestCase(1, 15, 2, 4)>]
@@ -122,3 +138,45 @@ let entryGrowthDoesNotRepeatAssembledOwnerSpeed (growth: int) assembled ownSpeed
     eq (Rational.ofInt ownSpeed) (EffectiveStats.value result.State u["v"] SpeedStat)
     eq (Rational.ofInt allySpeed) (EffectiveStats.value result.State u["a"] SpeedStat)
     eq ap u["v"].ActionPoints
+
+[<TestCase(false, 0)>]
+[<TestCase(true, 0)>]
+[<TestCase(true, 3)>]
+let poisonOnChosenEnemyEnablesAssist armed burst =
+    let firstEffect = if armed then "(targets self (apply laine-poison))" else "(sequence)"
+    let command = if burst > 0 then $" (burst {burst})" else ""
+    let result = run $"""
+    (unit patient (stats (speed 1) (max_hp 1000))
+      (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+    (unit foe (stats (speed 1) (max_hp 1000))
+      (skill idle (input_targets none))
+      (passive (trigger enter entered_battle owner 1 {firstEffect})))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v viella blue (gauge 100) (growth 5) (ap 140))
+      (fighter a patient blue (attack 200))
+      (fighter b patient blue (attack 100))
+      (fighter e foe red)
+      (act v time-for-treatment{command} e))
+    """
+    let assists =
+        result.Events |> List.choose (function
+            | UnquantifiedAttackHit(trace, target, _) when trace.Action.Kind = Assist -> Some(trace.Action.ActorId, target)
+            | _ -> None)
+    eq (if armed then [("a", "e")] else []) assists
+
+[<Test>]
+let counterPoisonTicksFromViellaAttackAtEnemyTurnStart () =
+    let result = run """
+    (unit attacker (stats (speed 170) (max_hp 1000) (attack 5))
+      (skill strike (input_targets enemies 1)
+        (effect hit (targets chosen (attack_contact)))
+        (effect boost (targets self (gauge 150%p))))
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter v viella blue (attack 400) (levels (frail-but-deadly 5)))
+      (fighter e attacker red (gauge 100) (resilience 999))
+      (act e strike v)
+      (act e wait))
+    """
+    eq 698 result.State.Units["e"].Hp
+    eq false (Map.containsKey "laine-poison" result.State.Units["e"].Statuses)

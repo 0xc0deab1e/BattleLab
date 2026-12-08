@@ -21,17 +21,22 @@
       "file": "units/viella.battle",
       "dependencies": [
         "outerplane/outerplane-debuff-immunity",
-        "outerplane/viella-growth-speed"
+        "outerplane/viella-growth-speed",
+        "outerplane/laine-poison",
+        "outerplane/viella-barrier"
       ],
       "implementation": "Partial",
       "verification": "Tested",
       "sources": [
         "https://kr.outerpedia.com/characters/viella",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000108.json",
-        "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/"
+        "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://game.naver.com/lounge/OUTERPLANE/board/detail/6834921"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 초월 속도 분리",
-      "scope": "회복, 반격, 팀 약화 정화·면역·지속성 게이지, 버스트 AP와 초월",
+      "scope": "회복, 반격, 중독·조건 협공, 아군 실드, 정화·면역·지속성 게이지, 버스트 AP와 초월",
       "observations": [
         "observations/viella.md"
       ],
@@ -41,28 +46,28 @@
           "level": "SourceDerived"
         },
         {
-          "rule": "최저 비율, 수신자 체력 기준과 반격 접촉",
+          "rule": "반격의 실제 HP 피해 경계, 공용 중독 동작과 상태 간 교체 우선순위",
           "level": "Hypothesis"
         }
       ],
       "limitations": [
-        "실제 게임 대조 미실시. 팀 지원 모델이며 독과 실드 없음."
+        "실제 게임과 대조하지 않았다. 조건 협공은 등록된 일반 중독 상태를 인식한다."
       ],
       "omissions": [
         {
-          "subject": "중독·조건 협공 및 일반 공격",
-          "specification": "S2 저항 무시 단계와 중독 조건 S1 협공",
-          "missing": "정량 피해·독 규칙 및 계수",
-          "required": "인게임 관측과 관련 엔진 지원 검증",
-          "impact": "중독 시너지와 생존 예측 미지원",
+          "subject": "정량 피해",
+          "specification": "S1·S2 개별 공격의 정량 피해",
+          "missing": "이 브랜치의 개별 공격 피해는 모델링하지 않음",
+          "required": "별도 공격계수 보강과 타격 검증",
+          "impact": "공격 접촉은 계산하되 해당 직접 피해는 계산하지 않음",
           "observation": "observations/viella.md"
         },
         {
-          "subject": "장비·실드 및 B3",
-          "specification": "수신자 HP 비례 2턴 실드, B3 회복 증가, 장비 속성 HP/중독 피해",
-          "missing": "실드·회복 실제 비율 및 속성 HP 장비 정책",
-          "required": "인게임 관측과 관련 엔진 지원 검증",
-          "impact": "팀 보호와 상시 HP 변화 미적용",
+          "subject": "장비",
+          "specification": "장비의 지속성 아군 HP와 중독 피해 보정",
+          "missing": "장비 조건·피해 연산",
+          "required": "인게임 출처와 연산 경계 검증",
+          "impact": "상시 HP 변화·장비 중독 증폭 미적용",
           "observation": "observations/viella.md"
         },
         {
@@ -95,6 +100,34 @@
         }
       ],
       "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "viella-barrier",
+      "kind": "status",
+      "name": "비엘라 반격 실드",
+      "file": "statuses/viella-barrier.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpediaV2/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.702",
+      "scope": "아군별 수신자 최대 HP 15%로 2턴 흡수",
+      "observations": [
+        "observations/viella.md"
+      ],
+      "evidence": [
+        {
+          "rule": "실드 원본 대상 MY_TEAM, BT_SHIELD_BASED_TARGET ST_HP 150‰, 2턴",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "다른 실드와의 동시 적용·교체 우선순위 미관측."
+      ],
       "omissions": []
     }
   ],
