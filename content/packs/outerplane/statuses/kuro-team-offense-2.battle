@@ -1,0 +1,1 @@
+(status kuro-team-offense-2 (category unique) (dispellable false) (stacking add_stacks 3) (ends_on_source_death true) (modifier damage_increase flat 3/25 always dynamic))

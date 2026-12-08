@@ -124,6 +124,7 @@ module internal OuterplaneImport =
               (2000073, None), ("vlada", ["soldiers-poem"; "path-of-glory"; "apocalypse"])
               (2000076, None), ("bryn", ["fan-service-time"; "lovely-solo"; "dream-stage"])
               (2000078, None), ("fatal", ["death-acrobatics"; "veil-of-night"; "requiem-serket"])
+              (2000079, None), ("kuro", ["friend-spotted"; "not-sleepy-yet"; "necromancer-play"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
     let private diagnostic (item: Diagnostic) =

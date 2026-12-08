@@ -1,0 +1,1 @@
+(status kuro-gear-effectiveness (category unique) (dispellable false) (modifier effectiveness flat 100 always dynamic))

@@ -1,0 +1,280 @@
+{
+  "entries": [
+    {
+      "id": "kuro",
+      "kind": "unit",
+      "name": "Kuro",
+      "file": "units/kuro.battle",
+      "dependencies": [
+        "outerplane/kuro-mark",
+        "outerplane/kuro-team-growth",
+        "outerplane/kuro-team-offense-1",
+        "outerplane/kuro-team-offense-2",
+        "outerplane/kuro-team-offense-4",
+        "outerplane/outerplane-attack-down",
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-critical-down",
+        "outerplane/outerplane-critical-up",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kuro",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": [
+        {
+          "subject": "임의 능력치 강화 역전 및 S3 고정 피해 트리거",
+          "specification": "임의 능력치 강화 역전 및 S3 고정 피해 트리거",
+          "missing": "등록 상태 ID 쌍만 지원. 해제 가능한 능력치 감소만 집계하는 selector가 없어 약화가 전혀 없는 대상에만 고정 피해.",
+          "required": "buff-inversion-generic",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/kuro.md"
+        },
+        {
+          "subject": "표식에 의한 타 캐릭터 피해/명중 상호작용",
+          "specification": "표식에 의한 타 캐릭터 피해/명중 상호작용",
+          "missing": "표식 부여는 적용하지만 상대 표식이 공격 계산에 주는 공용 부수효과는 없음.",
+          "required": "marking-generic",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/kuro.md"
+        },
+        {
+          "subject": "S2 특수 그룹과 팀 중첩 시점",
+          "specification": "S2 특수 그룹과 팀 중첩 시점",
+          "missing": "원본 추가 그룹 26의 효과/시점과 광역에서 처치·약화·표식이 한꺼번에 생길 때 게임의 중첩 횟수 미검증.",
+          "required": "proc-boundary",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/kuro.md"
+        },
+        {
+          "subject": "장비 수동 효과 적중",
+          "specification": "장비 수동 효과 적중",
+          "missing": "계정 스탯 조립에 +100이 포함되며 중복 가산하지 않습니다. 수동 설정 시 별도 능력치에 반영해야 합니다.",
+          "required": "equipment-stat-assembly",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/kuro.md"
+        },
+        {
+          "subject": "암속 상대 장비 주옵션",
+          "specification": "암속 상대 장비 주옵션",
+          "missing": "대상 속성별 장비 효과 적중 값 및 합산 경계를 확인하지 못했습니다.",
+          "required": "equipment-target-stat",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/kuro.md"
+        },
+        {
+          "subject": "WG/체인",
+          "specification": "WG/체인",
+          "missing": "약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.",
+          "required": "chain-wg-cp",
+          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "observation": "observations/kuro.md"
+        }
+      ],
+      "localizedNames": {
+        "ko": "쿠로"
+      },
+      "profile": {
+        "element": "light",
+        "battleType": "마법형",
+        "subclass": "인챈터",
+        "rarity": 3,
+        "growth": [
+          3,
+          6
+        ],
+        "released": "2024-06-04"
+      }
+    },
+    {
+      "id": "kuro-mark",
+      "kind": "status",
+      "name": "kuro-mark",
+      "file": "statuses/kuro-mark.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kuro",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "kuro-team-offense-1",
+      "kind": "status",
+      "name": "kuro-team-offense-1",
+      "file": "statuses/kuro-team-offense-1.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kuro",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "kuro-team-offense-2",
+      "kind": "status",
+      "name": "kuro-team-offense-2",
+      "file": "statuses/kuro-team-offense-2.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kuro",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "kuro-team-offense-4",
+      "kind": "status",
+      "name": "kuro-team-offense-4",
+      "file": "statuses/kuro-team-offense-4.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kuro",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "kuro-team-growth",
+      "kind": "status",
+      "name": "kuro-team-growth",
+      "file": "statuses/kuro-team-growth.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/kuro",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+      ],
+      "baseline": "GV1.11.801 / 2026-12-08",
+      "scope": "원본에 근거한 전투 효과.",
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    }
+  ],
+  "scenarios": []
+}
