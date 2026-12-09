@@ -69,6 +69,32 @@ dotnet run --project src/BattleLab.Console -- --search 2 100 examples/scenarios/
 - `Analysis.measure`는 경로별 값 및 최솟값·최댓값을, `Analysis.optimize`는 제약을 통과한 단일 지표의 관측 최선값을 반환한다. 경로별 목록을 생략해 집계만 남길 수 있다. `Search.visitHistories`로 종료 경로를 순차 평가하며 기존 `Search.run`의 전체 경로 반환도 사용할 수 있다.
 - 분석은 완료된 경로를 대상으로 한다. 노드 제한에 걸리면 아직 종료되지 않은 경로의 접두부는 집계에 포함하지 않는다. 이때 관측 후보와 확정 최적해를 구분하며, 일치 경로 0개는 미발견을 뜻한다. 결과는 준비된 초기 전투, 고정 Seed, 모델과 입력 한도에 한정된다. 보고 시간에는 평가 함수 실행이 포함된다.
 
+### 선언적 사건 조건
+
+[Analysis AST](../src/BattleLab.Content/AnalysisAst.fs)는 스킬 사용, 상태 적용·제거, 미산정 공격 접촉을 `EventPattern`으로 선택한다. 참가자·스킬·상태는 기존 모델의 ID로 지정한다. `SkillUsed`의 스킬 ID와 행동 종류에 `None`을 주면 해당 필드의 모든 값을 허용한다. `Some Selected`는 직접 선택으로 실제 스킬을 사용한 사건에 해당한다. 자동 사용도 종류 필터에 따라 셀 수 있으며, 턴 시작·행동 건너뜀·피해 정산은 스킬 사용 횟수에 포함되지 않는다.
+
+`MetricExpr.Count`는 평가 지점까지의 `EvaluationContext.Events`에서 일치 사건을 하나씩 센다. `ThroughCheckpoint`는 현재 사건 접두부 전체를 사용하고, `BeforeFirst`는 첫 일치 경계 사건 직전까지만 사용한다. 경계 사건이 아직 없으면 현재 접두부 전체를 센다. 경계가 반드시 일어나야 한다면 `Occurs`를 함께 지정한다. 이미 진행한 결정에서 탐색을 재개하면 시작점 이후 관측한 사건만 사용한다. 호출자가 전달한 `PriorHistory`의 사건은 별도로 유지된다. 최초 기준과 횟수는 사건 목록의 순서를 따르므로 같은 전투 시각에도 순서가 정해진다.
+
+예를 들어 `b`의 첫 직접 스킬 사용 전까지 `a`가 `mark`를 정확히 두 번 사용했는지 확인한다. `a`의 횟수에는 모델에 기록된 자동 스킬 사용도 포함한다.
+
+```fsharp
+let firstB = EventPattern.SkillUsed("b", None, Some ActionKind.Selected)
+let mark = EventPattern.SkillUsed("a", Some "mark", None)
+let marksBeforeB = MetricExpr.Count(mark, EventRange.BeforeFirst firstB)
+let goal =
+    ConditionExpr.And
+        [ ConditionExpr.Occurs firstB
+          ConditionExpr.Compare(marksBeforeB, CountComparison.Exactly 2) ]
+    |> AnalysisAst.toConstraint EvaluationScope.Final (fun _ -> true)
+let window =
+    { ThroughTime = None; StopAt = [WindowBoundary.Event(AnalysisAst.matchesEvent firstB)] }
+let report = Analysis.findWindow window true goal limits simulation
+```
+
+`Compare`는 `Exactly`, `AtLeast`, `AtMost`로 정수 횟수를 비교한다. `And`와 `Or`는 순서대로 평가하고 결과가 결정되면 멈춘다. 빈 `And`는 참, 빈 `Or`는 거짓이다. `Not`은 해당 평가 지점에서의 조건을 반전한다. `toConstraint`는 기존 `Final`·`Ever`·`Always`와 `InWindow`를 그대로 사용한다. `InWindow`는 평가 지점을 고르며 그 지점의 누적 이력은 그대로 평가한다. `toPredicate`, `toMetric`, `toObjective`로 기존 함수형 값과 조합할 수 있다. 같은 `Constraint`는 `Sweep`·`SeedAnalysis`·`ExactAnalysis`의 목표와 제약에 전달할 수 있다.
+
+`ConditionReport.Exists`는 증인이 있으면 `Yes`, 완료한 탐색에서 증인이 없으면 `No`, 탐색이 미완료이고 증인이 없으면 `Unknown`이다. 기존 `Satisfied`는 증인 관측 여부를 반환한다. `BeforeFirst`는 사건을 세는 범위이며 탐색 종료 조건은 `SearchWindow`에서 정한다. 특정 사건을 기다리는 분석에는 명시적 구간을 지정해 깊이·노드·턴 한도에서 중단한 경로를 구분한다. 상태나 피해량 비교는 첫 AST의 표현 범위 밖이다. `UnquantifiedContact`의 횟수는 접촉 기록 수이며 피해량의 가용성은 기존 `DamageCoverage`에서 확인한다.
+
 ### Native 분석 사례
 
 ```powershell

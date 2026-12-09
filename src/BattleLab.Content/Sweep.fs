@@ -34,9 +34,6 @@ type SweepRequest =
       Goal: Constraint option
       Objective: Objective }
 
-[<RequireQualifiedAccess>]
-type Verdict = Yes | No | Unknown
-
 type CombinationEvaluation =
     { Exists: Verdict
       All: Verdict
