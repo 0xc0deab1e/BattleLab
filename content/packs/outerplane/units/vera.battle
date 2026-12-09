@@ -57,14 +57,12 @@
    (trigger destiny-blade death owner (per_action 1) (target enemy)
      (when (event_attack_defeat))
      (targets self (apply vera-ee-critical-plus10))))
- ; chain-dependencies: outerplane-chain-critical-rate-50 outerplane-chain-transcendent-wg
+ ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
-   (effect chain-pre-1 (when (> chain_position 0) (targets self (apply outerplane-chain-critical-rate-50))))
    (effect chain-contact (targets enemies (integer_damage 850 normal (hit 80 1 reuse) (hit 120 1 reuse) (hit 150 1 reuse) (hit 120 1 reuse) (hit 150 1 reuse) (hit 80 1 reuse) (hit 300 1 reuse))))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
-   (effect chain-role-1 (when (> chain_position 0) (targets self (force_remove outerplane-chain-critical-rate-50))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
    (level 2 (effect chain-contact (targets enemies (integer_damage 900 normal (hit 80 1 reuse) (hit 120 1 reuse) (hit 150 1 reuse) (hit 120 1 reuse) (hit 150 1 reuse) (hit 80 1 reuse) (hit 300 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
    (level 3 (effect chain-contact (targets enemies (integer_damage 950 normal (hit 80 1 reuse) (hit 120 1 reuse) (hit 150 1 reuse) (hit 120 1 reuse) (hit 150 1 reuse) (hit 80 1 reuse) (hit 300 1 reuse)))))

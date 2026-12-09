@@ -36,6 +36,7 @@
         "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
+        "D2 2000071_chain_1_1: 자기 체인 공격의 DEF +50% 산식만 구현. 전체 체인 수명의 Modifier로 등록하지 않으며 ON_SKILL_CHAIN_FINISH 및 취소 포함 종료 보장은 미지원.",
         "S2 반응 처리 경계와 S3 결손 HP 보정 층은 인게임 미대조."
       ],
       "omissions": [

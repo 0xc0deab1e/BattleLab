@@ -26,16 +26,16 @@
         "outerplane/vera-growth-critical",
         "outerplane/vera-ee-critical",
         "outerplane/vera-ee-critical-plus10",
-        "outerplane/outerplane-chain-critical-rate-50",
         "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "레벨별 정량 피해, S2 처치 후 턴 종료 추가타, S3 치명·쿨타임, 버스트와 전용장비 스택; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "레벨별 정량 피해, S2 처치 후 턴 종료 추가타, S3 치명·쿨타임, 버스트와 전용장비 스택; 체인 Companion (실제 작동 역할 효과 0개, 일반 타격 정량)",
       "observations": [
         "observations/vera.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
+        "D2: 2000002_chain_1_1 치명 확률 +50%p는 normal 고정 피해에 반영되지 않음; 체인 치명 판정과 해당 공격 범위 계약이 확인돼야 함.",
         "S1 클립 매핑과 전용장비의 다중 동시 처치 누적은 미관측."
       ],
       "omissions": [

@@ -12,6 +12,7 @@
         "outerplane/outerplane-stun",
         "outerplane/outerplane-petrify",
         "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-chain-effectiveness-double",
         "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
@@ -30,6 +31,10 @@
         "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
+        {
+          "rule": "D2 2000088_chain_1_1: 마지막 참가 공격 후 아군 전체 효과 적중 비례 +100%, 2턴",
+          "level": "SourceDerived"
+        },
         {
           "rule": "핀 고정 원본에서 강화별 수치, 선택 대상과 발동 조건을 대조",
           "level": "SourceDerived"

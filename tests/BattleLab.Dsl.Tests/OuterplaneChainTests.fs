@@ -21,16 +21,19 @@ let private opener, fields =
     if parts.Length <> 2 then failwith "Invalid chain opener template"
     parts[0], parts[1].Replace("@MARKER@", marker).Replace("@COST@", "50")
 
-let private compose selection extra openerExtra situation =
+let private composeWith (amend: string -> string -> string) selection extra openerExtra situation =
     let documents =
         selection |> List.map (fun id ->
-            let file,text = read (Path.Combine(pack, "units", id + ".battle"))
+            let file,baseText = read (Path.Combine(pack, "units", id + ".battle"))
+            let text = amend id baseText
             if id <> "maxwell" then file,text
             else
                 let text = text.TrimEnd()
                 file,text.Insert(text.Length-1, "\n" + fields + openerExtra))
     Dsl.loadMany ((("chain-open-definition.battle", opener) :: ("chain-fixture.battle", extra+situation) :: documents) @ statuses.Value)
     |> ok
+
+let private compose = composeWith (fun _ text -> text)
 
 let private dummy = """
 (unit d2-target
@@ -237,3 +240,148 @@ let awakeMandalaUsesTheExistingPostChainTurnBoundary () =
         (traces |> List.map (fun t -> t.Action.Choice.SkillId))
     eq ["r";"a";"m";"n"] (members result |> List.map (fun t->t.Action.ActorId))
     eq Reaction traces[6].Action.Kind
+
+let private reviewTarget = """
+(unit d2-review-target (element earth) (stats (speed 1) (max_hp 90000) (defense 0) (resilience 75))
+ (skill wait (input_targets none)))
+"""
+
+let private testMarker id body =
+    $"(status {id} (category unique) (dispellable false) {body})"
+
+let private withFormerStrikeModifier slug id enabled =
+    fun unit (text: string) ->
+        if not enabled || unit <> slug then text
+        else
+            let at = text.IndexOf("   (effect chain-contact", System.StringComparison.Ordinal)
+            text.Insert(at, $"   (effect review-former (targets self (apply {id})))\n")
+
+let private hitsBy result actor =
+    let trace = members result |> List.find (fun t -> t.Action.ActorId=actor)
+    result.Events |> List.choose (function
+        | AttackHit info when info.Result.Context.Origin |> Option.exists (fun t->t.Id=trace.Id) ->
+            Some(info.TargetId, info.HpLost, info.Result.Context.Profile.IsCritical, info.ClipLandedHits)
+        | _ -> None)
+
+let private againstTwo slug pilotStats order =
+    let growth = if slug="core-fusion-snow" then 5 else 3
+    $"""
+(scenario (seed 19) (max_turns 1) (team_cp blue 50)
+ (fighter m maxwell blue (gauge 100))
+ (fighter a {slug} blue (attack 100) (growth {growth}) {pilotStats})
+ (fighter r rey blue)
+ (fighter n noa blue)
+ (fighter x d2-review-target red (weakness_gauge 30))
+ (fighter y d2-review-target red (weakness_gauge 30))
+ (act m chain-open {order}))
+"""
+
+[<TestCase("ais-wallenstein", "critical_damage", "30/100")>]
+[<TestCase("vera", "critical_rate", "50/100")>]
+let formerCritModifierDoesNotChangeFixedNormalStrikeDamage slug stat amount =
+    let id="d2-old-crit"
+    let unitIds=["maxwell";slug;"rey";"noa"]
+    let source=againstTwo slug "(critical_rate 100%) (critical_damage 250%) (damage_increase 0%)" "r a m n"
+    let bare=compose unitIds reviewTarget "" source |> Scenario.run |> ok
+    let former=composeWith (withFormerStrikeModifier slug id true) unitIds
+                   (reviewTarget + testMarker id $"(modifier {stat} flat {amount} always dynamic)") "" source
+               |> Scenario.run |> ok
+    // The test-only reconstruction retains the modifier so the effective stat can also be inspected.
+    let statKey=if stat="critical_damage" then CriticalDamageStat else CriticalRateStat
+    eq false (bare.State.Units["a"].Statuses.ContainsKey id)
+    Assert.That(EffectiveStats.value former.State former.State.Units["a"] statKey,
+        Is.Not.EqualTo(EffectiveStats.value bare.State bare.State.Units["a"] statKey))
+    let comparison = hitsBy bare "a" |> List.sort
+    eq 2 comparison.Length
+    eq true (comparison |> List.forall (fun (_,hp,critical,clips) -> hp>0 && not critical && clips.IsSome))
+    eq comparison (hitsBy former "a" |> List.sort)
+    let hasCriticalRoll (result: ScenarioResult) =
+        let action = members result |> List.find (fun t -> t.Action.ActorId="a")
+        result.Events |> List.exists (function
+            | RandomDecision trace when trace.ActionId=Some action.Id ->
+                match trace.Outcome with
+                | ChanceDecided(ClipCriticalChance _, _) -> true
+                | _ -> false
+            | _ -> false)
+    eq false (hasCriticalRoll bare)
+    eq false (hasCriticalRoll former)
+    eq [("x",3);("y",3)] (gauges bare "a")
+    eq (gauges bare "a") (gauges former "a")
+
+[<TestCase("rin")>]
+[<TestCase("core-fusion-snow")>]
+let formerForcedAdvantageCannotQuantifyAnUnquantifiedChainStrike slug =
+    let id="d2-old-element"
+    let unitIds=["maxwell";slug;"rey";"noa"]
+    let source=againstTwo slug "" "r a m n"
+    let bare=compose unitIds reviewTarget "" source |> Scenario.run |> ok
+    let former=composeWith (withFormerStrikeModifier slug id true) unitIds
+                   (reviewTarget + testMarker id "(attack_element_advantage all)") "" source
+               |> Scenario.run |> ok
+    let contacts result =
+        let at=members result |> List.find (fun t->t.Action.ActorId="a")
+        result.Events |> List.choose (function UnquantifiedAttackHit(t,target,_) when t.Id=at.Id -> Some target | _ -> None) |> List.sort
+    eq false (bare.State.Units["a"].Statuses.ContainsKey id)
+    eq true (former.State.Units["a"].Statuses.ContainsKey id)
+    eq ["x";"y"] (contacts bare)
+    eq (contacts bare) (contacts former)
+    eq [] (hitsBy bare "a")
+    eq [] (hitsBy former "a")
+    let wg = if slug="core-fusion-snow" then 4 else 3
+    eq [("x",wg);("y",wg)] (gauges bare "a")
+    eq (gauges bare "a") (gauges former "a")
+
+[<TestCase("kate",false,false)>]
+[<TestCase("hilde",true,false)>]
+[<TestCase("hilde",false,true)>]
+let verifiedEffectivenessIsProportionalAndPersistsForTwoOfEachHoldersTurns slug teamWide wrongPosition =
+    let id="outerplane-chain-effectiveness-double"
+    let withProbe unit (text:string) =
+        if unit=slug then
+            let t=text.TrimEnd()
+            t.Insert(t.Length-1, "\n (skill d2-review-wait (input_targets none))")
+        else text
+    let order = if wrongPosition then "r m a n" else "r m n a"
+    let sample turns =
+        let actions = "\n" + String.replicate (turns-1) " (act a d2-review-wait)\n"
+        let source = $"""
+(scenario (seed 20) (max_turns {turns}) (team_cp blue 50)
+ (fighter m maxwell blue (gauge 100) (speed 1) (effectiveness 80))
+ (fighter a {slug} blue (gauge 99) (speed 1000) (effectiveness 137))
+ (fighter r rey blue (speed 1) (effectiveness 41))
+ (fighter n noa blue (speed 1) (effectiveness 103))
+ (fighter x d2-review-target red)
+ (act m chain-open {order}){actions})
+"""
+        composeWith withProbe ["maxwell";slug;"rey";"noa"] reviewTarget "" source |> Scenario.run |> ok
+    for turns in [1;2;3] do
+        let result=sample turns
+        let hasRemaining actor =
+            result.State.Units[actor].Statuses |> Map.tryFind id |> Option.bind (fun xs -> xs.Head.RemainingTurns)
+        let stat actor=EffectiveStats.value result.State result.State.Units[actor] EffectivenessStat
+        let selfHeld=turns<3 && not wrongPosition
+        eq (if selfHeld then Some(3-turns) else None) (hasRemaining "a")
+        eq (Rational.ofInt (if selfHeld then 274 else 137)) (stat "a")
+        for actor,original in ["m",80;"r",41;"n",103] do
+            eq (if teamWide then Some 2 else None) (hasRemaining actor)
+            eq (Rational.ofInt (if teamWide then original*2 else original)) (stat actor)
+        eq (Rational.ofInt 0) (stat "x")
+
+[<TestCase(false,195)>]
+[<TestCase(true,260)>]
+let kanonKeepsHisVerifiedOwnStrikeDefenseContributionWithoutLeavingAChainEndBuff hasExternalDef hp =
+    let marker="outerplane-chain-defense-rate-50"
+    let inject unit (text:string) =
+        if not hasExternalDef || unit<>"kanon" then text
+        else
+            let t=text.TrimEnd()
+            t.Insert(t.Length-1, "\n (passive (trigger review-def entered_battle owner 1 (targets self (apply_for outerplane-defense-up 2))))")
+    let result =
+        composeWith inject ["maxwell";"kanon";"rey";"noa"] reviewTarget ""
+            (againstTwo "kanon" "(defense 100) (element earth) (damage_increase 0%)" "a r m n")
+        |> Scenario.run |> ok
+    let actual = hitsBy result "a" |> List.map (fun (id,damage,_,_) -> id,damage) |> List.sort
+    eq [("x",hp);("y",hp)] actual
+    let unit=result.State.Units["a"]
+    eq false (unit.Statuses.ContainsKey marker)
+    eq (Rational.ofInt (if hasExternalDef then 150 else 100)) (EffectiveStats.value result.State unit DefenseStat)

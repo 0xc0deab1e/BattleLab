@@ -1,1 +1,0 @@
-(status outerplane-chain-critical-damage-30 (category unique) (dispellable false) (stacking refresh_duration) (modifier critical_damage flat 30/100 always dynamic))

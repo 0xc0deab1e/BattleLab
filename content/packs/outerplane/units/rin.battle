@@ -41,14 +41,12 @@
    (trigger rin-team-critical-6 entered_battle owner 1 (targets other_allies (apply rin-growth-critical))))
  (unlock (growth 6) requiem
    (trigger rin-entry-ap entered_battle owner 1 (targets self (ap 25))))
- ; chain-dependencies: outerplane-chain-element-advantage outerplane-chain-transcendent-wg
+ ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
-   (effect chain-pre-1 (when (> chain_position 0) (targets self (apply outerplane-chain-element-advantage))))
    (effect chain-contact (targets enemies (attack_contact)))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
-   (effect chain-role-1 (when (> chain_position 0) (targets self (force_remove outerplane-chain-element-advantage))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
    (level 2 (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
    (level 3)
