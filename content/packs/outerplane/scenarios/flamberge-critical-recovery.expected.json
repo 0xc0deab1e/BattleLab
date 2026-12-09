@@ -21,7 +21,7 @@
   ],
   "checks": {
     "f": {
-      "actionPoints": 20,
+      "actionPoints": 70,
       "gauge": "101/80",
       "cooldowns": {
         "like-a-noble-mountain": 2
