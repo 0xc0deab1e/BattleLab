@@ -945,16 +945,30 @@ module Dsl =
                 let blocks = match atom revival with
                              | "block_revival" -> true | "allow_revival" -> false
                              | _ -> fail revival "Expected allow_revival or block_revival"
-                let penetration =
-                    match extra with
-                    | [] -> Rational.ofInt 0
-                    | [amount] ->
-                        let bonus = ratio amount
-                        if bonus.Numerator < 0I then fail amount "Penetration bonus cannot be negative"
-                        bonus
-                    | _ -> fail item "Expected at most one penetration bonus"
-                { IsArea = isArea; PreventsRevival = blocks; PenetrationBonus = penetration }
-            | _ -> fail item "Expected damage_policy SCOPE REVIVAL [PENETRATION_BONUS]"
+                let parse (penetration, suppressed) node =
+                    match node with
+                    | Atom _ when Option.isNone penetration ->
+                        let bonus = ratio node
+                        if bonus.Numerator < 0I then fail node "Penetration bonus cannot be negative"
+                        Some bonus, suppressed
+                    | Form _ when Option.isNone suppressed ->
+                        match parts node with
+                        | "suppress_responses", kinds when not kinds.IsEmpty ->
+                            let responses = kinds |> List.map (fun kind ->
+                                match atom kind with
+                                | "counter" -> SuppressCounter | "revenge" -> SuppressRevenge
+                                | "swift_response" -> SuppressSwiftResponse
+                                | _ -> fail kind "Expected counter, revenge, or swift_response")
+                            let unique = Set.ofList responses
+                            if unique.Count <> responses.Length then fail node "Duplicate suppressed response"
+                            penetration, Some unique
+                        | _ -> fail node "Expected suppress_responses KIND..."
+                    | _ -> fail node "Duplicate damage policy option"
+                let penetration, suppressed = List.fold parse (None, None) extra
+                { IsArea = isArea; PreventsRevival = blocks
+                  PenetrationBonus = defaultArg penetration (Rational.ofInt 0)
+                  SuppressedResponses = defaultArg suppressed Set.empty }
+            | _ -> fail item "Expected damage_policy SCOPE REVIVAL [PENETRATION_BONUS] [(suppress_responses KIND...)]"
         let change item =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)

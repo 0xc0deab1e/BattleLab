@@ -185,6 +185,21 @@ try {
     assert.equal(chain.state.units.find(unit => unit.id === 'a').actionPoints, 7);
     assert.equal(chain.state.units.find(unit => unit.id === 'b').hp, 96);
     assert.equal(chain.events.filter(event => event.kind === 'skill_used' && event.data.action.actionKind === 'ChainMember').length, 1);
+
+    const protectedHit = await bothData({ op: 'batch', documents: [{
+        file: 'protected-quantified.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100) (attack 10))
+          (skill hit (input_targets enemies 1)
+            (damage_policy single allow_revival (suppress_responses counter))
+            (effect strike (targets chosen (integer_damage 1000 critical)))))
+        (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none))
+          (passive (trigger answer attack_hit enemy unlimited (target owner) (kind counter) (targets self (ap 3)))))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100)) (fighter b b red) (act a hit b))`,
+    }] });
+    const protectedTarget = protectedHit.state.units.find(unit => unit.id === 'b');
+    assert.equal(protectedTarget.hp, 85);
+    assert.equal(protectedTarget.actionPoints, 0);
+    assert(protectedHit.events.some(event => event.kind === 'attack_hit' && event.data.context.critical));
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

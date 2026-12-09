@@ -240,3 +240,5 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 `(targets self (cp 12))`는 지정한 대상이 속한 팀의 체인 포인트를 변경한다. 기본값은 0이다. `(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. AP, 행동 게이지, 최대치와 획득 규칙은 별도다. 기본 턴 수급, 전용장비·탈리스만 수급, 게임 기본 상한과 시작값은 선언에서 지정한다.
 
 체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)
+
+`(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
