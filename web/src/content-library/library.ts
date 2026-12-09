@@ -5,7 +5,7 @@ import { assetPath, documentName, librarySchema, registry, type Registered, type
 export const libraryUseSchema = z.object({
     engineDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     entries: z.array(z.object({
-        pack: z.string(), version: z.string(), id: z.string(), name: z.string(), kind: z.enum(['unit', 'status']),
+        pack: z.string(), version: z.string(), id: z.string(), name: z.string(), kind: z.enum(['unit', 'status', 'equipment']),
         implementation: z.enum(['Draft', 'Partial', 'Implemented']), verification: z.enum(['Untested', 'Tested', 'Observed']),
         limitations: z.array(z.string()), omissions: z.array(z.object({ subject: z.string(), impact: z.string() }))
     }))
@@ -54,8 +54,9 @@ export function checkDefinitions(catalog: Catalog, entries: Registered[]) {
         const file = documentName(pack, entry.file);
         const units = catalog.units.filter(unit => unit.location.file === file);
         const statuses = catalog.statuses.filter(status => status.location.file === file);
-        const rows = entry.kind === 'unit' ? units : statuses;
-        if (units.length + statuses.length !== 1 || rows[0]?.id !== entry.id)
+        const equipment = catalog.equipment.filter(item => item.location.file === file);
+        const rows = { unit: units, status: statuses, equipment }[entry.kind];
+        if (units.length + statuses.length + equipment.length !== 1 || rows[0]?.id !== entry.id)
             throw new Error('Manifest의 정의와 DSL 문서가 일치하지 않습니다 · ' + file);
     }
 }
