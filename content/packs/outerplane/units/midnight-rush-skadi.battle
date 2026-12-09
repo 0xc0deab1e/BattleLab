@@ -48,11 +48,12 @@
    (effect rush (each self (apply midnight-skadi-rush) (extend_status midnight-skadi-rush 1)))
    (effect shorten (each chosen
      (when (< (stat target max_hp) (stat actor max_hp)) (shorten_buffs 1))))
-   (effect contact (targets chosen (integer_damage 2700 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0)))))
+   ; GV 1.11.801: 2000114_3_3 adds 300‰ vs bosses, 500‰ at Lv5.
+   (effect contact (targets chosen (integer_damage 2700 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ (if (has_status actor midnight-skadi-rush) 1000 0) (if (combat_tag target boss) 300 0))))))
    (effect chase (targets self (follow_up hit-and-hit (lowest enemies hp))))
-   (level 2 (effect contact (targets chosen (integer_damage 2800 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0))))) (effect source-wg (targets (contacts action) (wg_damage 3)))) (level 3 (cooldown 4))
-   (level 4 (effect contact (targets chosen (integer_damage 2900 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0))))) (effect rush (each self (apply midnight-skadi-rush) (extend_status midnight-skadi-rush 2))))
-   (level 5 (effect contact (targets chosen (integer_damage 3100 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0))))))
+   (level 2 (effect contact (targets chosen (integer_damage 2800 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ (if (has_status actor midnight-skadi-rush) 1000 0) (if (combat_tag target boss) 300 0)))))) (effect source-wg (targets (contacts action) (wg_damage 3)))) (level 3 (cooldown 4))
+   (level 4 (effect contact (targets chosen (integer_damage 2900 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ (if (has_status actor midnight-skadi-rush) 1000 0) (if (combat_tag target boss) 300 0)))))) (effect rush (each self (apply midnight-skadi-rush) (extend_status midnight-skadi-rush 2))))
+   (level 5 (effect contact (targets chosen (integer_damage 3100 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ (if (has_status actor midnight-skadi-rush) 1000 0) (if (combat_tag target boss) 500 0)))))))
    (effect source-wg (targets (contacts action) (wg_damage 2))))
 
  (passive (trigger midnight-skadi-passive entered_battle owner 1

@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "id": "d41-raptor-punishment",
+      "file": "scenarios/d41-raptor-punishment.battle",
+      "definitions": ["outerplane/demiurge-vlada", "outerplane/outerplane-attack-up", "synthetic/reserve"],
+      "description": "멸망자의 징벌 중 랩터가 독립 광역 행동으로 실제 피해와 기존 WG를 정산한다."
+    }
+  ]
+}

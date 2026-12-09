@@ -44,6 +44,7 @@ public sealed class ImportTests
     [TestCase("talisman", 5, false)]
     [TestCase("weapon", 6, false)]
     [TestCase("talisman", 6, true)]
+    [TestCase("ooparts", 6, true)]
     public void ContradictoryIdentityOrAmbiguousSlotDoesNotEnableTalisman(string slot, int stars, bool collision)
     {
         var files = TalismanImportFiles(slot, stars);
@@ -55,10 +56,11 @@ public sealed class ImportTests
         Assert.That(row.TryGetProperty("equipmentRanks", out _), Is.False);
     }
 
-    [Test]
-    public void ImportedAndManualTalismanUseSameLiveDefinitionWithoutReaddingAssembledStats()
+    [TestCase("talisman")]
+    [TestCase("ooparts")]
+    public void ImportedAndManualTalismanUseSameLiveDefinitionWithoutReaddingAssembledStats(string rawSlot)
     {
-        var files = TalismanImportFiles();
+        var files = TalismanImportFiles(rawSlot);
         files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
         {
             Fixture.Item(301, ProphetId, 0, xp: 1000, main: [11])
@@ -136,6 +138,7 @@ public sealed class ImportTests
         var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
         var curves = enhance["expCurves"]!.AsObject();
         curves["talisman|test|6"] = JsonSerializer.SerializeToNode(Enumerable.Range(0, 11).Select(x => x * 100));
+        curves["ooparts|test|6"] = curves["talisman|test|6"]!.DeepClone();
         curves["exclusive|test|5"] = curves["talisman|test|6"]!.DeepClone();
         files["enhance.json"] = enhance.ToJsonString();
         files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]

@@ -40,7 +40,7 @@
         "observations/epsilon.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 장비 +10, 아군 성장 보정·S3 적중 대상별 AP; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 기본/+10 장비의 광역 피격 게이지·+10 AP 억제, 아군 성장 보정·S3 적중 대상별 AP; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "레벨별 발동률·AP·CT와 대상 범위, 버스트 비용, 장비와 초월",
@@ -60,11 +60,11 @@
       ],
       "omissions": [
         {
-          "subject": "기본 전용장비",
-          "specification": "광역 피격 시 AG +50%/턴, 명속성 대상 피해 증가",
-          "missing": "광역 피격 트리거 분류 및 피해 계산",
-          "required": "전용장비의 동일 행동·추가타 조건 관측",
-          "impact": "장비는 +10의 S3 AP -60만 반영합니다.",
+          "subject": "전용장비 주옵션과 피격 경계",
+          "specification": "명속성 대상 피해 증가 및 피해 없는 광역 접촉",
+          "missing": "장비 주옵션 수치·조립 경계 및 실전 피격 판정",
+          "required": "실드 흡수·무적 및 비정량 접촉 관측",
+          "impact": "정량 광역 공격에 대한 장비 게이지 +50%는 적용합니다.",
           "observation": "observations/epsilon.md"
         },
         {

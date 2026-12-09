@@ -4,6 +4,7 @@ open System.IO
 open BattleLab.Content
 open BattleLab.Dsl
 open BattleLab.Dsl.Tests
+open BattleLab.Engine
 open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
@@ -176,3 +177,26 @@ let ultimateCountIsPerDistinctHitTargetNotPerClip level count expected =
         |> String.concat "\n"
         |> runCoefficient
     eq expected result.State.Units["e"].ActionPoints
+
+[<TestCase("", true, 0)>]
+[<TestCase("(equipment epsilon-ee)", true, 50)>]
+[<TestCase("(equipment epsilon-ee-plus10)", true, 50)>]
+[<TestCase("(equipment epsilon-ee epsilon-ee-plus10)", true, 50)>]
+[<TestCase("(equipment epsilon-ee)", false, 0)>]
+let exclusiveAreaDamageGrantsGaugeOnlyOnceAndNeverOnSingleAttack gear area gauge =
+    let policy = if area then "(damage_policy area allow_revival)" else ""
+    let applyTo = if area then "enemies" else "chosen"
+    let aim = if area then "(input_targets none)" else "(input_targets enemies 1)"
+    let selection = if area then "" else " e"
+    let result = runCoefficient $"""
+    (unit attacker (stats (speed 100) (max_hp 1000))
+      (skill strike {aim} {policy}
+        (effect first (targets {applyTo} (integer_damage 1000 normal)))
+        (effect second (targets {applyTo} (integer_damage 1000 normal)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter e epsilon blue (max_hp 1000) (defense 0) (damage_reduction 0%%) (gauge 0) {gear})
+      (fighter x attacker red (gauge 100) (attack 10))
+      (act x strike{selection}))
+    """
+    eq 980 result.State.Units["e"].Hp
+    eq (Rational.ofInt gauge) result.State.Units["e"].Gauge

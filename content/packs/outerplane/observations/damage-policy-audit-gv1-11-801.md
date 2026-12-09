@@ -45,3 +45,7 @@ C4 [#137](https://github.com/0xc0deab1e/BattleLab/pull/137) 및 D3 [#138](https:
 | 자동·자원·스탯 경계 | C5: 부모 행동과 자동 스킬의 포함 범위, 행동 고유 자원, 조립 Import에서 전용장비 관통이 이미 포함되는지 실계정으로 확인. C6/D6: 실제 체인 치명·빗나감 및 전체 종료. D3 일반 빌더·팀 주옵션은 해결하지 않았다. |
 
 스크립트: `python3 scripts/audit-outerplane-damage-policies.py RAW BASE_UNITS OUTPUT --current content/packs/outerplane/units --annotations content/packs/outerplane/observations/damage-policy-audit-notes-gv1.11.801.json`. RAW에는 위 원본 파일과 `characters-slug-to-id.json`, `equipment_ee.json`, `game-version.json`을 둔다. 원본 파일 전체나 사용자 계정 파일은 저장소에 복사하지 않는다.
+
+## D4.1 후속
+
+극야 S3 클립과 징벌 랩터의 정량화가 해결됐다. 이전 D4 CSV는 당시 정책 감사의 스냅샷; 후속 결과는 D4.1 CSV에 원본 ID를 이어 기록한다. [추가 감사](remaining-source-audit-d41-gv1-11-801.md)

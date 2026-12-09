@@ -44,6 +44,8 @@
    (level 5 (effect attack (targets enemies (integer_damage 1630 roll (hit 100 4 reuse) (hit 150 4 reuse) (damage_rate (if (element_is target earth) 200 0))))))
    (effect source-wg (targets (contacts action) (wg_damage 2))))
 
+ (unlock (equipment lisha-ee-plus10) meowteor-shower
+   (damage_policy_patch (when (= (target_count enemies) 1)) (penetration_bonus 30%)))
  (unlock (growth 4 manual) meow-meow-zap
    (trigger lisha-entry-critical entered_battle owner 1 (targets self (apply lisha-growth-critical))))
  (unlock (growth 6 manual) meow-meow-zap

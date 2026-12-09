@@ -205,3 +205,41 @@ let s1ReportsRankSpecificProcRate level rate =
             | EffectApplicationChecked report when report.Kind = StatusEffect "outerplane-defense-down" -> Some report.ActivationRate
             | _ -> None)
     eq [Some (Rational.ofDecimal (decimal rate / 100m))] rates
+
+[<TestCase("perfect-rebuttal", "", "earth", "", 125)>]
+[<TestCase("perfect-rebuttal", "", "earth", "(equipment titia-ee)", 187)>]
+[<TestCase("perfect-rebuttal", "", "earth", "(equipment titia-ee-plus10)", 187)>]
+[<TestCase("perfect-rebuttal", "", "earth", "(equipment titia-ee titia-ee-plus10)", 187)>]
+[<TestCase("perfect-rebuttal", "", "water", "(equipment titia-ee)", 125)>]
+[<TestCase("incisive-reasoning", "(burst 3)", "earth", "(equipment titia-ee)", 202)>]
+[<TestCase("incisive-reasoning", "(burst 3)", "water", "(equipment titia-ee-plus10)", 135)>]
+[<TestCase("closing-argument", "", "earth", "(equipment titia-ee)", 367)>]
+let exclusiveEarthIncreaseChangesActualSkillDamageOnlyOnce skill burst affinity gear damage =
+    let result = runCoefficient $"""
+    (unit helper (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t titia blue (attack 100) (element light) (critical_rate 0%%) (damage_increase 0%%)
+        (growth 5) (ap 140) (gauge 100) {gear})
+      (fighter e helper red (element {affinity}))
+      (act t {skill} {burst} e))
+    """
+    eq (1000 - damage) result.State.Units["e"].Hp
+
+[<TestCase(false, 0)>]
+[<TestCase(true, 300)>]
+let s3BossOnlyPierceUsesRateNotFlatDefensePoints boss pierce =
+    let tags = if boss then "(combat_tags boss)" else ""
+    let result = runCoefficient $"""
+    (unit target (stats (speed 1) (max_hp 1000) (defense 1800)) {tags}
+      (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter t titia blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100))
+      (fighter e target red)
+      (act t closing-argument e))
+    """
+    let damage =
+        QuantifiedDamage.calculate
+            { AttackStat = 100I; SkillFactor = 2450I; HitFactor = 1000I; Defense = 1800I
+              PiercePowerRate = bigint (pierce: int); FlatPiercePower = 0I; DamageRate = 1000I
+              ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    eq (1000 - int damage) result.State.Units["e"].Hp

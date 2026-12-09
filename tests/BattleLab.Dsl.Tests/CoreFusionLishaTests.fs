@@ -212,3 +212,27 @@ let walpurgisAddsTwentyPierceOnlyWhenNormalPenetrationIsAlreadyActive active (pi
     eq expected (bigint (10000-result.State.Units["e"].Hp))
     eq active (Map.containsKey "outerplane-penetration-up" result.State.Units["l"].Statuses)
     eq false (Map.containsKey "cf-lisha-action-pierce" result.State.Units["l"].Statuses)
+
+[<TestCase("", false, false, 0)>]
+[<TestCase("", true, false, 300)>]
+[<TestCase("", true, true, 800)>]
+[<TestCase("(equipment lisha-ee-plus10)", true, true, 1100)>]
+[<TestCase("(equipment core-fusion-lisha-ee-plus10)", false, false, 0)>]
+let walpurgisCombinesEarthPierceWithTheExistingStatusAndOriginalBrush gear earth startsBuffed (pierce:int) =
+    let element = if earth then "earth" else "fire"
+    let prep = if startsBuffed then "(passive (trigger start entered_battle owner 1 (targets other_allies (apply outerplane-penetration-up))))" else ""
+    let result = run $"""
+      (unit ally (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)) {prep})
+      (unit foe (element {element}) (stats (speed 1) (max_hp 10000) (defense 900)) (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 1)
+        (fighter l core-fusion-lisha blue (growth 5) (element fire) (attack 100)
+          (critical_rate 0%%) (damage_increase 0%%) (gauge 100) {gear})
+        (fighter s ally blue) (fighter x foe red (weakness_gauge 10))
+        (act l walpurgis-light))"""
+    let hit =
+        { AttackStat = 100I; SkillFactor = 1440I; HitFactor = 1000I; Defense = 900I
+          PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I
+          ElementRate = (if earth then 1200I else 1000I); FinalReductions = []; Marked = false; Outcome = NormalHit }
+    let expected = QuantifiedDamage.calculateClip hit [({hit with HitFactor=250I},1);({hit with HitFactor=75I},4);({hit with HitFactor=75I},6)]
+    eq (10000 - int expected.RequestedDamage) result.State.Units["x"].Hp
+    eq 8 result.State.Units["x"].WeaknessGauge.Value.Current

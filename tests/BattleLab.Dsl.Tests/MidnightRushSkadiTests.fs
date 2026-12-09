@@ -287,3 +287,31 @@ let sweetieDriverHasPermanentAttackAdvantageWithoutRushOrGrowth () =
     for e in elements do
         // Base Lv1: (400 × 25%) × 1.13; advantage × 1.2, truncated once.
         eq (if e = "neutral" then 113 else 135) (10000 - result.State.Units[e].Hp)
+
+[<TestCase(1, false, 2000)>]
+[<TestCase(1, true, 2300)>]
+[<TestCase(4, true, 2300)>]
+[<TestCase(5, true, 2500)>]
+let ultimateAddsOnlyTheRawBossRateForTheCurrentSkillLevel level boss rate =
+    let tag = if boss then "(combat_tags boss)" else ""
+    let result = run $"""
+      (unit foe (stats (speed 1) (max_hp 10000) (defense 900)) (element fire) {tag}
+        (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 1)
+        (fighter s midnight-rush-skadi blue (growth 3) (max_hp 400) (gauge 100)
+          (critical_rate 0%%) (damage_increase 0%%) (levels (catch-me-if-you-can {level})))
+        (fighter x foe red (weakness_gauge 10))
+        (act s catch-me-if-you-can x))"""
+    let factor = (Map.ofList [1,2700; 4,2900; 5,3100])[level]
+    let damage = result.Events |> List.choose (function
+        | DamageResolved row when row.Context.Origin |> Option.exists (fun origin ->
+            origin.Action.Choice.SkillId = "catch-me-if-you-can") -> Some row.Context.Requested
+        | _ -> None) |> List.exactlyOne
+    let input =
+        { AttackStat = 100I; SkillFactor = bigint factor; HitFactor = 1000I; Defense = 900I
+          PiercePowerRate = 0I; FlatPiercePower = 0I; DamageRate = bigint (rate:int)
+          ElementRate = 1200I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    let hits = [(50I,3);(40I,3);(60I,5);(80I,3);(190I,1)]
+               |> List.map (fun (f,n) -> {input with HitFactor=f},n)
+    eq (QuantifiedDamage.calculateClip input hits).RequestedDamage (bigint damage)
+    eq (if level = 1 then 8 else 7) result.State.Units["x"].WeaknessGauge.Value.Current

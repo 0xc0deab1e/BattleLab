@@ -44,6 +44,15 @@
      (targets other_allies (apply epsilon-growth-defense))))
  (unlock (growth 6) killing-machine
    (trigger epsilon-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ ; BID_CEQUIP_2000070: area damage to this defender, once per owner turn.
+ (unlock (equipment epsilon-ee) killing-machine
+   (trigger epsilon-ee-gauge attack_hit enemy (per_turns owner 1 1)
+     (target owner) (when (event_area)) (boundary after_turn_settlement)
+     (targets self (gauge 50%p))))
+ (unlock (equipment epsilon-ee-plus10) killing-machine
+   (trigger epsilon-ee-gauge attack_hit enemy (per_turns owner 1 1)
+     (target owner) (when (event_area)) (boundary after_turn_settlement)
+     (targets self (gauge 50%p))))
  (unlock (equipment epsilon-ee-plus10) the-world-is-ours
    (effect gear-drain (each enemies (attempt ap_reduction skip normal check (ap -60)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
