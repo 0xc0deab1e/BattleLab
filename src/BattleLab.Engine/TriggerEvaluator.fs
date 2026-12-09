@@ -6,6 +6,8 @@ open EffectAst
 module TriggerEvaluator =
     let private eventKind = function
         | EnteredBattle _ -> Some OnEnteredBattle
+        | BreakEntered _ -> Some OnBreakEntered
+        | BreakRecovered _ -> Some OnBreakRecovered
         | UnquantifiedAttackHit _ | CriticalAttackContact _ -> Some OnAttackContact
         | TurnAcquired _ -> Some OnTurnAcquired
         | TurnStarted _ -> Some OnTurnStarted
@@ -37,7 +39,7 @@ module TriggerEvaluator =
         | Died _ -> Some OnDeath
         | Revived _ -> Some OnRevival
         | EffectResisted _ -> Some OnEffectResisted
-        | Hit _ | ActionPointsChanged _ | Defeated _ | AttackVariantDeclared _ | RevivalProhibited _ | RevivalAttemptBlocked _ -> None
+        | Hit _ | ActionPointsChanged _ | WeaknessGaugeChanged _ | Defeated _ | AttackVariantDeclared _ | RevivalProhibited _ | RevivalAttemptBlocked _ -> None
 
     let private subject (state: BattleState) owner rule id =
         let actor = id |> Option.bind (fun key -> Map.tryFind key state.Units)

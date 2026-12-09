@@ -169,6 +169,10 @@ module internal Projection =
                      "resilience",optional rational x.Resilience; "resistancePassRate",optional rational x.ResistancePassRate]
             | ActionPointsChanged(id,before,after) ->
                 "action_points_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after]
+            | WeaknessGaugeChanged(id,before,after,origin) ->
+                "weakness_gauge_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after; "actionId",optional actionId origin]
+            | BreakEntered id -> "break_entered",obj ["unitId",str id]
+            | BreakRecovered id -> "break_recovered",obj ["unitId",str id]
             | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
             | UnquantifiedAttackHit(trace,id,prevented) -> contact trace id prevented []
             | CriticalAttackContact(trace,id,prevented,critical) -> contact trace id prevented ["critical",flag critical]
@@ -243,6 +247,8 @@ module internal Projection =
                  "deathCount",str (string item.DeathCount)
                  "revivalProhibited",flag item.RevivalProhibited
                  "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
+                 yield! item.WeaknessGauge |> Option.map (fun gauge ->
+                    "weaknessGauge",obj ["current",intNode gauge.Current; "maximum",intNode gauge.Maximum]) |> Option.toList
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
                  "element",label (EffectiveStats.element item)
                  "cooldowns",item.Cooldowns |> Map.toList |> List.map (fun (key,n) -> key,intNode n) |> obj
