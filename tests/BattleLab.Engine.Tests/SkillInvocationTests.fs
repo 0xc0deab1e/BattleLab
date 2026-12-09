@@ -317,7 +317,8 @@ let ``strict reservations check ownership before emitting skill events`` () =
               | _ -> ()
               [] }
     let contract =
-        { HasSkill = fun actor skill -> actor = "m" && skill = "cast"
+        { HasSkill = fun _ actor skill -> actor = "m" && skill = "cast"
+          IsChainOpener = fun _ _ -> false
           SelectionAllowed = fun _ _ _ -> Ok true
           BasicSkill = fun _ -> None
           AssistSkill = fun _ -> None

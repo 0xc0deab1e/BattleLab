@@ -196,13 +196,53 @@ try {
     for (const member of chainActions.slice(1)) assert.deepEqual(member.parentAction, chainActions[0].actionId);
     assert.equal(chainActions[0].chainParticipation, undefined);
     assert.deepEqual(chainActions.slice(1).map(trace => trace.chainParticipation), [
-        { position: 1, count: 2, previousActorId: null, nextActorId: 'f' },
-        { position: 2, count: 2, previousActorId: 'h', nextActorId: null },
+        { chainId: chainActions[0].actionId, position: 1, count: 2, previousActorId: null, nextActorId: 'f',
+            reservedActorIds: ['h', 'f'], executedCount: 0, previousExecutedActorId: null },
+        { chainId: chainActions[0].actionId, position: 2, count: 2, previousActorId: 'h', nextActorId: null,
+            reservedActorIds: ['h', 'f'], executedCount: 1, previousExecutedActorId: 'h' },
     ]);
     assert.equal(chain.state.units.find(unit => unit.id === 'f').actionPoints, 2);
     const defeated = chain.events.findIndex(event => event.kind === 'died');
     const finisher = chain.events.findIndex(event => event.kind === 'skill_used' && event.data.action.actorId === 'f');
     assert(defeated >= 0 && defeated < finisher);
+
+    const commonDocuments = [
+        { file: 'common-opener.battle', source: '(chain_opener chain (chain_cost 7) (member_count 2) (member_skill join))' },
+        { file: 'common-chain.battle', source: `
+          (status edge (duration until chain_finished))
+          (status stop (blocks_action true))
+          (unit lead (stats (speed 120) (max_hp 100))
+            (skill wait (input_targets none))
+            (passive (trigger count chain_finished owner 1 (targets self (ap chain_executed_count)))))
+          (unit starter (stats (speed 60) (max_hp 100))
+            (skill start (input_targets none) (selectable false)
+              (effect first (sequence (targets self (apply edge)) (targets chain_next (apply stop))))))
+          (unit companion (stats (speed 60) (max_hp 100)) (skill join (input_targets none) (selectable false)))
+          (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+          (scenario (seed 13) (max_turns 1) (team_cp blue 9)
+            (fighter a lead blue (gauge 110)) (fighter p starter blue) (fighter q companion blue)
+            (fighter x dummy red)
+            (enable_chain chain (openers a) (members (p start) q))
+            (act a chain p q))` },
+    ];
+    const commonCatalog = await bothData({ op: 'catalog', documents: commonDocuments });
+    assert.equal(commonCatalog.chainOpeners[0].id, 'chain');
+    assert.equal(commonCatalog.chainOpeners[0].cpCost, 7);
+    const commonAnalysis = { op: 'analyze_prefix', documents: commonDocuments, prefix: 0, depth: 1 };
+    await bothData(commonAnalysis);
+    const commonChain = await bothData({ op: 'batch', documents: commonDocuments });
+    assert.deepEqual(commonChain.state.teamChainPoints, { blue: 2 });
+    assert.equal(commonChain.state.units.find(unit => unit.id === 'a').actionPoints, 1);
+    const finished = commonChain.events.filter(event => event.kind === 'chain_finished');
+    assert.equal(finished.length, 1);
+    assert.deepEqual(finished[0].data.chainId, finished[0].data.opener.actionId);
+    assert.equal(finished[0].data.opener.isChainOpener, true);
+    assert.deepEqual(finished[0].data.participants.map(row => [row.reservedAction.actorId, row.actionId.ordinal, row.executed]),
+        [['p', 2, true], ['q', 3, false]]);
+    const kinds = commonChain.events.map(event => event.kind);
+    assert(kinds.indexOf('action_cancelled') < kinds.indexOf('chain_finished'));
+    assert(kinds.indexOf('status_removed') < kinds.indexOf('chain_finished'));
+    assert(kinds.indexOf('chain_finished') < kinds.indexOf('effect_activated'));
 
     const resourceBattle = await bothData({ op: 'batch', documents: [{
         file: 'resource-rules.battle', source: `

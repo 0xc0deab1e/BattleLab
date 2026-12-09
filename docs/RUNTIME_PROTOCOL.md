@@ -59,6 +59,12 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 
 `batch`의 `damageCoverage`는 `resolvedRequests`, `unquantifiedContacts`, `modeledHpLost`, `totalHpLost`를 제공한다. HP 합계는 정수 문자열이며 비정량 접촉이 있으면 `totalHpLost`는 `null`이다. `analyze_prefix`의 `pathsWithUnquantifiedDamage`는 접두부 이후 완료 경로 중 비정량 접촉이 관측된 경로 수다. DSL 피해 집계 범위에 비정량 접촉이 섞이면 Runtime은 `unquantified_damage`를 반환한다.
 
+### 체인 개시 및 전체 완료
+
+`documents`에 공통 `chain_opener` 문서와 `enable_chain` 선언이 포함된 시나리오를 전달한다. `catalog.chainOpeners`에 정의와 파일 위치가 표시된다. `prepare`/결정 옵션에는 기존 `skillId`, `cpCost`, `count`, `eligibleTargets`를 사용한다. `submit.targets`는 순서대로 예약할 참가자의 객체 ID를 받는다. 정확한 인원·유효 ID·중복 여부는 기존 선택 계약으로 검증한다.
+
+`skill_used`의 개시 Trace에는 `isChainOpener: true`가 표시되며, 참가 Trace에는 기존 `parentAction` 및 `chainParticipation`이 포함된다. 참가 문맥의 `chainId`와 `reservedActorIds`는 예약, `executedCount`와 `previousExecutedActorId`는 내 행동 전까지의 실제 실행 기록이다. `chain_finished.data`는 `chainId`, 개시 Trace인 `opener`, 예약 순서의 `participants`를 담는다. 각 결과의 `reservedAction`은 예약 내용, `actionId`는 고유 행동 ID, `executed`는 실행 여부다. 일반 행동의 `action_started`, `action_finished`, `action_cancelled` 형식은 유지된다. 체인 지속 상태의 기간은 `until_event`와 `ChainEnded`로 투영한다. [전체 체인 실행 경계](ENGINE_GUIDE.md#체인-공격-실행-경계)
+
 ### 피해 정책 투영
 
 행동 Trace의 `isArea`는 행동 시작의 범위다. 적용된 행동 패치가 있으면 Trace에 `damagePolicy`도 포함한다. 표준 정책과 다른 정량 피해 및 정책이 명시된 비정량 접촉은 각각 피해 `context.damagePolicy`와 `unquantified_attack_hit.data.damagePolicy`를 제공한다. 정책 객체는 `isArea`, `preventsRevival`, Rational `penetrationBonus`, `suppressedResponses` 배열을 포함한다. 배열 값은 `counter`, `revenge`, `swift_response`다. 정량 피해가 표준 정책이면 필드를 생략한다. 요청 단위 패치로 해당 정책이 원인 행동의 정책과 달라질 수 있다. [피해 정책의 실행 경계](ENGINE_GUIDE.md#피해-정책의-실행-경계)

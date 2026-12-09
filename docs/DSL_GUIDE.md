@@ -364,6 +364,52 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind chain_member)`로 범위를 제한한다. 기존 `skill_used`는 개시 스킬과 참가 스킬 각각에서 발생하므로, 개시 스킬을 포함해야 하는 보상은 별도로 명시한다. 여러 적을 타격해도 공격마다 한 번 지급하려면 `(per_action 1)`을 사용한다.
 
+### 공통 개시기
+
+별도 문서에 `chain_opener`를 선언하고, 시나리오의 `enable_chain`에서 개시 가능 객체와 참가 후보를 지정한다. ID는 시나리오의 `fighter` ID를 사용한다. 아래 비용과 인원은 합성 예제의 설정이다.
+
+```lisp
+(chain_opener group-open
+  (chain_cost 12) (member_count 3) (member_skill chain-strike)
+  (normal_turn_only true))
+
+; scenario 내부
+(enable_chain group-open
+  (openers alpha bravo)
+  (members (alpha starter-strike) bravo charlie))
+(act bravo group-open alpha charlie bravo)
+```
+
+`act` 또는 Runtime 선택의 대상 배열이 서로 다른 참가자를 정확히 `member_count`명 포함해야 한다. 배열 순서가 실행 예약 순서다. 참가 후보는 개시자의 같은 팀에 살아 있고 지정한 스킬을 보유해야 한다. `members`의 `(ID SKILL)`은 공통 참가 스킬 ID를 덮어쓴다. 기본적으로 행동 가능한 후보만 포함하며 `(requires_action false)`로 개시 시 이 필터를 끌 수 있다. 실제 실행의 생존·행동 불가·봉인·쿨타임·대상 재검사는 그대로 적용된다. `(normal_turn_only true)`는 추가 턴에 개시를 숨기며, 생략하면 두 턴 출처에서 사용할 수 있다. `select_when`으로 기존 결정적 선택 조건을 추가할 수 있다. 예를 들어 팀 편성 전체의 생존을 요구하는 규칙을 여기에 선언한다.
+
+공통 개시기의 입력 대상은 참가 명단이다. 참가 스킬에는 기본적으로 빈 대상 배열을 전달하므로 `(input_targets none)`인 광역 참가 스킬은 자체 피해 대상을 정한다. 대상 입력이 필요한 참가 스킬이 있다면 개시기에서 `(member_targets SELECTOR)`를 선언한다. 각 참가자를 기준으로 결정적 선택자를 실행하고 참가 스킬의 입력 계약을 검사한다. 개시기 ID는 사용할 객체의 기존 스킬 ID와 충돌하면 오류다. `skill_used`의 `(event_chain_opener)`는 공통 개시기와 `chain_member`를 선언한 수동 개시기를 구분하는 표지이며, 참가 스킬은 `(event_action_kind chain_member)`로 식별한다.
+
+기존 `chain_member` 선언과 D2 조립 도구는 계속 사용할 수 있다. D2 개시기를 옮길 때는 별도 복사본을 원래 유닛 문서로 교체하고 `chain-open`의 정의와 활성화 선언을 추가한다. 기존 `act` 순서는 유지한다. D2의 정확히 네 명인 생존 팀 조건은 `(select_when (= (target_count (life allies any)) 4))`와 `(member_count 4)`로 표현한다. 동일한 개시 자격을 비교하려면 `(requires_action false)`를 명시한다. 비용은 해당 시나리오에서 쓰던 값을 사용한다.
+
+### 전체 완료와 체인 상태
+
+`chain_finished` Trigger의 주체는 개시자이며 원인 행동도 개시 행동이다. `chain_participants`는 참가 행동과 전체 완료에서 예약 명단을 선택한다. `chain_previous_executed`는 현재 참가보다 먼저 실제로 실행한 마지막 참가자다. `chain_executed_count`는 참가 행동에서는 **앞서 실행한 수**, 전체 완료에서는 **전체 실행 수**다. `chain_executed`와 `chain_cancelled`는 완료 사건에서만 각 결과 목록을 선택한다. 모든 대상 선택자에는 기존 생존 필터가 적용된다. 취소되거나 실행 뒤 사망한 참가자를 포함하려면 `(life SELECTOR any)`를 사용한다. 예약 기준의 `chain_position`, `chain_count`, `chain_previous`, `chain_next`는 그대로 사용한다.
+
+`(duration until chain_finished)` 상태는 활성 체인 안에서 부여되면 기존 상태 인스턴스·중첩·해제 규칙을 따른다. 남은 인스턴스는 마지막 예약 처리와 사망 정산이 끝난 뒤 `EndCondition`으로 제거된다. 완료 Trigger는 제거된 상태를 기준으로 실행한다. 활성 체인 밖의 부여는 상태를 만들지 않는다. 별도 ID의 일반 턴 기반 상태는 기존 지속시간을 따른다.
+
+아래는 D6에서 원본 효과에 맞춰 바꿔 쓸 수 있는 합성 조각이다. 첫 예약 위치에서 참가 명단에 공격력 상태를 부여한다. 상태 부여 효과는 공격 효과 앞에 배치한다. 별도의 소유자 패시브는 개시자 기준의 전체 완료를 관측한다.
+
+```lisp
+(status team-chain-power
+  (category buff) (duration until chain_finished)
+  (modifier attack rate 30% always dynamic))
+
+; 참가 스킬 내부, 공격 효과보다 먼저 배치
+(effect chain-power
+  (when (= chain_position 1)
+    (targets chain_participants (apply team-chain-power))))
+
+; 개시자의 unit 또는 적용 대상의 rule 내부
+(passive (trigger on-chain-end chain_finished owner (per_action 1)
+  (when (> chain_executed_count 0))
+  (targets chain_executed (ap 1))))
+```
+
 ## AP·CP 자원 규칙
 
 - `fighter`의 `(ap INITIAL)`과 `(max_ap MAXIMUM)`은 해당 참가자의 AP를 설정한다. `scenario`의 `(team_cp TEAM INITIAL [MAXIMUM])`은 편성에 있는 팀의 CP를 초기화한다. 팀마다 한 번 선언할 수 있다. 초기값은 기본 0이며 지정한 상한 이하여야 한다. 상한을 생략하면 기존 정수 상한을 사용한다. 명시적 상한에는 0도 허용된다.

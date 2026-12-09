@@ -19,6 +19,7 @@ module TriggerEvaluator =
         | SkillUsed _ -> Some OnSkillUsed
         | EffectActivated _ -> Some OnEffectActivated
         | ActionFinished _ -> Some OnActionFinished
+        | ChainFinished _ -> Some OnChainFinished
         | ActionCancelled _ -> Some OnActionCancelled
         | AttackHit _ -> Some OnAttackHit
         | DamageApplied _ -> Some OnDamageApplied
