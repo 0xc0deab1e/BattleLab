@@ -10,6 +10,59 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+let weaknessGaugeFixture = """
+(unit attacker (stats (speed 150) (max_hp 100))
+ (skill clip (input_targets enemies 2)
+  (effect contact (sequence (targets chosen (damage 1)) (targets chosen (damage 1))))
+  (effect gauge (targets (contacts action) (wg_damage 4)))
+  (effect duplicate (targets chosen (wg_damage 1))) RESTORE))
+(unit target (stats (speed 80) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns LIMIT) (fighter a attacker blue (gauge 100) (ap 9))
+ (fighter b target red (gauge 100) (weakness_gauge 5 3)) (fighter c target red (weakness_gauge 8))
+ (act a clip b c))
+"""
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let weaknessGaugeSettlesOncePerActionTargetAndRecoversExplicitly restored =
+    let source = weaknessGaugeFixture.Replace("LIMIT", if restored then "1" else "2")
+                                    .Replace("RESTORE", if restored then "(effect refill (targets chosen (restore_wg)))" else "")
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let transitions = result.Events |> List.choose (function
+        | WeaknessGaugeChanged(id,before,after,_) -> Some(id,before,after)
+        | _ -> None)
+    eq (if restored then ["b",3,0; "c",8,4; "b",0,5; "c",4,8] else ["b",3,0; "c",8,4]) transitions
+    eq ["b"] (result.Events |> List.choose (function BreakEntered id -> Some id | _ -> None))
+    eq (if restored then ["b"] else []) (result.Events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
+    eq (not restored) (result.Events |> List.exists (function ActionSkipped(turn,ActionBlocked) -> turn.ActorId = "b" | _ -> false))
+    eq 9 result.State.Units["a"].ActionPoints
+    eq 98 result.State.Units["b"].Hp
+    eq 0I result.State.Random.DrawCount
+
+[<Test>]
+let weaknessGaugeAllowsASeparateAssistAndIgnoresTargetsWithoutGauge () =
+    let source = """
+(unit lead (stats (speed 150) (max_hp 100))
+ (skill hit (slot 1) (input_targets enemies 1)
+  (effect contact (targets chosen (attack_contact)))
+  (effect gauge (targets chosen (wg_damage 3)))
+  (effect assist (targets other_allies (assist)))))
+(unit helper (stats (speed 50) (max_hp 100))
+ (skill help (slot 1) (input_targets enemies 1)
+  (effect contact (targets chosen (attack_contact)))
+  (effect gauge (targets chosen (wg_damage 2)))))
+(unit target (stats (speed 80) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a lead blue (gauge 100))
+ (fighter h helper blue) (fighter b target red GAUGE) (act a hit b))
+"""
+    let run gauge = source.Replace("GAUGE", gauge) |> load |> ok |> Scenario.run |> ok
+    let changes (result: ScenarioResult) =
+        result.Events |> List.choose (function WeaknessGaugeChanged(_,before,after,action) -> Some(before,after,action) | _ -> None)
+    let withGauge = changes (run "(weakness_gauge 12)")
+    eq [12,9; 9,7] (withGauge |> List.map (fun (before,after,_) -> before,after))
+    eq 2 (withGauge |> List.map (fun (_,_,action) -> action.Value) |> List.distinct |> List.length)
+    eq [] (changes (run ""))
+
 [<TestCase("all", 120, 120, 120, 120)>]
 [<TestCase("light dark", 80, 100, 120, 120)>]
 let attackAdvantageIsResolvedPerTargetAcrossBothFormulas elements water fire light dark =
