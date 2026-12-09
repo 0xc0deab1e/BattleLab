@@ -8,6 +8,7 @@
   <Compile Include="ChainExecutionTests.fs" />
   <Compile Include="OuterplaneChainTests.fs" />
   <Compile Include="EquipmentEffectTests.fs" />
+  <Compile Include="SharedEquipmentTests.fs" />
   <Compile Include="OuterplaneAssistTests.fs" />
   <Compile Include="OuterplaneDotAndTransferTests.fs" />
   <Compile Include="OuterplaneGearBoundaryTests.fs" />

@@ -9,6 +9,7 @@ open BattleLab.Content
 
 type Catalog =
     { Units: (UnitDefinition * Position) list
+      Equipment: (EquipmentDefinition * Position) list
       Statuses: (StatusDefinition * Position) list
       Documents: (string * string) list }
 
@@ -940,6 +941,24 @@ module Dsl =
                 Interceptors = List.map interceptor interceptors }
           Triggers = plans }
 
+    let private unlockCondition gate =
+        let statSource source =
+            match atom source with
+            | "manual" -> false | "assembled" -> true
+            | _ -> fail source "Expected manual or assembled"
+        match parts gate with
+        | "growth",[count] -> Growth(natural count)
+        | "growth",[count;source] -> GrowthByStatSource(natural count, statSource source)
+        | "equipment",[id] -> Equipment(atom id)
+        | "equipment",[id; (Atom _ as source)] -> EquipmentByStatSource(atom id, statSource source)
+        | "equipment", id :: fields ->
+            let source, ranks =
+                match List.tryLast fields with
+                | Some(Atom _ as source) -> Some(statSource source), List.take (fields.Length - 1) fields
+                | _ -> None, fields
+            EquipmentAtLeast(atom id, equipmentRank gate ranks, source)
+        | _ -> fail gate "Unknown unlock condition"
+
     let private definition statuses n id children =
         let orderedSkills =
             children |> List.choose (fun item ->
@@ -1086,23 +1105,6 @@ module Dsl =
                            Classification = classification
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
-        let unlockCondition gate =
-            let statSource source =
-                match atom source with
-                | "manual" -> false | "assembled" -> true
-                | _ -> fail source "Expected manual or assembled"
-            match parts gate with
-            | "growth",[count] -> Growth(natural count)
-            | "growth",[count;source] -> GrowthByStatSource(natural count, statSource source)
-            | "equipment",[id] -> Equipment(atom id)
-            | "equipment",[id; (Atom _ as source)] -> EquipmentByStatSource(atom id, statSource source)
-            | "equipment", id :: fields ->
-                let source, ranks =
-                    match List.tryLast fields with
-                    | Some(Atom _ as source) -> Some(statSource source), List.take (fields.Length - 1) fields
-                    | _ -> None, fields
-                EquipmentAtLeast(atom id, equipmentRank gate ranks, source)
-            | _ -> fail gate "Unknown unlock condition"
         let passives, unlocks =
             children |> List.fold (fun (passives,unlocks) item ->
                 match parts item with
@@ -1204,6 +1206,28 @@ module Dsl =
           UltimateSkill = arg n "ultimate" profile |> Option.map (reference skills)
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
+    let private equipmentDefinition statuses id fields =
+        let name, passives, bonuses =
+            fields |> List.fold (fun (name, passives, bonuses) field ->
+                let passive gate body = name, (gate, trigger statuses Set.empty body, field) :: passives, bonuses
+                let bonus gate key amount = name, passives, (gate, atom key, value statuses true amount, field) :: bonuses
+                match parts field with
+                | "display_name", words when Option.isNone name && not words.IsEmpty ->
+                    Some(String.concat " " (List.map atom words)), passives, bonuses
+                | "passive", [body] -> passive None body
+                | "passive", [gate; body] -> passive (Some(unlockCondition gate)) body
+                | "wg_bonus", [key; amount] -> bonus None key amount
+                | "wg_bonus", [key; gate; amount] -> bonus (Some(unlockCondition gate)) key amount
+                | _ -> fail field "Expected equipment display_name, passive or wg_bonus") (None, [], [])
+        passives |> List.rev |> List.map (fun (gate, trigger, node) -> (trigger.Id, gate), node, ())
+        |> unique "equipment trigger declaration" |> ignore
+        bonuses |> List.rev |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
+        |> unique "equipment WG bonus declaration" |> ignore
+        { Id = id; DisplayName = name
+          Contribution =
+            { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
+              WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount) } }
+
     let private topLevel nodes =
         let pick name =
             nodes |> List.choose (fun n ->
@@ -1214,7 +1238,7 @@ module Dsl =
                 match args with | id::tail -> atom id,id,(n,tail) | _ -> fail n "Missing identifier")
             |> unique name
         nodes |> List.iter (fun n ->
-            if not (List.contains (fst(parts n)) ["status";"unit";"scenario"]) then fail n "Unsupported top-level form")
+            if not (List.contains (fst(parts n)) ["status";"unit";"equipment";"scenario"]) then fail n "Unsupported top-level form")
         pick, named
 
     let private definitions named =
@@ -1222,7 +1246,8 @@ module Dsl =
         let knownStatuses = statusRows |> Map.keys |> Set.ofSeq
         let statuses = statusRows |> Map.toList |> List.map (fun (id,(n,args)) -> status knownStatuses n id args, pos n)
         let units = named "unit" |> Map.map (fun id (n,args) -> definition knownStatuses n id args, pos n)
-        units, statuses
+        let equipment = named "equipment" |> Map.map (fun id (n,args) -> equipmentDefinition knownStatuses id args, pos n)
+        units, statuses, equipment
 
     let private compile nodes =
         let pick, named = topLevel nodes
@@ -1231,8 +1256,9 @@ module Dsl =
         | [] -> Result.Error "Missing scenario"
         | (_,_)::(n,_)::_ -> fail n "Duplicate scenario"
         | [loc, children] ->
-            let unitRows, statusRows = definitions named
+            let unitRows, statusRows, equipmentRows = definitions named
             let definitions = unitRows |> Map.map (fun _ -> fst)
+            let equipmentDefinitions = equipmentRows |> Map.map (fun _ -> fst)
             let statuses = statusRows |> List.map fst
             let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
             let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp"]))
@@ -1332,7 +1358,7 @@ module Dsl =
                               Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
                               AssembledStats = assembled
                               Equipment = equipment |> List.map fst |> Set.ofList; EquipmentRanks = ranks; Levels = levels }
-                        match Content.configure content input with
+                        match Content.configureWithEquipment equipmentDefinitions content input with
                         | Result.Ok unit -> Some(unitId,id,unit)
                         | Result.Error error -> fail n error
                     | "fighter", _ -> fail n "Expected fighter ID DEFINITION TEAM"
@@ -1397,7 +1423,7 @@ module Dsl =
     let loadCatalog documents =
         compileDocuments documents (fun groups ->
             let _,named = groups |> List.collect (fun (_,_,nodes) -> nodes) |> topLevel
-            let units,statuses = definitions named
+            let units,statuses,equipment = definitions named
             let content =
                 groups |> List.choose (fun (file,source,nodes) ->
                     if nodes |> List.exists (fun n -> fst(parts n) <> "scenario") then
@@ -1409,7 +1435,8 @@ module Dsl =
                                     if chars[i] <> '\n' && chars[i] <> '\r' then chars[i] <- ' ')
                         Some(file, String(chars))
                     else None)
-            Result.Ok { Units = units |> Map.toList |> List.map snd; Statuses = statuses; Documents = content })
+            Result.Ok { Units = units |> Map.toList |> List.map snd; Equipment = equipment |> Map.toList |> List.map snd
+                        Statuses = statuses; Documents = content })
 
     let loadMany documents =
         compileDocuments documents (fun groups ->

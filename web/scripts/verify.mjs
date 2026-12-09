@@ -545,17 +545,25 @@ try {
     assert.equal(statuses.find(status => status.id === 'mark').duration.event, 'SourceDied');
     assert.equal(statuses.find(status => status.id === 'forever').duration.kind, 'permanent');
 
-    const equipmentDefinitions = [{ file: 'ranked-equipment.battle', source: `
+    const equipmentDefinitions = [{ file: 'ranked-units.battle', source: `
         (unit caster (stats (speed 100) (max_hp 100) (attack 10))
           (equipment_max_hp seal 20%)
-          (passive (equipment badge) (trigger open-badge entered_battle owner 1 (targets self (ap 2))))
-          (passive (equipment seal (stars 6) (enhancement 10))
-            (trigger open-seal entered_battle owner 1 (targets self (cp 3))))
-          (wg_bonus (equipment seal (enhancement 10)) (if (action_kind selected) 1 0))
           (skill hit (input_targets enemies 1) (effect hit (each chosen (damage 1) (wg_damage 2)))))
         (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+    ` }, { file: 'ranked-equipment.battle', source: `
+        (equipment badge (passive (trigger opening entered_battle owner 1 (targets self (ap 2)))))
+        (equipment seal
+          (display_name Synthetic Seal)
+          (passive (trigger opening entered_battle owner 1 (targets self (cp 1))))
+          (passive (equipment seal (stars 6) (enhancement 10))
+            (trigger opening entered_battle owner 1 (targets self (cp 3))))
+          (wg_bonus hit (equipment seal (enhancement 10)) (if (action_kind selected) 1 0)))
     ` }];
     const equipmentCatalog = await bothData({ op: 'catalog', documents: equipmentDefinitions });
+    assert.deepEqual(equipmentCatalog.equipment.map(row => row.id), ['badge', 'seal']);
+    assert.equal(equipmentCatalog.equipment[1].displayName, 'Synthetic Seal');
+    assert.equal(equipmentCatalog.equipment[1].location.file, 'ranked-equipment.battle');
+    assert(equipmentCatalog.documents.some(doc => doc.file === 'ranked-equipment.battle'));
     const assembledEquipment = await page.evaluate(async catalog => {
         const { generateScenario, emptyDraft, emptyParticipant, ownedParticipant } = await import('/src/scenario-builder/draft.ts');
         const row = {

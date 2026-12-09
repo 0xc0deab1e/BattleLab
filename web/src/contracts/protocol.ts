@@ -56,6 +56,7 @@ const unitDefinition = z.object({
     unlocks: z.array(z.object({ kind: z.enum(['growth', 'equipment']), value: z.string(), skillId: z.string() }))
 });
 const catalog = z.object({ kind: z.literal('catalog'), units: z.array(unitDefinition),
+    equipment: z.array(z.object({ id: z.string(), displayName: z.string().nullable(), location: locationSchema })).default([]),
     statuses: z.array(z.object({ id: z.string(), location: locationSchema, duration: durationSchema })),
     documents: z.array(documentSchema) });
 const gauges = z.array(z.object({ id: z.string(), gauge: rationalSchema }));
