@@ -1,0 +1,4 @@
+(status rhona-chain-starter-damage
+ (category buff) (duration until chain_finished)
+ (dispellable false) (stacking refresh_duration)
+ (modifier damage_increase flat 0.30 always dynamic))

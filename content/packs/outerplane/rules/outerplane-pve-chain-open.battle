@@ -1,0 +1,12 @@
+; OUTERPLANE PvE observed 50 CP case. Never loaded or enabled by default.
+; The four distinct living candidates are selected in player-provided order.
+; Live participant skills take no input targets and resolve their own area attacks.
+; With no living enemies, their input guard prevents execution without an enemy.
+; Action eligibility is the documented PvE profile, not a claim about all modes.
+(chain_opener outerplane-pve-chain-open
+  (chain_cost 50)
+  (member_count 4)
+  (member_skill chain-strike)
+  (requires_action true)
+  (normal_turn_only true)
+  (select_when (and (= (target_count (life allies any)) 4) (= (target_count allies) 4))))

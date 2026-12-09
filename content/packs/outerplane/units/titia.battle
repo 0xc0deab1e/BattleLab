@@ -67,7 +67,7 @@
        (or (event_skill incisive-reasoning) (event_skill closing-argument))))
      (targets (where allies (element_is target fire)) (apply titia-ee-damage))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-penetration-up
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 250 1 reuse) (hit 110 5 reuse) (hit 200 1 reuse))))

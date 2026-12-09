@@ -44,7 +44,7 @@
  (passive (trigger mero-mark-heal healed any unlimited (target owner) (when (> event_hp_after event_hp_before)) (targets self (apply mero-healing-readiness))))
  (passive (trigger mero-release-heal turn_ended ally unlimited (when (has_status owner mero-healing-readiness)) (each self (lower_cooldown chainsaw-girl 1) (force_remove mero-healing-readiness))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))

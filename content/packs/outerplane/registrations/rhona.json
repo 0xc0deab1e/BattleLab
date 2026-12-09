@@ -13,7 +13,8 @@
         "outerplane/rhona-ee-water",
         "outerplane/rhona-growth-4",
         "outerplane/rhona-growth-6",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/rhona-chain-starter-damage"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -31,26 +32,32 @@
       ],
       "observations": [
         "observations/rhona.md",
-        "observations/chain-audit-gv1-11-801.md"
+        "observations/chain-audit-gv1-11-801.md",
+        "observations/chain-completion-d6-gv1-11-801.md"
       ],
-      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과; 체인 Starter (0개 원본 역할 효과, 일반 타격 비정량)",
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과; 체인 Starter (첫 순번 참가 팀 체인 피해량 +30%, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "GV 1.11.801 2000008_chain_1_1: CHAIN_STARTER_START 및 ON_SKILL_CHAIN_FINISH",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "게임 실제 계정·전투의 실행 데이터는 검증하지 않았다."
+        "게임 실제 계정·전투의 실행 데이터는 검증하지 않았다.",
+        "체인 효과는 전체 체인 종료까지 적용한다. 805/806 지상·공중 타격 구성이 다르며 선택 조건 미확인으로 본인 체인 피해는 비정량을 유지한다."
       ],
       "omissions": [
         {
-          "subject": "chain-wg",
-          "specification": "체인 스킬·약점 게이지·체인 전용 부가 효과",
-          "missing": "체인 스킬·약점 게이지·체인 전용 부가 효과",
-          "required": "자료 확인 또는 해당 범용 엔진 지원",
-          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
-          "observation": "observations/rhona.md"
+          "subject": "chain-strike-clip",
+          "specification": "원본 일반 체인 타격 및 Heavy Strike 정량 정산",
+          "missing": "805/806 지상·공중 타격 구성이 다르며 선택 조건 미확인",
+          "required": "인게임 클립 선택 관측",
+          "impact": "체인 피해를 비정량 접촉으로 유지하며 WG와 Starter 팀 피해 보정은 사용한다.",
+          "observation": "observations/chain-completion-d6-gv1-11-801.md"
         },
         {
           "subject": "assist-clips",
@@ -238,6 +245,31 @@
       "evidence": [
         {
           "rule": "고정 원본에 따른 캐릭터 전용 상태",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "rhona-chain-starter-damage",
+      "kind": "status",
+      "name": "rhona-chain-starter-damage",
+      "file": "statuses/rhona-chain-starter-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "첫 번째 참가자로 실행하면 예약 참가 팀 체인 피해량 +30%, 체인 전체 종료 직전 제거",
+      "observations": [
+        "observations/chain-completion-d6-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "2000008_chain_1_1: MY_TEAM, CHAIN_STARTER_START, ON_SKILL_CHAIN_FINISH",
           "level": "SourceDerived"
         }
       ],

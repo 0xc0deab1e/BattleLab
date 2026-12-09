@@ -1,1 +1,1 @@
-(status outerplane-chain-defense-rate-50 (category unique) (dispellable false) (stacking refresh_duration) (modifier defense rate 50% always dynamic))
+(status outerplane-chain-defense-rate-50 (category unique) (duration until chain_finished) (dispellable false) (stacking refresh_duration) (modifier defense rate 50% always dynamic))

@@ -1,0 +1,21 @@
+; Load the OUTERPLANE rule/class-ap and common chain opener documents
+; explicitly along with the four unchanged unit documents and dependencies.
+; The 50 CP starting pool is fixture input, not an OUTERPLANE default.
+(unit d6-quiet-target
+  (stats (speed 5) (max_hp 90000) (defense 85))
+  (element earth)
+  (skill wait (input_targets none)))
+(scenario (seed 19) (max_turns 2)
+  (team_cp blue 50)
+  (enable_rule outerplane-natural-turn-ap (team blue))
+  (enable_rule outerplane-ranger-natural-turn-ap (team blue))
+  (enable_rule outerplane-striker-basic-finish-ap (team blue))
+  (enable_chain outerplane-pve-chain-open (openers m) (members m a r k))
+  (fighter m maxwell blue (growth 3) (gauge 99))
+  (fighter a mystic-sage-ame blue (growth 3) (gauge 100))
+  (fighter r beth blue (growth 3))
+  (fighter k kanon blue (growth 3) (defense 100) (equipment (talisman-sages-charm (stars 6) (enhancement 10))))
+  (fighter x d6-quiet-target red (weakness_gauge 35))
+  (fighter y d6-quiet-target red (weakness_gauge 35))
+  (act a time-of-enlightenment)
+  (act m outerplane-pve-chain-open r a m k))

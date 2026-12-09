@@ -30,13 +30,14 @@
         "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "방어력 비례 공격, 광역 피격 실드, 치명타 전후 신속한 반응, 궁극기 처치 후 반응 CT 초기화, 방어력 초월; 체인 Companion (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "방어력 비례 공격, 광역 피격 실드, 치명타 전후 신속한 반응, 궁극기 처치 후 반응 CT 초기화, 방어력 초월; 체인 Companion (자신의 방어력 +50%, 전체 체인 완료까지; 방어력 비례 정량 타격)",
       "observations": [
         "observations/kanon.md",
-        "observations/chain-audit-gv1-11-801.md"
+        "observations/chain-audit-gv1-11-801.md",
+        "observations/chain-completion-d6-gv1-11-801.md"
       ],
       "limitations": [
-        "D2 2000071_chain_1_1: 자기 체인 공격의 DEF +50% 산식만 구현. 전체 체인 수명의 Modifier로 등록하지 않으며 ON_SKILL_CHAIN_FINISH 및 취소 포함 종료 보장은 미지원.",
+        "D6 2000071_chain_1_1: 해당 참가 공격 전 방어력 +50%를 적용하고 전체 체인 완료 직전에 해제. 기존 방어력 피해 환산 유지, 인게임 비교 미수행.",
         "S2 반응 처리 경계와 S3 결손 HP 보정 층은 인게임 미대조."
       ],
       "omissions": [

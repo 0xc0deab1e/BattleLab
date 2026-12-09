@@ -45,7 +45,7 @@
  (unlock (equipment gnosis-beth-ee-plus10) binding-hatred (trigger gear-gnosis-beth-bleed-boss entered_battle owner 1  (targets self (apply gnosis-beth-bleed-boss))))
  (unlock (equipment gnosis-beth-ee-plus10) blood-punishment (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  ; chain-dependencies: gnosis-beth-bleed-boss gnosis-beth-bleed-growth gnosis-beth-everlasting-bleed outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 200 3 reuse) (hit 80 5 reuse))))

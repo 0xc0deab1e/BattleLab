@@ -44,7 +44,7 @@
  (unlock (equipment ember-ee manual) burn-injustice (trigger gear-ember-ee-effectiveness entered_battle owner 1  (targets self (apply ember-ee-effectiveness))))
  (unlock (equipment ember-ee-plus10 manual) burn-injustice (trigger gear-ember-ee-effectiveness entered_battle owner 1  (targets self (apply ember-ee-effectiveness))))
  ; chain-dependencies: ember-blazing-will outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 250 4 reuse))) (targets enemies (integer_damage 1000 normal (hit 1000 1 reuse)))))

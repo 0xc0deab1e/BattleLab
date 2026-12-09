@@ -51,10 +51,12 @@
  (unlock (equipment beth-ee-plus10) scissor-alert
   (trigger beth-demonic-twin action_finished enemy unlimited
    (when (has_status event_source beth-bleed)) (targets self (gauge 70%p))))
- ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ ; chain-dependencies: outerplane-chain-transcendent-wg beth-chain-starter-penetration
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
+   ; GV 1.11.801 2000025_chain_1_1: before the first strike, through the whole chain.
+   (effect chain-starter (when (= chain_position 1) (targets chain_participants (apply beth-chain-starter-penetration))))
    (effect chain-contact (targets enemies (attack_contact)))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))

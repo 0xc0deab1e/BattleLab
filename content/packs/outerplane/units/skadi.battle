@@ -59,7 +59,7 @@
  (unlock (equipment skadi-ee-plus10) voltaic-arrowstorm
    (effect gear-ap (targets self (ap 50))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 320 1 reuse) (hit 170 4 reuse))) (targets enemies (integer_damage 1000 normal (hit 60 7 reuse) (hit 580 1 reuse)))))

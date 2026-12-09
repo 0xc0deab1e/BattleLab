@@ -50,7 +50,7 @@
  (unlock (equipment gnosis-dahlia-ee-plus10) cruel-torture (trigger shield-on-crit attack_hit owner (per_action 1) (when (event_critical)) (boundary after_action) (targets self (apply gnosis-dahlia-barrier (* (stat actor attack) 40%)))))
  (unlock (equipment gnosis-dahlia-ee-plus10) final-winter (trigger gear-gnosis-dahlia-ee-boost entered_battle owner 1  (targets self (apply gnosis-dahlia-ee-boost))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 50 5 reuse) (hit 150 5 reuse))) (targets enemies (integer_damage 1000 normal (hit 150 5 reuse) (hit 250 1 reuse)))))

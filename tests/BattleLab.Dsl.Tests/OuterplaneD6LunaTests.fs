@@ -1,0 +1,65 @@
+module BattleLab.Dsl.OuterplaneD6LunaTests
+
+open System.IO
+open BattleLab.Content
+open BattleLab.Dsl.Tests
+open BattleLab.Engine
+open NUnit.Framework
+
+[<TestCase(false,1,200,3)>]
+[<TestCase(false,5,240,5)>]
+[<TestCase(true,1,0,3)>]
+[<TestCase(true,5,0,5)>]
+let demiurgeLunaWhiteNightHasAConfirmedTwoHitClipButPolarNightRemainsUnquantified polar (level:int) (loss:int) (wg:int) =
+    let path = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let read file = (file,File.ReadAllText(file))
+    let setup = if polar then "(act l abraxas) (act l heavens-fall x)" else ""
+    let turns = if polar then 3 else 1
+    let openerGauge = if polar then 99 else 100
+    let lunaGauge = if polar then 100 else 0
+    let fixture = $"""
+      (chain_opener luna-fixture-chain
+        (chain_cost 50) (member_count 4) (member_skill chain-strike) (normal_turn_only true))
+      (unit ally (stats (speed 100) (max_hp 1000))
+        (skill chain-strike (selectable false) (input_targets none)))
+      (unit dummy (stats (speed 1) (max_hp 90000)) (element light)
+        (skill wait (input_targets none)))
+      (scenario (seed 51) (max_turns {turns}) (team_cp blue 50)
+        (enable_chain luna-fixture-chain (openers m) (members m l a b))
+        (fighter m ally blue (gauge {openerGauge}))
+        (fighter l demiurge-luna blue (growth 3) (gauge {lunaGauge}) (attack 200)
+          (levels (chain-strike {level})))
+        (fighter a ally blue) (fighter b ally blue)
+        (fighter x dummy red (weakness_gauge 30))
+        (fighter y dummy red (weakness_gauge 30))
+        {setup}
+        (act m luna-fixture-chain m l a b))"""
+    let statuses =
+        ["demiurge-luna-white-night";"demiurge-luna-polar-night";"outerplane-attack-up"
+         "outerplane-critical-up";"outerplane-invincibility";"outerplane-immortality"
+         "demiurge-luna-growth-critical";"demiurge-luna-white-action-pierce"
+         "outerplane-chain-transcendent-wg"]
+    let documents =
+        [ for id in statuses do yield read (Path.Combine(path,"statuses",id+".battle"))
+          yield read (Path.Combine(path,"units/demiurge-luna.battle"))
+          yield "luna-d6-fixture.battle",fixture ]
+    let result = BattleLab.Dsl.Dsl.loadMany documents |> ok |> Scenario.run |> ok
+    let chain =
+        result.Events |> List.pick (function
+            | SkillUsed t when t.Action.Kind = ChainMember && t.Action.ActorId = "l" -> Some t
+            | _ -> None)
+    let quantified =
+        result.Events |> List.choose (function
+           | AttackHit hit when hit.Result.Context.Origin |> Option.exists (fun t -> t.Id = chain.Id) ->
+               Some (hit.TargetId,hit.HpLost,hit.ClipLandedHits)
+           | _ -> None) |> List.sort
+    let contactOnly =
+        result.Events |> List.choose (function
+           | UnquantifiedAttackHit(t,target,_) when t.Id = chain.Id -> Some target
+           | _ -> None) |> List.sort
+    eq (if polar then [] else ["x",loss,Some 2L;"y",loss,Some 2L]) quantified
+    eq (if polar then ["x";"y"] else []) contactOnly
+    eq (90000-loss) result.State.Units["y"].Hp
+    eq (30-wg) result.State.Units["y"].WeaknessGauge.Value.Current
+    eq 25 result.State.Units["l"].ActionPoints
+    eq 25 result.State.Units["a"].ActionPoints

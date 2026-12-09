@@ -63,7 +63,7 @@
  (unlock (equipment anarky-ee-plus10) freedom-of-expression (trigger anarky-gear-bonus entered_battle owner 1 (sequence (each self (apply anarky-gear-conditional-penetration)))))
 
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300))))

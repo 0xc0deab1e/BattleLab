@@ -47,7 +47,7 @@
    (trigger philia-ee-stun attack_contact owner unlimited (target enemy)
      (each (role event_target) (attempt outerplane-stun 30% normal check (apply outerplane-stun)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg philia-shocked-marker
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))
