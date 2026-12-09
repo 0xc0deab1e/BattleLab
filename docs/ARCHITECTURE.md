@@ -14,6 +14,8 @@
 
 분석과 탐색은 [BattleLab.Content](../src/BattleLab.Content/)에서 동일한 전투 전이와 선택 계약을 재사용한다. 분석 조건·목적함수, 입력 탐색, 난수 분기 및 정책 선택은 엔진 상태와 사건을 관측하며 별도의 전투 규칙을 만들지 않는다. 선택 가능 정보, 종료 경계, 불완전한 결과 및 최적성의 계약은 [시뮬레이션 가이드](SIMULATION_GUIDE.md)를 따른다.
 
+[Analysis AST](SIMULATION_GUIDE.md#선언적-사건-조건)는 Content의 사건 조건과 횟수 지표를 데이터로 표현한다. 이를 기존 `Predicate`·`Metric`·`Constraint`·`Objective`로 변환해 깊이·구간 탐색, 입력 탐색, Seed 표본 및 정확 확률 분석에서 같은 평가 계약을 사용한다.
+
 ## 계획된 수집 데이터 흐름
 
 실행 입력은 수동 시나리오와 콘텐츠 정의에서 구성한다. [OUTERPLANE Import 모듈](OUTERPLANE_IMPORT.md)은 호출자가 주입한 정적 테이블과 계정 JSON을 정규화하고, 브라우저 편성에 사용할 스탯과 진단을 제공한다. 아래는 수집과 저장을 연결할 때의 데이터 경계다.

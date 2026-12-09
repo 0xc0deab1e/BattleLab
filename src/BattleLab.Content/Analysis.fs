@@ -40,6 +40,9 @@ type Measurement =
     { Path: SearchPath
       Value: decimal }
 
+[<RequireQualifiedAccess>]
+type Verdict = Yes | No | Unknown
+
 type ConditionReport =
     { Matches: ConditionMatch list
       MatchCount: int
@@ -47,6 +50,10 @@ type ConditionReport =
       MinimumDepth: ConditionMatch option
       Statistics: SearchStatistics }
     member report.Satisfied = report.MatchCount > 0
+    member report.Exists =
+        if report.Satisfied then Verdict.Yes
+        elif report.Statistics.IsComplete then Verdict.No
+        else Verdict.Unknown
 
 type MetricReport =
     { Measurements: Measurement list
