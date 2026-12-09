@@ -274,6 +274,26 @@ try {
         .filter(event => event.kind === 'damage_resolved')
         .map(({ data }) => [data.context.kind, data.context.attackHit, data.context.requested, data.hpLost]),
     [['AttackDamageKind', true, 270, 270], ['PeriodicDamage', false, 600, 600]]);
+    const dotScope = await bothData({ op: 'batch', documents: [{ file: 'dot-scope.battle', source: `
+(status burn (category debuff) (stacking independent) (duration owner_turn_end 3)
+  (periodic_damage fire owner_turn_end (fixed 10) 1000 dynamic once))
+(status poison (category debuff) (duration owner_turn_end 3)
+  (periodic_damage poison owner_turn_end (fixed 7) 1000 dynamic once))
+(status amplify (category debuff)
+  (interceptor incoming 0 (scale 150%) (dot_family fire) (source status_source)))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1) (effect burn (targets chosen (apply burn))))
+  (skill blast (input_targets enemies 1)
+    (effect grant (each chosen (apply burn) (apply poison) (apply amplify)))
+    (effect count (each chosen (ap (dot_count target fire)) (ap (dot_count target fire actor))))
+    (effect blast (targets chosen (explode_dot (family fire from actor) 1000 keep)))))
+(unit dummy (stats (speed 80) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 2) (max_turns 3) (fighter a caster red (gauge 100)) (fighter c caster red (gauge 90))
+  (fighter b dummy blue (gauge 80)) (act a cast b) (act c blast b) (act b wait))
+    ` }] });
+    assert.deepEqual(dotScope.events.filter(event => event.kind === 'damage_resolved')
+        .map(({ data }) => [data.context.actorId, data.context.dotFamily, data.hpLost]),
+    [['c', 'fire', 15], ['a', 'fire', 10], ['c', 'fire', 15], ['c', 'poison', 7]]);
     const buffBattle = await bothData({ op: 'batch', documents: [{ file: 'transferred-buff.battle', source: `
         (status boon (category buff) (duration owner_turn_end 4))
         (unit caster (stats (speed 120) (max_hp 100))

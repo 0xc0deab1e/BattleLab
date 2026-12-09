@@ -94,7 +94,10 @@ module internal Projection =
              "critical",flag row.Profile.IsCritical; "canKill",flag row.Profile.CanKill
              "isArea",flag row.Profile.Policy.IsArea; "preventsRevival",flag row.Profile.Policy.PreventsRevival
              "requested",intNode row.Requested; "currentAmount",intNode row.CurrentAmount
-             "transfer",optional (fun t -> obj ["parentId",damageId t.ParentId; "fromTargetId",str t.FromTargetId]) row.Transfer]
+             "transfer",optional (fun t -> obj ["parentId",damageId t.ParentId; "fromTargetId",str t.FromTargetId]) row.Transfer
+             match row.Profile.DotFamily with
+             | Some family -> "dotFamily", str family
+             | None -> ()]
     let private damage (row: DamageResult) =
         obj ["context",damageContext row.Context; "modified",intNode row.Modified; "blocked",intNode row.Blocked
              "shared",intNode row.Shared; "sharedWith",optional str row.SharedWith; "absorbed",intNode row.Absorbed

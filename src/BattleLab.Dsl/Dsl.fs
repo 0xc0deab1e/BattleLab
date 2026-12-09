@@ -160,6 +160,8 @@ module Dsl =
                     | "buff" -> Buff | "debuff" -> Debuff | "unique" -> Unique
                     | _ -> fail category "Expected buff, debuff or unique"
                 StatusCount(readRole statuses scoped who, kind)
+            | "dot_count", who :: family :: source when source.Length <= 1 ->
+                DotCount(readRole statuses scoped who, atom family, source |> List.tryHead |> Option.map (readRole statuses scoped))
             | ("target_count" | "death_count") as kind, [selector] ->
                 let selected = target statuses selector
                 if selected.RandomOrder then fail selector "Random selection is not available in value expressions"
@@ -401,16 +403,18 @@ module Dsl =
         | "dot_damage", [stat; rate] -> DealDotDamage(value statuses true stat, value statuses true rate, number 0)
         | "dot_damage", [stat; rate; flat] -> DealDotDamage(value statuses true stat, value statuses true rate, value statuses true flat)
         | "explode_dot", selector :: factor :: consumption :: reduction when reduction.Length <= 1 ->
-            let selection =
+            let selection, source =
                 match parts selector with
-                | "status", [id] -> DotStatus(reference statuses id)
-                | "family", [id] -> DotFamily(atom id)
-                | _ -> fail selector "Expected (status ID) or (family ID)"
+                | "status", [id] -> DotStatus(reference statuses id), None
+                | "status", [id; from; role] when atom from = "from" -> DotStatus(reference statuses id), Some(readRole statuses true role)
+                | "family", [id] -> DotFamily(atom id), None
+                | "family", [id; from; role] when atom from = "from" -> DotFamily(atom id), Some(readRole statuses true role)
+                | _ -> fail selector "Expected (status ID [from ROLE]) or (family ID [from ROLE])"
             let consume =
                 match atom consumption with
                 | "consume" -> true | "keep" -> false
                 | _ -> fail consumption "Expected consume or keep"
-            ExplodeDots(selection, value statuses true factor, consume, List.tryHead reduction |> Option.map turns |> Option.defaultValue (number 0))
+            ExplodeDots(selection, source, value statuses true factor, consume, List.tryHead reduction |> Option.map turns |> Option.defaultValue (number 0))
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "spend_hp", [amount] when allowInvoke -> PayHpCost(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
@@ -475,7 +479,7 @@ module Dsl =
                 | "attack" -> AttackDamageKind | "additional" -> AdditionalDamage
                 | "periodic" -> PeriodicDamage | "shared" -> SharedDamage
                 | _ -> fail kind "Unknown damage kind"
-            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal; Policy = DamagePolicy.standard },value statuses true amount)
+            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal; Policy = DamagePolicy.standard; DotFamily = None },value statuses true amount)
         | "extra_turn", [] -> ExtraTurn
         | _ -> fail n "Unsupported operation or target selection inside a single-target scope"
 
@@ -689,7 +693,7 @@ module Dsl =
         | "interceptor", scope :: priority :: effect :: conditions ->
             let scope =
                 match atom scope with
-                | "incoming" -> Incoming | "other_ally_incoming" -> OtherAllyIncoming
+                | "incoming" -> Incoming | "other_ally_incoming" -> OtherAllyIncoming | "enemy_incoming" -> EnemyIncoming
                 | _ -> fail scope "Unknown damage scope"
             let intervention =
                 match parts effect with
@@ -714,6 +718,9 @@ module Dsl =
                 | "minimum", [amount] -> DamageAtLeast(natural amount)
                 | "source_element", [kind] -> DamageSourceElementIs(element kind)
                 | "target_element", [kind] -> DamageTargetElementIs(element kind)
+                | "dot_family", [family] -> DamageDotFamilyIs(atom family)
+                | "source", [source] when atom source = "status_source" -> DamageFromStatusSource
+                | "source", [source] when atom source = "ally_of_holder" -> DamageFromHolderAlly
                 | "basis", [basis] ->
                     match atom basis with
                     | "fixed" -> DamageBasisIs FixedAmount | "formula" -> DamageBasisIs StatFormula
