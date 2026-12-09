@@ -41,8 +41,10 @@ and SkillChange =
     | RemoveTrigger of string
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
+type EquipmentRank = { Stars: int option; Enhancement: int option }
 type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equipment of string
             | EquipmentByStatSource of string * assembled: bool
+            | EquipmentAtLeast of string * EquipmentRank * assembled: bool option
 type BaseStats =
     { Speed: decimal
       MaxHp: int
@@ -55,6 +57,7 @@ type UnitDefinition =
       GrowthRange: (int * int) option
       EquipmentMaxHp: Map<string, Rational>
       EquipmentDefense: Map<string, Rational>
+      WeaknessBonuses: (Unlock * Value) list
       AllyGrowthMaxHp: Map<int, Rational>
       Defaults: BaseStats option
       Element: Element option
@@ -81,6 +84,7 @@ type UnitConfig =
       Growth: int
       AssembledStats: bool
       Equipment: Set<string>
+      EquipmentRanks: Map<string, EquipmentRank>
       Levels: Map<string, int> }
 
 type ConfiguredUnit =
@@ -89,6 +93,7 @@ type ConfiguredUnit =
       Input: UnitConfig
       EquippedHp: int * int
       Skills: Map<string, Skill>
+      WeaknessBonuses: Value list
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
 
@@ -147,6 +152,11 @@ module Content =
                 | GrowthByStatSource(level, assembled) -> input.Growth >= level && input.AssembledStats = assembled
                 | Equipment id -> Set.contains id input.Equipment
                 | EquipmentByStatSource(id, assembled) -> input.AssembledStats = assembled && Set.contains id input.Equipment
+                | EquipmentAtLeast(id, minimum, assembled) ->
+                    let meets threshold actual = threshold |> Option.forall (fun bound -> actual |> Option.exists (fun rank -> rank >= bound))
+                    Set.contains id input.Equipment && Option.forall ((=) input.AssembledStats) assembled
+                    && (input.EquipmentRanks |> Map.tryFind id |> Option.exists (fun rank ->
+                        meets minimum.Stars rank.Stars && meets minimum.Enhancement rank.Enhancement))
             let configureSkill id (skill: SkillDefinition) =
                     let baseTriggers = skill.Base.Triggers |> List.map _.Id
                     let baseEffects = skill.Base.Effects |> List.map fst
@@ -175,7 +185,8 @@ module Content =
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
                     Ok { Definition = definition; UltimateSkill = definition.UltimateSkill
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
-                         Skills = skills; Triggers = triggers })
+                         Skills = skills; Triggers = triggers
+                         WeaknessBonuses = definition.WeaknessBonuses |> List.choose (fun (gate, bonus) -> if enabled gate then Some bonus else None) })
 
 type ChainPointPool = { Initial: int; Maximum: int option }
 
@@ -345,7 +356,7 @@ module Scenario =
                         [ForTargets(Target.create Self, ChangeChainPoints(number (-skill.ChainCost)))]
                     else []
                 let effects = Sequence(spending @ ordered)
-                EffectEvaluator.stepsWithPolicies skill.ApplicationBonus skill.DamagePolicy action effects
+                EffectEvaluator.stepsWithBonuses units[action.ActorId].WeaknessBonuses skill.ApplicationBonus skill.DamagePolicy action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
             (match configured |> List.tryPick (function Error error -> Some error | Ok _ -> None) with

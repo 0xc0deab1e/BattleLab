@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { importGearSchema, importProgressSchema, importVersionSchema, maxDslDocuments,
+import { equipmentRanksSchema, importGearSchema, importProgressSchema, importVersionSchema, maxDslDocuments,
     type Catalog, type Document, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 
 export const statFields = [
@@ -14,6 +14,7 @@ const stats = z.partialRecord(z.enum(statFields.map(([key]) => key)), z.string()
 const participant = z.object({
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),
     levels: z.record(z.string(), z.string()), equipment: z.array(z.string()),
+    equipmentRanks: equipmentRanksSchema.optional(),
     immunity: z.array(z.string()), restrictions: z.array(z.string()),
     imported: z.object({ version: importVersionSchema, evidence: z.string(), progress: importProgressSchema,
         definitionId: z.int(), effectiveDefinitionId: z.int(), gear: z.array(importGearSchema), complete: z.boolean(),
@@ -40,6 +41,7 @@ export function ownedParticipant(row: OwnedCharacter, version: OuterplaneImport[
         stats: stats.parse({ ...row.stats, growth: String(row.progress.displayStars) }),
         levels: Object.fromEntries(Object.entries(row.levels).map(([id, level]) => [id, String(level)])),
         equipment: row.equipment,
+        equipmentRanks: row.equipmentRanks,
         imported: { version, evidence: row.evidence, progress: row.progress, gear: row.gear, complete: row.complete,
             definitionId: row.definitionId, effectiveDefinitionId: row.effectiveDefinitionId,
             diagnostics: row.diagnostics.map(diagnostic => diagnostic.code), assumptions: row.assumptions, unsupported: row.unsupported }
@@ -102,7 +104,14 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
             return '(' + word(skill) + ' ' + level + ')';
         });
         if (levels.length) fields.push('(levels ' + levels.join(' ') + ')');
-        for (const [name, values] of [['equipment', p.equipment], ['immunity', p.immunity], ['restriction', p.restrictions]] as const) {
+        const equipment = p.equipment.map(id => {
+            const rank = p.equipmentRanks?.[id];
+            const qualifiers = [rank?.stars === undefined ? '' : `(stars ${number(String(rank.stars), nat)})`,
+                rank?.enhancement === undefined ? '' : `(enhancement ${number(String(rank.enhancement), nat)})`].filter(Boolean);
+            return qualifiers.length ? `(${word(id)} ${qualifiers.join(' ')})` : word(id);
+        });
+        if (equipment.length) fields.push('(equipment ' + equipment.join(' ') + ')');
+        for (const [name, values] of [['immunity', p.immunity], ['restriction', p.restrictions]] as const) {
             if (values.length) fields.push('(' + name + ' ' + values.map(word).join(' ') + ')');
         }
         const fighter = '  (fighter ' + [word(p.id), word(p.definition), word(p.team), ...fields].join(' ') + ')';
