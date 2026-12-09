@@ -80,7 +80,7 @@
    (trigger asphodel-priority attack_contact enemy (per_turns owner 2 1) (target owner)
      (targets self (gauge 30%p))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-defense-up
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 200 1 reuse) (hit 60 6 reuse) (hit 100 1 reuse) (hit 340 1 reuse) (attack_rate (stat actor max_hp) 200))) (targets enemies (attack_contact))))

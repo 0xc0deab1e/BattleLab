@@ -71,7 +71,7 @@
  (unlock (equipment dolly-ee-plus10) still-drowsy
    (effect travel-buddy (each self (apply outerplane-speed-up) (extend_status outerplane-speed-up 1))))
  ; chain-dependencies: outerplane-attack-down outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 850 normal (hit 1000 1 reuse))))

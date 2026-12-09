@@ -62,7 +62,7 @@
  (unlock (equipment eva-ee-plus10) generating-boundary
    (effect gear-recovery (targets self (clear_cooldown healing))))
  ; chain-dependencies: eva-boundary-shield outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1000 normal (hit 200 5 reuse))) (targets enemies (integer_damage 850 normal (hit 333 3 reuse)))))

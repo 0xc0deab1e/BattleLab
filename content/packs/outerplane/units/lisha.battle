@@ -56,10 +56,12 @@
    (trigger lisha-entry-critical-extra entered_battle owner 1 (targets self (apply lisha-growth-critical))))
  (unlock (growth 6) meow-meow-zap
    (trigger lisha-entry-ap entered_battle owner 1 (targets self (ap 25))))
- ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ ; chain-dependencies: outerplane-chain-transcendent-wg lisha-chain-starter-attack
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
+   ; GV 1.11.801 2000005_chain_1_1: before the first strike, through the whole chain.
+   (effect chain-starter (when (= chain_position 1) (targets chain_participants (apply lisha-chain-starter-attack))))
    (effect chain-contact (targets enemies (attack_contact)))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))

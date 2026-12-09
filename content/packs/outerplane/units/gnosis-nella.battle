@@ -46,7 +46,7 @@
  (unlock (equipment gnosis-nella-ee-plus10 manual) edict-of-salvation (trigger gear-gnosis-nella-ee-accuracy entered_battle owner 1  (targets self (apply gnosis-nella-ee-accuracy))))
  (unlock (equipment gnosis-nella-ee-plus10) edict-of-salvation (effect boss-cooldown (when (not (empty (where (contacts action) (combat_tag target boss)))) (targets self (lower_all_cooldowns 1)))))
  ; chain-dependencies: gnosis-nella-ee-boss outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 143 7 reuse) (attack_rate (stat actor max_hp) 200) (damage_rate 1000) (pierce_rate (if (combat_tag target boss) 300 0)) (damage_rate (if (and (has_status actor gnosis-nella-ee-boss) (combat_tag target boss)) 500 0)))))

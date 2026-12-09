@@ -7,6 +7,10 @@
   <Compile Include="OuterplaneResourceTests.fs" />
   <Compile Include="ChainExecutionTests.fs" />
   <Compile Include="OuterplaneChainTests.fs" />
+  <Compile Include="OuterplaneD6Tests.fs" />
+  <Compile Include="OuterplaneD6LishaRonaBethTests.fs" />
+  <Compile Include="OuterplaneD6RoleTests.fs" />
+  <Compile Include="OuterplaneD6LunaTests.fs" />
   <Compile Include="EquipmentEffectTests.fs" />
   <Compile Include="SharedEquipmentTests.fs" />
   <Compile Include="SharedResourceRuleTests.fs" />

@@ -77,8 +77,12 @@ let allRosterParticipantsCompileAndAreHiddenWithoutAnOpener () =
     eq 132 all.Length
     for unit in all do
         let chain = unit.Skills["chain-strike"]
-        eq (false, NoInput, Some AttackSkill, true, 0, 4)
-            (chain.Base.Selectable, chain.Base.InputTargets, chain.Base.Classification, chain.Base.DamagePolicy.IsArea, chain.Base.ChainCost, chain.Levels.Length)
+        eq (false, Some AttackSkill, true, 0, 4)
+            (chain.Base.Selectable, chain.Base.Classification, chain.Base.DamagePolicy.IsArea, chain.Base.ChainCost, chain.Levels.Length)
+        match chain.Base.InputTargets with
+        | IfTargets(EffectAst.Compare(EffectAst.TargetCount enemies, EffectAst.Greater, EffectAst.Number zero), NoInput, SelectTargets(fallback, 1)) ->
+            eq (EffectAst.Enemies, LivingOnly, Rational.ofInt 0, enemies) (enemies.Source, enemies.Life, zero, fallback)
+        | other -> failwithf "Expected living-enemy chain guard, found %A" other
         eq false (unit.Skills.ContainsKey "chain-open")
 
 [<TestCase("r m d n", 2, 25, "d", 3)>]
@@ -404,3 +408,7 @@ let kanonKeepsHisVerifiedOwnStrikeDefenseContributionWithoutLeavingAChainEndBuff
     let unit=result.State.Units["a"]
     eq false (unit.Statuses.ContainsKey marker)
     eq (Rational.ofInt (if hasExternalDef then 150 else 100)) (EffectiveStats.value result.State unit DefenseStat)
+    let last = result.Events |> List.findIndex (function ActionFinished a when a.Kind=ChainMember && a.ActorId="n" -> true | _ -> false)
+    let clear = result.Events |> List.findIndex (function StatusRemoved("a",id,_,EndCondition) when id=marker -> true | _ -> false)
+    let complete = result.Events |> List.findIndex (function ChainFinished _ -> true | _ -> false)
+    eq true (last < clear && clear < complete)

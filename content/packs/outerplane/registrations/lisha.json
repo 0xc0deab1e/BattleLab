@@ -6,14 +6,16 @@
       "verification": "Tested",
       "observations": [
         "observations/lisha.md",
-        "observations/chain-audit-gv1-11-801.md"
+        "observations/chain-audit-gv1-11-801.md",
+        "observations/chain-completion-d6-gv1-11-801.md"
       ],
       "sources": [
         "https://kr.outerpedia.com/characters/lisha",
         "https://outerpedia.com/characters/lisha",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000005.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "id": "lisha",
       "kind": "unit",
@@ -37,10 +39,11 @@
         "outerplane/outerplane-attack-up",
         "outerplane/lisha-critical-up-one-turn",
         "outerplane/lisha-growth-critical",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/lisha-chain-starter-attack"
       ],
       "implementation": "Partial",
-      "scope": "공격력 증가에 따른 2체→전체 전환·버스트·협공·초월·B3 공격 한정 관통; 체인 Starter (0개 원본 역할 효과, 일반 타격 비정량)",
+      "scope": "공격력 증가에 따른 2체→전체 전환·버스트·협공·초월·B3 공격 한정 관통; 체인 Starter (첫 순번 참가 팀 공격력 +30%, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "스킬 강화별 확률·쿨타임·버스트와 초월",
@@ -53,10 +56,15 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "GV 1.11.801 2000005_chain_1_1: CHAIN_STARTER_START 및 ON_SKILL_CHAIN_FINISH",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "S1·S3와 S2 B3는 정량 공격입니다. S2 일반·B1/B2의 보호 분기는 접촉을 유지합니다."
+        "S1·S3와 S2 B3는 정량 공격입니다. S2 일반·B1/B2의 보호 분기는 접촉을 유지합니다.",
+        "체인 효과는 전체 체인 종료까지 적용한다. 505/506의 원본 타격 클립 미확인으로 본인 체인 피해는 비정량을 유지한다."
       ],
       "omissions": [
         {
@@ -68,12 +76,20 @@
           "observation": "observations/lisha.md"
         },
         {
-          "subject": "공통 상태 1턴과 광역 피격 분류, WG·체인",
-          "specification": "S1 1턴 치확, S2 조건별 범위, 표기된 WG/체인 스타터 효과",
-          "missing": "동일 상태 ID의 개별 지속시간, 비정량 접촉 광역 메타데이터, WG/체인 부재",
-          "required": "실게임 갱신 규칙, 범위 이벤트 및 체인 시스템 추가 검증",
-          "impact": "1턴은 전용 상태를 쓰며 공유 치확 상태와의 중첩 또는 갱신은 정확하지 않을 수 있고, 피해 기반 광역 리스너와 브레이크/체인 결과는 지원하지 않음",
+          "subject": "공통 상태 1턴과 비정량 광역 피격 분류",
+          "specification": "S1 1턴 치확, S2 조건별 범위",
+          "missing": "동일 상태 ID의 개별 지속시간과 정량 피해 사건을 만들지 않는 접촉의 차이",
+          "required": "실게임 갱신 규칙과 피해 기반 반응의 추가 검증",
+          "impact": "1턴은 전용 상태를 쓰므로 공유 치확 상태와의 중첩·갱신은 정확하지 않을 수 있다. 비정량 접촉에서는 실제 피해를 전제로 하는 반응을 평가할 수 없다.",
           "observation": "observations/lisha.md"
+        },
+        {
+          "subject": "chain-strike-clip",
+          "specification": "원본 일반 체인 피해와 타격",
+          "missing": "505/506의 원본 타격 클립 미확인",
+          "required": "원본 타격 클립과 인게임 선택 검증",
+          "impact": "본인 체인 타격은 비정량 접촉으로 유지한다. Starter 팀 효과는 정량 피해 참가자에 적용한다.",
+          "observation": "observations/chain-completion-d6-gv1-11-801.md"
         }
       ]
     },
@@ -134,6 +150,31 @@
         {
           "rule": "상태식, 1인 대상 안전 처리, 버스트 3 광역",
           "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "lisha-chain-starter-attack",
+      "kind": "status",
+      "name": "lisha-chain-starter-attack",
+      "file": "statuses/lisha-chain-starter-attack.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "첫 번째 참가자로 실행하면 예약 참가 팀 공격력 +30%, 체인 전체 종료 직전 제거",
+      "observations": [
+        "observations/chain-completion-d6-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "2000005_chain_1_1: MY_TEAM, CHAIN_STARTER_START, ON_SKILL_CHAIN_FINISH",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [],

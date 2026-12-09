@@ -44,7 +44,7 @@
  (unlock (equipment lyla-ee-plus10) united-hearts
    (effect gear-shield (each allies (apply lyla-shield (* (stat target max_hp) 20%)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-sustained-recovery
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))

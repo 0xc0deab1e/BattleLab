@@ -48,7 +48,7 @@
  (unlock (equipment sigma-ee-plus10) beam-sword
    (trigger sigma-equipment-boss entered_battle owner 1 (targets self (apply sigma-gear-boss))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))

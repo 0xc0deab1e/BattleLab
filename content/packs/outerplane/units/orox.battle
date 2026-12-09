@@ -41,7 +41,7 @@
  (unlock (growth 6) shoulder-tackle
    (trigger orox-entry-ap entered_battle owner 1 (targets self (ap 25))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 700 normal (hit 1000 1 reuse))))

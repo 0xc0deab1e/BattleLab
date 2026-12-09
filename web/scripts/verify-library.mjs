@@ -109,6 +109,35 @@ export async function verifyLibrary(request, compare) {
         assert.equal(d5.state.turnsConsumed, '2', d5Recipe);
         scenarios++;
 
+        const d6Recipe = 'examples/recipes/outerplane-chain-d6.battle';
+        const d6Opener = 'content/packs/outerplane/rules/outerplane-pve-chain-open.battle';
+        const d6Docs = [
+            ...documents(['maxwell', 'mystic-sage-ame', 'beth', 'kanon', 'talisman-sages-charm'].map(id => 'outerplane/' + id)),
+            ...await Promise.all([d5Rule, d6Opener, d6Recipe].map(async file => ({
+                file, source: await readFile(new URL('../../' + file, import.meta.url), 'utf8')
+            })))
+        ];
+        const d6Catalog = await run({ op: 'catalog', documents: d6Docs }, d6Opener);
+        const opener = d6Catalog.chainOpeners.find(row => row.id === 'outerplane-pve-chain-open');
+        assert.equal(opener.cpCost, 50, d6Opener);
+        assert.equal(opener.memberCount, 4, d6Opener);
+        const d6 = await run({ op: 'batch', documents: d6Docs }, d6Recipe);
+        const completed = d6.events.find(event => event.kind === 'chain_finished');
+        assert.equal(completed.data.opener.isChainOpener, true, d6Recipe);
+        assert.deepEqual(completed.data.participants.map(row => [row.reservedAction.actorId, row.executed]),
+            [['r', true], ['a', true], ['m', true], ['k', true]], d6Recipe);
+        const removed = d6.events.filter(event => event.kind === 'status_removed'
+            && ['beth-chain-starter-penetration', 'outerplane-chain-defense-rate-50'].includes(event.data.statusId));
+        assert.equal(removed.length, 5, d6Recipe);
+        assert(removed.every(event => d6.events.indexOf(event) < d6.events.indexOf(completed)), d6Recipe);
+        const echo = d6.events.find(event => event.kind === 'skill_used' && event.data.action.skillId === 'repent');
+        assert(d6.events.indexOf(echo) > d6.events.indexOf(completed), d6Recipe);
+        assert.deepEqual(d6.events.filter(event => event.kind === 'chain_points_changed')
+            .map(({ data }) => [data.team, data.before, data.after]), [['blue', 50, 0]], d6Recipe);
+        assert.deepEqual(['a', 'm', 'r', 'k'].map(id => d6.state.units.find(unit => unit.id === id).actionPoints), [20, 30, 0, 25], d6Recipe);
+        assert.equal(d6.state.turnsConsumed, '2', d6Recipe);
+        scenarios++;
+
         const source = fileURLToPath(new URL('../../examples/', import.meta.url));
         const relay = await run({ op: 'batch', documents: await Promise.all(['scenarios/relay.battle', 'content/relay.battle']
             .map(async file => ({ file, source: (await readInside(source, file)).toString('utf8') }))) }, 'original relay');

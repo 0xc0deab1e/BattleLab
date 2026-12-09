@@ -53,7 +53,7 @@
  (unlock (equipment eliza-ee-plus10) bloody-roar (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment eliza-ee-plus10) bloody-tyrant (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  ; chain-dependencies: eliza-bleed outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))

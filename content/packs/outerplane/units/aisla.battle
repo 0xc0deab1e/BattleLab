@@ -62,7 +62,7 @@
    (trigger aisla-berg-counter attack_contact enemy (per_turns all 1 1) (target owner)
      (when (not (has_status owner aisla-counter))) (counter_basic)))
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 120 5 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1200))))

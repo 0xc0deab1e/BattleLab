@@ -41,10 +41,12 @@
  (unlock (equipment rhona-ee-plus10) rose-slash (trigger rhona-ee-active entered_battle owner 1  (targets self (apply rhona-ee-active))))
  (unlock (equipment rhona-ee-plus10) rose-slash (trigger rhona-ee-water entered_battle owner 1  (targets self (apply rhona-ee-water))))
  (unlock (growth 3 manual) rose-slash (trigger rhona-gear-speed status_applied owner 1 (target owner) (when (event_status rhona-ee-active)) (targets self (apply rhona-ee-speed))))
- ; chain-dependencies: outerplane-chain-transcendent-wg rhona-ee-water
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ ; chain-dependencies: outerplane-chain-transcendent-wg rhona-ee-water rhona-chain-starter-damage
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
+   ; GV 1.11.801 2000008_chain_1_1: before the first strike, through the whole chain.
+   (effect chain-starter (when (= chain_position 1) (targets chain_participants (apply rhona-chain-starter-damage))))
    (effect chain-contact (targets enemies (attack_contact)))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))

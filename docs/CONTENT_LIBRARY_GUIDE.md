@@ -50,3 +50,5 @@ OUTERPLANE 팩 0.4.0부터 이전 상태 ID를 직접 참조하는 사용자 DSL
 ### 공통 체인 개시 문서
 
 `(chain_opener ID ...)`를 담은 문서와 활성화 선언이 들어 있는 시나리오를 함께 Runtime `documents`로 전달한다. `catalog.chainOpeners`는 공통 정의의 ID·비용·인원·기본 참가 스킬·개시 조건 플래그·파일 위치를 보여 준다. Runtime의 실행 경로에서는 시나리오의 `enable_chain`이 지정한 객체만 개시 선택지를 얻는다. 계정 Import로 조립한 참가자도 같은 `fighter` 객체 ID로 활성화한다. 시나리오 빌더에서 조립한 문서를 사용할 때는 생성된 참가자 ID를 사용해 DSL에 활성화 선언을 추가한다. [공통 개시 DSL](DSL_GUIDE.md#공통-개시기)
+
+실제 OUTERPLANE PvE 예시는 [공통 개시 문서](../content/packs/outerplane/rules/outerplane-pve-chain-open.battle)와 [D6 실행 예제](../examples/recipes/outerplane-chain-d6.battle)를 함께 로드한다. 이 문서는 현재 팩 라이브러리에서 자동 공급되지 않으며, 50 CP는 확인된 PvE 사례에만 해당한다. [D6 감사 및 사용법](../content/packs/outerplane/observations/chain-completion-d6-gv1-11-801.md)

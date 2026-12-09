@@ -1,0 +1,4 @@
+(status lisha-chain-starter-attack
+ (category buff) (duration until chain_finished)
+ (dispellable false) (stacking refresh_duration)
+ (modifier attack rate 30% always dynamic))

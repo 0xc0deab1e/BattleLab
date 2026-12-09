@@ -12,13 +12,14 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.801",
-      "scope": "카논 자기 체인 공격의 방어력 정산만 보완하는 임시 보정",
+      "scope": "카논 자신의 방어력 +50%, 참가 공격 전부터 전체 체인 완료까지",
       "observations": [
-        "observations/chain-audit-gv1-11-801.md"
+        "observations/chain-audit-gv1-11-801.md",
+        "observations/chain-completion-d6-gv1-11-801.md"
       ],
       "evidence": [
         {
-          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "rule": "GV 1.11.801 2000071_chain_1_1, CHAIN_STRIKER_START ~ ON_SKILL_CHAIN_FINISH",
           "level": "SourceDerived"
         }
       ],

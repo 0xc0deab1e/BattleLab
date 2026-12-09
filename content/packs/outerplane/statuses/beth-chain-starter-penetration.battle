@@ -1,0 +1,4 @@
+(status beth-chain-starter-penetration
+ (category buff) (duration until chain_finished)
+ (dispellable false) (stacking refresh_duration)
+ (modifier penetration flat 0.30 always dynamic))

@@ -53,7 +53,7 @@
  (unlock (equipment core-fusion-epsilon-ee-plus10) efficient-cleanup (trigger core-fusion-epsilon-ee-gauge attack_hit enemy (per_turns owner 1 1) (target owner) (when (event_area)) (boundary after_turn_settlement) (targets self (gauge 50%p))))
 
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-defense-up
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-pre-1 (when (> chain_position 0) (targets self (lower_all_cooldowns 1))))

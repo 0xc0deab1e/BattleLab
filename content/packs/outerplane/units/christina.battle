@@ -50,7 +50,7 @@
  (unlock (equipment christina-ee-plus10 manual) voice-of-a-songbird (trigger christina-ee-effectiveness entered_battle owner 1 (targets self (apply christina-ee-effectiveness))))
  (equipment_max_hp christina-ee-plus10 35%)
  ; chain-dependencies: outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 200 5 reuse))) (targets enemies (attack_contact))))

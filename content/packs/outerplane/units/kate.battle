@@ -45,7 +45,7 @@
  (unlock (equipment kate-ee-plus10) let-the-forging-begin
    (effect gear-heal (targets self (heal (* (stat actor max_hp) 20%)))))
  ; chain-dependencies: outerplane-chain-effectiveness-double outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-pre-1 (when (> chain_position 0) (targets self (apply_for outerplane-chain-effectiveness-double 2))))

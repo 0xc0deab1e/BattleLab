@@ -53,7 +53,7 @@
  (unlock (growth 6) cool-off-please
    (trigger lambda-entry-ap entered_battle owner 1 (targets self (ap 25))))
  ; chain-dependencies: lambda-barrier outerplane-chain-transcendent-wg
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 250 4 reuse))))

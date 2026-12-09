@@ -63,7 +63,7 @@
  (unlock (equipment resonance-eliza-ee-plus10) blood-levy (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment resonance-eliza-ee-plus10) blood-feast (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  ; chain-dependencies: outerplane-chain-transcendent-wg resonance-eliza-bleed
- (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+ (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))
