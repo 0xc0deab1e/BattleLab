@@ -678,6 +678,36 @@ module Battle =
                     |> emit rules origin (StatusApplied(recipient, id, moved))
         | _ -> execution
 
+    let private transferRandomBuffs rules (trace: ActionTrace) holder recipient count execution =
+        let rec pick remaining (attempted: Set<string>) (current: TurnExecution) =
+            let source, target = current.State.Units[holder], current.State.Units[recipient]
+            if remaining <= 0 || holder = recipient || not (alive source && alive target) || current.Failure.IsSome then current
+            else
+                let choices =
+                    source.Statuses |> StatusInstance.all |> Seq.filter (fun status ->
+                        let definition = status.Definition
+                        definition.Category = Buff && definition.Dispellable
+                        && not (attempted.Contains definition.Id || Map.containsKey definition.Id target.Statuses))
+                    |> Seq.sortBy _.InstanceId |> Seq.distinctBy _.Definition.Id |> Seq.toList
+                if choices.IsEmpty then current
+                else
+                    let random = current.State.Random
+                    let site =
+                        { Kind = "buff_transfer"; SourceId = recipient; TargetId = Some holder
+                          Action = Some(trace.Id.TurnNumber, trace.Id.Ordinal); TriggerId = None; StatusInstanceId = None }
+                    match BattleRandom.chooseAt site (choices |> List.map (_.InstanceId >> string)) random with
+                    | Error error -> { current with Failure = Some(EffectFailed(trace.Action, RandomEvaluationFailed error)) }
+                    | Ok(index, updated) ->
+                        let status = choices[index]
+                        let roll =
+                            { SourceId = recipient; TargetId = Some holder; ActionId = Some trace.Id; TriggerId = None
+                              StatusInstanceId = Some status.InstanceId; DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
+                              Outcome = BuffSelected(choices.Length,index,status.InstanceId) }
+                        current |> useRandom updated [roll]
+                        |> transferBuff rules (Some trace) holder recipient status.Definition.Id
+                        |> pick (remaining - 1) (attempted.Add status.Definition.Id)
+        pick count Set.empty execution
+
     let private copyBuffs rules origin holder recipient duration execution =
         let copy current (status: StatusInstance) =
             let target = current.State.Units[recipient]
@@ -1168,6 +1198,8 @@ module Battle =
         | InvertBuffInstance(holder, buff, debuff, source, value) ->
             invertBuff rules origin holder buff debuff source value execution
         | TransferBuff(holder, recipient, id) -> transferBuff rules origin holder recipient id execution
+        | TransferRandomBuffs(holder, recipient, count) ->
+            origin |> Option.fold (fun current trace -> transferRandomBuffs rules trace holder recipient count current) execution
         | CopyBuffInstances(holder, recipient, duration) -> copyBuffs rules origin holder recipient duration execution
         | ApplyDefinedStatusFor(id, statusId, source, value, turns) ->
             match Map.tryFind statusId execution.StatusDefinitions with

@@ -1204,6 +1204,37 @@ let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =
     eq 0I result.State.Random.DrawCount
 
 
+let randomBuffTransferFixture = """
+(status first (category buff) (duration owner_turn_end 3) (stacking add_stacks 3))
+(status second (category buff) (duration owner_turn_end 4))
+(status locked (category buff) (dispellable false))
+(status special (category unique))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect give (each chosen (apply first 7) (apply first 7) (apply second 4) (apply locked) (apply special)))
+    (effect take (targets chosen (steal_random_buffs 2)))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 13) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+"""
+
+[<Test>]
+let randomBuffTransferPreservesInstancesAndExcludesLockedAndUnique () =
+    let run () = randomBuffTransferFixture |> load |> ok |> Scenario.run |> ok
+    let result = run ()
+    eq result (run ())
+    let transfers = result.Events |> List.choose (function
+        | StatusRemoved("b", id, status, Transferred) -> Some(id, status)
+        | _ -> None)
+    eq (set ["first"; "second"]) (transfers |> List.map fst |> Set.ofList)
+    for id, previous in transfers do
+        let applied =
+            result.Events |> List.pick (function StatusApplied("a", actual, status) when actual = id -> Some status | _ -> None)
+        eq { previous with HolderId = "a" } applied
+    eq 2 (result.State.Units["a"].Statuses["first"].Head.Stacks)
+    eq (set ["locked"; "special"]) (result.State.Units["b"].Statuses |> Map.keys |> Set.ofSeq)
+    eq 1I result.State.Random.DrawCount
+
+
 [<Test>]
 let equipmentPassiveUsesEffectiveSourceAndTargetElements () =
     let source = """

@@ -448,6 +448,9 @@ let private runRandomDemo () =
                 | TargetSelected(count, index) ->
                     printfn "  Selected %A from %d candidates at index %d, draws=%A->%A"
                         trace.TargetId count index trace.DrawsBefore trace.DrawsAfter
+                | BuffSelected(count, index, instance) ->
+                    printfn "  Selected buff instance %d from %d candidates at index %d, draws=%A->%A"
+                        instance count index trace.DrawsBefore trace.DrawsAfter
             | SkillUsed trace when trace.Action.Kind = Counter -> printfn "  Counter by %s" trace.Action.ActorId
             | _ -> ()
 

@@ -604,6 +604,8 @@ module EffectEvaluator =
                 evaluate current value |> Result.map (fun amount ->
                     ApplyDefinedStatusFor(target.Id, id, context.Roles.OwnerId, amount, turns)))
         | StealBuff id -> Ok(TransferBuff(target.Id, context.Action.ActorId, id))
+        | StealRandomBuffs count ->
+            integerValue "random buff count" 0 count (fun amount -> TransferRandomBuffs(target.Id, context.Action.ActorId, amount))
         | CopyBuffs None -> Ok(CopyBuffInstances(context.Action.ActorId, target.Id, None))
         | CopyBuffs(Some turns) ->
             integerValue "copy duration" 1 turns (fun duration -> CopyBuffInstances(context.Action.ActorId, target.Id, Some duration))

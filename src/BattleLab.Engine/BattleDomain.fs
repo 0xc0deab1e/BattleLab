@@ -535,6 +535,7 @@ type ChanceSource =
 type RandomOutcome =
     | ChanceDecided of ChanceSource * ChanceResult
     | TargetSelected of candidateCount: int * index: int
+    | BuffSelected of candidateCount: int * index: int * instanceId: int64
 
 type RandomTrace =
     { SourceId: string
@@ -710,6 +711,7 @@ type BattleOperation =
     | InvertBuffInstance of holder: string * buff: string * debuff: string * sourceId: string * value: Rational
     | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
     | TransferBuff of holder: string * recipient: string * statusId: string
+    | TransferRandomBuffs of holder: string * recipient: string * count: int
     | CopyBuffInstances of holder: string * recipient: string * turns: int option
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
     | ReduceDebuffDurations of targetId: string * turns: int

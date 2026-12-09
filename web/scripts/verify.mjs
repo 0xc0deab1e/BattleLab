@@ -308,6 +308,24 @@ try {
     assert.deepEqual(buffEvents.map(event => event.kind), ['status_applied', 'status_removed', 'status_applied']);
     assert.equal(buffEvents[1].data.reason, 'Transferred');
     assert.equal(buffBattle.state.drawCount, '0');
+    const buffScope = await bothData({ op: 'batch', documents: [{ file: 'buff-scope.battle', source: `
+(status first (category buff) (duration owner_turn_end 3) (stacking add_stacks 3))
+(status second (category buff) (duration owner_turn_end 4))
+(status locked (category buff) (dispellable false))
+(status special (category unique))
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect give (each chosen (apply first 7) (apply first 7) (apply second 4) (apply locked) (apply special)))
+    (effect take (targets chosen (steal_random_buffs 2)))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 13) (max_turns 1) (fighter a caster red (gauge 100)) (fighter b dummy blue) (act a cast b))
+    ` }] });
+    const randomTransfers = buffScope.events.filter(event => event.kind === 'status_removed' && event.data.reason === 'Transferred');
+    assert.deepEqual(randomTransfers.map(event => event.data.statusId).sort(), ['first', 'second']);
+    const moved = randomTransfers.find(event => event.data.statusId === 'first').data.status;
+    assert.equal(moved.stacks, 2);
+    assert.equal(moved.remainingTurns, 3);
+    assert.equal(buffScope.state.drawCount, '1');
     const copiedBuffBattle = await bothData({ op: 'batch', documents: [{ file: 'copied-buff.battle', source: `
         (status boon (category buff) (duration owner_turn_end 4))
         (unit caster (stats (speed 120) (max_hp 100))

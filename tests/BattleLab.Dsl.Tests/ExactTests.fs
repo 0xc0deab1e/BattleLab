@@ -116,6 +116,15 @@ let randomTargetsAreOrderedAndWithoutReplacement () =
     eq 1 all.Leaves.Length
 
 [<Test>]
+let randomBuffTransfersSplitOnlyBetweenEligibleBuffs () =
+    let result = ExactAnalysis.run (options 1) (load randomBuffTransferFixture |> ok) |> ok
+    let transferred = events >> List.choose (function StatusRemoved(_, id, _, Transferred) -> Some id | _ -> None)
+    eq [(["first"; "second"], fraction 1 2); (["second"; "first"], fraction 1 2)]
+        (result.Leaves |> List.map (fun row -> transferred row, row.Weight) |> List.sortBy fst)
+    eq total result.Summary.Value.Total
+    eq 1L result.Splits
+
+[<Test>]
 let adaptiveChoiceUsesOnlyAlreadySettledOutcomes () =
     let source = """
 (unit a (stats (speed 100) (max_hp 100))
