@@ -21,6 +21,9 @@ let private skillIds events = events |> List.choose (function SkillUsed trace ->
 let private contacts events =
     events |> List.choose (function
         | UnquantifiedAttackHit(trace, target, suppressed) -> Some(trace.Action.Choice.SkillId, target, suppressed)
+        | PolicyAttackContact(trace, target, _, _, policy) ->
+            let suppressed = policy.SuppressedResponses = Set.ofList [ SuppressCounter; SuppressRevenge; SuppressSwiftResponse ]
+            Some(trace.Action.Choice.SkillId, target, suppressed)
         | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind ->
             row.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId, row.Context.TargetId, false)
         | _ -> None)

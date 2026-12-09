@@ -10,6 +10,8 @@
   <Compile Include="EquipmentEffectTests.fs" />
   <Compile Include="SharedEquipmentTests.fs" />
   <Compile Include="OuterplaneTalismanTests.fs" />
+  <Compile Include="OuterplaneDamagePolicyTests.fs" />
+  <Compile Include="OuterplaneExtraDamagePolicyTests.fs" />
   <Compile Include="DamagePolicyTests.fs" />
   <Compile Include="OuterplaneAssistTests.fs" />
   <Compile Include="OuterplaneDotAndTransferTests.fs" />

@@ -35,6 +35,8 @@
    (input_targets enemies 1)
    (skill_class attack)
    (cooldown 6)
+   ; GV 1.11.801: 7803 / 2000078_3_3, lethal S3 under Stealth seals revival.
+   (damage_policy_patch (when (has_status actor fatal-stealth)) (revival block_revival))
    (effect boss-pierce (when (not (empty (where chosen (combat_tag target boss)))) (targets self (apply fatal-boss-pierce-1))))
    (effect damage (targets chosen (integer_damage 1800 roll (hit 50 6 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (stat_rate (stat actor speed) (if (has_status actor fatal-gear-speed-damage) 500 0)) (stat_rate (stat target speed) (if (has_status actor fatal-gear-speed-damage) 500 0)))))
    (effect restore-pierce (targets self (force_remove fatal-boss-pierce-1)))

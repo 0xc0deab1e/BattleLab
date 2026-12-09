@@ -30,7 +30,9 @@
    (burst 2 120 3)
    (burst 3 160 5
      (input_targets none)
-     
+     ; GV 1.11.801 skill 571: ALL. Conflict with 2700005_2_2 when Crit DMG Up
+     ; is active is unverified; only enable the source-backed unbuffed range.
+     (damage_policy_patch (when (not (has_status actor outerplane-critical-damage-up))) (scope area))
      (effect turn (targets self (extra_turn))))
    (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 2 (if (= burst_level 3) 2 1)))))))
  (skill walpurgis-light (slot 3) (display_name "발푸르기스의 빛!") (input_targets none)

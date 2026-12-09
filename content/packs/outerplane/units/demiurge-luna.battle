@@ -31,7 +31,7 @@
   (burst 2 150 0 (effect before-attack (targets self (apply outerplane-critical-up))))
   (burst 3 200 5
     (input_targets none)
-    
+    (damage_policy_patch (scope area))
     (effect burst-three (targets self (apply outerplane-immortality))))
    (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
  (skill abraxas
@@ -49,6 +49,8 @@
    (slot 3) (display_name 문라이트 헤럴딩 던)
   (input_targets (if (has_status actor demiurge-luna-polar-night) (targets none) (targets enemies 1)))
   (cooldown 6) (cooldown_before_effects true)
+  (damage_policy single allow_revival)
+  (damage_policy_patch (when (has_status actor demiurge-luna-polar-night)) (scope area))
   (effect white-before (when (not (has_status actor demiurge-luna-polar-night))
     (sequence (targets self (apply demiurge-luna-white-action-pierce))
       (when (element_advantage actor (single chosen))
@@ -74,9 +76,8 @@
  (unlock (equipment demiurge-luna-ee-plus10) heavens-fall
    (trigger luna-equipment-hit attack_contact enemy (per_turns owner 4 1)
      (target owner) (targets self (gauge 50%p))))
- ; One static policy covers both S3 forms. Keep counter-only protection without
- ; marking White Night as area. Polar Night's area metadata is a DSL blocker.
- (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn (damage_policy single allow_revival (suppress_responses counter)))
+ ; +10 suppresses only counters without replacing the form-dependent range.
+ (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn (damage_policy_patch (suppress_responses counter)))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
    (damage_policy area allow_revival)

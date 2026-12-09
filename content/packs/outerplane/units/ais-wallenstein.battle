@@ -34,6 +34,8 @@
 
  (skill gale-of-sword-princess (slot 3) (display_name 검희의 바람)
    (input_targets (if (has_status actor ais-ariel) (targets none) (targets enemies 1)))
+   ; GV 1.11.801: 9603 and 2000096_3_4 apply area to Lil Rafaga only.
+   (damage_policy_patch (when (has_status actor ais-ariel)) (scope area))
    (cooldown 5)
    (effect pierce-before (when (has_status actor ais-ariel) (targets self (apply ais-action-pierce))))
    (effect gale (if (has_status actor ais-ariel) (sequence (targets self (attack_variant lil-rafaga)) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 100 7 reuse) (hit 100 2 reuse) (damage_rate (if (combat_tag target boss) (if (has_status actor ais-boss-rate-five) 500 (if (has_status actor ais-boss-rate) 300 0)) 0))))) (sequence (targets chosen (integer_damage 1430 roll (hit 50 4 reuse) (hit 100 5 reuse) (hit 50 6 reuse) (damage_rate (if (combat_tag target boss) (if (has_status actor ais-boss-rate-five) 500 (if (has_status actor ais-boss-rate) 300 0)) 0)))) (targets self (apply ais-ariel)))))

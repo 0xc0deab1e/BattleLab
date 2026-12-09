@@ -1,0 +1,14 @@
+{
+  "scenarios": [
+    {
+      "id": "d4-luna-polar-policy",
+      "file": "scenarios/d4-luna-polar-policy.battle",
+      "definitions": [
+        "outerplane/demiurge-luna",
+        "outerplane/talisman-mages-charm",
+        "synthetic/reserve"
+      ],
+      "description": "극야 S3의 한 적 광역 분류가 +10 전용장비와 마법사 AP 발동을 보존한다."
+    }
+  ]
+}

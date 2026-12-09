@@ -296,24 +296,30 @@ let private s3Witness = """
   (passive (trigger area-hit attack_hit enemy (per_action 1) (target owner) (when (event_area)) (targets self (ap 16)))))
 """
 
-let private runS3WithWitness polarNight equipped (level: int) forceArea =
-    let equipment = if equipped then "(equipment demiurge-luna-ee-plus10)" else ""
+let private runS3WithWitness polarNight equipped (level: int) enemyCount (talisman: (string * int) option) =
+    let equipment =
+        [ if equipped = 1 then "demiurge-luna-ee"
+          if equipped = 2 then "demiurge-luna-ee-plus10"
+          match talisman with
+          | Some (id, enhancement) -> $"({id} (stars 6) (enhancement {enhancement}))"
+          | _ -> () ]
+        |> function [] -> "" | ids -> "(equipment " + String.concat " " ids + ")"
+    let gearDocs =
+        match talisman with
+        | Some (id, _) ->
+            let file = Path.Combine(root, "outerplane", "equipment", id + ".battle")
+            [file, File.ReadAllText file]
+        | None -> []
     let actions = if polarNight then $"(act l {s2}) (act l {s3})" else $"(act l {s3} first)"
+    let second = if enemyCount = 2 then "(fighter second area-witness red (weakness_gauge 10))" else ""
     let fixture = $"""
     (scenario (seed 41) (max_turns {if polarNight then 2 else 1})
       (fighter l demiurge-luna blue (growth 3) (gauge 100) (attack 100)
         (critical_rate 0%%) (damage_increase 0%%) (levels ({s3} {level})) {equipment})
-      (fighter first area-witness red)
-      (fighter second area-witness red)
+      (fighter first area-witness red (weakness_gauge 10))
+      {second}
       {actions})"""
-    let docs =
-        lunaDocs |> List.map (fun (path, source) ->
-            if forceArea && Path.GetFileName(path) = "demiurge-luna.battle" then
-                let area = source.Replace("(damage_policy single allow_revival", "(damage_policy area allow_revival")
-                path, area.Replace("(cooldown 6) (cooldown_before_effects true)",
-                                   "(cooldown 6) (cooldown_before_effects true) (damage_policy area allow_revival)")
-            else path, source)
-    let scenario = BattleLab.Dsl.ChainPackFixtures.load (docs @ ["s3-witness.battle", s3Witness + fixture]) |> ok
+    let scenario = BattleLab.Dsl.ChainPackFixtures.load (lunaDocs @ gearDocs @ ["s3-witness.battle", s3Witness + fixture]) |> ok
     let cast = scenario.Units |> List.find (fun configured -> configured.Definition.Id = "demiurge-luna")
     let attack = cast.Skills[s3].Effects |> List.find (fst >> (=) "attack") |> snd
     let factor = [| 3000; 3100; 3250; 3400; 3600 |][level - 1]
@@ -340,45 +346,72 @@ let private s3TraceAndHits (result: ScenarioResult) =
         |> List.sortBy (fun (target, _, _) -> target)
     trace, hits
 
-[<TestCase(false, 1, 300, false)>]
-[<TestCase(false, 1, 300, true)>]
-[<TestCase(true, 1, 300, false)>]
-[<TestCase(true, 1, 300, true)>]
-[<TestCase(false, 5, 360, false)>]
-[<TestCase(false, 5, 360, true)>]
-[<TestCase(true, 5, 360, false)>]
-[<TestCase(true, 5, 360, true)>]
-let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage equipped =
-    let result = runS3WithWitness polarNight equipped level false
+[<TestCase(false, 1, 300, 0, 2)>]
+[<TestCase(false, 1, 300, 1, 2)>]
+[<TestCase(false, 5, 360, 2, 2)>]
+[<TestCase(true, 1, 300, 0, 2)>]
+[<TestCase(true, 1, 300, 1, 2)>]
+[<TestCase(true, 5, 360, 2, 2)>]
+[<TestCase(true, 1, 300, 0, 1)>]
+[<TestCase(true, 1, 300, 2, 1)>]
+let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage equipped enemyCount =
+    let result = runS3WithWitness polarNight equipped level enemyCount None
     let trace, hits = s3TraceAndHits result
-    let targets = if polarNight then ["first"; "second"] else ["first"]
+    let enemies = if enemyCount = 2 then ["first"; "second"] else ["first"]
+    let targets = if polarNight then enemies else ["first"]
     eq (if polarNight then [] else ["first"]) trace.Action.Choice.Targets
     eq (List.map (fun target -> target, damage) targets) (hits |> List.map (fun (target, requested, _) -> target, requested))
-    let mask = if equipped then Set.singleton SuppressCounter else Set.empty
-    // Known DSL blocker: one static scope, even when Polar Night targets all enemies.
-    eq false trace.IsArea
+    let mask = if equipped = 2 then Set.singleton SuppressCounter else Set.empty
+    eq polarNight trace.IsArea
     hits |> List.iter (fun (_, _, policy) ->
-        eq false policy.IsArea
+        eq polarNight policy.IsArea
+        eq false policy.PreventsRevival
         eq mask policy.SuppressedResponses)
-    for target in ["first"; "second"] do
-        eq (if List.contains target targets then 6 else 0) result.State.Units[target].ActionPoints
+    for target in enemies do
+        let hit = List.contains target targets
+        eq ((if polarNight then 8 else 0) + (if hit then 6 + (if polarNight then 16 else 0) else 0)) result.State.Units[target].ActionPoints
+        eq (10000 - (if not hit then 0 elif polarNight then damage / 2 else damage)) result.State.Units[target].Hp
     let counters = result.Events |> List.choose (function SkillUsed t when t.Action.Kind = Counter -> Some t.Action.ActorId | _ -> None)
-    eq (if equipped then [] else targets) (List.sort counters)
+    eq (if equipped = 2 then [] else targets) (List.sort counters)
+    eq (if polarNight then 5 - enemyCount else 5) result.State.Units["l"].Cooldowns[s3]
 
-[<TestCase(false, false)>]
-[<TestCase(false, true)>]
-[<TestCase(true, false)>]
-[<TestCase(true, true)>]
-let staticAreaPolicyPositiveControlAlsoMisclassifiesWhiteNight polarNight equipped =
-    // Fixture-only mutation verifies both event_area consumers and why forcing area is not a fix.
-    let result = runS3WithWitness polarNight equipped 1 true
-    let trace, hits = s3TraceAndHits result
-    eq true trace.IsArea
-    hits |> List.iter (fun (_, _, policy) -> eq true policy.IsArea)
-    eq 30 result.State.Units["first"].ActionPoints
-    eq (if polarNight then 30 else 8) result.State.Units["second"].ActionPoints
-    eq 9850 result.State.Units["first"].Hp
-    eq (if polarNight then 9850 else 10000) result.State.Units["second"].Hp
+[<TestCase(false, 0, 0)>]
+[<TestCase(true, 0, 30)>]
+[<TestCase(true, 10, 39)>]
+let s3MageAndExclusiveEquipmentUseActualActionScope polarNight enhancement gainedAp =
+    let result = runS3WithWitness polarNight 2 1 1 (Some ("talisman-mages-charm", enhancement))
+    eq gainedAp result.State.Units["l"].ActionPoints
+
+[<TestCase(false, 7)>]
+[<TestCase(true, 8)>]
+let s3ProphetAndExclusiveEquipmentNeverApplySingleBonusToPolarNight polarNight remainingWg =
+    let result = runS3WithWitness polarNight 2 1 1 (Some ("talisman-prophets-charm", 10))
+    eq remainingWg result.State.Units["first"].WeaknessGauge.Value.Current
+    eq 16 result.State.TeamChainPoints["blue"]
+
+[<TestCase(false, 0, false)>]
+[<TestCase(false, 1, false)>]
+[<TestCase(false, 2, false)>]
+[<TestCase(false, 3, true)>]
+[<TestCase(true, 3, true)>]
+let heavensFallBurstAreaPolicyFollowsPublishedAttackVariants polarNight burst isArea =
+    let turns, transform = if polarNight then 2, "(act l abraxas)" else 1, ""
+    let attack = if burst = 0 then "(act l heavens-fall first)" elif burst = 3 then "(act l heavens-fall (burst 3))" else $"(act l heavens-fall (burst {burst}) first)"
+    let fixture = $"""
+    (scenario (seed 41) (max_turns {turns})
+      (fighter l demiurge-luna blue (growth 5) (gauge 100) (attack 100) (ap 200))
+      (fighter first area-witness red) (fighter second area-witness red)
+      {transform} {attack})"""
+    let result =
+        BattleLab.Dsl.ChainPackFixtures.load (lunaDocs @ ["burst-witness.battle", s3Witness + fixture]) |> ok
+        |> Scenario.run |> ok
+    let trace = result.Events |> List.pick (function SkillUsed t when t.Action.Choice.SkillId = s1 -> Some t | _ -> None)
+    eq isArea trace.IsArea
+    let hits = result.Events |> List.choose (function
+        | AttackHit hit when hit.Result.Context.Origin |> Option.exists (fun origin -> origin.Id = trace.Id) ->
+            Some(hit.TargetId, hit.Result.Context.Profile.Policy.IsArea)
+        | _ -> None) |> List.sort
+    eq (if isArea then ["first", true; "second", true] else ["first", false]) hits
 
 [<TestCase(3, 0)>]
 [<TestCase(4, 6)>]

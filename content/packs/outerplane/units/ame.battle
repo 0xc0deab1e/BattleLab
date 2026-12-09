@@ -6,6 +6,8 @@
 
  (skill blooming (slot 1) (display_name "미카즈키 1식 : 개화")
    (input_targets (if (has_status actor ame-sakura-chiru) (targets none) (targets enemies 1)))
+   ; GV 1.11.801: 2000065_1_3 (Sakura), bursts 6519–6521.
+   (damage_policy_patch (when (has_status actor ame-sakura-chiru)) (scope area))
    (effect bloom-advantage (when (or (>= burst_level 1) (has_status actor ame-sakura-chiru))
      (targets self (apply ame-bloom-advantage))))
    (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse)))))))
@@ -19,7 +21,7 @@
    (level 4 (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))))))))
    (level 5 (effect priority (when (or (>= burst_level 1) (has_status actor ame-ume-ichirin))
      (targets self (gauge 20%p)))))
-   (burst 1 80 0 (input_targets none))
+   (burst 1 80 0 (input_targets none) (damage_policy_patch (scope area)))
    (burst 2 120 3)
    (burst 3 160 5 (damage_policy area allow_revival 30%))
    (trigger ame-assist-ap action_finished owner unlimited

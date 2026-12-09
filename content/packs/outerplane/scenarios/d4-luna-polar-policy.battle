@@ -1,0 +1,8 @@
+; C4 + D3: Polar S3 stays area with only one enemy and +10 gear.
+(scenario (seed 37) (max_turns 2)
+ (fighter a demiurge-luna blue (growth 3) (speed 100) (gauge 100)
+   (attack 100) (defense 0) (critical_rate 0) (damage_increase 0)
+   (equipment demiurge-luna-ee-plus10 (talisman-mages-charm (stars 6) (enhancement 0))))
+ (fighter x reserve red (max_hp 1000) (defense 0) (gauge 99) (weakness_gauge 10))
+ (act a abraxas)
+ (act a moonlight-heralding-dawn))

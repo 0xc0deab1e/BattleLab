@@ -81,7 +81,10 @@ let burstGrantsExtraTurnAndFollowUpUsesLowestCurrentHp () =
     eq [("sweetie-driver", Selected, []); ("catch-me-if-you-can", Selected, ["high"]); ("hit-and-hit", FollowUp, ["low"])] skills
     let protectedFollowUp =
         result.Events |> List.exists (function
-            | UnquantifiedAttackHit(trace, "low", true) -> trace.Action.Choice.SkillId = "hit-and-hit"
+            | DamageResolved row when row.Context.TargetId = "low" && row.HpLost > 0 ->
+                row.Context.Origin |> Option.exists (fun trace ->
+                    trace.Action.Kind = FollowUp && trace.Action.Choice.SkillId = "hit-and-hit"
+                    && row.Context.Profile.Policy.SuppressedResponses = Set.ofList [ SuppressCounter; SuppressRevenge; SuppressSwiftResponse ])
             | _ -> false)
     eq true protectedFollowUp
 

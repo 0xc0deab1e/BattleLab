@@ -25,7 +25,7 @@
    (level 5 (effect attack (if (>= burst_level 3) (targets enemies (integer_damage 1950 roll (hit 120 1 reuse) (hit 120 1 reuse) (hit 120 1 reuse) (hit 160 4 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ 300 (if (has_status target gnosis-viella-acid-poison) (if (has_status actor gnosis-viella-acid-focus-100) 1000 (if (has_status actor gnosis-viella-acid-focus-75) 750 500)) 0))) (damage_rate (if (and (has_status actor outerplane-ee-target-damage-plus10) (element_is target light)) 230 0)))) (if (>= burst_level 1) (targets chosen (integer_damage 1600 roll (hit 50 2 reuse) (hit 150 1 reuse) (hit 50 5 reuse) (hit 0 1 reuse) (hit 200 1 reuse) (hit 300 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ 300 (if (has_status target gnosis-viella-acid-poison) (if (has_status actor gnosis-viella-acid-focus-100) 1000 (if (has_status actor gnosis-viella-acid-focus-75) 750 500)) 0))) (damage_rate (if (and (has_status actor outerplane-ee-target-damage-plus10) (element_is target light)) 230 0)))) (targets chosen (integer_damage 1600 roll (hit 50 2 reuse) (hit 150 1 reuse) (hit 50 5 reuse) (hit 0 1 reuse) (hit 200 1 reuse) (hit 300 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (+ 0 (if (has_status target gnosis-viella-acid-poison) (if (has_status actor gnosis-viella-acid-focus-100) 1000 (if (has_status actor gnosis-viella-acid-focus-75) 750 500)) 0))) (damage_rate (if (and (has_status actor outerplane-ee-target-damage-plus10) (element_is target light)) 230 0))))))) (effect acid (if (>= burst_level 3) (each enemies (attempt gnosis-viella-acid-poison 100% normal check (apply_for gnosis-viella-acid-poison 2))) (each chosen (attempt gnosis-viella-acid-poison 100% normal check (apply_for gnosis-viella-acid-poison 2))))))
    (burst 1 80 3 )
    (burst 2 120 3 )
-   (burst 3 160 5  (input_targets none) (damage_policy area allow_revival))
+   (burst 3 160 5 (input_targets none) (damage_policy_patch (scope area)))
  
    (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
  (skill surging-domain (slot 2) (display_name 솟구치는 영지) (input_targets enemies 1) 
@@ -61,9 +61,9 @@
  (unlock (equipment gnosis-viella-ee-plus10) piercing-pleasure (trigger equipment-acid attack_contact enemy (per_turns owner 2 1) (target owner) (each enemies (attempt gnosis-viella-acid-poison 100% ignore check (apply_for gnosis-viella-acid-poison 2)))))
  (unlock (equipment gnosis-viella-ee-plus10) piercing-pleasure (trigger equipment-pierce entered_battle owner 1 (sequence (each self (apply gnosis-viella-equipment-pierce)))))
 
- (unlock (growth 6) piercing-pleasure (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
- (unlock (growth 6) surging-domain (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
- (unlock (growth 6) cocoon-of-rebirth (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
+ (unlock (growth 6) piercing-pleasure (damage_policy_patch (suppress_responses counter revenge swift_response)))
+ (unlock (growth 6) surging-domain (damage_policy_patch (suppress_responses counter revenge swift_response)))
+ (unlock (growth 6) cocoon-of-rebirth (damage_policy_patch (suppress_responses counter revenge swift_response)))
  (passive (equipment gnosis-viella-ee-plus10) (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
  ; chain-dependencies: gnosis-viella-acid-poison outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
