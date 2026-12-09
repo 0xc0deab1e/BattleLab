@@ -89,13 +89,17 @@ let vladaPunishmentSuppressesOnlyIndependentRaptorRequest () =
       (actions |> List.map (fun t -> t.Action.Choice.SkillId, t.Action.Kind, t.IsArea))
     eq allResponses (responseKinds result)
     let damage = hits "hero" result
-    eq 2 damage.Length
-    eq true (damage |> List.forall (fun row -> row.HpLost > 0 && row.Context.Profile.Policy.IsArea && Set.isEmpty row.Context.Profile.Policy.SuppressedResponses))
-    let contacts = result.Events |> List.choose (function
-        | PolicyAttackContact(t, id, _, _, policy) when t.Action.Choice.SkillId = "crush-gear" -> Some(id, policy)
-        | _ -> None)
-    eq ["e"; "e2"] (contacts |> List.map fst)
-    eq true (contacts |> List.forall (fun (_, p) -> p.IsArea && not p.PreventsRevival && p.SuppressedResponses = suppressResponses))
+    eq 4 damage.Length
+    let damageBySkill skill =
+        damage |> List.filter (fun row -> row.Context.Origin |> Option.exists (fun trace -> trace.Action.Choice.SkillId = skill))
+    let blade = damageBySkill "destruction-blade"
+    let raptor = damageBySkill "crush-gear"
+    eq ["e"; "e2"] (blade |> List.map (fun row -> row.Context.TargetId))
+    eq ["e"; "e2"] (raptor |> List.map (fun row -> row.Context.TargetId))
+    eq true (blade |> List.forall (fun row -> row.HpLost > 0 && row.Context.Profile.Policy.IsArea && Set.isEmpty row.Context.Profile.Policy.SuppressedResponses))
+    eq true (raptor |> List.forall (fun row ->
+        let p = row.Context.Profile.Policy
+        row.HpLost > 0 && p.IsArea && not p.PreventsRevival && p.SuppressedResponses = suppressResponses))
     let enemyResponses = traces "e" result
     eq 3 enemyResponses.Length
     eq true (enemyResponses |> List.forall (fun trace -> trace.ParentAction = Some actions.Head.Id))

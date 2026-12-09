@@ -322,17 +322,18 @@ let private runS3WithWitness polarNight equipped (level: int) enemyCount (talism
     let scenario = BattleLab.Dsl.ChainPackFixtures.load (lunaDocs @ gearDocs @ ["s3-witness.battle", s3Witness + fixture]) |> ok
     let cast = scenario.Units |> List.find (fun configured -> configured.Definition.Id = "demiurge-luna")
     let attack = cast.Skills[s3].Effects |> List.find (fst >> (=) "attack") |> snd
-    let factor = [| 3000; 3100; 3250; 3400; 3600 |][level - 1]
-    let checkClip targetSource = function
+    let polarFactor = [| 1790; 1890; 2040; 2190; 2390 |][level - 1]
+    let whiteFactor = [| 3000; 3100; 3250; 3400; 3600 |][level - 1]
+    let checkClip targetSource factor hits = function
         | EffectAst.ForTargets(target, EffectAst.DealIntegerDamage damage) ->
             eq targetSource target.Source
             eq (EffectAst.Number (Rational.ofInt factor)) damage.Factor
-            eq [(50, 6); (200, 1); (50, 10)] (damage.Hits |> List.map (fun (value, count, _) -> value, count))
+            eq hits (damage.Hits |> List.map (fun (value, count, _) -> value, count))
         | _ -> Assert.Fail("Expected quantified S3 damage")
     match attack with
     | EffectAst.Choose(_, polar, white) ->
-        checkClip EffectAst.Enemies polar
-        checkClip EffectAst.Chosen white
+        checkClip EffectAst.Enemies polarFactor [(50, 1); (50, 1); (50, 1); (50, 1); (50, 1); (50, 15)] polar
+        checkClip EffectAst.Chosen whiteFactor [(50, 6); (200, 1); (50, 10)] white
     | _ -> Assert.Fail("Expected form-dependent S3 damage")
     scenario |> Scenario.run |> ok
 
@@ -349,11 +350,14 @@ let private s3TraceAndHits (result: ScenarioResult) =
 [<TestCase(false, 1, 300, 0, 2)>]
 [<TestCase(false, 1, 300, 1, 2)>]
 [<TestCase(false, 5, 360, 2, 2)>]
-[<TestCase(true, 1, 300, 0, 2)>]
-[<TestCase(true, 1, 300, 1, 2)>]
-[<TestCase(true, 5, 360, 2, 2)>]
-[<TestCase(true, 1, 300, 0, 1)>]
-[<TestCase(true, 1, 300, 2, 1)>]
+[<TestCase(true, 1, 179, 0, 2)>]
+[<TestCase(true, 1, 179, 1, 2)>]
+[<TestCase(true, 2, 189, 0, 2)>]
+[<TestCase(true, 3, 204, 0, 2)>]
+[<TestCase(true, 4, 219, 0, 2)>]
+[<TestCase(true, 5, 239, 2, 2)>]
+[<TestCase(true, 1, 179, 0, 1)>]
+[<TestCase(true, 1, 179, 2, 1)>]
 let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage equipped enemyCount =
     let result = runS3WithWitness polarNight equipped level enemyCount None
     let trace, hits = s3TraceAndHits result
@@ -536,7 +540,7 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
 
 [<TestCase(false,300)>]
 [<TestCase(true,0)>]
-let auditOnlyWhiteNightPiercesWithSamePublishedAttack polar (pierce:int) =
+let auditOnlyWhiteNightPiercesWithFormSpecificPublishedAttack polar (pierce:int) =
     let actions = if polar then "(act l abraxas) (act l moonlight-heralding-dawn)" else "(act l moonlight-heralding-dawn e)"
     let result = runCoefficient $"""
     (unit actor-dummy (stats (speed 1) (max_hp 10000) (defense 900)) (element light) (skill wait (input_targets none)))
@@ -547,7 +551,7 @@ let auditOnlyWhiteNightPiercesWithSamePublishedAttack polar (pierce:int) =
     """
     let expected =
         QuantifiedDamage.calculate
-            { AttackStat = 100I; SkillFactor = 3000I; HitFactor = 1000I; Defense = 900I
+            { AttackStat = 100I; SkillFactor = (if polar then 1790I else 3000I); HitFactor = 1000I; Defense = 900I
               PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I
               ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
     eq expected (bigint (10000-result.State.Units["e"].Hp))

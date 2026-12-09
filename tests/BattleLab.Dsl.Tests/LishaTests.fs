@@ -181,3 +181,26 @@ let auditBurstPenetrationAttachesOnlyToEnhancedDamage tier cost (percent:int) =
     eq false (List.isEmpty found)
     for value in found do
         eq (bigint percent * value.Denominator) (100I * value.Numerator)
+
+[<TestCase("", 1, 0)>]
+[<TestCase("(equipment lisha-ee)", 1, 0)>]
+[<TestCase("(equipment lisha-ee-plus10)", 1, 300)>]
+[<TestCase("(equipment lisha-ee-plus10)", 2, 0)>]
+let brushPlusTenPiercesOnlyWhenMeteorHasExactlyOneLivingTarget gear enemies (pierce: int) =
+    let extra = if enemies = 2 then "(fighter y foe red (weakness_gauge 10))" else ""
+    let result = run $"""
+      (unit foe (element fire) (stats (speed 1) (max_hp 10000) (defense 900)) (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 1)
+        (fighter l lisha blue (growth 2) (element fire) (attack 100) (critical_rate 0%%)
+          (damage_increase 0%%) (gauge 100) {gear})
+        (fighter x foe red (weakness_gauge 10)) {extra}
+        (act l meowteor-shower))"""
+    let hit =
+        { AttackStat = 100I; SkillFactor = 1280I; HitFactor = 1000I; Defense = 900I
+          PiercePowerRate = bigint pierce; FlatPiercePower = 0I; DamageRate = 1000I
+          ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
+    let expected = QuantifiedDamage.calculateClip hit [({hit with HitFactor=100I},4);({hit with HitFactor=150I},4)]
+    for id in (if enemies = 2 then ["x";"y"] else ["x"]) do
+        eq (10000 - int expected.RequestedDamage) result.State.Units[id].Hp
+        eq 8 result.State.Units[id].WeaknessGauge.Value.Current
+    eq [true] (result.Events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId="meowteor-shower" -> Some trace.IsArea | _ -> None))

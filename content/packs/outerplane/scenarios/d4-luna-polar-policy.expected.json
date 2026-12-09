@@ -2,7 +2,7 @@
   "seed": "37",
   "turns": "2",
   "outcome": {"kind": "ongoing"},
-  "hp": {"a": 7597, "x": 700},
+  "hp": {"a": 7597, "x": 821},
   "skills": ["abraxas", "moonlight-heralding-dawn"],
   "checks": {
     "a": {

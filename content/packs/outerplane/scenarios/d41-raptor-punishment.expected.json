@@ -1,0 +1,7 @@
+{
+  "seed": "27",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"a": 6526, "x": 9718, "y": 9718},
+  "skills": ["destruction-blade", "crush-gear"]
+}

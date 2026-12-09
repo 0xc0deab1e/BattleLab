@@ -211,8 +211,11 @@ module internal OuterplaneImport =
                     gates, ranks
                 | _ -> [], []
             let talismanEquipment, talismanRanks =
-                // A colliding slot must not arbitrarily choose one of the items.
-                match gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "talisman") with
+                // StaticData's original Ooparts slot and the descriptive alias identify the same slot.
+                // A colliding slot must not arbitrarily choose an item, even across aliases.
+                let isTalisman (_, definition: EquipmentIdentity, _) =
+                    not (isNull definition) && (definition.Slot = "ooparts" || definition.Slot = "talisman")
+                match gear |> List.filter isTalisman with
                 | [(item, definition, level)] ->
                     match Map.tryFind item.DefinitionId talismanDefinitions with
                     | Some(id, stars) when definition.Stars = stars ->

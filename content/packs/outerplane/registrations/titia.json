@@ -26,7 +26,8 @@
         "outerplane/titia-reduction-max",
         "outerplane/titia-growth-crit",
         "outerplane/titia-ee-damage",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/titia-ee-earth-skill"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,7 +39,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값(자체 치명 초월 제외)",
-      "scope": "방어 감소, 관통 증가, AG, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 누적 피해 증가; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "방어 감소, 관통 증가, AG, S3 보스 관통, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 지속성 상대 피해 +50% 및 누적 피해 증가; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
         "observations/titia.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -63,11 +64,11 @@
       ],
       "omissions": [
         {
-          "subject": "조건부 피해·체인",
-          "specification": "보스 방어 무시, 지속성 상대 피해 증가, WG/CP/체인·협공",
-          "missing": "보스 및 속성별 피해 계약·체인 모델",
+          "subject": "자동 행동 및 전용장비",
+          "specification": "협공 및 체인·전용장비 자동 발동 경계",
+          "missing": "공통 자동 행동의 정확한 장비 경계",
           "required": "게임 관측과 공통 기능",
-          "impact": "해당 조건별 보정 및 체인 제외",
+          "impact": "현재 일반 스킬·버스트에서만 지속성 상대 피해를 보정합니다.",
           "observation": "observations/titia.md"
         }
       ]
@@ -183,6 +184,32 @@
         {
           "rule": "영속 고유 상태 및 중첩 경계",
           "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "kind": "status",
+      "id": "titia-ee-earth-skill",
+      "name": "티티아 전용장비 지속성 공격",
+      "file": "statuses/titia-ee-earth-skill.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/09/07/0908pnk/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801: BID_CEQUIP_2000122",
+      "scope": "전용장비 장착을 공격 시점의 대상 조건과 연결하는 상태",
+      "observations": [
+        "observations/titia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "지속성 적 상대 +50% 피해",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [],

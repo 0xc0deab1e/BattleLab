@@ -25,7 +25,8 @@ let private contacts events =
             let suppressed = policy.SuppressedResponses = Set.ofList [ SuppressCounter; SuppressRevenge; SuppressSwiftResponse ]
             Some(trace.Action.Choice.SkillId, target, suppressed)
         | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind ->
-            row.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId, row.Context.TargetId, false)
+            let suppressed = row.Context.Profile.Policy.SuppressedResponses = Set.ofList [ SuppressCounter; SuppressRevenge; SuppressSwiftResponse ]
+            row.Context.Origin |> Option.map (fun trace -> trace.Action.Choice.SkillId, row.Context.TargetId, suppressed)
         | _ -> None)
 
 let private applications kind events =
@@ -183,7 +184,7 @@ let punishmentProtectsRaptorThroughTwoSubsequentHolderTurns () =
       (scenario (seed 0) (max_turns 4)
         (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%) (gauge 100) (ap 250) (growth 5)
           (levels (destruction-blade 5) (crush-gear 5)))
-        (fighter enemy defender red)
+        (fighter enemy defender red (max_hp 10000))
         (act vlada destruction-blade)
         (act vlada twin-mega-cannon (burst 3))
         (act vlada twin-mega-cannon (burst 3))
@@ -192,6 +193,51 @@ let punishmentProtectsRaptorThroughTwoSubsequentHolderTurns () =
     eq [true; true; true; false]
        (contacts result.Events |> List.choose (function "crush-gear", _, suppressed -> Some suppressed | _ -> None))
     eq false (result.State.Units["vlada"].Statuses.ContainsKey punishment)
+
+[<TestCase(1, 75, 82, 0)>]
+[<TestCase(2, 85, 93, 1)>]
+[<TestCase(3, 95, 104, 1)>]
+[<TestCase(4, 95, 104, 1)>]
+[<TestCase(5, 110, 121, 1)>]
+let raptorDealsPublishedDamageWithAndWithoutPunishment level normalDamage protectedDamage wg =
+    for active, expected in [false, normalDamage; true, protectedDamage] do
+        let grant =
+            if active then
+                "(passive (trigger prep entered_battle owner 1 (targets enemies (apply demiurge-vlada-destroyers-punishment))))"
+            else ""
+        let result = batch $"""
+          (unit target (stats (speed 1) (max_hp 10000)) (element dark) (skill wait (input_targets none)) {grant})
+          (scenario (seed 89) (max_turns 1)
+            (fighter vlada demiurge-vlada blue (attack 100) (critical_rate 0%%) (damage_increase 0%%) (gauge 100)
+              (levels (destruction-blade 1) (crush-gear {level})))
+            (fighter e1 target red (weakness_gauge 10))
+            (fighter e2 target red (weakness_gauge 10))
+            (act vlada destruction-blade))
+          """
+        let damage skill =
+            result.Events |> List.choose (function
+                | AttackHit hit when hit.Result.Context.Origin |> Option.exists (fun origin -> origin.Action.Choice.SkillId = skill) -> Some hit
+                | _ -> None)
+        let hits = damage "crush-gear"
+        eq ["e1"; "e2"] (hits |> List.map (fun hit -> hit.TargetId) |> List.sort)
+        for hit in hits do
+            let context = hit.Result.Context
+            let mask = if active then Set.ofList [ SuppressCounter; SuppressRevenge; SuppressSwiftResponse ] else Set.empty
+            eq expected context.Requested
+            eq expected hit.HpLost
+            eq (Some 10L) hit.ClipLandedHits
+            eq mask context.Profile.Policy.SuppressedResponses
+            eq true context.Profile.Policy.IsArea
+            let s3 = damage "destruction-blade" |> List.find (fun s3Hit -> s3Hit.TargetId = hit.TargetId)
+            eq (10000 - s3.HpLost - expected) result.State.Units[hit.TargetId].Hp
+        let raptorAction = result.Events |> List.pick (function
+            | SkillUsed trace when trace.Action.Choice.SkillId = "crush-gear" -> Some trace.Id
+            | _ -> None)
+        let wgEvents =
+            result.Events |> List.choose (function
+                | WeaknessGaugeChanged(id, before, after, Some action) when action = raptorAction -> Some(id, before - after)
+                | _ -> None)
+        eq (if wg = 0 then [] else ["e1", wg; "e2", wg]) (List.sort wgEvents)
 
 [<TestCase(4, 220, 100)>]
 [<TestCase(6, 240, 130)>]
