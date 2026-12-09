@@ -395,3 +395,35 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
 ```
 
 수급은 콘텐츠가 등록한 Trigger와 명시적 효과에서 발생한다. 같은 보상을 공통 패시브로 옮길 때 한쪽 선언에만 둔다. 서로 다른 출처의 보상은 각 Trigger 또는 효과에 따라 합산된다. 기존 장비·성장 조건으로 규칙 등록을 제어할 수 있다. 비용, 발동 및 자원 변경 사건의 순서는 [엔진 가이드](ENGINE_GUIDE.md#자원-정산-순서)를 따른다.
+
+### 팩 공통 자원 규칙
+
+`(rule ID (scope unit|team) (passive TRIGGER) ...)`는 독립 효과 Trigger를 팩 문서에 정의한다. 시나리오의 `(enable_rule ID [(team TEAM)] [(except FIGHTER ...)])`에서 활성화한다. 팀을 생략하면 양 팀이 대상이다. 같은 시나리오에서 ID 하나를 한 번 활성화한다. 공통 규칙에서 직업·속성·편성은 기존 `battle_type`, `element_is`, `same_element`, `target_count` 등으로 조건을 지정한다.
+
+```lisp
+(rule mage-area (scope unit)
+  (passive (trigger charge attack_hit owner (per_action_target 1)
+    (when (and (battle_type owner mage) (event_area)))
+    (targets self (ap 2)))))
+(rule team-opening (scope team)
+  (passive (trigger opening entered_battle owner 1
+    (targets self (cp (+ 1 (target_count (where other_allies (same_element owner target)))))))))
+```
+
+예를 들어 시나리오에 `(enable_rule mage-area (team blue) (except guest))`와 `(enable_rule team-opening (team blue))`를 둔다. 예제의 수치는 합성 값이다. 참가자 규칙은 참가자별 발동 이력을 갖는다. 팀 규칙은 팀마다 하나의 발동 이력을 가지며 편성 순서에서 일치하는 첫 참가자를 `owner`로 참조한다. 팀 사건을 관측할 때는 `ally`, 팀 단위 턴 제한에는 `(per_turns all TURNS N)` 또는 `(per_turns ally TURNS N)`를 사용한다. 팀 효과가 대표 참가자의 사망 후에도 CP를 지급하려면 `(targets (life (role owner) any) (cp VALUE))`처럼 수신 대상의 생존 필터를 명시한다.
+
+### 자동 행동의 부모 문맥과 WG 보정
+
+`action_kind`와 `burst_level`은 실제 실행 중인 행동을 읽는다. `event_action_kind`와 `event_burst_level`은 Trigger가 관측한 사건의 행동을 읽는다. 자동 스킬 본문에서 `(parent_skill ID)`, `(parent_action_kind KIND)`, 값 `parent_burst_level`, 역할 `parent_actor`는 그 자동 행동을 직접 예약한 행동을 참조한다. 중첩 호출도 한 단계만 본다. 부모가 없으면 부모 조건은 거짓이고 단계는 0이다. `parent_actor`를 통해 부모의 스탯·속성을 읽기 전에는 `(has_parent_action)` 등으로 존재를 확인한다.
+
+스킬 레벨·버스트에 따라 지급해야 하는 AP·CP 또는 기본 WG가 달라지면 기존 `level`이나 `burst`에서 같은 `effect` ID를 교체한다. 같은 기본기가 자동 행동에도 쓰이면 효과의 `(action_kind selected)` 등으로 지급 조건을 지정한다.
+
+`(wg_modifier [GATE] self|other_allies AMOUNT)`는 유닛 정의에 선언한다. 공통 장비에서는 `(wg_modifier EFFECT_ID [GATE] self|other_allies AMOUNT)`를 쓴다. `AMOUNT`는 `(flat VALUE)` 또는 `(rate floor|ceil VALUE)`다. 실제 WG 차감 시 `owner`는 보정 제공자, `actor`는 스킬 실행자, `target`은 피격 대상이다. `other_allies`는 살아 있는 다른 팀원이 제공하는 보정을 합산한다. 예를 들어 아래 공통 장비는 물 속성 아군의 협공에만 보정을 제공한다.
+
+```lisp
+(equipment relay-seal
+  (wg_modifier wet other_allies
+    (rate floor (if (and (action_kind assist) (element_is actor water)) 70% 0))))
+```
+
+특정 요청에 붙는 보정은 기존 `assist`, `invoke`, `follow_up`을 감싼다. `(targets other_allies (with_wg_modifier (flat burst_level) (assist)))`는 요청 시점의 버스트 값을 그 협공에 전달한다. 호출자나 다른 자동 행동의 차감에는 붙지 않는다. 가산·비율과 기존 `wg_bonus`의 합성 순서 및 취소 경계는 [엔진 가이드](ENGINE_GUIDE.md#자동-행동과-wg-정산)를 따른다.
