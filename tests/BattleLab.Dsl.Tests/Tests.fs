@@ -63,6 +63,40 @@ let weaknessGaugeAllowsASeparateAssistAndIgnoresTargetsWithoutGauge () =
     eq 2 (withGauge |> List.map (fun (_,_,action) -> action.Value) |> List.distinct |> List.length)
     eq [] (changes (run ""))
 
+let dedicatedAssistFixture = """
+(unit lead (stats (speed 150) (max_hp 100))
+ (skill call (input_targets enemies 1) (effect join (targets other_allies (assist)))))
+(unit dedicated (stats (speed 70) (max_hp 100)) (assist_skill clip)
+ (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 2))))
+ (skill clip (selectable false) (input_targets enemies 1)
+  (effect hit (targets chosen (integer_damage 1000 normal (hit 500 2 reuse))))
+  (effect help (targets self (ap 4)))))
+(unit fallback (stats (speed 50) (max_hp 100))
+ (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 3)))))
+(unit enemy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 2) (max_turns 1) (fighter a lead blue (gauge 100))
+ (fighter h dedicated blue (attack 10)) (fighter f fallback blue) (fighter b enemy red)
+ (act a call b))
+"""
+
+[<TestCase(false, 87)>]
+[<TestCase(true, 82)>]
+let dedicatedAssistPreservesOriginalTargetAndRunsItsOwnClip modified expectedHp =
+    let source =
+        if modified then
+            dedicatedAssistFixture.Replace("(assist)", "(assist (damage_rate (if (element_is target dark) 500 0)))")
+                .Replace("(fighter h dedicated blue (attack 10))", "(fighter h dedicated blue (attack 10) (element dark))")
+        else dedicatedAssistFixture
+    let scenario = source |> load |> ok
+    let result = Scenario.run scenario |> ok
+    let assists = result.Events |> List.choose (function
+        | SkillUsed trace when trace.Action.Kind = Assist ->
+            Some(trace.Action.ActorId,trace.Action.Choice.SkillId,trace.Action.Choice.Targets)
+        | _ -> None)
+    eq ["h","clip",["b"]; "f","basic",["b"]] assists
+    eq (expectedHp,4,1L,0L) (result.State.Units["b"].Hp,result.State.Units["h"].ActionPoints,
+                      result.State.TurnsConsumed,result.State.Units["h"].TurnsConsumed)
+
 [<TestCase("all", 120, 120, 120, 120)>]
 [<TestCase("light dark", 80, 100, 120, 120)>]
 let attackAdvantageIsResolvedPerTargetAcrossBothFormulas elements water fire light dark =

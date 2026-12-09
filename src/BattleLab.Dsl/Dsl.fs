@@ -427,7 +427,11 @@ module Dsl =
             if kind = "clear_buffs" then ClearBuffs limit else ClearDebuffs limit
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
         | "shorten_debuffs", [amount] -> ShortenDebuffs(turns amount)
-        | "assist", [] -> AssistAttack
+        | "assist", [] -> AssistAttack(number 0)
+        | "assist", [option] ->
+            match parts option with
+            | "damage_rate", [rate] -> AssistAttack(value statuses true rate)
+            | _ -> fail option "Expected (damage_rate VALUE)"
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with
@@ -902,6 +906,7 @@ module Dsl =
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
+                | "assist_skill", [_]
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -1067,8 +1072,8 @@ module Dsl =
                        Attack = read "attack"; Defense = read "defense"; Damage = damage; Application = application }
             | _ -> fail n "Duplicate base stats"
         let profile =
-            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate";"growth_range"])
-            |> byName ["element";"innate_immunity";"ultimate";"growth_range"]
+            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate";"growth_range";"assist_skill"])
+            |> byName ["element";"innate_immunity";"ultimate";"growth_range";"assist_skill"]
         let growthRange =
             Map.tryFind "growth_range" profile |> Option.map (function
                 | [minimum; maximum] -> let low = natural minimum in low, integer low Int32.MaxValue maximum
@@ -1121,6 +1126,7 @@ module Dsl =
             | _ -> fail n "Duplicate combat_tags"
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"
           EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
+          AssistSkill = arg n "assist_skill" profile |> Option.map (reference skills)
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
           CombatTags = combatTags
