@@ -89,7 +89,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | 쿨타임 | 지원. `set_cooldown`, `raise_cooldown`, `lower_cooldown`은 스킬 ID와 턴 값을, `clear_cooldown`은 ID를 받는다. 선언 위치의 유닛 정의에서 스킬 ID를 검사한다. |
 | 적용 판정 | 부분 지원. 상태 ID 또는 `(status ID)`, `gauge_reduction`, `cooldown_increase`, `buff_dispel`을 판정 종류로 사용한다. `(bonus VALUE)`로 저항 보정, 본문 앞에 `(life living\|dead\|any)`와 `(when CONDITION)`을 지정할 수 있다. 강화 효과 강탈은 미지원이다. |
 | 예약 행동 | 부분 지원. `(invoke ID SELECTOR)`, `(follow_up ID SELECTOR)`, Trigger의 `(use_skill ID keep\|effect\|(set N))`. 호출된 행동은 자기 문맥에서 실행한다. 협공 예약은 결정적 선택자만 허용한다. 동적 수행자가 스킬을 보유하지 않으면 실행 전에 오류를 반환한다. 별도 대상을 고르는 호출도 기본 입력 계약을 적용한다. 특수 효과로 계약을 바꾸려면 `(invoke SKILL SELECTOR replace_contract)` 또는 Trigger의 `(targets SELECTOR) (target_contract replace)`를 명시한다. 대상 입력이 없는 스킬은 `(invoke SKILL)`로 호출할 수 있다. |
-| Trigger | 지원. Engine 사건 이름을 snake_case로 쓴다. 한도는 기존 정수, `unlimited`, `(per_battle N)`, `(per_action N)`, `(per_turns owner\|ally\|enemy\|all TURNS N)`이다. 효과 앞에 `target`, `targets`, `when`, `probability`, `owner_life`, `requires_status`, `eligibility LIFE ACTION COOLDOWN`, `kind reaction\|counter\|death_reaction`, `performer`, `boundary after_action\|after_turn_settlement`를 지정한다. |
+| Trigger | 지원. Engine 사건 이름을 snake_case로 쓴다. 한도는 기존 정수, `unlimited`, `(per_battle N)`, `(per_action N)`, `(per_action_target N)`, `(per_turns owner\|ally\|enemy\|all TURNS N)`이다. 효과 앞에 `target`, `targets`, `when`, `probability`, `owner_life`, `requires_status`, `eligibility LIFE ACTION COOLDOWN`, `kind reaction\|counter\|death_reaction`, `performer`, `boundary after_action\|after_turn_settlement`를 지정한다. |
 | 값과 대상 | 부분 지원. `(life SELECTOR dead)`, `(where SELECTOR CONDITION)`, `(lowest SELECTOR STAT)`, `(role event_source)`, `(single SELECTOR)`, `(hits previous\|action)`, `target_count`, `base_stat`, `hp_ratio`, `hits`, `distinct_hits`, `total_damage`, `total_hp_lost`, `if`, 상태·사건 값과 `owner`, `event_source`, `event_target`, `status_source` 참조를 지원한다. 순수 계산에서는 무작위 선택을 거부한다. |
 
 게이지 산술에서 `(+ 10 30%p)`는 40이고 `(* 40%p 50%)`는 20이다. `30%`나 `(+ 10 30%)`는 게이지로 사용할 수 없다. 분수와 백분율을 정확한 Rational로 계산하며, 정적 산술에서 분모가 0이면 의미 오류를 반환한다. 상태에 의존하는 오류는 엔진 실행 오류를 보고한다.
@@ -161,7 +161,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 ## 입장 효과와 버스트
 
-`(trigger open entered_battle owner 1 (targets self (ap 25)))`는 전투 입장에 반응하는 패시브를 정의한다. `fighter`의 `(ap 200)`으로 초기 AP를 지정한다. `(ap -20)`과 같은 직접 연산은 현재 대상의 AP를 0까지 감소시킬 수 있다.
+`(trigger open entered_battle owner 1 (targets self (ap 25)))`는 전투 입장에 반응하는 패시브를 정의한다. 초기 AP, 상한, 사건별 획득·차감은 [AP·CP 자원 규칙](#apcp-자원-규칙)을 따른다.
 
 스킬에 `(burst 1 100 3 (effect bonus ...))`를 추가하면 성장 3 이상에서 100 AP를 내고 해당 단계를 선택할 수 있다. 순서대로 선언한 각 단계는 하위 단계의 변경을 포함한다. 같은 효과 이름을 사용하면 기존 실행 위치의 효과를 교체한다. `(act luna heavens-fall (burst 3))`으로 광역 버스트를 지정할 수 있으며 `(burst LEVEL)` 생략 시 일반 스킬을 사용한다.
 
@@ -242,8 +242,40 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 `(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
 
-`(targets self (cp 12))`는 지정한 대상이 속한 팀의 체인 포인트를 변경한다. 기본값은 0이다. `(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. AP, 행동 게이지, 최대치와 획득 규칙은 별도다. 기본 턴 수급, 전용장비·탈리스만 수급, 게임 기본 상한과 시작값은 선언에서 지정한다.
+`(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. 초기값·상한과 사건별 수급은 [AP·CP 자원 규칙](#apcp-자원-규칙)에서 설정한다.
 
 체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)
 
 `(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
+
+## AP·CP 자원 규칙
+
+- `fighter`의 `(ap INITIAL)`과 `(max_ap MAXIMUM)`은 해당 참가자의 AP를 설정한다. `scenario`의 `(team_cp TEAM INITIAL [MAXIMUM])`은 편성에 있는 팀의 CP를 초기화한다. 팀마다 한 번 선언할 수 있다. 초기값은 기본 0이며 지정한 상한 이하여야 한다. 상한을 생략하면 기존 정수 상한을 사용한다. 명시적 상한에는 0도 허용된다.
+- `(ap VALUE)`는 대상 개인의 AP, `(cp VALUE)`는 대상이 속한 팀의 CP를 변경한다. 양수는 획득, 음수는 차감이며 결과를 0과 상한 사이로 제한한다. 팀에 한 번 지급하려면 `(targets self (cp VALUE))`처럼 한 대상을 선택한다. 여러 아군을 대상으로 하면 같은 팀에 대상 수만큼 연산을 수행한다.
+- `turn_acquired owner`는 행동 가능 여부를 확인하기 전의 턴 획득을 관측한다. `(event_turn_source normal)`과 `(event_turn_source extra)`는 원인 사건을 둘러싼 턴을 구분한다. 입장 중에는 둘 다 거짓이다. `skill_used`는 실제 스킬 사용을 관측한다. 일반 직접 행동과 추가 턴의 직접 행동은 `event_action_kind selected`에 턴 출처를 결합해 구분한다. `counter`, `revenge`, `swift_response`, `assist`, `follow_up`, `chain_member`로 자동 스킬 종류를 선택할 수 있다.
+- 공격 스킬 사용 자체는 `skill_used`에 `(when (event_skill_class attack))`을 결합해 관측한다. 공격 접촉에 따른 규칙은 `attack_contact owner` 또는 `attack_hit owner`를 사용한다. `attack_contact`는 피해 미산정 접촉도 포함한다. 피격 규칙은 동일 사건에서 주체를 `enemy`로, `(target owner)` 또는 `(target other_ally)`로 피격 관계를 지정한다. 실제 HP 손실이 조건이면 `damage_applied`에 `(when (> event_hp_lost 0))`을 결합한다.
+- `unlimited`는 일치 사건마다, `(per_action N)`은 원인 행동마다 최대 N번, `(per_action_target N)`은 원인 행동과 사건 대상의 쌍마다 최대 N번 예약한다. 마지막 한도에는 원인 행동 ID와 사건 대상이 모두 필요하다. 별개 자동 스킬은 자체 행동 ID를 가진다. `integer_damage` 클립은 대상마다 기존 단일 `attack_hit`을 유지한다. 그 사건에서 `event_clip_hits`는 양수 계수로 판정된 일반·치명 타격 수를 반복 횟수까지 포함해 반환한다. `missed`와 0 계수 타격은 집계에서 제외하며 무적으로 클립 판정을 건너뛴 경우는 0이다. 클립 정보가 없는 사건에서 이 값을 평가하면 오류다. 실드·분담·사망 및 기존 피해 반응은 클립 단위로 처리한다. [클립 정산](game/DAMAGE_FORMULA.md#클립-정산과-전투-이벤트)
+
+다음은 합성 시나리오의 수치다. 장비 `resource-rules`를 선택한 참가자가 일반 턴을 얻으면 AP 2를 받고, `defender`에게 공격 접촉을 내면 행동당 대상마다 AP 1을 받는다. 직접 스킬 사용 뒤에는 자신과 유효 속성이 같은 생존 아군 수만큼 팀 CP를 얻는다. 자기 자신까지 세려면 `other_allies` 대신 `allies`를 쓴다. `element_is`로 특정 속성을 고정할 수도 있다.
+
+```lisp
+(passive (equipment resource-rules)
+  (trigger opening turn_acquired owner unlimited
+    (when (event_turn_source normal)) (targets self (ap 2))))
+(passive (equipment resource-rules)
+  (trigger defender-contact attack_contact owner (per_action_target 1)
+    (when (battle_type event_target defender)) (targets self (ap 1))))
+(passive (equipment resource-rules)
+  (trigger affinity skill_used owner (per_action 1)
+    (when (event_action_kind selected))
+    (targets self (cp (target_count (where other_allies (same_element actor target)))))))
+```
+
+`scenario`에서 팀의 시작값과 상한을 정하고 참가자의 장비를 활성화한다.
+
+```lisp
+(team_cp blue 3 10)
+(fighter a caster blue (ap 2) (max_ap 6) (equipment resource-rules))
+```
+
+수급은 콘텐츠가 등록한 Trigger와 명시적 효과에서 발생한다. 같은 보상을 공통 패시브로 옮길 때 한쪽 선언에만 둔다. 서로 다른 출처의 보상은 각 Trigger 또는 효과에 따라 합산된다. 기존 장비·성장 조건으로 규칙 등록을 제어할 수 있다. 비용, 발동 및 자원 변경 사건의 순서는 [엔진 가이드](ENGINE_GUIDE.md#자원-정산-순서)를 따른다.

@@ -22,6 +22,7 @@ type ClipDamage =
       ReferenceDamage: bigint
       RequestedDamage: bigint
       HitRuns: (bigint * int) list
+      LandedHits: int64
       LastHitCorrection: bigint }
 
 type IntegerDamagePlan =
@@ -76,9 +77,11 @@ module QuantifiedDamage =
         let reference = calculate { baseline with HitFactor = factor }
         let runs = hits |> List.map (fun (input, count) -> calculate input, count)
         let actual = runs |> List.sumBy (fun (damage, count) -> damage * bigint count)
+        let landed = hits |> List.sumBy (fun (input, count) ->
+            if input.HitFactor > 0I && input.Outcome <> MissedHit then int64 count else 0L)
         let correction = max 0I (reference - actual)
         { TotalFactor = factor; ReferenceDamage = reference; RequestedDamage = actual + correction
-          HitRuns = runs; LastHitCorrection = correction }
+          HitRuns = runs; LandedHits = landed; LastHitCorrection = correction }
 
     let statDamageRate (stat: bigint) factor = min 1000I (stat * factor / 1000I)
 

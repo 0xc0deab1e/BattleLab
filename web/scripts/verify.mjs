@@ -186,6 +186,29 @@ try {
     assert.equal(chain.state.units.find(unit => unit.id === 'b').hp, 96);
     assert.equal(chain.events.filter(event => event.kind === 'skill_used' && event.data.action.actionKind === 'ChainMember').length, 1);
 
+    const resourceBattle = await bothData({ op: 'batch', documents: [{
+        file: 'resource-rules.battle', source: `
+        (unit a (element fire) (stats (speed 120) (max_hp 100) (attack 10))
+          (passive (trigger open turn_acquired owner unlimited
+            (when (event_turn_source normal)) (targets self (cp 2))))
+          (passive (trigger connect attack_hit owner (per_action_target 1) (targets self (ap event_clip_hits))))
+          (passive (trigger affinity skill_used owner (per_action 1)
+            (targets self (cp (target_count (where other_allies (same_element actor target)))))))
+          (skill strike (input_targets none) (chain_cost 4)
+            (effect hit (targets enemies (integer_damage 1000 normal (hit 500 2 reuse))))))
+        (unit h (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (team_cp blue 3 5) (team_cp red 2)
+          (fighter a a blue (gauge 100) (ap 1) (max_ap 4)) (fighter h h blue (element fire))
+          (fighter b h red) (fighter c h red) (act a strike))`,
+    }] });
+    const resourceActor = resourceBattle.state.units.find(unit => unit.id === 'a');
+    assert.equal(resourceActor.actionPoints, 4);
+    assert.equal(resourceActor.maxActionPoints, 4);
+    assert.deepEqual(resourceBattle.state.teamChainPoints, { blue: 2, red: 2 });
+    assert.deepEqual(resourceBattle.state.teamChainPointLimits, { blue: 5 });
+    assert.deepEqual(resourceBattle.events.filter(event => event.kind === 'chain_points_changed')
+        .map(({ data }) => [data.team, data.before, data.after]), [['blue', 3, 5], ['blue', 5, 1], ['blue', 1, 2]]);
+
     const protectedHit = await bothData({ op: 'batch', documents: [{
         file: 'protected-quantified.battle', source: `
         (unit a (stats (speed 120) (max_hp 100) (attack 10))
