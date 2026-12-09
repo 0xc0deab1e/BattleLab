@@ -47,4 +47,17 @@
  (unlock (growth 6 assembled) cool-off-please
    (trigger lambda-crit-6 entered_battle owner 1 (targets other_allies (apply lambda-growth-crit))))
  (unlock (growth 6) cool-off-please
-   (trigger lambda-entry-ap entered_battle owner 1 (targets self (ap 25)))))
+   (trigger lambda-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ ; chain-dependencies: lambda-barrier outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 250 4 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (> chain_position 0) (targets allies (apply_for lambda-barrier 2 (* (stat actor attack) 40%)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 250 4 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 250 4 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 250 4 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 250 4 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

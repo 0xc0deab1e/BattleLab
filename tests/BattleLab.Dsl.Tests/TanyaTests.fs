@@ -18,7 +18,7 @@ let private pack =
       read "statuses/outerplane-debuff-immunity.battle" ]
 
 let private run source =
-    Dsl.loadMany (("tanya-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("tanya-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 let private dummy =
     "(unit tanya-test-target (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))"
@@ -28,7 +28,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/tanya.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, "tanya-defense-up-short", 1)>]
 [<TestCase(3, "outerplane-defense-up", 2)>]

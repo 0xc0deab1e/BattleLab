@@ -14,7 +14,7 @@ let private pack =
       "statuses/rey-growth-critical.battle" ]
     |> List.map read
 
-let private run source = Dsl.loadMany (("rey-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("rey-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private talent (unit: BattleUnit) = unit.Statuses["rey-natural-talent"].Head.Stacks
 let private cooldown skill (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind skill |> Option.defaultValue 0
 
@@ -24,7 +24,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/rey.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(3, "water", 1, 20)>]
 [<TestCase(4, "earth", 2, 0)>]

@@ -17,7 +17,8 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-petrify",
         "outerplane/outerplane-stun",
-        "outerplane/outerplane-silence"
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -28,9 +29,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위",
+      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/santa-sweetheart-luna.md"
+        "observations/santa-sweetheart-luna.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

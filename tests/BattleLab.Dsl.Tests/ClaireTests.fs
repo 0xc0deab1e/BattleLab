@@ -14,7 +14,7 @@ let private pack =
     (["claire-barrier"; "claire-prayer-5"; "claire-prayer-75"; "claire-prayer-10"; "claire-speed-5"; "claire-speed-10"
       "outerplane-attack-up"; "outerplane-critical-up"; "outerplane-sustained-recovery"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("claire-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("claire-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private dummy = """
 (unit dummy (stats (speed 1) (max_hp 10000)) (element fire) (skill wait (input_targets none)))
 """
@@ -77,7 +77,7 @@ let assembledStatsDoNotReapplyPrayerAttack () =
 
 [<Test>]
 let fixtureMatchesAttackBasedBarrierAndAllActiveStatuses () =
-    let result = Dsl.loadMany (read "scenarios/claire-quo-vadis.battle" :: pack) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (read "scenarios/claire-quo-vadis.battle" :: pack) |> ok |> Scenario.run |> ok
     eq 4317 result.State.Units["d"].Hp
     eq (Rational.ofInt 1320) result.State.Units["a"].Statuses["claire-barrier"].Head.Value
     eq ["claire-barrier"; "claire-prayer-10"; "outerplane-sustained-recovery"] (result.State.Units["c"].Statuses |> Map.keys |> List.ofSeq)

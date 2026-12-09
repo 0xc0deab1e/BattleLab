@@ -5,11 +5,12 @@
       "kind": "unit",
       "name": "Idith",
       "file": "units/idith.battle",
-      "scope": "앙심의 강화별 정량 반격과 적 반격 차단, 장비 정화, 귀족 검술의 방어력 증가, 삼연검 버스트·협공·6성 AP",
+      "scope": "앙심의 강화별 정량 반격과 적 반격 차단, 장비 정화, 귀족 검술의 방어력 증가, 삼연검 버스트·협공·6성 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
       "dependencies": [
         "outerplane/idith-defense-up-short",
-        "outerplane/outerplane-defense-up"
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -22,7 +23,8 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json"
       ],
       "observations": [
-        "observations/idith.md"
+        "observations/idith.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

@@ -23,7 +23,8 @@
         "outerplane/rey-natural-talent",
         "outerplane/rey-reset-pending",
         "outerplane/rey-growth-critical",
-        "outerplane/rey-action-pierce"
+        "outerplane/rey-action-pierce",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,9 +36,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치명 피해 분리",
-      "scope": "재능 적립·소모, 자턴 추가 턴, 대상 속성 AP, 조건부 관통·보스 보정",
+      "scope": "재능 적립·소모, 자턴 추가 턴, 대상 속성 AP, 조건부 관통·보스 보정; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/rey.md"
+        "observations/rey.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

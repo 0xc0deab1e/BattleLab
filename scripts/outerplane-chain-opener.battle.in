@@ -1,0 +1,17 @@
+; D2 shared chain opener; the template is used only in explicitly composed scenarios.
+(status outerplane-chain-open-normal
+  (category unique) (duration permanent) (dispellable false))
+;; @UNIT_FIELDS@
+  (passive (trigger chain-open-normal-turn turn_acquired owner unlimited
+    (when (event_turn_source normal))
+    (targets self (apply @MARKER@))))
+  (passive (trigger chain-open-extra-turn turn_acquired owner unlimited
+    (when (event_turn_source extra))
+    (targets self (force_remove @MARKER@))))
+  (skill chain-open
+    (input_targets allies 4)
+    (chain_cost @COST@)
+    (select_when (and (has_status actor @MARKER@)
+                      (and (= (target_count allies) 4)
+                           (= (target_count (life allies any)) 4))))
+    (effect ordered-members (targets chosen (chain_member chain-strike))))

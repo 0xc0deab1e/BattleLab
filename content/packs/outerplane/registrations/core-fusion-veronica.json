@@ -27,7 +27,8 @@
         "outerplane/outerplane-attack-down",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/outerplane-critical-damage-up",
-        "outerplane/cf-veronica-turn-barrier"
+        "outerplane/cf-veronica-turn-barrier",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -49,9 +50,10 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "S1 taunt/assist and conditional ATK down, S2 start-of-turn cleanse and fastest-enemy counter, S3 pre-hit dispel and buffs, entry critical damage, growth reduction/AP, and +10 equipment priority.·자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴",
+      "scope": "S1 taunt/assist and conditional ATK down, S2 start-of-turn cleanse and fastest-enemy counter, S3 pre-hit dispel and buffs, entry critical damage, growth reduction/AP, and +10 equipment priority.·자기 턴 시작 최저 HP 비율 아군에게 시전자 HP 20/20/20/35/35% 실드 1턴; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/core-fusion-veronica.md"
+        "observations/core-fusion-veronica.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "Quantified attacks and turn-start barrier are modeled. Lowest-HP selection, event boundaries, and equipment reuse remain hypotheses."

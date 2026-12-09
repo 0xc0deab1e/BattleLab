@@ -1,0 +1,15 @@
+; Use scripts/prepare-outerplane-chain.py to enable Maxwell's opener.
+; 50 CP is this example's explicitly configured starting pool, not a default.
+(unit chain-demo-target
+  (stats (speed 10) (max_hp 90000))
+  (element earth)
+  (skill wait (input_targets none)))
+(scenario (seed 51) (max_turns 1)
+  (team_cp blue 50)
+  (fighter m maxwell blue (growth 3) (gauge 100))
+  (fighter r rey blue (growth 4) (levels (chain-strike 2)))
+  (fighter d demiurge-delta blue (growth 3))
+  (fighter n noa blue (growth 3))
+  (fighter x chain-demo-target red (weakness_gauge 30))
+  (fighter y chain-demo-target red (weakness_gauge 30))
+  (act m chain-open r m d n))

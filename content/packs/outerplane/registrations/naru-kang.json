@@ -25,12 +25,15 @@
         "outerplane/naru-kang-reduction-48",
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-debuff-immunity",
-        "outerplane/outerplane-invincibility"
+        "outerplane/outerplane-invincibility",
+        "outerplane/alice-effectiveness-down",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "HP 결손 피해 보정, 스턴·방어력 감소, S2 버스트, S3 비치명 HP 비용·무적·약화 면역, 초월 피해 감소·입장 AP, 처치 시 장비 발동",
+      "scope": "HP 결손 피해 보정, 스턴·방어력 감소, S2 버스트, S3 비치명 HP 비용·무적·약화 면역, 초월 피해 감소·입장 AP, 처치 시 장비 발동; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/naru-kang.md"
+        "observations/naru-kang.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "HP 비용의 기준과 비치명 경계, 결손 HP 보정의 적용 층, 다른 CC와의 경합은 실제 게임 미검증."

@@ -21,7 +21,7 @@
       "file": "units/notia.battle",
       "implementation": "Partial",
       "verification": "Tested",
-      "scope": "약화 성공 추가타, 매서운 공세, 게이지, 침묵 및 초월·일반 중독 및 단계별 침묵",
+      "scope": "약화 성공 추가타, 매서운 공세, 게이지, 침묵 및 초월·일반 중독 및 단계별 침묵; 체인 Companion (2개 원본 역할 효과, 일반 타격 비정량)",
       "sources": [
         "https://kr.outerpedia.com/characters/notia",
         "https://outerpedia.com/characters/notia",
@@ -37,7 +37,8 @@
         "outerplane/notia-fierce-offensive",
         "outerplane/notia-attack-down-short",
         "outerplane/notia-growth-attack",
-        "outerplane/laine-poison"
+        "outerplane/laine-poison",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "evidence": [
         {
@@ -67,7 +68,8 @@
         }
       ],
       "observations": [
-        "observations/notia.md"
+        "observations/notia.md",
+        "observations/chain-audit-gv1-11-801.md"
       ]
     },
     {

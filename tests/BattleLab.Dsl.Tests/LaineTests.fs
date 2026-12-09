@@ -13,7 +13,7 @@ let private pack =
     read "units/laine.battle" ::
     (["laine-poison"; "laine-gear-scaling"; "laine-growth-damage-2"; "laine-growth-damage-4"; "outerplane-attack-up"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("laine-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("laine-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """
 (status existing-buff (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn))
 (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (element earth)

@@ -121,7 +121,7 @@ let registeredAmeAndLunaPreserveDynamicTargetsBurstExtraTurnsAndAutomaticRepent 
           yield Path.Combine(outer "units", "mystic-sage-ame.battle")
           yield Path.Combine(packs, "synthetic/units/reserve.battle") ]
     let source = File.ReadAllText(Path.Combine(outer "scenarios", "ame-luna-order.battle"))
-    let scenario = Dsl.loadMany ((files |> List.map (fun file -> file, File.ReadAllText file)) @ ["joint.battle", source]) |> ok
+    let scenario = BattleLab.Dsl.ChainPackFixtures.load ((files |> List.map (fun file -> file, File.ReadAllText file)) @ ["joint.battle", source]) |> ok
     let report = search 3 None scenario
     let afterShift =
         report.Paths |> List.filter (fun path ->

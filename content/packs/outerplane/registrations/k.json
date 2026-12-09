@@ -24,7 +24,8 @@
         "outerplane/outerplane-attack-down",
         "outerplane/k-growth-damage-reduction",
         "outerplane/k-burst-shield",
-        "outerplane/k-irregular-action"
+        "outerplane/k-irregular-action",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -47,9 +48,10 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "강화 해제, 도발, 광역 공격력 감소, 제한된 협공, 초월 피해 감소와 AP·B2/B3 2턴 실드, 시전자 공격력 150%·이레귤러 공격 피해/아군 쿨타임",
+      "scope": "강화 해제, 도발, 광역 공격력 감소, 제한된 협공, 초월 피해 감소와 AP·B2/B3 2턴 실드, 시전자 공격력 150%·이레귤러 공격 피해/아군 쿨타임; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/k.md"
+        "observations/k.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "이레귤러 팀 태그의 실제 판별 경계와 복수 후보 협공, 장비 옵션, WG·체인은 미확인."

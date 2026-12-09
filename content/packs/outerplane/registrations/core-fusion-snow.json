@@ -23,7 +23,9 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-speed-up",
         "outerplane/cf-snow-ee-penetration",
-        "outerplane/cf-snow-boss-pierce"
+        "outerplane/cf-snow-boss-pierce",
+        "outerplane/outerplane-chain-element-advantage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +39,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 원본 및 Lv.120 6★ 기아스 ON 비장착 도감 스냅샷",
-      "scope": "빙결, 화속 게이지, 속도 증가, B3 광역 전환과 필살기 초기화, 6★ 입장 AP",
+      "scope": "빙결, 화속 게이지, 속도 증가, B3 광역 전환과 필살기 초기화, 6★ 입장 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/core-fusion-snow.md"
+        "observations/core-fusion-snow.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

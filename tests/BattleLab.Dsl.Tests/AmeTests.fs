@@ -41,7 +41,7 @@ let private loadAme turns fighters =
         |> List.map (fun file -> file, File.ReadAllText file)
     let fighters = if (string fighters).Contains("mystic-sage-ame blue (speed 100) (attack 20)") then fighters else (string fighters).Replace("mystic-sage-ame blue", "mystic-sage-ame blue (attack 10)")
     let scenario = sprintf "(scenario (seed 1) (max_turns %d) %s)" turns fighters
-    Dsl.loadMany (content @ ["lab.battle",support+scenario]) |> ok |> Scenario.prepare |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (content @ ["lab.battle",support+scenario]) |> ok |> Scenario.prepare |> ok
 
 let private decision sim =
     match Scenario.advance sim |> ok with
@@ -64,7 +64,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/mystic-sage-ame.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("mystic-sage-ame", "time-of-enlightenment", 80, 120, 160)>]
 [<TestCase("demiurge-luna", "heavens-fall", 100, 150, 200)>]
@@ -79,7 +79,7 @@ let packGrowthAndBurstRequirementsAreIndependent unitId skillId b1 b2 b3 =
         let source = $"(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
                        (scenario (seed 1) (max_turns 1) (fighter actor {unitId} blue {growth} (gauge 100) (ap {ap}))
                                           (fighter dummy dummy red))"
-        Dsl.loadMany (sources @ ["growth.battle", source])
+        BattleLab.Dsl.ChainPackFixtures.load (sources @ ["growth.battle", source])
     let options growth ap =
         let input = configure growth ap |> ok |> Scenario.prepare |> ok |> decision
         input.Presentation
@@ -431,7 +431,7 @@ let auditBurstPenetrationAttachesOnlyToEnhancedDamage tier cost (percent:int) =
     let unitPath = Path.Combine(root, "units/ame.battle")
     let statuses = Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    let result = Dsl.loadMany (("ame-burst-pierce.battle",source)::content) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (("ame-burst-pierce.battle",source)::content) |> ok |> Scenario.run |> ok
     let found =
         result.Events
         |> List.choose (function

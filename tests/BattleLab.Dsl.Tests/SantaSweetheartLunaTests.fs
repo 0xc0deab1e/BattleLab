@@ -20,7 +20,7 @@ let private docs =
                   "outerplane-silence"; "outerplane-petrify"; "outerplane-invincibility"] do
         yield "statuses/" + key + ".battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
-let private run contents = Dsl.loadMany (("santa-fixture.battle",contents)::docs) |> ok |> Scenario.run |> ok
+let private run contents = BattleLab.Dsl.ChainPackFixtures.load (("santa-fixture.battle",contents)::docs) |> ok |> Scenario.run |> ok
 let private stacks (unit:BattleUnit) status =
     unit.Statuses |> Map.tryFind status |> Option.defaultValue [] |> List.sumBy _.Stacks
 let private remaining (unit:BattleUnit) status = unit.Statuses[status].Head.RemainingTurns

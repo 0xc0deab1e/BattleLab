@@ -16,7 +16,8 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-heal-block",
         "outerplane/outerplane-penetration-up",
-        "outerplane/outerplane-speed-down"
+        "outerplane/outerplane-speed-down",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "profile": {
         "element": "water",
@@ -40,7 +41,7 @@
         "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
@@ -75,7 +76,8 @@
         }
       ],
       "observations": [
-        "observations/fortuna.md"
+        "observations/fortuna.md",
+        "observations/chain-audit-gv1-11-801.md"
       ]
     },
     {

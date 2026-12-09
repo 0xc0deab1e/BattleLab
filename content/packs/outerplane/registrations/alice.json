@@ -14,7 +14,8 @@
         "outerplane/alice-growth-6",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/outerplane-speed-down",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -30,9 +31,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/character-release.json"
       ],
       "observations": [
-        "observations/alice.md"
+        "observations/alice.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과; 체인 Companion (0개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",

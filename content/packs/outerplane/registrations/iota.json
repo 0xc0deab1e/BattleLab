@@ -11,7 +11,8 @@
         "outerplane/outerplane-invincibility",
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-stun",
-        "outerplane/iota-static-ee-effectiveness"
+        "outerplane/iota-static-ee-effectiveness",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -25,9 +26,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
       ],
       "baseline": "GV1.11.801 / 2026-12-08",
-      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/iota.md"
+        "observations/iota.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

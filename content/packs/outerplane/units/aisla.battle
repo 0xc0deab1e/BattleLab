@@ -56,4 +56,17 @@
      (targets (where enemies (element_is target fire)) (apply aisla-berg-penetration))))
  (unlock (equipment aisla-ee-plus10) fierce-introduction
    (trigger aisla-berg-counter attack_contact enemy (per_turns all 1 1) (target owner)
-     (when (not (has_status owner aisla-counter))) (counter_basic))))
+     (when (not (has_status owner aisla-counter))) (counter_basic)))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 120 5 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1200))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (> chain_position 0) (each enemies (additional_damage (* (stat target max_hp) 5%)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 120 5 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1200)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 120 5 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1200)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 120 5 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1200)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 120 5 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1200)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

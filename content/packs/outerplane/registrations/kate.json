@@ -5,7 +5,7 @@
       "kind": "unit",
       "name": "Kate",
       "file": "units/kate.battle",
-      "scope": "팀 효과 적중·효과 저항, 장비 자가 회복, 단일 대상 기절·버스트와 입장 AP·S2 팀 실드 2턴, 시전자 최대 HP 10/15/20/25/30%",
+      "scope": "팀 효과 적중·효과 저항, 장비 자가 회복, 단일 대상 기절·버스트와 입장 AP·S2 팀 실드 2턴, 시전자 최대 HP 10/15/20/25/30%; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "baseline": "Outerpedia GV 1.11.702; 2026-12-07 공개 도감 Lv.120/6★ 및 원본 스킬 데이터",
       "sources": [
         "https://kr.outerpedia.com/characters/kate",
@@ -16,7 +16,8 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
-        "observations/kate.md"
+        "observations/kate.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "verification": "Tested",
       "dependencies": [
@@ -25,7 +26,9 @@
         "outerplane/outerplane-effectiveness-up",
         "outerplane/outerplane-effect-resistance",
         "outerplane/outerplane-stun",
-        "outerplane/kate-s2-shield"
+        "outerplane/kate-s2-shield",
+        "outerplane/outerplane-chain-effectiveness-double",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "evidence": [

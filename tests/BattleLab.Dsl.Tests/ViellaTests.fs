@@ -17,14 +17,14 @@ let private pack = [
     read "statuses/outerplane-debuff-immunity.battle"
 ]
 let private run source =
-    Dsl.loadMany (("viella-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("viella-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 
 let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/viella.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 0, 3, 0, 7, 0)>]
 [<TestCase(2, 1, 3, 70, 7, 0)>]

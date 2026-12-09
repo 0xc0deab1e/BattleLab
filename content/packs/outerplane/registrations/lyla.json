@@ -25,12 +25,15 @@
         "outerplane/lyla-area-guard-15",
         "outerplane/lyla-recovery",
         "outerplane/lyla-resilience-up",
-        "outerplane/lyla-shield"
+        "outerplane/lyla-shield",
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-sustained-recovery"
       ],
       "implementation": "Partial",
-      "scope": "S1 피해·회복, 아군 광역 방호와 신속 대응, 지속 회복, 저항, 버스트 실드·AP, 전용장비 실드",
+      "scope": "S1 피해·회복, 아군 광역 방호와 신속 대응, 지속 회복, 저항, 버스트 실드·AP, 전용장비 실드; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/lyla.md"
+        "observations/lyla.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "복수 라일라 방호 중첩과 공격자 추가 턴에 대한 우선순위는 미관측."

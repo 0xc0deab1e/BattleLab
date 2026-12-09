@@ -24,12 +24,14 @@
         "outerplane/laine-gear-scaling",
         "outerplane/laine-growth-damage-2",
         "outerplane/laine-growth-damage-4",
-        "outerplane/outerplane-attack-up"
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "자신 행동 게이지 증가, 공격력 증가 버스트, 선택·광역 독 중첩, 행동 게이지 증가 억제, 장비 속도 피해·강화 연장",
+      "scope": "자신 행동 게이지 증가, 공격력 증가 버스트, 선택·광역 독 중첩, 행동 게이지 증가 억제, 장비 속도 피해·강화 연장; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/laine.md"
+        "observations/laine.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "장비 수속성 효과 적중 주옵션, 체인·WG·별도 협공 미구현."

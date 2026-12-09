@@ -24,7 +24,8 @@
         "outerplane/outerplane-revival",
         "outerplane/outerplane-effect-resistance",
         "outerplane/demiurge-delta-entry-resistance",
-        "outerplane/demiurge-delta-growth-speed"
+        "outerplane/demiurge-delta-growth-speed",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,9 +39,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "2026-12-03 제공 한국어 명세 및 공개 자료 확인",
-      "scope": "S1·S2·S3의 정량 회복/게이지/AP 효과, 버스트, 성장 및 전용 장비 일부 효과",
+      "scope": "S1·S2·S3의 정량 회복/게이지/AP 효과, 버스트, 성장 및 전용 장비 일부 효과; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/demiurge-delta.md"
+        "observations/demiurge-delta.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

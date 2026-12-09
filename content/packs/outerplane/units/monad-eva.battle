@@ -59,4 +59,16 @@
  (unlock (equipment monad-eva-ee) time-dilation
    (effect gear-heal (targets allies (heal (* (stat actor max_hp) 15%)))))
  (unlock (equipment monad-eva-ee-plus10) time-dilation
-   (effect gear-heal (targets allies (heal (* (stat actor max_hp) 15%))))))
+   (effect gear-heal (targets allies (heal (* (stat actor max_hp) 15%)))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 50 7 reuse) (hit 650 1 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (= chain_position 1) 5 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 50 7 reuse) (hit 650 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (= chain_position 1) 5 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 50 7 reuse) (hit 650 1 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 50 7 reuse) (hit 650 1 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 50 7 reuse) (hit 650 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (= chain_position 1) 5 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

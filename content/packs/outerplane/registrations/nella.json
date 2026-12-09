@@ -20,7 +20,9 @@
       },
       "file": "units/nella.battle",
       "dependencies": [
-        "outerplane/outerplane-debuff-immunity"
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-sustained-recovery"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -32,9 +34,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 표시값, HP 초월 근사 역산",
-      "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP",
+      "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/nella.md"
+        "observations/nella.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

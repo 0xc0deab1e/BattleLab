@@ -26,7 +26,9 @@
         "outerplane/outerplane-heal-block",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-speed-up",
-        "outerplane/fusion-eternal-burst-shield"
+        "outerplane/fusion-eternal-burst-shield",
+        "outerplane/eternal-burn-marker",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,9 +40,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Lv.120 6성 장비 없음 참조, 융합 최소 5성",
-      "scope": "2인 공격 접촉, 적 전체 약화, 게이지·해제·버스트와 융합 패시브·S2 모든 버스트 1턴 시전자 최대 HP 25% 실드",
+      "scope": "2인 공격 접촉, 적 전체 약화, 게이지·해제·버스트와 융합 패시브·S2 모든 버스트 1턴 시전자 최대 HP 25% 실드; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/core-fusion-eternal.md"
+        "observations/core-fusion-eternal.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

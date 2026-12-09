@@ -24,7 +24,7 @@ let private dummy = """
  (passive (trigger buffs entered_battle owner 1 (each self (apply fixture-buff-one) (apply fixture-buff-two)))))
 """
 let private run source =
-    Dsl.loadMany (("fixture.battle", dummy + source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("fixture.battle", dummy + source) :: pack) |> ok |> Scenario.run |> ok
 let private statuses (result: ScenarioResult) target = result.State.Units[target].Statuses
 let private duration result target id = (statuses result target |> Map.find id).Head.RemainingTurns
 let private contacts (result: ScenarioResult) =
@@ -36,7 +36,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/core-fusion-eternal.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(3, 4, 2)>]
 [<TestCase(4, 3, 2)>]

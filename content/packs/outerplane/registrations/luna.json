@@ -11,7 +11,8 @@
       "dependencies": [
         "outerplane/luna-barrier",
         "outerplane/luna-buff-lock",
-        "outerplane/luna-growth-resilience"
+        "outerplane/luna-growth-resilience",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "profile": {
         "element": "water",
@@ -35,7 +36,7 @@
         "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
@@ -78,7 +79,8 @@
         }
       ],
       "observations": [
-        "observations/luna.md"
+        "observations/luna.md",
+        "observations/chain-audit-gv1-11-801.md"
       ]
     },
     {

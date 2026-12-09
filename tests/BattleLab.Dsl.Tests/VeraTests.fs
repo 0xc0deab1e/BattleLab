@@ -18,7 +18,7 @@ let private enemy = """
  (element dark) (skill wait (input_targets none)))
 """
 let private run scenario =
-    Dsl.loadMany (("vera-test.battle", enemy + scenario) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("vera-test.battle", enemy + scenario) :: pack) |> ok |> Scenario.run |> ok
 let private extras result =
     result.Events |> List.choose (function
         | SkillUsed row when row.Action.Choice.SkillId = "dark-devil-dance-extra" -> Some row.Action.Kind
@@ -67,7 +67,7 @@ let equipmentCountsOneStackPerAttackThatDefeats gear status (criticalDamage: int
 
 [<Test>]
 let registeredFixtureUsesOneFollowUpBeforeConsumingTheOnlyTurn () =
-    let r = Dsl.loadMany (read "scenarios/vera-kill-followup.battle" :: pack) |> ok |> Scenario.run |> ok
+    let r = BattleLab.Dsl.ChainPackFixtures.load (read "scenarios/vera-kill-followup.battle" :: pack) |> ok |> Scenario.run |> ok
     let ending = r.Events |> List.findIndex (function TurnEnding _ -> true | _ -> false)
     let follow = r.Events |> List.findIndex (function SkillUsed row when row.Action.Kind = FollowUp -> true | _ -> false)
     let consumed = r.Events |> List.findIndex (function TurnConsumed _ -> true | _ -> false)

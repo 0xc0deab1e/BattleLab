@@ -1,0 +1,1 @@
+(status outerplane-chain-effectiveness-double (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (modifier effectiveness rate 100% always dynamic))

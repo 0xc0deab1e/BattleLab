@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-ee-wg-bonus",
         "outerplane/outerplane-attack-up",
-        "outerplane/mene-growth-speed"
+        "outerplane/mene-growth-speed",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -36,9 +37,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
-      "scope": "회복, 약화 지속 감소, AP, 생존 아군 공격 증가, 사망 아군 부활 및 CT 초기화, 초월 속도와 입장 AP",
+      "scope": "회복, 약화 지속 감소, AP, 생존 아군 공격 증가, 사망 아군 부활 및 CT 초기화, 초월 속도와 입장 AP; 체인 Companion (2개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/mene.md"
+        "observations/mene.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

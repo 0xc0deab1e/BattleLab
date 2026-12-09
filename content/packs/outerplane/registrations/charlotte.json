@@ -24,12 +24,14 @@
         "outerplane/outerplane-critical-up",
         "outerplane/outerplane-critical-damage-up",
         "outerplane/charlotte-team-damage-2",
-        "outerplane/charlotte-team-damage-4"
+        "outerplane/charlotte-team-damage-4",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "전체 공격 반응, 마법형 대상 행동 게이지와 AP, 치명 강화 및 쿨타임 감소",
+      "scope": "전체 공격 반응, 마법형 대상 행동 게이지와 AP, 치명 강화 및 쿨타임 감소; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/charlotte.md"
+        "observations/charlotte.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "전체 공격의 명중 실패와 전용장비 개별 원본 검증은 인게임 미대조."

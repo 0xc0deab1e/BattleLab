@@ -18,7 +18,7 @@ let private enemy = """
  (skill wait (input_targets none)))
 """
 let private run scenario =
-    Dsl.loadMany (("adelie-test.battle", enemy + scenario) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("adelie-test.battle", enemy + scenario) :: pack) |> ok |> Scenario.run |> ok
 let private resetCount result =
     result.Events |> List.sumBy (function
         | EffectActivated row when row.TriggerId = Some "squid-reset" -> 1
@@ -55,7 +55,7 @@ let quantifiedBurstUsesItsOwnRateAndB3Penetrates burst growth ap expected =
 
 [<Test>]
 let registeredFixtureShowsKillAndOneSurvivingEnemy () =
-    let result = Dsl.loadMany (read "scenarios/adelie-squid-reset.battle" :: pack) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (read "scenarios/adelie-squid-reset.battle" :: pack) |> ok |> Scenario.run |> ok
     eq 0 result.State.Units["weak"].Hp
     eq 1080 result.State.Units["tough"].Hp
     eq Map.empty result.State.Units["captain"].Cooldowns

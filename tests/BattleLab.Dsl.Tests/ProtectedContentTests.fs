@@ -23,7 +23,7 @@ let private foe = """
 let private runWithObservers unitId skillId level config observers act =
     let input = sprintf "%s\n(scenario (seed 17) (max_turns 1)\n(fighter a %s blue (gauge 100) (levels (%s %d)) %s)\n%s %s)" foe unitId skillId level config observers act
     let unitPath = Path.Combine(root, "units", unitId + ".battle")
-    Dsl.loadMany (load unitPath :: ("probe.battle", input) :: statuses.Value) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (load unitPath :: ("probe.battle", input) :: statuses.Value) |> ok |> Scenario.run |> ok
 let private run unitId skillId level config act =
     runWithObservers unitId skillId level config "(fighter b observer red)" act
 

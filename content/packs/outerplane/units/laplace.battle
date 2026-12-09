@@ -45,4 +45,17 @@
  (unlock (growth 6) aqua-sphere
    (trigger laplace-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment laplace-ee) grand-bleu-punishment (effect equipment-ap (targets self (ap 35))))
- (unlock (equipment laplace-ee-plus10) grand-bleu-punishment (effect equipment-ap (targets self (ap 50)))))
+ (unlock (equipment laplace-ee-plus10) grand-bleu-punishment (effect equipment-ap (targets self (ap 50))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 200 5 reuse))) (targets enemies (attack_contact))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (and (> chain_position 0) (= chain_position chain_count)) (each enemies (additional_damage (* (stat target max_hp) 8%)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1250 normal (hit 200 5 reuse))) (targets enemies (attack_contact)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1300 normal (hit 200 5 reuse))) (targets enemies (attack_contact)))))
+   (level 4 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1350 normal (hit 200 5 reuse))) (targets enemies (attack_contact)))))
+   (level 5 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1400 normal (hit 200 5 reuse))) (targets enemies (attack_contact)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

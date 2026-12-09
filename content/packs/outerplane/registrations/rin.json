@@ -24,7 +24,9 @@
         "outerplane/rin-shura-critical",
         "outerplane/rin-doujikiri-attack",
         "outerplane/rin-growth-critical",
-        "outerplane/rin-shura-advantage"
+        "outerplane/rin-shura-advantage",
+        "outerplane/outerplane-chain-element-advantage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +39,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 Geas ON; 조립 치명 피해 분리",
-      "scope": "속성·협공 행동 게이지, 강화 조건 쿨타임 초기화, 스탯 누적, 버스트와 초월, S2 전 단계 공격 상성 우위",
+      "scope": "속성·협공 행동 게이지, 강화 조건 쿨타임 초기화, 스탯 누적, 버스트와 초월, S2 전 단계 공격 상성 우위; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/rin.md"
+        "observations/rin.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

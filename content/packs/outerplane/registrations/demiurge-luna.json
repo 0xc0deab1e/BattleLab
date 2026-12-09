@@ -27,7 +27,8 @@
         "outerplane/outerplane-invincibility",
         "outerplane/outerplane-immortality",
         "outerplane/demiurge-luna-growth-critical",
-        "outerplane/demiurge-luna-white-action-pierce"
+        "outerplane/demiurge-luna-white-action-pierce",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -43,9 +44,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "백야·극야, S1·S3 정량 타격, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p·백야 S3 공격 한정 관통 및 선행 무적",
+      "scope": "백야·극야, S1·S3 정량 타격, S2 AP, S1 버스트와 성장 5 입장 AP, 전용장비, 4성 다른 아군 치명 확률 +6%p·백야 S3 공격 한정 관통 및 선행 무적; 체인 Companion (2개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/demiurge-luna.md"
+        "observations/demiurge-luna.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

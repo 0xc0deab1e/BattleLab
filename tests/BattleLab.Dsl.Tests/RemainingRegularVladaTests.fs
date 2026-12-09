@@ -13,7 +13,7 @@ let private files =
       "statuses/vlada-burn.battle"
       "statuses/vlada-team-growth.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("vlada-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("vlada-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let ultimateAppliesTwoIndependentBurnsAndGainsPriority () =

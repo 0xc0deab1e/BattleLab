@@ -14,7 +14,8 @@
         "outerplane/gnosis-dahlia-team-crit",
         "outerplane/gnosis-dahlia-winter-half-defense",
         "outerplane/gnosis-dahlia-winter-no-defense",
-        "outerplane/outerplane-attack-up"
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -29,9 +30,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "강화 S1 클립·확률과 게이지, 피격 방패·게이지, 치명 반응 S2, 오만 영역, 버스트·초월·장비",
+      "scope": "강화 S1 클립·확률과 게이지, 피격 방패·게이지, 치명 반응 S2, 오만 영역, 버스트·초월·장비; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/gnosis-dahlia.md"
+        "observations/gnosis-dahlia.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

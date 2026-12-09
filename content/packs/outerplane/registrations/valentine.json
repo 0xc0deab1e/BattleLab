@@ -24,7 +24,8 @@
         "outerplane/outerplane-critical-up",
         "outerplane/outerplane-critical-damage-up",
         "outerplane/outerplane-attack-up",
-        "outerplane/valentine-fire-speed"
+        "outerplane/valentine-fire-speed",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -36,9 +37,10 @@
         "https://annoucements.outerplane.major7.kr/2026/05/18/0519pne/"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값",
-      "scope": "AG 증가/감소, 속도·치명·공격 버프, 추가 턴, 버스트, 협공, 6성 AP 및 전용장비",
+      "scope": "AG 증가/감소, 속도·치명·공격 버프, 추가 턴, 버스트, 협공, 6성 AP 및 전용장비; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/valentine.md"
+        "observations/valentine.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

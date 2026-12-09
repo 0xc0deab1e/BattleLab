@@ -13,14 +13,14 @@ let private pack =
     [ "units/rico.battle"; "statuses/outerplane-stun.battle"; "statuses/outerplane-effectiveness-up.battle"; "statuses/rico-short-effectiveness.battle" ]
     |> List.map read
 let private run source =
-    Dsl.loadMany (("rico-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("rico-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 
 let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/rico.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 10)>]
 [<TestCase(5, 20)>]

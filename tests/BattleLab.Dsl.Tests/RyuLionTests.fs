@@ -12,7 +12,7 @@ let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
     [ "units/ryu-lion.battle"; "statuses/ryu-buff-lock.battle"; "statuses/outerplane-speed-up.battle"; "statuses/mystic-sage-ame-growth-speed.battle" ]
     |> List.map read
-let private run source = Dsl.loadMany (("ryu-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("ryu-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private dummy = "(unit ryu-fixture (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
 let private cooldown key (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind key |> Option.defaultValue 0
 let private speedBuff (unit: BattleUnit) = unit.Statuses.ContainsKey "outerplane-speed-up"
@@ -24,7 +24,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/ryu-lion.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 2, true, 3)>]
 [<TestCase(2, 2, true, 3)>]

@@ -13,7 +13,7 @@ let private run source =
         [ for file in ["units/flamberge.battle"; "statuses/outerplane-speed-up.battle"] do
               yield file, File.ReadAllText(Path.Combine(root, file))
           yield "fixture.battle", source ]
-    Dsl.loadMany documents |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load documents |> ok |> Scenario.run |> ok
 
 let private fixture = """
 (unit flamberge-ally (stats (speed 80) (max_hp 1000)) (skill idle (input_targets none)))

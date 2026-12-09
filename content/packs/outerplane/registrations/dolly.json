@@ -26,7 +26,8 @@
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-silence",
         "outerplane/dolly-growth-effectiveness",
-        "outerplane/dolly-burst-cooldown-pending"
+        "outerplane/dolly-burst-cooldown-pending",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -40,9 +41,10 @@
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 고정 단계별 원본 및 1/27 공식 변경 대조",
       "observations": [
-        "observations/dolly.md"
+        "observations/dolly.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "S1·S3 정량 공격, 공격력·치명 확률·속도 감소, 실제 침묵 선택 제한, 버스트 해제·쿨타임, 초월 및 장비 속도",
+      "scope": "S1·S3 정량 공격, 공격력·치명 확률·속도 감소, 실제 침묵 선택 제한, 버스트 해제·쿨타임, 초월 및 장비 속도; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "기본 및 강화 단계별 효과 발동률, 지속시간·쿨타임, AP 및 장비 속도",

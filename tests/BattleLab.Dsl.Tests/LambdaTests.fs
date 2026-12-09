@@ -16,7 +16,7 @@ let private pack =
       read "statuses/lambda-barrier.battle"
       read "statuses/lambda-growth-crit.battle"
       read "statuses/outerplane-attack-up.battle" ]
-let private run source = Dsl.loadMany (("lambda-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("lambda-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private probe =
     "(unit probe (stats (speed 20) (max_hp 1000)) (skill wait (input_targets none) (cooldown 4)))"
 let private cooldown id (unit: BattleUnit) = Map.tryFind id unit.Cooldowns |> Option.defaultValue 0
@@ -32,7 +32,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/lambda.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("water", 1, 2, 3, 1734)>]
 [<TestCase("fire", 1, 3, 3, 1734)>]

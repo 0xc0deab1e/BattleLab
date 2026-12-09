@@ -13,7 +13,7 @@ let private pack =
                    "statuses/outerplane-attack-up.battle"; "statuses/outerplane-critical-damage-up.battle"
                    "statuses/outerplane-penetration-up.battle"; "statuses/lisha-growth-critical.battle"] do
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
-let private run source = Dsl.loadMany (("fusion-lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("fusion-lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private contacts skill events =
     events |> List.choose (function
         | DamageResolved row when (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = skill)) -> Some row.Context.TargetId
@@ -27,7 +27,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/core-fusion-lisha.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 3, 2)>]
 [<TestCase(3, 2, 2)>]

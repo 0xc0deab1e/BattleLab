@@ -14,7 +14,8 @@
         "outerplane/bell-hestia-atk-10",
         "outerplane/bell-hestia-atk-20",
         "outerplane/bell-hestia-atk-30",
-        "outerplane/outerplane-attack-up"
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -28,9 +29,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP",
+      "scope": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/bell-cranel.md"
+        "observations/bell-cranel.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

@@ -22,7 +22,7 @@ let private units = """
    (effect dmg (targets chosen (integer_damage 1000 normal))))
  (skill seal (input_targets none) (effect seal (targets enemies (apply healing-seal)))))
 """
-let private run sc = Dsl.loadMany (("liselotte-test.battle", units+sc)::pack) |> ok |> Scenario.run |> ok
+let private run sc = BattleLab.Dsl.ChainPackFixtures.load (("liselotte-test.battle", units+sc)::pack) |> ok |> Scenario.run |> ok
 let private hp id r = r.State.Units[id].Hp
 let private statuses id name r = Map.tryFind name r.State.Units[id].Statuses |> Option.defaultValue []
 let private shield id r = statuses id "liselotte-astral-shield" r |> List.map _.Value

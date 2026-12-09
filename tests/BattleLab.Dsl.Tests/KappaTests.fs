@@ -31,7 +31,7 @@ let private run (caster: string) (target: string) (action: string) =
           " (fighter f fire-dummy red)"
           $" (act k {action}))" ]
         |> String.concat "\n"
-    Dsl.loadMany (("kappa-fixture.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("kappa-fixture.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 
 let private fixedDamageOn id (result: ScenarioResult) =
     result.Events |> List.sumBy (function
@@ -47,7 +47,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/kappa.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, "outerplane-defense-up", 1)>]
 [<TestCase(2, "outerplane-defense-up", 1)>]

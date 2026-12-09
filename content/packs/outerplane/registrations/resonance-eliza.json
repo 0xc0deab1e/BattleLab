@@ -28,7 +28,8 @@
         "outerplane/resonance-eliza-defense-erosion",
         "outerplane/resonance-eliza-domain",
         "outerplane/resonance-eliza-effectiveness",
-        "outerplane/resonance-eliza-response-protected"
+        "outerplane/resonance-eliza-response-protected",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -43,9 +44,10 @@
       ],
       "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
       "observations": [
-        "observations/resonance-eliza.md"
+        "observations/resonance-eliza.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "출혈과 폭발, 게이지·기절·버스트·침묵 면역·진 선혈의 영역·5/6성 및 양 장비 효과 · 4성부터 살아 있는 보유자의 아군 출혈 피해 +100%",
+      "scope": "출혈과 폭발, 게이지·기절·버스트·침묵 면역·진 선혈의 영역·5/6성 및 양 장비 효과 · 4성부터 살아 있는 보유자의 아군 출혈 피해 +100%; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",

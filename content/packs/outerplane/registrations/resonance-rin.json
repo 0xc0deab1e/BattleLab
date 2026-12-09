@@ -25,7 +25,8 @@
         "outerplane/resonance-rin-attack",
         "outerplane/resonance-rin-growth-crit",
         "outerplane/resonance-rin-ee-boss",
-        "outerplane/resonance-rin-ee-fire"
+        "outerplane/resonance-rin-ee-fire",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -59,9 +60,10 @@
           "observation": "observations/resonance-rin.md"
         }
       ],
-      "scope": "중첩 치명 피해·공격력, 조건부 쿨타임, 게이지, 거합, 버스트 및 초월",
+      "scope": "중첩 치명 피해·공격력, 조건부 쿨타임, 게이지, 거합, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/resonance-rin.md"
+        "observations/resonance-rin.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

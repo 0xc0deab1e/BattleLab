@@ -24,7 +24,7 @@ let private fixture =
         "(unit immune-foe (stats (speed 1) (max_hp 1000)) (innate_immunity outerplane-critical-down) (skill wait (input_targets none)))" ]
 
 let private run scenario =
-    Dsl.loadMany (("standard-astei-test.battle", fixture + "\n" + scenario) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("standard-astei-test.battle", fixture + "\n" + scenario) :: pack) |> ok |> Scenario.run |> ok
 
 let private turns id (unit: BattleUnit) =
     unit.Statuses |> Map.tryFind id |> Option.bind (fun rows -> rows.Head.RemainingTurns)

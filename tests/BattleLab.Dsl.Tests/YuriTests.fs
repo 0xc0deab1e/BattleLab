@@ -14,7 +14,7 @@ let private pack =
       read "statuses/yuri-growth-resilience.battle"
       read "statuses/outerplane-defense-up.battle"
       read "statuses/outerplane-taunt.battle" ]
-let private parse source = Dsl.loadMany (("yuri-fixture.battle", source) :: pack) |> ok
+let private parse source = BattleLab.Dsl.ChainPackFixtures.load (("yuri-fixture.battle", source) :: pack) |> ok
 let private run source = parse source |> Scenario.run
 let private fixture =
     String.concat "\n"
@@ -33,7 +33,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/yuri.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 0, 1, 0, 40)>]
 [<TestCase(2, 0, 1, 0, 40)>]

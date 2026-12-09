@@ -4,7 +4,8 @@
       "baseline": "일반 아메 Lv.120/6성 장비 없음; 자기 치확 상시 보정 제외",
       "verification": "Tested",
       "observations": [
-        "observations/ame.md"
+        "observations/ame.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "sources": [
         "https://kr.outerpedia.com/characters/ame",
@@ -40,10 +41,11 @@
         "outerplane/ame-pruning-20",
         "outerplane/ame-pruning-25",
         "outerplane/ame-growth-critical",
-        "outerplane/ame-bloom-advantage"
+        "outerplane/ame-bloom-advantage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP·B3 공격 한정 관통, 사쿠라치루 상태 개화 및 B1–B3 공격 상성 우위",
+      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP·B3 공격 한정 관통, 사쿠라치루 상태 개화 및 B1–B3 공격 상성 우위; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "evidence": [
         {
           "rule": "S3 경계와 강화별 지속시간, S1 확률, AP와 치확",

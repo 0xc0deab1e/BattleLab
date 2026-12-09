@@ -57,4 +57,16 @@
    (trigger primine-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment primine-ee-plus10) grant-mercy
    (trigger primine-lete-gauge attack_contact enemy (per_action 1)
-     (target ally) (targets self (gauge 5%p)))))
+     (target ally) (targets self (gauge 5%p))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 200 5 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (= chain_position 1) 5 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 200 5 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (= chain_position 1) 5 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 200 5 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 200 5 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 200 5 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (= chain_position 1) 5 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

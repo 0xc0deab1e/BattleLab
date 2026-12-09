@@ -26,7 +26,8 @@
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-effect-resistance",
         "outerplane/outerplane-invincibility",
-        "outerplane/outerplane-taunt"
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,9 +39,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON; 스킬 강화 수준별 원본 JSON",
-      "scope": "용기의 수호영역 팀 방어·실드, 사랑의 저스티스 다이브 효과 저항·무적, 팀 초월 보정 및 +10 부활·S1 방어 비례 실드와 버스트 도발",
+      "scope": "용기의 수호영역 팀 방어·실드, 사랑의 저스티스 다이브 효과 저항·무적, 팀 초월 보정 및 +10 부활·S1 방어 비례 실드와 버스트 도발; 체인 Starter (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/leo.md"
+        "observations/leo.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

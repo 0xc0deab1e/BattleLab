@@ -17,7 +17,7 @@ let private pack =
       for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
           yield file, File.ReadAllText file ]
 
-let private load source = Dsl.loadMany (("eva-fixture.battle",source) :: pack) |> ok
+let private load source = BattleLab.Dsl.ChainPackFixtures.load (("eva-fixture.battle",source) :: pack) |> ok
 let private run source = load source |> Scenario.run |> ok
 let private skillEvents events = events |> List.choose (function SkillUsed trace -> Some trace | _ -> None)
 let private uses id (events: BattleEvent list) = skillEvents events |> List.filter (fun trace -> trace.Action.Choice.SkillId = id)

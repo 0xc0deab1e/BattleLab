@@ -14,7 +14,7 @@ let private pack =
       "statuses/summer-ember-defense-short.battle"; "statuses/summer-ember-penetration-short.battle"
       "statuses/outerplane-defense-up.battle"; "statuses/outerplane-penetration-up.battle" ]
     |> List.map (fun file -> file, File.ReadAllText(Path.Combine(root, file)))
-let private run source = Dsl.loadMany (("ember-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("ember-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private dummy = "(unit dummy (stats (speed 50) (max_hp 1000)) (skill wait (input_targets none)))"
 let private stacks (unit: BattleUnit) =
     unit.Statuses |> Map.tryFind "summer-ember-azure-will" |> Option.map (fun xs -> xs.Head.Stacks) |> Option.defaultValue 0
@@ -25,7 +25,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/summer-knights-dream-ember.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 715, 10)>]
 [<TestCase(2, 695, 10)>]

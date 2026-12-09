@@ -29,7 +29,7 @@ let private fixture = """
  (skill idle (input_targets none)))
 """
 let private simulate scenario =
-    Dsl.loadMany (("maxie-test.battle", fixture + scenario) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("maxie-test.battle", fixture + scenario) :: pack) |> ok |> Scenario.run |> ok
 let private maxieContacts (result: ScenarioResult) =
     result.Events |> List.choose (function
         | DamageResolved row when row.Context.SourceId = "m" -> row.Context.Origin |> Option.map (fun x -> x.Action.Kind, row.Context.TargetId)
@@ -41,7 +41,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/maxie.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 25, 4)>]
 [<TestCase(3, 25, 3)>]

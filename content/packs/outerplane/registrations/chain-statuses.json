@@ -1,0 +1,154 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-chain-critical-damage-30",
+      "kind": "status",
+      "name": "outerplane-chain-critical-damage-30",
+      "file": "statuses/outerplane-chain-critical-damage-30.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-critical-rate-50",
+      "kind": "status",
+      "name": "outerplane-chain-critical-rate-50",
+      "file": "statuses/outerplane-chain-critical-rate-50.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-defense-rate-50",
+      "kind": "status",
+      "name": "outerplane-chain-defense-rate-50",
+      "file": "statuses/outerplane-chain-defense-rate-50.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-effectiveness-double",
+      "kind": "status",
+      "name": "outerplane-chain-effectiveness-double",
+      "file": "statuses/outerplane-chain-effectiveness-double.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-element-advantage",
+      "kind": "status",
+      "name": "outerplane-chain-element-advantage",
+      "file": "statuses/outerplane-chain-element-advantage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-transcendent-wg",
+      "kind": "status",
+      "name": "outerplane-chain-transcendent-wg",
+      "file": "statuses/outerplane-chain-transcendent-wg.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

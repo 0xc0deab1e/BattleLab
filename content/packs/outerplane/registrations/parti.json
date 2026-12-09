@@ -11,7 +11,8 @@
         "outerplane/parti-ee-attack",
         "outerplane/parti-ee-attack-long",
         "outerplane/parti-growth-4",
-        "outerplane/parti-growth-6"
+        "outerplane/parti-growth-6",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -27,9 +28,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/character-release.json"
       ],
       "observations": [
-        "observations/parti.md"
+        "observations/parti.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",
+      "scope": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 스킬·버스트·초월, 확인된 원본 공격 계수 및 효과",

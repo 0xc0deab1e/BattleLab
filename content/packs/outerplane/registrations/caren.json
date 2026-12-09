@@ -8,7 +8,8 @@
       "dependencies": [
         "outerplane/caren-burst-crit-damage-down",
         "outerplane/caren-team-defense-10",
-        "outerplane/caren-team-defense-5"
+        "outerplane/caren-team-defense-5",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -23,9 +24,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "방어력 기반 3스킬, 아군 광역 이후 최고 최대 HP 대상 S2, 버스트 관통/치명 피해 감소/광역, 이레귤러 방어 무시, 초월 AP·아군 방어력 및 장비",
+      "scope": "방어력 기반 3스킬, 아군 광역 이후 최고 최대 HP 대상 S2, 버스트 관통/치명 피해 감소/광역, 이레귤러 방어 무시, 초월 AP·아군 방어력 및 장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/caren.md"
+        "observations/caren.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

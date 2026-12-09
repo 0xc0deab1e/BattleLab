@@ -11,7 +11,8 @@
         "outerplane/hilde-growth-reduction",
         "outerplane/outerplane-stun",
         "outerplane/outerplane-petrify",
-        "outerplane/outerplane-effectiveness-up"
+        "outerplane/outerplane-effectiveness-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -23,9 +24,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Outerpedia 원본 2000088",
-      "scope": "최대 체력 조건 협공과 버스트, 스턴 면역, 광역 보호와 피해 분담, 반격 석화, 전용장비 체력 및 초월 지원·S3 강화 단축 및 공격 한정 관통·S3 강화 지속시간 감소",
+      "scope": "최대 체력 조건 협공과 버스트, 스턴 면역, 광역 보호와 피해 분담, 반격 석화, 전용장비 체력 및 초월 지원·S3 강화 단축 및 공격 한정 관통·S3 강화 지속시간 감소; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/hilde.md"
+        "observations/hilde.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

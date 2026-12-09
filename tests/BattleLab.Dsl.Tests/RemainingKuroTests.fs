@@ -24,7 +24,7 @@ let private files =
       "statuses/outerplane-speed-down.battle"
       "statuses/outerplane-speed-up.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("kuro-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("kuro-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let maxRankBasicMarksAndDealsSeparateFixedDamage () =

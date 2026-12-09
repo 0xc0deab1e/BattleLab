@@ -14,7 +14,7 @@ let private pack =
       read "statuses/faenan-growth-speed.battle"
       read "statuses/outerplane-debuff-immunity.battle" ]
 let private run source =
-    Dsl.loadMany (("faenan-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("faenan-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 650, 800, 4)>]
 [<TestCase(3, 700, 900, 3)>]

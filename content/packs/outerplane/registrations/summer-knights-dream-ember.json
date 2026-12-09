@@ -11,7 +11,8 @@
       ],
       "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
       "observations": [
-        "observations/summer-knights-dream-ember.md"
+        "observations/summer-knights-dream-ember.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "verification": "Tested",
       "id": "summer-knights-dream-ember",
@@ -33,7 +34,7 @@
       },
       "file": "units/summer-knights-dream-ember.battle",
       "implementation": "Partial",
-      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월",
+      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "dependencies": [
         "outerplane/summer-ember-azure-will",
         "outerplane/summer-ember-team-cover",
@@ -41,7 +42,8 @@
         "outerplane/summer-ember-defense-short",
         "outerplane/summer-ember-penetration-short",
         "outerplane/outerplane-defense-up",
-        "outerplane/outerplane-penetration-up"
+        "outerplane/outerplane-penetration-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "evidence": [
         {

@@ -13,7 +13,7 @@ let private pack =
     [ "units/resonance-rin.battle"; "statuses/resonance-rin-ee-boss.battle"; "statuses/resonance-rin-ee-fire.battle"; "statuses/outerplane-penetration-up.battle"
       "statuses/resonance-rin-team-crit.battle"; "statuses/resonance-rin-attack.battle"
       "statuses/resonance-rin-growth-crit.battle" ] |> List.map read
-let private run lines = Dsl.loadMany (("resonance-rin-test.battle", String.concat "\n" lines) :: pack) |> ok |> Scenario.run |> ok
+let private run lines = BattleLab.Dsl.ChainPackFixtures.load (("resonance-rin-test.battle", String.concat "\n" lines) :: pack) |> ok |> Scenario.run |> ok
 let private target = "(unit dummy (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))"
 let private timer id (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind id |> Option.defaultValue 0
 let private stacks id (unit: BattleUnit) = unit.Statuses[id].Head.Stacks
@@ -24,7 +24,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/resonance-rin.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(2, 3)>]
 [<TestCase(3, 2)>]

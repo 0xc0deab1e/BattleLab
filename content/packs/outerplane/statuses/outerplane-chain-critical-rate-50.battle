@@ -1,0 +1,1 @@
+(status outerplane-chain-critical-rate-50 (category unique) (dispellable false) (stacking refresh_duration) (modifier critical_rate flat 50/100 always dynamic))

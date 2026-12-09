@@ -24,7 +24,8 @@
         "outerplane/core-fusion-epsilon-team-defense-high",
         "outerplane/outerplane-critical-damage-up",
         "outerplane/outerplane-defense-up",
-        "outerplane/outerplane-invincibility"
+        "outerplane/outerplane-invincibility",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -39,9 +40,10 @@
       ],
       "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
       "observations": [
-        "observations/core-fusion-epsilon.md"
+        "observations/core-fusion-epsilon.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "방어력 환산 공격 및 방어력 증가 보유·상성 우위 시 피해 증가, S2/S3 AP 감소, 강화·회복·무적·성장·기본 장비",
+      "scope": "방어력 환산 공격 및 방어력 증가 보유·상성 우위 시 피해 증가, S2/S3 AP 감소, 강화·회복·무적·성장·기본 장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",

@@ -18,7 +18,7 @@ let private source = """
  (element water) (skill wait (input_targets none)))
 """
 let private run scenario =
-    Dsl.loadMany (("lyla-test.battle", source + scenario) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("lyla-test.battle", source + scenario) :: pack) |> ok |> Scenario.run |> ok
 let private swift result =
     result.Events |> List.choose (function
         | SkillUsed row when row.Action.Kind = SwiftResponse -> Some row.Action.Choice.SkillId
@@ -76,7 +76,7 @@ let recoveryTicksAtRecipientsNextTurnStart () =
 
 [<Test>]
 let registeredFixtureUsesOneAfterTurnReactionForTwoHits () =
-    let result = Dsl.loadMany (read "scenarios/lyla-area-response.battle" :: pack) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (read "scenarios/lyla-area-response.battle" :: pack) |> ok |> Scenario.run |> ok
     let ends = result.Events |> List.findIndex (function TurnEnded _ -> true | _ -> false)
     let reacts = result.Events |> List.findIndex (function SkillUsed row when row.Action.Kind = SwiftResponse -> true | _ -> false)
     eq true (ends < reacts)

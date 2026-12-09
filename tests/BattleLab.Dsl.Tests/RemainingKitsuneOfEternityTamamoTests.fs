@@ -19,7 +19,7 @@ let private files =
       "statuses/eternal-tamamo-team-critical.battle"
       "statuses/outerplane-attack-down.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("kitsune-of-eternity-tamamo-no-mae-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("kitsune-of-eternity-tamamo-no-mae-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let entryAndMaxBasicApplySeparateUndispellableCurseInstances () =

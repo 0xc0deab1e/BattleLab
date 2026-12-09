@@ -23,12 +23,14 @@
         "outerplane/liselotte-astral-shield",
         "outerplane/liselotte-team-speed-5",
         "outerplane/liselotte-team-speed-10",
-        "outerplane/outerplane-defense-up"
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "최저 체력 비율 회복·누적 버스트, 아군 전체 공격 반응 실드, 정화·쿨타임 감소, 초월 속도",
+      "scope": "최저 체력 비율 회복·누적 버스트, 아군 전체 공격 반응 실드, 정화·쿨타임 감소, 초월 속도; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/liselotte.md"
+        "observations/liselotte.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "전체 공격 실패·실드 교체 우선순위는 인게임 미대조."

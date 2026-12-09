@@ -15,7 +15,8 @@
         "outerplane/outerplane-effect-resistance",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/outerplane-penetration-up",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -30,9 +31,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "단독 피해·동반 행동 게이지, 속도 계수, 무작위 자기 강화와 지속성 연장, 강화 선물, 버스트·초월·장비",
+      "scope": "단독 피해·동반 행동 게이지, 속도 계수, 무작위 자기 강화와 지속성 연장, 강화 선물, 버스트·초월·장비; 체인 Companion (2개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/holy-nights-blessing-dianne.md"
+        "observations/holy-nights-blessing-dianne.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

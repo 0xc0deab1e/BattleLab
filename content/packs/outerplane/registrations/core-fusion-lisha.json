@@ -4,7 +4,8 @@
       "baseline": "코어 융합 리샤 Lv.120 6성 장비 없음 도감 참조. 치확 초월분은 수동 기본값에서 분리.",
       "verification": "Tested",
       "observations": [
-        "observations/core-fusion-lisha.md"
+        "observations/core-fusion-lisha.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "sources": [
         "https://kr.outerpedia.com/characters/core-fusion-lisha",
@@ -37,10 +38,11 @@
         "outerplane/outerplane-penetration-up",
         "outerplane/lisha-growth-critical",
         "outerplane/core-fusion-lisha-gear-attack",
-        "outerplane/cf-lisha-action-pierce"
+        "outerplane/cf-lisha-action-pierce",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "치명 피해 조건부 S2·버스트·장비 중첩과 조건부 S3 관통",
+      "scope": "치명 피해 조건부 S2·버스트·장비 중첩과 조건부 S3 관통; 체인 Companion (2개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "융합 해금·기존 초월 보존 및 스킬 레벨, 쿨타임, AP, +10 장비 수치",

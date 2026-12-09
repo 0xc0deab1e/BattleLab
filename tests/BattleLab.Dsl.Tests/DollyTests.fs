@@ -26,7 +26,7 @@ let private fixture = """
 """
 
 let private loadFixture source =
-    Dsl.loadMany (("dolly-fixture.battle", fixture + source) :: pack) |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("dolly-fixture.battle", fixture + source) :: pack) |> ok
 
 let private run source = source |> loadFixture |> Scenario.run |> ok
 let private duration id unitId (result: ScenarioResult) =

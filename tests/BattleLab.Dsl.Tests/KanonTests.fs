@@ -13,7 +13,7 @@ let private pack =
     read "units/kanon.battle" ::
     (["kanon-area-shield"; "kanon-growth-defense"; "outerplane-ee-wg-bonus"; "outerplane-defense-up"; "outerplane-critical-up"; "outerplane-immortality"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("kanon-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("kanon-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """
 (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (element fire) (skill wait (input_targets none)))
 (unit setup (stats (speed 1) (max_hp 10000) (attack 100) (defense 0)) (element fire)

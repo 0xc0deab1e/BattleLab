@@ -23,7 +23,8 @@
         "outerplane/outerplane-speed-up",
         "outerplane/sofia-growth-critical",
         "outerplane/sofia-tempest-priority",
-        "outerplane/outerplane-attack-up"
+        "outerplane/outerplane-attack-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -36,9 +37,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 단계별 원본 / Lv.120 6성 기아스 ON의 도감 수치, 치명 피해 초월 분리",
-      "scope": "자기 행동 게이지, S2 속도·단일 아군 버스트 협공, 쿨타임, 4·6성 치명 피해 및 입장 AP, 장비 +10 게이지 효율·S3 처치 보상",
+      "scope": "자기 행동 게이지, S2 속도·단일 아군 버스트 협공, 쿨타임, 4·6성 치명 피해 및 입장 AP, 장비 +10 게이지 효율·S3 처치 보상; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/sofia.md"
+        "observations/sofia.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

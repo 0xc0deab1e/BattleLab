@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack = [read "units/shu.battle"; read "statuses/shu-growth-speed.battle"; read "statuses/outerplane-ee-wg-bonus.battle"]
-let private run source = Dsl.loadMany (("shu-case.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("shu-case.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 [<TestCase(0, 0, 3, 3, 200, 580, 0)>]
 [<TestCase(1, 100, 3, 3, 270, 580, 0)>]

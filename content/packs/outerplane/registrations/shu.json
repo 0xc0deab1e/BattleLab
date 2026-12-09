@@ -21,7 +21,8 @@
       "file": "units/shu.battle",
       "dependencies": [
         "outerplane/outerplane-ee-wg-bonus",
-        "outerplane/shu-growth-speed"
+        "outerplane/shu-growth-speed",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,9 +35,10 @@
       ],
       "baseline": "GV 1.11.702, 2000038 단계별 원본과 Lv.120 6성 도감",
       "observations": [
-        "observations/shu.md"
+        "observations/shu.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "HP 비율 우선 단일 회복·B1–B3 팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임",
+      "scope": "HP 비율 우선 단일 회복·B1–B3 팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 회복·해제 수치, CT, B1/B2, 초월 및 전용장비 확률",

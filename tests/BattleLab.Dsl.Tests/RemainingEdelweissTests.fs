@@ -18,7 +18,7 @@ let private files =
       "statuses/edelweiss-unbuffable.battle"
       "statuses/outerplane-heal-block.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("edelweiss-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("edelweiss-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let burstOneAtMaxRankAppliesTwoTurnUnbuffable () =

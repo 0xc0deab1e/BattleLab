@@ -12,7 +12,7 @@ let private read key = File.ReadAllText(Path.Combine(root, key))
 let private documents =
     [ "units/roxie.battle"; "statuses/sigma-shock.battle"; "statuses/roxie-growth-crit.battle"; "statuses/roxie-tornado-advantage.battle"; "statuses/outerplane-effectiveness-up.battle" ]
     |> List.map (fun file -> file, read file)
-let private run source = Dsl.loadMany (("roxie-case.battle", source) :: documents) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("roxie-case.battle", source) :: documents) |> ok |> Scenario.run |> ok
 let private fixture = read "scenarios/roxie-ranger-response.battle"
 let private cooldown (unit: BattleUnit) id = Map.tryFind id unit.Cooldowns |> Option.defaultValue 0
 let private effectiveness (unit: BattleUnit) =
@@ -28,7 +28,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/roxie.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 25, 4)>]
 [<TestCase(2, 25, 4)>]

@@ -84,4 +84,16 @@
    (effect gear-attack (when (< (status_stacks actor santa-luna-gear-attack) 3) (targets self (apply santa-luna-gear-attack)))))
  (unlock (equipment santa-sweetheart-luna-ee-plus10) santa-cannon
    (trigger gear-hit attack_hit enemy (per_turns owner 4 1) (target owner) (boundary after_action)
-     (targets self (gauge 60%p)))))
+     (targets self (gauge 60%p))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 400 1 reuse) (hit 200 3 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 400 1 reuse) (hit 200 3 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 400 1 reuse) (hit 200 3 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 400 1 reuse) (hit 200 3 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 400 1 reuse) (hit 200 3 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack = [ read "units/cindy.battle"; read "statuses/cindy-gear-speed-damage.battle"; read "statuses/outerplane-attack-up.battle"; read "statuses/outerplane-speed-up.battle" ]
 let private run source =
-    Dsl.loadMany (("cindy-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("cindy-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private duration id (unit: BattleUnit) = unit.Statuses[id].Head.RemainingTurns
 
 
@@ -20,7 +20,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/cindy.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 5, 1)>]
 [<TestCase(4, 3, 2)>]

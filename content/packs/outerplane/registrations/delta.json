@@ -9,7 +9,8 @@
         "outerplane/delta-action-pierce",
         "outerplane/delta-retaliation",
         "outerplane/delta-team-def-four",
-        "outerplane/delta-team-def-six"
+        "outerplane/delta-team-def-six",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -23,9 +24,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "최대 HP 기반 피해, 조건부 관통, 약화 발생에 복수 및 아군 반격, 버스트 정화, 초월 아군 방어·AP",
+      "scope": "최대 HP 기반 피해, 조건부 관통, 약화 발생에 복수 및 아군 반격, 버스트 정화, 초월 아군 방어·AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/delta.md"
+        "observations/delta.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

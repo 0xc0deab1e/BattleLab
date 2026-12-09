@@ -28,7 +28,8 @@
         "outerplane/eris-s2-ramping",
         "outerplane/eris-striker-ramping",
         "outerplane/eris-team-critical-damage-base",
-        "outerplane/eris-team-critical-damage-high"
+        "outerplane/eris-team-critical-damage-high",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -43,9 +44,10 @@
       ],
       "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
       "observations": [
-        "observations/eris.md"
+        "observations/eris.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "공격계수·S1 쿨타임·버스트 화상/출혈과 폭발·S2 피해 누적·입장 화상·사망 행동 게이지·S3 보스 관통 및 이레귤러 추가 턴·초월·전용장비",
+      "scope": "공격계수·S1 쿨타임·버스트 화상/출혈과 폭발·S2 피해 누적·입장 화상·사망 행동 게이지·S3 보스 관통 및 이레귤러 추가 턴·초월·전용장비; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",

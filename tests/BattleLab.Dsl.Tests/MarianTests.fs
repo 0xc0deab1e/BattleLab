@@ -13,7 +13,7 @@ let private pack =
     read "units/marian.battle" ::
     (["marian-curse"; "marian-growth-effectiveness-3"; "marian-growth-effectiveness-6"; "outerplane-defense-down"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("marian-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("marian-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """
 (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (element water) (skill wait (input_targets none)))
 (unit killer (stats (speed 1) (max_hp 10000) (defense 0)) (element water)

@@ -66,6 +66,31 @@ export async function verifyLibrary(request, compare) {
             scenarios++;
         }
 
+        // An explicitly composed D2 example, not a default action on the character catalog.
+        const demoPath = 'examples/scenarios/outerplane-chain-d2.battle';
+        const demoSource = await readFile(new URL('../../' + demoPath, import.meta.url), 'utf8');
+        const template = (await readFile(new URL('../../scripts/outerplane-chain-opener.battle.in', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+        const [marker, fields] = template.split(';; @UNIT_FIELDS@\n');
+        assert(marker && fields, 'D2 shared opener template');
+        const overrides = documents(['maxwell', 'rey', 'demiurge-delta', 'noa'].map(id => 'outerplane/' + id))
+            .map(doc => doc.file.endsWith('/units/maxwell.battle') ? {
+                ...doc, source: doc.source.trimEnd().slice(0, -1) + '\n'
+                    + fields.replaceAll('@MARKER@', 'outerplane-chain-open-normal').replaceAll('@COST@', '50') + ')'
+            } : doc);
+        const demo = await run({ op: 'batch', documents: [...overrides,
+            { file: 'outerplane-chain-opener-marker.battle', source: marker },
+            { file: demoPath, source: demoSource }] }, demoPath);
+        const used = demo.events.filter(event => event.kind === 'skill_used').map(event => event.data);
+        assert.deepEqual(used.map(row => [row.action.actorId, row.action.skillId, row.isArea, row.chainParticipation?.position ?? null]),
+            [['m', 'chain-open', false, null], ['r', 'chain-strike', true, 1], ['m', 'chain-strike', true, 2],
+                ['d', 'chain-strike', true, 3], ['n', 'chain-strike', true, 4]]);
+        assert.equal(demo.state.turnsConsumed, '1', demoPath);
+        assert.equal(demo.state.teamChainPoints.blue, 25, demoPath);
+        const unit = id => demo.state.units.find(row => row.id === id);
+        assert.deepEqual(['m', 'd'].map(id => unit(id).actionPoints), [25, 25], demoPath);
+        assert.deepEqual(['x', 'y'].map(id => unit(id).weaknessGauge.current), [16, 16], demoPath);
+        scenarios++;
+
         const source = fileURLToPath(new URL('../../examples/', import.meta.url));
         const relay = await run({ op: 'batch', documents: await Promise.all(['scenarios/relay.battle', 'content/relay.battle']
             .map(async file => ({ file, source: (await readInside(source, file)).toString('utf8') }))) }, 'original relay');

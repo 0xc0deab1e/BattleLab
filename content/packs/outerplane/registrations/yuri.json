@@ -19,12 +19,13 @@
         "released": "2023-04-19"
       },
       "file": "units/yuri.battle",
-      "scope": "도발, 장비별 기본 공격 도발, 방어력 증가·자가 정화, 버스트 협공 및 입장 보정",
+      "scope": "도발, 장비별 기본 공격 도발, 방어력 증가·자가 정화, 버스트 협공 및 입장 보정; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "baseline": "Outerpedia GV 1.11.702 및 고정 원본, Lv.120 6성 도감 표시값",
       "dependencies": [
         "outerplane/outerplane-taunt",
         "outerplane/outerplane-defense-up",
-        "outerplane/yuri-growth-resilience"
+        "outerplane/yuri-growth-resilience",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -36,7 +37,8 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
-        "observations/yuri.md"
+        "observations/yuri.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

@@ -12,7 +12,7 @@ let private pack =
     [ yield "saeran.battle", File.ReadAllText(Path.Combine(root, "units/saeran.battle"))
       for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
           yield file, File.ReadAllText file ]
-let private run source = Dsl.loadMany (("saeran-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("saeran-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private has status (unit: BattleUnit) = Map.containsKey status unit.Statuses
 let private duration status (unit: BattleUnit) = unit.Statuses[status].Head.RemainingTurns
 

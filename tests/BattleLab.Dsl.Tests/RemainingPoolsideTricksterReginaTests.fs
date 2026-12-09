@@ -18,7 +18,7 @@ let private files =
       "statuses/poolside-regina-growth-damage.battle"
       "statuses/poolside-regina-team-water-attack.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("poolside-trickster-regina-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("poolside-trickster-regina-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let normalSandCastleGrantsTwentyPriorityAgainstAnEnemy () =

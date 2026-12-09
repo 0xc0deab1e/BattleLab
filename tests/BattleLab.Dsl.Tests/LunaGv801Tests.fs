@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private docs =
     [ "units/luna.battle"; "statuses/luna-barrier.battle"; "statuses/luna-buff-lock.battle"; "statuses/luna-growth-resilience.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
-let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
+let private run src = BattleLab.Dsl.ChainPackFixtures.load (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let emergenceShieldsEachAllyAndOnlyAdvancesOtherAlliesAtFive () =

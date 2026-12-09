@@ -18,7 +18,7 @@ let private pack =
       read "statuses/mystic-sage-ame-growth-speed.battle"
       read "statuses/outerplane-speed-up.battle"
       read "statuses/outerplane-attack-up.battle" ]
-let private run source = Dsl.loadMany (("heatwave-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("heatwave-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 let private dummy = "(unit dummy (stats (speed 80) (max_hp 1000)) (skill wait (input_targets none)))"
 let private used (result: ScenarioResult) =
@@ -32,7 +32,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/heatwave-cop-delta.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let thirdBurstUsesIndependentFastestEnemyFollowUpAndEarthOnlyBuff () =

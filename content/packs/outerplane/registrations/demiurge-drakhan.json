@@ -25,7 +25,8 @@
         "outerplane/demiurge-drakhan-growth-penetration",
         "outerplane/outerplane-penetration-up",
         "outerplane/outerplane-defense-up",
-        "outerplane/demiurge-drakhan-barrier"
+        "outerplane/demiurge-drakhan-barrier",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +38,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-02-24 밸런스 패치, Outerpedia Lv.120 참조",
-      "scope": "S1 고정 피해와 소멸, S2 보호·실드·버프, S3 피해와 소멸, 초월 반응과 전용장비",
+      "scope": "S1 고정 피해와 소멸, S2 보호·실드·버프, S3 피해와 소멸, 초월 반응과 전용장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/demiurge-drakhan.md"
+        "observations/demiurge-drakhan.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {
