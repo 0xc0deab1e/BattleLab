@@ -174,17 +174,27 @@ try {
         (unit a (stats (speed 120) (max_hp 100))
           (passive (trigger ready entered_battle owner 1 (targets self (cp 12))))
           (skill chain (chain_cost 10) (input_targets enemies 1)
-            (effect join (targets other_allies (chain_member join)))))
-        (unit h (stats (speed 50) (max_hp 100))
-          (skill join (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 4)))))
+            (effect join (targets (where other_allies (battle_type target companion)) (chain_member join)))
+            (effect finish (targets (where other_allies (battle_type target finisher)) (chain_member finish)))))
+        (unit h (battle_type companion) (stats (speed 50) (max_hp 100))
+          (skill join (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 100)))))
+        (unit f (battle_type finisher) (stats (speed 75) (max_hp 100))
+          (skill finish (selectable false) (input_targets none) (damage_policy area allow_revival)
+            (effect hit (targets enemies (damage 7)))))
         (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
         (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100) (ap 7))
-          (fighter h h blue) (fighter b b red) (act a chain b))`,
+          (fighter h h blue (gauge 40)) (fighter f f blue (gauge 60)) (fighter b b red) (fighter c b red) (act a chain b))`,
     }] });
     assert.deepEqual(chain.state.teamChainPoints, { blue: 2 });
     assert.equal(chain.state.units.find(unit => unit.id === 'a').actionPoints, 7);
-    assert.equal(chain.state.units.find(unit => unit.id === 'b').hp, 96);
-    assert.equal(chain.events.filter(event => event.kind === 'skill_used' && event.data.action.actionKind === 'ChainMember').length, 1);
+    assert.deepEqual(chain.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [0, 93]);
+    const chainActions = chain.events.filter(event => event.kind === 'skill_used').map(event => event.data);
+    assert.deepEqual(chainActions.map(trace => [trace.action.actorId, trace.action.actionKind, trace.action.targets]),
+        [['a', 'Selected', ['b']], ['h', 'ChainMember', ['b']], ['f', 'ChainMember', []]]);
+    for (const member of chainActions.slice(1)) assert.deepEqual(member.parentAction, chainActions[0].actionId);
+    const defeated = chain.events.findIndex(event => event.kind === 'died');
+    const finisher = chain.events.findIndex(event => event.kind === 'skill_used' && event.data.action.actorId === 'f');
+    assert(defeated >= 0 && defeated < finisher);
 
     const resourceBattle = await bothData({ op: 'batch', documents: [{
         file: 'resource-rules.battle', source: `

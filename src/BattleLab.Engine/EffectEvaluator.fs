@@ -656,7 +656,14 @@ module EffectEvaluator =
             match context.Action.Choice.Targets with
             | [id] -> integerValue "assist damage rate" 0 damageRate (fun rate -> QueueAssist(target.Id, id, rate))
             | ids -> Error(ExpectedSingleTarget ids.Length)
-        | UseChainMember skill -> Ok(QueueChainMember(target.Id, skill, context.Action.Choice.Targets))
+        | UseChainMember(skill, targets) ->
+            let choice = { SkillId = skill; BurstLevel = 0; Targets = context.Action.Choice.Targets }
+            let targetOverride =
+                targets |> Option.map (fun selector -> fun state ->
+                    let action = PendingAction.create target.Id ChainMember choice (UseSkill KeepCooldown)
+                    let roles = { context.Roles with OwnerId = target.Id }
+                    selectForExecution (initial action state [] roles) selector)
+            Ok(QueueChainMember(target.Id, skill, choice.Targets, targetOverride))
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
     let internal resolveTargetsWithRoles state action roles target =

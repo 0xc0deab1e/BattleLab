@@ -236,7 +236,7 @@ module EffectAst =
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
         | AssistAttack of damageRate: Value
-        | UseChainMember of skillId: string
+        | UseChainMember of skillId: string * targets: Target option
 
     type ApplicationPolicy =
         { Kind: ApplicationKind

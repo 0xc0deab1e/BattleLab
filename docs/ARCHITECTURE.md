@@ -114,6 +114,8 @@ let lunarDemo =
 
 `ActionStarted`, `ActionFinished` 및 `ActionCancelled`는 공통 실행 경계다. `UseSkill`은 `SkillUsed`, `ExecuteEffect`는 `EffectActivated`를 발행한다. `SkillIs`와 `EventSkillIs`도 스킬 실행 내용에서 ID를 확인하며, `EventActionKindIs`는 발생 원인을 검사한다.
 
+체인 개시는 `Selected`, 각 참가 행동은 개시 행동을 부모로 가지는 `ChainMember`다. `QueueChainMember`는 기존 후속 행동 큐를 사용한다. 참가 직전 피해 사망 정산과 실행 자격 검사를 거치며, 명시적 대상 선택에도 기존 `InputTargets` 계약을 적용한다. 피해·상태·난수·Trigger와 후속 반응은 공통 실행 경로에서 처리한다. [체인 공격 실행 경계](ENGINE_GUIDE.md#체인-공격-실행-경계)
+
 ### 상태 효과와 유효 스탯
 
 `EffectAst.StatusDefinition`은 분류, 행동 제한, 만료, 중첩, 해제, Modifier를 정의하는 `StatusPolicy`와 Trigger AST를 묶는다. `TriggerEvaluator.compileWithStatuses`는 정의별 Trigger를 한 번 컴파일한다. `StatusInstance`는 정의 정책을 참조하고 인스턴스 ID, 부여자, 보유자, 잔여 턴, 중첩, 값 및 발동 이력을 갖는다. 사건마다 현재 부여된 인스턴스의 계획을 연결하고, 개별 소유자의 생존 조건은 Trigger 자격에서 검사한다.

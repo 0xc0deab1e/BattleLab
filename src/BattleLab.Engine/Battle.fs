@@ -1310,17 +1310,19 @@ module Battle =
                 let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
                 if sealedSkill execution.State action then execution
                 else { execution with Reactions = pending :: execution.Reactions }
-        | QueueChainMember(actor, skill, targets) ->
+        | QueueChainMember(actor, skill, targets, targetOverride) ->
             match origin with
             | Some trace when trace.Action.Kind = Selected
-                           && execution.State.Units[actor].Team = execution.State.Units[source].Team
+                           && (Map.tryFind actor execution.State.Units |> Option.exists (fun participant -> participant.Team = execution.State.Units[source].Team))
                            && not (execution.FollowUps |> List.exists (fun pending ->
                                pending.ParentAction = Some trace.Id && pending.Action.Kind = ChainMember && pending.Action.ActorId = actor)) ->
                 let action = PendingAction.create actor ChainMember { SkillId = skill; BurstLevel = 0; Targets = targets } (UseSkill KeepCooldown)
-                if sealedSkill execution.State action then execution
-                else
-                    let pending = { Action = action; ParentAction = Some trace.Id; Trigger = None; Invocation = None }
-                    { execution with FollowUps = pending :: execution.FollowUps }
+                let invocation =
+                    targetOverride |> Option.map (fun resolve ->
+                        { PerformerId = actor; SkillId = skill; Eligibility = action.Eligibility
+                          TargetOverride = Some resolve; TargetContract = PreserveInputContract })
+                let pending = { Action = action; ParentAction = Some trace.Id; Trigger = None; Invocation = invocation }
+                { execution with FollowUps = pending :: execution.FollowUps }
             | _ -> execution
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
@@ -1468,14 +1470,23 @@ module Battle =
                 | Some(plan,_), _ when plan.Targets.IsSome -> plan.TargetContract
                 | _, Some invocation when invocation.TargetOverride.IsSome -> invocation.TargetContract
                 | _ -> PreserveInputContract
-            let valid ids =
+            let inheritsChainTargets = action.Kind = ChainMember && pending.Invocation.IsNone
+            let liveChainTargets ids =
+                not inheritsChainTargets || List.forall (fun id -> Map.tryFind id state.Units |> Option.exists alive) ids
+            let validateTargets ids =
                 let basic = List.distinct ids = ids && List.forall (fun id -> Map.containsKey id state.Units) ids
                 match contract with
-                | None -> Ok true
+                | None -> Ok(if liveChainTargets ids then Some ids else None)
                 | Some c when basic && skill && mode = PreserveInputContract ->
-                    inputTargets c state action.ActorId action.Choice |> Result.map (fun policy -> targetsMatch policy ids)
-                | Some _ -> Ok basic
-            if skill && not exists then Error(UnknownSkill(action.ActorId, action.Choice.SkillId))
+                    inputTargets c state action.ActorId action.Choice |> Result.map (fun ((count, _) as policy) ->
+                        let targets =
+                            if inheritsChainTargets && count = Some 0 then []
+                            else ids
+                        if liveChainTargets targets && targetsMatch policy targets then Some targets else None)
+                | Some _ -> Ok(if basic then Some ids else None)
+            if skill && not exists then
+                if action.Kind = ChainMember then Ok(None, execution)
+                else Error(UnknownSkill(action.ActorId, action.Choice.SkillId))
             else
                 let applySelection result =
                     result |> Result.map (fun (selection: TargetResolution) ->
@@ -1506,8 +1517,8 @@ module Battle =
                     match targets with
                     | None -> Ok(None, updated)
                     | Some ids ->
-                        valid ids |> Result.map (fun accepted ->
-                            let prepared = if accepted then Some { action with Choice = { action.Choice with Targets = ids } } else None
+                        validateTargets ids |> Result.map (fun accepted ->
+                            let prepared = accepted |> Option.map (fun targets -> { action with Choice = { action.Choice with Targets = targets } })
                             prepared, updated))
         | _ -> Ok(None, execution)
 
@@ -1545,9 +1556,13 @@ module Battle =
             match current.Failure, followUps, current.FollowUps with
             | Some error, _, _ -> Error error
             | None, pending :: rest, _ ->
-                match execute current pending with
-                | Ok next -> run rest next
-                | Error error -> Error error
+                let current = if pending.Action.Kind = ChainMember then settleDamage rules current else current
+                match current.Failure with
+                | Some error -> Error error
+                | None ->
+                    match execute current pending with
+                    | Ok next -> run rest next
+                    | Error error -> Error error
             | None, [], _ :: _ -> run (List.rev current.FollowUps) { current with FollowUps = [] }
             | None, [], [] ->
                 let settled = settleDamage rules current

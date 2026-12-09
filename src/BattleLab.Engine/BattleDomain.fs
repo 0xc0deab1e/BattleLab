@@ -740,7 +740,7 @@ type BattleOperation =
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
     | QueueAssist of actorId: string * targetId: string * damageRate: int
-    | QueueChainMember of actorId: string * skillId: string * targetIds: string list
+    | QueueChainMember of actorId: string * skillId: string * targetIds: string list * targetOverride: (BattleState -> Result<TargetResolution, EffectEvaluationError>) option
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =

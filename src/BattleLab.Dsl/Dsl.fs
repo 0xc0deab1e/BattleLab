@@ -447,7 +447,13 @@ module Dsl =
             match parts option with
             | "damage_rate", [rate] -> AssistAttack(value statuses true rate)
             | _ -> fail option "Expected (damage_rate VALUE)"
-        | "chain_member", [skill] -> UseChainMember(atom skill)
+        | "chain_member", skill :: args ->
+            let id = if allowInvoke && not (Set.isEmpty skills) then reference skills skill else atom skill
+            if String.IsNullOrWhiteSpace id then fail skill "Expected a participant skill ID"
+            match args with
+            | [] -> UseChainMember(id, None)
+            | [selector] -> UseChainMember(id, Some(target statuses selector))
+            | _ -> fail n "Expected chain_member SKILL [SELECTOR]"
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with

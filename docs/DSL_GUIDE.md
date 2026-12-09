@@ -242,11 +242,26 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 `(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
 
-`(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. 초기값·상한과 사건별 수급은 [AP·CP 자원 규칙](#apcp-자원-규칙)에서 설정한다.
-
-체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)
-
 `(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
+
+## 체인 공격
+
+`(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 직접 선택할 수 있다. 양수 비용은 선택한 행동의 첫 효과로 한 번 지불한다. `(chain_member SKILL)`은 참가자 자신의 스킬을 예약한다. `(chain_member SKILL SELECTOR)`는 참가자에게 별도 대상 선택자를 지정한다. `SELECTOR`는 실행 시 참가자 기준으로 평가하며, `chosen`은 언제나 개시 행동의 원래 선택 목록이다. 선택 결과는 참가 스킬의 `input_targets`를 만족해야 한다. 대상 선택자가 없으면 원래 대상을 계승한다. 대상 입력이 없는 참가 스킬은 `(input_targets none)`과 자체 대상 효과를 사용할 수 있다.
+
+Starter의 효과는 개시 스킬에, Companion과 Finisher의 효과는 해당 참가 스킬에 선언한다. 아래는 `companion`과 `finisher` 상태를 가진 서로 다른 아군에게 스킬을 배정하는 합성 문법 예다. 뒤에 등록한 Finisher가 Companion 뒤에 실행된다.
+
+```lisp
+(skill start
+  (input_targets enemies 1) (chain_cost 10)
+  (effect contact (targets chosen (attack_contact)))
+  (effect companions
+    (targets (where other_allies (has_status target companion)) (chain_member join)))
+  (effect finisher
+    (targets (limit (where other_allies (has_status target finisher)) 1)
+      (chain_member finish (highest enemies hp 1)))))
+```
+
+참가 스킬 ID는 참가자 정의에서 확인하며 `(selectable false)`로 직접 선택을 숨길 수 있다. `self`로 예약한 미정의 스킬은 정의 목록을 알 수 있을 때 DSL 검사에서 거부한다. 동적으로 고른 참가자가 스킬을 갖고 있지 않거나 대상 계약을 만족하지 못하면 그 참가만 취소된다. 참여 자격은 개시자와 같은 팀으로 제한하고, 중복 예약은 개시 행동 안에서 첫 번째 선언을 유지한다. Trigger는 `(event_action_kind chain_member)`와 `(event_skill SKILL)`로 참가 행동을 관측한다. [자원 설정](#apcp-자원-규칙) · [사건 및 사망 정산](ENGINE_GUIDE.md#체인-공격-실행-경계)
 
 ## AP·CP 자원 규칙
 
