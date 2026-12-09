@@ -29,6 +29,7 @@
 - 회피·치명타의 타격 간 공유, 다단 히트의 피해 상한 및 반응 단위, 복합 상태 전환·분담 우선순위는 [통합 검수](ENGINE_INTEGRATION_AUDIT.md)의 후속 실측 후보다. 피해 실측 계획은 아래 절을 따른다.
 - AP·CP의 초기값·상한·발동 경계를 합성 시나리오에서 선언할 수 있다. 직업별 수급, 동일 속성 편성 보정, 장비·탈리스만 효과, 자동 행동과 클립의 획득 단위는 실제 관측을 확보해 콘텐츠에 반영한다. [AP·CP 자원 규칙](DSL_GUIDE.md#apcp-자원-규칙)
 - D3는 장비 성급·강화 조건, 입장·치명·광역 자원 트리거 및 행동별 WG 보정을 공통 DSL로 선언할 수 있다. 공개 사례에서 입장 CP와 협공 제외 단일 공격 WG 보정, 치명타 CP, 필살기 CP와 협공 WG 보정을 확인했다. 수치·발동 단위·실제 ID와 계정 장착 매핑은 콘텐츠 검증 범위다. 스킬별 추가타에서 공격 탈리스만을 제외하는 사례는 원인 행동 필터로 표현하며, 여러 피해 정책을 동적으로 합성해야 하는 사례는 C4에서 다룬다. [장비 효과 DSL](DSL_GUIDE.md#장비-성급강화와-전투-효과) · [Prophet’s Charm](https://outerpedia.com/equipment/prophets-charm) · [Progenitor’s Charm](https://outerpedia.com/equipment/progenitors-charm) · [Gladiator’s Charm](https://outerpedia.com/equipment/gladiators-charm) · [공식 12/16 업데이트](https://annoucements.outerplane.major7.kr/2025/12/15/update-12-16-tue-patch-note/)
+- 공통 장비 정의 한 개를 여러 캐릭터가 장착할 수 있다. D3에서는 효과를 공통 문서에 한 번 등록하고 성급·강화별 교체와 추가 효과를 선언한다. C5에서는 효과 목록의 조건 평가와 결합을 팩 공통 자원 규칙에 재사용할 수 있다. [공통 장비 정의](DSL_GUIDE.md#공통-장비-정의)
 - D2는 개시 자격, 순서 있는 참가 스킬, Starter·Companion·Finisher 전용 성립 조건, 예정 순번과 인접 참가자, 대상 및 피해·상태·자원 효과를 선언할 수 있다. 게임의 자동 참가자 선정·배치, 취소된 예정 참가자 대신 다음 실제 실행자를 참조하는지, 사망 후 대상 정책, 반응별 순서, PvP 허용 여부와 체인 특유의 브레이크 처리는 추가 확인 사항이다. 캐릭터별 지원 표기는 실제 체인 스킬과 검증을 등록한 뒤 갱신한다. [범용 체인 계약](ENGINE_GUIDE.md#체인-공격-실행-경계) · [공개 체인 용어](https://outerpedia.com/guides/general-guides/terminology)
 
 ### 분석 조건과 결과 설명

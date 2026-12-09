@@ -83,6 +83,8 @@ module internal Projection =
                          "effectiveness",rational stats.Application.Effectiveness; "resilience",rational stats.Application.Resilience]) row.Defaults
                  "unlocks",array unlock row.Unlocks]
         obj ["kind",str "catalog"; "units",array unit catalog.Units
+             "equipment",array (fun ((gear: EquipmentDefinition),p) ->
+                 obj ["id",str gear.Id; "displayName",optional str gear.DisplayName; "location",location p]) catalog.Equipment
              "statuses",array (fun (status: BattleLab.Engine.EffectAst.StatusDefinition,p) -> obj ["id",str status.Policy.Id; "location",location p; "duration",duration status.Policy]) catalog.Statuses
              "documents",array (fun (file,source) -> obj ["file",str file; "source",str source]) catalog.Documents]
 

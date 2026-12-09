@@ -72,6 +72,8 @@ Console과 WASM Host에서 공통 `Runtime → DSL → Content → Engine`을 �
 
 장착 ID·성급·강화값은 시나리오 입력이다. Content가 자격을 판정해 활성 Trigger, 스킬 변경, WG 보정식을 구성한다. 엔진은 기존 사건과 효과 평가 경로에서 실행하며 원본 장비 ID 매핑과 스탯 조립은 Import 경계에서 처리한다. [장착 효과와 강화 입력](OUTERPLANE_IMPORT.md#장착-효과와-강화-입력)
 
+`EquipmentDefinition`은 장비 식별·표시 정보와 `EffectContribution`을 보유한다. `EffectContribution`은 조건이 붙은 기존 Trigger와 ID가 있는 WG 보정식의 순서 있는 목록이다. Content가 장착 여부를 확인한 뒤 조건 평가와 동일 ID 교체를 적용하고, 결과를 `ConfiguredUnit`에 결합한다. 향후 팩 공통 규칙도 활성화 조건과 효과 목록을 분리해 이 구성 단계를 재사용할 수 있다. [효과 구성 순서](ENGINE_GUIDE.md#공통-장비-효과-구성)
+
 콘텐츠 규칙이 가능한 스킬을 제공하면 엔진이 생존·행동 불가·쿨타임을 검사한다. `act`는 그 결과로 생긴 결정에만 사용한다. 콘텐츠의 입력 대상 규칙은 효과 내부 선택자와 별도로 선언한다. 외부 문서는 호출자가 전달한 이름과 원문으로 결합하며, DSL 라이브러리에는 파일 읽기 정책이 없다. 상태 정의의 동일성과 계열 모델 검토는 [DSL 가이드](DSL_GUIDE.md#상태-정의와-동일성)를 참고한다.
 
 콘텐츠 전투의 `ActionContract`는 턴 실행과 `ActionDecision`에 저장된다. 엔진은 수동 입력을 스킬 보유·가용성·대상 계약 순으로 검사한다. 예약 행동은 별도의 실행 자격을 적용한 뒤 스킬 존재를 확인하고, 대상 선정 결과를 기존 계약 또는 명시적으로 교체된 계약으로 검증한다. [단계별 실행 가이드](SIMULATION_GUIDE.md)

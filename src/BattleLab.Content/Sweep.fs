@@ -79,7 +79,8 @@ module Sweep =
                 | _ -> None) (Some first) |> Ok
         | _ -> Error "Expected nonempty values or an ascending range with a positive step."
 
-    let private setInput definition field value (input: UnitConfig) =
+    let private setInput (unit: ConfiguredUnit) field value (input: UnitConfig) =
+        let definition = unit.Definition
         let participant = input.Participant
         let rational = Rational.ofDecimal value
         let whole update =
@@ -100,7 +101,8 @@ module Sweep =
             let usesEquipment = function
                 | Equipment key | EquipmentByStatSource(key, _) | EquipmentAtLeast(key, _, _) -> key = id
                 | _ -> false
-            if not (Map.containsKey id definition.EquipmentMaxHp ||
+            if not (Map.containsKey id unit.EquipmentDefinitions ||
+                    Map.containsKey id definition.EquipmentMaxHp ||
                     Map.containsKey id definition.EquipmentDefense ||
                     (definition.Unlocks |> List.exists (fun (gate, _, _) -> usesEquipment gate)) ||
                     (definition.Passive |> List.exists (fst >> Option.exists usesEquipment)) ||
@@ -140,14 +142,14 @@ module Sweep =
             else
                 changes |> List.fold (fun state (variable, value) ->
                     state |> Result.bind (fun input ->
-                        setInput unit.Definition variable.Field value input
+                        setInput unit variable.Field value input
                         |> Result.mapError (fun message -> $"{id}/{variable.Field}: {message}"))) (Ok unit.Input)
                 |> Result.map (fun input ->
                     if unit.Input.InitialHp = unit.Input.Participant.MaxHp
                        && not (changes |> List.exists (fun (variable, _) -> variable.Field = InputField.InitialHp)) then
                         { input with InitialHp = input.Participant.MaxHp }
                     else input)
-                |> Result.bind (Content.configure unit.Definition)
+                |> Result.bind (Content.reconfigure unit)
         gather configure scenario.Units
         |> Result.map (fun units -> { scenario with Units = units })
 
