@@ -57,11 +57,11 @@
           "observation": "observations/edelweiss.md"
         },
         {
-          "subject": "전용장비 최대 체력 +35%와 화속 상대 적중",
+          "subject": "전용장비 화속 상대 적중",
           "specification": "전용장비 최대 체력 +35%와 화속 상대 적중",
-          "missing": "정적 장비 효과와 조립 스탯 중복을 피할 근거가 없어 별도 DSL 미적용.",
+          "missing": "화속 상대의 대상별 적중 및 강화 단계별 조건",
           "required": "equipment-stat-assembly",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "impact": "최대 HP +35% 수동 반영, 대상별 적중은 보류",
           "observation": "observations/edelweiss.md"
         },
         {

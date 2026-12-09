@@ -65,9 +65,9 @@
    (targets allies (apply mystic-sage-ame-growth-damage))))
 
  (unlock (growth 6) repent
-   (effect attack (targets chosen (attack_contact prevent_responses))))
+   (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (growth 6) sacred-paw
-   (effect attack (targets enemies (attack_contact prevent_responses))))
+   (damage_policy area allow_revival 30% (suppress_responses counter revenge swift_response)))
 
  (unlock (equipment mystic-sage-ame-ee-plus10) repent
    (effect mandala-equipment (when (has_status actor mystic-sage-ame-mandala)

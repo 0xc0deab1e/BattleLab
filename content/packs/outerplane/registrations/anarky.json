@@ -67,14 +67,6 @@
           "observation": "observations/anarky.md"
         },
         {
-          "subject": "캐릭터별 협공 클립·협공 정책",
-          "specification": "협공 전용 클립과 해당 협공의 최소 HP 비율 아군 실드는 일반 기본기 대체 동작에 포함하지 않는다.",
-          "missing": "캐릭터별 협공 클립·협공 정책",
-          "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "협공 전용 클립과 해당 협공의 최소 HP 비율 아군 실드는 일반 기본기 대체 동작에 포함하지 않는다.",
-          "observation": "observations/anarky.md"
-        },
-        {
           "subject": "전용장비의 대상 속성별 수치",
           "specification": "암속성 대상 받는 피해 전용장비 주옵션은 지원하지 않는다.",
           "missing": "전용장비의 대상 속성별 수치",

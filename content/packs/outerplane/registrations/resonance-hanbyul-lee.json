@@ -69,22 +69,6 @@
           "observation": "observations/resonance-hanbyul-lee.md"
         },
         {
-          "subject": "generic-buff-steal",
-          "specification": "S3 최고 공격력 적 강화 2개 강탈 및 협공 시 강화 강탈",
-          "missing": "이름을 모르는 강화 효과 개수 기반 이전",
-          "required": "이름을 모르는 강화 효과 개수 기반 이전",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/resonance-hanbyul-lee.md"
-        },
-        {
-          "subject": "protected-quantified-hit",
-          "specification": "S3 정량 HP 비례 타격과 반응 차단의 동시 실행",
-          "missing": "정량 타격과 적 반응 억제 결합",
-          "required": "정량 타격과 적 반응 억제 결합",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/resonance-hanbyul-lee.md"
-        },
-        {
           "subject": "dynamic-ultimate-cooldown",
           "specification": "B3 지속성 아군 각자의 필살기 쿨타임 감소",
           "missing": "대상 필살기 ID를 런타임으로 발견해 감소",

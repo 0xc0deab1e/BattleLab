@@ -222,7 +222,7 @@ let gearPriorityTriggersAtMostOnceBetweenOwnerTurns equipment enabled =
     eq true (g.Numerator < 100I * g.Denominator)
 
 [<Test>]
-let assistsUseTheExistingBasicSkillFallback () =
+let assistsUseDedicatedClipAndGuaranteedGift () =
     let result=run (standardTarget+"""
     (unit partner (stats (speed 80) (max_hp 5000))
       (skill call (input_targets enemies 1) (effect partner (targets other_allies (assist)))))
@@ -233,8 +233,8 @@ let assistsUseTheExistingBasicSkillFallback () =
       (fighter e foe red)
       (act a call e))
     """)
-    eq ["call",0;"santa-cannon",0] (ordered result)
-    eq 217 (10000-result.State.Units["e"].Hp)
+    eq ["call",0;"cooperative-strike",0] (ordered result)
+    eq 140 (10000-result.State.Units["e"].Hp)
     let l=result.State.Units["l"]
     eq 3 (stacks l boxes)
     eq (Rational.ofInt 10) l.Gauge

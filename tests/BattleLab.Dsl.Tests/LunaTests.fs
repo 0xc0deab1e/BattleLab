@@ -37,11 +37,11 @@ let private lab = """
 (unit witness (stats (speed 1) (max_hp 100))
  (skill hold (input_targets none))
  (skill counter-hit (input_targets enemies 1) (effect hit (targets chosen (damage 1))))
- (passive (trigger counter-next attack_contact enemy unlimited (target owner) (kind counter)
+ (passive (trigger counter-next attack_contact enemy (per_action 1) (target owner) (kind counter)
    (targets (role event_source)) (use_skill counter-hit keep)))
- (passive (trigger revenge-next attack_contact enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
- (passive (trigger swift-next attack_contact enemy unlimited (target owner) (kind swift_response) (targets self (ap 4))))
- (passive (trigger observe-hit attack_contact enemy unlimited (target owner) (targets self (gauge 2%p)))))
+ (passive (trigger revenge-next attack_contact enemy (per_action 1) (target owner) (kind revenge) (targets self (ap 2))))
+ (passive (trigger swift-next attack_contact enemy (per_action 1) (target owner) (kind swift_response) (targets self (ap 4))))
+ (passive (trigger observe-hit attack_contact enemy (per_action 1) (target owner) (targets self (gauge 2%p)))))
 """
 
 let private fromPack id =

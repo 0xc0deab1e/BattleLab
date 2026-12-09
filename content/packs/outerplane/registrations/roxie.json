@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/roxie-growth-crit",
         "outerplane/outerplane-effectiveness-up",
-        "outerplane/sigma-shock"
+        "outerplane/sigma-shock",
+        "outerplane/roxie-tornado-advantage"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -32,10 +33,11 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000082.json",
         "https://annoucements.outerplane.vagames.co.kr/2026/04/20/260421_update_kr/",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치확 분리",
-      "scope": "속도형 아군 추가타, 효과 적중, 게이지, 감전 및 약화 연장",
+      "scope": "속도형 아군 추가타, 효과 적중, 게이지, 감전 및 약화 연장, S3 전 단계 공격 상성 우위",
       "observations": [
         "observations/roxie.md"
       ],
@@ -55,18 +57,22 @@
         {
           "rule": "속도형 아군 추가타, 효과 적중, 게이지, 감전 및 약화 연장",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "GV1.11.801 2000082_3_2와 설명의 공격 상성 우위",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "강제 유리 상성의 정확한 명중·피해 경로는 미지원입니다."
+        "강제 유리 상성의 명중 등 부수 규칙은 미확인."
       ],
       "omissions": [
         {
-          "subject": "강제 우위 상성 및 감전 AP",
-          "specification": "강제 우위 상성 및 감전 AP",
+          "subject": "감전 AP",
+          "specification": "감전 AP 감소",
           "missing": "원본 해석 또는 현재 엔진의 대상별 실행 지원",
           "required": "고정 원본과 재현 가능한 관측 또는 공용 엔진 기능",
-          "impact": "항상 우위 상성의 명중·피해 정책과 감전 AP 효과는 반영하지 않음.",
+          "impact": "감전 AP 효과는 반영하지 않음.",
           "observation": "observations/roxie.md"
         },
         {
@@ -98,6 +104,29 @@
       "evidence": [
         {
           "rule": "4성 및 6성 아군 치명 확률 각 +3%p",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "roxie-tornado-advantage",
+      "kind": "status",
+      "name": "Roxie Tornado Attack Advantage",
+      "file": "statuses/roxie-tornado-advantage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/roxie",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "S3 전 단계 공격 상성 우위",
+      "evidence": [
+        {
+          "rule": "BT_DMG_ELEMENT_SUPERIORITY 2000082_3_2",
           "level": "SourceDerived"
         }
       ],

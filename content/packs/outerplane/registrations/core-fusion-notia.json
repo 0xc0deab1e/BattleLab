@@ -22,6 +22,7 @@
       "dependencies": [
         "outerplane/core-fusion-notia-fierce-offensive",
         "outerplane/core-fusion-notia-poison",
+        "outerplane/core-fusion-notia-poison-amplification",
         "outerplane/core-fusion-notia-team-attack-base",
         "outerplane/core-fusion-notia-team-attack-high",
         "outerplane/outerplane-attack-down",
@@ -42,7 +43,7 @@
       "observations": [
         "observations/core-fusion-notia.md"
       ],
-      "scope": "축적 중독·폭발·적 행동에 반응하는 결정 쇄도·매서운 공세·S1/S3 게이지·보스 중독·성장/장비",
+      "scope": "축적 중독·폭발·적 행동에 반응하는 결정 쇄도·매서운 공세·S1/S3 게이지·보스 중독·성장/장비 · +10 장비 착용 시 살아 있는 보유자의 아군 중독 피해 +50%",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
@@ -64,14 +65,6 @@
           "specification": "게임 내 장비 주옵션 및 계정 합산과의 동치",
           "missing": "장비 수치 조립·관측",
           "required": "장비 수치 조립·관측",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/core-fusion-notia.md"
-        },
-        {
-          "subject": "dot-family-aura",
-          "specification": "장비 +10 전체 아군 중독 피해 +50%",
-          "missing": "대상에 따라 DoT 배율 효과 적용",
-          "required": "대상에 따라 DoT 배율 효과 적용",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/core-fusion-notia.md"
         },
@@ -211,6 +204,37 @@
       "evidence": [
         {
           "rule": "초월 팀 능력치: 조립된 소유자 값과 중복하지 않음",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "core-fusion-notia-poison-amplification",
+      "kind": "status",
+      "name": "core fusion notia poison amplification",
+      "file": "statuses/core-fusion-notia-poison-amplification.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://kr.outerpedia.com/characters/core-fusion-notia",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/core-fusion-notia.md"
+      ],
+      "scope": "+10 장비 착용 시 살아 있는 보유자의 아군 중독 피해 +50%",
+      "evidence": [
+        {
+          "rule": "+10 장비 착용 시 살아 있는 보유자의 아군 중독 피해 +50%",
           "level": "SourceDerived"
         }
       ],

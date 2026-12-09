@@ -6,7 +6,9 @@
       "name": "Vlada",
       "file": "units/vlada.battle",
       "dependencies": [
+        "outerplane/outerplane-ee-target-damage-plus10",
         "outerplane/vlada-burn",
+        "outerplane/vlada-static-ee-attack",
         "outerplane/vlada-team-growth"
       ],
       "implementation": "Partial",
@@ -18,7 +20,8 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json"
       ],
       "baseline": "GV1.11.801 / 2026-12-08",
       "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
@@ -36,19 +39,11 @@
       ],
       "omissions": [
         {
-          "subject": "+10 공격력 및 지속 대상 주옵션",
-          "specification": "+10 공격력 및 지속 대상 주옵션",
-          "missing": "공격력 +20%를 조립 스탯에 다시 덧붙이지 않으며 수동용 결합 게이트와 장비 주옵션 값 확인을 남깁니다.",
+          "subject": "전용장비 단계별 주옵션 및 보조 AP",
+          "specification": "단계별 속성 조건부 피해와 별도 AP",
+          "missing": "강화 +0~+9 수치, 보조 AP 옵션 및 비정량 피해는 미반영.",
           "required": "equipment-stat-assembly",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
-          "observation": "observations/vlada.md"
-        },
-        {
-          "subject": "전용 협공 화상",
-          "specification": "전용 협공 화상",
-          "missing": "협공은 현재 기본 S1 경로이고 별도 확률/클립은 분리하지 않았습니다.",
-          "required": "assist-clips",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
+          "impact": "강화 +10의 정량 공격 부분만 반영",
           "observation": "observations/vlada.md"
         },
         {
@@ -138,6 +133,33 @@
       ],
       "limitations": [
         "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "vlada-static-ee-attack",
+      "kind": "status",
+      "name": "+10 공격력 +20%",
+      "file": "statuses/vlada-static-ee-attack.battle",
+      "scope": "수동 스탯의 전용장비 비율 보정",
+      "baseline": "GV 1.11.801",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json"
+      ],
+      "observations": [
+        "observations/vlada.md"
+      ],
+      "evidence": [
+        {
+          "rule": "attack rate +20%, 장비 강화 단계 10 이상",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "조립 스탯에는 중복 가산하지 않습니다."
       ],
       "omissions": []
     }

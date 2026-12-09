@@ -18,7 +18,8 @@
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-speed-down",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/kuro-static-ee-effectiveness"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -67,14 +68,6 @@
           "specification": "S2 특수 그룹과 팀 중첩 시점",
           "missing": "원본 추가 그룹 26의 효과/시점과 광역에서 처치·약화·표식이 한꺼번에 생길 때 게임의 중첩 횟수 미검증.",
           "required": "proc-boundary",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
-          "observation": "observations/kuro.md"
-        },
-        {
-          "subject": "장비 수동 효과 적중",
-          "specification": "장비 수동 효과 적중",
-          "missing": "계정 스탯 조립에 +100이 포함되며 중복 가산하지 않습니다. 수동 설정 시 별도 능력치에 반영해야 합니다.",
-          "required": "equipment-stat-assembly",
           "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
           "observation": "observations/kuro.md"
         },
@@ -272,6 +265,33 @@
       ],
       "limitations": [
         "인게임 검증은 수행하지 않았습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "kuro-static-ee-effectiveness",
+      "kind": "status",
+      "name": "장비 효과 적중 +100%",
+      "file": "statuses/kuro-static-ee-effectiveness.battle",
+      "scope": "수동 스탯의 전용장비 비율 보정",
+      "baseline": "GV 1.11.801",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json"
+      ],
+      "observations": [
+        "observations/kuro.md"
+      ],
+      "evidence": [
+        {
+          "rule": "effectiveness rate +100%, 장비 강화 단계 1 이상",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "조립 스탯에는 중복 가산하지 않습니다."
       ],
       "omissions": []
     }

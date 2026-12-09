@@ -105,7 +105,14 @@ let equipmentPlusTenProtectsActualDeathSentenceContacts (equipment: string) prot
         " (fighter a dummy red)"
         " (act e death-sentence a))" ]
     let result = run source
-    eq [protectedContact] (result.Events |> List.choose (function UnquantifiedAttackHit (_, "a", blocked) -> Some blocked | DamageResolved row when row.Context.TargetId = "a" && row.Context.Profile.Kind = AttackDamageKind -> Some false | _ -> None))
+    let policies =
+        result.Events
+        |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = "a" && row.Context.Profile.Kind = AttackDamageKind ->
+                Some (row.Context.Profile.Policy.SuppressedResponses = set [SuppressCounter; SuppressRevenge; SuppressSwiftResponse])
+            | _ -> None)
+        |> List.distinct
+    eq [protectedContact] policies
     eq (Rational.ofInt 500) (EffectiveStats.value result.State result.State.Units["e"] EffectivenessStat)
 
 [<TestCase(1,0,83)>]

@@ -1,6 +1,15 @@
 (unit bryn
  (stats (speed 124) (max_hp 4396) (attack 1134) (defense 275) (critical_rate 5%) (critical_damage 150%) (effectiveness 140) (resilience 100))
  (element fire) (battle_type mage) (growth_range 3 6) (ultimate dream-stage)
+ (assist_skill cooperative-strike)
+ (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
+   (effect attack (targets chosen (integer_damage 1000 roll (hit 250 4 reuse))))
+   (effect barrier (each self (apply_for bryn-barrier 1 (* 30% (stat actor attack)))))
+   (level 2 (effect attack (targets chosen (integer_damage 1050 roll (hit 250 4 reuse)))))
+   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 250 4 reuse)))))
+   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 250 4 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 250 4 reuse))))))
+
  (skill fan-service-time (slot 1)
    (display_name "팬 서비스 타임!")
    (input_targets enemies 1)

@@ -44,22 +44,6 @@
           "required": "weakness-gauge-chain-backup",
           "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
           "observation": "observations/caren.md"
-        },
-        {
-          "subject": "arbitrary-buff-theft",
-          "specification": "S2 강탈 대상은 특정 상태 ID가 아닌 적의 임의 강화 1/2개여야 한다. 해제로 바꾸지 않았다.",
-          "missing": "S2 강탈 대상은 특정 상태 ID가 아닌 적의 임의 강화 1/2개여야 한다. 해제로 바꾸지 않았다.",
-          "required": "arbitrary-buff-theft",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
-          "observation": "observations/caren.md"
-        },
-        {
-          "subject": "variant-action-response-policy",
-          "specification": "B3에서만 정량 공격과 적 반응 차단을 함께 설정할 수 없어 정량 공격을 보존했다.",
-          "missing": "B3에서만 정량 공격과 적 반응 차단을 함께 설정할 수 없어 정량 공격을 보존했다.",
-          "required": "variant-action-response-policy",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
-          "observation": "observations/caren.md"
         }
       ],
       "localizedNames": {

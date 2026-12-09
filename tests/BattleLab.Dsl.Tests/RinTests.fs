@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read file = file, File.ReadAllText(Path.Combine(root, file))
 let private pack =
-    [ "units/rin.battle"; "statuses/outerplane-critical-up.battle"; "statuses/rin-shura-critical.battle"
+    [ "units/rin.battle"; "statuses/outerplane-critical-up.battle"; "statuses/rin-shura-critical.battle"; "statuses/rin-shura-advantage.battle"
       "statuses/rin-doujikiri-attack.battle"; "statuses/rin-growth-critical.battle" ] |> List.map read
 
 let private run source = Dsl.loadMany (("rin-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -176,7 +176,7 @@ let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
     let target = if ""="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
     let scenario = $"""
-    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%))
       (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
     
     (scenario (seed 89) (max_turns 1)
@@ -207,7 +207,7 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
 
-[<TestCase("water", 235)>]
+[<TestCase("water", 282)>]
 [<TestCase("fire", 335)>]
 let enhancedShuraAddsFireTargetBonus element damage =
     let result = runCoefficient $"""

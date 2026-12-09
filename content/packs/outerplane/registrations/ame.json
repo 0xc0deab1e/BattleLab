@@ -12,7 +12,8 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000065.json",
         "https://www.youtube.com/watch?v=JKHIYrgk3xY",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "id": "ame",
       "file": "units/ame.battle",
@@ -38,10 +39,11 @@
         "outerplane/ame-pruning-15",
         "outerplane/ame-pruning-20",
         "outerplane/ame-pruning-25",
-        "outerplane/ame-growth-critical"
+        "outerplane/ame-growth-critical",
+        "outerplane/ame-bloom-advantage"
       ],
       "implementation": "Partial",
-      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP·B3 공격 한정 관통",
+      "scope": "형태 분기·광역 접촉·게이지·추가 턴·버스트·전정 치확·협공 AP·B3 공격 한정 관통, 사쿠라치루 상태 개화 및 B1–B3 공격 상성 우위",
       "evidence": [
         {
           "rule": "S3 경계와 강화별 지속시간, S1 확률, AP와 치확",
@@ -54,6 +56,10 @@
         {
           "rule": "꽃 형태별 스킬 및 버스트 원본 공격계수와 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "GV1.11.801 2000065_1_4 / 2000065_u_1_3와 설명의 공격 상성 우위",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -61,11 +67,11 @@
       ],
       "omissions": [
         {
-          "subject": "강제 상성 및 보스 피해",
-          "specification": "강제 상성 및 보스 피해",
+          "subject": "보스 피해",
+          "specification": "보스 피해 보정",
           "missing": "추가 조건을 적용할 대상과 전투 계약 확인",
           "required": "원본 효과 및 실전 관측 비교",
-          "impact": "개화/화람 및 버스트 원본 클립은 반영합니다. 강제 상성과 보스 피해 보정은 적용하지 않습니다.",
+          "impact": "개화/화람 및 버스트 원본 클립은 반영합니다. 보스 피해 보정은 적용하지 않습니다.",
           "observation": "observations/ame.md"
         },
         {
@@ -240,6 +246,29 @@
       "evidence": [
         {
           "rule": "4/6성에서 진영 치확 +3%p씩",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "ame-bloom-advantage",
+      "kind": "status",
+      "name": "Ame Bloom Attack Advantage",
+      "file": "statuses/ame-bloom-advantage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/characters/ame",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "사쿠라치루 상태 개화 및 B1–B3 공격 상성 우위",
+      "evidence": [
+        {
+          "rule": "BT_DMG_ELEMENT_SUPERIORITY 2000065_1_4 / 2000065_u_1_3",
           "level": "SourceDerived"
         }
       ],

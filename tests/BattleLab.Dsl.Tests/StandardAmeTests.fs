@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private pack =
     [ for file in ["units/ame.battle"; "statuses/ame-ume-ichirin.battle"; "statuses/ame-sakura-chiru.battle"
                    "statuses/ame-pruning-15.battle"; "statuses/ame-pruning-20.battle"; "statuses/ame-pruning-25.battle"
-                   "statuses/ame-growth-critical.battle"] do
+                   "statuses/ame-growth-critical.battle"; "statuses/ame-bloom-advantage.battle"] do
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
 let private run source = Dsl.loadMany (("ame-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
@@ -115,7 +115,7 @@ let assembledInputSkipsOwnPruningAndGrowthButRetainsAllyAndEntryAp () =
 let bloomingUsesSeparateBurstFilm tier damage =
     let b = if tier=0 then " enemy" else $" (burst {tier})"
     let result = run $"""
-    (unit dummy (element earth) (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (skill wait (input_targets none)))
+    (unit dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (skill wait (input_targets none)))
     (scenario (seed 89) (max_turns 1)
       (fighter a ame blue (gauge 100) (growth 5) (ap 160) (attack 100) (damage_increase 0%%) (critical_rate 0%%))
       (fighter enemy dummy red)

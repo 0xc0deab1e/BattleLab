@@ -61,14 +61,6 @@
           "observation": "observations/monad-iota.md"
         },
         {
-          "subject": "캐릭터별 협공 클립·협공 정책",
-          "specification": "암속 협공의 전용 피해 +50%·WG 추가 및 보조 클립을 일반 협공 보정으로 넘길 수 없다.",
-          "missing": "캐릭터별 협공 클립·협공 정책",
-          "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "암속 협공의 전용 피해 +50%·WG 추가 및 보조 클립을 일반 협공 보정으로 넘길 수 없다.",
-          "observation": "observations/monad-iota.md"
-        },
-        {
           "subject": "군중제어 상호 배타·종료 시 경계",
           "specification": "황금의 저주 1턴 행동 불가와 부여자 사망 종료는 적용한다. 수면·빙결·기절·석화와의 배타 처리 및 저주 적의 행동 턴 종료에 따른 공격·치명 피해 및 고유 저주 피해 보정은 관측과 더 세분한 계약이 필요하다.",
           "missing": "군중제어 상호 배타·종료 시 경계",

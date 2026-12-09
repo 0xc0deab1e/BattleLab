@@ -8,4 +8,4 @@
    (eligibility any false false true)
    (sequence
      (targets (life self dead) (remove outerplane-revival))
-     (targets (life self dead) (revive 1)))))
+     (targets (life self dead) (revive (if (< (stat target max_hp) 4) 1 (* (stat target max_hp) 30%)))))))

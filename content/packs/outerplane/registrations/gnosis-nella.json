@@ -59,14 +59,6 @@
           "observation": "observations/gnosis-nella.md"
         },
         {
-          "subject": "mixed-target-penetration",
-          "specification": "보스 상대 조건 관통 +30%를 혼합 광역에서 대상마다 적용할 수 없다.",
-          "missing": "보스 상대 조건 관통 +30%를 혼합 광역에서 대상마다 적용할 수 없다.",
-          "required": "mixed-target-penetration",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
-          "observation": "observations/gnosis-nella.md"
-        },
-        {
           "subject": "growth-assembly",
           "specification": "4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.",
           "missing": "4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.",

@@ -61,14 +61,6 @@
           "observation": "observations/francesca.md"
         },
         {
-          "subject": "dot-family-query",
-          "specification": "조건 판단은 해당 캐릭터의 두 출혈 ID에 한정되며 엔진에 출혈 종류 존재 판정은 없다. 폭발 동작은 출혈 종류 전체를 정산한다.",
-          "missing": "조건 판단은 해당 캐릭터의 두 출혈 ID에 한정되며 엔진에 출혈 종류 존재 판정은 없다. 폭발 동작은 출혈 종류 전체를 정산한다.",
-          "required": "자료 확인 또는 해당 범용 엔진 지원",
-          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
-          "observation": "observations/francesca.md"
-        },
-        {
           "subject": "per-clip-hit-effects",
           "specification": "원본 호출 지점은 첫 타격/세 번째 타격이지만 정수 클립은 단일 합산 정산 후 출혈을 적용한다. 애니메이션 스킵 클립은 별도 계산하지 않는다.",
           "missing": "원본 호출 지점은 첫 타격/세 번째 타격이지만 정수 클립은 단일 합산 정산 후 출혈을 적용한다. 애니메이션 스킵 클립은 별도 계산하지 않는다.",

@@ -35,8 +35,11 @@
 ## 제외
 
 - **weakness-gauge-chain-backup**: WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.
-- **equipment-action-response-policy**: +10에서만 S3 직후 적 반격/복수/신속 대응을 차단할 수 없어 장비에 의한 억제는 생략했다.
 - **stealth-target-priority**: S2 아군 은신은 선택/자동 공격/전체 공격에서의 대상 자격, 받는 피해 및 경계 규칙이 없어 대체하지 않았다.
 - **source-conditional-damage-mitigation**: 4성 출혈 대상에게 받는 피해 감소를 피해자에게 조건 없이 가산하면 범위가 달라져 생략했다.
 - **dynamic-periodic-source-stat**: 영원한 출혈의 효과 적중(7000‰)을 적용 시점에 스냅샷으로 취급했다. 틱 시점 원본 재평가, 강화 보정 합산 및 폭발 소비·잔여 턴 정산은 실전 대조가 필요하다.
 - **source-conflict**: B3 묘사의 광역화와 원본의 버스트 3 대상 레인지가 충돌한다. 광역은 공개 명세를 채택하고 계수는 원본을 사용했다.
+
+## 정량 타격의 반응 억제 후속
+
+전용장비 +10에서 S3 정량 타격에 반격·복수·신속 대응 억제를 적용한다. 기본 장비의 기존 효과는 유지한다. [GV1.11.801 원본](https://github.com/Sevih/outerpedia/tree/44ddcafa295d97314524c1616aa380a490c68da6/data/generated), [BattleLab 피해 정책](../../../../docs/DSL_GUIDE.md). 합성 전투에서 검증했으며 인게임 정산 경계는 미확인이다.

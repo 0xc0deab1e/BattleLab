@@ -10,7 +10,8 @@
         "outerplane/drakhan-ee-curse-enabled",
         "outerplane/drakhan-ee-enabled",
         "outerplane/drakhan-growth-critical-damage",
-        "outerplane/outerplane-critical-down"
+        "outerplane/outerplane-critical-down",
+        "outerplane/outerplane-ee-target-damage-plus10"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -23,7 +24,8 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
         "https://kr.outerpedia.com/equipment/royal-fang",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
       "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
@@ -39,11 +41,11 @@
       "limitations": [],
       "omissions": [
         {
-          "subject": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
-          "specification": "속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션",
-          "missing": "모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님",
+          "subject": "전용장비 단계별 주옵션 및 보조 AP",
+          "specification": "단계별 속성 조건부 피해와 별도 AP",
+          "missing": "강화 +0~+9 수치, 보조 AP 옵션 및 비정량 피해는 미반영.",
           "required": "equipment-main-option",
-          "impact": "메인 옵션(암속성 대상 피해 증가)과 보조 AP 옵션은 부여하지 않음",
+          "impact": "강화 +10의 정량 공격 부분만 반영",
           "observation": "observations/drakhan.md"
         },
         {

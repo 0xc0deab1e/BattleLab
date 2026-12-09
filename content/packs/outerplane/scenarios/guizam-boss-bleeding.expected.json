@@ -21,7 +21,8 @@
       "statuses": [
         "guizam-ee-boss",
         "guizam-ee-enabled",
-        "guizam-growth-critical-damage"
+        "guizam-growth-critical-damage",
+        "outerplane-ee-target-damage-plus10"
       ]
     },
     "e": {

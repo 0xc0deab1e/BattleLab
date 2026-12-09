@@ -47,7 +47,8 @@ let counterUsesAntipathyWithSkillLevelAndGear level seed equipment triggered rem
         eq "i" action.ActorId
         eq [ "d" ] action.Choice.Targets
     eq remaining result.State.Units["i"].Statuses.Count
-    eq 1000 result.State.Units["d"].Hp
+    let damage = [| 160; 175; 175; 190; 190 |]
+    eq (1000 - (if triggered then damage[level - 1] else 0)) result.State.Units["d"].Hp
 
 [<Test>]
 let preventionBlocksCounterAndItsGear () =
@@ -139,3 +140,21 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
        (act actor noble-swordcraft {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+
+[<Test>]
+let antipathyQuantifiesDamageAndOnlySuppressesCounter () =
+    let result = run """
+    (unit reaction-dummy (element earth) (stats (speed 80) (max_hp 1000))
+      (passive (trigger c attack_hit enemy unlimited (target owner) (kind counter) (targets self (ap 1))))
+      (passive (trigger r attack_hit enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
+      (passive (trigger s attack_hit enemy unlimited (target owner) (kind swift_response) (targets self (ap 4))))
+      (skill poke (input_targets enemies 1) (effect contact (targets chosen (attack_contact)))))
+    (scenario (seed 1) (max_turns 1)
+      (fighter d reaction-dummy red (gauge 100))
+      (fighter i idith blue (attack 100) (critical_rate 0%) (damage_increase 0%) (levels (antipathy 5)))
+      (act d poke i))
+    """
+    let hits = result.Events |> List.choose (function AttackHit hit -> Some(hit.Result.Context.SourceId, hit.Result.HpLost, hit.Result.Context.Profile.Policy.SuppressedResponses) | _ -> None)
+    eq [ "i", 190, Set.singleton SuppressCounter ] hits
+    eq 6 result.State.Units["d"].ActionPoints

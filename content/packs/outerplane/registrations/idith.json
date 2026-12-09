@@ -5,7 +5,7 @@
       "kind": "unit",
       "name": "Idith",
       "file": "units/idith.battle",
-      "scope": "앙심의 강화별 반격과 장비 정화, 귀족 검술의 방어력 증가, 삼연검 버스트·협공·6성 AP",
+      "scope": "앙심의 강화별 정량 반격과 적 반격 차단, 장비 정화, 귀족 검술의 방어력 증가, 삼연검 버스트·협공·6성 AP",
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 도감 표시값",
       "dependencies": [
         "outerplane/idith-defense-up-short",
@@ -18,7 +18,8 @@
         "https://outerpedia.com/characters/idith",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000010.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json"
       ],
       "observations": [
         "observations/idith.md"
@@ -38,15 +39,15 @@
         }
       ],
       "limitations": [
-        "직접 게임 측정이 아닌 공개 명세 기반의 비정량 접촉입니다."
+        "직접 게임 측정이 아닌 공개 명세와 고정 추출본 기반입니다."
       ],
       "omissions": [
         {
-          "subject": "앙심 반격 방지·장비·WG/체인",
-          "specification": "앙심 반격 방지·장비·WG/체인",
-          "missing": "일부 타격 분기의 피해 수치와 보호 또는 효과 계약",
-          "required": "원본 클립 확인 및 반응을 보존하는 정량 계약 검증",
-          "impact": "S1/S3·버스트는 정량화, S2는 기존 반격 방지 접촉을 유지합니다.",
+          "subject": "전용장비 수속성 주옵션과 WG·CP·체인",
+          "specification": "수속성 상대 전용장비 주옵션 및 WG·CP·체인",
+          "missing": "장비 값·조립 근거, 체인 효과",
+          "required": "원본·조립 근거 및 별도 작업",
+          "impact": "장비 주옵션과 WG·CP·체인 제외; S1–S3 및 버스트 피해 정량화.",
           "observation": "observations/idith.md"
         },
         {
@@ -55,14 +56,6 @@
           "missing": "복수 후보에서 원래 선택 규칙 확인 불가",
           "required": "다수 아군 관측",
           "impact": "다수 후보가 있으면 예약을 생략합니다.",
-          "observation": "observations/idith.md"
-        },
-        {
-          "subject": "방어력 상태 재부여",
-          "specification": "동일한 방어력 증가의 짧은/긴 지속",
-          "missing": "공통 상태에 개별 지속을 부여하는 기능",
-          "required": "개별 적용 지속과 재부여 규칙",
-          "impact": "짧은 변형과 공통 변형이 겹치는 조합은 모델 범위 밖입니다.",
           "observation": "observations/idith.md"
         }
       ],

@@ -72,22 +72,6 @@
           "observation": "observations/demiurge-lambda.md"
         },
         {
-          "subject": "generic-buff-steal",
-          "specification": "S3 5스택 이상 최고 공격력 적 강화 2개 강탈",
-          "missing": "이름을 모르는 강화 효과 개수 기반 이전",
-          "required": "이름을 모르는 강화 효과 개수 기반 이전",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/demiurge-lambda.md"
-        },
-        {
-          "subject": "protected-quantified-hit",
-          "specification": "5성 모든 공격 반응 차단과 원래 정량 피해를 동시에 적용",
-          "missing": "정량 타격과 적 반응 억제 결합",
-          "required": "정량 타격과 적 반응 억제 결합",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/demiurge-lambda.md"
-        },
-        {
           "subject": "buff-potency",
           "specification": "원본의 강화/감소 계층 중 BT_ENHANCE_ALL (−500‰)",
           "missing": "효과 강도 조정과 적용 대상 계약",

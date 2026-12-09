@@ -1,6 +1,16 @@
 (unit iota
+ (passive (equipment iota-ee-plus10 manual) (trigger iota-static-ee-effectiveness entered_battle owner 1 (targets self (apply iota-static-ee-effectiveness))))
  (stats (speed 132) (max_hp 4158) (attack 873) (defense 448) (critical_rate 5%) (critical_damage 150%) (effectiveness 180) (resilience 100))
  (element dark) (battle_type mage) (growth_range 3 6) (ultimate code-anubis)
+ (assist_skill cooperative-strike)
+ (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
+   (effect attack (targets chosen (integer_damage 1000 roll (hit 150 4 reuse) (hit 400 1 reuse))))
+   (effect priority (each chosen (attempt gauge_reduction 100% normal check (gauge -20%p))))
+   (level 2 (effect attack (targets chosen (integer_damage 1050 roll (hit 150 4 reuse) (hit 400 1 reuse)))))
+   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 150 4 reuse) (hit 400 1 reuse)))))
+   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 150 4 reuse) (hit 400 1 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 150 4 reuse) (hit 400 1 reuse))))))
+
  (skill code-khepri (slot 1)
    (display_name "코드 케프리")
    (input_targets enemies 1)

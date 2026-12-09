@@ -69,14 +69,6 @@
           "required": "장비 수치 조립·관측",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/eris.md"
-        },
-        {
-          "subject": "protected-quantified-hit",
-          "specification": "전용장비 +10 S3는 반격·복수·신속 대응을 막되 정량 피해도 입힘",
-          "missing": "정량 타격과 적 반응 억제 결합",
-          "required": "정량 타격과 적 반응 억제 결합",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/eris.md"
         }
       ]
     },

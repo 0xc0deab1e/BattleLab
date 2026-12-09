@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private files =
-    [ "units/iota.battle"
+    [ "units/iota.battle"; "statuses/iota-static-ee-effectiveness.battle"
       "statuses/iota-team-growth.battle"
       "statuses/outerplane-immortality.battle"
       "statuses/outerplane-invincibility.battle"

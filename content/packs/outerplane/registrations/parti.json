@@ -55,14 +55,6 @@
           "required": "자료 확인 또는 해당 범용 엔진 지원",
           "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
           "observation": "observations/parti.md"
-        },
-        {
-          "subject": "dot-family-query",
-          "specification": "S2 추가타의 화상 조건은 파르티의 화상 ID만 인식한다. S3 폭발은 모든 화상 종류를 인식한다.",
-          "missing": "S2 추가타의 화상 조건은 파르티의 화상 ID만 인식한다. S3 폭발은 모든 화상 종류를 인식한다.",
-          "required": "자료 확인 또는 해당 범용 엔진 지원",
-          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
-          "observation": "observations/parti.md"
         }
       ],
       "localizedNames": {

@@ -23,6 +23,7 @@
         "outerplane/outerplane-silence",
         "outerplane/outerplane-stun",
         "outerplane/resonance-eliza-bleed",
+        "outerplane/resonance-eliza-bleed-amplification",
         "outerplane/resonance-eliza-bleed-six",
         "outerplane/resonance-eliza-defense-erosion",
         "outerplane/resonance-eliza-domain",
@@ -44,7 +45,7 @@
       "observations": [
         "observations/resonance-eliza.md"
       ],
-      "scope": "출혈과 폭발, 게이지·기절·버스트·침묵 면역·진 선혈의 영역·5/6성 및 양 장비 효과",
+      "scope": "출혈과 폭발, 게이지·기절·버스트·침묵 면역·진 선혈의 영역·5/6성 및 양 장비 효과 · 4성부터 살아 있는 보유자의 아군 출혈 피해 +100%",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
@@ -70,26 +71,10 @@
           "observation": "observations/resonance-eliza.md"
         },
         {
-          "subject": "dot-family-aura",
-          "specification": "4성 출혈 효과 증폭, 다른 캐릭터가 만든 출혈에도 5성·행동 후 반응 적용",
-          "missing": "출혈 가족 존재 조건과 대상 DoT 피해 배율/상한 조정",
-          "required": "출혈 가족 존재 조건과 대상 DoT 피해 배율/상한 조정",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/resonance-eliza.md"
-        },
-        {
           "subject": "conditional-damage-cap",
           "specification": "진 선혈의 영역의 즉시 피해 5000 상한",
           "missing": "상태에 따른 피해 상한 수치/계층",
           "required": "상태에 따른 피해 상한 수치/계층",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/resonance-eliza.md"
-        },
-        {
-          "subject": "protected-quantified-hit",
-          "specification": "+10 전용장비 아래 정량 타격과 적 반응 억제를 결합",
-          "missing": "정량 타격과 적 반응 억제 결합",
-          "required": "정량 타격과 적 반응 억제 결합",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/resonance-eliza.md"
         }
@@ -275,6 +260,37 @@
       "evidence": [
         {
           "rule": "장비 기본 효과 적중 +100%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "resonance-eliza-bleed-amplification",
+      "kind": "status",
+      "name": "resonance eliza bleed amplification",
+      "file": "statuses/resonance-eliza-bleed-amplification.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/09/21/0922pne/",
+        "https://kr.outerpedia.com/characters/resonance-eliza",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
+      "observations": [
+        "observations/resonance-eliza.md"
+      ],
+      "scope": "4성부터 살아 있는 보유자의 아군 출혈 피해 +100%",
+      "evidence": [
+        {
+          "rule": "4성부터 살아 있는 보유자의 아군 출혈 피해 +100%",
           "level": "SourceDerived"
         }
       ],

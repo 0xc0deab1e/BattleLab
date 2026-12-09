@@ -55,14 +55,6 @@
           "observation": "observations/bryn.md"
         },
         {
-          "subject": "협공 전용 실드/클립",
-          "specification": "협공 전용 실드/클립",
-          "missing": "별도 협공 정의 대신 공통 S1 경로를 사용하며 협공 종료의 전용 30% 공격력 실드를 생략했습니다.",
-          "required": "assist-clips",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
-          "observation": "observations/bryn.md"
-        },
-        {
           "subject": "WG/체인",
           "specification": "WG/체인",
           "missing": "약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.",

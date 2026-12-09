@@ -8,7 +8,6 @@
       "dependencies": [
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-defense-up",
-        "outerplane/rhona-boss-penetration",
         "outerplane/rhona-ee-active",
         "outerplane/rhona-ee-speed",
         "outerplane/rhona-ee-water",
@@ -55,14 +54,6 @@
           "subject": "assist-clips",
           "specification": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
           "missing": "협공은 기본기 대체 모델; 원본 전용 계수·협공 부가 효과 미적용",
-          "required": "자료 확인 또는 해당 범용 엔진 지원",
-          "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
-          "observation": "observations/rhona.md"
-        },
-        {
-          "subject": "per-target-penetration",
-          "specification": "보스에게만 관통 +30%p인 광역/2대상 공격의 비율 관통은 현재 정수 피해 DSL에서 대상별로 별도 전달할 수 없다.",
-          "missing": "보스에게만 관통 +30%p인 광역/2대상 공격의 비율 관통은 현재 정수 피해 DSL에서 대상별로 별도 전달할 수 없다.",
           "required": "자료 확인 또는 해당 범용 엔진 지원",
           "impact": "해당 효과/경계는 부분 구현 또는 제외로 표시됨",
           "observation": "observations/rhona.md"
@@ -224,38 +215,6 @@
       "kind": "status",
       "name": "rhona-ee-speed",
       "file": "statuses/rhona-ee-speed.battle",
-      "dependencies": [],
-      "implementation": "Implemented",
-      "verification": "Tested",
-      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "sources": [
-        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
-        "https://kr.outerpedia.com/characters/rhona",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
-      ],
-      "observations": [
-        "observations/rhona.md"
-      ],
-      "scope": "고정 원본에 따른 캐릭터 전용 상태",
-      "evidence": [
-        {
-          "rule": "고정 원본에 따른 캐릭터 전용 상태",
-          "level": "SourceDerived"
-        }
-      ],
-      "limitations": [],
-      "omissions": []
-    },
-    {
-      "id": "rhona-boss-penetration",
-      "kind": "status",
-      "name": "rhona-boss-penetration",
-      "file": "statuses/rhona-boss-penetration.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",
