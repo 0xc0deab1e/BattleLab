@@ -27,6 +27,10 @@
       ],
       "evidence": [
         {
+          "rule": "GV 1.11.801 2000050_u_3: B3 AP +50은 MY_TEAM에 1회",
+          "level": "SourceDerived"
+        },
+        {
           "rule": "스킬 단계별 회복/확률, CT, 버스트 AP, 장비 수치",
           "level": "SourceDerived"
         },

@@ -182,3 +182,20 @@ let sourceWgUsesExistingBreakStateTransition () =
     eq ["b"] (result.Events |> List.choose (function BreakEntered id -> Some id | _ -> None))
     eq false (result.Events |> List.exists (function BreakRecovered _ -> true | _ -> false))
     eq true (result.Events |> List.exists (function ActionSkipped(turn,ActionBlocked) when turn.ActorId = "b" -> true | _ -> false))
+
+[<Test>]
+let registeredC1LedgerCapsOnlyThisScenarioAndKeepsExplicitGrantOrder () =
+    let source = File.ReadAllText(Path.Combine(pack, "scenarios/resource-ledger-c1.battle"))
+    let result = run ["mystic-sage-ame"; "gnosis-nella"] source
+    eq 65 result.State.Units["a"].ActionPoints
+    eq 50 result.State.Units["n"].ActionPoints
+    eq 32 (cp "blue" result)
+    eq 2 (cp "red" result)
+    eq ["b",4; "c",4] (amounts result)
+    let meaningful =
+        result.Events |> List.choose (function
+            | ChainPointsChanged("blue", before, after) -> Some("cp", before, after)
+            | ActionPointsChanged("a", before, after) -> Some("ap", before, after)
+            | SkillUsed trace when trace.Action.ActorId = "a" -> Some("skill", 0, 0)
+            | _ -> None)
+    eq [("ap",185,225); ("cp",7,27); ("ap",225,65); ("skill",0,0); ("cp",27,32)] meaningful
