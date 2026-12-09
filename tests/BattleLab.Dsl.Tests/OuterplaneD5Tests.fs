@@ -1,0 +1,184 @@
+module BattleLab.Dsl.OuterplaneD5Tests
+
+open System.IO
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Dsl.Tests
+open BattleLab.Engine
+open NUnit.Framework
+
+let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs")
+let private outerplane = Path.Combine(root, "outerplane")
+let private document path = path, File.ReadAllText path
+let private compile units gear text =
+    [ yield document (Path.Combine(outerplane, "rules/class-ap-gv1.11.801.battle"))
+      yield document (Path.Combine(outerplane, "rules/pve-observed-cp-gv1.11.801.battle"))
+      if not (List.isEmpty units) then
+          yield! Directory.GetFiles(Path.Combine(outerplane, "statuses"), "*.battle")
+                 |> Array.sort |> Array.map document
+      for id in units do yield document (Path.Combine(outerplane, "units", id + ".battle"))
+      for id in gear do yield document (Path.Combine(outerplane, "equipment", id + ".battle"))
+      yield document (Path.Combine(root, "synthetic/units/reserve.battle"))
+      yield "d5-case.battle", text ]
+    |> Dsl.loadMany |> ok
+
+let private run units gear text = compile units gear text |> Scenario.run |> ok
+let private ap (id: string) (state: BattleState) = state.Units[id].ActionPoints
+let private cp team (state: BattleState) = state.TeamChainPoints |> Map.tryFind team |> Option.defaultValue 0
+
+[<TestCase("defender", 5)>]
+[<TestCase("attacker", 5)>]
+[<TestCase("striker", 5)>]
+[<TestCase("mage", 5)>]
+[<TestCase("healer", 5)>]
+[<TestCase("ranger", 20)>]
+[<TestCase("speed", 20)>]
+[<TestCase("unknown", 0)>]
+let naturalTurnApUsesKnownClassAliasesWithoutStacking kind amount =
+    let result = run [] [] $"""
+      (unit candidate (battle_type {kind}) (stats (speed 100) (max_hp 1000))
+        (skill wait (input_targets none)))
+      (scenario (seed 7) (max_turns 1)
+        (enable_rule outerplane-natural-turn-ap (team blue))
+        (enable_rule outerplane-ranger-natural-turn-ap (team blue))
+        (fighter a candidate blue (gauge 100) (ap 9))
+        (fighter b reserve red)
+        (act a wait))"""
+    eq (9 + amount) (ap "a" result.State)
+
+[<TestCase(false, 0)>]
+[<TestCase(true, 25)>]
+let exactKnownStrikerSlotPaysAfterOrdinarySelectedAction enabled expected =
+    let rules =
+        if enabled then "(enable_rule outerplane-natural-turn-ap (team blue)) (enable_rule outerplane-striker-basic-finish-ap (team blue))"
+        else ""
+    let result = run ["delta"] [] $"""
+      (scenario (seed 19) (max_turns 1)
+        {rules}
+        (fighter a delta blue (growth 3) (gauge 100) (attack 10) (critical_rate 0%%))
+        (fighter x reserve red (max_hp 10000) (weakness_gauge 10))
+        (act a delta-burst x))"""
+    eq expected (ap "a" result.State)
+    eq 9 result.State.Units["x"].WeaknessGauge.Value.Current
+
+[<TestCase(true, 35, 25)>]
+[<TestCase(false, 0, 0)>]
+let defenderAndHealerSettlePositiveAreaDamageOnlyOnce enabled def heal =
+    let rules =
+        if enabled then "(enable_rule outerplane-defender-hit-ap (team blue)) (enable_rule outerplane-healer-ally-hit-ap (team blue))"
+        else ""
+    let result = run [] [] $"""
+      (unit attacker (stats (speed 100) (attack 10) (max_hp 1000))
+        (skill area (input_targets none) (skill_class attack) (damage_policy area allow_revival)
+          (effect first (targets enemies (integer_damage 1000 normal (hit 500 2 reuse))))
+          (effect repeat (targets enemies (integer_damage 1000 normal)))))
+      (unit defender (battle_type defender) (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (unit healer (battle_type healer) (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (scenario (seed 7) (max_turns 1)
+       {rules}
+       (fighter a attacker red (gauge 100))
+       (fighter d defender blue) (fighter h healer blue) (fighter b reserve blue)
+       (act a area))"""
+    eq def (ap "d" result.State)
+    eq heal (ap "h" result.State)
+    eq 980 result.State.Units["d"].Hp
+    eq 980 result.State.Units["h"].Hp
+
+[<TestCase("water", true, 4)>]
+[<TestCase("water", false, 0)>]
+[<TestCase("fire", true, 0)>]
+let observedMixedPveCpUsesActingColorRatherThanTeamRepresentative actor enabled expected =
+    let rules = if enabled then "(enable_rule outerplane-pve-observed-isolated-color-cp (team blue))" else ""
+    let result = run [] [] $"""
+      (unit fire (element fire) (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (unit water (element water) (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (scenario (seed 7) (max_turns 1) {rules}
+       (fighter anchor fire blue)
+       (fighter acting {actor} blue (gauge 100))
+       (fighter same-as-anchor fire blue)
+       (fighter b reserve red)
+       (act acting wait))"""
+    eq expected (cp "blue" result.State)
+    eq 0 (cp "red" result.State)
+    let awards = result.Events |> List.choose (function ChainPointsChanged("blue",before,after) -> Some(after-before) | _ -> None)
+    eq (if expected=0 then [] else [expected]) awards
+
+[<Test>]
+let innateRangerTwentyAndMageCharmAllowActualAmeSecondBurstOnTheExtraTurn () =
+    let script = Path.Combine(__SOURCE_DIRECTORY__, "../../examples/recipes/d5-ame-class-ap.battle")
+    let result = run ["mystic-sage-ame"] ["talisman-mages-charm"] (File.ReadAllText script)
+    let apTimeline = result.Events |> List.choose (function ActionPointsChanged("a",before,after) -> Some(before,after) | _ -> None)
+    eq [(70,90); (90,120); (120,0)] apTimeline
+    eq [("sacred-paw",0); ("time-of-enlightenment",2)]
+       (result.Events |> List.choose (function
+        | SkillUsed t when t.Action.ActorId = "a" && t.Action.Kind = Selected -> Some(t.Action.Choice.SkillId,t.Action.Choice.BurstLevel)
+        | _ -> None))
+    eq 0 (ap "a" result.State)
+
+[<Test>]
+let classRuleAndActualParentBurstEchoArePreservedAcrossSearchSweepSeedAndExact () =
+    let scenario = compile ["sterope"] [] """
+      ; A synthetic entry buff avoids consuming an unrelated turn on setup.
+      (rule echo-fixture (scope unit)
+        (passive (trigger buff entered_battle owner 1 (targets self (apply outerplane-defense-up)))))
+      (scenario (seed 7) (max_turns 1)
+        (enable_rule outerplane-natural-turn-ap (team blue))
+        (enable_rule echo-fixture (team blue))
+        (fighter a sterope blue (growth 4) (gauge 100) (attack 10) (critical_rate 0%) (ap 60))
+        (fighter x reserve red (max_hp 10000) (weakness_gauge 10)))"""
+    let wg (state: BattleState) = state.Units["x"].WeaknessGauge.Value.Current
+    let limits = { MaxDepth=1; MaxNodes=None }
+    let choice = ActionPolicy.Fixed { SkillId="shatter"; BurstLevel=1; Targets=["x"] }
+    let policies = [{ Scope=PolicyScope.Actor "a"; Policy=choice }]
+    let settings = { SearchSettings.Default with Policies=policies }
+    let goal =
+        { Scope=EvaluationScope.Final; InWindow=(fun _ -> true); Predicate=(fun view -> ap "a" view.State=5 && wg view.State=8) }
+    let metric (view: EvaluationContext) = decimal (wg view.State)
+    let objective = { Metric=metric; Direction=OptimizationDirection.Minimize }
+    let search = Scenario.prepare scenario |> ok |> SearchStart.Simulation |> Search.runWith settings limits |> ok
+    eq [(5,8)] (search.Paths |> List.map (fun path -> ap "a" path.FinalState, wg path.FinalState))
+    let sweep =
+        { Variables=[{ ActorId="a"; Field=InputField.Stat SpeedStat; Values=InputValues.Discrete [100m;101m] }]
+          MaxCombinations=None; Limits=limits; Window=None; Constraints=[]; Goal=Some goal; Objective=objective }
+    eq [Verdict.Yes;Verdict.Yes] ((Sweep.runWith policies sweep scenario |> ok).Combinations |> List.map (fun row -> (row.Evaluation |> ok).Exists))
+    let seeded =
+        { Seeds=SeedSet.Explicit [17UL;29UL]; MaxSeeds=None; Mode=SeedMode.Paths; Policies=policies
+          Window=None; Limits=limits; Goal=goal; Constraints=[]; Objective=objective; Quantiles=[] }
+    eq (Some 1.0) (SeedAnalysis.run seeded scenario |> ok).All.Value
+    let exact =
+        { Settings=settings; Mode=ExactMode.Single(fun context -> Seq.tryHead context.Choices); Limits=limits
+          Budget={ MaxAttempts=None; MaxSplits=None }; Goal=goal; Constraints=[]; Metric=metric; RetainLeaves=false }
+    eq [(8m,Rational.ofInt 1)] (ExactAnalysis.run exact scenario |> ok).Summary.Value.Distribution
+
+[<TestCase(1, 1)>]
+[<TestCase(2, 2)>]
+let carenHiddenS2UsesItsOwnRawWeaknessGaugeOnlyOnContact level amount =
+    let result = run ["caren"] [] $"""
+      (unit caller (stats (speed 200) (attack 10) (max_hp 1000))
+        (skill area (input_targets none) (skill_class attack) (damage_policy area allow_revival)
+          (effect attack (targets enemies (integer_damage 1000 normal)))))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a caller blue (gauge 100))
+        (fighter c caren blue (growth 3) (levels (disassembly-analysis {level})) (attack 50))
+        (fighter x reserve red (max_hp 10000) (weakness_gauge 10))
+        (fighter y reserve red (max_hp 9000) (weakness_gauge 10))
+        (act a area))"""
+    let trace = result.Events |> List.choose (function SkillUsed t when t.Action.ActorId="c" -> Some t | _ -> None)
+    eq ["disassembly-analysis"] (trace |> List.map (fun t -> t.Action.Choice.SkillId))
+    eq (10 - amount) result.State.Units["x"].WeaknessGauge.Value.Current
+    eq 10 result.State.Units["y"].WeaknessGauge.Value.Current
+
+[<TestCase(0, 1, 1)>]
+[<TestCase(1, 1, 1)>]
+[<TestCase(1, 5, 2)>]
+[<TestCase(2, 3, 2)>]
+[<TestCase(2, 5, 3)>]
+let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level amount =
+    let burstArg = if burst = 0 then "" else $"(burst {burst})"
+    let result = run ["demiurge-saeran"] [] $"""
+      (scenario (seed 7) (max_turns 1)
+        (fighter a demiurge-saeran blue (growth 3) (levels (carve-the-scar {level})) (attack 50) (gauge 100) (ap 200))
+        (fighter x reserve red (max_hp 10000) (weakness_gauge 10))
+        (act a carve-the-scar {burstArg} x))"""
+    eq (10 - amount) result.State.Units["x"].WeaknessGauge.Value.Current
+    eq (200 - [0; 100; 150][burst]) (ap "a" result.State)

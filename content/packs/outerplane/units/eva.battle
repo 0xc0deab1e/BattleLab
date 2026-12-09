@@ -7,9 +7,13 @@
   (effect attack (targets chosen (integer_damage 1350 roll (hit 250 4 reuse))))
   (effect lower-attack (each chosen
     (attempt outerplane-attack-down 30% normal check (apply outerplane-attack-down))))
-  (level 2 (effect attack (targets chosen (integer_damage 1450 roll (hit 250 4 reuse))))) (level 3 (effect attack (targets chosen (integer_damage 1550 roll (hit 250 4 reuse))))) (level 4 (effect attack (targets chosen (integer_damage 1650 roll (hit 250 4 reuse)))))
+  (level 2 (effect attack (targets chosen (integer_damage 1450 roll (hit 250 4 reuse))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2))))) (level 3 (effect attack (targets chosen (integer_damage 1550 roll (hit 250 4 reuse))))) (level 4 (effect attack (targets chosen (integer_damage 1650 roll (hit 250 4 reuse)))))
   (level 5 (effect lower-attack (each chosen
-    (attempt outerplane-attack-down 40% normal check (apply outerplane-attack-down))))))
+    (attempt outerplane-attack-down 40% normal check (apply outerplane-attack-down)))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
  (skill healing (slot 2) (display_name 치유합니다.) (input_targets allies 1)
   (cooldown 4) (cooldown_before_effects true)
    (effect recover (if (> burst_level 1)

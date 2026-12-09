@@ -158,6 +158,48 @@ let directAndMandalaRepentProtectOnlyAgainstAttackResponses (growth: int) gain =
     let afterDirect, _ = cast "ame" "repent" ["foe"] afterAlly
     eq (gain * 2) afterDirect.State.Units["foe"].ActionPoints
 
+[<TestCase(1,0,0,3,1,0)>]
+[<TestCase(2,1,80,4,2,0)>]
+[<TestCase(5,3,160,4,2,10)>]
+let mandalaRepentDoesNotInheritResourceFieldsFromPriorBurst (level: int) (burst: int) cost supportWg selectedWg explicitCp =
+    let sim = loadAme 3 $"""
+      (fighter ame mystic-sage-ame blue (growth 5) (gauge 101) (ap 160)
+        (levels (time-of-enlightenment 5) (repent {level})))
+      (fighter ally lab blue (gauge 100))
+      (fighter foe responder red (weakness_gauge 20))
+      """
+    let input = decision sim
+    let afterS2, supportEvents =
+        match Scenario.submit { SkillId = "time-of-enlightenment"; BurstLevel = burst; Targets = [] } input |> ok with
+        | TurnAdvanced(next, events) -> next, events
+        | step -> failwithf "Expected action, got %A" step
+    let afterAlly, reactionEvents = cast "ally" "idle" [] afterS2
+    let afterDirect, directEvents = cast "ame" "repent" ["foe"] afterAlly
+    let used skill events =
+        events |> List.pick (function
+            | SkillUsed trace when trace.Action.Choice.SkillId = skill -> Some trace
+            | _ -> None)
+    let support = used "time-of-enlightenment" supportEvents
+    let reaction = used "repent" reactionEvents
+    let selected = used "repent" directEvents
+    // TurnEnded has no action origin; the earlier S2 does not become the parent.
+    eq (Reaction, 0, None) (reaction.Action.Kind, reaction.Action.Choice.BurstLevel, reaction.ParentAction)
+    eq (Selected, 0, None) (selected.Action.Kind, selected.Action.Choice.BurstLevel, selected.ParentAction)
+    eq 3 ([support.Id; reaction.Id; selected.Id] |> List.distinct |> List.length)
+    let wg events =
+        events |> List.choose (function
+            | WeaknessGaugeChanged("foe", before, after, origin) -> Some (before - after, origin)
+            | _ -> None)
+    eq [supportWg, Some support.Id] (wg supportEvents)
+    // No confirmed independent WG amount for the automatic Mandala variant.
+    eq [] (wg reactionEvents)
+    eq [selectedWg, Some selected.Id] (wg directEvents)
+    eq (210 - cost) afterDirect.State.Units["ame"].ActionPoints
+    eq (if cost > 0 then [210, 210 - cost] else []) ((supportEvents @ reactionEvents @ directEvents) |> List.choose (function
+        | ActionPointsChanged("ame", before, after) -> Some (before, after)
+        | _ -> None))
+    eq explicitCp (afterDirect.State.TeamChainPoints |> Map.tryFind "blue" |> Option.defaultValue 0)
+
 [<TestCase(3, 2)>]
 [<TestCase(5, 3)>]
 let etherBoostWaivesCostButKeepsAmeBurstUnlocks (growth: int) maximum =

@@ -91,6 +91,24 @@ export async function verifyLibrary(request, compare) {
         assert.deepEqual(['x', 'y'].map(id => unit(id).weaknessGauge.current), [16, 16], demoPath);
         scenarios++;
 
+        // D5 rules are loaded explicitly; the registered library never enables them by default.
+        const d5Recipe = 'examples/recipes/d5-ame-class-ap.battle';
+        const d5Rule = 'content/packs/outerplane/rules/class-ap-gv1.11.801.battle';
+        const d5 = await run({ op: 'batch', documents: [
+            ...documents(['outerplane/mystic-sage-ame', 'outerplane/talisman-mages-charm', 'synthetic/reserve']),
+            ...await Promise.all([d5Rule, d5Recipe].map(async file => ({
+                file, source: await readFile(new URL('../../' + file, import.meta.url), 'utf8')
+            })))
+        ] }, d5Recipe);
+        assert.deepEqual(d5.events.filter(event => event.kind === 'skill_used')
+            .map(({ data }) => [data.action.actorId, data.action.skillId, data.action.burstLevel]),
+            [['a', 'sacred-paw', 0], ['a', 'time-of-enlightenment', 2]], d5Recipe);
+        assert.deepEqual(d5.events.filter(event => event.kind === 'action_points_changed' && event.data.unitId === 'a')
+            .map(({ data }) => [data.before, data.after]), [[70, 90], [90, 120], [120, 0]], d5Recipe);
+        assert.equal(d5.state.units.find(unit => unit.id === 'a').actionPoints, 0, d5Recipe);
+        assert.equal(d5.state.turnsConsumed, '2', d5Recipe);
+        scenarios++;
+
         const source = fileURLToPath(new URL('../../examples/', import.meta.url));
         const relay = await run({ op: 'batch', documents: await Promise.all(['scenarios/relay.battle', 'content/relay.battle']
             .map(async file => ({ file, source: (await readInside(source, file)).toString('utf8') }))) }, 'original relay');

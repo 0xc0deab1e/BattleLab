@@ -55,6 +55,8 @@ let teamSupportDoesNotReduceCastersCooldown (level: int) allyCooldown ownCooldow
 [<TestCase(2, 80, false, 0, false)>]
 [<TestCase(3, 120, false, 5, false)>]
 [<TestCase(3, 120, true, 5, true)>]
+[<TestCase(1, 60, true, 1, true)>]
+[<TestCase(2, 80, true, 1, true)>]
 let shatterTestsBuffBeforeBurstSpeedAndPreservesTarget burst (cost: int) preBuff stacks echo =
     let first = if preBuff then " (act s fight-ferociously)" else ""
     let maxTurns = if preBuff then 3 else 1
@@ -67,7 +69,7 @@ let shatterTestsBuffBeforeBurstSpeedAndPreservesTarget burst (cost: int) preBuff
             $"(scenario (seed 17) (max_turns {maxTurns})"
             $" (fighter s sterope blue (growth 5) (gauge 105) (speed 1500) (attack 100) (critical_rate 0%%) (damage_increase 0%%) (ap {cost}) (effectiveness 500))"
             " (fighter a probe blue)"
-            $" (fighter f probe red (gauge {enemiesGauge}))"
+            $" (fighter f probe red (gauge {enemiesGauge}) (weakness_gauge 10))"
             " (fighter other probe red)"
             first; foeWait; choice
         ]
@@ -84,6 +86,25 @@ let shatterTestsBuffBeforeBurstSpeedAndPreservesTarget burst (cost: int) preBuff
             | UnquantifiedAttackHit(trace, target, _) when trace.Action.Choice.SkillId = "shatter-echo" -> Some target
             | _ -> None)
     eq (if echo then ["f"] else []) echoes
+    let actions =
+        result.Events |> List.choose (function
+            | SkillUsed trace when trace.Action.ActorId = "s" -> Some trace
+            | _ -> None)
+    let parent = actions |> List.find (fun trace -> trace.Action.Choice.SkillId = "shatter")
+    eq (Selected, burst, None) (parent.Action.Kind, parent.Action.Choice.BurstLevel, parent.ParentAction)
+    let child = actions |> List.tryFind (fun trace -> trace.Action.Choice.SkillId = "shatter-echo")
+    match child with
+    | Some trace -> eq (FollowUp, 0, Some parent.Id) (trace.Action.Kind, trace.Action.Choice.BurstLevel, trace.ParentAction)
+    | None -> eq false echo
+    let expectedWg =
+        [ "f", 1, Some parent.Id
+          if echo && burst > 0 then "f", 1, Some child.Value.Id ]
+    eq expectedWg (result.Events |> List.choose (function
+        | WeaknessGaugeChanged(id, before, after, action) -> Some (id, before - after, action)
+        | _ -> None))
+    eq (if cost > 0 then [cost, 0] else []) (result.Events |> List.choose (function
+        | ActionPointsChanged("s", before, after) -> Some (before, after)
+        | _ -> None))
     eq 0 result.State.Units["s"].ActionPoints
 
 [<TestCase(1,0,130)>]

@@ -8,7 +8,9 @@
    (effect defense (each chosen
       (when (>= burst_level 2) (attempt tamamo-defense-down-short (+ 30% 50%) ignore check (apply tamamo-defense-down-short)))
      (when (< burst_level 2) (attempt tamamo-defense-down-short (+ 30% (if (= burst_level 1) 50% 0%)) normal check (apply tamamo-defense-down-short)))))
-   (level 2 (effect hit (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1787 roll (hit 400 1 reuse) (hit 120 5 reuse) (attack_rate (stat actor max_hp) 200))) (targets chosen (integer_damage 1350 roll (hit 200 3 reuse) (hit 400 1 reuse) (attack_rate (stat actor max_hp) 200))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2)))))
+   (level 2 (effect hit (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1787 roll (hit 400 1 reuse) (hit 120 5 reuse) (attack_rate (stat actor max_hp) 200))) (targets chosen (integer_damage 1350 roll (hit 200 3 reuse) (hit 400 1 reuse) (attack_rate (stat actor max_hp) 200))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect defense (each chosen
       (when (>= burst_level 2) (attempt tamamo-defense-down-short (+ 40% 50%) ignore check (apply tamamo-defense-down-short)))
      (when (< burst_level 2) (attempt tamamo-defense-down-short (+ 40% (if (= burst_level 1) 50% 0%)) normal check (apply tamamo-defense-down-short))))))
@@ -18,7 +20,9 @@
      (when (< burst_level 2) (attempt tamamo-defense-down-short (+ 50% (if (= burst_level 1) 50% 0%)) normal check (apply tamamo-defense-down-short))))))
    (burst 1 80 0) (burst 2 120 3)
    (burst 3 160 5 (effect recast (targets self (lower_cooldown eternal-enlightenment 2))))
-   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
 
  (skill nirvanas-inferno (slot 2) (display_name "피안의 겁화") (input_targets enemies 1)
    (selectable false) (cooldown 3) (cooldown_before_effects true)

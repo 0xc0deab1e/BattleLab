@@ -46,7 +46,9 @@ let private fixture = """
  (skill call (input_targets enemies 1)
    (effect help (targets other_allies (assist))))
  (skill add-on (input_targets none)
-   (effect follow (targets self (follow_up critical)))))
+   (effect follow (targets self (follow_up critical))))
+ (skill unmapped-area-follow-up (input_targets none)
+   (effect follow (targets self (follow_up area)))))
 """
 
 let private eqCp expected (state: BattleState) =
@@ -403,3 +405,40 @@ let equipIdIsNotEnoughWithoutTheSharedDocument () =
         |> Scenario.run |> ok
     eq [] (apChanges "a" (run []).Events)
     eq [0,39] (apChanges "a" (run ["mages-charm"]).Events)
+
+[<TestCase(0, 1)>]
+[<TestCase(10, 2)>]
+let prophetRecognizesTheSourceMappedSingleTargetAeroManaFollowUp enhancement followUpWg =
+    let result =
+        sources ["prophets-charm"] ["ryu-lion"] $"""
+        {fixture}
+        (scenario (seed 2) (max_turns 1)
+          (fighter ryu ryu-lion blue (gauge 100) (equipment (talisman-prophets-charm (stars 6) (enhancement {enhancement}))))
+          (fighter x dummy red (weakness_gauge 10))
+          (fighter y dummy red (speed 2) (weakness_gauge 10))
+          (act ryu surge x))"""
+        |> Scenario.run |> ok
+    eq [(FollowUp,"y",followUpWg)] (actionWg result.Events |> List.filter (fun (kind, _, _) -> kind = FollowUp))
+    eq (10 - followUpWg) (wg "y" result.State)
+
+[<TestCase(0, 1)>]
+[<TestCase(10, 2)>]
+let sageRecognizesNoasAreaFollowUpWithoutChangingTheParentBurstWg enhancement followUpWg =
+    let result =
+        sources ["sages-charm"] ["noa"] $"""
+        {fixture}
+        (scenario (seed 2) (max_turns 1)
+          (fighter noa noa blue (gauge 100) (attack 100) (ap 80) (equipment (talisman-sages-charm (stars 6) (enhancement {enhancement}))))
+          (fighter x dummy red (weakness_gauge 10))
+          (fighter y dummy red (weakness_gauge 10))
+          (act noa kaizer-knuckle (burst 1) x))"""
+        |> Scenario.run |> ok
+    eq [(Selected,"x",1); (FollowUp,"x",followUpWg); (FollowUp,"y",followUpWg)]
+        (actionWg result.Events)
+    eq (9 - followUpWg, 10 - followUpWg) (wg "x" result.State, wg "y" result.State)
+
+[<Test>]
+let sageDoesNotInferEligibilityForUnmappedAreaFollowUps () =
+    let gear = "(equipment (talisman-sages-charm (stars 6) (enhancement 10)))"
+    let result = fromProbe "sages-charm" gear "" "unmapped-area-follow-up" ""
+    eq [(FollowUp,"x",2); (FollowUp,"y",2)] (actionWg result.Events)

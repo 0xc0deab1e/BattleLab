@@ -1,6 +1,8 @@
 ; GV 1.11.801: 10005/10105/10205; CP_4/5/6_05 and CP_6_05_lv10.
-; +10 WG is limited to selected single attacks with explicit input, contact, and positive base WG.
-; Extra skills, adaptive attack range and zero/missing base WG are not assumed.
+; +10 applies to the selected single-attack path or a mapped single-target
+; follow-up with an allowed raw caller type. Backup (dual) and chain are excluded.
+; GV801 SKT_SECOND passive mappings: Aero Mana 9702, Together as One 8102,
+; Help Me, Sis! 8202, Freeze! 12102. Other automatic variants remain unaudited.
 (equipment talisman-prophets-charm
   (display_name Prophet's Charm)
   (passive (equipment talisman-prophets-charm (stars 4))
@@ -12,7 +14,11 @@
   (passive (equipment talisman-prophets-charm (stars 6))
     (trigger opening entered_battle owner 1
       (targets self (cp 16))))
-  (wg_bonus single-attack-wg (equipment talisman-prophets-charm (stars 6) (enhancement 10))
-    (if (and (action_kind selected)
-             (and (not (action_area))
-                  (and (not (empty (life chosen any))) (> (contacts action) 0)))) 1 0)))
+  (wg_modifier single-attack-wg (equipment talisman-prophets-charm (stars 6) (enhancement 10)) self
+    (flat (if (and (not (action_area))
+                   (and (> (contacts action) 0)
+                        (or (and (action_kind selected) (not (empty (life chosen any))))
+                            (and (action_kind follow_up)
+                                 (or (or (skill aero-mana) (skill together-as-one))
+                                     (or (skill help-me-sis) (skill freeze)))))))
+              1 0))))

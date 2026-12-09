@@ -8,12 +8,16 @@
    (effect contact (targets chosen (integer_damage 1250 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 150 3 reuse) (hit 550 1 reuse))))
    (effect defense (each chosen
      (attempt outerplane-defense-down 70% ignore check (apply outerplane-defense-down))))
-   (level 2 (effect contact (targets chosen (integer_damage 1350 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 150 3 reuse) (hit 550 1 reuse)))))
+   (level 2 (effect contact (targets chosen (integer_damage 1350 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 150 3 reuse) (hit 550 1 reuse))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect defense (each chosen
      (attempt outerplane-defense-down 85% ignore check (apply outerplane-defense-down)))))
    (level 4 (effect contact (targets chosen (integer_damage 1450 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 150 3 reuse) (hit 550 1 reuse)))))
    (level 5 (effect defense (each chosen
-     (attempt outerplane-defense-down 100% ignore check (apply outerplane-defense-down)))) (effect contact (targets chosen (integer_damage 1550 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 150 3 reuse) (hit 550 1 reuse))))))
+     (attempt outerplane-defense-down 100% ignore check (apply outerplane-defense-down)))) (effect contact (targets chosen (integer_damage 1550 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 150 3 reuse) (hit 550 1 reuse)))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
  (skill incisive-reasoning (slot 2) (display_name 날카로운 주장) (input_targets enemies 1) (cooldown 4)
    (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1350 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 80 5 reuse) (hit 100 6 reuse))) (targets chosen (integer_damage 1350 roll (damage_rate (if (and (has_status actor titia-ee-earth-skill) (element_is target earth)) 500 0)) (hit 200 1 reuse) (hit 200 1 reuse) (hit 150 2 reuse) (hit 300 1 reuse)))))
    (effect penetration (targets allies (apply_for outerplane-penetration-up 2)))

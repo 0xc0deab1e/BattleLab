@@ -12,7 +12,9 @@
    (probability (if (> (status_count owner buff) 0) 70% 30%))
    (eligibility living true false)
    (use_skill the-flowers-on-earth keep))
-  (level 2 (effect contact (targets chosen (integer_damage 1500 roll (hit 333 3 reuse)))))
+  (level 2 (effect contact (targets chosen (integer_damage 1500 roll (hit 333 3 reuse))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
   (level 3
    (effect cleanse (chance 85% (targets self (clear_debuffs 1)) (sequence)))
    (trigger flowers action_finished owner unlimited
@@ -27,7 +29,9 @@
     (when (and (event_skill the-stars-in-heaven) (event_action_kind selected)))
     (probability (if (> (status_count owner buff) 0) 100% 60%))
     (eligibility living true false)
-    (use_skill the-flowers-on-earth keep))))
+    (use_skill the-flowers-on-earth keep)))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
  (skill the-flowers-on-earth (slot 2) (display_name 땅에는 꽃이) (input_targets none) (cooldown 3)
   (effect heal (if (> burst_level 1)
     (targets allies (heal (* (stat actor max_hp) 15%)))

@@ -7,7 +7,11 @@
    (effect fire-priority
      (each (where chosen (element_is target fire))
        (attempt gauge_reduction skip normal check (gauge -10%p))))
-   (level 2 (effect attack (targets chosen (integer_damage 1260 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 3 (effect attack (targets chosen (integer_damage 1410 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 4 (effect attack (targets chosen (integer_damage 1510 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 5 (effect attack (targets chosen (integer_damage 1660 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))))
+   (level 2 (effect attack (targets chosen (integer_damage 1260 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2))))) (level 3 (effect attack (targets chosen (integer_damage 1410 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 4 (effect attack (targets chosen (integer_damage 1510 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000))))) (level 5 (effect attack (targets chosen (integer_damage 1660 roll (hit 200 1 reuse) (hit 200 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor speed) 1000)))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
  (skill ice-chunk (slot 2) (display_name 고드름) (input_targets enemies 1) (cooldown 3)
    (effect attack (targets chosen (integer_damage 1450 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000))))
    (effect freeze (each chosen
