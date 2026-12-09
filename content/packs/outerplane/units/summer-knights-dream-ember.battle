@@ -15,7 +15,9 @@
        (each chosen (attempt buff_dispel 80% ignore check (clear_buffs 1))))
      (when (= burst_level 3) (each enemies (attempt buff_dispel 80% ignore check (clear_buffs 1))))))
    (effect will (targets self (apply summer-ember-azure-will)))
-   (level 2 (effect contact (if (= burst_level 3) (sequence (targets self (attack_variant enhanced)) (targets enemies (integer_damage 1450 roll (hit 100 3 reuse) (hit 90 6 reuse) (hit 80 1 reuse) (hit 80 1 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))) (targets chosen (integer_damage 1100 roll (hit 125 4 reuse) (hit 125 4 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2)))))
+   (level 2 (effect contact (if (= burst_level 3) (sequence (targets self (attack_variant enhanced)) (targets enemies (integer_damage 1450 roll (hit 100 3 reuse) (hit 90 6 reuse) (hit 80 1 reuse) (hit 80 1 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200)))) (targets chosen (integer_damage 1100 roll (hit 125 4 reuse) (hit 125 4 reuse) (damage_rate (if (>= burst_level 2) 300 0)) (attack_rate (stat actor max_hp) 200))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect strip (sequence
      (when (= burst_level 0) (each chosen (attempt buff_dispel 40% normal check (clear_buffs 1))))
      (when (and (> burst_level 0) (< burst_level 3))
@@ -33,7 +35,9 @@
      (effect fixed (targets enemies (additional_damage (* (stat actor max_hp) 10%))))
      
      (effect more-will (targets self (apply summer-ember-azure-will))))
-   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
 
  (skill master-spike (slot 2) (display_name "스승님, 스파이크!") (input_targets none)
    (damage_policy area allow_revival) (cooldown 4)

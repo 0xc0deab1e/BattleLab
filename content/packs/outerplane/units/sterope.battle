@@ -12,7 +12,7 @@
      (sequence
        (each self (force_remove sterope-shatter-pending) (follow_up shatter-echo chosen))
        (when (< burst_level 3) (targets allies (apply sterope-divine-retribution))))))
-   (level 2 (effect contact (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1805 roll (hit 110 5 reuse) (hit 450 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))) (targets chosen (integer_damage 1350 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))) (level 3 (effect contact (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1905 roll (hit 110 5 reuse) (hit 450 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))) (targets chosen (integer_damage 1450 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 150 0))))))) (level 4 (effect contact (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2055 roll (hit 110 5 reuse) (hit 450 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))) (targets chosen (integer_damage 1600 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 150 0))))))) (level 5 (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 3)))))
+   (level 2 (effect contact (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1805 roll (hit 110 5 reuse) (hit 450 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))) (targets chosen (integer_damage 1350 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))))) (effect source-wg (when (action_kind selected) (targets (contacts action) (wg_damage 2))))) (level 3 (effect contact (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 1905 roll (hit 110 5 reuse) (hit 450 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))) (targets chosen (integer_damage 1450 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 150 0))))))) (level 4 (effect contact (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2055 roll (hit 110 5 reuse) (hit 450 1 reuse) (damage_rate (if (> burst_level 0) 150 0)))) (targets chosen (integer_damage 1600 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 150 0))))))) (level 5 (effect source-wg (when (action_kind selected) (targets (contacts action) (wg_damage 3)))))
    (burst 1 60 0)
    (burst 2 80 3 (effect burst-speed (targets self (apply outerplane-speed-up))))
    (burst 3 120 5
@@ -20,7 +20,7 @@
        (apply sterope-divine-retribution) (apply sterope-divine-retribution)
        (apply sterope-divine-retribution) (apply sterope-divine-retribution)
        (apply sterope-divine-retribution))))
-   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
+   (effect source-wg (when (action_kind selected) (targets (contacts action) (wg_damage 1)))))
  (skill begin-the-crusade (slot 2) (display_name 성전 개시) (input_targets none) (selectable false)
    (trigger crusade-unhealable entered_battle owner 1
      (each enemies (attempt outerplane-heal-block skip normal check
@@ -39,7 +39,11 @@
        (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1))))))
    (level 5 (effect team-ct (targets other_allies (lower_all_cooldowns 2)))))
  (skill shatter-echo (display_name 부서져라!추가타) (input_targets enemies 1) (selectable false)
-   (effect contact (targets chosen (attack_contact))))
+   (effect contact (targets chosen (attack_contact)))
+   ; GV 1.11.801 2000057_u_1_1 addresses the echo's damage IDs, not its parent.
+   (effect parent-burst-wg (when (and (parent_skill shatter)
+                                     (and (parent_action_kind selected) (> parent_burst_level 0)))
+     (targets (contacts action) (wg_damage 1)))))
  (unlock (growth 4 manual) shatter
    (trigger sterope-guard-4 entered_battle owner 1 (targets allies (apply sterope-growth-guard))))
  (unlock (growth 4 assembled) shatter

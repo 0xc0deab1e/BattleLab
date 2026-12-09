@@ -1,7 +1,14 @@
-; GV 1.11.801: BID_OOPART_CP_6_04_lv10. Existing base WG only. A ChainMember is
-; not selected, so it is excluded even when its damage policy is area.
+; GV 1.11.801: BID_OOPART_CP_6_04_lv10. Positive base WG only.
+; SKT_ALL, additiveAttack=true, area condition, published chain exclusion.
+; Explicit area follow-up examples from GV801: Kaizer Cannon 2202, Swift Support 5602.
+; Do not assume every automatic action (including Repent!) qualifies.
 ; Base advantage CP requires the resolved skill-start advantage.
 (equipment talisman-sages-charm
   (display_name Sage's Charm)
-  (wg_bonus area-wg (equipment talisman-sages-charm (stars 6) (enhancement 10))
-    (if (and (action_kind selected) (action_area)) 1 0)))
+  (wg_modifier area-wg (equipment talisman-sages-charm (stars 6) (enhancement 10)) self
+    (flat (if (and (action_area)
+                   (or (action_kind selected)
+                       (and (action_kind follow_up)
+                            (and (> (contacts action) 0)
+                                 (or (skill kaizer-cannon) (skill swift-support))))))
+              1 0))))

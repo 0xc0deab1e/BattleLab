@@ -21,7 +21,9 @@
        (and (has_status actor outerplane-defense-up) (not (has_status actor veronica-burst-contact))))))
      (targets (role event_target))
      (targets (highest other_allies attack) (assist)))
-   (level 2 (effect contact (sequence (when (> burst_level 0) (targets self (apply veronica-burst-contact))) (targets chosen (integer_damage 1100 roll (hit 250 1 reuse) (hit 105 2 reuse) (hit 140 1 reuse) (hit 400 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (when (> burst_level 0) (targets self (remove veronica-burst-contact))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2)))))
+   (level 2 (effect contact (sequence (when (> burst_level 0) (targets self (apply veronica-burst-contact))) (targets chosen (integer_damage 1100 roll (hit 250 1 reuse) (hit 105 2 reuse) (hit 140 1 reuse) (hit 400 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (when (> burst_level 0) (targets self (remove veronica-burst-contact))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3
      (effect burst-taunt (when (> burst_level 0)
      (each chosen (attempt outerplane-taunt (+ 60% (if (>= burst_level 2) 30% 0%))
@@ -43,7 +45,9 @@
    (burst 2 90 0)
    (burst 3 120 5 (effect call-dual
      (when (= (target_count other_allies) 2) (targets (highest other_allies attack 2) (assist)))))
-   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
  (skill commanders-resolve (slot 2) (display_name 기사단장의 결의) (input_targets none) (selectable false)
    (trigger v-cleanse turn_started owner unlimited
      (sequence (targets self (clear_debuffs 1))

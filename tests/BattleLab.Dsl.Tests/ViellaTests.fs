@@ -309,7 +309,7 @@ let gnosisViellaS1TranscendenceComposesWithEveryBurstTier (growth:int) (burst:in
     eq (250 - [0; 80; 120; 160][burst]) result.State.Units["v"].ActionPoints
     for id in (if twoFoes then ["b"; "c"] else ["b"]) do
         eq (if area then 8 else 0) result.State.Units[id].ActionPoints
-        eq (if burst > 0 && List.contains id targets then 9 else 10) result.State.Units[id].WeaknessGauge.Value.Current
+        eq (if List.contains id targets then 9 else 10) result.State.Units[id].WeaknessGauge.Value.Current
         let loss = if not (List.contains id targets) then 0 elif area && id = "b" then damage / 2 else damage
         eq (10000 - loss) result.State.Units[id].Hp
 

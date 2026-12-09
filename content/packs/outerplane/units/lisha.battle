@@ -8,7 +8,9 @@
    (effect attack (targets chosen (integer_damage 1250 roll (hit 333 3 reuse))))
    (effect critical (each self (when (not (has_status target outerplane-critical-up))
      (chance 50% (apply lisha-critical-up-one-turn) (sequence)))))
-   (level 2 (effect attack (targets chosen (integer_damage 1350 roll (hit 333 3 reuse)))))
+   (level 2 (effect attack (targets chosen (integer_damage 1350 roll (hit 333 3 reuse))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect critical (each self (when (not (has_status target outerplane-critical-up))
      (chance 75% (apply lisha-critical-up-one-turn) (sequence))))))
    (level 4 (effect attack (targets chosen (integer_damage 1450 roll (hit 333 3 reuse)))))
@@ -16,7 +18,9 @@
      (apply lisha-critical-up-one-turn)))))
    (trigger lisha-assist-attack-up action_finished owner unlimited
      (when (and (event_skill meow-meow-zap) (event_action_kind assist)))
-     (targets self (apply outerplane-attack-up))))
+     (targets self (apply outerplane-attack-up)))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
 
  (skill lightning-bolt (slot 2) (display_name 커다란 번개입니다~!) (cooldown 4)
    (input_targets (if (has_status actor outerplane-attack-up) (targets none)

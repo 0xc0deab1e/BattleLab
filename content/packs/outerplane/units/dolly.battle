@@ -6,12 +6,16 @@
    (effect attack (targets chosen (integer_damage 1200 roll (hit 1000 1 reuse))))
    (effect attack-down (each chosen
      (attempt outerplane-attack-down 30% normal check (apply outerplane-attack-down))))
-   (level 2 (effect attack (targets chosen (integer_damage 1300 roll (hit 1000 1 reuse)))))
+   (level 2 (effect attack (targets chosen (integer_damage 1300 roll (hit 1000 1 reuse))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect attack-down (each chosen
      (attempt outerplane-attack-down 40% normal check (apply outerplane-attack-down)))))
    (level 4 (effect attack (targets chosen (integer_damage 1400 roll (hit 1000 1 reuse)))))
    (level 5 (effect attack (targets chosen (integer_damage 1500 roll (hit 1000 1 reuse)))) (effect attack-down (each chosen
-     (attempt outerplane-attack-down 50% normal check (apply outerplane-attack-down))))))
+     (attempt outerplane-attack-down 50% normal check (apply outerplane-attack-down)))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
  (skill still-drowsy (slot 2) (display_name 자도자도 졸려요) (input_targets none) (cooldown 4)
    (effect critical-down (each enemies
      (attempt outerplane-critical-down 70% normal check (apply outerplane-critical-down))))

@@ -15,7 +15,9 @@
      (targets self (force_remove ame-bloom-advantage))))
    (effect priority (when (or (>= burst_level 1) (has_status actor ame-ume-ichirin))
      (each self (chance 70% (gauge 20%p) (sequence)))))
-   (level 2 (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2)))))
+   (level 2 (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))
+     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect priority (when (or (>= burst_level 1) (has_status actor ame-ume-ichirin))
      (each self (chance 85% (gauge 20%p) (sequence))))))
    (level 4 (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1630 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))))))))
@@ -27,7 +29,9 @@
    (trigger ame-assist-ap action_finished owner unlimited
      (when (and (event_skill blooming) (event_action_kind assist)))
      (targets self (ap 15)))
-   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1))))
+   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
+     (targets (contacts action) (wg_damage 1)))))
 
  (skill pruning (slot 2) (display_name "미카즈키 2식 : 전정") (selectable false)
    (input_targets none)

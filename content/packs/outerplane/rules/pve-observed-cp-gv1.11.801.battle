@@ -1,0 +1,10 @@
+; Explicit, observational PvE profile only. A published combat capture
+; shows +4 at allied turn start; the guide describes the isolated color case.
+; Living=roster guard avoids inventing an alive-versus-roster rule.
+; The editor/pack does not select this by mode automatically.
+(rule outerplane-pve-observed-isolated-color-cp (scope team)
+  (passive (trigger turn turn_acquired ally unlimited
+    (when (and (event_turn_source normal)
+      (and (= (target_count allies) (target_count (life allies any)))
+           (= (target_count (where allies (same_element turn_actor target))) 1))))
+    (targets (life (role owner) any) (cp 4)))))

@@ -78,3 +78,7 @@ BattleLab main `785d5ab` 기준. C1/D1, C2/D2, C3/C3.1 병합 상태에서 확�
 ## D4.1 후속
 
 Import의 원본 `ooparts`와 기존 `talisman` 슬롯 별칭을 같은 후보로 연결했다. 수동/합성 Import의 전투 효과를 비교했다. 팀 주옵션 조립과 일반 빌더 문서 공급 범위는 변경하지 않았다. [추가 감사](remaining-source-audit-d41-gv1-11-801.md)
+
+## D5 후속
+
+82개 장비 ID·15계열을 C5 기준으로 재검토했다. 예언자·현자의 기존 +10 WG 보정은 원본 분류를 확인한 후속기에 한해 확대했다. 나머지 발동 범위와 보류 근거는 [D5 감사](resource-auto-action-d5-gv1.11.801.md) 및 [효과별 CSV](resource-auto-action-d5-gv1.11.801.csv)를 참조한다. D3의 독립 효과 수와 계열 분류는 바뀌지 않는다.

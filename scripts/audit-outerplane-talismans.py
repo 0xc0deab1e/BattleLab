@@ -155,7 +155,7 @@ def main():
                 enhancements = "+10" if unlock == 10 else "+0..+9" if higher else "+0..+10"
                 effect, applies = disposition(family, use)
                 if effect:
-                    assert re.search(r"\((?:trigger|wg_bonus) " + effect + r"\s", dsl), (raw_id, effect, file)
+                    assert re.search(r"\((?:trigger|wg_bonus|wg_modifier) " + effect + r"\s", dsl), (raw_id, effect, file)
                 stage = (opt_id, buff_id)
                 stages[stage] = (use["type"], applies, equipment_id)
                 lifetime = use.get("removeType", "passive" if use["createType"] == "PASSIVE" else "unknown")
