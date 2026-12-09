@@ -335,6 +335,8 @@ module Dsl =
                     | _ -> fail optionNode "Invalid or duplicate critical contact option")
             MarkCriticalContact(protection.IsSome, (protection = Some "prevent_responses"), bonuses)
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
+        | "wg_damage", [amount] -> DealWeaknessDamage(value statuses true amount)
+        | "restore_wg", [] -> RestoreWeakness
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
         | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
         | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
@@ -588,6 +590,8 @@ module Dsl =
                 | "effect_activated" -> OnEffectActivated
                 | "entered_battle" -> OnEnteredBattle
                 | "attack_contact" -> OnAttackContact
+                | "break_entered" -> OnBreakEntered
+                | "break_recovered" -> OnBreakRecovered
                 | "attack_hit" -> OnAttackHit
                 | "damage_applied" -> OnDamageApplied
                 | "damage_blocked" -> OnDamageBlocked
@@ -1168,7 +1172,7 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source"] fields
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1217,8 +1221,19 @@ module Dsl =
                                 FinalDamageReduction = stat "final_damage_reduction" ratio defaultDamage.FinalDamageReduction
                                 Element = element }
                         let defaultApplication = content.Defaults |> Option.map _.Application |> Option.defaultValue ApplicationProfile.defaults
+                        let weaknessGauge =
+                            match Map.tryFind "weakness_gauge" opts with
+                            | None -> None
+                            | Some [maximum] ->
+                                let capacity = integer 1 Int32.MaxValue maximum
+                                Some { Current = capacity; Maximum = capacity }
+                            | Some [maximum; current] ->
+                                let capacity = integer 1 Int32.MaxValue maximum
+                                Some { Current = integer 1 capacity current; Maximum = capacity }
+                            | Some _ -> fail n "Expected (weakness_gauge MAXIMUM [INITIAL])"
                         let input =
                             { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = stat "ap" natural 0
+                              InitialWeaknessGauge = weaknessGauge
                               Attack = stat "attack" natural (content.Defaults |> Option.map _.Attack |> Option.defaultValue 0)
                               Defense = stat "defense" natural (content.Defaults |> Option.map _.Defense |> Option.defaultValue 0)
                               Damage = damage
