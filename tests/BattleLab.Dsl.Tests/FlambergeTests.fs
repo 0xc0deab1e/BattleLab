@@ -63,20 +63,24 @@ let onlyCriticalDamageEnablesForestAndEquipment equipment strike hp cooldown ap 
 [<TestCase(1, 80, 0, 0)>]
 [<TestCase(2, 120, 2, 0)>]
 [<TestCase(3, 160, 2, 50)>]
-let burstUsesSingleSupportTargetWithoutNarrowingTeamHeal tier cost speed ap =
+let burstUsesSingleSpeedTargetWithoutNarrowingTeamHealOrB3Ap tier cost speed ap =
     let result = run (String.concat "\n" [
         fixture
         "(scenario (seed 51) (max_turns 1)"
         $"  (fighter f flamberge blue (growth 5) (gauge 100) (ap {cost}) (max_hp 1000) (hp 200))"
         "  (fighter a flamberge-ally blue (hp 200))"
-        "  (fighter e flamberge-foe red)"
+        "  (fighter b flamberge-ally blue (hp 200) (ap 9) (max_ap 40))"
+        "  (fighter e flamberge-foe red (ap 11))"
         $"  (act f like-a-noble-mountain (burst {tier}) a))"
     ])
     let caster = result.State.Units["f"]
     let ally = result.State.Units["a"]
     eq 400 caster.Hp
     eq 400 ally.Hp
-    eq 0 caster.ActionPoints
+    eq ap caster.ActionPoints
+    eq (min 40 (9 + ap)) result.State.Units["b"].ActionPoints
+    eq 11 result.State.Units["e"].ActionPoints
+    eq false (result.State.Units["b"].Statuses.ContainsKey "outerplane-speed-up")
     eq ap ally.ActionPoints
     let status = Map.tryFind "outerplane-speed-up" ally.Statuses
     eq (if speed = 0 then None else Some speed) (status |> Option.bind (fun entries -> entries.Head.RemainingTurns))

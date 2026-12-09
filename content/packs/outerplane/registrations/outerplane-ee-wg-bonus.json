@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-ee-wg-bonus",
+      "kind": "status",
+      "name": "전용장비 버스트 WG +1 표지",
+      "file": "statuses/outerplane-ee-wg-bonus.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "슈·메네·카논의 해당 전용장비 WG +1 적용 조건",
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000038, BID_CEQUIP_2000054_ADD, BID_CEQUIP_2000071_ADD: +1 WG",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "슈 일반 S1은 기본기 재사용과 반격·협공 구분을 해결한 뒤 적용합니다."
+      ],
+      "omissions": []
+    }
+  ]
+}

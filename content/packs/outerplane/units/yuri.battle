@@ -14,7 +14,7 @@
    (effect attack (targets chosen (integer_damage 1540 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0)))))
    (effect taunt (each chosen
      (attempt outerplane-taunt (+ 40% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt))))
-   (level 2 (effect attack (targets chosen (integer_damage 1640 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0))))))
+   (level 2 (effect attack (targets chosen (integer_damage 1640 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (effect taunt (each chosen
      (attempt outerplane-taunt (+ 50% (if (>= burst_level 1) 30% 0%)) normal check (apply outerplane-taunt)))))
    (level 4 (effect attack (targets chosen (integer_damage 1740 roll (hit 200 3 reuse) (hit 400 1 reuse) (damage_rate (if (>= burst_level 2) 500 0))))))
@@ -23,7 +23,8 @@
    (burst 1 80 0)
    (burst 2 120 3)
    (burst 3 160 5
-     (effect join (when (= (target_count other_allies) 1) (targets other_allies (assist))))))
+     (effect join (when (= (target_count other_allies) 1) (targets other_allies (assist)))))
+   (effect source-wg (targets (contacts action) (wg_damage 1))))
 
  (skill yiiiiiiiiikes (slot 3) (display_name 히이이이이이이이!!) (input_targets none) (cooldown 5)
    (effect defense (targets allies (apply outerplane-defense-up)))

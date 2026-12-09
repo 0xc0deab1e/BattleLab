@@ -20,6 +20,7 @@
       },
       "file": "units/kanon.battle",
       "dependencies": [
+        "outerplane/outerplane-ee-wg-bonus",
         "outerplane/kanon-area-shield",
         "outerplane/kanon-growth-defense",
         "outerplane/outerplane-defense-up",

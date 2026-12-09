@@ -20,6 +20,7 @@
       },
       "file": "units/mene.battle",
       "dependencies": [
+        "outerplane/outerplane-ee-wg-bonus",
         "outerplane/outerplane-attack-up",
         "outerplane/mene-growth-speed"
       ],

@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private read path = path, File.ReadAllText(Path.Combine(root, path))
 let private pack =
     read "units/kanon.battle" ::
-    (["kanon-area-shield"; "kanon-growth-defense"; "outerplane-defense-up"; "outerplane-critical-up"; "outerplane-immortality"]
+    (["kanon-area-shield"; "kanon-growth-defense"; "outerplane-ee-wg-bonus"; "outerplane-defense-up"; "outerplane-critical-up"; "outerplane-immortality"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
 let private run scenario = Dsl.loadMany (("kanon-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """

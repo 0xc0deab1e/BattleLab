@@ -24,7 +24,7 @@
    (trigger tamara-critical-silence attack_contact owner (per_action 1)
      (when (and (event_skill smoke-screen) (event_critical)))
      (each (role event_target) (attempt outerplane-silence 80% normal check (apply outerplane-silence))))
-   (level 2 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1150 roll (hit 50 5 reuse) (hit 50 12 reuse) (hit 150 1 reuse))) (targets chosen (integer_damage 1150 roll (hit 250 1 reuse) (hit 350 1 reuse) (hit 400 1 reuse))))))
+   (level 2 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1150 roll (hit 50 5 reuse) (hit 50 12 reuse) (hit 150 1 reuse))) (targets chosen (integer_damage 1150 roll (hit 250 1 reuse) (hit 350 1 reuse) (hit 400 1 reuse))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (cooldown 4))
    (level 4 (effect contact (if (= burst_level 3) (targets chosen (integer_damage 1350 roll (hit 50 5 reuse) (hit 50 12 reuse) (hit 150 1 reuse))) (targets chosen (integer_damage 1350 roll (hit 250 1 reuse) (hit 350 1 reuse) (hit 400 1 reuse))))))
    (level 5
@@ -39,7 +39,8 @@
    (burst 2 90 3
      (effect burst-effectiveness (each allies
        (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1))))
-   (burst 3 120 5 (effect burst-turn (targets self (extra_turn)))))
+   (burst 3 120 5 (effect burst-turn (targets self (extra_turn))))
+   (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill maximum-range-fire (slot 3) (display_name 최장 거리 사격) (input_targets none)
    (cooldown 5) (damage_policy area allow_revival)
    (effect contact (targets enemies (integer_damage 980 roll (hit 100 1 reuse) (hit 150 6 reuse))))
@@ -51,7 +52,7 @@
        (targets allies (apply tamara-irregular-penetration))))
    (effect defense-down (chance 70%
       (each enemies (attempt outerplane-defense-down skip normal check (apply outerplane-defense-down))) (sequence)))
-   (level 2 (effect contact (targets enemies (integer_damage 1080 roll (hit 100 1 reuse) (hit 150 6 reuse)))))
+   (level 2 (effect contact (targets enemies (integer_damage 1080 roll (hit 100 1 reuse) (hit 150 6 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (trigger tamara-ultimate-crit attack_hit owner (per_action 1)
        (when (and (event_skill maximum-range-fire) (event_critical)))
        (chance 85% (each enemies (attempt cooldown_increase skip normal check (raise_all_cooldowns configured 1))) (sequence)))
@@ -62,7 +63,8 @@
        (when (and (event_skill maximum-range-fire) (event_critical)))
        (each enemies (attempt cooldown_increase skip normal check (raise_all_cooldowns configured 2))))
      (effect defense-down (each enemies
-      (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down))))))
+      (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down)))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 4 manual) fire-and-reposition
    (trigger tamara-growth-4 entered_battle owner 1 (targets allies (apply tamara-growth-damage))))
  (unlock (growth 4 assembled) fire-and-reposition

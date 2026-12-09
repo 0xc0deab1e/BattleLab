@@ -28,7 +28,7 @@
    (effect priority (if (has_status actor midnight-skadi-rush)
      (each enemies (attempt gauge_reduction skip ignore check (gauge -40%p)))
      (each enemies (attempt gauge_reduction skip ignore check (gauge -20%p)))))
-   (level 2 (effect contact (if (= burst_level 3) (targets enemies (integer_damage 1230 roll (hit 150 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))) (targets enemies (integer_damage 1230 roll (hit 70 7 reuse) (hit 102 5 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250)))))) (level 3 (cooldown 3)) (level 4 (effect contact (if (= burst_level 3) (targets enemies (integer_damage 1330 roll (hit 150 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))) (targets enemies (integer_damage 1330 roll (hit 70 7 reuse) (hit 102 5 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250)))))) (level 5 (effect contact (if (= burst_level 3) (targets enemies (integer_damage 1430 roll (hit 150 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))) (targets enemies (integer_damage 1430 roll (hit 70 7 reuse) (hit 102 5 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250)))))
+   (level 2 (effect contact (if (= burst_level 3) (targets enemies (integer_damage 1230 roll (hit 150 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))) (targets enemies (integer_damage 1230 roll (hit 70 7 reuse) (hit 102 5 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))))) (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 3 (if (= burst_level 2) 3 (if (= burst_level 3) 3 2))))))) (level 3 (cooldown 3)) (level 4 (effect contact (if (= burst_level 3) (targets enemies (integer_damage 1330 roll (hit 150 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))) (targets enemies (integer_damage 1330 roll (hit 70 7 reuse) (hit 102 5 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))))) (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 4 (if (= burst_level 2) 4 (if (= burst_level 3) 4 3))))))) (level 5 (effect contact (if (= burst_level 3) (targets enemies (integer_damage 1430 roll (hit 150 4 reuse) (hit 400 1 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250))) (targets enemies (integer_damage 1430 roll (hit 70 7 reuse) (hit 102 5 reuse) (damage_rate (if (= burst_level 1) 150 (if (>= burst_level 2) 450 0))) (attack_rate (stat actor max_hp) 250)))))
      (effect protection (each self
        (apply_for midnight-skadi-shield 3 (* (stat actor max_hp) 20%))
        (apply_for midnight-skadi-counter 3))))
@@ -36,7 +36,8 @@
    (burst 2 150 3 (damage_policy area allow_revival 30%))
    (burst 3 200 5
      (effect reset (targets self (clear_cooldown catch-me-if-you-can)))
-     (effect next (targets self (extra_turn)))))
+     (effect next (targets self (extra_turn))))
+   (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 2 (if (= burst_level 3) 2 1)))))))
 
  (skill catch-me-if-you-can (slot 3) (display_name "나우 유 캔 체이스 미")
    (input_targets enemies 1) (cooldown 5)
@@ -45,9 +46,10 @@
      (when (< (stat target max_hp) (stat actor max_hp)) (shorten_buffs 1))))
    (effect contact (targets chosen (integer_damage 2700 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0)))))
    (effect chase (targets self (follow_up hit-and-hit (lowest enemies hp))))
-   (level 2 (effect contact (targets chosen (integer_damage 2800 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0)))))) (level 3 (cooldown 4))
+   (level 2 (effect contact (targets chosen (integer_damage 2800 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0))))) (effect source-wg (targets (contacts action) (wg_damage 3)))) (level 3 (cooldown 4))
    (level 4 (effect contact (targets chosen (integer_damage 2900 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0))))) (effect rush (each self (apply midnight-skadi-rush) (extend_status midnight-skadi-rush 2))))
-   (level 5 (effect contact (targets chosen (integer_damage 3100 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0)))))))
+   (level 5 (effect contact (targets chosen (integer_damage 3100 roll (hit 50 3 reuse) (hit 40 3 reuse) (hit 60 5 reuse) (hit 80 3 reuse) (hit 190 1 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (has_status actor midnight-skadi-rush) 1000 0))))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
 
  (passive (trigger midnight-skadi-passive entered_battle owner 1
    (targets self (apply midnight-skadi-passive-protection))))

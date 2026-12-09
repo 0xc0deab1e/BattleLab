@@ -30,7 +30,7 @@
      (effect speed (targets chosen (extend_status outerplane-speed-up 1))))
    (burst 2 120 3
      (effect speed (each chosen (apply outerplane-speed-up) (extend_status outerplane-speed-up 1))))
-   (burst 3 160 5 (effect extra-ap (targets chosen (ap 50)))))
+   (burst 3 160 5 (effect extra-ap (targets allies (ap 50)))))
  (unlock (growth 6) like-a-fierce-whirlwind
    (trigger flamberge-entry entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment flamberge-ee) like-a-peaceful-forest

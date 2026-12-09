@@ -20,14 +20,15 @@
    (effect attack (targets enemies (integer_damage 1160 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0)))))
    (effect gear-damage-end (sequence))
    (effect extend (chance 70% (targets allies (extend_buffs 1)) (sequence)))
-   (level 2 (effect attack (targets enemies (integer_damage 1210 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0))))))
+   (level 2 (effect attack (targets enemies (integer_damage 1210 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0))))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect extend (chance 85% (targets allies (extend_buffs 1)) (sequence))))
    (level 4 (cooldown 4))
    (level 5 (effect attack (targets enemies (integer_damage 1360 roll (hit 100 10 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (damage_rate (if (has_status actor cindy-gear-speed-damage) (if (> (* (stat actor speed) 1.5) 1000) 1000 (* (stat actor speed) 1.5)) 0))))) (effect extend (targets allies (extend_buffs 1))))
    (burst 1 60 0 (effect burst-speed (targets self (apply outerplane-speed-up))))
    (burst 2 90 3)
    (burst 3 120 5 (effect burst-speed (each self
-     (apply_for outerplane-speed-up 2)))))
+     (apply_for outerplane-speed-up 2))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (equipment cindy-ee-plus10) storm-crystal
    (effect gear-damage-start (targets self (apply cindy-gear-speed-damage))))
  (unlock (equipment cindy-ee-plus10) storm-crystal

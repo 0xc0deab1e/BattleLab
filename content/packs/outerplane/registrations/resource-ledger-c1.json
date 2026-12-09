@@ -1,0 +1,14 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "resource-ledger-c1",
+      "file": "scenarios/resource-ledger-c1.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/gnosis-nella"
+      ],
+      "description": "C1 검증 예제: 시나리오 전용 초기치·상한에서 5★ 입장 AP/CP, 버스트 차감, 명시적 CP와 적 전체 WG 정산을 검증합니다. 게임 기본값이 아닙니다."
+    }
+  ]
+}

@@ -34,10 +34,11 @@
    (effect attack (targets enemies (integer_damage 1280 roll (hit 125 8 reuse) (attack_rate (stat actor max_hp) 225))))
    (effect priority (each enemies (attempt gauge_reduction skip ignore check (gauge -20%p))))
    (effect unbuffable (each enemies (attempt resonance-hanbyul-unbuffable skip ignore check (apply_for resonance-hanbyul-unbuffable 2))))
-   (level 2 (effect attack (targets enemies (integer_damage 1380 roll (hit 125 8 reuse) (attack_rate (stat actor max_hp) 225)))))
+   (level 2 (effect attack (targets enemies (integer_damage 1380 roll (hit 125 8 reuse) (attack_rate (stat actor max_hp) 225)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (cooldown 4))
    (level 4 (effect attack (targets enemies (integer_damage 1580 roll (hit 125 8 reuse) (attack_rate (stat actor max_hp) 225)))))
-   (level 5 (effect unbuffable (each enemies (attempt resonance-hanbyul-unbuffable skip ignore check (apply_for resonance-hanbyul-unbuffable 3))))))
+   (level 5 (effect unbuffable (each enemies (attempt resonance-hanbyul-unbuffable skip ignore check (apply_for resonance-hanbyul-unbuffable 3)))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
 
  (unlock (growth 4 manual) angel-attack (trigger resonance-hanbyul-team-resilience entered_battle owner 1  (targets allies (apply resonance-hanbyul-team-resilience-base))))
  (unlock (growth 4 assembled) angel-attack (trigger resonance-hanbyul-team-resilience entered_battle owner 1  (targets other_allies (apply resonance-hanbyul-team-resilience-base))))

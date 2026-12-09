@@ -15,7 +15,7 @@
      (attempt outerplane-stun (+ 50% (if (>= burst_level 2) 15% 0%)) normal check
        (sequence (apply outerplane-stun)
          (when (= burst_level 3) (extend_status outerplane-stun 1))))))
-   (level 2 (effect attack (targets enemies (integer_damage 900 roll (hit 200 2 reuse) (hit 600 1 reuse) (damage_rate (if (> burst_level 0) 300 0)) (stat_rate (stat actor defense) 140)))))
+   (level 2 (effect attack (targets enemies (integer_damage 900 roll (hit 200 2 reuse) (hit 600 1 reuse) (damage_rate (if (> burst_level 0) 300 0)) (stat_rate (stat actor defense) 140)))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (effect stun (each enemies
      (attempt outerplane-stun (+ 60% (if (>= burst_level 2) 15% 0%)) normal check
        (sequence (apply outerplane-stun)
@@ -25,13 +25,15 @@
      (attempt outerplane-stun (+ 70% (if (>= burst_level 2) 15% 0%)) normal check
        (sequence (apply outerplane-stun)
          (when (= burst_level 3) (extend_status outerplane-stun 1)))))))
-   (burst 1 80 0) (burst 2 120 3) (burst 3 160 5))
+   (burst 1 80 0) (burst 2 120 3) (burst 3 160 5)
+   (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill terminate-protection (slot 3) (display_name 경호 종료)
    (input_targets none) (cooldown 6) (damage_policy area allow_revival)
    (effect attack (targets enemies (integer_damage 1070 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140))))
    (effect attack-down (each enemies
      (attempt tanya-attack-down-short 70% normal check (apply tanya-attack-down-short))))
-   (level 2 (effect attack (targets enemies (integer_damage 1170 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140))))) (level 3 (cooldown 5)) (level 4 (effect attack (targets enemies (integer_damage 1270 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140))))) (level 5 (effect attack (targets enemies (integer_damage 1370 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140)))) (cooldown 4)))
+   (level 2 (effect attack (targets enemies (integer_damage 1170 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140)))) (effect source-wg (targets (contacts action) (wg_damage 3)))) (level 3 (cooldown 5)) (level 4 (effect attack (targets enemies (integer_damage 1270 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140))))) (level 5 (effect attack (targets enemies (integer_damage 1370 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 220 1 reuse) (hit 96 5 reuse) (stat_rate (stat actor defense) 140)))) (cooldown 4))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 6) split-boulders
    (trigger tanya-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment tanya-ee) terminate-protection

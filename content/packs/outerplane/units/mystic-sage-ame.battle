@@ -27,7 +27,9 @@
   (effect allies-gauge (targets other_allies (gauge 10%p)))
   (effect immortality (targets self (apply outerplane-immortality)))
   (effect mandala (targets self (apply mystic-sage-ame-mandala)))
-  (level 2)
+  ; 2000110_2_3 + 2000110_u_1: non-contact skill-finish reduction.
+  (effect source-wg (targets enemies (wg_damage (if (> burst_level 0) 3 2))))
+  (level 2 (effect source-wg (targets enemies (wg_damage (if (> burst_level 0) 4 3)))))
   (level 3 (cooldown 3))
   (level 4 (effect allies-gauge (targets other_allies (gauge 15%p))))
   (level 5 (effect allies-gauge (targets other_allies (gauge 25%p))))
@@ -36,7 +38,8 @@
     (effect burst-gauge (targets other_allies (gauge 10%p)))
     (effect burst-attack (targets allies (apply outerplane-attack-up))))
   (burst 3 160 5
-    (effect burst-reset (targets self (clear_cooldown sacred-paw)))))
+    (effect burst-reset (targets self (clear_cooldown sacred-paw)))
+    (effect burst-cp (targets self (cp 10)))))
 
  (skill sacred-paw
    (slot 3) (display_name 세이크리드 포)
@@ -45,13 +48,15 @@
     (attempt ap_reduction 85% ignore check (ap -30))
     (attempt outerplane-defense-down 85% ignore check (apply outerplane-defense-down))))
   (effect attack (targets enemies (integer_damage 1200 roll (hit 200 1 reuse) (hit 80 10 reuse))))
+  (effect sacred-cp (targets self (cp 10)))
   (effect extra (targets self (extra_turn)))
-  (level 2 (effect attack (targets enemies (integer_damage 1300 roll (hit 200 1 reuse) (hit 80 10 reuse)))))
-  (level 3 (cooldown 4))
+  (level 2 (effect attack (targets enemies (integer_damage 1300 roll (hit 200 1 reuse) (hit 80 10 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
+  (level 3 (cooldown 4) (effect source-wg (targets (contacts action) (wg_damage 4))))
   (level 4 (effect pre-attack (each enemies
     (attempt ap_reduction 100% ignore check (ap -60))
     (attempt outerplane-defense-down 100% ignore check (apply outerplane-defense-down)))))
-  (level 5 (effect attack (targets enemies (integer_damage 1500 roll (hit 200 1 reuse) (hit 80 10 reuse))))))
+  (level 5 (effect sacred-cp (targets self (cp 15))) (effect attack (targets enemies (integer_damage 1500 roll (hit 200 1 reuse) (hit 80 10 reuse)))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
 
  (unlock (growth 4) repent (trigger ame-growth-speed turn_started owner unlimited
    (targets allies (apply mystic-sage-ame-growth-speed))))

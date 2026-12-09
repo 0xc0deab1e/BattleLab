@@ -101,6 +101,22 @@ let s1BurstKeepsItsInitialHealingTargetAfterTheHealChangesHpRanking () =
     eq 0 result.State.Units["next"].ActionPoints
     eq true (result.Events |> List.exists (function ActionPointsChanged("lowest", 0, 70) -> true | _ -> false))
 
+[<TestCase(1, 1)>]
+[<TestCase(2, 2)>]
+[<TestCase(5, 3)>]
+let s1BurstChargesTheOriginalHealingTargetAndDamagesEnemyWg level expectedWg =
+    let source =
+        File.ReadAllText(Path.Combine(root, "scenarios/delta-s1-burst-binding.battle"))
+            .Replace("(code-purifier 1)", $"(code-purifier {level})")
+            .Replace("(fighter enemy delta-scenario-enemy red)", "(fighter enemy delta-scenario-enemy red (weakness_gauge 10))")
+    let result = batch source
+    eq 70 result.State.Units["lowest"].ActionPoints
+    eq 0 result.State.Units["next"].ActionPoints
+    eq 0 result.State.Units["enemy"].ActionPoints
+    let wgChanges =
+        result.Events |> List.choose (function WeaknessGaugeChanged(id, before, after, _) -> Some(id, before - after) | _ -> None)
+    eq ["enemy", expectedWg] wgChanges
+
 [<TestCase(1, 40, 3, false)>]
 [<TestCase(2, 55, 3, false)>]
 [<TestCase(3, 55, 2, false)>]

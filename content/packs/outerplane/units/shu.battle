@@ -8,7 +8,7 @@
   (effect recovery (if (> burst_level 0)
     (targets allies (heal (* (stat target max_hp) (if (= burst_level 3) 15% 5%))))
     (targets (lowest allies hp_ratio) (heal (* (stat target max_hp) 5%)))))
-  (level 2 (effect contact (targets chosen (integer_damage 1410 roll (hit 1000 1 reuse)))))
+  (level 2 (effect contact (targets chosen (integer_damage 1410 roll (hit 1000 1 reuse)))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage (+ 2 (if (has_status actor outerplane-ee-wg-bonus) 1 0)))))))
   (level 3 (effect recovery (if (> burst_level 0)
     (targets allies (heal (* (stat target max_hp) (if (= burst_level 3) 17% 7%))))
     (targets (lowest allies hp_ratio) (heal (* (stat target max_hp) 7%))))))
@@ -18,7 +18,8 @@
     (targets (lowest allies hp_ratio) (heal (* (stat target max_hp) 10%))))))
   (burst 1 100 0)
   (burst 2 150 3 (effect share-ap (targets allies (ap 25))))
-  (burst 3 200 5))
+  (burst 3 200 5)
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage (+ 1 (if (has_status actor outerplane-ee-wg-bonus) 1 0)))))))
  (skill lets-get-the-party-started (slot 2) (display_name 분위기 띄워보자!) (input_targets enemies 1) (cooldown 5)
   (effect dispel (each chosen (attempt buff_dispel skip normal check (clear_buffs 1))))
   (level 2 (cooldown 4))
@@ -44,4 +45,8 @@
  (unlock (growth 6) dropping-the-beat
   (trigger shu-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment shu-ee-plus10) dropping-the-beat
-  (effect gear-cooldown (chance 30% (targets self (lower_cooldown its-party-time 1)) (sequence)))))
+  (effect gear-cooldown (chance 30% (targets self (lower_cooldown its-party-time 1)) (sequence))))
+ (unlock (equipment shu-ee) dropping-the-beat
+  (trigger equipped-wg-bonus entered_battle owner 1 (targets self (apply outerplane-ee-wg-bonus))))
+ (unlock (equipment shu-ee-plus10) dropping-the-beat
+  (trigger equipped-wg-bonus entered_battle owner 1 (targets self (apply outerplane-ee-wg-bonus)))))
