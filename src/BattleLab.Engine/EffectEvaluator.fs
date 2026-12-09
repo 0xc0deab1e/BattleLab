@@ -292,6 +292,15 @@ module EffectEvaluator =
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(HpChanged change) -> Ok(Rational.ofInt (max 0 (change.Before - change.After)))
             | _ -> damageEvent (_.HpLost >> Rational.ofInt)
+        | EventClipHits ->
+            let landed =
+                context.Roles.TriggerEvent |> Option.bind (fun signal ->
+                    match signal.Event with
+                    | AttackHit hit -> hit.ClipLandedHits
+                    | _ -> None)
+            match landed with
+            | Some count -> Ok(Rational.ofBigInt (bigint count))
+            | None -> Error(MissingEffectRole "ClipHits")
         | Add(left, right) -> arithmetic left right Rational.add
         | Subtract(left, right) -> arithmetic left right Rational.subtract
         | Multiply(left, right) -> arithmetic left right Rational.multiply
@@ -308,6 +317,9 @@ module EffectEvaluator =
             resolveUnit context attacker |> Result.bind (fun a ->
                 resolveUnit context target |> Result.map (fun b ->
                     EffectiveStats.attackElementMultiplier a b = DamageFormula.advantageMultiplier))
+        | SameElement(left, right) ->
+            resolveUnit context left |> Result.bind (fun a ->
+                resolveUnit context right |> Result.map (fun b -> EffectiveStats.element a = EffectiveStats.element b))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
         | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)
         | HasCombatTag(reference, tag) -> resolveUnit context reference |> Result.map (fun unit -> Set.contains tag unit.CombatTags)
@@ -347,6 +359,7 @@ module EffectEvaluator =
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
+        | EventTurnSourceIs source -> context.Roles.TriggerEvent |> Option.exists (fun signal -> signal.TurnSource = Some source) |> Ok
         | EventStatusEndedAs expected ->
             let ending =
                 match context.Roles.TriggerEvent |> Option.map _.Event with

@@ -25,6 +25,7 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 | `BattleState` 필드 | 역할 |
 | --- | --- |
 | `Units` | ID별 `BattleUnit`. 팀·기본 스탯·HP·게이지·AP·생존·쿨타임·보유 상태·소비 턴을 담는다. |
+| `TeamChainPoints`, `TeamChainPointLimits` | 팀별 양수 CP 잔액과 명시된 팀별 CP 상한. 잔액 키가 없으면 0이다. |
 | `Order` | 입력 순서. 대상 탐색과 동률 처리에서 재현 가능한 순서를 제공한다. |
 | `Time` | 현재 시뮬레이션 시각. 분수로 유지한다. |
 | `TurnsConsumed` | 전투 전체의 소비 턴 수. 각 객체의 `TurnsConsumed`는 별도다. |
@@ -52,6 +53,15 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 **Trigger.** `Trigger.create "on-hit" OnAttackHit effect`에 `Source = OtherAlly`와 `Limit = PerBattle 1`을 붙인다. `TriggerEvaluator.plan`이 이 데이터를 관측 함수로 만들고 `Battle.observeEvent`가 발동 자격·사건·조건을 검사한다. `tryReserve`가 한도를 검사하고 확률 판정에 성공하면 횟수를 소비해 후보를 등록한다. `preparePending`에서 현재 인스턴스, 생존·행동·쿨타임과 대상을 재검사한다. `runAction`은 `ActionPayload`를 읽어 `ExecuteEffect`에서 `EffectActivated`, `UseSkill`에서 `SkillUsed`를 발행한다. 스킬을 쓴 `Reaction`도 사건의 발생 원인은 `Reaction`이다. 예약한 후보가 취소돼도 그 예약은 소비된 이력에 남는다.
 
 **피해.** 공격 피해 100 중 50%를 아군이 분담하고 원래 대상에 실드 30이 있다면, 먼저 50을 분담하고 원래 대상은 실드 30을 써서 HP 피해 20을 받는다. `DamageContext`가 가해자·대상·행동·요청·플래그를 넘긴다. `Damage.resolve`가 분담 부모를 추적하는 별도 결과를 반환한다. `applyDamage`는 원본 변경을 반영한 뒤 사건을 발행하고, 이어서 분담자의 최신 상태에 피해 변경분을 적용한다. `DamageConsequence`는 피해로 생긴 HP 변화·상태 제거·사망에 붙는 Trace다. 사망 대기열은 최초로 HP를 0으로 만든 피해를 보관한다. 분담 피해도 자신의 실드와 하한을 적용할 수 있다.
+
+### 자원 정산 순서
+
+1. `Scenario.build`는 참가자 AP와 팀 CP의 초기값 및 상한을 `BattleState`에 설치한다. 이 값으로 입장 효과를 실행한다. 초기값 자체는 자원 변경 사건을 발행하지 않는다.
+2. `TurnAcquired`의 기본 `AfterAction` 반응을 선택지를 만들기 전에 처리한다. 여기서 지급한 자원을 해당 결정의 비용 검사에 사용할 수 있다. 지연 반응은 선언한 정산 경계를 따른다.
+3. 유효한 직접 선택을 제출하면 버스트 AP를 `ActionStarted` 전에 소비한다. `SkillUsed`를 관측한 뒤 선택한 스킬 몸체의 첫 효과로 체인 CP를 소비한다. 선택 계약은 두 비용을 앞서 검사하므로, 스킬 사용·타격으로 예약된 수급이 해당 선택의 비용을 소급해 충당할 수 없다.
+4. 스킬의 명시적 효과를 순서대로 적용한다. `SkillUsed`와 타격에 예약된 Trigger는 기존 행동 완료·후속 행동·피해 정산 순서에 따라 실행한다. Trigger 조건은 사건 시점에 검사하고, 본문의 자원 값 식은 실행 시점 상태를 읽는다.
+
+AP와 CP는 같은 범위 제한 규칙을 각자의 저장 위치에 적용한다. `ModifyActionPoints`와 `ModifyChainPoints`는 잔액이 변할 때만 `ActionPointsChanged`와 `ChainPointsChanged`를 발행한다. Search, Sweep, SeedAnalysis, ExactAnalysis와 Native/WASM이 같은 전이와 사건을 사용한다. 사건 경계 분석은 비용·지급 사건을 기존 로그 순서대로 포함한다. [DSL 예제](DSL_GUIDE.md#apcp-자원-규칙)
 
 ## 5. 상태 효과를 직접 선언하기
 

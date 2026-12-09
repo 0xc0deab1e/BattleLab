@@ -24,7 +24,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
     let configure id level growth equipment =
         Content.configure definition
             { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 ; BattleType = None}
-              InitialHp = 100; InitialAp = 0; InitialWeaknessGauge = None; Attack = 10; Defense = 0
+              InitialHp = 100; InitialAp = 0; MaxAp = None; InitialWeaknessGauge = None; Attack = 10; Defense = 0
               Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
               Growth = growth; AssembledStats = false; Equipment = equipment; Levels = Map ["cast",level] }
     let a = configure "a" 3 2 Set.empty |> ok
@@ -48,7 +48,7 @@ let ``configuration rejects absent patch removal`` label effect =
           Passive = []; Unlocks = [] }
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}
-          InitialHp = 100; InitialAp = 0; InitialWeaknessGauge = None; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
+          InitialHp = 100; InitialAp = 0; MaxAp = None; InitialWeaknessGauge = None; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
           Growth = 0; AssembledStats = false; Equipment = Set.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with
     | Error message -> Assert.That(message, Does.Contain "missing")

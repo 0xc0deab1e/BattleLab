@@ -72,6 +72,7 @@ type UnitConfig =
     { Participant: BattleParticipant
       InitialHp: int
       InitialAp: int
+      MaxAp: int option
       InitialWeaknessGauge: WeaknessGauge option
       Attack: int
       Defense: int
@@ -176,10 +177,13 @@ module Content =
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers })
 
+type ChainPointPool = { Initial: int; Maximum: int option }
+
 type Scenario =
     { Seed: uint64
       MaxTurns: int
       Units: ConfiguredUnit list
+      ChainPointPools: Map<TeamId, ChainPointPool>
       Statuses: StatusDefinition list
       Actions: (string * ActionChoice) list }
 
@@ -353,19 +357,36 @@ module Scenario =
             |> Result.bind (fun state ->
                 let hp = byUnit _.InitialHp
                 let ap = byUnit _.InitialAp
+                let maxAp = byUnit _.MaxAp
+                let teams = state.Units |> Map.values |> Seq.map _.Team |> Set.ofSeq
+                let invalidPool =
+                    scenario.ChainPointPools |> Map.tryPick (fun team pool ->
+                        if not (Set.contains team teams) then Some $"Unknown CP team {team}"
+                        elif pool.Initial < 0 || Option.exists (fun maximum -> pool.Initial > maximum) pool.Maximum then
+                            Some $"Initial CP for {team} must be between zero and its maximum"
+                        else None)
                 if invalidInputPolicy then Error "Invalid input target policy: requires a pre-action deterministic selector"
                 elif ap |> Map.exists (fun _ value -> value < 0) then Error "Initial AP must be nonnegative"
+                elif maxAp |> Map.exists (fun id -> Option.exists (fun maximum -> ap[id] > maximum)) then
+                    Error "Initial AP must not exceed its maximum"
                 elif scenario.MaxTurns < 0 then Error "Turn limit cannot be negative"
                 elif state.Units |> Map.exists (fun id unit -> hp[id] < 1 || hp[id] > unit.MaxHp) then
                     Error "Initial HP is outside 1..MaxHp"
                 else
-                    let updated =
-                        state.Units |> Map.map (fun id unit ->
-                            { unit with
-                                Hp = hp[id]; ActionPoints = ap[id]; WeaknessGauge = units[id].Input.InitialWeaknessGauge
-                                UltimateSkill = units[id].UltimateSkill
-                                CombatTags = units[id].Definition.CombatTags })
-                    Ok { state with Units = updated })
+                    match invalidPool with
+                    | Some message -> Error message
+                    | None ->
+                        let updated =
+                            state.Units |> Map.map (fun id unit ->
+                                { unit with
+                                    Hp = hp[id]; ActionPoints = ap[id]; MaxActionPoints = maxAp[id]
+                                    WeaknessGauge = units[id].Input.InitialWeaknessGauge
+                                    UltimateSkill = units[id].UltimateSkill
+                                    CombatTags = units[id].Definition.CombatTags })
+                        let pools = scenario.ChainPointPools |> Map.filter (fun _ pool -> pool.Initial > 0) |> Map.map (fun _ pool -> pool.Initial)
+                        let limits = scenario.ChainPointPools |> Map.toSeq |> Seq.choose (fun (team, pool) ->
+                            pool.Maximum |> Option.map (fun limit -> team, limit)) |> Map.ofSeq
+                        Ok { state with Units = updated; TeamChainPoints = pools; TeamChainPointLimits = limits })
 
         let contract =
             { HasSkill = fun actor id -> (getSkill actor id).IsSome

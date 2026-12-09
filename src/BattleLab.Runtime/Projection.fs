@@ -252,6 +252,7 @@ module internal Projection =
                  "deathCount",str (string item.DeathCount)
                  "revivalProhibited",flag item.RevivalProhibited
                  "actionPoints",intNode item.ActionPoints; "gauge",rational item.Gauge; "turnsConsumed",str (string item.TurnsConsumed)
+                 yield! item.MaxActionPoints |> Option.map (fun limit -> "maxActionPoints",intNode limit) |> Option.toList
                  yield! item.WeaknessGauge |> Option.map (fun gauge ->
                     "weaknessGauge",obj ["current",intNode gauge.Current; "maximum",intNode gauge.Maximum]) |> Option.toList
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
@@ -263,6 +264,8 @@ module internal Projection =
              "drawCount",str(string battle.Random.DrawCount); "extraTurn",optional str battle.ExtraTurn
              yield! if battle.TeamChainPoints.IsEmpty then [] else
                        ["teamChainPoints", battle.TeamChainPoints |> Map.toList |> List.map (fun (id, cp) -> id,intNode cp) |> obj]
+             yield! if battle.TeamChainPointLimits.IsEmpty then [] else
+                       ["teamChainPointLimits", battle.TeamChainPointLimits |> Map.toList |> List.map (fun (id, limit) -> id,intNode limit) |> obj]
              "seed",str(string seed); "turnLimit",intNode limit]
 
     let decision presentation (row: SimulationDecision) =

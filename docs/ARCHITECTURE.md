@@ -104,7 +104,7 @@ let lunarDemo =
 
 `Self`와 팀 기반 대상은 `EffectOwner` 기준이다. `Actor`는 `ActionActor`의 기존 이름이다. `TurnActor`, `EventSource`, `EventTarget`, `CurrentTarget`은 각각 턴 주체, 원인 사건 주체와 대상, 현재 평가 대상이다. `Performer`는 발동 시점에 행동자를 결정하며 기본값은 소유자다. `FollowUpSkill`의 대상은 부모 효과가 지정한다. `FollowUpUsingSkill`은 협공자의 스킬과 실행 시점 상태를 사용하도록 대상 선택을 `BattleRules.ResolveTargets`에 맡긴다. 협공 스킬의 실제 실행은 협공자 기준의 새 문맥을 사용한다.
 
-`BattleState`는 소유자와 Trigger ID별로 전투 누적 횟수 또는 턴별 예약 이력을 불변 상태로 보관한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관한다. 예약 시점에 횟수가 증가하므로 광역 대상별 사건이 같은 한도를 동시에 점유할 수 없다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
+`BattleState`는 소유자와 Trigger ID별로 전투 누적 횟수 또는 턴별 예약 이력을 불변 상태로 보관한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관하며, 대상별 한도는 사건 대상 ID도 포함한다. 성공한 예약이 즉시 한도를 소비한다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
 
 ### 스킬 호출과 사건
 
@@ -144,7 +144,7 @@ Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으�
 
 정수 요청량과 치명타 플래그는 기존 `DamageContext`를 통해 피해 증감 Interceptor, 차단·분담, 실드, HP 하한과 사망 정산으로 전달된다. 분담은 이미 계산한 금액을 이전한다. 동일 효과를 기본 수치와 Interceptor에 표현해야 할 경우 `DamageBasisIs FixedAmount`로 기존 확정 피해 경로에서만 Interceptor를 적용할 수 있다. `CriticalHitChance`, `DamageCalculated`, `DamageResolved`는 같은 피해 ID로 연결된다. 치명타 표본과 피해 계산 내역은 진단 기록이며 Trigger에 전달되지 않는다.
 
-향후 CP·WG처럼 행동에 종속된 자원은 `ActionTrace`를 공유하고 스킬 선택·행동 확정 또는 적중·피해 사건에 맞춰 적용할 수 있다. `BossBroken`은 WG 도입 후 상태 종료 사건으로 확장할 수 있다.
+개인 AP와 팀 CP의 초기화·상한은 Content의 시나리오 입력을 통해 엔진 상태에 전달한다. 자원 획득과 차감은 기존 Trigger와 효과 연산을 사용한다. Trigger는 `ActionTrace`로 원인 행동을 구분하고 턴 출처와 필요시 클립의 적중 집계를 읽을 수 있다. 콘텐츠가 발동 조건과 수치를 공급하고, 엔진이 비용과 잔액을 일관되게 정산한다. [자원 정산 순서](ENGINE_GUIDE.md#자원-정산-순서)
 
 ## 애플리케이션과 실행 경계
 
