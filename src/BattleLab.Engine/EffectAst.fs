@@ -44,6 +44,7 @@ module EffectAst =
         | StatusSource
         | EventSource
         | EventTarget
+        | ParentActor
         | CurrentTarget
         | Single of Target
 
@@ -63,6 +64,7 @@ module EffectAst =
         | DeathCount of Target
         | BurstLevel
         | EventBurstLevel
+        | ParentBurstLevel
         | ChainPosition
         | ChainCount
         | DispelledEnemyBuffCount of HitScope
@@ -107,6 +109,9 @@ module EffectAst =
         | HasCombatTag of UnitReference * CombatTag
         | ElementIs of UnitReference * Element
         | EventSkillIs of skillId: string
+        | ParentSkillIs of skillId: string
+        | ParentActionKindIs of ActionKind
+        | HasParentAction
         | Compare of Value * Comparison * Value
         | IsEmpty of Target
         | And of Condition * Condition
@@ -164,6 +169,9 @@ module EffectAst =
 
     type DamagePolicyRule = { Condition: Condition option; Patches: DamagePolicyPatch list }
 
+    type WeaknessAmount = FlatWeakness of Value | RelativeWeakness of WeaknessRounding * Value
+    type WeaknessScope = OwnWeakness | OtherAlliesWeakness
+
     type SkillDamage =
         { Scaling: Value
           Multiplier: Value
@@ -214,6 +222,7 @@ module EffectAst =
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
         | WithDamagePolicy of DamagePolicyPatch list * Operation
+        | WithQueuedWeaknessModifier of WeaknessAmount * Operation
         | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value
         | ExplodeDots of DotSelector * UnitReference option * permille: Value * consume: bool * shorten: Value
         | RestoreHp of Value

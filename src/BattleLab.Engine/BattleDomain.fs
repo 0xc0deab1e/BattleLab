@@ -671,12 +671,20 @@ type TriggerEvent =
       Origin: ActionTrace option
       Damage: DamageContext option }
 
+type WeaknessRounding = RoundDown | RoundUp
+
+type WeaknessAdjustment =
+    | AddWeakness of Rational
+    | ScaleWeakness of WeaknessRounding * Rational
+
 type EffectRoles =
     { TurnActorId: string option
       OwnerId: string
       TriggerEvent: TriggerEvent option
       Chain: ChainParticipation option
       ActionDamagePolicy: DamagePolicy option
+      ParentAction: ActionTrace option
+      QueuedWeakness: WeaknessAdjustment list
       Status: StatusInstance option
       ActionId: ActionId option
       TriggerId: string option }
@@ -769,6 +777,7 @@ type BattleOperation =
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
     | QueueAssist of actorId: string * targetId: string * damageRate: int
+    | WithQueuedWeakness of WeaknessAdjustment * BattleOperation
     | QueueChainMember of actorId: string * skillId: string * targetIds: string list * targetOverride: (BattleState -> Result<TargetResolution, EffectEvaluationError>) option
     | RunEffectProgram of EffectProgram
 

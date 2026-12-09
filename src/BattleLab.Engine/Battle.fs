@@ -6,7 +6,8 @@ type private GaugeChange =
 
 type private PendingReaction =
     { Action: PendingAction
-      ParentAction: ActionId option
+      ParentAction: ActionTrace option
+      QueuedWeakness: WeaknessAdjustment list
       Trigger: (TriggerPlan * TriggerEvent) option
       Invocation: SkillInvocation option }
 
@@ -338,6 +339,8 @@ module Battle =
           TriggerEvent = triggerEvent
           Chain = triggerEvent |> Option.bind _.Origin |> Option.bind _.Chain
           ActionDamagePolicy = None
+          ParentAction = triggerEvent |> Option.bind _.Origin
+          QueuedWeakness = []
           Status = status
           ActionId = None
           TriggerId = None }
@@ -488,8 +491,8 @@ module Battle =
                 rules.OnEvent execution.State legacyOrigin event
                 |> List.filter (permitsReaction preventsOtherResponses execution.State origin damage event)
                 |> List.fold (fun current action ->
-                    { current with Reactions = { Action = action; ParentAction = origin |> Option.map _.Id
-                                                 Trigger = None; Invocation = None } :: current.Reactions }) logged
+                    { current with Reactions = { Action = action; ParentAction = origin
+                                                 QueuedWeakness = []; Trigger = None; Invocation = None } :: current.Reactions }) logged
 
             execution.Triggers @ activeStatusPlans execution
             |> List.fold (fun current plan ->
@@ -526,8 +529,8 @@ module Battle =
                             | Ok(false, rolled) -> rolled
                             | Ok(true, rolled) ->
                                 let reserved = consume rolled
-                                let reaction = { Action = action; ParentAction = origin |> Option.map _.Id
-                                                 Trigger = Some(plan, signal); Invocation = None }
+                                let reaction = { Action = action; ParentAction = origin
+                                                 QueuedWeakness = []; Trigger = Some(plan, signal); Invocation = None }
                                 { reserved with Reactions = reaction :: reserved.Reactions }
                     | Ok _ -> current) scheduled
 
@@ -1051,9 +1054,10 @@ module Battle =
     let private changeResource maximum (before: int) (delta: int) =
         int (max 0L (min (int64 (defaultArg maximum System.Int32.MaxValue)) (int64 before + int64 delta)))
 
-    let private apply rules (origin: ActionTrace option) execution operation =
+    let rec private applyWithWeakness rules (origin: ActionTrace option) execution queuedWeakness operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
+        | WithQueuedWeakness(adjustment, request) -> applyWithWeakness rules origin execution (adjustment :: queuedWeakness) request
         | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses, policy) ->
             match origin, Map.tryFind id execution.State.Units with
             | Some trace, Some target when alive target ->
@@ -1304,14 +1308,14 @@ module Battle =
         | ResetAllCooldowns id -> execution |> updateUnit id (fun unit -> { unit with Cooldowns = Map.empty })
         | QueueFollowUp(id, choice) ->
             let action = PendingAction.create id FollowUp choice (UseSkill FromSkillEffect)
-            let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
+            let pending = { Action = action; ParentAction = origin; QueuedWeakness = queuedWeakness; Trigger = None; Invocation = None }
             if sealedSkill execution.State action then execution
             else { execution with FollowUps = pending :: execution.FollowUps }
         | QueueSkill invocation ->
             let action =
                 { PendingAction.create invocation.PerformerId Invoked { SkillId = invocation.SkillId; BurstLevel = 0; Targets = [] }
                     (UseSkill FromSkillEffect) with Eligibility = invocation.Eligibility }
-            let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = Some invocation }
+            let pending = { Action = action; ParentAction = origin; QueuedWeakness = queuedWeakness; Trigger = None; Invocation = Some invocation }
             if sealedSkill execution.State action then execution
             else { execution with Reactions = pending :: execution.Reactions }
         | QueueAssist(actor, target, damageRate) ->
@@ -1321,7 +1325,7 @@ module Battle =
                 let action =
                     { PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown) with
                         AssistDamageRate = damageRate }
-                let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
+                let pending = { Action = action; ParentAction = origin; QueuedWeakness = queuedWeakness; Trigger = None; Invocation = None }
                 if sealedSkill execution.State action then execution
                 else { execution with Reactions = pending :: execution.Reactions }
         | QueueChainMember(actor, skill, targets, targetOverride) ->
@@ -1329,21 +1333,23 @@ module Battle =
             | Some trace when trace.Action.Kind = Selected
                            && (Map.tryFind actor execution.State.Units |> Option.exists (fun participant -> participant.Team = execution.State.Units[source].Team))
                            && not (execution.FollowUps |> List.exists (fun pending ->
-                               pending.ParentAction = Some trace.Id && pending.Action.Kind = ChainMember && pending.Action.ActorId = actor)) ->
+                               (pending.ParentAction |> Option.exists (fun parent -> parent.Id = trace.Id)) && pending.Action.Kind = ChainMember && pending.Action.ActorId = actor)) ->
                 let action = PendingAction.create actor ChainMember { SkillId = skill; BurstLevel = 0; Targets = targets } (UseSkill KeepCooldown)
                 let invocation =
                     targetOverride |> Option.map (fun resolve ->
                         { PerformerId = actor; SkillId = skill; Eligibility = action.Eligibility
                           TargetOverride = Some resolve; TargetContract = PreserveInputContract })
-                let pending = { Action = action; ParentAction = Some trace.Id; Trigger = None; Invocation = invocation }
+                let pending = { Action = action; ParentAction = Some trace; QueuedWeakness = []; Trigger = None; Invocation = invocation }
                 { execution with FollowUps = pending :: execution.FollowUps }
             | _ -> execution
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
-    let private executeAction (rules: BattleRules) execution action parent chain (trigger: (TriggerPlan * TriggerEvent) option) (area, classification, policy) =
+    let private apply rules origin execution operation = applyWithWeakness rules origin execution [] operation
+
+    let private executeAction (rules: BattleRules) execution action (parent: ActionTrace option) queuedWeakness chain (trigger: (TriggerPlan * TriggerEvent) option) (area, classification, policy) =
         let ordinal = execution.NextActionOrdinal + 1
         let trace: ActionTrace =
-            { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent; Chain = chain
+            { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent |> Option.map _.Id; Chain = chain
               TriggerId = trigger |> Option.map (fst >> _.Id)
               IsArea = area; DamagePolicy = policy; SkillClassification = classification
               PreventsEnemyResponses =
@@ -1355,10 +1361,12 @@ module Battle =
             | Some(plan, signal) ->
                 let owner = if PendingAction.usesSkill action then action.ActorId else plan.OwnerId
                 { effectRoles execution owner (Some signal) plan.Status with
-                    ActionId = Some trace.Id; TriggerId = Some plan.Id; ActionDamagePolicy = policy }
+                    ActionId = Some trace.Id; TriggerId = Some plan.Id; ActionDamagePolicy = policy
+                    ParentAction = parent; QueuedWeakness = queuedWeakness }
             | None ->
                 { effectRoles execution action.ActorId None None with
-                    ActionId = Some trace.Id; Chain = chain; ActionDamagePolicy = policy }
+                    ActionId = Some trace.Id; Chain = chain; ActionDamagePolicy = policy
+                    ParentAction = parent; QueuedWeakness = queuedWeakness }
         let started = emit rules origin (ActionStarted action) { execution with NextActionOrdinal = ordinal }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
         let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
@@ -1422,13 +1430,13 @@ module Battle =
                 | _ -> current
             emit rules origin (ActionFinished action) settled)
 
-    let private runAction rules execution action parent chain trigger =
+    let private runAction rules execution action parent queuedWeakness chain trigger =
         let metadata =
             match execution.ActionContract with
             | Some contract when PendingAction.usesSkill action -> contract.SkillMetadata execution.State action
             | _ -> Ok(false, None, None)
         metadata |> Result.mapError (fun error -> EffectFailed(action, error))
-        |> Result.bind (executeAction rules execution action parent chain trigger)
+        |> Result.bind (executeAction rules execution action parent queuedWeakness chain trigger)
 
     let private settleDamage rules execution =
         let deaths = List.rev execution.PendingDeaths
@@ -1584,7 +1592,7 @@ module Battle =
                 let counted = { current with PendingActionsProcessed = current.PendingActionsProcessed + 1 }
                 match preparePending rules counted pending with
                 | Error error -> Error error
-                | Ok(Some prepared, updated) -> runAction rules updated prepared pending.ParentAction chain pending.Trigger
+                | Ok(Some prepared, updated) -> runAction rules updated prepared pending.ParentAction pending.QueuedWeakness chain pending.Trigger
                 | Ok(None, updated) -> Ok(emit rules None (ActionCancelled pending.Action) updated)
 
         let rec run followUps current =
@@ -1919,7 +1927,7 @@ module Battle =
             let execution = { decision.Execution with Observe = observe }
             let execution = if cost = 0 then execution
                             else apply decision.Rules None execution (ModifyActionPoints(actor, -cost))
-            runAction decision.Rules execution action None None None
+            runAction decision.Rules execution action None [] None None
             |> Result.bind (drain decision.Rules)
             |> Result.bind (consumeTurn decision.Rules))
 

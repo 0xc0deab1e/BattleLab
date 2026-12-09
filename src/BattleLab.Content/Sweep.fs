@@ -106,7 +106,8 @@ module Sweep =
                     Map.containsKey id definition.EquipmentDefense ||
                     (definition.Unlocks |> List.exists (fun (gate, _, _) -> usesEquipment gate)) ||
                     (definition.Passive |> List.exists (fst >> Option.exists usesEquipment)) ||
-                    (definition.WeaknessBonuses |> List.exists (fst >> usesEquipment))) then
+                    (definition.WeaknessBonuses |> List.exists (fst >> usesEquipment)) ||
+                    (definition.WeaknessModifiers |> List.exists (fst >> Option.exists usesEquipment))) then
                 Error $"Unknown equipment effect {id}."
             elif value = 0m then Ok { input with Equipment = Set.remove id input.Equipment }
             elif value = 1m then Ok { input with Equipment = Set.add id input.Equipment }

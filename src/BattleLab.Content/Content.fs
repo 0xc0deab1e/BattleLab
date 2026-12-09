@@ -51,6 +51,7 @@ type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equi
 type EffectContribution =
     { Passives: (Unlock option * Trigger) list
       WeaknessBonuses: (Unlock option * string * Value) list
+      WeaknessModifiers: (Unlock option * string * (WeaknessScope * WeaknessAmount)) list
       DamagePolicyRules: (Unlock option * string * DamagePolicyRule) list }
 
 type EquipmentDefinition =
@@ -71,6 +72,7 @@ type UnitDefinition =
       EquipmentMaxHp: Map<string, Rational>
       EquipmentDefense: Map<string, Rational>
       WeaknessBonuses: (Unlock * Value) list
+      WeaknessModifiers: (Unlock option * (WeaknessScope * WeaknessAmount)) list
       AllyGrowthMaxHp: Map<int, Rational>
       Defaults: BaseStats option
       Element: Element option
@@ -108,6 +110,7 @@ type ConfiguredUnit =
       EquippedHp: int * int
       Skills: Map<string, Skill>
       WeaknessBonuses: Value list
+      WeaknessModifiers: (WeaknessScope * WeaknessAmount) list
       DamagePolicyRules: DamagePolicyRule list
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
@@ -143,6 +146,13 @@ module Content =
     let private activeEffects enabled entries =
         entries |> List.fold (fun active (gate, id, value) ->
             if Option.forall enabled gate then put id value active else active) []
+
+    let internal scopedPassives source (id: string) enabled passives =
+        let prefix = source + "/" + System.Uri.EscapeDataString id + "/"
+        passives
+        |> List.map (fun (gate, (trigger: Trigger)) -> gate, trigger.Id, trigger)
+        |> activeEffects enabled
+        |> List.map (fun (id, trigger) -> { trigger with Id = prefix + id })
 
     let configureWithEquipment (equipmentDefinitions: Map<string, EquipmentDefinition>) (definition: UnitDefinition) (input: UnitConfig) =
         let hpRate =
@@ -202,11 +212,7 @@ module Content =
                 let equipped = input.Equipment |> Set.toList |> List.choose (fun id -> Map.tryFind id equipmentDefinitions)
                 let equipmentTriggers =
                     equipped |> List.collect (fun gear ->
-                        let prefix = "equipment/" + System.Uri.EscapeDataString gear.Id + "/"
-                        gear.Contribution.Passives
-                        |> List.map (fun (gate, trigger) -> gate, trigger.Id, trigger)
-                        |> activeEffects enabled
-                        |> List.map (fun (id, trigger) -> { trigger with Id = prefix + id }))
+                        scopedPassives "equipment" gear.Id enabled gear.Contribution.Passives)
                 let triggers = passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
@@ -218,6 +224,9 @@ module Content =
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
                          WeaknessBonuses = innateBonuses @ equipmentBonuses
+                         WeaknessModifiers =
+                            (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
+                            @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessModifiers |> List.map snd))
                          DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd) })
 
     let configure definition input = configureWithEquipment Map.empty definition input
@@ -226,11 +235,24 @@ module Content =
 
 type ChainPointPool = { Initial: int; Maximum: int option }
 
+type RuleScope = ParticipantRule | TeamRule
+
+type SharedRule =
+    { Id: string
+      Scope: RuleScope
+      Passives: Trigger list }
+
+type EnabledRule =
+    { Definition: SharedRule
+      Team: TeamId option
+      Excluded: Set<string> }
+
 type Scenario =
     { Seed: uint64
       MaxTurns: int
       Units: ConfiguredUnit list
       ChainPointPools: Map<TeamId, ChainPointPool>
+      EnabledRules: EnabledRule list
       Statuses: StatusDefinition list
       Actions: (string * ActionChoice) list }
 
@@ -321,9 +343,33 @@ module Scenario =
         let inputs = List.choose (function Ok input -> Some input | Error _ -> None) configured
         let byUnit get = inputs |> List.map (fun input -> input.Participant.Combatant.Id, get input) |> Map.ofList
         let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit) |> Map.ofList
-        let triggers =
+        let sharedTriggers =
+            scenario.EnabledRules
+            |> List.collect (fun rule ->
+                let matching =
+                    scenario.Units |> List.map (fun unit -> unit.Input.Participant)
+                    |> List.filter (fun unit ->
+                        Option.forall ((=) unit.Team) rule.Team && not (rule.Excluded.Contains unit.Combatant.Id))
+                let owners =
+                    match rule.Definition.Scope with
+                    | ParticipantRule -> matching
+                    | TeamRule -> List.distinctBy _.Team matching
+                let scoped =
+                    rule.Definition.Passives |> List.map (fun trigger ->
+                        if rule.Definition.Scope = TeamRule then
+                            None, { trigger with OwnerLife = Some AnyLifeState
+                                                 Eligibility = { trigger.Eligibility with Life = AnyLifeState; RequiresAction = false } }
+                        else None, trigger)
+                    |> Content.scopedPassives "rule" rule.Definition.Id (fun _ -> true)
+                owners |> List.collect (fun owner -> scoped |> List.map (fun trigger -> owner.Combatant.Id, trigger)))
+        let triggerRows =
             scenario.Units |> List.collect (fun unit -> unit.Triggers |> List.map (fun trigger -> unit.Input.Participant.Combatant.Id, trigger))
-            |> TriggerEvaluator.compileWithStatuses scenario.Statuses
+        let allTriggers = triggerRows @ sharedTriggers
+        let triggers =
+            TriggerEvaluator.compileWithStatuses scenario.Statuses allTriggers
+        let modifiers =
+            scenario.Units |> List.collect (fun unit ->
+                unit.WeaknessModifiers |> List.map (fun modifier -> unit.Input.Participant.Combatant.Id, modifier))
         let getSkill actor id = Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind id unit.Skills)
         let burstCost (state: BattleState) actor id level =
             if level = 0 then Some 0
@@ -392,7 +438,7 @@ module Scenario =
                         [ForTargets(Target.create Self, ChangeChainPoints(number (-skill.ChainCost)))]
                     else []
                 let effects = Sequence(spending @ ordered)
-                EffectEvaluator.stepsWithBonuses units[action.ActorId].WeaknessBonuses skill.ApplicationBonus skill.DamagePolicy action effects
+                EffectEvaluator.stepsWithWeakness units[action.ActorId].WeaknessBonuses modifiers skill.ApplicationBonus skill.DamagePolicy action effects
               OnEvent = fun _ _ _ -> [] }
         let initial =
             (match configured |> List.tryPick (function Error error -> Some error | Ok _ -> None) with
@@ -412,7 +458,11 @@ module Scenario =
                         elif pool.Initial < 0 || Option.exists (fun maximum -> pool.Initial > maximum) pool.Maximum then
                             Some $"Initial CP for {team} must be between zero and its maximum"
                         else None)
-                if invalidInputPolicy then Error "Invalid input target policy: requires a pre-action deterministic selector"
+                if (scenario.EnabledRules |> List.distinctBy (fun rule -> rule.Definition.Id)).Length <> scenario.EnabledRules.Length then
+                    Error "Duplicate enabled rule"
+                elif (allTriggers |> List.distinctBy (fun (owner, trigger) -> owner, trigger.Id)).Length <> allTriggers.Length then
+                    Error "Duplicate configured trigger ID"
+                elif invalidInputPolicy then Error "Invalid input target policy: requires a pre-action deterministic selector"
                 elif ap |> Map.exists (fun _ value -> value < 0) then Error "Initial AP must be nonnegative"
                 elif maxAp |> Map.exists (fun id -> Option.exists (fun maximum -> ap[id] > maximum)) then
                     Error "Initial AP must not exceed its maximum"

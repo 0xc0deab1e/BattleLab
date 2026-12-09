@@ -8,6 +8,7 @@ module EffectEvaluator =
         { Action: PendingAction
           ApplicationBonus: Value option
           WeaknessBonuses: Value list
+          WeaknessModifiers: (string * (WeaknessScope * WeaknessAmount)) list
           IsArea: bool
           State: BattleState
           Roles: EffectRoles
@@ -20,6 +21,7 @@ module EffectEvaluator =
         { Action = action
           ApplicationBonus = None
           WeaknessBonuses = []
+          WeaknessModifiers = []
           IsArea = false
           State = state
           Roles = roles
@@ -177,6 +179,7 @@ module EffectEvaluator =
         | Actor | ActionActor -> role "ActionActor" (Some context.Action.ActorId)
         | EffectOwner -> role "EffectOwner" (Some context.Roles.OwnerId)
         | StatusSource -> role "StatusSource" (context.Roles.Status |> Option.map _.SourceId)
+        | ParentActor -> role "ParentActor" (context.Roles.ParentAction |> Option.map (fun trace -> trace.Action.ActorId))
         | TurnActor -> role "TurnActor" context.Roles.TurnActorId
         | EventSource -> role "EventSource" (context.Roles.TriggerEvent |> Option.bind _.SourceId)
         | EventTarget -> role "EventTarget" (context.Roles.TriggerEvent |> Option.bind _.TargetId)
@@ -265,6 +268,9 @@ module EffectEvaluator =
         | DeathCount target ->
             select context target |> Result.map (List.sumBy (fun unit -> bigint unit.DeathCount) >> Rational.ofBigInt)
         | BurstLevel -> Ok(Rational.ofInt context.Action.Choice.BurstLevel)
+        | ParentBurstLevel ->
+            context.Roles.ParentAction |> Option.map (fun trace -> trace.Action.Choice.BurstLevel)
+            |> Option.defaultValue 0 |> Rational.ofInt |> Ok
         | EventBurstLevel ->
             context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map (fun trace -> trace.Action.Choice.BurstLevel)
             |> Option.defaultValue 0 |> Rational.ofInt |> Ok
@@ -386,6 +392,9 @@ module EffectEvaluator =
                 | _ -> None
             Ok(ending = Some expected)
         | EventSkillIs skillId -> eventAction |> Option.exists (PendingAction.usesSkillId skillId) |> Ok
+        | ParentSkillIs id -> context.Roles.ParentAction |> Option.exists (fun trace -> PendingAction.usesSkillId id trace.Action) |> Ok
+        | ParentActionKindIs kind -> context.Roles.ParentAction |> Option.exists (fun trace -> trace.Action.Kind = kind) |> Ok
+        | HasParentAction -> Ok context.Roles.ParentAction.IsSome
         | Compare(left, comparison, right) ->
             evaluatePair context left right |> Result.map (fun (x, y) -> compareValues comparison x y)
         | IsEmpty target -> select context target |> Result.map List.isEmpty
@@ -558,7 +567,44 @@ module EffectEvaluator =
                           DamageReduction = toPermille (EffectiveStats.value state target DamageReductionStat) }
                     ApplyDotDamage(target.Id, input))))
 
-    let private operation context (target: BattleUnit) effect =
+    let private weaknessAdjustment context = function
+        | FlatWeakness value -> evaluate context value |> Result.map AddWeakness
+        | RelativeWeakness(rounding, value) -> evaluate context value |> Result.map (fun rate -> ScaleWeakness(rounding, rate))
+
+    let private adjustedWeakness context amount =
+        let baseAmount = Rational.ofInt amount
+        let actor = context.State.Units[context.Action.ActorId]
+        let contribution = function
+            | AddWeakness value -> value
+            | ScaleWeakness(rounding, rate) ->
+                let scaled = Rational.multiply baseAmount rate
+                let whole = scaled.Numerator / scaled.Denominator
+                let remainder = scaled.Numerator % scaled.Denominator
+                let increment =
+                    match rounding with
+                    | RoundDown when remainder < 0I -> -1I
+                    | RoundUp when remainder > 0I -> 1I
+                    | _ -> 0I
+                Rational.ofBigInt (whole + increment)
+        let evaluateModifier (id, (scope, modifier)) =
+            let owner = context.State.Units[id]
+            let applies =
+                match scope with
+                | OwnWeakness -> id = actor.Id
+                | OtherAlliesWeakness -> owner.Team = actor.Team && id <> actor.Id && owner.Hp > 0 && not owner.IsDead
+            if applies then
+                weaknessAdjustment { context with Roles = { context.Roles with OwnerId = id } } modifier
+                |> Result.map (contribution >> Some)
+            else Ok None
+        let legacy = List.fold (fun total bonus -> Add(total, bonus)) (number amount) context.WeaknessBonuses
+        evaluate context legacy
+        |> Result.bind (fun initial ->
+            context.WeaknessModifiers |> traverse evaluateModifier
+            |> Result.map (fun live ->
+                let extras = List.choose id live @ List.map contribution context.Roles.QueuedWeakness
+                List.fold Rational.add initial extras))
+
+    let rec private operation context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
         let integerValue parameter minimum value build =
             integer current parameter minimum value |> Result.map build
@@ -583,6 +629,9 @@ module EffectEvaluator =
                     evaluate current bonus |> Result.map (Rational.add currentRate))) (Ok effectiveRate)
             rate |> Result.map (fun value -> RecordCriticalContact(target.Id, preventsCounter, preventsOtherResponses, value, None))
         | WithDamagePolicy _ -> invalidOp "Damage policy wrappers are resolved before evaluating operations."
+        | WithQueuedWeaknessModifier(modifier, request) ->
+            weaknessAdjustment current modifier |> Result.bind (fun adjustment ->
+                operation context target request |> Result.map (fun queued -> WithQueuedWeakness(adjustment, queued)))
         | ChangeActionPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue
@@ -591,10 +640,12 @@ module EffectEvaluator =
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
         | DealWeaknessDamage value ->
             integer current "WG damage" 0 value |> Result.bind (fun amount ->
-                if amount = 0 || current.WeaknessBonuses.IsEmpty then Ok(ReduceWeaknessGauge(target.Id, amount))
+                if amount = 0 then Ok(ReduceWeaknessGauge(target.Id, 0))
                 else
-                    let adjusted = List.fold (fun total bonus -> Add(total, bonus)) (number amount) current.WeaknessBonuses
-                    integerValue "adjusted WG damage" 0 adjusted (fun total -> ReduceWeaknessGauge(target.Id, total)))
+                    adjustedWeakness current amount |> Result.bind (fun total ->
+                        if total.Denominator <> 1I || total.Numerator < 0I || total.Numerator > bigint System.Int32.MaxValue then
+                            Error(InvalidEffectValue("adjusted WG damage", total))
+                        else Ok(ReduceWeaknessGauge(target.Id, int total.Numerator))))
         | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
         | ChangeChainPoints value ->
             evaluate current value |> Result.bind (fun amount ->
@@ -698,7 +749,7 @@ module EffectEvaluator =
 
     let resolveTargets state action target =
         resolveTargetsWithRoles state action
-            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None; ParentAction = None; QueuedWeakness = []
               ActionId = None; TriggerId = None } target
 
     let internal resolveTargetsForExecution state action roles target =
@@ -711,7 +762,7 @@ module EffectEvaluator =
 
     let matchesInput state action test =
         let roles =
-            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Chain = None; ActionDamagePolicy = None
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Chain = None; ActionDamagePolicy = None; ParentAction = None; QueuedWeakness = []
               Status = None; ActionId = None; TriggerId = None }
         condition (initial action state [] roles) test
 
@@ -819,7 +870,7 @@ module EffectEvaluator =
     /// Inspect possible effects against the current decision without consuming random draws.
     let possibleOperations state action effect =
         let roles =
-            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None
+            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None; ParentAction = None; QueuedWeakness = []
               ActionId = None; TriggerId = None }
         let context = initial action state [] roles
         let passes ctx test = condition ctx test |> Result.defaultValue false
@@ -883,7 +934,7 @@ module EffectEvaluator =
         | OnTarget of targetId: string * TargetEffect
 
     /// Adapt a data-only skill to the engine's existing action callback.
-    let stepsWithBonuses weaknessBonuses applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
+    let stepsWithWeakness weaknessBonuses weaknessModifiers applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
         let withDamagePolicy explicit policy operation =
             if not explicit && policy = DamagePolicy.standard then operation
             else
@@ -977,12 +1028,15 @@ module EffectEvaluator =
 
         [ fun state events ->
             let roles =
-                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None
+                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None; ParentAction = None; QueuedWeakness = []
                   ActionId = None; TriggerId = None }
             let context =
                 { initial action state events roles with
-                    ApplicationBonus = applicationBonus; WeaknessBonuses = weaknessBonuses; IsArea = damagePolicy.IsArea }
+                    ApplicationBonus = applicationBonus; WeaknessBonuses = weaknessBonuses
+                    WeaknessModifiers = weaknessModifiers; IsArea = damagePolicy.IsArea }
             [ RunEffectProgram(program context [ Whole effect ]) ] ]
+
+    let stepsWithBonuses weaknessBonuses = stepsWithWeakness weaknessBonuses []
 
     let stepsWithPolicies applicationBonus damagePolicy action effect = stepsWithBonuses [] applicationBonus damagePolicy action effect
 

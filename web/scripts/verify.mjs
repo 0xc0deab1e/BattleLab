@@ -272,6 +272,37 @@ try {
     assert.equal(policyState.units.find(unit => unit.id === 'b').weaknessGauge.current, 8);
     assert.equal(policyState.drawCount, '0');
     assert.equal(dynamicPolicy.damageCoverage.unquantifiedContacts, 1);
+    const sharedResources = await bothData({ op: 'batch', documents: [{ file: 'shared-resource-rule.battle', source: `
+        (rule party (scope team)
+          (passive (trigger entry entered_battle owner 1 (targets self (cp 7)))))
+        (rule teamwork (scope unit)
+          (passive (trigger aid skill_used owner (per_action 1)
+            (when (event_action_kind assist)) (targets self (ap 4)))))
+        (equipment banner (wg_modifier rate other_allies
+          (rate floor (if (and (action_kind assist) (element_is actor water)) 70% 0))))
+        (unit leader (stats (speed 120) (max_hp 100))
+          (skill call (input_targets enemies 1)
+            (effect aid (targets (where other_allies (element_is target water))
+              (with_wg_modifier (flat burst_level) (assist))))
+            (burst 1 1 0)))
+        (unit helper (element water) (stats (speed 100) (max_hp 100))
+          (skill basic (slot 1) (input_targets enemies 1)
+            (effect wg (targets chosen (wg_damage 3)))
+            (effect resource (when (and (parent_skill call) (= parent_burst_level 1))
+              (targets self (cp 2))))))
+        (unit witness (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (enable_rule party (team blue)) (enable_rule teamwork)
+          (fighter a leader blue (gauge 100) (ap 1)) (fighter h helper blue) (fighter p witness blue (equipment banner))
+          (fighter x witness red (weakness_gauge 20)) (act a call (burst 1) x))
+    ` }] });
+    assert.deepEqual(sharedResources.state.teamChainPoints, { blue: 9 });
+    assert.equal(sharedResources.state.units.find(unit => unit.id === 'h').actionPoints, 4);
+    assert.equal(sharedResources.state.units.find(unit => unit.id === 'x').weaknessGauge.current, 14);
+    const [call, assist] = sharedResources.events.filter(event => event.kind === 'skill_used').map(event => event.data);
+    assert.equal(call.action.burstLevel, 1);
+    assert.equal(assist.action.burstLevel, 0);
+    assert.deepEqual(assist.parentAction, call.actionId);
+    assert.deepEqual(sharedResources.events.find(event => event.kind === 'weakness_gauge_changed').data.actionId, assist.actionId);
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

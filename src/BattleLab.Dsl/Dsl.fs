@@ -99,6 +99,7 @@ module Dsl =
         | "actor" -> ActionActor | "owner" -> EffectOwner
         | "turn_actor" -> TurnActor | "event_source" -> EventSource | "event_target" -> EventTarget
         | "status_source" -> StatusSource
+        | "parent_actor" -> ParentActor
         | "target" when scoped -> CurrentTarget
         | _ -> fail n "Unknown or unavailable unit reference"
 
@@ -152,6 +153,7 @@ module Dsl =
         match n with
         | Atom(_, "burst_level") -> BurstLevel
         | Atom(_, "event_burst_level") -> EventBurstLevel
+        | Atom(_, "parent_burst_level") -> ParentBurstLevel
         | Atom(_, "chain_position") -> ChainPosition
         | Atom(_, "chain_count") -> ChainCount
         | Atom(_, "status_value") -> StatusValue
@@ -217,6 +219,8 @@ module Dsl =
             EventStatusEndedAs reason
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
+        | "parent_skill", [id] -> ParentSkillIs(atom id)
+        | "has_parent_action", [] -> HasParentAction
         | "event_critical", [] -> EventWasCritical
         | "event_area", [] -> EventWasArea
         | "action_area", [] -> ActionIsArea
@@ -229,6 +233,7 @@ module Dsl =
         | "has_shield", [who] -> Compare(ShieldRemaining(readRole statuses scoped who), Greater, number 0)
         | "event_action_kind", [name] -> EventActionKindIs(actionKind name)
         | "action_kind", [name] -> ActionKindIs(actionKind name)
+        | "parent_action_kind", [name] -> ParentActionKindIs(actionKind name)
         | "event_turn_source", [source] ->
             match atom source with
             | "normal" -> EventTurnSourceIs Normal
@@ -377,6 +382,24 @@ module Dsl =
             | _ -> fail guard "Expected (when CONDITION)"
         | _ -> { Condition = None; Patches = policyPatches node fields }
 
+    let private weaknessAmount statuses n =
+        match parts n with
+        | "flat", [amount] -> FlatWeakness(value statuses true amount)
+        | "rate", [rounding; amount] ->
+            let mode =
+                match atom rounding with
+                | "floor" -> RoundDown | "ceil" -> RoundUp
+                | _ -> fail rounding "Expected WG rounding floor or ceil"
+            RelativeWeakness(mode, value statuses true amount)
+        | _ -> fail n "Expected (flat VALUE) or (rate floor|ceil VALUE)"
+
+    let private weaknessModifier statuses scope amount =
+        let mode =
+            match atom scope with
+            | "self" -> OwnWeakness | "other_allies" -> OtherAlliesWeakness
+            | _ -> fail scope "Expected WG modifier scope self or other_allies"
+        mode, weaknessAmount statuses amount
+
     let rec private operation statuses skills allowInvoke n =
         let turns node =
             if (match node with Atom(_,s) -> s.EndsWith("%") | _ -> false) then
@@ -386,6 +409,13 @@ module Dsl =
                 fail node "Cooldown requires a nonnegative integral turn count"
             | expression -> expression
         match parts n with
+        | "with_wg_modifier", [amount; body] ->
+            let request = operation statuses skills allowInvoke body
+            match request with
+            | AssistAttack _ | InvokeSkill _ | InvokeSkillWithContract _ | FollowUpSkill _ | FollowUpUsingSkill _
+            | WithQueuedWeaknessModifier _ ->
+                WithQueuedWeaknessModifier(weaknessAmount statuses amount, request)
+            | _ -> fail body "with_wg_modifier requires assist, invoke or follow_up"
         | "with_damage_policy", fields when fields.Length >= 2 ->
             let body = List.last fields
             let patches = fields |> List.take (fields.Length - 1) |> policyPatches n
@@ -1020,7 +1050,7 @@ module Dsl =
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "passive", [_;_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
-                | "assist_skill", [_] | "wg_bonus", [_;_]
+                | "assist_skill", [_] | "wg_bonus", [_;_] | "wg_modifier", ([_;_] | [_;_;_])
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -1246,7 +1276,14 @@ module Dsl =
                 match parts item with
                 | "wg_bonus", [gate; amount] -> Some(unlockCondition gate, value statuses true amount)
                 | _ -> None)
+        let weaknessModifiers =
+            children |> List.choose (fun item ->
+                match parts item with
+                | "wg_modifier", [scope; amount] -> Some(None, weaknessModifier statuses scope amount)
+                | "wg_modifier", [gate; scope; amount] -> Some(Some(unlockCondition gate), weaknessModifier statuses scope amount)
+                | _ -> None)
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"; WeaknessBonuses = weaknessBonuses
+          WeaknessModifiers = weaknessModifiers
           EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
           AssistSkill = arg n "assist_skill" profile |> Option.map (reference skills)
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
@@ -1256,36 +1293,68 @@ module Dsl =
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
-        let name, passives, bonuses, policyRules =
-            fields |> List.fold (fun (name, passives, bonuses, policyRules) field ->
-                let passive gate body = name, (gate, trigger statuses Set.empty body, field) :: passives, bonuses, policyRules
-                let bonus gate key amount = name, passives, (gate, atom key, value statuses true amount, field) :: bonuses, policyRules
+        let name, passives, bonuses, policyRules, modifiers =
+            fields |> List.fold (fun (name, passives, bonuses, policyRules, modifiers) field ->
+                let passive gate body = name, (gate, trigger statuses Set.empty body, field) :: passives, bonuses, policyRules, modifiers
+                let bonus gate key amount = name, passives, (gate, atom key, value statuses true amount, field) :: bonuses, policyRules, modifiers
+                let modifier gate key scope amount =
+                    name, passives, bonuses, policyRules, (gate, atom key, weaknessModifier statuses scope amount, field) :: modifiers
                 match parts field with
                 | "display_name", words when Option.isNone name && not words.IsEmpty ->
-                    Some(String.concat " " (List.map atom words)), passives, bonuses, policyRules
+                    Some(String.concat " " (List.map atom words)), passives, bonuses, policyRules, modifiers
                 | "passive", [body] -> passive None body
                 | "passive", [gate; body] -> passive (Some(unlockCondition gate)) body
                 | "wg_bonus", [key; amount] -> bonus None key amount
                 | "wg_bonus", [key; gate; amount] -> bonus (Some(unlockCondition gate)) key amount
+                | "wg_modifier", [key; scope; amount] -> modifier None key scope amount
+                | "wg_modifier", [key; gate; scope; amount] -> modifier (Some(unlockCondition gate)) key scope amount
                 | "damage_policy_patch", key :: changes ->
                     let gate, patches =
                         match changes with
                         | (Form(_, Atom(_, ("equipment" | "growth")) :: _) as gate) :: rest -> Some(unlockCondition gate), rest
                         | _ -> None, changes
                     let rule = damagePolicyRule statuses field patches
-                    name, passives, bonuses, (gate, atom key, rule, field) :: policyRules
-                | _ -> fail field "Expected equipment display_name, passive, wg_bonus or damage_policy_patch") (None, [], [], [])
+                    name, passives, bonuses, (gate, atom key, rule, field) :: policyRules, modifiers
+                | _ -> fail field "Expected equipment display_name, passive, wg_bonus, wg_modifier or damage_policy_patch") (None, [], [], [], [])
         passives |> List.rev |> List.map (fun (gate, trigger, node) -> (trigger.Id, gate), node, ())
         |> unique "equipment trigger declaration" |> ignore
         bonuses |> List.rev |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
         |> unique "equipment WG bonus declaration" |> ignore
         policyRules |> List.rev |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
         |> unique "equipment damage policy declaration" |> ignore
+        modifiers |> List.rev |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
+        |> unique "equipment WG modifier declaration" |> ignore
         { Id = id; DisplayName = name
           Contribution =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
+              WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               DamagePolicyRules = policyRules |> List.rev |> List.map (fun (gate, key, rule, _) -> gate, key, rule) } }
+
+    let private ruleDefinition statuses (id: string) node fields =
+        let scope, rest =
+            match fields with
+            | scope :: rest ->
+                match parts scope with
+                | "scope", [kind] ->
+                    match atom kind with
+                    | "unit" -> ParticipantRule, rest
+                    | "team" -> TeamRule, rest
+                    | _ -> fail kind "Expected rule scope unit or team"
+                | _ -> fail scope "Expected (scope unit|team)"
+            | [] -> fail node "Missing rule scope"
+        if rest.IsEmpty then fail node "Expected at least one rule passive"
+        let triggers =
+            rest |> List.map (fun item ->
+                match parts item with
+                | "passive", [body] ->
+                    let parsed = trigger statuses Set.empty body
+                    match parsed.Payload with
+                    | IndependentEffect _ -> parsed.Id, body, parsed
+                    | _ -> fail body "Shared rules require an independent effect"
+                | _ -> fail item "Expected (passive TRIGGER)")
+        unique "rule trigger" triggers |> ignore
+        { Id = id; Scope = scope; Passives = triggers |> List.map (fun (_, _, row) -> row) }
 
     let private topLevel nodes =
         let pick name =
@@ -1297,7 +1366,7 @@ module Dsl =
                 match args with | id::tail -> atom id,id,(n,tail) | _ -> fail n "Missing identifier")
             |> unique name
         nodes |> List.iter (fun n ->
-            if not (List.contains (fst(parts n)) ["status";"unit";"equipment";"scenario"]) then fail n "Unsupported top-level form")
+            if not (List.contains (fst(parts n)) ["status";"unit";"equipment";"rule";"scenario"]) then fail n "Unsupported top-level form")
         pick, named
 
     let private definitions named =
@@ -1306,7 +1375,8 @@ module Dsl =
         let statuses = statusRows |> Map.toList |> List.map (fun (id,(n,args)) -> status knownStatuses n id args, pos n)
         let units = named "unit" |> Map.map (fun id (n,args) -> definition knownStatuses n id args, pos n)
         let equipment = named "equipment" |> Map.map (fun id (n,args) -> equipmentDefinition knownStatuses id args, pos n)
-        units, statuses, equipment
+        let rules = named "rule" |> Map.map (fun id (n,args) -> ruleDefinition knownStatuses id n args)
+        units, statuses, equipment, rules
 
     let private compile nodes =
         let pick, named = topLevel nodes
@@ -1315,12 +1385,12 @@ module Dsl =
         | [] -> Result.Error "Missing scenario"
         | (_,_)::(n,_)::_ -> fail n "Duplicate scenario"
         | [loc, children] ->
-            let unitRows, statusRows, equipmentRows = definitions named
+            let unitRows, statusRows, equipmentRows, rules = definitions named
             let definitions = unitRows |> Map.map (fun _ -> fst)
             let equipmentDefinitions = equipmentRows |> Map.map (fun _ -> fst)
             let statuses = statusRows |> List.map fst
             let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
-            let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp"]))
+            let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule"]))
             let opts = byName ["seed";"max_turns"] plain
             let seedArg = required loc "seed" opts
             let seed =
@@ -1429,6 +1499,20 @@ module Dsl =
             let byId = unique "fighter" units
             let known = byId |> Map.keys |> Set.ofSeq
             let teams = units |> List.map (fun (_, _, unit) -> unit.Input.Participant.Team) |> Set.ofList
+            let enabledRules =
+                children |> List.choose (fun item ->
+                    match parts item with
+                    | "enable_rule", id :: options ->
+                        let definition = Map.tryFind (atom id) rules |> Option.defaultWith (fun () -> fail id "Unknown rule")
+                        let fields = byName ["team";"except"] options
+                        let team = arg item "team" fields |> Option.map (reference teams)
+                        let excluded =
+                            Map.tryFind "except" fields |> Option.defaultValue []
+                            |> List.map (reference known) |> Set.ofList
+                        Some(definition.Id, id, { Definition = definition; Team = team; Excluded = excluded })
+                    | "enable_rule", [] -> fail item "Expected enable_rule ID"
+                    | _ -> None)
+            unique "enabled rule" enabledRules |> ignore
             let chainPointPools =
                 children |> List.choose (fun n ->
                     match parts n with
@@ -1464,7 +1548,8 @@ module Dsl =
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
             Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
-                        ChainPointPools = chainPointPools; Statuses = statuses; Actions = actions }
+                        ChainPointPools = chainPointPools; EnabledRules = enabledRules |> List.map (fun (_,_,rule) -> rule)
+                        Statuses = statuses; Actions = actions }
 
     let private parseDocuments documents =
         documents |> List.fold (fun result (file, source) ->
@@ -1482,7 +1567,7 @@ module Dsl =
     let loadCatalog documents =
         compileDocuments documents (fun groups ->
             let _,named = groups |> List.collect (fun (_,_,nodes) -> nodes) |> topLevel
-            let units,statuses,equipment = definitions named
+            let units,statuses,equipment,_ = definitions named
             let content =
                 groups |> List.choose (fun (file,source,nodes) ->
                     if nodes |> List.exists (fun n -> fst(parts n) <> "scenario") then

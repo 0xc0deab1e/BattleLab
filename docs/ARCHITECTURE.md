@@ -110,6 +110,8 @@ let lunarDemo =
 
 `BattleState`는 소유자와 Trigger ID별로 전투 누적 횟수 또는 턴별 예약 이력을 불변 상태로 보관한다. 행동 한도는 같은 키에 원인 행동 ID를 더해 턴 실행 문맥에 보관하며, 대상별 한도는 사건 대상 ID도 포함한다. 성공한 예약이 즉시 한도를 소비한다. 턴 소모와 게이지 재반영, 반응 순서 정책은 [턴 진행 가설](game/GAME_RULES.md)에 기록한다.
 
+시나리오의 공통 규칙은 Content에서 `EffectContribution`의 장비 Trigger와 같은 ID 부여 및 목록 구성 함수를 사용한다. 참가자 또는 팀별로 기존 Trigger 계획에 결합한다. 자동 스킬 예약은 부모 Trace와 요청 전용 WG 수치를 보존하며, 효과 평가기가 실제 실행 중 제공자별 보정과 계산한 값을 기존 WG 연산으로 전달한다. [공통 규칙과 WG 정산](ENGINE_GUIDE.md#공통-규칙-구성)
+
 ### 스킬 호출과 사건
 
 행동의 발생 원인은 `ActionKind`에, 실행 내용은 `ActionPayload`에 기록한다. `Trigger.create`는 독립 AST를 실행하고 `Trigger.useSkill`은 `Reaction`, `Counter` 또는 `DeathReaction`을 유지하며 스킬을 직접 실행한다. `InvokeSkill`은 독립 효과의 일부로 스킬을 호출할 때 사용하며 `Invoked` 후보를 큐에 추가한다. 선택·직접 실행·호출은 같은 `BattleRules.Effects`를 사용할 수 있다. Trigger의 대상 재정의는 발동 문맥에서 최신 상태를 읽으며, 재정의를 생략한 스킬은 `BattleRules.ResolveTargets`에서 기본 대상을 정한다. 스킬 효과 안의 `Self`는 실제 수행자를 가리킨다.
