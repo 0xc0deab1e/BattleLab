@@ -13,7 +13,7 @@
    (level 2 (effect contact (if (= burst_level 3)
        (each enemies (attack_variant enhanced) (integer_damage 1100 roll (hit 400 1 reuse) (hit 150 4 reuse)))
        (targets chosen (integer_damage 1100 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse)
-         (damage_rate (if (= burst_level 1) 300 0))))))) (level 3 (effect contact (if (= burst_level 3)
+         (damage_rate (if (= burst_level 1) 300 0)))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))) (level 3 (effect contact (if (= burst_level 3)
        (each enemies (attack_variant enhanced) (integer_damage 1200 roll (hit 400 1 reuse) (hit 150 4 reuse)))
        (targets chosen (integer_damage 1200 roll (hit 150 1 reuse) (hit 200 1 reuse) (hit 250 1 reuse) (hit 400 1 reuse)
          (damage_rate (if (= burst_level 1) 300 0))))))) (level 4 (effect contact (if (= burst_level 3)
@@ -29,7 +29,8 @@
    (burst 2 160 3
      (effect taunt (each chosen (attempt outerplane-taunt skip ignore check (apply outerplane-taunt)))))
    (burst 3 200 5 (input_targets none) (damage_policy area allow_revival)
-     (effect taunt (each enemies (attempt outerplane-taunt skip ignore check (apply outerplane-taunt))))))
+     (effect taunt (each enemies (attempt outerplane-taunt skip ignore check (apply outerplane-taunt)))))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
  (skill courageous-protection (slot 2) (display_name 용기의 수호영역) (input_targets none) (cooldown 4)
    (effect defense-up (targets allies (apply_for outerplane-defense-up 1)))
    (level 2 (effect barrier (targets other_allies (apply leo-barrier (* (stat actor defense) 50%)))))
@@ -44,14 +45,15 @@
    (effect protection (each allies (chance 70% (sequence
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
      (apply outerplane-invincibility)) (sequence))))
-   (level 2 (cooldown 4))
+   (level 2 (cooldown 4) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect protection (each allies (chance 85% (sequence
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
      (apply outerplane-invincibility)) (sequence)))))
    (level 4 (effect contact (targets enemies (integer_damage 1050 roll (hit 400 1 reuse) (hit 200 3 reuse)))))
    (level 5 (effect contact (targets enemies (integer_damage 1250 roll (hit 400 1 reuse) (hit 200 3 reuse)))) (effect protection (each allies
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))
-     (apply outerplane-invincibility)))))
+     (apply outerplane-invincibility))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 4 manual) justices-quad-strike
    (trigger leo-team-resilience entered_battle owner 1 (targets allies (apply leo-growth-resilience))))
  (unlock (growth 4 assembled) justices-quad-strike

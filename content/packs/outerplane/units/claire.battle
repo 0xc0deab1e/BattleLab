@@ -27,10 +27,11 @@
    (damage_policy area allow_revival) (cooldown 4) (cooldown_before_effects true)
    (effect damage (targets enemies (integer_damage 1330 roll (hit 50 7 reuse) (hit 650 1 reuse))))
    (effect barrier (each allies (apply claire-barrier (* 80% (stat actor attack)))))
-   (level 2 (effect damage (targets enemies (integer_damage 1430 roll (hit 50 7 reuse) (hit 650 1 reuse)))))
+   (level 2 (effect damage (targets enemies (integer_damage 1430 roll (hit 50 7 reuse) (hit 650 1 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect damage (targets enemies (integer_damage 1530 roll (hit 50 7 reuse) (hit 650 1 reuse)))))
    (level 4 (effect barrier (each allies (apply claire-barrier (* 120% (stat actor attack))))))
-   (level 5 (effect recovery (targets allies (apply_for outerplane-sustained-recovery 2)))))
+   (level 5 (effect recovery (targets allies (apply_for outerplane-sustained-recovery 2))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 1 assembled) prayer
    (trigger claire-prayer-passive entered_battle owner 1 (sequence)))
  (unlock (growth 4 manual) piercing-tentacle

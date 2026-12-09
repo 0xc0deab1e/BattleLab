@@ -13,7 +13,7 @@
    (effect weaken (when (has_status actor outerplane-defense-up)
      (each chosen (attempt cf-veronica-attack-down-short 100% normal check
        (when (not (has_status target outerplane-attack-down)) (apply cf-veronica-attack-down-short))))))
-   (level 2 (effect contact (targets chosen (integer_damage 1100 roll (hit 250 1 reuse) (hit 75 2 reuse) (hit 100 1 reuse) (hit 100 5 reuse) (damage_rate (if (> burst_level 0) 300 0)) (attack_rate (stat actor max_hp) 200)))))
+   (level 2 (effect contact (targets chosen (integer_damage 1100 roll (hit 250 1 reuse) (hit 75 2 reuse) (hit 100 1 reuse) (hit 100 5 reuse) (damage_rate (if (> burst_level 0) 300 0)) (attack_rate (stat actor max_hp) 200)))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect taunt (if (>= burst_level 2)
        (each chosen (attempt outerplane-taunt 90% ignore check (apply outerplane-taunt)))
        (each chosen (attempt outerplane-taunt 60% normal check (apply outerplane-taunt))))))
@@ -25,7 +25,8 @@
    (burst 2 90 5)
    (burst 3 120 5
      (effect call-assist (when (= (target_count other_allies) 2)
-       (targets other_allies (assist))))))
+       (targets other_allies (assist)))))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
  (skill sword-destroyer (slot 2) (display_name "소드 디스트로이어") (selectable false)
    (input_targets enemies 1) (cooldown 4) (cooldown_before_effects true)
    (trigger cleanse-on-turn turn_started owner unlimited
@@ -36,7 +37,7 @@
      (use_skill sword-destroyer effect))
    (effect contact (targets chosen (integer_damage 1000 roll (hit 100 4 reuse) (hit 600 1 reuse) (attack_rate (stat actor max_hp) 200))))
    (effect taunt (each chosen (attempt outerplane-taunt 80% normal check (apply outerplane-taunt))))
-   (level 2 (effect contact (targets chosen (integer_damage 1100 roll (hit 100 4 reuse) (hit 600 1 reuse) (attack_rate (stat actor max_hp) 200)))))
+   (level 2 (effect contact (targets chosen (integer_damage 1100 roll (hit 100 4 reuse) (hit 600 1 reuse) (attack_rate (stat actor max_hp) 200)))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (effect taunt (each chosen (attempt outerplane-taunt 100% normal check (apply outerplane-taunt)))))
    (level 4 (cooldown 3)
      (trigger cleanse-on-turn turn_started owner unlimited
@@ -44,19 +45,21 @@
        (clear_debuffs 1) (apply cf-veronica-turn-barrier (* (stat actor max_hp) 35%))))))
    (level 5 (effect contact (targets chosen (integer_damage 1200 roll (hit 100 4 reuse) (hit 600 1 reuse) (attack_rate (stat actor max_hp) 200)))) (trigger cleanse-on-turn turn_started owner unlimited
      (sequence (targets self (clear_debuffs 2)) (each (lowest other_allies hp_ratio)
-       (clear_debuffs 2) (apply cf-veronica-turn-barrier (* (stat actor max_hp) 35%)))))))
+       (clear_debuffs 2) (apply cf-veronica-turn-barrier (* (stat actor max_hp) 35%))))))
+   (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill guardian-sword-of-the-kingdom (slot 3) (display_name "왕국 수호의 검")
    (input_targets none) (cooldown 5) (damage_policy area allow_revival)
    (effect dispel (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 1))))
    (effect contact (targets enemies (integer_damage 2120 roll (hit 200 1 reuse) (hit 100 4 reuse) (hit 50 8 reuse) (attack_rate (stat actor max_hp) 200))))
    (effect defense (targets allies (apply outerplane-defense-up)))
    (effect accuracy (targets self (apply outerplane-effectiveness-up)))
-   (level 2 (effect contact (targets enemies (integer_damage 2220 roll (hit 200 1 reuse) (hit 100 4 reuse) (hit 50 8 reuse) (attack_rate (stat actor max_hp) 200)))))
+   (level 2 (effect contact (targets enemies (integer_damage 2220 roll (hit 200 1 reuse) (hit 100 4 reuse) (hit 50 8 reuse) (attack_rate (stat actor max_hp) 200)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect dispel (each enemies (attempt buff_dispel 100% ignore check (clear_buffs 2)))))
    (level 4 (effect contact (targets enemies (integer_damage 2420 roll (hit 200 1 reuse) (hit 100 4 reuse) (hit 50 8 reuse) (attack_rate (stat actor max_hp) 200)))))
    (level 5
      (effect defense (each allies (apply outerplane-defense-up) (extend_status outerplane-defense-up 1)))
-     (effect accuracy (each self (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1)))))
+     (effect accuracy (each self (apply outerplane-effectiveness-up) (extend_status outerplane-effectiveness-up 1))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (passive (trigger cf-veronica-fusion-critical entered_battle owner 1
    (targets self (apply outerplane-critical-damage-up))))
  (unlock (growth 5 manual) resolute-command

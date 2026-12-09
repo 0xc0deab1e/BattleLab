@@ -28,10 +28,11 @@
    (damage_policy area allow_revival)
    (effect contact (targets enemies (integer_damage 1080 roll (hit 100 4 reuse) (hit 0 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor defense) 200))))
    (effect taunt (each enemies (attempt outerplane-taunt 60% normal check (apply outerplane-taunt))))
-   (level 2 (effect protection (targets self (apply outerplane-debuff-immunity))))
+   (level 2 (effect protection (targets self (apply outerplane-debuff-immunity))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect taunt (each enemies (attempt outerplane-taunt 80% normal check (apply outerplane-taunt)))))
    (level 4 (effect contact (targets enemies (integer_damage 1180 roll (hit 100 4 reuse) (hit 0 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor defense) 200)))) (cooldown 4))
-   (level 5 (effect contact (targets enemies (integer_damage 1380 roll (hit 100 4 reuse) (hit 0 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor defense) 200)))) (effect taunt (each enemies (attempt outerplane-taunt 80% ignore check (apply outerplane-taunt))))))
+   (level 5 (effect contact (targets enemies (integer_damage 1380 roll (hit 100 4 reuse) (hit 0 1 reuse) (hit 600 1 reuse) (stat_rate (stat actor defense) 200)))) (effect taunt (each enemies (attempt outerplane-taunt 80% ignore check (apply outerplane-taunt)))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 4 manual) max-heart-catch
    (trigger hanbyul-ward-4 entered_battle owner 1 (targets allies (apply hanbyul-growth-resilience))))
  (unlock (growth 4 assembled) max-heart-catch

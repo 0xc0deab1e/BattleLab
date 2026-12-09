@@ -26,7 +26,7 @@
        (attempt outerplane-freeze 90% normal check (apply outerplane-freeze)))
      (when (>= burst_level 2)
        (attempt outerplane-freeze 90% normal check
-         (sequence (apply outerplane-freeze) (extend_status outerplane-freeze 1)))))))
+         (sequence (apply outerplane-freeze) (extend_status outerplane-freeze 1)))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (effect attack (targets chosen (integer_damage 1550 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000))))) (level 4 (effect attack (targets chosen (integer_damage 1650 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000)))))
    (level 5 (effect attack (targets chosen (integer_damage 1750 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 700 (if (= burst_level 2) 0 0))) (stat_rate (stat actor speed) 1000))))
    (effect freeze (each chosen
@@ -39,7 +39,8 @@
          (sequence (apply outerplane-freeze) (extend_status outerplane-freeze 1)))))))
    (burst 1 100 0)
    (burst 2 150 3)
-   (burst 3 200 5))
+   (burst 3 200 5)
+   (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill frostblow (slot 3) (display_name 서릿발)
    (input_targets none) (cooldown 4) (damage_policy area allow_revival)
    (effect attack (targets enemies (integer_damage 1067 roll (hit 400 1 reuse) (hit 120 5 reuse) (stat_rate (stat actor speed) 1000))))
@@ -48,7 +49,7 @@
        (sequence
          (when (element_is target fire) (gauge -25%p))
          (when (not (element_is target fire)) (gauge -15%p))))))
-   (level 2 (effect attack (targets enemies (integer_damage 1167 roll (hit 400 1 reuse) (hit 120 5 reuse) (stat_rate (stat actor speed) 1000)))))
+   (level 2 (effect attack (targets enemies (integer_damage 1167 roll (hit 400 1 reuse) (hit 120 5 reuse) (stat_rate (stat actor speed) 1000)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3
    (effect reduce (each enemies
      (attempt gauge_reduction skip normal check
@@ -61,7 +62,8 @@
      (attempt gauge_reduction skip normal check
        (sequence
          (when (element_is target fire) (gauge -35%p))
-         (when (not (element_is target fire)) (gauge -25%p))))))))
+         (when (not (element_is target fire)) (gauge -25%p)))))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 6) frigid-hail-fire
    (trigger snow-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment snow-ee) frostblow

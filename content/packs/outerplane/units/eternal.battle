@@ -21,7 +21,7 @@
    (effect burn (each (contacts action) (attempt eternal-burn-marker 85% normal check (apply eternal-burn-marker))))
    (effect earth (each (where (contacts action) (element_is target earth))
      (attempt outerplane-attack-down skip normal check (apply outerplane-attack-down))))
-   (level 2 (effect attack (if (= burst_level 1) (targets chosen (integer_damage 1900 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 1900 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2530 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1300 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))))))))
+   (level 2 (effect attack (if (= burst_level 1) (targets chosen (integer_damage 1900 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 1900 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2530 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1300 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (cooldown 3))
    (level 4 (effect dispel (when (< burst_level 3) (each (contacts action)
      (attempt buff_dispel 85% normal check (clear_buffs 2))))))
@@ -30,7 +30,8 @@
      (effect burn (each (contacts action) (attempt eternal-burn-marker 100% normal check (apply eternal-burn-marker)))))
    (burst 1 80 0 (input_targets enemies 1))
    (burst 2 120 3)
-   (burst 3 160 5 (input_targets enemies 1)))
+   (burst 3 160 5 (input_targets enemies 1))
+   (effect source-wg (targets (contacts action) (wg_damage 1))))
 
  (skill cannot-live-forever (slot 3) (display_name 영원히 살 수는 없어) (cooldown 5)
    (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
@@ -44,7 +45,7 @@
        (sequence))
      (attempt outerplane-heal-block 85% normal check
        (sequence (apply outerplane-heal-block)))))
-   (level 2 (effect attack (targets chosen (integer_damage 1670 roll (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse)))))
+   (level 2 (effect attack (targets chosen (integer_damage 1670 roll (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect debuffs (each enemies
      (chance 100% (sequence
        (attempt outerplane-defense-down skip normal check
@@ -63,7 +64,8 @@
          (sequence (apply outerplane-speed-down) (extend_status outerplane-speed-down 1))))
        (sequence))
      (attempt outerplane-heal-block 100% normal check
-       (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1)))))))
+       (sequence (apply outerplane-heal-block) (extend_status outerplane-heal-block 1))))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
 
  (unlock (growth 4) feast-of-the-dead
    (trigger eternal-team-effectiveness entered_battle owner 1

@@ -5,11 +5,12 @@
  (skill shoulder-tackle (slot 1) (display_name 숄더 태클) (input_targets none)
    (damage_policy area allow_revival)
    (effect contact (targets enemies (integer_damage 610 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15))))
-   (level 2 (effect contact (targets enemies (integer_damage 660 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15))))) (level 3 (effect contact (targets enemies (integer_damage 760 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15))))) (level 4 (effect contact (targets enemies (integer_damage 860 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15))))) (level 5 (effect contact (targets enemies (integer_damage 1010 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15)))))
+   (level 2 (effect contact (targets enemies (integer_damage 660 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15)))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))) (level 3 (effect contact (targets enemies (integer_damage 760 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15))))) (level 4 (effect contact (targets enemies (integer_damage 860 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15))))) (level 5 (effect contact (targets enemies (integer_damage 1010 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 0 (if (= burst_level 2) 500 0))) (stat_rate (stat actor max_hp) 15)))))
    (burst 1 80 0 (effect resilience (each self
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short)))))
    (burst 2 120 3)
-   (burst 3 160 5 (damage_policy area allow_revival 30%)))
+   (burst 3 160 5 (damage_policy area allow_revival 30%))
+   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
  (skill sturdy-body (slot 2) (display_name 튼튼한 육체) (input_targets none) (selectable false)
    (trigger sturdy-body-on-hit attack_contact enemy unlimited (target owner) (probability 30%)
      (each self (lower_cooldown pressure-festival 1) (gauge 20%p)))
@@ -26,11 +27,12 @@
    (effect contact (targets enemies (integer_damage 1240 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (stat_rate (stat actor max_hp) 15))))
    (effect resilience (chance 85% (each self
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short))) (sequence)))
-   (level 2 (effect contact (targets enemies (integer_damage 1340 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (stat_rate (stat actor max_hp) 15)))))
+   (level 2 (effect contact (targets enemies (integer_damage 1340 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (stat_rate (stat actor max_hp) 15)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect resilience (each self
      (when (not (has_status target outerplane-effect-resistance)) (apply leo-resilience-up-short)))))
    (level 4 (cooldown 4))
    (level 5 (effect contact (targets enemies (integer_damage 1540 roll (hit 200 1 reuse) (hit 300 1 reuse) (hit 500 1 reuse) (stat_rate (stat actor max_hp) 15)))) (effect resilience (each self
-     (remove leo-resilience-up-short) (apply outerplane-effect-resistance)))))
+     (remove leo-resilience-up-short) (apply outerplane-effect-resistance))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 6) shoulder-tackle
    (trigger orox-entry-ap entered_battle owner 1 (targets self (ap 25)))))

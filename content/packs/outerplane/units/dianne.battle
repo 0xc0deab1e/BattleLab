@@ -14,7 +14,7 @@
    (effect heal (targets allies (heal (* (stat target max_hp) 10%))))
    (effect extend (sequence))
    (effect gauge (targets self (gauge (* 10%p (contacts action)))))
-   (level 2 (effect attack (if (= burst_level 3) (each enemies (attack_variant enhanced) (integer_damage 1072 roll (hit 333 2 reuse) (hit 333 1 reuse))) (targets enemies (integer_damage 820 roll (hit 175 1 reuse) (hit 275 3 reuse))))))
+   (level 2 (effect attack (if (= burst_level 3) (each enemies (attack_variant enhanced) (integer_damage 1072 roll (hit 333 2 reuse) (hit 333 1 reuse))) (targets enemies (integer_damage 820 roll (hit 175 1 reuse) (hit 275 3 reuse))))) (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 2 (if (= burst_level 3) 4 2)))))))
    (level 3 (effect extend (targets allies (extend_buffs 1))))
    (level 4 (cooldown 4))
    (level 5 (effect heal (targets allies (heal (* (stat target max_hp) 20%)))))
@@ -24,19 +24,21 @@
    (burst 2 150 0
      (effect recovery (targets allies (apply outerplane-sustained-recovery))))
    (burst 3 200 5
-     (effect burst-ap (targets allies (ap 50)))))
+     (effect burst-ap (targets allies (ap 50))))
+   (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 1 (if (= burst_level 2) 1 (if (= burst_level 3) 3 1)))))))
  (skill blessed-wedding-road (slot 3) (display_name 축복의 웨딩 로드)
    (input_targets none) (cooldown 5) (damage_policy area allow_revival)
    (effect attack (targets enemies (integer_damage 940 roll (hit 250 4 reuse))))
    (effect cleanse (targets allies (clear_debuffs all)))
    (effect immunity (targets allies (apply_for outerplane-debuff-immunity 2)))
    (effect heal (targets allies (heal (* (stat target max_hp) 15%))))
-   (level 2 (effect attack (targets enemies (integer_damage 1040 roll (hit 250 4 reuse)))))
+   (level 2 (effect attack (targets enemies (integer_damage 1040 roll (hit 250 4 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (cooldown 4))
    (level 4 (effect heal (targets allies (heal (* (stat target max_hp) 25%)))))
    (level 5
      (effect immunity (targets allies (apply_for outerplane-debuff-immunity 3)))
-     (effect heal (targets allies (heal (* (stat target max_hp) 35%))))))
+     (effect heal (targets allies (heal (* (stat target max_hp) 35%)))))
+   (effect source-wg (targets (contacts action) (wg_damage 2))))
 
  (unlock (growth 4 manual) hubby-captured
    (trigger dianne-growth-speed entered_battle owner 1

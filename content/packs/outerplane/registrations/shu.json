@@ -20,6 +20,7 @@
       },
       "file": "units/shu.battle",
       "dependencies": [
+        "outerplane/outerplane-ee-wg-bonus",
         "outerplane/shu-growth-speed"
       ],
       "implementation": "Partial",
