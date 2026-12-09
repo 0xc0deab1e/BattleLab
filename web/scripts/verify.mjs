@@ -119,6 +119,56 @@ try {
         [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b', null], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b', null]]);
     assert.deepEqual(weakness.state.units.find(unit => unit.id === 'b').weaknessGauge, { current: 5, maximum: 5 });
 
+    const dedicatedAssist = await bothData({ op: 'batch', documents: [{
+        file: 'dedicated-assist.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100))
+          (skill hit (input_targets enemies 1)
+            (effect call (targets other_allies (assist (damage_rate (if (element_is target dark) 500 0)))))))
+        (unit h (element dark) (stats (speed 50) (max_hp 100) (attack 6)) (assist_skill clip)
+          (skill basic (slot 1) (input_targets enemies 1))
+          (skill clip (selectable false) (input_targets enemies 1)
+            (effect hit (targets chosen (scaled_damage (stat actor attack) 1 (critical never))))))
+        (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100)) (fighter h h blue)
+          (fighter b b red) (act a hit b))`,
+    }] });
+    assert.equal(dedicatedAssist.state.units.find(unit => unit.id === 'b').hp, 91);
+    assert(dedicatedAssist.events.some(event => event.kind === 'skill_used' && event.data.action.actionKind === 'Assist'
+        && event.data.action.skillId === 'clip'));
+
+    const targetedPierce = await bothData({ op: 'batch', documents: [{
+        file: 'target-pierce.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100) (attack 100))
+          (skill hit (input_targets none) (damage_policy area allow_revival)
+            (effect strike (targets enemies (integer_damage 1000 normal
+              (pierce_rate (if (element_is target fire) 1000 0)))))))
+        (unit b (stats (speed 1) (max_hp 200) (defense 1000)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100))
+          (fighter f b red (element fire)) (fighter w b red (element water)) (act a hit))`,
+    }] });
+    assert.deepEqual(targetedPierce.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [100, 150]);
+    const defendingGear = await bothData({ op: 'batch', documents: [{ file: 'defending-gear.battle', source: `
+(status fire-form (category unique) (element fire))
+(status ward (category unique)
+  (interceptor incoming 0 (scale 70%) (source_element fire) (target_element light)))
+(unit caster (element water) (stats (speed 100) (max_hp 1000))
+  (skill area (input_targets none)
+    (effect change (targets self (apply fire-form)))
+    (effect attack (targets enemies (damage 100)))))
+(unit dummy (stats (speed 10) (max_hp 1000))
+  (passive (equipment ward-gear manual) (trigger gear entered_battle owner 1 (targets self (apply ward))))
+  (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a caster blue (gauge 100))
+  (fighter manual dummy red (element light) (equipment ward-gear))
+  (fighter assembled dummy red (element light) (equipment ward-gear) (stat_source assembled)
+    (speed 10) (max_hp 1000) (attack 0) (defense 0) (effectiveness 0) (resilience 0)
+    (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%)
+    (damage_reduction 0%) (critical_damage_reduction 0%))
+  (fighter other dummy red (element dark) (equipment ward-gear))
+  (fighter unequipped dummy red (element light)) (act a area))
+    ` }] });
+    assert.deepEqual(defendingGear.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [930, 900, 900, 900]);
+
     const chain = await bothData({ op: 'batch', documents: [{
         file: 'chain-points.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))

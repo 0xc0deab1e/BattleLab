@@ -114,12 +114,7 @@ module EffectiveStats =
         | AttackStat | DefenseStat | GaugeGainRateStat when Rational.compare total zero < 0 -> zero
         | _ -> total
 
-    let element (unit: BattleUnit) =
-        unit.Statuses
-        |> StatusInstance.all
-        |> Seq.sortByDescending _.InstanceId
-        |> Seq.tryPick (fun instance -> instance.Definition.ElementOverride)
-        |> Option.defaultValue unit.DamageStats.Element
+    let element (unit: BattleUnit) = unit.EffectiveElement
 
     let internal attackElementMultiplier (attacker: BattleUnit) (target: BattleUnit) =
         let targetElement = element target
@@ -1245,11 +1240,13 @@ module Battle =
             let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = Some invocation }
             if sealedSkill execution.State action then execution
             else { execution with Reactions = pending :: execution.Reactions }
-        | QueueAssist(actor, target) ->
-            match execution.ActionContract |> Option.bind (fun contract -> contract.BasicSkill actor) with
+        | QueueAssist(actor, target, damageRate) ->
+            match execution.ActionContract |> Option.bind (fun contract -> contract.AssistSkill actor |> Option.orElseWith (fun () -> contract.BasicSkill actor)) with
             | None -> execution
             | Some skill ->
-                let action = PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown)
+                let action =
+                    { PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown) with
+                        AssistDamageRate = damageRate }
                 let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
                 if sealedSkill execution.State action then execution
                 else { execution with Reactions = pending :: execution.Reactions }

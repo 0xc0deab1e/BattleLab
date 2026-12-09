@@ -436,7 +436,9 @@ module EffectEvaluator =
                               Defense = defenderStat DefenseStat
                               Penetration = attackerStat PenetrationStat
                               CriticalDamage = attackerStat CriticalDamageStat
-                              DamageIncrease = attackerStat DamageIncreaseStat
+                              DamageIncrease =
+                                  let bonus = Rational.ofDecimal (decimal context.Action.AssistDamageRate / 1000m)
+                                  Rational.add (attackerStat DamageIncreaseStat) bonus
                               DamageReduction = defenderStat DamageReductionStat
                               CriticalDamageReduction = defenderStat CriticalDamageReductionStat
                               AttackerElement = EffectiveStats.element attacker
@@ -478,19 +480,20 @@ module EffectEvaluator =
                     read adjustment |> Result.map (QuantifiedDamage.replaceAttackStat proportional resolved))
         basis |> Result.bind (fun attack ->
             read skill.Factor |> Result.bind (fun factor ->
-                read skill.FlatPierce |> Result.bind (fun flat ->
+                evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
                         traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
                             traverse (conditionalDamageRate context) skill.RateBonuses |> Result.map (fun bonuses ->
                                 let rate outcome =
                                     QuantifiedDamage.damageRate false outcome
                                         (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
-                                        (toPermille (attackStat DamageIncreaseStat) :: bonuses)
+                                        (toPermille (attackStat DamageIncreaseStat) :: bigint context.Action.AssistDamageRate :: bonuses)
                                         [toPermille (defendStat DamageReductionStat)]
                                 let input =
                                     { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
                                       Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
-                                      PiercePowerRate = toPermille (attackStat PenetrationStat); FlatPiercePower = if skill.IgnoreDefense then 0I else flat
+                                      PiercePowerRate = toPermille (attackStat PenetrationStat) + truncate pierceRate
+                                      FlatPiercePower = if skill.IgnoreDefense then 0I else truncate flat
                                       DamageRate = rate NormalHit
                                       ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
                                       FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
@@ -621,9 +624,9 @@ module EffectEvaluator =
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; BurstLevel = 0; Targets = [] }))
         | InvokeSkill(id, targets, eligibility) -> invoke id targets eligibility PreserveInputContract
         | InvokeSkillWithContract(id, selector, eligibility, contract) -> invoke id (Some selector) eligibility contract
-        | AssistAttack ->
+        | AssistAttack damageRate ->
             match context.Action.Choice.Targets with
-            | [id] -> Ok(QueueAssist(target.Id, id))
+            | [id] -> integerValue "assist damage rate" 0 damageRate (fun rate -> QueueAssist(target.Id, id, rate))
             | ids -> Error(ExpectedSingleTarget ids.Length)
         | UseChainMember skill -> Ok(QueueChainMember(target.Id, skill, context.Action.Choice.Targets))
 

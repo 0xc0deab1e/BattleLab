@@ -169,6 +169,7 @@ module EffectAst =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
+          PierceRateBonus: Value
           IgnoreDefense: bool
           Decision: HitDecision
           EvadeChance: Value
@@ -228,7 +229,7 @@ module EffectAst =
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
-        | AssistAttack
+        | AssistAttack of damageRate: Value
         | UseChainMember of skillId: string
 
     type ApplicationPolicy =
