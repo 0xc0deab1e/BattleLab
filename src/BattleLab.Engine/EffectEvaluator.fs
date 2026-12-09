@@ -114,6 +114,8 @@ module EffectEvaluator =
             | Enemies -> Ok(state.Order |> List.filter (fun id -> state.Units[id].Team <> owner.Team))
             | Chosen -> Ok context.Action.Choice.Targets
             | PreviousTargets -> Ok context.PreviousTargets
+            | PreviousChainMember -> Ok(context.Roles.Chain |> Option.bind _.PreviousActorId |> Option.toList)
+            | NextChainMember -> Ok(context.Roles.Chain |> Option.bind _.NextActorId |> Option.toList)
             | HitTargets scope -> Ok(hitTargets context scope)
             | ContactTargets scope -> Ok(contacts context scope)
             | RoleTarget reference -> resolveUnit context reference |> Result.map (fun unit -> [ unit.Id ])
@@ -258,6 +260,8 @@ module EffectEvaluator =
         | DeathCount target ->
             select context target |> Result.map (List.sumBy (fun unit -> bigint unit.DeathCount) >> Rational.ofBigInt)
         | BurstLevel -> Ok(Rational.ofInt context.Action.Choice.BurstLevel)
+        | ChainPosition -> Ok(Rational.ofInt (context.Roles.Chain |> Option.map _.Position |> Option.defaultValue 0))
+        | ChainCount -> Ok(Rational.ofInt (context.Roles.Chain |> Option.map _.Count |> Option.defaultValue 0))
         | DispelledEnemyBuffCount scope ->
             let actor = context.State.Units[context.Action.ActorId]
             eventsIn context scope
@@ -674,7 +678,7 @@ module EffectEvaluator =
 
     let resolveTargets state action target =
         resolveTargetsWithRoles state action
-            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
               ActionId = None; TriggerId = None } target
 
     let internal resolveTargetsForExecution state action roles target =
@@ -687,7 +691,7 @@ module EffectEvaluator =
 
     let matchesInput state action test =
         let roles =
-            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Chain = None
               Status = None; ActionId = None; TriggerId = None }
         condition (initial action state [] roles) test
 
@@ -795,7 +799,7 @@ module EffectEvaluator =
     /// Inspect possible effects against the current decision without consuming random draws.
     let possibleOperations state action effect =
         let roles =
-            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None
+            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
               ActionId = None; TriggerId = None }
         let context = initial action state [] roles
         let passes ctx test = condition ctx test |> Result.defaultValue false
@@ -940,7 +944,7 @@ module EffectEvaluator =
 
         [ fun state events ->
             let roles =
-                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None
+                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
                   ActionId = None; TriggerId = None }
             [ RunEffectProgram(program { initial action state events roles with ApplicationBonus = applicationBonus } [ Whole effect ]) ] ]
 

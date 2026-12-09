@@ -242,3 +242,113 @@ let exactBranchesInsideTheMemberWithoutBranchingTheSelectedAction () =
         let rolled = events |> List.choose (function ProbabilityDecision decision -> decision.ActionId | _ -> None)
         eq [final.Id] rolled
         eq 1 leaf.History.Value.Path.Actions.Length
+
+let private formation = """
+(status stopped (blocks_action true))
+(unit member (stats (speed 100) (max_hp 100))
+  (passive (equipment fallen) (trigger fallen entered_battle owner 1 (targets self (defeat fixture))))
+  (passive (trigger participation skill_used owner (per_action 1)
+    (when (event_action_kind chain_member)) (targets self (ap chain_position))))
+  (passive (trigger charge attack_hit owner (per_action 1)
+    (when (event_action_kind chain_member)) (targets self (cp 1))))
+  (skill wait (input_targets none))
+  (skill start (input_targets none) (chain_cost 10)
+    (select_when (and (= (target_count allies) 4) (= (target_count (life allies any)) 4)))
+    LOCK
+    (effect plan (sequence ORDER)))
+  (skill join (selectable false) (input_targets none) (damage_policy area allow_revival)
+    (effect strike (targets enemies (damage chain_position)))
+    (effect previous (targets chain_previous (ap 2)))
+    (effect next (targets chain_next (ap 3)))
+    (effect count (targets self (ap chain_count))))
+  (unlock (equipment starter) join (effect slot (when (= chain_position 1) (targets self (ap 10)))))
+  (unlock (equipment finisher) join (effect slot (when (= chain_position chain_count) (targets self (ap 20)))))
+  (unlock (equipment companion) join (effect slot (targets self (ap 30)))))
+(unit enemy (stats (speed 1) (max_hp 100))
+  (passive (trigger after attack_hit enemy (per_action 1) (target owner)
+    (when (event_action_kind chain_member)) (kind swift_response) (use_skill reply keep)))
+  (skill reply (selectable false) (input_targets none)) (skill wait (input_targets none)))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 13) (max_turns 1) (team_cp blue 12)
+  (fighter a member blue (gauge 100) (equipment companion))
+  (fighter b member blue (gauge 30) (attack 1) (equipment companion))
+  THIRD
+  (fighter d member blue (gauge 50) (attack 3) (equipment starter))
+  (fighter x enemy red) (fighter y dummy red) (act a start))
+"""
+
+let private formationSource third order lockEffect =
+    let actions =
+        order |> List.map (fun id ->
+            let selector =
+                match id with
+                | "a" -> "self"
+                | "b" -> "(lowest other_allies attack 1)"
+                | "c" -> "(where other_allies (= (stat target attack) 2))"
+                | _ -> "(highest other_allies attack 1)"
+            $"(targets {selector} (chain_member join))") |> String.concat " "
+    formation.Replace("THIRD", third).Replace("ORDER", actions).Replace("LOCK", lockEffect)
+
+let private livingThird = "(fighter c member blue (gauge 40) (attack 2) (equipment finisher))"
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let inadequateLivingFormationCannotSpendChainPoints includeDead =
+    let third =
+        if includeDead then "(fighter c member blue (attack 2) (equipment fallen))" else ""
+    let scenario = formationSource third ["b"; "d"; "a"; "c"] "" |> load |> ok
+    let setup = Scenario.prepare scenario |> ok
+    if includeDead then eq true setup.State.Units["c"].IsDead
+    match Scenario.advance setup |> ok with
+    | InputRequired decision ->
+        eq ["wait"] decision.Action.SkillIds
+        eq 12 decision.Action.State.TeamChainPoints["blue"]
+        eq false (decision.Action.Events |> List.exists (function ChainPointsChanged _ -> true | _ -> false))
+        match Scenario.submit { SkillId = "start"; BurstLevel = 0; Targets = [] } decision with
+        | Error(UnavailableSkill("a", "start")) -> ()
+        | other -> Assert.Fail(sprintf "Unexpected chain submission %A" other)
+        match Scenario.submit { SkillId = "wait"; BurstLevel = 0; Targets = [] } decision |> ok with
+        | TurnAdvanced(next, events) ->
+            eq 12 next.State.TeamChainPoints["blue"]
+            eq false (events |> List.exists (function ChainPointsChanged _ -> true | _ -> false))
+        | other -> Assert.Fail(sprintf "Unexpected wait result %A" other)
+    | other -> Assert.Fail(sprintf "Unexpected formation decision %A" other)
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let launcherAndRolesAreIndependentFromFourScheduledAreaAttacks starterFirst =
+    let order = if starterFirst then ["d"; "c"; "b"; "a"] else ["b"; "d"; "a"; "c"]
+    let result = run (formationSource livingThird order "")
+    let traces = useTraces result.Events
+    let launcher = traces.Head
+    eq ("a", Selected, None) (launcher.Action.ActorId, launcher.Action.Kind, launcher.Chain)
+    let participants = members result.Events
+    eq order (participants |> List.map (fun trace -> trace.Action.ActorId))
+    eq (List.replicate 4 (Some launcher.Id)) (participants |> List.map _.ParentAction)
+    let contexts = participants |> List.map (fun trace ->
+        let chain = trace.Chain.Value
+        chain.Position, chain.Count, chain.PreviousActorId, chain.NextActorId)
+    let expected =
+        order |> List.mapi (fun index _ -> 1 + index, 4, List.tryItem (index - 1) order, List.tryItem (index + 1) order)
+    eq expected contexts
+    eq (List.replicate 4 (SwiftResponse, None)) (traces |> List.skip 5 |> List.map (fun trace -> trace.Action.Kind, trace.Chain))
+    eq (90, 90) (result.State.Units["x"].Hp, result.State.Units["y"].Hp)
+    let ap = ["a"; "b"; "c"; "d"] |> List.map (fun id -> result.State.Units[id].ActionPoints)
+    eq (if starterFirst then [41; 42; 11; 17] else [42; 37; 31; 11]) ap
+    let cpHistory = result.Events |> List.choose (function ChainPointsChanged("blue", before, after) -> Some(before, after) | _ -> None)
+    eq [(12,2); (2,3); (3,4); (4,5); (5,6)] cpHistory
+    eq 1L result.State.TurnsConsumed
+    eq ["a"] (result.Events |> List.choose (function TurnAcquired turn -> Some turn.ActorId | _ -> None))
+    for id, gauge in ["b",30; "c",40; "d",50] do
+        eq (0L, Rational.ofInt gauge) (result.State.Units[id].TurnsConsumed, result.State.Units[id].Gauge)
+
+[<Test>]
+let aCancelledMemberDoesNotRenumberOrReplaceScheduledNeighbours () =
+    let stopped = "(effect stop (targets (highest other_allies attack 1) (apply stopped)))"
+    let result = run (formationSource livingThird ["b"; "d"; "a"; "c"] stopped)
+    eq ["d"] (cancelled result.Events)
+    let traces = members result.Events
+    eq [1; 3; 4] (traces |> List.map (fun trace -> trace.Chain.Value.Position))
+    eq [4; 4; 4] (traces |> List.map (fun trace -> trace.Chain.Value.Count))
+    eq (Some "d", Some "d") (traces[0].Chain.Value.NextActorId, traces[1].Chain.Value.PreviousActorId)
+    eq 5 result.State.Units["d"].ActionPoints

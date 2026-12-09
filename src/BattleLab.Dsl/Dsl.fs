@@ -135,6 +135,8 @@ module Dsl =
     let rec private value statuses scoped n =
         match n with
         | Atom(_, "burst_level") -> BurstLevel
+        | Atom(_, "chain_position") -> ChainPosition
+        | Atom(_, "chain_count") -> ChainCount
         | Atom(_, "status_value") -> StatusValue
         | Atom(_, "status_stacks") -> StatusStacks
         | Atom(_, "status_value_at_event") -> StatusValueAtEvent
@@ -243,6 +245,7 @@ module Dsl =
             match atom id with
             | "chosen" -> Chosen | "self" -> Self | "allies" -> Allies | "other_allies" -> OtherAllies
             | "enemies" -> Enemies | "previous" -> PreviousTargets
+            | "chain_previous" -> PreviousChainMember | "chain_next" -> NextChainMember
             | _ -> fail id "Unknown target selector"
         match n with
         | Atom _ -> Target.create (source n)

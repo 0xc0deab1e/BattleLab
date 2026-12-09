@@ -177,10 +177,12 @@ try {
             (effect join (targets (where other_allies (battle_type target companion)) (chain_member join)))
             (effect finish (targets (where other_allies (battle_type target finisher)) (chain_member finish)))))
         (unit h (battle_type companion) (stats (speed 50) (max_hp 100))
-          (skill join (selectable false) (input_targets enemies 1) (effect hit (targets chosen (damage 100)))))
+          (skill join (selectable false) (input_targets enemies 1)
+            (effect hit (targets chosen (damage (+ 99 chain_position))))
+            (effect pass (targets chain_next (ap chain_count)))))
         (unit f (battle_type finisher) (stats (speed 75) (max_hp 100))
           (skill finish (selectable false) (input_targets none) (damage_policy area allow_revival)
-            (effect hit (targets enemies (damage 7)))))
+            (effect hit (targets enemies (damage (+ 5 chain_position))))))
         (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
         (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100) (ap 7))
           (fighter h h blue (gauge 40)) (fighter f f blue (gauge 60)) (fighter b b red) (fighter c b red) (act a chain b))`,
@@ -192,6 +194,12 @@ try {
     assert.deepEqual(chainActions.map(trace => [trace.action.actorId, trace.action.actionKind, trace.action.targets]),
         [['a', 'Selected', ['b']], ['h', 'ChainMember', ['b']], ['f', 'ChainMember', []]]);
     for (const member of chainActions.slice(1)) assert.deepEqual(member.parentAction, chainActions[0].actionId);
+    assert.equal(chainActions[0].chainParticipation, undefined);
+    assert.deepEqual(chainActions.slice(1).map(trace => trace.chainParticipation), [
+        { position: 1, count: 2, previousActorId: null, nextActorId: 'f' },
+        { position: 2, count: 2, previousActorId: 'h', nextActorId: null },
+    ]);
+    assert.equal(chain.state.units.find(unit => unit.id === 'f').actionPoints, 2);
     const defeated = chain.events.findIndex(event => event.kind === 'died');
     const finisher = chain.events.findIndex(event => event.kind === 'skill_used' && event.data.action.actorId === 'f');
     assert(defeated >= 0 && defeated < finisher);
