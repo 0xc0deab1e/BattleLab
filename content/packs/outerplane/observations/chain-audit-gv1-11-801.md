@@ -29,7 +29,7 @@ python3 scripts/prepare-outerplane-chain.py --opener maxwell --cost 50 \
   content/packs/outerplane/units/maxwell.battle > /tmp/maxwell-chain-enabled.battle
 
 dotnet run --project src/BattleLab.Console -- --scenario \
-  examples/scenarios/outerplane-chain-d2.battle /tmp/maxwell-chain-enabled.battle \
+  examples/recipes/outerplane-chain-d2.battle /tmp/maxwell-chain-enabled.battle \
   content/packs/outerplane/units/rey.battle \
   content/packs/outerplane/units/demiurge-delta.battle \
   content/packs/outerplane/units/noa.battle content/packs/outerplane/statuses/*.battle

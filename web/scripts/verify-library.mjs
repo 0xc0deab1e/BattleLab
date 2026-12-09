@@ -67,7 +67,7 @@ export async function verifyLibrary(request, compare) {
         }
 
         // An explicitly composed D2 example, not a default action on the character catalog.
-        const demoPath = 'examples/scenarios/outerplane-chain-d2.battle';
+        const demoPath = 'examples/recipes/outerplane-chain-d2.battle';
         const demoSource = await readFile(new URL('../../' + demoPath, import.meta.url), 'utf8');
         const template = (await readFile(new URL('../../scripts/outerplane-chain-opener.battle.in', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
         const [marker, fields] = template.split(';; @UNIT_FIELDS@\n');
