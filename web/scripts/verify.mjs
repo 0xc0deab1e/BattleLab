@@ -119,6 +119,23 @@ try {
         [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b', null], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b', null]]);
     assert.deepEqual(weakness.state.units.find(unit => unit.id === 'b').weaknessGauge, { current: 5, maximum: 5 });
 
+    const dedicatedAssist = await bothData({ op: 'batch', documents: [{
+        file: 'dedicated-assist.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100))
+          (skill hit (input_targets enemies 1)
+            (effect call (targets other_allies (assist (damage_rate (if (element_is target dark) 500 0)))))))
+        (unit h (element dark) (stats (speed 50) (max_hp 100) (attack 6)) (assist_skill clip)
+          (skill basic (slot 1) (input_targets enemies 1))
+          (skill clip (selectable false) (input_targets enemies 1)
+            (effect hit (targets chosen (scaled_damage (stat actor attack) 1 (critical never))))))
+        (unit b (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100)) (fighter h h blue)
+          (fighter b b red) (act a hit b))`,
+    }] });
+    assert.equal(dedicatedAssist.state.units.find(unit => unit.id === 'b').hp, 91);
+    assert(dedicatedAssist.events.some(event => event.kind === 'skill_used' && event.data.action.actionKind === 'Assist'
+        && event.data.action.skillId === 'clip'));
+
     const targetedPierce = await bothData({ op: 'batch', documents: [{
         file: 'target-pierce.battle', source: `
         (unit a (stats (speed 120) (max_hp 100) (attack 100))

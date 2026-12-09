@@ -228,7 +228,7 @@ module EffectAst =
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
-        | AssistAttack
+        | AssistAttack of damageRate: Value
 
     type ApplicationPolicy =
         { Kind: ApplicationKind

@@ -379,13 +379,14 @@ type PendingAction =
       Kind: ActionKind
       Choice: ActionChoice
       Payload: ActionPayload
-      Eligibility: ReactionEligibility }
+      Eligibility: ReactionEligibility
+      AssistDamageRate: int }
 
 [<RequireQualifiedAccess>]
 module PendingAction =
     let create actor kind choice payload =
         { ActorId = actor; Kind = kind; Choice = choice; Payload = payload
-          Eligibility = ReactionEligibility.standard }
+          Eligibility = ReactionEligibility.standard; AssistDamageRate = 0 }
 
     let usesSkill action =
         match action.Payload with UseSkill _ -> true | ExecuteEffect -> false
@@ -715,7 +716,7 @@ type BattleOperation =
     | ResetAllCooldowns of targetId: string
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
-    | QueueAssist of actorId: string * targetId: string
+    | QueueAssist of actorId: string * targetId: string * damageRate: int
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =
@@ -770,6 +771,7 @@ type ActionContract =
     { HasSkill: string -> string -> bool
       SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
+      AssistSkill: string -> string option
       SkillMetadata: string -> ActionChoice -> bool * SkillClassification option
       CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool

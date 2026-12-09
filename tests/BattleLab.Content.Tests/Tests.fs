@@ -13,7 +13,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
     let baseSkill = { Id = "cast"; Cooldown = 5; SetCooldownBeforeEffects = false; PreventsEnemyResponses = false; InputTargets = Unrestricted; Selectable = true; SelectionCondition = None; ApplicationBonus = None; DamagePolicy = DamagePolicy.standard; Classification = None; Effects = ["hit",hit 10; "old",hit 1]; Triggers = []; Burst = [] }
     let definition =
-        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; InnateImmunities = Set.empty
+        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; AssistSkill = None; InnateImmunities = Set.empty
           Skills =
             Map [ "cast",{ Base = baseSkill; Levels = [[SetSkillCooldown 3; PutEffect("hit",hit 20)];[RemoveEffect "old"]] }
                   "other",{ Base = { baseSkill with Id = "other" }; Levels = [] } ]
@@ -44,7 +44,7 @@ let ``configuration rejects absent patch removal`` label effect =
     let skill = { Id = "cast"; Cooldown = 0; SetCooldownBeforeEffects = false; PreventsEnemyResponses = false; InputTargets = Unrestricted; Selectable = true; SelectionCondition = None; ApplicationBonus = None; DamagePolicy = DamagePolicy.standard; Classification = None; Effects = []; Triggers = []; Burst = [] }
     let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
     let definition =
-        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
+        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; AssistSkill = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
           Passive = []; Unlocks = [] }
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}

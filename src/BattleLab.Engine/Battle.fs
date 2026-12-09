@@ -1229,11 +1229,13 @@ module Battle =
             let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = Some invocation }
             if sealedSkill execution.State action then execution
             else { execution with Reactions = pending :: execution.Reactions }
-        | QueueAssist(actor, target) ->
-            match execution.ActionContract |> Option.bind (fun contract -> contract.BasicSkill actor) with
+        | QueueAssist(actor, target, damageRate) ->
+            match execution.ActionContract |> Option.bind (fun contract -> contract.AssistSkill actor |> Option.orElseWith (fun () -> contract.BasicSkill actor)) with
             | None -> execution
             | Some skill ->
-                let action = PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown)
+                let action =
+                    { PendingAction.create actor Assist { SkillId = skill; BurstLevel = 0; Targets = [target] } (UseSkill KeepCooldown) with
+                        AssistDamageRate = damageRate }
                 let pending = { Action = action; ParentAction = origin |> Option.map _.Id; Trigger = None; Invocation = None }
                 if sealedSkill execution.State action then execution
                 else { execution with Reactions = pending :: execution.Reactions }
