@@ -70,6 +70,8 @@ val step : SimulationContext -> EngineState -> Result<EngineState, SimulationErr
 
 Console과 WASM Host에서 공통 `Runtime → DSL → Content → Engine`을 호출한다. DSL은 FParsec 구문 분석과 의미 검증을 거쳐 전투 정의, 참가자 구성 및 실행 AST를 만든다. Content는 스킬별 강화·성장·장비 변경을 참가자별로 적용하고, 공유 상태 정의는 시나리오 전체에서 같은 ID와 Modifier 순서를 유지한다. 콘텐츠는 `Scenario.prepare`에서 입장을 처리하고 `Battle.advanceWithContract`와 `Battle.resume`으로 진행한다. [입장과 행동 계약](SIMULATION_GUIDE.md#입장-효과와-행동-계약) [DSL 가이드](DSL_GUIDE.md)
 
+장착 ID·성급·강화값은 시나리오 입력이다. Content가 자격을 판정해 활성 Trigger, 스킬 변경, WG 보정식을 구성한다. 엔진은 기존 사건과 효과 평가 경로에서 실행하며 원본 장비 ID 매핑과 스탯 조립은 Import 경계에서 처리한다. [장착 효과와 강화 입력](OUTERPLANE_IMPORT.md#장착-효과와-강화-입력)
+
 콘텐츠 규칙이 가능한 스킬을 제공하면 엔진이 생존·행동 불가·쿨타임을 검사한다. `act`는 그 결과로 생긴 결정에만 사용한다. 콘텐츠의 입력 대상 규칙은 효과 내부 선택자와 별도로 선언한다. 외부 문서는 호출자가 전달한 이름과 원문으로 결합하며, DSL 라이브러리에는 파일 읽기 정책이 없다. 상태 정의의 동일성과 계열 모델 검토는 [DSL 가이드](DSL_GUIDE.md#상태-정의와-동일성)를 참고한다.
 
 콘텐츠 전투의 `ActionContract`는 턴 실행과 `ActionDecision`에 저장된다. 엔진은 수동 입력을 스킬 보유·가용성·대상 계약 순으로 검사한다. 예약 행동은 별도의 실행 자격을 적용한 뒤 스킬 존재를 확인하고, 대상 선정 결과를 기존 계약 또는 명시적으로 교체된 계약으로 검증한다. [단계별 실행 가이드](SIMULATION_GUIDE.md)

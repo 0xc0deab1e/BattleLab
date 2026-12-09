@@ -63,6 +63,8 @@ F#은 파일의 선언을 순서대로 확인한다. `Battle.fs`는 `BattleDomai
 
 AP와 CP는 같은 범위 제한 규칙을 각자의 저장 위치에 적용한다. `ModifyActionPoints`와 `ModifyChainPoints`는 잔액이 변할 때만 `ActionPointsChanged`와 `ChainPointsChanged`를 발행한다. Search, Sweep, SeedAnalysis, ExactAnalysis와 Native/WASM이 같은 전이와 사건을 사용한다. 사건 경계 분석은 비용·지급 사건을 기존 로그 순서대로 포함한다. [DSL 예제](DSL_GUIDE.md#apcp-자원-규칙)
 
+장착 및 강화 자격은 `Content.configure`가 평가한다. 조건을 충족한 패시브는 기존 소유자·Trigger ID별 한도를 사용한다. 스킬 실행에 전달된 WG 보정식은 해당 스킬의 양수 `wg_damage`에 합산한 뒤 기존 `ReduceWeaknessGauge`를 한 번 호출한다. 따라서 원인 행동·대상별 WG 차감 한도와 브레이크 전이는 기존 정산 경계를 따른다. [장비 효과 DSL](DSL_GUIDE.md#장비-성급강화와-전투-효과)
+
 ### 체인 공격 실행 경계
 
 기준 `043b8b5`에서 체인 개시는 `ActionChoice`를 사용하는 `Selected` 스킬이었다. `chain_cost`는 선택지 생성에서 검사하고 `SkillUsed` 뒤 첫 효과로 소비했다. `chain_member`는 원래 선택 대상과 개시 행동 ID를 보존해 기존 후속 행동 큐에 등록했다. 참가 스킬은 자동 행동의 생존·행동 제한·쿨타임 검사 및 `KeepCooldown`을 사용했다. 준비 단계에서는 참가자가 없거나 대상 계약이 맞지 않으면 취소했고, 참가자의 스킬이 없으면 `UnknownSkill`을 반환했다. 사망 확정은 후속 행동 큐를 모두 비운 뒤 수행했으며 참가 스킬의 `NoInput` 계약에도 원래 대상 목록을 넘겼다.

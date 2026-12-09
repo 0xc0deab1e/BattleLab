@@ -7,6 +7,8 @@ module EffectEvaluator =
     type private Context =
         { Action: PendingAction
           ApplicationBonus: Value option
+          WeaknessBonuses: Value list
+          IsArea: bool
           State: BattleState
           Roles: EffectRoles
           CurrentTarget: BattleUnit option
@@ -17,6 +19,8 @@ module EffectEvaluator =
     let private initial action state events roles =
         { Action = action
           ApplicationBonus = None
+          WeaknessBonuses = []
+          IsArea = false
           State = state
           Roles = roles
           CurrentTarget = None
@@ -260,6 +264,9 @@ module EffectEvaluator =
         | DeathCount target ->
             select context target |> Result.map (List.sumBy (fun unit -> bigint unit.DeathCount) >> Rational.ofBigInt)
         | BurstLevel -> Ok(Rational.ofInt context.Action.Choice.BurstLevel)
+        | EventBurstLevel ->
+            context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.map (fun trace -> trace.Action.Choice.BurstLevel)
+            |> Option.defaultValue 0 |> Rational.ofInt |> Ok
         | ChainPosition -> Ok(Rational.ofInt (context.Roles.Chain |> Option.map _.Position |> Option.defaultValue 0))
         | ChainCount -> Ok(Rational.ofInt (context.Roles.Chain |> Option.map _.Count |> Option.defaultValue 0))
         | DispelledEnemyBuffCount scope ->
@@ -355,6 +362,7 @@ module EffectEvaluator =
                 match signal.Damage with
                 | Some damage -> damage.Profile.Policy.IsArea
                 | None -> signal.Origin |> Option.exists _.IsArea) |> Ok
+        | ActionIsArea -> Ok context.IsArea
         | EventSkillClassifiedAs classification ->
             context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.bind _.SkillClassification
             |> (=) (Some classification) |> Ok
@@ -363,6 +371,7 @@ module EffectEvaluator =
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
             | _ -> Ok false
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
+        | ActionKindIs kind -> Ok(context.Action.Kind = kind)
         | EventTurnSourceIs source -> context.Roles.TriggerEvent |> Option.exists (fun signal -> signal.TurnSource = Some source) |> Ok
         | EventStatusEndedAs expected ->
             let ending =
@@ -574,7 +583,12 @@ module EffectEvaluator =
                    || amount.Numerator > bigint System.Int32.MaxValue then
                     Error(InvalidEffectValue("AP change", amount))
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
-        | DealWeaknessDamage value -> integerValue "WG damage" 0 value (fun amount -> ReduceWeaknessGauge(target.Id, amount))
+        | DealWeaknessDamage value ->
+            integer current "WG damage" 0 value |> Result.bind (fun amount ->
+                if amount = 0 || current.WeaknessBonuses.IsEmpty then Ok(ReduceWeaknessGauge(target.Id, amount))
+                else
+                    let adjusted = List.fold (fun total bonus -> Add(total, bonus)) (number amount) current.WeaknessBonuses
+                    integerValue "adjusted WG damage" 0 adjusted (fun total -> ReduceWeaknessGauge(target.Id, total)))
         | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
         | ChangeChainPoints value ->
             evaluate current value |> Result.bind (fun amount ->
@@ -859,7 +873,7 @@ module EffectEvaluator =
         | OnTarget of targetId: string * TargetEffect
 
     /// Adapt a data-only skill to the engine's existing action callback.
-    let stepsWithPolicies applicationBonus damagePolicy action effect : EffectStep list =
+    let stepsWithBonuses weaknessBonuses applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
         let withDamagePolicy operation =
             if damagePolicy = DamagePolicy.standard then operation
             else
@@ -946,6 +960,11 @@ module EffectEvaluator =
             let roles =
                 { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
                   ActionId = None; TriggerId = None }
-            [ RunEffectProgram(program { initial action state events roles with ApplicationBonus = applicationBonus } [ Whole effect ]) ] ]
+            let context =
+                { initial action state events roles with
+                    ApplicationBonus = applicationBonus; WeaknessBonuses = weaknessBonuses; IsArea = damagePolicy.IsArea }
+            [ RunEffectProgram(program context [ Whole effect ]) ] ]
+
+    let stepsWithPolicies applicationBonus damagePolicy action effect = stepsWithBonuses [] applicationBonus damagePolicy action effect
 
     let steps action effect = stepsWithPolicies None DamagePolicy.standard action effect

@@ -242,6 +242,29 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 `(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
 
+### 장비 성급·강화와 전투 효과
+
+`fighter`의 `(equipment offhand (seal (stars 6) (enhancement 10)))`은 `offhand`와 `seal`을 장착한다. `seal`에는 성급과 강화 단계를 함께 전달한다. 각 필드는 선택적이며 `(equipment seal)`도 계속 지원한다. 장비 조건 `(equipment seal (stars 6) (enhancement 10))`은 장착한 장비에 두 최소값을 적용한다. 필요한 값이 미확인이면 해당 조건은 충족되지 않는다. `manual` 또는 `assembled`를 마지막에 붙여 스탯 출처까지 제한할 수 있다. 장착 조건은 기존 `passive` 및 `unlock`에 쓴다. 단계별로 같은 발동 효과를 교체하려면 `unlock`으로 스킬의 동일 Trigger ID를 덮어쓴다. 서로 독립인 효과에는 각각의 Trigger ID를 사용한다.
+
+장비 트리거는 `entered_battle`, `turn_acquired`, `skill_used`, `attack_hit`, `attack_contact` 등의 기존 사건을 사용한다. `(event_area)`와 `(event_critical)`은 원인 사건의 광역·치명 상태를, `(event_action_kind assist)` 등은 원인 행동 종류를 확인한다. `event_burst_level`은 원인 스킬의 버스트 단계다. 참가·반격·추가타 등은 각 행동 종류를 사용하며 체인 개시 스킬은 `selected`, 참가 스킬은 `chain_member`로 구별한다. 다단히트·다중 대상에 대한 `per_action`과 `per_action_target`, 턴·전투별 제한 및 확률 모두 기존 Trigger 규칙을 사용한다. 서로 다른 출처의 지급을 합산할 때는 각 Trigger의 역할을 따로 선언한다. [AP·CP 자원 규칙](#apcp-자원-규칙)
+
+아래 예는 합성 수치다. `seal`의 상위 등급은 광역 공격에서 행동마다 AP를 한 번 지급한다. `badge`는 별도의 치명타 조건과 전투당 한도를 가진다. WG 보너스는 협공과 광역을 제외한 스킬의 기존 양수 WG 차감에 합산한다.
+
+```lisp
+(passive (equipment seal)
+  (trigger seal-entry entered_battle owner 1 (targets self (cp 2))))
+(passive (equipment seal (stars 6) (enhancement 10))
+  (trigger seal-area attack_hit owner (per_action 1)
+    (when (event_area)) (targets self (ap 4))))
+(passive (equipment badge)
+  (trigger badge-critical attack_hit owner (per_battle 1)
+    (when (event_critical)) (probability 50%) (targets self (cp 3))))
+(wg_bonus (equipment seal (enhancement 10))
+  (if (and (not (action_area)) (not (action_kind assist))) 1 0))
+```
+
+`wg_bonus`는 장착 조건에 맞는 효과식을 모아 스킬 실행 중 `wg_damage`의 기존 양수 값에 합산한다. WG 효과가 없는 스킬이나 0인 차감은 그대로 처리한다. `action_area`는 해당 스킬·버스트에 선언된 피해 정책의 범위이고, `action_kind`와 `burst_level`은 현재 실행 중인 스킬을 읽는다. 대상 수 또는 개별 피해 요청의 동적 정책으로 범위를 재분류하는 경우는 후속 피해 정책 계약에서 다룬다. 차감 결과는 기존 행동·대상당 한도에 따라 정산한다. [장비 조립과 Import](OUTERPLANE_IMPORT.md#장착-효과와-강화-입력)
+
 `(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
 
 ## 체인 공격

@@ -35,6 +35,21 @@ module Dsl =
         | true, value when value >= low && value <= high -> value
         | _ -> fail n $"Expected integer in [{low}, {high}]"
     let private natural = integer 0 Int32.MaxValue
+    let private equipmentRank node fields =
+        let add rank field =
+            match parts field with
+            | "stars", [value] when rank.Stars.IsNone -> { rank with Stars = Some(integer 1 Int32.MaxValue value) }
+            | "enhancement", [value] when rank.Enhancement.IsNone -> { rank with Enhancement = Some(natural value) }
+            | _ -> fail field "Expected a single (stars N) or (enhancement N)"
+        if List.isEmpty fields then fail node "Expected at least one equipment rank field"
+        List.fold add { Stars = None; Enhancement = None } fields
+
+    let private actionKind n =
+        match atom n with
+        | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
+        | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked | "assist" -> Assist
+        | "chain_member" -> ChainMember | "revenge" -> Revenge | "swift_response" -> SwiftResponse
+        | _ -> fail n "Unknown action kind"
     let private element n =
         match atom n with
         | "neutral" -> Neutral | "fire" -> Fire | "water" -> Water | "earth" -> Earth
@@ -135,6 +150,7 @@ module Dsl =
     let rec private value statuses scoped n =
         match n with
         | Atom(_, "burst_level") -> BurstLevel
+        | Atom(_, "event_burst_level") -> EventBurstLevel
         | Atom(_, "chain_position") -> ChainPosition
         | Atom(_, "chain_count") -> ChainCount
         | Atom(_, "status_value") -> StatusValue
@@ -202,6 +218,7 @@ module Dsl =
         | "event_skill", [id] -> EventSkillIs(atom id)
         | "event_critical", [] -> EventWasCritical
         | "event_area", [] -> EventWasArea
+        | "action_area", [] -> ActionIsArea
         | "event_skill_class", [kind] ->
             match atom kind with
             | "attack" -> EventSkillClassifiedAs AttackSkill
@@ -209,15 +226,8 @@ module Dsl =
             | _ -> fail kind "Expected attack or non_attack"
         | "event_attack_defeat", [] -> EventWasAttackDefeat
         | "has_shield", [who] -> Compare(ShieldRemaining(readRole statuses scoped who), Greater, number 0)
-        | "event_action_kind", [name] ->
-            let kind =
-                match atom name with
-                | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
-                | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked | "assist" -> Assist
-                | "chain_member" -> ChainMember
-                | "revenge" -> Revenge | "swift_response" -> SwiftResponse
-                | _ -> fail name "Unknown action kind"
-            EventActionKindIs kind
+        | "event_action_kind", [name] -> EventActionKindIs(actionKind name)
+        | "action_kind", [name] -> ActionKindIs(actionKind name)
         | "event_turn_source", [source] ->
             match atom source with
             | "normal" -> EventTurnSourceIs Normal
@@ -937,7 +947,7 @@ module Dsl =
                 | "skill", key::tail -> Some(atom key,key,tail)
                 | "passive", [_] | "passive", [_;_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
-                | "assist_skill", [_]
+                | "assist_skill", [_] | "wg_bonus", [_;_]
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -1085,7 +1095,13 @@ module Dsl =
             | "growth",[count] -> Growth(natural count)
             | "growth",[count;source] -> GrowthByStatSource(natural count, statSource source)
             | "equipment",[id] -> Equipment(atom id)
-            | "equipment",[id; source] -> EquipmentByStatSource(atom id, statSource source)
+            | "equipment",[id; (Atom _ as source)] -> EquipmentByStatSource(atom id, statSource source)
+            | "equipment", id :: fields ->
+                let source, ranks =
+                    match List.tryLast fields with
+                    | Some(Atom _ as source) -> Some(statSource source), List.take (fields.Length - 1) fields
+                    | _ -> None, fields
+                EquipmentAtLeast(atom id, equipmentRank gate ranks, source)
             | _ -> fail gate "Unknown unlock condition"
         let passives, unlocks =
             children |> List.fold (fun (passives,unlocks) item ->
@@ -1174,7 +1190,12 @@ module Dsl =
             match tags with
             | [] -> Set.empty | [declared] -> declared
             | _ -> fail n "Duplicate combat_tags"
-        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"
+        let weaknessBonuses =
+            children |> List.choose (fun item ->
+                match parts item with
+                | "wg_bonus", [gate; amount] -> Some(unlockCondition gate, value statuses true amount)
+                | _ -> None)
+        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"; WeaknessBonuses = weaknessBonuses
           EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
           AssistSkill = arg n "assist_skill" profile |> Option.map (reference skills)
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
@@ -1289,6 +1310,13 @@ module Dsl =
                             | Some _ -> fail n "Expected (weakness_gauge MAXIMUM [INITIAL])"
                         let maxAp = arg n "max_ap" opts |> Option.map natural
                         let initialAp = stat "ap" (integer 0 (defaultArg maxAp Int32.MaxValue)) 0
+                        let equipment =
+                            args "equipment" |> List.map (function
+                                | Atom(_, id) -> id, None
+                                | node -> let id, fields = parts node in id, Some(node, equipmentRank node fields))
+                        let ranks =
+                            equipment |> List.choose (fun (id, rank) -> rank |> Option.map (fun (node, details) -> id, node, details))
+                            |> unique "equipment rank"
                         let input =
                             { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = initialAp; MaxAp = maxAp
                               InitialWeaknessGauge = weaknessGauge
@@ -1303,7 +1331,7 @@ module Dsl =
                                     Restrictions = args "restriction" |> List.map (reference knownStatuses >> StatusEffect) |> Set.ofList }
                               Growth = stat "growth" natural (content.GrowthRange |> Option.map fst |> Option.defaultValue 0)
                               AssembledStats = assembled
-                              Equipment = args "equipment" |> List.map atom |> Set.ofList; Levels = levels }
+                              Equipment = equipment |> List.map fst |> Set.ofList; EquipmentRanks = ranks; Levels = levels }
                         match Content.configure content input with
                         | Result.Ok unit -> Some(unitId,id,unit)
                         | Result.Error error -> fail n error
