@@ -55,6 +55,7 @@ module EffectAst =
         | StatusStacksAtEvent
         | StatusStacksOf of UnitReference * statusId: string
         | StatusCount of UnitReference * StatusCategory
+        | DotCount of UnitReference * string * UnitReference option
         | HpRatio of UnitReference
         | TargetCount of Target
         | DeathCount of Target
@@ -129,6 +130,7 @@ module EffectAst =
             | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
             | StatusStacksOf(role,_) | ShieldRemaining role -> validRole scoped role
             | StatusCount(role,_) -> validRole scoped role
+            | DotCount(role,_,source) -> validRole scoped role && Option.forall (validRole scoped) source
             | TargetCount target | DeathCount target -> validTarget scoped target
             | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->
                 validValue scoped a && validValue scoped b
@@ -169,6 +171,7 @@ module EffectAst =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
+          PierceRateBonus: Value
           IgnoreDefense: bool
           Decision: HitDecision
           EvadeChance: Value
@@ -188,6 +191,7 @@ module EffectAst =
         | ChangeActionPoints of Value
         | DealWeaknessDamage of Value
         | RestoreWeakness
+        | ChangeChainPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
@@ -195,7 +199,7 @@ module EffectAst =
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
         | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value
-        | ExplodeDots of DotSelector * permille: Value * consume: bool * shorten: Value
+        | ExplodeDots of DotSelector * UnitReference option * permille: Value * consume: bool * shorten: Value
         | RestoreHp of Value
         | PayHpCost of Value
         | Resurrect of Value
@@ -228,7 +232,8 @@ module EffectAst =
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
-        | AssistAttack
+        | AssistAttack of damageRate: Value
+        | UseChainMember of skillId: string
 
     type ApplicationPolicy =
         { Kind: ApplicationKind

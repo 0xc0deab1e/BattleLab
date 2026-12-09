@@ -226,6 +226,16 @@ module EffectEvaluator =
                 unit.Statuses |> StatusInstance.all
                 |> Seq.filter (fun status -> status.Definition.Category = category)
                 |> Seq.length |> Rational.ofInt)
+        | DotCount(reference, family, source) ->
+            let sourceId = source |> Option.map (resolveUnit context >> Result.map (fun unit -> Some unit.Id))
+                                  |> Option.defaultValue (Ok None)
+            sourceId |> Result.bind (fun id ->
+                resolveUnit context reference |> Result.map (fun unit ->
+                    unit.Statuses |> StatusInstance.all
+                    |> Seq.filter (fun status ->
+                        (id |> Option.forall ((=) status.SourceId))
+                        && (status.Definition.PeriodicDamage |> Option.exists (fun dot -> dot.Family = family)))
+                    |> Seq.length |> Rational.ofInt))
         | StatusValue | StatusStacks | StatusValueAtEvent | StatusStacksAtEvent ->
             let instance =
                 match value with
@@ -436,7 +446,9 @@ module EffectEvaluator =
                               Defense = defenderStat DefenseStat
                               Penetration = attackerStat PenetrationStat
                               CriticalDamage = attackerStat CriticalDamageStat
-                              DamageIncrease = attackerStat DamageIncreaseStat
+                              DamageIncrease =
+                                  let bonus = Rational.ofDecimal (decimal context.Action.AssistDamageRate / 1000m)
+                                  Rational.add (attackerStat DamageIncreaseStat) bonus
                               DamageReduction = defenderStat DamageReductionStat
                               CriticalDamageReduction = defenderStat CriticalDamageReductionStat
                               AttackerElement = EffectiveStats.element attacker
@@ -478,19 +490,20 @@ module EffectEvaluator =
                     read adjustment |> Result.map (QuantifiedDamage.replaceAttackStat proportional resolved))
         basis |> Result.bind (fun attack ->
             read skill.Factor |> Result.bind (fun factor ->
-                read skill.FlatPierce |> Result.bind (fun flat ->
+                evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
                         traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
                             traverse (conditionalDamageRate context) skill.RateBonuses |> Result.map (fun bonuses ->
                                 let rate outcome =
                                     QuantifiedDamage.damageRate false outcome
                                         (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
-                                        (toPermille (attackStat DamageIncreaseStat) :: bonuses)
+                                        (toPermille (attackStat DamageIncreaseStat) :: bigint context.Action.AssistDamageRate :: bonuses)
                                         [toPermille (defendStat DamageReductionStat)]
                                 let input =
                                     { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
                                       Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
-                                      PiercePowerRate = toPermille (attackStat PenetrationStat); FlatPiercePower = if skill.IgnoreDefense then 0I else flat
+                                      PiercePowerRate = toPermille (attackStat PenetrationStat) + truncate pierceRate
+                                      FlatPiercePower = if skill.IgnoreDefense then 0I else truncate flat
                                       DamageRate = rate NormalHit
                                       ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
                                       FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
@@ -546,6 +559,11 @@ module EffectEvaluator =
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
         | DealWeaknessDamage value -> integerValue "WG damage" 0 value (fun amount -> ReduceWeaknessGauge(target.Id, amount))
         | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
+        | ChangeChainPoints value ->
+            evaluate current value |> Result.bind (fun amount ->
+                if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue
+                   || amount.Numerator > bigint System.Int32.MaxValue then Error(InvalidEffectValue("CP change", amount))
+                else Ok(ModifyChainPoints(target.Id, int amount.Numerator)))
         | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
         | ExtendDebuffs value -> integerValue "debuff extension" 0 value (fun turns -> ExtendFiniteDebuffs(target.Id, turns))
         | ShortenBuffs value -> integerValue "buff duration reduction" 0 value (fun turns -> ReduceBuffDurations(target.Id, turns))
@@ -556,10 +574,13 @@ module EffectEvaluator =
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
         | DealIntegerDamage skill -> integerDamage current target skill
         | DealDotDamage(scaling, rate, flatPierce) -> dotDamage current target scaling rate flatPierce
-        | ExplodeDots(selector, factor, consume, shorten) ->
-            integer current "detonation multiplier" 0 factor |> Result.bind (fun multiplier ->
-                integer current "detonation duration reduction" 0 shorten |> Result.map (fun reduction ->
-                    DetonateDots(target.Id, selector, multiplier, consume, reduction)))
+        | ExplodeDots(selector, source, factor, consume, shorten) ->
+            let sourceId = source |> Option.map (resolveUnit current >> Result.map (fun unit -> Some unit.Id))
+                                  |> Option.defaultValue (Ok None)
+            sourceId |> Result.bind (fun id ->
+                integer current "detonation multiplier" 0 factor |> Result.bind (fun multiplier ->
+                    integer current "detonation duration reduction" 0 shorten |> Result.map (fun reduction ->
+                        DetonateDots(target.Id, selector, id, multiplier, consume, reduction))))
         | RestoreHp value -> integerValue "healing" 0 value (fun amount -> Heal(target.Id, amount))
         | PayHpCost value -> integerValue "HP cost" 0 value (fun amount -> SpendHp(context.Action.ActorId, amount))
         | Resurrect value -> integerValue "revival HP" 1 value (fun hp -> Revive(target.Id, hp))
@@ -618,10 +639,11 @@ module EffectEvaluator =
             Ok(QueueFollowUp(target.Id, { SkillId = skillId; BurstLevel = 0; Targets = [] }))
         | InvokeSkill(id, targets, eligibility) -> invoke id targets eligibility PreserveInputContract
         | InvokeSkillWithContract(id, selector, eligibility, contract) -> invoke id (Some selector) eligibility contract
-        | AssistAttack ->
+        | AssistAttack damageRate ->
             match context.Action.Choice.Targets with
-            | [id] -> Ok(QueueAssist(target.Id, id))
+            | [id] -> integerValue "assist damage rate" 0 damageRate (fun rate -> QueueAssist(target.Id, id, rate))
             | ids -> Error(ExpectedSingleTarget ids.Length)
+        | UseChainMember skill -> Ok(QueueChainMember(target.Id, skill, context.Action.Choice.Targets))
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
     let internal resolveTargetsWithRoles state action roles target =

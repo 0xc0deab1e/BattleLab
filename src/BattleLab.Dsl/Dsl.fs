@@ -160,6 +160,8 @@ module Dsl =
                     | "buff" -> Buff | "debuff" -> Debuff | "unique" -> Unique
                     | _ -> fail category "Expected buff, debuff or unique"
                 StatusCount(readRole statuses scoped who, kind)
+            | "dot_count", who :: family :: source when source.Length <= 1 ->
+                DotCount(readRole statuses scoped who, atom family, source |> List.tryHead |> Option.map (readRole statuses scoped))
             | ("target_count" | "death_count") as kind, [selector] ->
                 let selected = target statuses selector
                 if selected.RandomOrder then fail selector "Random selection is not available in value expressions"
@@ -208,6 +210,7 @@ module Dsl =
                 match atom name with
                 | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
                 | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked | "assist" -> Assist
+                | "chain_member" -> ChainMember
                 | "revenge" -> Revenge | "swift_response" -> SwiftResponse
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
@@ -337,6 +340,7 @@ module Dsl =
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "wg_damage", [amount] -> DealWeaknessDamage(value statuses true amount)
         | "restore_wg", [] -> RestoreWeakness
+        | "cp", [amount] -> ChangeChainPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
         | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
         | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
@@ -371,7 +375,7 @@ module Dsl =
                 | "roll" -> RollHit
                 | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
-                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; IgnoreDefense = false
+                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false
                   Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
                   RateBonuses = []; Hits = [] }
             let update skill node =
@@ -379,6 +383,7 @@ module Dsl =
                 | "attack_rate", [stat; rate] -> { skill with AttackBasis = Some(read stat, true, read rate) }
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
+                | "pierce_rate", [amount] -> { skill with PierceRateBonus = read amount }
                 | "ignore_defense", [] -> { skill with IgnoreDefense = true }
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
@@ -398,16 +403,18 @@ module Dsl =
         | "dot_damage", [stat; rate] -> DealDotDamage(value statuses true stat, value statuses true rate, number 0)
         | "dot_damage", [stat; rate; flat] -> DealDotDamage(value statuses true stat, value statuses true rate, value statuses true flat)
         | "explode_dot", selector :: factor :: consumption :: reduction when reduction.Length <= 1 ->
-            let selection =
+            let selection, source =
                 match parts selector with
-                | "status", [id] -> DotStatus(reference statuses id)
-                | "family", [id] -> DotFamily(atom id)
-                | _ -> fail selector "Expected (status ID) or (family ID)"
+                | "status", [id] -> DotStatus(reference statuses id), None
+                | "status", [id; from; role] when atom from = "from" -> DotStatus(reference statuses id), Some(readRole statuses true role)
+                | "family", [id] -> DotFamily(atom id), None
+                | "family", [id; from; role] when atom from = "from" -> DotFamily(atom id), Some(readRole statuses true role)
+                | _ -> fail selector "Expected (status ID [from ROLE]) or (family ID [from ROLE])"
             let consume =
                 match atom consumption with
                 | "consume" -> true | "keep" -> false
                 | _ -> fail consumption "Expected consume or keep"
-            ExplodeDots(selection, value statuses true factor, consume, List.tryHead reduction |> Option.map turns |> Option.defaultValue (number 0))
+            ExplodeDots(selection, source, value statuses true factor, consume, List.tryHead reduction |> Option.map turns |> Option.defaultValue (number 0))
         | "heal", [ amount ] -> RestoreHp(value statuses true amount)
         | "spend_hp", [amount] when allowInvoke -> PayHpCost(value statuses true amount)
         | "gauge", [ amount ] -> ChangeGauge(gauge statuses amount)
@@ -428,7 +435,12 @@ module Dsl =
             if kind = "clear_buffs" then ClearBuffs limit else ClearDebuffs limit
         | "extend_status", [ id; turns ] -> ExtendDefinedStatus(reference statuses id, number (integer 1 Int32.MaxValue turns))
         | "shorten_debuffs", [amount] -> ShortenDebuffs(turns amount)
-        | "assist", [] -> AssistAttack
+        | "assist", [] -> AssistAttack(number 0)
+        | "assist", [option] ->
+            match parts option with
+            | "damage_rate", [rate] -> AssistAttack(value statuses true rate)
+            | _ -> fail option "Expected (damage_rate VALUE)"
+        | "chain_member", [skill] -> UseChainMember(atom skill)
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with
@@ -468,7 +480,7 @@ module Dsl =
                 | "attack" -> AttackDamageKind | "additional" -> AdditionalDamage
                 | "periodic" -> PeriodicDamage | "shared" -> SharedDamage
                 | _ -> fail kind "Unknown damage kind"
-            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal; Policy = DamagePolicy.standard },value statuses true amount)
+            DealDamageWith({ Kind = kind; IsAttackHit = boolean hit; IsCritical = boolean critical; CanKill = boolean lethal; Policy = DamagePolicy.standard; DotFamily = None },value statuses true amount)
         | "extra_turn", [] -> ExtraTurn
         | _ -> fail n "Unsupported operation or target selection inside a single-target scope"
 
@@ -682,7 +694,7 @@ module Dsl =
         | "interceptor", scope :: priority :: effect :: conditions ->
             let scope =
                 match atom scope with
-                | "incoming" -> Incoming | "other_ally_incoming" -> OtherAllyIncoming
+                | "incoming" -> Incoming | "other_ally_incoming" -> OtherAllyIncoming | "enemy_incoming" -> EnemyIncoming
                 | _ -> fail scope "Unknown damage scope"
             let intervention =
                 match parts effect with
@@ -705,6 +717,11 @@ module Dsl =
                 | "attack_hit", [b] -> DamageIsAttackHit(boolean b)
                 | "area", [b] -> DamageIsArea(boolean b)
                 | "minimum", [amount] -> DamageAtLeast(natural amount)
+                | "source_element", [kind] -> DamageSourceElementIs(element kind)
+                | "target_element", [kind] -> DamageTargetElementIs(element kind)
+                | "dot_family", [family] -> DamageDotFamilyIs(atom family)
+                | "source", [source] when atom source = "status_source" -> DamageFromStatusSource
+                | "source", [source] when atom source = "ally_of_holder" -> DamageFromHolderAlly
                 | "basis", [basis] ->
                     match atom basis with
                     | "fixed" -> DamageBasisIs FixedAmount | "formula" -> DamageBasisIs StatFormula
@@ -901,8 +918,9 @@ module Dsl =
             children |> List.choose (fun item ->
                 match parts item with
                 | "skill", key::tail -> Some(atom key,key,tail)
-                | "passive", [_] | "unlock", [_;_;_] | "stats", _ | "element", _
+                | "passive", [_] | "passive", [_;_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
+                | "assist_skill", [_]
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -935,16 +953,30 @@ module Dsl =
                 let blocks = match atom revival with
                              | "block_revival" -> true | "allow_revival" -> false
                              | _ -> fail revival "Expected allow_revival or block_revival"
-                let penetration =
-                    match extra with
-                    | [] -> Rational.ofInt 0
-                    | [amount] ->
-                        let bonus = ratio amount
-                        if bonus.Numerator < 0I then fail amount "Penetration bonus cannot be negative"
-                        bonus
-                    | _ -> fail item "Expected at most one penetration bonus"
-                { IsArea = isArea; PreventsRevival = blocks; PenetrationBonus = penetration }
-            | _ -> fail item "Expected damage_policy SCOPE REVIVAL [PENETRATION_BONUS]"
+                let parse (penetration, suppressed) node =
+                    match node with
+                    | Atom _ when Option.isNone penetration ->
+                        let bonus = ratio node
+                        if bonus.Numerator < 0I then fail node "Penetration bonus cannot be negative"
+                        Some bonus, suppressed
+                    | Form _ when Option.isNone suppressed ->
+                        match parts node with
+                        | "suppress_responses", kinds when not kinds.IsEmpty ->
+                            let responses = kinds |> List.map (fun kind ->
+                                match atom kind with
+                                | "counter" -> SuppressCounter | "revenge" -> SuppressRevenge
+                                | "swift_response" -> SuppressSwiftResponse
+                                | _ -> fail kind "Expected counter, revenge, or swift_response")
+                            let unique = Set.ofList responses
+                            if unique.Count <> responses.Length then fail node "Duplicate suppressed response"
+                            penetration, Some unique
+                        | _ -> fail node "Expected suppress_responses KIND..."
+                    | _ -> fail node "Duplicate damage policy option"
+                let penetration, suppressed = List.fold parse (None, None) extra
+                { IsArea = isArea; PreventsRevival = blocks
+                  PenetrationBonus = defaultArg penetration (Rational.ofInt 0)
+                  SuppressedResponses = defaultArg suppressed Set.empty }
+            | _ -> fail item "Expected damage_policy SCOPE REVIVAL [PENETRATION_BONUS] [(suppress_responses KIND...)]"
         let change item =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)
@@ -959,6 +991,7 @@ module Dsl =
         let definitions =
             declarations |> Map.map (fun key items ->
                 let mutable cooldown = None
+                let mutable chainCost = None
                 let mutable inputTargets = None
                 let mutable cooldownBeforeEffects = None
                 let mutable preventsResponses = None
@@ -993,6 +1026,7 @@ module Dsl =
                             | _ -> fail row "Burst can override an effect, target policy or damage policy")
                         tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
+                    | "chain_cost",[cost] when chainCost.IsNone -> chainCost <- Some(integer 1 Int32.MaxValue cost)
                     | "slot",[value] when slot.IsNone -> slot <- Some(integer 1 3 value)
                     | "display_name",words when not display && not words.IsEmpty ->
                         words |> List.iter (atom >> ignore)
@@ -1019,27 +1053,30 @@ module Dsl =
                 { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
                            PreventsEnemyResponses = defaultArg preventsResponses false
+                           ChainCost = defaultArg chainCost 0
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
                            SelectionCondition = selectionCondition
                            Classification = classification
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
                   Levels = levels })
+        let unlockCondition gate =
+            let statSource source =
+                match atom source with
+                | "manual" -> false | "assembled" -> true
+                | _ -> fail source "Expected manual or assembled"
+            match parts gate with
+            | "growth",[count] -> Growth(natural count)
+            | "growth",[count;source] -> GrowthByStatSource(natural count, statSource source)
+            | "equipment",[id] -> Equipment(atom id)
+            | "equipment",[id; source] -> EquipmentByStatSource(atom id, statSource source)
+            | _ -> fail gate "Unknown unlock condition"
         let passives, unlocks =
             children |> List.fold (fun (passives,unlocks) item ->
                 match parts item with
-                | "passive",[body] -> trigger statuses skills body :: passives,unlocks
+                | "passive",[body] -> (None, trigger statuses skills body) :: passives,unlocks
+                | "passive",[gate;body] -> (Some(unlockCondition gate), trigger statuses skills body) :: passives,unlocks
                 | "unlock",[gate;key;body] ->
-                    let rule =
-                        match parts gate with
-                        | "growth",[count] -> Growth(natural count)
-                        | "growth",[count;source] ->
-                            match atom source with
-                            | "manual" -> GrowthByStatSource(natural count, false)
-                            | "assembled" -> GrowthByStatSource(natural count, true)
-                            | _ -> fail source "Expected manual or assembled stat source"
-                        | "equipment",[id] -> Equipment(atom id)
-                        | _ -> fail gate "Unknown unlock condition"
-                    passives,(rule,reference skills key,[change body])::unlocks
+                    passives,(unlockCondition gate,reference skills key,[change body])::unlocks
                 | _ -> passives,unlocks) ([],[])
         let defaults =
             match children |> List.filter (fun row -> fst(parts row) = "stats") with
@@ -1068,8 +1105,8 @@ module Dsl =
                        Attack = read "attack"; Defense = read "defense"; Damage = damage; Application = application }
             | _ -> fail n "Duplicate base stats"
         let profile =
-            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate";"growth_range"])
-            |> byName ["element";"innate_immunity";"ultimate";"growth_range"]
+            children |> List.filter (fun row -> List.contains (fst(parts row)) ["element";"innate_immunity";"ultimate";"growth_range";"assist_skill"])
+            |> byName ["element";"innate_immunity";"ultimate";"growth_range";"assist_skill"]
         let growthRange =
             Map.tryFind "growth_range" profile |> Option.map (function
                 | [minimum; maximum] -> let low = natural minimum in low, integer low Int32.MaxValue maximum
@@ -1122,6 +1159,7 @@ module Dsl =
             | _ -> fail n "Duplicate combat_tags"
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"
           EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
+          AssistSkill = arg n "assist_skill" profile |> Option.map (reference skills)
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType
           CombatTags = combatTags

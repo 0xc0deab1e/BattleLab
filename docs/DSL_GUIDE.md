@@ -136,6 +136,9 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 - `dynamic`은 틱 시점 스탯을 읽는다. `snapshot`은 새 인스턴스 부여 시점 스탯을 기록하며 같은 인스턴스 갱신으로 교체되지 않는다. 수치, 잔여 기간, 스택은 항상 틱 시점 인스턴스를 읽는다.
 - `defense`, `pierce`, `reduction`은 옵션이다. 생략한 계층에는 0을 사용한다. 피해는 실제 부여자에게 귀속되며 공격 접촉을 발생시키지 않는다. 계열명은 명시적 분류이고 타이밍, 계산, 스냅샷 정책은 효과별로 선택한다. 게임의 DoT별 계수와 피해 상한 소비는 관측이 필요하다.
 - `(explode_dot (status ID) MULTIPLIER keep|consume [SHORTEN])` 또는 `(explode_dot (family ID) MULTIPLIER keep|consume [SHORTEN])`은 선택된 인스턴스만 즉시 정산한다. `SHORTEN`으로 잔여 기간을 먼저 줄이며 0이면 만료한다. `MULTIPLIER`는 DoT 계산 결과에 적용하는 퍼밀 배율이다. `consume`이면 요청 후 인스턴스를 `Detonated`로 제거한다. 피해 차단과 소비는 별개다.
+- 선택자에 `from ROLE`을 붙이면 해당 유닛이 부여한 인스턴스로 범위를 좁힌다. 예를 들어 `(explode_dot (family fire from actor) 1000 keep)`은 행동자가 부여한 화상 계열만 정산한다. `(dot_count ROLE FAMILY [SOURCE_ROLE])`은 현재 활성 인스턴스 수를 읽으며 내부 스택을 별도로 세지 않는다.
+- `(interceptor incoming 0 (scale 150%) (dot_family fire) (source status_source))`는 그 Interceptor 상태의 부여자가 건 화상 계열의 틱과 폭발 피해를 피해 정산 단계에서 증폭한다. `source` 조건을 생략하면 모든 부여자에 적용한다. 개별 상태가 없는 단발성 `dot_damage`에는 지정된 계열이 없다. 갱신, 스냅샷, 틱과 폭발의 순서는 그대로 적용된다. 실제 게임의 증폭 수치와 누적 방식은 개별 관측이 필요하다.
+- `(interceptor enemy_incoming 0 (scale 150%) (dot_family bleed) (source ally_of_holder))`는 보유자가 생존하는 동안 그 진영이 부여한 출혈 계열이 적에게 주는 피해를 증폭한다. `ally_of_holder`에는 보유자 자신이 포함된다.
 
 `(steal_buff STATUS)`는 선택 대상의 해당 ID 중 가장 오래된 해제 가능 강화 인스턴스를 행동자에게 옮긴다. 양쪽이 살아 있고 행동자에게 동일 ID가 없으며 신규 강화가 허용되어야 한다. 이동 전후의 상태를 원자적으로 반영하며 부여자, 수치, 남은 기간, 스택, 인스턴스 ID와 발동 이력을 보존한다. 제거 이유는 `Transferred`이고 적용 시점 Modifier를 다시 평가하지 않는다. 기존 인스턴스와의 병합 정책은 게임 관측이 필요한 별도 동작이다.
 
@@ -230,3 +233,17 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 `(fighter boss target red (weakness_gauge 12 8))`는 최대 WG 12와 초기 WG 8을 지정한다. 초기값 생략 시 최대치에서 시작한다. `(targets (contacts action) (wg_damage 3))`는 현재 행동의 접촉 대상에게 WG를 차감한다. 정량 피해량과 AP는 별도로 처리한다. 동일 행동에서 각 대상의 첫 양수 차감만 적용하며, 광역 대상과 별도로 실행되는 협공 행동은 각각 집계한다. 증감 보정은 같은 효과의 최종 차감량에 합산한다.
 
 WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직접 행동은 건너뛴다. `(targets self (restore_wg))`는 WG를 최대로 채우며 브레이크가 활성 중인 경우 `break_recovered`를 발행한다. 시나리오 또는 트리거가 회복 경계를 명시한다. 자동 지속시간, 턴 삽입, 피해·저항 배율과 게이지 초기화는 이 계약에 포함되지 않는다. [WG와 브레이크 용어](https://outerpedia.com/guides/general-guides/terminology)
+
+`(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
+
+`(assist (damage_rate (if (element_is target dark) 500 0)))`는 예약하는 시점의 협공자 속성을 평가해 해당 협공의 산식 피해 증가율에 500‰를 더한다. `target`은 이 식에서 협공자로 해석된다. 보정은 `integer_damage`와 `scaled_damage`에만 적용되며, 이후 직접 행동·반격·추가 행동에는 이어지지 않는다. 게임에서 별도의 곱셈 계층을 쓰는지는 콘텐츠별로 확인해야 한다.
+
+`integer_damage`의 `(pierce_rate (if (element_is target fire) 300 0))`는 선택된 각 대상의 유효 속성을 읽고 공격 관통에 퍼밀 보정을 더한다. 기존 `damage_rate`와 `application_bonus`도 대상 조건식을 쓸 수 있다. 장비 보정을 해당 조립 상태에만 추가하려면 `(unlock (equipment ID manual) SKILL ...)` 또는 `(equipment ID assembled)`를 사용한다. 양쪽 입력에서 필요한 대상 한정 효과는 기존 `(equipment ID)`를 사용한다. 조립기에 이미 들어간 수치는 콘텐츠가 해당 경계를 선언한다.
+
+`(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
+
+`(targets self (cp 12))`는 지정한 대상이 속한 팀의 체인 포인트를 변경한다. 기본값은 0이다. `(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. AP, 행동 게이지, 최대치와 획득 규칙은 별도다. 기본 턴 수급, 전용장비·탈리스만 수급, 게임 기본 상한과 시작값은 선언에서 지정한다.
+
+체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)
+
+`(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
