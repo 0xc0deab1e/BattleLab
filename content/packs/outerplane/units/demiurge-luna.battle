@@ -71,4 +71,6 @@
  (unlock (equipment demiurge-luna-ee-plus10) heavens-fall
    (trigger luna-equipment-hit attack_contact enemy (per_turns owner 4 1)
      (target owner) (targets self (gauge 50%p))))
+ ; One static policy covers both S3 forms. Keep counter-only protection without
+ ; marking White Night as area. Polar Night's area metadata is a DSL blocker.
  (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn (damage_policy single allow_revival (suppress_responses counter))))
