@@ -26,12 +26,14 @@
         "outerplane/aisla-berg-penetration",
         "outerplane/aisla-growth-mitigation-4",
         "outerplane/aisla-growth-mitigation-6",
-        "outerplane/outerplane-defense-down"
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "방어력 기반 피해, 화속성 관통, 아군 기본기 반격과 피해 감소, 수속성 쿨타임 환급, 초월 및 전용장비 반격",
+      "scope": "방어력 기반 피해, 화속성 관통, 아군 기본기 반격과 피해 감소, 수속성 쿨타임 환급, 초월 및 전용장비 반격; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/aisla.md"
+        "observations/aisla.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "반격 기본기 대상 계약, 중첩/해제, 보스 고정 피해 제한 및 베르겔미르 속성 변경 경계는 관측이 필요합니다."

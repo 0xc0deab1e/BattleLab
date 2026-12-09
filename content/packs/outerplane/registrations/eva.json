@@ -21,7 +21,8 @@
       "file": "units/eva.battle",
       "dependencies": [
         "outerplane/outerplane-attack-down",
-        "outerplane/eva-boundary-shield"
+        "outerplane/eva-boundary-shield",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -32,9 +33,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 기본 표시값, 레벨별 원본 JSON",
-      "scope": "일반 에바의 회복·결계·AP 및 쿨타임 순환",
+      "scope": "일반 에바의 회복·결계·AP 및 쿨타임 순환; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/eva.md"
+        "observations/eva.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

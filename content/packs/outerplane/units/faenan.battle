@@ -63,4 +63,17 @@
  (unlock (growth 6) luster-explosion
    (trigger faenan-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment faenan-ee-plus10) lunar-protection
-   (effect gear-prayer-cooldown (targets self (lower_cooldown healing-prayer 1)))))
+   (effect gear-prayer-cooldown (targets self (lower_cooldown healing-prayer 1))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 850 normal (hit 1000 1 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (> chain_position 0) (targets (lowest allies hp_ratio) (heal (* (stat target max_hp) 15%)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 900 normal (hit 1000 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 950 normal (hit 1000 1 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 1000 1 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 1000 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

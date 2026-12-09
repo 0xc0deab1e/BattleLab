@@ -21,7 +21,7 @@ let private deltaDocs =
              |> Seq.map (fun file -> file, File.ReadAllText file) ]
 
 let private ok = function Ok value -> value | Error error -> failwithf "Expected success, got %A" error
-let private load source = Dsl.loadMany (deltaDocs @ ["delta-test.battle", source]) |> ok
+let private load source = BattleLab.Dsl.ChainPackFixtures.load (deltaDocs @ ["delta-test.battle", source]) |> ok
 let private batch source = load source |> Scenario.run |> ok
 
 let private deltaWithInitialCooldowns =
@@ -34,7 +34,7 @@ let private deltaWithInitialCooldowns =
         else file, source)
 
 let private batchWithDeltaInitialCooldowns source =
-    Dsl.loadMany (deltaWithInitialCooldowns @ ["delta-test.battle", source]) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (deltaWithInitialCooldowns @ ["delta-test.battle", source]) |> ok |> Scenario.run |> ok
 
 let private registeredDeltaLunaAmeDocs =
     let pack = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
@@ -306,7 +306,7 @@ let s3RevivesTheUnitThatHeldTheStatusWhenItDied () =
 let registeredAmeLunaAndDeltaEtherBoostControlsBurstCostAvailabilityAndExpiry () =
     let interactiveSource = (combinedScenarioSource ()).Replace("(max_turns 5)", "(max_turns 8)")
     let scenario =
-        Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["combined.battle", interactiveSource])
+        BattleLab.Dsl.ChainPackFixtures.load (registeredDeltaLunaAmeDocs @ ["combined.battle", interactiveSource])
         |> ok
         |> Scenario.prepare |> ok
     let choose expected skill burst targets simulation =
@@ -343,7 +343,7 @@ let registeredAmeLunaAndDeltaEtherBoostControlsBurstCostAvailabilityAndExpiry ()
 [<Test>]
 let etherBoostReducesCostButDoesNotUnlockAGrowthLockedBurst () =
     let source = combinedScenarioSource ()
-    let scenario = Dsl.loadMany (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok
+    let scenario = BattleLab.Dsl.ChainPackFixtures.load (registeredDeltaLunaAmeDocs @ ["locked.battle", source]) |> ok
     let units =
         scenario.Units |> List.map (fun unit ->
             if unit.Input.Participant.Combatant.Id = "luna" then

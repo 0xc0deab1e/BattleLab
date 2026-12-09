@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-debuff-immunity",
-        "outerplane/tio-barrier"
+        "outerplane/tio-barrier",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,9 +35,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120·6성 기아스 ON 도감 및 단계별 원본 JSON",
-      "scope": "아군 약화 대응, 해제·회복, 전용장비 게이지, S3 회복·버스트 및 Lv.4~5 방어력 증가, S1 실드·S3 전 레벨 방어 증가",
+      "scope": "아군 약화 대응, 해제·회복, 전용장비 게이지, S3 회복·버스트 및 Lv.4~5 방어력 증가, S1 실드·S3 전 레벨 방어 증가; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/tio.md"
+        "observations/tio.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

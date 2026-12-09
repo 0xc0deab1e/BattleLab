@@ -33,7 +33,7 @@ let private auxiliaries = """
 (unit helper (stats (speed 1) (max_hp 1000) (attack 100))
  (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
 """
-let private play slug scenario = Dsl.loadMany (("assist-fixture",auxiliaries+scenario)::docs slug) |> ok |> Scenario.run |> ok
+let private play slug scenario = BattleLab.Dsl.ChainPackFixtures.load (("assist-fixture",auxiliaries+scenario)::docs slug) |> ok |> Scenario.run |> ok
 
 [<TestCase("luna", "", 100, 0, 150, 0)>]
 [<TestCase("demiurge-luna", "(levels (cooperative-strike 5))", 120, 20, 0, 0)>]

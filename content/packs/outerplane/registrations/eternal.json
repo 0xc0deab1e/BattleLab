@@ -27,7 +27,8 @@
         "outerplane/eternal-growth-effectiveness",
         "outerplane/eternal-gear-effectiveness",
         "outerplane/outerplane-defense-down",
-        "outerplane/outerplane-heal-block"
+        "outerplane/outerplane-heal-block",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Untested",
@@ -40,9 +41,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Lv.120 6성 장비 없음 기준 참조 스탯, 초월 팀 효과는 별도",
-      "scope": "2인 공격·전체 약화·화상 피해·해제·버스트·초월·전용장비",
+      "scope": "2인 공격·전체 약화·화상 피해·해제·버스트·초월·전용장비; 체인 Companion (0개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/eternal.md"
+        "observations/eternal.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

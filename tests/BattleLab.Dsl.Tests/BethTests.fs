@@ -20,7 +20,7 @@ let private units = """
  (skill poison-self (input_targets none) (effect apply (targets self (apply beth-bleed))))
  (skill pen (input_targets none) (effect apply (targets allies (apply outerplane-penetration-up)))))
 """
-let private run scenario = Dsl.loadMany (("beth-test.battle", units + scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("beth-test.battle", units + scenario) :: pack) |> ok |> Scenario.run |> ok
 let private status id key r = Map.tryFind key r.State.Units[id].Statuses |> Option.defaultValue []
 let private hp id r = r.State.Units[id].Hp
 let private dur id key r = status id key r |> List.map _.RemainingTurns

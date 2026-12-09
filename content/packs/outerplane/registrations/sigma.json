@@ -30,12 +30,14 @@
         "outerplane/outerplane-stun",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-penetration-up",
-        "outerplane/philia-shocked-marker"
+        "outerplane/philia-shocked-marker",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "감전·스턴, 보스 조건 게이지 및 쿨타임, 버스트 반격과 관통력, 전용장비",
+      "scope": "감전·스턴, 보스 조건 게이지 및 쿨타임, 버스트 반격과 관통력, 전용장비; 체인 Companion (0개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/sigma.md"
+        "observations/sigma.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "효과적중 스탯 적용 층, 처치 시 보스 인정 및 탑 콘텐츠 배율은 인게임 미대조."

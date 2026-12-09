@@ -23,7 +23,8 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-speed-down",
-        "outerplane/dahlia-burst-shield"
+        "outerplane/dahlia-burst-shield",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +38,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
-      "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도",
+      "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/dahlia.md"
+        "observations/dahlia.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

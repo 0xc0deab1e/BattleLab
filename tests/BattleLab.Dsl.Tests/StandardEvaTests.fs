@@ -12,7 +12,7 @@ let private read name = name, File.ReadAllText(Path.Combine(root, name))
 let private pack =
     [ read "units/eva.battle"; read "statuses/eva-boundary-shield.battle"; read "statuses/outerplane-attack-down.battle" ]
 let private run source =
-    Dsl.loadMany (("standard-eva-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("standard-eva-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private cooldown (unit: BattleUnit) =
     Map.tryFind "healing" unit.Cooldowns |> Option.defaultValue 0
 

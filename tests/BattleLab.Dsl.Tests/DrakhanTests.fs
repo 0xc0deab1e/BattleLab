@@ -34,7 +34,7 @@ let private loadWith transform source =
           for path in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
               yield path, File.ReadAllText path
           yield "fixture.battle", fixture + source ]
-    Dsl.loadMany documents |> ok
+    BattleLab.Dsl.ChainPackFixtures.load documents |> ok
 
 let private start source = loadWith id source |> Scenario.prepare |> ok
 let private ready simulation =
@@ -56,7 +56,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/demiurge-drakhan.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 3, 200, false)>]
 [<TestCase(2, 3, 400, false)>]

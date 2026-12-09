@@ -19,14 +19,14 @@ let private pack =
       read "statuses/ritri-barrier.battle" ]
 
 let private run source =
-    Dsl.loadMany (("ritri-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("ritri-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 
 let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/ritri.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 805)>]
 [<TestCase(2, 805)>]

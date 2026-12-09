@@ -12,7 +12,7 @@ let private ok = function
     | Ok result -> result
     | Error error -> failwithf "%A" error
 let private run entries source =
-    Dsl.loadMany (("source-audit.battle",source) :: entries) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("source-audit.battle",source) :: entries) |> ok |> Scenario.run |> ok
 let private equal (expected: 'a) (actual: 'a) = Assert.That<'a>(actual, Is.EqualTo(box expected))
 
 [<TestCase(101, false, 30)>]

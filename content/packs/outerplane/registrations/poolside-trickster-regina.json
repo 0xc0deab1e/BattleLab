@@ -12,7 +12,8 @@
         "outerplane/poolside-regina-gear-critical",
         "outerplane/poolside-regina-growth-critical",
         "outerplane/poolside-regina-growth-damage",
-        "outerplane/poolside-regina-team-water-attack"
+        "outerplane/poolside-regina-team-water-attack",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -27,9 +28,10 @@
         "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/"
       ],
       "baseline": "GV1.11.801 / 2026-12-08",
-      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/poolside-trickster-regina.md"
+        "observations/poolside-trickster-regina.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

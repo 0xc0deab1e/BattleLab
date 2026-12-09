@@ -55,4 +55,16 @@
      (target owner) (targets self (gauge 25%p))))
  (unlock (equipment ais-wallenstein-ee-plus10) tempest
    (trigger ais-gear-priority attack_contact enemy (per_turns owner 2 1)
-     (target owner) (targets self (gauge 50%p)))))
+     (target owner) (targets self (gauge 50%p))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 100 6 reuse) (hit 400 1 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 100 6 reuse) (hit 400 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 100 6 reuse) (hit 400 1 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 100 6 reuse) (hit 400 1 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 100 6 reuse) (hit 400 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

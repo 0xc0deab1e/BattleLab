@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-speed-up",
-        "outerplane/cindy-gear-speed-damage"
+        "outerplane/cindy-gear-speed-damage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,9 +36,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 스킬 강화 수준별 원본 JSON",
-      "scope": "아군 공격·속도 및 버프 연장, 버스트와 +10 속도 피해율 보정",
+      "scope": "아군 공격·속도 및 버프 연장, 버스트와 +10 속도 피해율 보정; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/cindy.md"
+        "observations/cindy.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

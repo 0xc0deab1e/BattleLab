@@ -11,7 +11,8 @@
       ],
       "baseline": "Outerpedia GV 1.11.702 및 2026-07-14/21 공식 패치 (2026-12-07 확인)",
       "observations": [
-        "observations/heatwave-cop-delta.md"
+        "observations/heatwave-cop-delta.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "verification": "Tested",
       "id": "heatwave-cop-delta",
@@ -39,10 +40,11 @@
         "outerplane/heatwave-delta-periodic-protection",
         "outerplane/heatwave-delta-action-penetration",
         "outerplane/heatwave-delta-earned-attack",
-        "outerplane/heatwave-delta-buff-lock"
+        "outerplane/heatwave-delta-buff-lock",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "턴 순환·추가타·스킬 CT·게이지·4/5성·공격 관통·보스·처치 보상·강화 불가",
+      "scope": "턴 순환·추가타·스킬 CT·게이지·4/5성·공격 관통·보스·처치 보상·강화 불가; 체인 Companion (2개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "단계별 CT/확률·우선 대상·버스트 AP·4/5성",

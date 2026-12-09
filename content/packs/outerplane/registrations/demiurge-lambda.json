@@ -29,7 +29,8 @@
         "outerplane/demiurge-lambda-growth-shield",
         "outerplane/demiurge-lambda-passive-defense",
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-stun"
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -44,9 +45,10 @@
       ],
       "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
       "observations": [
-        "observations/demiurge-lambda.md"
+        "observations/demiurge-lambda.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "심해의 빛과 단계별 공격·회복·게이지·추가 턴, 전체 피격 반응, 명속 우위·DoT 반감·성장 장벽/관통·전용장비",
+      "scope": "심해의 빛과 단계별 공격·회복·게이지·추가 턴, 전체 피격 반응, 명속 우위·DoT 반감·성장 장벽/관통·전용장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",

@@ -16,7 +16,7 @@ let private pack = [
     read "statuses/outerplane-debuff-immunity.battle"
 ]
 let private run source =
-    Dsl.loadMany (("tio-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("tio-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 15, 4, 1)>]
 [<TestCase(2, 20, 4, 1)>]

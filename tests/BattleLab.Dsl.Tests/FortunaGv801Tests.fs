@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private docs =
     [ "units/fortuna.battle"; "statuses/fortuna-bleed.battle"; "statuses/fortuna-growth-effectiveness.battle"; "statuses/outerplane-attack-up.battle"; "statuses/outerplane-defense-down.battle"; "statuses/outerplane-freeze.battle"; "statuses/outerplane-heal-block.battle"; "statuses/outerplane-penetration-up.battle"; "statuses/outerplane-speed-down.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
-let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
+let private run src = BattleLab.Dsl.ChainPackFixtures.load (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let virtusDueGivesOnlyWaterAlliesPenetrationAndChecksTwoDebuffs () =

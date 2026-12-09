@@ -69,4 +69,17 @@
  (unlock (equipment snow-ee) frostblow
    (effect glacial-bow-priority (targets self (gauge 20%p))))
  (unlock (equipment snow-ee-plus10) frostblow
-   (effect glacial-bow-priority (targets self (gauge 40%p)))))
+   (effect glacial-bow-priority (targets self (gauge 40%p))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1000 normal (hit 1000 1 reuse))) (targets enemies (attack_contact))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (and (> chain_position 0) (= chain_position chain_count)) (targets self (cp 25))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1050 normal (hit 1000 1 reuse))) (targets enemies (attack_contact)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1100 normal (hit 1000 1 reuse))) (targets enemies (attack_contact)))))
+   (level 4 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1150 normal (hit 1000 1 reuse))) (targets enemies (attack_contact)))))
+   (level 5 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 1000 1 reuse))) (targets enemies (attack_contact)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

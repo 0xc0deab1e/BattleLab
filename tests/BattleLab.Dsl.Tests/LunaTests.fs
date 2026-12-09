@@ -62,7 +62,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/demiurge-luna.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let sharedImmortalityRefreshesAcrossSources () =
@@ -78,14 +78,14 @@ let sharedImmortalityRefreshesAcrossSources () =
         (act a grant c)
         (act b grant c))
     """
-    let result = Dsl.loadMany (lunaDocs @ ["shared.battle", source]) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (lunaDocs @ ["shared.battle", source]) |> ok |> Scenario.run |> ok
     let statuses = result.State.Units["c"].Statuses["outerplane-immortality"]
     eq 1 statuses.Length
     eq (Some 1) statuses.Head.RemainingTurns
 let private scenario turns fighters actions =
     let fighters = (string fighters).Replace("demiurge-luna blue", "demiurge-luna blue (attack 10) (critical_rate 0)")
     let text = sprintf "(scenario (seed 99) (max_turns %d) %s %s)" turns fighters actions
-    Dsl.loadMany (lunaDocs @ ["luna-fixture.battle",lab + text]) |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (lunaDocs @ ["luna-fixture.battle",lab + text]) |> ok
 
 let private decision sim =
     match Scenario.advance sim |> ok with
@@ -313,7 +313,7 @@ let private runS3WithWitness polarNight equipped (level: int) forceArea =
                 path, area.Replace("(cooldown 6) (cooldown_before_effects true)",
                                    "(cooldown 6) (cooldown_before_effects true) (damage_policy area allow_revival)")
             else path, source)
-    let scenario = Dsl.loadMany (docs @ ["s3-witness.battle", s3Witness + fixture]) |> ok
+    let scenario = BattleLab.Dsl.ChainPackFixtures.load (docs @ ["s3-witness.battle", s3Witness + fixture]) |> ok
     let cast = scenario.Units |> List.find (fun configured -> configured.Definition.Id = "demiurge-luna")
     let attack = cast.Skills[s3].Effects |> List.find (fst >> (=) "attack") |> snd
     let factor = [| 3000; 3100; 3250; 3400; 3600 |][level - 1]
@@ -420,7 +420,7 @@ let ameAndLunaShareTheSameTurnAndEntryContracts growth initialAp lunaCooldown =
         (growth %d) (levels (time-of-enlightenment 5)) (equipment mystic-sage-ame-ee-plus10))
       (fighter luna demiurge-luna blue (speed 80) (attack 200) (gauge 75) (ap 175) (growth 5))
       (fighter foe lab red (max_hp 1000)))""" growth
-    let initial = Dsl.loadMany (sources @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
+    let initial = BattleLab.Dsl.ChainPackFixtures.load (sources @ [stun,File.ReadAllText stun; "joint.battle",lab + source]) |> ok |> Scenario.prepare |> ok
     eq initialAp (unit "ame" initial).ActionPoints
     eq 200 (unit "luna" initial).ActionPoints
     eq true (has "ame" "outerplane-immortality" initial)

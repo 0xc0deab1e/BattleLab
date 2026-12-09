@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup><TargetFramework>net11.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
  <ItemGroup>
+  <Compile Include="ChainPackFixtures.fs" />
   <Compile Include="Tests.fs" />
   <Compile Include="ResourceTests.fs" />
   <Compile Include="OuterplaneResourceTests.fs" />
   <Compile Include="ChainExecutionTests.fs" />
+  <Compile Include="OuterplaneChainTests.fs" />
   <Compile Include="EquipmentEffectTests.fs" />
   <Compile Include="SharedEquipmentTests.fs" />
   <Compile Include="OuterplaneAssistTests.fs" />

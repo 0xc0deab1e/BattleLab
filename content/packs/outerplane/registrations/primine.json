@@ -23,7 +23,8 @@
         "outerplane/outerplane-debuff-immunity",
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-silence",
-        "outerplane/primine-barrier"
+        "outerplane/primine-barrier",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,9 +35,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
-      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·실드·침묵 행동 제한·초월 HP·AP 및 전용장비 +10",
+      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·실드·침묵 행동 제한·초월 HP·AP 및 전용장비 +10; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/primine.md"
+        "observations/primine.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

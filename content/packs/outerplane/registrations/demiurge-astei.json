@@ -24,7 +24,8 @@
         "outerplane/demiurge-astei-martyrdom",
         "outerplane/demiurge-astei-growth-critical",
         "outerplane/outerplane-speed-up",
-        "outerplane/outerplane-debuff-immunity"
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +38,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-01-27 한국어 패치와 Lv.120 참조값, BattleLab 버스트 해금 정책",
-      "scope": "비정량 공격 접촉, S2 자동 자체 부활, 관리자·순교, 버스트·초월·전용장비의 자원 및 상태 효과",
+      "scope": "비정량 공격 접촉, S2 자동 자체 부활, 관리자·순교, 버스트·초월·전용장비의 자원 및 상태 효과; 체인 Starter (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/demiurge-astei.md"
+        "observations/demiurge-astei.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

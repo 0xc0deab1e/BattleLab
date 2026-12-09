@@ -25,7 +25,8 @@
         "outerplane/titia-reduction",
         "outerplane/titia-reduction-max",
         "outerplane/titia-growth-crit",
-        "outerplane/titia-ee-damage"
+        "outerplane/titia-ee-damage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +38,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-07 조회 / Lv.120 6성 기아스 ON 표시값(자체 치명 초월 제외)",
-      "scope": "방어 감소, 관통 증가, AG, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 누적 피해 증가",
+      "scope": "방어 감소, 관통 증가, AG, 피해 감소 저하, 화속 4인 CT 감소, 버스트, 초월 치명·AP, 전용장비 누적 피해 증가; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/titia.md"
+        "observations/titia.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

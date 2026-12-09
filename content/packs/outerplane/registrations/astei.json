@@ -21,7 +21,8 @@
       "file": "units/astei.battle",
       "dependencies": [
         "outerplane/outerplane-debuff-immunity",
-        "outerplane/outerplane-critical-down"
+        "outerplane/outerplane-critical-down",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -33,9 +34,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 표시 및 고정 원본",
-      "scope": "일반 아스테의 회복, 정화, AP·게이지 순환, 면역과 치명 확률 감소",
+      "scope": "일반 아스테의 회복, 정화, AP·게이지 순환, 면역과 치명 확률 감소; 체인 Companion (2개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/astei.md"
+        "observations/astei.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

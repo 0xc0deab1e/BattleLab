@@ -16,7 +16,7 @@ let private pack =
         yield name, File.ReadAllText(Path.Combine(root, name)) ]
 let private run lines =
     let source = String.concat "\n" lines
-    Dsl.loadMany (("cf-veronica-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("cf-veronica-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private helpers = """
 (status case-buff-one (category buff) (duration owner_turn_end 3))
 (status case-buff-two (category buff) (duration owner_turn_end 3))
@@ -33,7 +33,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/core-fusion-veronica.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(2, 90, 1)>]
 [<TestCase(3, 120, 2)>]

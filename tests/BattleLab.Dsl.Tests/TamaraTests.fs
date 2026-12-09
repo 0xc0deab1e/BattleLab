@@ -15,7 +15,7 @@ let private pack =
       "statuses/outerplane-effectiveness-up.battle"; "statuses/outerplane-silence.battle"
       "statuses/outerplane-defense-down.battle" ] |> List.map read
 let private run code =
-    Dsl.loadMany (("tamara-fixture.battle", code) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("tamara-fixture.battle", code) :: pack) |> ok |> Scenario.run |> ok
 let private dummy = "(unit dummy (stats (speed 1) (max_hp 5000)) (skill wait (input_targets none)))"
 let private helper = "(unit helper (stats (speed 1) (max_hp 5000)) (skill help (input_targets enemies 1) (effect contact (targets chosen (attack_contact)))))"
 let private duration id (unit: BattleUnit) =
@@ -26,7 +26,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/tamara.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(0, false)>]
 [<TestCase(100, true)>]

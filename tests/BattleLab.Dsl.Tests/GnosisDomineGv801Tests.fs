@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private docs =
     [ "units/gnosis-domine.battle"; "statuses/gnosis-domine-damage-stacks.battle"; "statuses/gnosis-domine-defense-stacks.battle"; "statuses/gnosis-domine-growth-effectiveness.battle"; "statuses/gnosis-domine-growth-gauge-efficiency.battle"; "statuses/gnosis-domine-spatial-distortion-enemy.battle"; "statuses/gnosis-domine-speed-target-damage.battle"; "statuses/outerplane-defense-down.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
-let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
+let private run src = BattleLab.Dsl.ChainPackFixtures.load (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let originAppliesRankFiveFixedDamageAndDistortion () =

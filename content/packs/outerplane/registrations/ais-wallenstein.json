@@ -10,7 +10,8 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
-        "observations/ais-wallenstein.md"
+        "observations/ais-wallenstein.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "verification": "Tested",
       "id": "ais-wallenstein",
@@ -31,13 +32,14 @@
         "released": "2025-03-25"
       },
       "file": "units/ais-wallenstein.battle",
-      "scope": "에어리얼에 따른 S3 단일/광역 전환, S1 쿨타임·버스트, 초월·장비 행동 게이지·릴 라파가 관통과 템페스트 보스 피해",
+      "scope": "에어리얼에 따른 S3 단일/광역 전환, S1 쿨타임·버스트, 초월·장비 행동 게이지·릴 라파가 관통과 템페스트 보스 피해; 체인 Companion (실제 작동 역할 효과 0개, 일반 타격 정량)",
       "dependencies": [
         "outerplane/ais-ariel",
         "outerplane/ais-growth-defense",
         "outerplane/ais-action-pierce",
         "outerplane/ais-boss-rate",
-        "outerplane/ais-boss-rate-five"
+        "outerplane/ais-boss-rate-five",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "evidence": [
@@ -55,6 +57,7 @@
         }
       ],
       "limitations": [
+        "D2: 2000096_chain_1_1 치명 피해 +30%는 normal 고정 피해에 반영되지 않음; 체인 치명 판정과 해당 공격 범위 계약이 확인돼야 함.",
         "공개 툴팁을 바탕으로 한 교체기·행동 순서 모델이며 피해 계수와 타격 클립은 추출 원본으로 보완했지만 실전 최종 피해와 일치한다고 검증하지는 않았습니다."
       ],
       "omissions": [

@@ -26,12 +26,14 @@
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-defense-up",
         "outerplane/eternal-burn-marker",
-        "outerplane/maxie-burn"
+        "outerplane/maxie-burn",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "독립 화상·방어 무시 턴 시작 피해, S2 버스트 추가 턴과 확률 상승, 화상 대상 피해 보정 및 전용장비 독립 강화",
+      "scope": "독립 화상·방어 무시 턴 시작 피해, S2 버스트 추가 턴과 확률 상승, 화상 대상 피해 보정 및 전용장비 독립 강화; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/iris.md"
+        "observations/iris.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "화상 원본 타격 중간 반응·다중 대상 전용장비 굴림 경계는 실제 게임 미검증."

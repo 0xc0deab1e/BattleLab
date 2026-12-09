@@ -19,7 +19,7 @@ let private definitionFiles id =
     |> List.map (fun path -> path, File.ReadAllText(Path.Combine(root,path)))
 
 let private run id source =
-    Dsl.loadMany (("outerplane-dot-transfer-fixture.battle", source)::definitionFiles id) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("outerplane-dot-transfer-fixture.battle", source)::definitionFiles id) |> ok |> Scenario.run |> ok
 
 let private supported =
     [ "caren"; "core-fusion-epsilon"; "core-fusion-notia"; "demiurge-lambda"; "eliza"; "ember"; "francesca"

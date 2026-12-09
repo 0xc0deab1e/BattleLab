@@ -21,7 +21,7 @@ let private fixture = """
 """
 let private run units battle =
     let definitions = units |> List.map (fun id -> Path.Combine(pack, "units", id + ".battle") |> read)
-    Dsl.loadMany (("resource-test.battle", fixture + battle) :: definitions @ statuses.Value)
+    BattleLab.Dsl.ChainPackFixtures.load (("resource-test.battle", fixture + battle) :: definitions @ statuses.Value)
     |> ok |> Scenario.run |> ok
 let private cp team (result: ScenarioResult) =
     result.State.TeamChainPoints |> Map.tryFind team |> Option.defaultValue 0

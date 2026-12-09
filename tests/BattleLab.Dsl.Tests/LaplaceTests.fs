@@ -13,7 +13,7 @@ let private pack =
     read "units/laplace.battle" ::
     (["laplace-barrier"; "laplace-effectiveness"; "laplace-growth-critical"
       "outerplane-attack-down"; "outerplane-speed-down"] |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("laplace-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("laplace-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """
 (status marker-a (category debuff) (duration owner_turn_end 3))
 (status marker-b (category debuff) (duration owner_turn_end 3))

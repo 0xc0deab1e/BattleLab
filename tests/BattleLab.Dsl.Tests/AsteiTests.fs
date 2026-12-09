@@ -29,7 +29,7 @@ let private documents =
     |> List.map (fun file -> file, File.ReadAllText(Path.Combine(pack, file)))
 
 let private load source =
-    Dsl.loadMany (documents @ ["lab.battle", source]) |> ok |> Scenario.prepare |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (documents @ ["lab.battle", source]) |> ok |> Scenario.prepare |> ok
 
 let private ready simulation =
     match Scenario.advance simulation |> ok with
@@ -50,7 +50,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/demiurge-astei.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 9, 20, false)>]
 [<TestCase(2, 8, 20, false)>]

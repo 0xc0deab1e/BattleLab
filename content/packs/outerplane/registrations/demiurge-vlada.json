@@ -26,7 +26,8 @@
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-heal-block",
-        "outerplane/demiurge-vlada-ee-hp-damage"
+        "outerplane/demiurge-vlada-ee-hp-damage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,9 +39,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-03-24 밸런스 패치 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "S1·버스트 및 S3 정량 피해, 응징이 없는 S2 정량 피해, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중",
+      "scope": "S1·버스트 및 S3 정량 피해, 응징이 없는 S2 정량 피해, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/demiurge-vlada.md"
+        "observations/demiurge-vlada.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

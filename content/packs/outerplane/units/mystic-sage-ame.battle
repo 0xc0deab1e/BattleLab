@@ -76,4 +76,16 @@
 
  (unlock (equipment mystic-sage-ame-ee-plus10) repent
    (effect mandala-equipment (when (has_status actor mystic-sage-ame-mandala)
-     (targets (highest allies attack) (gauge 25%p))))))
+     (targets (highest allies attack) (gauge 25%p)))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1200 normal (hit 1000 1 reuse))) (targets enemies (integer_damage 1000 normal (hit 100 5 reuse) (hit 500 1 reuse)))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (and (> chain_position 0) (= chain_position chain_count)) 5 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1250 normal (hit 1000 1 reuse))) (targets enemies (integer_damage 1050 normal (hit 100 5 reuse) (hit 500 1 reuse))))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (and (> chain_position 0) (= chain_position chain_count)) 5 0))))))
+   (level 3 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1300 normal (hit 1000 1 reuse))) (targets enemies (integer_damage 1100 normal (hit 100 5 reuse) (hit 500 1 reuse))))))
+   (level 4 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1350 normal (hit 1000 1 reuse))) (targets enemies (integer_damage 1150 normal (hit 100 5 reuse) (hit 500 1 reuse))))))
+   (level 5 (effect chain-contact (if (and (> chain_position 0) (= chain_position chain_count)) (targets enemies (integer_damage 1400 normal (hit 1000 1 reuse))) (targets enemies (integer_damage 1200 normal (hit 100 5 reuse) (hit 500 1 reuse))))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (and (> chain_position 0) (= chain_position chain_count)) 5 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

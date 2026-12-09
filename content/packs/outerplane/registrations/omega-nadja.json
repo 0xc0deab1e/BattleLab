@@ -18,7 +18,8 @@
         "outerplane/omega-nadja-infection",
         "outerplane/omega-nadja-infection-deep",
         "outerplane/outerplane-speed-down",
-        "outerplane/outerplane-taunt"
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "profile": {
         "element": "dark",
@@ -42,7 +43,7 @@
         "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Companion (2개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
@@ -93,7 +94,8 @@
         }
       ],
       "observations": [
-        "observations/omega-nadja.md"
+        "observations/omega-nadja.md",
+        "observations/chain-audit-gv1-11-801.md"
       ]
     },
     {

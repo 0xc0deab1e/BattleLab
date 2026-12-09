@@ -25,7 +25,8 @@
         "outerplane/outerplane-silence",
         "outerplane/outerplane-invincibility",
         "outerplane/outerplane-speed-up",
-        "outerplane/outerplane-revival"
+        "outerplane/outerplane-revival",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,9 +39,10 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000084.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
-      "scope": "협공과 회복, 약화 효과 대응 및 추가 스킬 봉인, 무적과 속도 증가, 초월과 전용장비",
+      "scope": "협공과 회복, 약화 효과 대응 및 추가 스킬 봉인, 무적과 속도 증가, 초월과 전용장비; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/monad-eva.md"
+        "observations/monad-eva.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

@@ -60,4 +60,16 @@
  (unlock (growth 6) fading-light (trigger gnosis-domine-growth-6 entered_battle owner 1 (sequence (each self (apply gnosis-domine-growth-gauge-efficiency)) (each self (apply gnosis-domine-speed-target-damage)))))
  (unlock (equipment gnosis-domine-ee) fading-light (trigger gear-enemy-faster turn_ended enemy unlimited (when (> (stat event_source speed) (stat owner speed))) (targets self (gauge 10%p))))
  (unlock (equipment gnosis-domine-ee-plus10) fading-light (trigger gear-enemy-faster turn_ended enemy unlimited (when (> (stat event_source speed) (stat owner speed))) (targets self (gauge 10%p))))
-)
+
+ ; chain-dependencies: outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 150 4 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 150 4 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 150 4 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 150 4 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 150 4 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

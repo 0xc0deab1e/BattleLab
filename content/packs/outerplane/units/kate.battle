@@ -39,4 +39,17 @@
  (unlock (equipment kate-ee) let-the-forging-begin
    (effect gear-heal (targets self (heal (* (stat actor max_hp) 10%)))))
  (unlock (equipment kate-ee-plus10) let-the-forging-begin
-   (effect gear-heal (targets self (heal (* (stat actor max_hp) 20%))))))
+   (effect gear-heal (targets self (heal (* (stat actor max_hp) 20%)))))
+ ; chain-dependencies: outerplane-chain-effectiveness-double outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-pre-1 (when (> chain_position 0) (targets self (apply_for outerplane-chain-effectiveness-double 2))))
+   (effect chain-contact (targets enemies (attack_contact)))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3)
+   (level 4)
+   (level 5 (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

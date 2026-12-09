@@ -25,7 +25,8 @@
         "outerplane/outerplane-effectiveness-up",
         "outerplane/veronica-growth-damage-reduction",
         "outerplane/veronica-burst-contact",
-        "outerplane/veronica-turn-barrier"
+        "outerplane/veronica-turn-barrier",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -51,9 +52,10 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "도발과 협공, 턴 시작 약화 해제·실드, 광역 강화 해제와 초월·장비",
+      "scope": "도발과 협공, 턴 시작 약화 해제·실드, 광역 강화 해제와 초월·장비; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/veronica.md"
+        "observations/veronica.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "B3 협공 대상 수가 정확히 2일 때만 모델링합니다."

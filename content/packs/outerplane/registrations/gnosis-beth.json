@@ -11,7 +11,8 @@
         "outerplane/gnosis-beth-eternal-domain",
         "outerplane/gnosis-beth-everlasting-bleed",
         "outerplane/gnosis-beth-punishment",
-        "outerplane/gnosis-beth-team-damage"
+        "outerplane/gnosis-beth-team-damage",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -26,9 +27,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비",
+      "scope": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
-        "observations/gnosis-beth.md"
+        "observations/gnosis-beth.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

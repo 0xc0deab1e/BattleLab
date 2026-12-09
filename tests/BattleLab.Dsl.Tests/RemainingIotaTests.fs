@@ -16,7 +16,7 @@ let private files =
       "statuses/outerplane-speed-up.battle"
       "statuses/outerplane-stun.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("iota-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("iota-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let hpCostIsNonlethalAndMaxRankPriorityReductionUsesItsOwnRoll () =

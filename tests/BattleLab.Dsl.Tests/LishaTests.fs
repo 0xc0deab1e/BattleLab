@@ -14,7 +14,7 @@ let private pack =
                    "statuses/lisha-growth-critical.battle"] do
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
 
-let private run source = Dsl.loadMany (("lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
     events |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.TargetId | _ -> None)
 let private duration key (unit: BattleUnit) = unit.Statuses[key].Head.RemainingTurns
@@ -25,7 +25,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/lisha.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 3)>]
 [<TestCase(3, 2)>]

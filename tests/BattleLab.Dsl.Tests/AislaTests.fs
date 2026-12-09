@@ -14,7 +14,7 @@ let private pack =
     (["aisla-fire-pierce"; "aisla-counter"; "aisla-mitigation"; "aisla-berg-penetration"
       "aisla-growth-mitigation-4"; "aisla-growth-mitigation-6"; "outerplane-defense-down"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("aisla-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("aisla-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private counters result =
     result.Events |> List.choose (function
         | SkillUsed row when row.Action.Kind = Counter -> Some(row.Action.ActorId, row.Action.Choice.SkillId)
@@ -79,7 +79,7 @@ let thirdBurstClearsUltimateAfterSpendingAP () =
 
 [<Test>]
 let grantedCounterUsesRecipientBasicAndNotAislaSkill () =
-    let result = Dsl.loadMany (read "scenarios/aisla-granted-counter.battle" :: pack) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (read "scenarios/aisla-granted-counter.battle" :: pack) |> ok |> Scenario.run |> ok
     eq [("a", "retaliation")] (counters result)
     eq (1150, 986) (result.State.Units["a"].Hp, result.State.Units["f"].Hp)
     eq (Some 2) result.State.Units["a"].Statuses["aisla-counter"].Head.RemainingTurns

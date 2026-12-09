@@ -16,7 +16,7 @@ let private files =
       "statuses/bryn-team-growth.battle"
       "statuses/outerplane-attack-up.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))
-let private run source = Dsl.loadMany (("bryn-case.battle", source) :: files) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("bryn-case.battle", source) :: files) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let lovelyChoreographyUsesCasterAttackForTeamShield () =

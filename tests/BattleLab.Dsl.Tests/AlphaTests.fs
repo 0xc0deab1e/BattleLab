@@ -15,7 +15,7 @@ let private pack =
                     "statuses/outerplane-attack-down.battle"; "statuses/outerplane-stun.battle" ] -> read path ]
 
 let private run source =
-    Dsl.loadMany (("alpha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("alpha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 let private getChecks (events: BattleEvent list) =
     events |> List.choose (function EffectApplicationChecked report -> Some report | _ -> None)
@@ -25,7 +25,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/alpha.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 40, 70)>]
 [<TestCase(3, 50, 85)>]

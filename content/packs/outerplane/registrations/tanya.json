@@ -5,14 +5,15 @@
       "kind": "unit",
       "name": "Tanya",
       "file": "units/tanya.battle",
-      "scope": "방어 증가·광역 스턴·공격력 감소의 수준별 규칙, 버스트, 6성 입장 AP, 전용장비의 스킬 사용 면역",
+      "scope": "방어 증가·광역 스턴·공격력 감소의 수준별 규칙, 버스트, 6성 입장 AP, 전용장비의 스킬 사용 면역; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), 타니아 Lv.120 6성 도감 표시값",
       "dependencies": [
         "outerplane/tanya-defense-up-short",
         "outerplane/tanya-attack-down-short",
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-stun",
-        "outerplane/outerplane-debuff-immunity"
+        "outerplane/outerplane-debuff-immunity",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -26,7 +27,8 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "observations": [
-        "observations/tanya.md"
+        "observations/tanya.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

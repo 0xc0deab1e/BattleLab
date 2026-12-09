@@ -14,7 +14,7 @@ let private pack =
       "statuses/notia-fierce-offensive.battle"; "statuses/notia-attack-down-short.battle"
       "statuses/notia-growth-attack.battle"; "statuses/laine-poison.battle" ] |> List.map read
 let private run source =
-    Dsl.loadMany (("notia-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("notia-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private duration key (unit: BattleUnit) = unit.Statuses[key].Head.RemainingTurns
 let private gauge n = Rational.ofInt n
 let private crystalCasts (result: ScenarioResult) =
@@ -43,7 +43,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/notia.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, "", 4, 1, 50, false)>]
 [<TestCase(2, "(equipment notia-ee)", 3, 1, 50, true)>]

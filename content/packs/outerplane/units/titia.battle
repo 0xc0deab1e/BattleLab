@@ -53,4 +53,17 @@
    (trigger titia-ee-damage action_finished owner unlimited
      (when (or (event_skill perfect-rebuttal)
        (or (event_skill incisive-reasoning) (event_skill closing-argument))))
-     (targets (where allies (element_is target fire)) (apply titia-ee-damage)))))
+     (targets (where allies (element_is target fire)) (apply titia-ee-damage))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-penetration-up
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 250 1 reuse) (hit 110 5 reuse) (hit 200 1 reuse))))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (> chain_position 0) (targets self (apply_for outerplane-penetration-up 2))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 250 1 reuse) (hit 110 5 reuse) (hit 200 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 250 1 reuse) (hit 110 5 reuse) (hit 200 1 reuse)))))
+   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 250 1 reuse) (hit 110 5 reuse) (hit 200 1 reuse)))))
+   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 250 1 reuse) (hit 110 5 reuse) (hit 200 1 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

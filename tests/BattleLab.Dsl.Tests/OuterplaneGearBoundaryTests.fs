@@ -33,7 +33,7 @@ let private definitions slug =
     visit Map.empty [slug] |> Map.values |> Seq.toList
 let private run slug change source =
     let definitions = definitions slug |> List.map (fun (p,text) -> p, (if p.StartsWith("units/") then change text else text))
-    Dsl.loadMany (("gear-case.battle",source)::definitions) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("gear-case.battle",source)::definitions) |> ok |> Scenario.run |> ok
 
 [<TestCase("christina", "christina-ee christina-ee-plus10", 100, 200, 100, 100, 100, 1000, 1350)>]
 [<TestCase("akari", "akari-ee akari-ee-plus10", 100, 200, 100, 100, 100, 1000, 1000)>]

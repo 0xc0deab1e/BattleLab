@@ -13,7 +13,7 @@ let private pack =
                    "statuses/ame-pruning-15.battle"; "statuses/ame-pruning-20.battle"; "statuses/ame-pruning-25.battle"
                    "statuses/ame-growth-critical.battle"; "statuses/ame-bloom-advantage.battle"] do
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
-let private run source = Dsl.loadMany (("ame-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("ame-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
     events |> List.choose (function DamageResolved row -> Some row.Context.TargetId | _ -> None)
 let private critical (result: ScenarioResult) id = EffectiveStats.value result.State result.State.Units[id] CriticalRateStat

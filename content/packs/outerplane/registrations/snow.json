@@ -20,7 +20,8 @@
       },
       "file": "units/snow.battle",
       "dependencies": [
-        "outerplane/outerplane-freeze"
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -32,9 +33,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
-      "scope": "S1 화속 대상 게이지, S2 강화·버스트 빙결, S3 광역 게이지, 6성 입장 AP, 전용장비 게이지",
+      "scope": "S1 화속 대상 게이지, S2 강화·버스트 빙결, S3 광역 게이지, 6성 입장 AP, 전용장비 게이지; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/snow.md"
+        "observations/snow.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

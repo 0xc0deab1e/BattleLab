@@ -14,7 +14,7 @@ let private pack =
     (["naru-kang-stun"; "naru-kang-reduction-24"; "naru-kang-reduction-48"
       "outerplane-defense-down"; "outerplane-invincibility"; "outerplane-debuff-immunity"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("naru-kang-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("naru-kang-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private opponents = """
 (status trial-debuff (category debuff) (duration owner_turn_end 2))
 (unit enemy (stats (speed 1) (max_hp 10000) (defense 0)) (element fire)

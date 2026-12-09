@@ -13,7 +13,8 @@
         "outerplane/christina-growth-resilience",
         "outerplane/christina-protection",
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-defense-up"
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -29,9 +30,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비",
+      "scope": "일반·강화·버스트·초월·지원 범위의 전용장비; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/christina.md"
+        "observations/christina.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

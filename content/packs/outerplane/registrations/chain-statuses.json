@@ -1,0 +1,81 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-chain-defense-rate-50",
+      "kind": "status",
+      "name": "outerplane-chain-defense-rate-50",
+      "file": "statuses/outerplane-chain-defense-rate-50.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "카논 자기 체인 공격의 방어력 정산만 보완하는 임시 보정",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "원본 ON_SKILL_CHAIN_FINISH 단위의 Modifier 또는 전체 체인 수명을 제공하지 않습니다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-effectiveness-double",
+      "kind": "status",
+      "name": "outerplane-chain-effectiveness-double",
+      "file": "statuses/outerplane-chain-effectiveness-double.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "케이트 자신과 힐데 아군 전체의 효과 적중 비례 +100%, 보유자 턴 종료 2턴",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "2000030_chain_1_1 및 2000088_chain_1_1: ST_BUFF_CHANCE, OAT_RATE 1000, duration 2, ON_TURN_END",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-chain-transcendent-wg",
+      "kind": "status",
+      "name": "outerplane-chain-transcendent-wg",
+      "file": "statuses/outerplane-chain-transcendent-wg.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "체인 공격의 효과 정산 또는 초월 4★ WG +1에 사용하는 상태",
+      "observations": [
+        "observations/chain-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV와 C2에서 검증된 체인 전용 효과에만 적용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

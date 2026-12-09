@@ -13,7 +13,7 @@ let private pack =
     [ "units/noa.battle"; "statuses/noa-burst-critical.battle"; "statuses/noa-kaizer-energy.battle"; "statuses/noa-growth-critical.battle"
       "statuses/outerplane-critical-up.battle" ]
     |> List.map read
-let private run source = Dsl.loadMany (("noa-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("noa-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private dummy = "(unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))"
 let private energy (unit: BattleUnit) =
     unit.Statuses |> Map.tryFind "noa-kaizer-energy" |> Option.map (fun entries -> entries.Head.Stacks) |> Option.defaultValue 0
@@ -23,7 +23,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/noa.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("0%", 0, 0, false, 0)>]
 [<TestCase("100%", 0, 0, true, 0)>]

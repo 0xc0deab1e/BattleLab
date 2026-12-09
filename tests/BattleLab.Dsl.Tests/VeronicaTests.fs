@@ -29,7 +29,7 @@ let private fixture =
         "   (targets self (apply command-boon)))))"
         " (skill foe-tap (slot 1) (input_targets enemies 1)))" ]
 let private parse lines =
-    Dsl.loadMany (("veronica-test.battle", String.concat "\n" (fixture :: lines)) :: pack) |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("veronica-test.battle", String.concat "\n" (fixture :: lines)) :: pack) |> ok
 let private run lines = parse lines |> Scenario.run |> ok
 let private assists result =
     result.Events |> List.choose (function SkillUsed row when row.Action.Kind = Assist -> Some row.Action | _ -> None)
@@ -39,7 +39,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/veronica.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, 0, 3, 0, 50, 0)>]
 [<TestCase(3, 0, 3, 0, 60, 0)>]

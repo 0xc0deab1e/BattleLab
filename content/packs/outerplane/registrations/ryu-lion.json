@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-speed-up",
         "outerplane/mystic-sage-ame-growth-speed",
-        "outerplane/ryu-buff-lock"
+        "outerplane/ryu-buff-lock",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,9 +36,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702, Lv.120 6성 도감 Geas ON",
-      "scope": "쇄도의 난격 예약과 쿨타임 순환, 독립 아군 속도 판정, 루미노스 윈드 게이지, 초월과 B3·공격 한정 관통·강화 불가·루미노스 윈드 추가 게이지",
+      "scope": "쇄도의 난격 예약과 쿨타임 순환, 독립 아군 속도 판정, 루미노스 윈드 게이지, 초월과 B3·공격 한정 관통·강화 불가·루미노스 윈드 추가 게이지; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/ryu-lion.md"
+        "observations/ryu-lion.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

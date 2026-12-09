@@ -14,7 +14,8 @@
         "outerplane/ember-team-reduction-four",
         "outerplane/ember-team-reduction-six",
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-taunt"
+        "outerplane/outerplane-taunt",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -28,9 +29,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "찬란한 의지 분기·도발, 피격 대응 화상, 광역 반응 차단·화상, 버스트 실드/연장 및 아군 초월·장비",
+      "scope": "찬란한 의지 분기·도발, 피격 대응 화상, 광역 반응 차단·화상, 버스트 실드/연장 및 아군 초월·장비; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/ember.md"
+        "observations/ember.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

@@ -23,7 +23,8 @@
         "outerplane/maxie-growth-attack",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-penetration-up",
-        "outerplane/maxie-burn"
+        "outerplane/maxie-burn",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,9 +36,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Outerpedia GV 1.11.702 / 고정 raw 2000081; 도감 Lv.120, 6성, 기아스 ON",
-      "scope": "마법형 아군 공격의 추가타와 속도형·마법형 AP, 행동 게이지, 버스트 쿨타임 초기화와 강제 추가타, S3 강화 및 초월·S3 단계별 1/2턴 공격력/관통 증가·화상·B3 약화 연장·장비 발동 화상",
+      "scope": "마법형 아군 공격의 추가타와 속도형·마법형 AP, 행동 게이지, 버스트 쿨타임 초기화와 강제 추가타, S3 강화 및 초월·S3 단계별 1/2턴 공격력/관통 증가·화상·B3 약화 연장·장비 발동 화상; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/maxie.md"
+        "observations/maxie.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

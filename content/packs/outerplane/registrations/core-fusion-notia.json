@@ -26,7 +26,8 @@
         "outerplane/core-fusion-notia-team-attack-base",
         "outerplane/core-fusion-notia-team-attack-high",
         "outerplane/outerplane-attack-down",
-        "outerplane/outerplane-silence"
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -41,9 +42,10 @@
       ],
       "baseline": "GV1.11.801 (2026-12-08), 공식 공지·도감 및 추출 원본",
       "observations": [
-        "observations/core-fusion-notia.md"
+        "observations/core-fusion-notia.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "축적 중독·폭발·적 행동에 반응하는 결정 쇄도·매서운 공세·S1/S3 게이지·보스 중독·성장/장비 · +10 장비 착용 시 살아 있는 보유자의 아군 중독 피해 +50%",
+      "scope": "축적 중독·폭발·적 행동에 반응하는 결정 쇄도·매서운 공세·S1/S3 게이지·보스 중독·성장/장비 · +10 장비 착용 시 살아 있는 보유자의 아군 중독 피해 +50%; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",

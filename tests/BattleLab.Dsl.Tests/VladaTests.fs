@@ -15,7 +15,7 @@ let private docs =
     |> List.map (fun path -> path, File.ReadAllText path)
 
 let private ok = function Ok value -> value | Error error -> failwithf "Expected success, got %A" error
-let private load source = Dsl.loadMany (docs @ ["vlada-test.battle", source]) |> ok
+let private load source = BattleLab.Dsl.ChainPackFixtures.load (docs @ ["vlada-test.battle", source]) |> ok
 let private batch source = load source |> Scenario.run |> ok
 let private skillIds events = events |> List.choose (function SkillUsed trace -> Some trace.Action.Choice.SkillId | _ -> None)
 let private contacts events =
@@ -44,7 +44,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/demiurge-vlada.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(0, 1, 50, 2)>]
 [<TestCase(2, 1, 50, 3)>]

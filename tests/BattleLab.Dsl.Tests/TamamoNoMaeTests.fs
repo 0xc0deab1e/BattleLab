@@ -16,14 +16,14 @@ let private pack =
       read "statuses/outerplane-resilience-down.battle"
       read "statuses/outerplane-sustained-recovery.battle" ]
 let private run source =
-    Dsl.loadMany (("tamamo-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("tamamo-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 
 let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/tamamo-no-mae.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("earth", 1, true, 3, false)>]
 [<TestCase("earth", 4, true, 3, true)>]

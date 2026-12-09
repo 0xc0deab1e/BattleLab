@@ -16,7 +16,7 @@ let private pack =
       read "statuses/ais-action-pierce.battle"
       read "statuses/ais-boss-rate.battle"
       read "statuses/ais-boss-rate-five.battle" ]
-let private run source = Dsl.loadMany (("ais-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("ais-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
 let private fixture =
     String.concat "\n"

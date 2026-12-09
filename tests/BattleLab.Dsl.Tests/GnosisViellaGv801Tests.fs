@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private docs =
     [ "units/gnosis-viella.battle"; "statuses/outerplane-ee-target-damage-plus10.battle"; "statuses/gnosis-viella-acid-focus-100.battle"; "statuses/gnosis-viella-acid-focus-75.battle"; "statuses/gnosis-viella-acid-poison.battle"; "statuses/gnosis-viella-equipment-pierce.battle"; "statuses/gnosis-viella-growth-defense.battle"; "statuses/gnosis-viella-growth-effectiveness.battle"; "statuses/gnosis-viella-venom-field-defense.battle"; "statuses/gnosis-viella-venom-field-mage.battle"; "statuses/gnosis-viella-venom-field-team.battle"; "statuses/outerplane-defense-down.battle"; "statuses/outerplane-stun.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
-let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
+let private run src = BattleLab.Dsl.ChainPackFixtures.load (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let cocoonAppliesFieldToMageButNotStrikerAndGivesExtraTurn () =

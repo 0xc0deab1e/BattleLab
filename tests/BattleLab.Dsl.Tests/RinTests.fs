@@ -13,7 +13,7 @@ let private pack =
     [ "units/rin.battle"; "statuses/outerplane-critical-up.battle"; "statuses/rin-shura-critical.battle"; "statuses/rin-shura-advantage.battle"
       "statuses/rin-doujikiri-attack.battle"; "statuses/rin-growth-critical.battle" ] |> List.map read
 
-let private run source = Dsl.loadMany (("rin-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("rin-test.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private sample = "(unit dummy (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))"
 let private cooldown id (unit: BattleUnit) = unit.Cooldowns |> Map.tryFind id |> Option.defaultValue 0
 
@@ -23,7 +23,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/rin.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase("earth", 20)>]
 [<TestCase("fire", 40)>]

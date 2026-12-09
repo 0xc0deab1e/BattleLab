@@ -14,7 +14,7 @@ let private pack =
     (["iris-burn"; "iris-growth-effectiveness-3"; "iris-growth-effectiveness-6"
       "outerplane-attack-up"; "outerplane-defense-up"; "eternal-burn-marker"; "maxie-burn"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("iris-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("iris-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private units = """
 (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (element fire) (skill wait (input_targets none)))
 (unit marker (stats (speed 1) (max_hp 6000) (attack 1000)) (element fire)

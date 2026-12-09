@@ -16,7 +16,8 @@
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-ee-target-damage-plus10",
         "outerplane/outerplane-effectiveness-up",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "profile": {
         "element": "earth",
@@ -41,7 +42,7 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
@@ -84,7 +85,8 @@
         }
       ],
       "observations": [
-        "observations/fran.md"
+        "observations/fran.md",
+        "observations/chain-audit-gv1-11-801.md"
       ]
     },
     {

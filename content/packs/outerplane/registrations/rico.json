@@ -22,7 +22,8 @@
       "dependencies": [
         "outerplane/outerplane-stun",
         "outerplane/outerplane-effectiveness-up",
-        "outerplane/rico-short-effectiveness"
+        "outerplane/rico-short-effectiveness",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -34,9 +35,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 기아스 ON, 장비 효과 적중 분리",
-      "scope": "S1 필살기 CT, S2 자가 회복·효과 적중 및 장비 게이지, S3 기절·버스트, 6성 입장 AP",
+      "scope": "S1 필살기 CT, S2 자가 회복·효과 적중 및 장비 게이지, S3 기절·버스트, 6성 입장 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/rico.md"
+        "observations/rico.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

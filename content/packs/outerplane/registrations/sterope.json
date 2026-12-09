@@ -10,7 +10,8 @@
       ],
       "baseline": "Outerpedia GV 1.11.702 (2026-12-07), Lv.120 6성 기아스 ON; 초월 피해 감소를 분리한 기준",
       "observations": [
-        "observations/sterope.md"
+        "observations/sterope.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "verification": "Tested",
       "id": "sterope",
@@ -32,7 +33,7 @@
       },
       "file": "units/sterope.battle",
       "implementation": "Partial",
-      "scope": "공격 전 강화 보유에 따른 추가타·팀 피해 누적, 입장 회복 불가, S3 팀 지원과 초월",
+      "scope": "공격 전 강화 보유에 따른 추가타·팀 피해 누적, 입장 회복 불가, S3 팀 지원과 초월; 체인 Starter (1개 원본 역할 효과, 일반 타격 비정량)",
       "dependencies": [
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-effectiveness-up",
@@ -40,7 +41,8 @@
         "outerplane/outerplane-speed-up",
         "outerplane/sterope-shatter-pending",
         "outerplane/sterope-divine-retribution",
-        "outerplane/sterope-growth-guard"
+        "outerplane/sterope-growth-guard",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "evidence": [
         {

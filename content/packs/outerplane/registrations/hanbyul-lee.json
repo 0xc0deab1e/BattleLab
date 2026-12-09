@@ -25,7 +25,8 @@
         "outerplane/outerplane-taunt",
         "outerplane/hanbyul-self-counter",
         "outerplane/hanbyul-growth-resilience",
-        "outerplane/hanbyul-granted-counter"
+        "outerplane/hanbyul-granted-counter",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -47,9 +48,10 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "팀 게이지와 방어, 자가 반격, 광역 도발, 버스트와 초월 및 장비 게이지·B2/B3 최고 공격력 아군 반격",
+      "scope": "팀 게이지와 방어, 자가 반격, 광역 도발, 버스트와 초월 및 장비 게이지·B2/B3 최고 공격력 아군 반격; 체인 Finisher (0개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/hanbyul-lee.md"
+        "observations/hanbyul-lee.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "실제 피해가 아닌 접촉을 기준으로 피격을 평가하고 2단계 버스트의 아군 반격을 지원하지 않음.",

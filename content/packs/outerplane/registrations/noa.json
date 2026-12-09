@@ -23,7 +23,8 @@
         "outerplane/noa-kaizer-energy",
         "outerplane/noa-growth-critical",
         "outerplane/outerplane-critical-up",
-        "outerplane/noa-burst-critical"
+        "outerplane/noa-burst-critical",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,9 +36,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 도감 Geas ON; 조립 치명 피해 분리",
-      "scope": "자기 턴 기본 치명 접촉의 광역 추가타, 고유 자원, 카이저X, 버스트 및 초월·버스트 S1에만 치명 확률 +100%p",
+      "scope": "자기 턴 기본 치명 접촉의 광역 추가타, 고유 자원, 카이저X, 버스트 및 초월·버스트 S1에만 치명 확률 +100%p; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "observations": [
-        "observations/noa.md"
+        "observations/noa.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

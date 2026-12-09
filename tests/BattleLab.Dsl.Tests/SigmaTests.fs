@@ -20,7 +20,7 @@ let private units = """
 (unit boss-dummy (stats (speed 1) (max_hp 10000)) (element dark) (combat_tags boss)
  (skill wait (input_targets none)))
 """
-let private run sc = Dsl.loadMany (("sigma-test.battle",units+sc)::pack) |> ok |> Scenario.run |> ok
+let private run sc = BattleLab.Dsl.ChainPackFixtures.load (("sigma-test.battle",units+sc)::pack) |> ok |> Scenario.run |> ok
 let private statuses id key r = Map.tryFind key r.State.Units[id].Statuses |> Option.defaultValue []
 let private dur id key r = statuses id key r |> List.map _.RemainingTurns
 let private g = Rational.ofInt

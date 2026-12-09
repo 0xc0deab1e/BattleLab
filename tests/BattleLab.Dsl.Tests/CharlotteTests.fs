@@ -22,7 +22,7 @@ let private units = """
 (unit other-dummy (stats (speed 1) (max_hp 10000)) (element earth) (battle_type attacker)
  (skill wait (input_targets none)))
 """
-let private run s = Dsl.loadMany (("charlotte-test.battle",units+s)::files) |> ok |> Scenario.run |> ok
+let private run s = BattleLab.Dsl.ChainPackFixtures.load (("charlotte-test.battle",units+s)::files) |> ok |> Scenario.run |> ok
 let private used r = r.Events |> List.choose(function SkillUsed p->Some p.Action.Choice.SkillId | _->None)
 let private dur id key r = Map.tryFind key r.State.Units[id].Statuses |> Option.defaultValue [] |> List.map _.RemainingTurns
 let private gauge id r = r.State.Units[id].Gauge

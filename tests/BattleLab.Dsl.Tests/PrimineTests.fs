@@ -12,7 +12,7 @@ let private pack =
     [ yield "primine.battle", File.ReadAllText(Path.Combine(root, "units/primine.battle"))
       for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
           yield file, File.ReadAllText file ]
-let private run source = Dsl.loadMany (("primine-fixture.battle",source) :: pack) |> ok |> Scenario.run |> ok
+let private run source = BattleLab.Dsl.ChainPackFixtures.load (("primine-fixture.battle",source) :: pack) |> ok |> Scenario.run |> ok
 let private uses id events =
     events |> List.choose (function SkillUsed trace when trace.Action.Choice.SkillId = id -> Some trace | _ -> None)
 
@@ -21,7 +21,7 @@ let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/primine.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(false)>]
 [<TestCase(true)>]

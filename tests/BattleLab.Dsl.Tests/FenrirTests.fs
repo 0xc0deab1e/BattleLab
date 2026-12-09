@@ -13,7 +13,7 @@ let private pack =
     read "units/fenrir.battle" ::
     (["fenrir-burst-pierce"; "fenrir-growth-defense-4"; "fenrir-growth-defense-6"]
      |> List.map (fun id -> read ("statuses/" + id + ".battle")))
-let private run scenario = Dsl.loadMany (("fenrir-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
+let private run scenario = BattleLab.Dsl.ChainPackFixtures.load (("fenrir-test.battle", scenario) :: pack) |> ok |> Scenario.run |> ok
 let private testFoe = """
 (status fixture-shield (category buff) (duration owner_turn_end 2) (interceptor incoming 10 (shield)))
 (unit dummy (stats (speed 1) (max_hp 10000)) (element fire)
@@ -64,7 +64,7 @@ let missingHealthAndBurstsApplyOnce (burst: int) (ap: int) (hp: int) (lost: int)
 
 [<Test>]
 let registeredThirdBurstFixtureHasTemporaryPenetration () =
-    let result = Dsl.loadMany (read "scenarios/fenrir-low-health-burst.battle" :: pack) |> ok |> Scenario.run |> ok
+    let result = BattleLab.Dsl.ChainPackFixtures.load (read "scenarios/fenrir-low-health-burst.battle" :: pack) |> ok |> Scenario.run |> ok
     eq 7499 result.State.Units["d"].Hp
     eq 0 result.State.Units["f"].ActionPoints
     eq false (Map.containsKey "fenrir-burst-pierce" result.State.Units["f"].Statuses)

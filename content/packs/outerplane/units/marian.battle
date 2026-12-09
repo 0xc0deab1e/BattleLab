@@ -41,4 +41,17 @@
  (unlock (equipment marian-ee-plus10) welcome
    (effect gear-curse (each chosen (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
  (unlock (equipment marian-ee-plus10) tea-service
-   (effect gear-curse (each enemies (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse))))))
+   (effect gear-curse (each enemies (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
+ ; chain-dependencies: marian-curse outerplane-chain-transcendent-wg
+ (skill chain-strike (selectable false) (input_targets none) (skill_class attack)
+   (damage_policy area allow_revival)
+   (effect chain-growth (sequence))
+   (effect chain-contact (targets enemies (attack_contact)))
+   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   (effect chain-role-1 (when (> chain_position 0) (each enemies (attempt marian-curse skip normal check (apply_for marian-curse 2)))))
+   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
+   (level 2 (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3)
+   (level 4)
+   (level 5 (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+ (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

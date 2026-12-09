@@ -13,7 +13,8 @@
         "outerplane/fatal-stealth",
         "outerplane/fatal-team-growth",
         "outerplane/outerplane-attack-up",
-        "outerplane/outerplane-speed-up"
+        "outerplane/outerplane-speed-up",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -27,9 +28,10 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json"
       ],
       "baseline": "GV1.11.801 / 2026-12-08",
-      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위",
+      "scope": "스킬·강화·버스트·초월·전용장비 중 검증한 범위; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/fatal.md"
+        "observations/fatal.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

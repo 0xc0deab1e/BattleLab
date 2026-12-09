@@ -26,7 +26,8 @@
         "outerplane/outerplane-effect-resistance",
         "outerplane/outerplane-effectiveness-up",
         "outerplane/skadi-growth-damage",
-        "outerplane/outerplane-defense-down"
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,9 +39,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, raw 2000101; Lv.120 6성 기아스 ON 도감에서 초월 피해 증가 보정을 분리",
-      "scope": "팀 버프·아군 쿨타임, 협공·전용장비 AP·초월 피해 증가·이레귤러 대상 전용 방어 감소",
+      "scope": "팀 버프·아군 쿨타임, 협공·전용장비 AP·초월 피해 증가·이레귤러 대상 전용 방어 감소; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
       "observations": [
-        "observations/skadi.md"
+        "observations/skadi.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {

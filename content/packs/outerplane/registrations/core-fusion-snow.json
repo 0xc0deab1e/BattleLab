@@ -23,7 +23,8 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-speed-up",
         "outerplane/cf-snow-ee-penetration",
-        "outerplane/cf-snow-boss-pierce"
+        "outerplane/cf-snow-boss-pierce",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,9 +38,10 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 원본 및 Lv.120 6★ 기아스 ON 비장착 도감 스냅샷",
-      "scope": "빙결, 화속 게이지, 속도 증가, B3 광역 전환과 필살기 초기화, 6★ 입장 AP",
+      "scope": "빙결, 화속 게이지, 속도 증가, B3 광역 전환과 필살기 초기화, 6★ 입장 AP; 체인 Companion (실제 작동 역할 효과 0개, 일반 타격 비정량)",
       "observations": [
-        "observations/core-fusion-snow.md"
+        "observations/core-fusion-snow.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "evidence": [
         {
@@ -56,6 +58,7 @@
         }
       ],
       "limitations": [
+        "D2: 2700003_chain_1_1 비정량 접촉에는 상성 피해 계산이 없음; 2700003_1의 속도 비례 피해도 정량 클립 분기 미확인으로 보류.",
         "피해를 계산하지 않고 제어와 턴 순서를 검증한다."
       ],
       "omissions": [

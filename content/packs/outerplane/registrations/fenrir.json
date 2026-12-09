@@ -22,12 +22,14 @@
       "dependencies": [
         "outerplane/fenrir-burst-pierce",
         "outerplane/fenrir-growth-defense-4",
-        "outerplane/fenrir-growth-defense-6"
+        "outerplane/fenrir-growth-defense-6",
+        "outerplane/outerplane-chain-transcendent-wg"
       ],
       "implementation": "Partial",
-      "scope": "실제 HP 손실 기반 회복, 실드 대상 피해 증가, 잃은 HP 비례 S3, 버스트, 추가 방어력 및 입장 AP",
+      "scope": "실제 HP 손실 기반 회복, 실드 대상 피해 증가, 잃은 HP 비례 S3, 버스트, 추가 방어력 및 입장 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "observations": [
-        "observations/fenrir.md"
+        "observations/fenrir.md",
+        "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
         "흡혈 피해량 기준과 실드 클립 판정 시점은 관측 필요."

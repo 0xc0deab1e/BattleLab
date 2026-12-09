@@ -23,14 +23,14 @@ let private run seed skill fighterSettings actionArgs enemySettings =
                         "statuses/outerplane-effectiveness-up.battle"; "statuses/outerplane-effect-resistance.battle"; "statuses/outerplane-stun.battle" ] do
               yield name, File.ReadAllText(Path.Combine(root, name))
           yield "fixture.battle", scenario ]
-    Dsl.loadMany documents |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load documents |> ok |> Scenario.run |> ok
 
 
 let private runCoefficient scenario =
     let statuses = Path.Combine(root, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(root, "units/kate.battle")
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
-    Dsl.loadMany (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+    BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<TestCase(1, false)>]
 [<TestCase(5, true)>]

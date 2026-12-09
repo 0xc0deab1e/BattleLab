@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private docs =
     [ "units/anarky.battle"; "statuses/anarky-barrier.battle"; "statuses/anarky-counter.battle"; "statuses/anarky-defense-stacks-10.battle"; "statuses/anarky-defense-stacks-5.battle"; "statuses/anarky-gear-conditional-penetration.battle"; "statuses/anarky-gear-defense.battle"; "statuses/anarky-growth-reduction.battle"; "statuses/anarky-penetration-aura.battle"; "statuses/outerplane-taunt.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
-let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
+let private run src = BattleLab.Dsl.ChainPackFixtures.load (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 
 [<Test>]
 let ultimateUsesDefenseBarrierAndTauntsAtRankFive () =
