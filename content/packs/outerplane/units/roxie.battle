@@ -39,7 +39,9 @@
  (skill twin-tornado (slot 3) (display_name "트윈 토네이도!") (input_targets none)
    (damage_policy area allow_revival) (cooldown 5)
    (effect opening-shock (each enemies (attempt sigma-shock 100% normal check (apply sigma-shock))))
+   (effect tornado-advantage (targets self (apply roxie-tornado-advantage)))
    (effect contact (targets enemies (integer_damage 1330 roll (hit 40 4 reuse) (hit 120 7 reuse) (damage_rate (* (status_count target debuff) 200)))))
+   (effect tornado-advantage-end (targets self (force_remove roxie-tornado-advantage)))
    (level 2 (effect contact (targets enemies (integer_damage 1430 roll (hit 40 4 reuse) (hit 120 7 reuse) (damage_rate (* (status_count target debuff) 200)))))) (level 3 (effect contact (targets enemies (integer_damage 1630 roll (hit 40 4 reuse) (hit 120 7 reuse) (damage_rate (* (status_count target debuff) 200)))))) (level 4 (cooldown 4)) (level 5))
 
  (unlock (equipment roxie-ee) help-me-sis

@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private files =
-    [ "units/vlada.battle"
+    [ "units/vlada.battle"; "statuses/outerplane-ee-target-damage-plus10.battle"; "statuses/vlada-static-ee-attack.battle"
       "statuses/vlada-burn.battle"
       "statuses/vlada-team-growth.battle" ]
     |> List.map (fun name -> name, File.ReadAllText(Path.Combine(root, name)))

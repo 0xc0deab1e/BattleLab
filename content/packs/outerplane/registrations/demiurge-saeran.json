@@ -86,14 +86,6 @@
           "required": "효과 가족 차단 및 강화 강도 변경",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/demiurge-saeran.md"
-        },
-        {
-          "subject": "protected-quantified-hit",
-          "specification": "6성 보호 S1에 정량 피해 동시 적용",
-          "missing": "정량 타격과 적 반응 억제 결합",
-          "required": "정량 타격과 적 반응 억제 결합",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/demiurge-saeran.md"
         }
       ]
     },

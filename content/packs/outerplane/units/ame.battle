@@ -6,7 +6,11 @@
 
  (skill blooming (slot 1) (display_name "미카즈키 1식 : 개화")
    (input_targets (if (has_status actor ame-sakura-chiru) (targets none) (targets enemies 1)))
+   (effect bloom-advantage (when (or (>= burst_level 1) (has_status actor ame-sakura-chiru))
+     (targets self (apply ame-bloom-advantage))))
    (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1430 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse)))))))
+   (effect bloom-advantage-end (when (has_status actor ame-bloom-advantage)
+     (targets self (force_remove ame-bloom-advantage))))
    (effect priority (when (or (>= burst_level 1) (has_status actor ame-ume-ichirin))
      (each self (chance 70% (gauge 20%p) (sequence)))))
    (level 2 (effect attack (if (>= burst_level 2) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse) (damage_rate 500))) (if (= burst_level 1) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 1100 1 reuse))) (if (has_status actor ame-sakura-chiru) (targets enemies (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))) (targets chosen (integer_damage 1480 roll (hit 100 1 reuse) (hit 75 1 reuse) (hit 50 3 reuse) (hit 75 1 reuse) (hit 100 1 reuse))))))))

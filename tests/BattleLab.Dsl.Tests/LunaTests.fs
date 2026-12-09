@@ -37,11 +37,11 @@ let private lab = """
 (unit witness (stats (speed 1) (max_hp 100))
  (skill hold (input_targets none))
  (skill counter-hit (input_targets enemies 1) (effect hit (targets chosen (damage 1))))
- (passive (trigger counter-next attack_contact enemy unlimited (target owner) (kind counter)
+ (passive (trigger counter-next attack_contact enemy (per_action 1) (target owner) (kind counter)
    (targets (role event_source)) (use_skill counter-hit keep)))
- (passive (trigger revenge-next attack_contact enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
- (passive (trigger swift-next attack_contact enemy unlimited (target owner) (kind swift_response) (targets self (ap 4))))
- (passive (trigger observe-hit attack_contact enemy unlimited (target owner) (targets self (gauge 2%p)))))
+ (passive (trigger revenge-next attack_contact enemy (per_action 1) (target owner) (kind revenge) (targets self (ap 2))))
+ (passive (trigger swift-next attack_contact enemy (per_action 1) (target owner) (kind swift_response) (targets self (ap 4))))
+ (passive (trigger observe-hit attack_contact enemy (per_action 1) (target owner) (targets self (gauge 2%p)))))
 """
 
 let private fromPack id =
@@ -280,6 +280,105 @@ let gearOnlyBlocksCountersAgainstItsS3 geared useS1 counters =
     eq counters (spells events |> List.contains (Counter,"counter-hit"))
     eq (Rational.ofInt 2) (gauge "e" final)
     eq 6 (unit "e" final).ActionPoints
+
+let private s3Witness = """
+(status s3-area-guard (category unique) (duration permanent)
+  (interceptor incoming 0 (scale 50%) (kind attack) (area true)))
+(unit area-witness (stats (speed 1) (max_hp 10000))
+  (skill wait (input_targets none))
+  (passive (trigger area-guard-entry entered_battle owner 1 (targets self (apply s3-area-guard))))
+  (skill counter-hit (input_targets enemies 1) (effect hit (targets chosen (damage 1))))
+  (passive (trigger s3-counter attack_hit enemy (per_action 1) (target owner) (kind counter)
+    (targets (role event_source)) (use_skill counter-hit keep)))
+  (passive (trigger s3-revenge attack_hit enemy (per_action 1) (target owner) (kind revenge) (targets self (ap 2))))
+  (passive (trigger s3-swift attack_hit enemy (per_action 1) (target owner) (kind swift_response) (targets self (ap 4))))
+  (passive (trigger area-action skill_used enemy (per_action 1) (when (event_area)) (targets self (ap 8))))
+  (passive (trigger area-hit attack_hit enemy (per_action 1) (target owner) (when (event_area)) (targets self (ap 16)))))
+"""
+
+let private runS3WithWitness polarNight equipped (level: int) forceArea =
+    let equipment = if equipped then "(equipment demiurge-luna-ee-plus10)" else ""
+    let actions = if polarNight then $"(act l {s2}) (act l {s3})" else $"(act l {s3} first)"
+    let fixture = $"""
+    (scenario (seed 41) (max_turns {if polarNight then 2 else 1})
+      (fighter l demiurge-luna blue (growth 3) (gauge 100) (attack 100)
+        (critical_rate 0%%) (damage_increase 0%%) (levels ({s3} {level})) {equipment})
+      (fighter first area-witness red)
+      (fighter second area-witness red)
+      {actions})"""
+    let docs =
+        lunaDocs |> List.map (fun (path, source) ->
+            if forceArea && Path.GetFileName(path) = "demiurge-luna.battle" then
+                let area = source.Replace("(damage_policy single allow_revival", "(damage_policy area allow_revival")
+                path, area.Replace("(cooldown 6) (cooldown_before_effects true)",
+                                   "(cooldown 6) (cooldown_before_effects true) (damage_policy area allow_revival)")
+            else path, source)
+    let scenario = Dsl.loadMany (docs @ ["s3-witness.battle", s3Witness + fixture]) |> ok
+    let cast = scenario.Units |> List.find (fun configured -> configured.Definition.Id = "demiurge-luna")
+    let attack = cast.Skills[s3].Effects |> List.find (fst >> (=) "attack") |> snd
+    let factor = [| 3000; 3100; 3250; 3400; 3600 |][level - 1]
+    let checkClip targetSource = function
+        | EffectAst.ForTargets(target, EffectAst.DealIntegerDamage damage) ->
+            eq targetSource target.Source
+            eq (EffectAst.Number (Rational.ofInt factor)) damage.Factor
+            eq [(50, 6); (200, 1); (50, 10)] (damage.Hits |> List.map (fun (value, count, _) -> value, count))
+        | _ -> Assert.Fail("Expected quantified S3 damage")
+    match attack with
+    | EffectAst.Choose(_, polar, white) ->
+        checkClip EffectAst.Enemies polar
+        checkClip EffectAst.Chosen white
+    | _ -> Assert.Fail("Expected form-dependent S3 damage")
+    scenario |> Scenario.run |> ok
+
+let private s3TraceAndHits (result: ScenarioResult) =
+    let trace = result.Events |> List.pick (function SkillUsed trace when trace.Action.Choice.SkillId = s3 -> Some trace | _ -> None)
+    let hits =
+        result.Events |> List.choose (function
+            | AttackHit hit when hit.Result.Context.Origin |> Option.exists (fun origin -> origin.Id = trace.Id) ->
+                Some(hit.TargetId, hit.Result.Context.Requested, hit.Result.Context.Profile.Policy)
+            | _ -> None)
+        |> List.sortBy (fun (target, _, _) -> target)
+    trace, hits
+
+[<TestCase(false, 1, 300, false)>]
+[<TestCase(false, 1, 300, true)>]
+[<TestCase(true, 1, 300, false)>]
+[<TestCase(true, 1, 300, true)>]
+[<TestCase(false, 5, 360, false)>]
+[<TestCase(false, 5, 360, true)>]
+[<TestCase(true, 5, 360, false)>]
+[<TestCase(true, 5, 360, true)>]
+let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage equipped =
+    let result = runS3WithWitness polarNight equipped level false
+    let trace, hits = s3TraceAndHits result
+    let targets = if polarNight then ["first"; "second"] else ["first"]
+    eq (if polarNight then [] else ["first"]) trace.Action.Choice.Targets
+    eq (List.map (fun target -> target, damage) targets) (hits |> List.map (fun (target, requested, _) -> target, requested))
+    let mask = if equipped then Set.singleton SuppressCounter else Set.empty
+    // Known DSL blocker: one static scope, even when Polar Night targets all enemies.
+    eq false trace.IsArea
+    hits |> List.iter (fun (_, _, policy) ->
+        eq false policy.IsArea
+        eq mask policy.SuppressedResponses)
+    for target in ["first"; "second"] do
+        eq (if List.contains target targets then 6 else 0) result.State.Units[target].ActionPoints
+    let counters = result.Events |> List.choose (function SkillUsed t when t.Action.Kind = Counter -> Some t.Action.ActorId | _ -> None)
+    eq (if equipped then [] else targets) (List.sort counters)
+
+[<TestCase(false, false)>]
+[<TestCase(false, true)>]
+[<TestCase(true, false)>]
+[<TestCase(true, true)>]
+let staticAreaPolicyPositiveControlAlsoMisclassifiesWhiteNight polarNight equipped =
+    // Fixture-only mutation verifies both event_area consumers and why forcing area is not a fix.
+    let result = runS3WithWitness polarNight equipped 1 true
+    let trace, hits = s3TraceAndHits result
+    eq true trace.IsArea
+    hits |> List.iter (fun (_, _, policy) -> eq true policy.IsArea)
+    eq 30 result.State.Units["first"].ActionPoints
+    eq (if polarNight then 30 else 8) result.State.Units["second"].ActionPoints
+    eq 9850 result.State.Units["first"].Hp
+    eq (if polarNight then 9850 else 10000) result.State.Units["second"].Hp
 
 [<TestCase(3, 0)>]
 [<TestCase(4, 6)>]

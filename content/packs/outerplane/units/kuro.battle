@@ -1,4 +1,5 @@
 (unit kuro
+ (passive (equipment kuro-ee manual) (trigger kuro-static-ee-effectiveness entered_battle owner 1 (targets self (apply kuro-static-ee-effectiveness))))
  (stats (speed 132) (max_hp 4158) (attack 873) (defense 448) (critical_rate 5%) (critical_damage 150%) (effectiveness 180) (resilience 100))
  (element light) (battle_type mage) (growth_range 3 6) (ultimate necromancer-play)
  (skill friend-spotted (slot 1)

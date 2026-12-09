@@ -36,6 +36,9 @@
 
 - **weakness-gauge-chain-backup**: WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.
 - **action-timed-death-passive**: 최후의 낙인은 입장·부활 시 기록하지만, PreDIE 적 전체 해제·침묵·속도 감소 묶음은 사망 이전 경계에서 실행할 수 없다.
-- **mixed-target-penetration**: 보스 상대 조건 관통 +30%를 혼합 광역에서 대상마다 적용할 수 없다.
 - **growth-assembly**: 4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.
 - **effect-immunity-granularity**: B2/B3 강화 지속시간 단축은 원본의 단축 전용 판정 경계 대신 기존 강화 해제 판정을 공유한다.
+
+- GV 1.11.801 관통 보완: 한 광역 안에서 보스와 비보스를 분리 재시전하지 않습니다. 보스에게 +30%p을 가산하고 다른 대상은 기존 관통률을 유지합니다.
+
+- 전용장비 조립 경계: 이미 계정 스탯에 들어간 장비 효과는 수동 스탯 시나리오에만 가산합니다. 상태·타격·반응·AP 같은 전투 효과는 기존 장비 조건을 유지합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).

@@ -7,7 +7,6 @@
       "file": "units/demiurge-stella.battle",
       "dependencies": [
         "outerplane/demiurge-stella-barrier",
-        "outerplane/demiurge-stella-boss-pierce",
         "outerplane/demiurge-stella-domination",
         "outerplane/demiurge-stella-growth-defense",
         "outerplane/demiurge-stella-petrify",
@@ -62,14 +61,6 @@
           "missing": "궁극기는 5개 소비하나 5개 초과 보유 규칙·지원/복수에서의 획득은 원본·툴팁 방향이 상충",
           "required": "beyond-cap-resource",
           "impact": "5개 상한·선택 S1만 적용하는 합성 정책",
-          "observation": "observations/demiurge-stella.md"
-        },
-        {
-          "subject": "혼합 광역 타격 순서",
-          "specification": "혼합 광역 타격 순서",
-          "missing": "단일 광역 연산 안에서 보스 대상에게만 스킬 관통 수치를 줄 수 없어 비보스·보스 그룹으로 나누어 타격",
-          "required": "mixed-aoe-penetration",
-          "impact": "타격 순서와 난수 배정은 실제 전투와 다를 수 있음",
           "observation": "observations/demiurge-stella.md"
         },
         {
@@ -382,40 +373,6 @@
       "evidence": [
         {
           "rule": "S1·S3 공격 중 관통력 10%p",
-          "level": "SourceDerived"
-        }
-      ],
-      "limitations": [],
-      "omissions": []
-    },
-    {
-      "id": "demiurge-stella-boss-pierce",
-      "kind": "status",
-      "name": "demiurge-stella-boss-pierce",
-      "file": "statuses/demiurge-stella-boss-pierce.battle",
-      "dependencies": [],
-      "implementation": "Implemented",
-      "verification": "Tested",
-      "sources": [
-        "https://kr.outerpedia.com/characters/demiurge-stella",
-        "https://annoucements.outerplane.vagames.co.kr/2025/11/03/11-04-tue-patch-note/",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/transcend.json",
-        "https://kr.outerpedia.com/equipment/ksais-core",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/equipment.json"
-      ],
-      "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "scope": "S3 보스 공격 추가 관통력 40%p",
-      "observations": [
-        "observations/demiurge-stella.md"
-      ],
-      "evidence": [
-        {
-          "rule": "S3 보스 공격 추가 관통력 40%p",
           "level": "SourceDerived"
         }
       ],

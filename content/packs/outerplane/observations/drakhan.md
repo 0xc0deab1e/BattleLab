@@ -18,6 +18,10 @@
 
 ## 제외와 한계
 
-- **속성 조건부 전용장비 메인 옵션과 강화별 AP 옵션** (`equipment-main-option`): 모델은 장비 미장착·기본 효과·+10 분기에 집중한다. 레벨별 장비 옵션과 스탯 조립의 통합 계약은 아님. 메인 옵션(암속성 대상 피해 증가)과 보조 AP 옵션은 부여하지 않음.
 - **WG·체인 및 체인 고유 효과** (`weakness-chain-combat`): 약점 게이지와 체인 공격 실행 미지원. 스킬별 WG와 체인 효과는 계산하지 않음.
 - **협공 전용 클립과 고유 효과** (`distinct-assist-skill`): 전용 협공 정의를 기본 협공 선택에 연결할 수 없음. 엔진의 일반 기본기 협공 경로를 사용.
+
+### 전용장비 +10 대상 피해
+
+- 고정 GV1.11.801 `BID_CEQUIP_MAIN_DMG_LIGHT`의 강화 +10(원본 level 11) 피해 +230‰를 암속성 표적 정량 공격에 가산합니다. [강화 테이블](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json)과 [버프 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)을 대조했습니다. 조립 스탯에 미포함인 전투 효과여서 수동·Import 둘 다 적용합니다.
+- 강화 +0~+9는 현재 전투 장비 식별자로 구분되지 않습니다. 보조 AP, 비정량·주기 피해는 제외합니다.

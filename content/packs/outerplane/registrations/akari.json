@@ -42,11 +42,11 @@
       "limitations": [],
       "omissions": [
         {
-          "subject": "랭크별 반격·복수·신속 대응 억제",
+          "subject": "S3 Lv.1–4 반응 억제 확률",
           "specification": "랭크별 반격·복수·신속 대응 억제",
-          "missing": "Lv1–4 억제 80%·Lv5 확정은 피해 행동의 속성으로 무조건 선언하거나 비정량 접촉만 보호 가능",
+          "missing": "적 반응 억제의 확률 조건",
           "required": "probabilistic-response-block",
-          "impact": "공격 피해를 유지하고 기존 적 반응을 차단하지 않음",
+          "impact": "확정 억제인 Lv.5 정량 공격은 구현, Lv.1–4 보류",
           "observation": "observations/akari.md"
         },
         {

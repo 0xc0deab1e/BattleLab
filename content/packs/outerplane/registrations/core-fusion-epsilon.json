@@ -67,14 +67,6 @@
           "observation": "observations/core-fusion-epsilon.md"
         },
         {
-          "subject": "generic-buff-steal",
-          "specification": "S2 일반 및 버스트 강화 강탈",
-          "missing": "이름을 모르는 강화 효과 개수 기반 이전",
-          "required": "이름을 모르는 강화 효과 개수 기반 이전",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/core-fusion-epsilon.md"
-        },
-        {
           "subject": "qualified-boss-class",
           "specification": "5성 및 +10 장비 차원 특이점 보스 전용 관통·방어 상승",
           "missing": "일반 보스와 차원 특이점을 구별하는 태그",

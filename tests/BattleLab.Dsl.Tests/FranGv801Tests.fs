@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private docs =
-    [ "units/fran.battle"; "statuses/fran-barrier.battle"; "statuses/fran-counter.battle"; "statuses/fran-equipment-duration.battle"; "statuses/fran-growth-team-damage.battle"; "statuses/outerplane-defense-down.battle"; "statuses/outerplane-effectiveness-up.battle"; "statuses/outerplane-speed-up.battle" ]
+    [ "units/fran.battle"; "statuses/outerplane-ee-target-damage-plus10.battle"; "statuses/fran-barrier.battle"; "statuses/fran-counter.battle"; "statuses/fran-equipment-duration.battle"; "statuses/fran-growth-team-damage.battle"; "statuses/outerplane-defense-down.battle"; "statuses/outerplane-effectiveness-up.battle"; "statuses/outerplane-speed-up.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
 let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 

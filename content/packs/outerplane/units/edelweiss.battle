@@ -1,4 +1,5 @@
 (unit edelweiss
+ (equipment_max_hp edelweiss-ee 35%)
  (stats (speed 162) (max_hp 4703) (attack 858) (defense 446) (critical_rate 5%) (critical_damage 150%) (effectiveness 140) (resilience 110))
  (element water) (battle_type ranger) (growth_range 3 6) (ultimate ninja-waterspout)
  (skill ninja-variety-combo (slot 1)

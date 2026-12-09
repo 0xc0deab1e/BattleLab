@@ -1,6 +1,15 @@
 (unit regina
  (stats (speed 124) (max_hp 4396) (attack 1134) (defense 275) (critical_rate 50/1000) (critical_damage 1500/1000) (effectiveness 140) (resilience 100))
  (element light) (battle_type mage) (growth_range 3 6) (ultimate the-show-must-go-on)
+ (assist_skill cooperative-strike)
+ (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
+   (effect attack (targets chosen (integer_damage 1000 roll (hit 400 1 reuse) (hit 120 5 reuse))))
+   (effect priority (targets self (gauge 30%p)))
+   (level 2 (effect attack (targets chosen (integer_damage 1050 roll (hit 400 1 reuse) (hit 120 5 reuse)))))
+   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 400 1 reuse) (hit 120 5 reuse)))))
+   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 400 1 reuse) (hit 120 5 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 400 1 reuse) (hit 120 5 reuse))))))
+
  (skill magicians-choice (slot 1) (display_name "매지션즈 셀렉트") (input_targets enemies 1) (skill_class attack)
    (effect hit (targets chosen (integer_damage 1300 roll (hit 250 1 reuse) (hit 250 1 reuse) (hit 500 1 reuse) (damage_rate (* 500 (if (> (stat actor critical_rate) 1) 1 (stat actor critical_rate)))) (damage_rate (if (= burst_level 1) 300 (if (>= burst_level 2) 500 0))))))
    (effect priority (targets self (gauge 20%p)))

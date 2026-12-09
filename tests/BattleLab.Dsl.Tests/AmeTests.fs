@@ -24,12 +24,12 @@ let private support = """
   (effect reset (targets enemies (lower_all_cooldowns 5))))
  (skill reset (effect clear (targets chosen (lower_all_cooldowns 5))))
  (skill stun (effect try (each chosen (attempt outerplane-stun 100% ignore check (apply outerplane-stun))))))
-(unit responder (stats (speed 1) (max_hp 1000) (defense 100) (resilience 900))
+(unit responder (stats (speed 1) (max_hp 10000) (defense 100) (resilience 900))
  (skill idle (input_targets none))
- (passive (trigger counter-hit attack_contact enemy unlimited (target owner) (kind counter) (targets self (ap 1))))
- (passive (trigger revenge-hit attack_contact enemy unlimited (target owner) (kind revenge) (targets self (ap 2))))
- (passive (trigger swift-hit attack_contact enemy unlimited (target owner) (kind swift_response) (targets self (ap 4))))
- (passive (trigger ordinary-hit attack_contact enemy unlimited (target owner) (targets self (ap 8)))))
+ (passive (trigger counter-hit attack_contact enemy (per_action 1) (target owner) (kind counter) (targets self (ap 1))))
+ (passive (trigger revenge-hit attack_contact enemy (per_action 1) (target owner) (kind revenge) (targets self (ap 2))))
+ (passive (trigger swift-hit attack_contact enemy (per_action 1) (target owner) (kind swift_response) (targets self (ap 4))))
+ (passive (trigger ordinary-hit attack_contact enemy (per_action 1) (target owner) (targets self (ap 8)))))
 """
 let private loadAme turns fighters =
     let content =
@@ -129,7 +129,7 @@ let s3MakesIndependentResistanceFreeChecksBeforeContact (level: int) (chance: in
       (fighter second responder red (ap 80))
       """
     let next, events = cast "ame" "sacred-paw" [] sim
-    let beforeContact = events |> List.takeWhile (function UnquantifiedAttackHit _ -> false | _ -> true)
+    let beforeContact = events |> List.takeWhile (function AttackHit _ -> false | _ -> true)
     let checks = beforeContact |> List.choose (function EffectApplicationChecked trace -> Some trace | _ -> None)
     eq [ActionPointReduction; StatusEffect "outerplane-defense-down"; ActionPointReduction; StatusEffect "outerplane-defense-down"]
        (checks |> List.map _.Kind)

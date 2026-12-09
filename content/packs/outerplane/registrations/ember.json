@@ -51,14 +51,6 @@
           "observation": "observations/ember.md"
         },
         {
-          "subject": "damage-family-amplifier",
-          "specification": "찬란한 의지 중 아군 화상 피해 +50%에 대한 계열/발생 진영 필터가 없다.",
-          "missing": "찬란한 의지 중 아군 화상 피해 +50%에 대한 계열/발생 진영 필터가 없다.",
-          "required": "damage-family-amplifier",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
-          "observation": "observations/ember.md"
-        },
-        {
           "subject": "conditional-team-damage-aura",
           "specification": "약화 개수당 피해 증가 +5%는 엠버의 행동에만 적용한다. 아군 전체가 주는 피해에 이 조건을 가산할 방법이 없다.",
           "missing": "약화 개수당 피해 증가 +5%는 엠버의 행동에만 적용한다. 아군 전체가 주는 피해에 이 조건을 가산할 방법이 없다.",

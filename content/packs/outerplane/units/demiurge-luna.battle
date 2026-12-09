@@ -6,6 +6,15 @@
  (ultimate moonlight-heralding-dawn)
  (passive (trigger luna-entry entered_battle owner 1
    (targets self (apply demiurge-luna-white-night))))
+ (assist_skill cooperative-strike)
+ (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
+   (effect attack (targets chosen (integer_damage 1000 roll (hit 500 2 reuse))))
+   (effect priority (targets self (gauge 20%p)))
+   (level 2 (effect attack (targets chosen (integer_damage 1050 roll (hit 500 2 reuse)))))
+   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 500 2 reuse)))))
+   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 500 2 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 500 2 reuse))))))
+
  (skill heavens-fall
    (slot 1) (display_name 헤븐즈 폴)
   (input_targets enemies 1)
@@ -62,7 +71,6 @@
  (unlock (equipment demiurge-luna-ee-plus10) heavens-fall
    (trigger luna-equipment-hit attack_contact enemy (per_turns owner 4 1)
      (target owner) (targets self (gauge 50%p))))
- (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn
-   (effect attack (if (has_status actor demiurge-luna-polar-night)
-      (targets enemies (attack_contact prevent_counter))
-      (targets chosen (attack_contact prevent_counter))))))
+ ; One static policy covers both S3 forms. Keep counter-only protection without
+ ; marking White Night as area. Polar Night's area metadata is a DSL blocker.
+ (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn (damage_policy single allow_revival (suppress_responses counter))))

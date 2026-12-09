@@ -11,7 +11,6 @@
       "dependencies": [
         "outerplane/omega-nadja-barrier",
         "outerplane/omega-nadja-ee-effectiveness",
-        "outerplane/omega-nadja-ee-effectiveness-plus10",
         "outerplane/omega-nadja-ee-team-dot",
         "outerplane/omega-nadja-growth-deep-infection",
         "outerplane/omega-nadja-growth-effectiveness",
@@ -91,14 +90,6 @@
           "required": "범용 엔진 기능 또는 인게임 관측",
           "impact": "명속 대상 피해 감소 주옵션 미지원.",
           "observation": "observations/omega-nadja.md"
-        },
-        {
-          "subject": "캐릭터별 협공 클립·협공 정책",
-          "specification": "협공 전용 클립과 50% 감속은 기본기 대체와 다르다.",
-          "missing": "캐릭터별 협공 클립·협공 정책",
-          "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "협공 전용 클립과 50% 감속은 기본기 대체와 다르다.",
-          "observation": "observations/omega-nadja.md"
         }
       ],
       "observations": [
@@ -140,36 +131,6 @@
       "kind": "status",
       "name": "omega-nadja-ee-effectiveness",
       "file": "statuses/omega-nadja-ee-effectiveness.battle",
-      "dependencies": [],
-      "implementation": "Implemented",
-      "verification": "Tested",
-      "sources": [
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/growth.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
-        "https://kr.outerpedia.com/characters/omega-nadja",
-        "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/"
-      ],
-      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "캐릭터 스킬 스코프의 상태 정의",
-      "evidence": [
-        {
-          "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
-          "level": "SourceDerived"
-        }
-      ],
-      "limitations": [],
-      "omissions": [],
-      "observations": [
-        "observations/omega-nadja.md"
-      ]
-    },
-    {
-      "id": "omega-nadja-ee-effectiveness-plus10",
-      "kind": "status",
-      "name": "omega-nadja-ee-effectiveness-plus10",
-      "file": "statuses/omega-nadja-ee-effectiveness-plus10.battle",
       "dependencies": [],
       "implementation": "Implemented",
       "verification": "Tested",

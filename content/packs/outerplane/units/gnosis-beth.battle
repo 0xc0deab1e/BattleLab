@@ -35,4 +35,5 @@
  (unlock (growth 6) blood-punishment (trigger permanent-domains entered_battle owner 1  (targets self (apply gnosis-beth-eternal-domain))))
  (unlock (growth 6) blood-punishment (trigger entry-bleed entered_battle owner 1  (each enemies (attempt gnosis-beth-everlasting-bleed skip ignore ignore (apply_for gnosis-beth-everlasting-bleed 2 (* (stat actor effectiveness) (+ 7 (+ (if (has_status actor gnosis-beth-bleed-growth) 3.5 0) (if (and (has_status actor gnosis-beth-bleed-boss) (combat_tag target boss)) 3.5 0)))))))))
  (unlock (equipment gnosis-beth-ee) binding-hatred (trigger gear-gnosis-beth-bleed-boss entered_battle owner 1  (targets self (apply gnosis-beth-bleed-boss))))
- (unlock (equipment gnosis-beth-ee-plus10) binding-hatred (trigger gear-gnosis-beth-bleed-boss entered_battle owner 1  (targets self (apply gnosis-beth-bleed-boss)))))
+ (unlock (equipment gnosis-beth-ee-plus10) binding-hatred (trigger gear-gnosis-beth-bleed-boss entered_battle owner 1  (targets self (apply gnosis-beth-bleed-boss))))
+ (unlock (equipment gnosis-beth-ee-plus10) blood-punishment (damage_policy area allow_revival (suppress_responses counter revenge swift_response))))

@@ -33,6 +33,8 @@
 ## 제외
 
 - **weakness-gauge-chain-backup**: WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.
-- **damage-family-amplifier**: 찬란한 의지 중 아군 화상 피해 +50%에 대한 계열/발생 진영 필터가 없다.
+- 원본 `2000094_3_2`에 따라 찬란한 의지 보유 중 아군이 적에게 주는 화상 피해만 +50%. 틱과 폭발은 엔진의 계열 피해 정산에 따르며 실전 중첩 순서는 미확인이다.
 - **conditional-team-damage-aura**: 약화 개수당 피해 증가 +5%는 엠버의 행동에만 적용한다. 아군 전체가 주는 피해에 이 조건을 가산할 방법이 없다.
 - **target-priority-mark**: 자기 표식은 상태로 기록하지만 표식 대상에 대한 자동 우선 조준은 미지원이다.
+
+- 전용장비 조립 경계: 이미 계정 스탯에 들어간 장비 효과는 수동 스탯 시나리오에만 가산합니다. 상태·타격·반응·AP 같은 전투 효과는 기존 장비 조건을 유지합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).

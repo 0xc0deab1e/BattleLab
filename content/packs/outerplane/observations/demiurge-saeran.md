@@ -18,7 +18,12 @@
 - equipment-main-stat: 게임 내 장비 주옵션 및 계정 합산과의 동치 (장비 수치 조립·관측).
 - transform-before-defeat: HP가 0일 때 마신 전환, AP를 입장 기준 재설정, 효과/장비 갱신, 즉시 별도 공격과 스킬 세트 (사망 전환/형태별 액션·스탯 초기화 계약과 형태 원본).
 - status-family-mitigation: 죄업의 실드·부활·소생 등 전부 금지와 강화 촉진 (효과 가족 차단 및 강화 강도 변경).
-- protected-quantified-hit: 6성 보호 S1에 정량 피해 동시 적용 (정량 타격과 적 반응 억제 결합).
 
 ## 회귀
 - 전환 전 S3 강화 지속시간·AP 및 99% 고정 자해를 검증한다.
+
+## 정량 타격의 반응 억제 후속
+
+6성 S1 착용 스탯 출처에 관계없이 정량 피해·버스트별 클립과 반격·복수·신속 대응 억제를 함께 적용한다. 기존 수동 관통과 조립 입력 분리는 유지한다. [GV1.11.801 원본](https://github.com/Sevih/outerpedia/tree/44ddcafa295d97314524c1616aa380a490c68da6/data/generated), [BattleLab 피해 정책](../../../../docs/DSL_GUIDE.md). 합성 전투에서 검증했으며 인게임 정산 경계는 미확인이다.
+
+- 전용장비 조립 경계: 이미 계정 스탯에 들어간 장비 효과는 수동 스탯 시나리오에만 가산합니다. 상태·타격·반응·AP 같은 전투 효과는 기존 장비 조건을 유지합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).

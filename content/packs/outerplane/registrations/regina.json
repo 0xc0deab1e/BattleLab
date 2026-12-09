@@ -67,14 +67,6 @@
           "required": "weakness-chain-combat",
           "impact": "스킬별 WG와 체인 효과는 계산하지 않음",
           "observation": "observations/regina.md"
-        },
-        {
-          "subject": "협공 전용 클립과 고유 효과",
-          "specification": "협공 전용 클립과 고유 효과",
-          "missing": "전용 협공 정의를 기본 협공 선택에 연결할 수 없음",
-          "required": "distinct-assist-skill",
-          "impact": "엔진의 일반 기본기 협공 경로를 사용",
-          "observation": "observations/regina.md"
         }
       ],
       "localizedNames": {

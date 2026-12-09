@@ -26,6 +26,16 @@
 
 ## 미지원 / 자료 제한
 
-- **+10 공격력 및 지속 대상 주옵션** (equipment-stat-assembly): 공격력 +20%를 조립 스탯에 다시 덧붙이지 않으며 수동용 결합 게이트와 장비 주옵션 값 확인을 남깁니다.
-- **전용 협공 화상** (assist-clips): 협공은 현재 기본 S1 경로이고 별도 확률/클립은 분리하지 않았습니다.
 - **WG/체인** (chain-wg-cp): 약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.
+
+## GV 1.11.801 협공 보완
+
+- [원본 스킬 7309/7310](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json)의 지상·공중 타격 구성과 단계별 계수가 일치합니다. 별도 협공 스킬의 Lv.1~5 계수는 1000/1050/1100/1150/1200‰입니다. 부가 효과: 대상에게 70% 확률 2턴 화상.
+- 수동 시나리오에서 협공 스킬 레벨을 명시할 수 있습니다. 계정 Import는 일반 3슬롯 레벨만 읽으므로 협공은 별도 입력이 없으면 Lv.1로 실행합니다. 실제 계정의 협공 강화값 상속은 확인하지 않았습니다.
+
+- 전용장비 조립 경계: +10 공격력 +20%는 수동 입력에만 더합니다. 기본 키로는 보정이 활성화된 강화 단계 1 이상을 나타냅니다. 수동 +10은 기본 및 +10 키를 함께 지정합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).
+
+### 전용장비 +10 대상 피해
+
+- 고정 GV1.11.801 `BID_CEQUIP_MAIN_DMG_FIRE`의 강화 +10(원본 level 11) 피해 +230‰를 지속성 표적 정량 공격에 가산합니다. [강화 테이블](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json)과 [버프 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)을 대조했습니다. 조립 스탯에 미포함인 전투 효과여서 수동·Import 둘 다 적용합니다.
+- 강화 +0~+9는 현재 전투 장비 식별자로 구분되지 않습니다. 보조 AP, 비정량·주기 피해는 제외합니다.

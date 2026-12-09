@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-ee-target-damage-plus10",
+      "kind": "status",
+      "name": "전용장비 +10 조건부 피해 표지",
+      "file": "statuses/outerplane-ee-target-damage-plus10.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801",
+      "scope": "전용장비 +10 대상별 피해 주옵션 활성",
+      "evidence": [
+        {
+          "rule": "원본 장비 +10 피해 230‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    }
+  ]
+}

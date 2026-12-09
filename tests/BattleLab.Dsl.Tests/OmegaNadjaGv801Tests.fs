@@ -9,7 +9,7 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private docs =
-    [ "units/omega-nadja.battle"; "statuses/omega-nadja-barrier.battle"; "statuses/omega-nadja-ee-effectiveness.battle"; "statuses/omega-nadja-ee-effectiveness-plus10.battle"; "statuses/omega-nadja-ee-team-dot.battle"; "statuses/omega-nadja-growth-deep-infection.battle"; "statuses/omega-nadja-growth-effectiveness.battle"; "statuses/omega-nadja-growth-resilience.battle"; "statuses/omega-nadja-infection.battle"; "statuses/omega-nadja-infection-deep.battle"; "statuses/outerplane-speed-down.battle"; "statuses/outerplane-taunt.battle" ]
+    [ "units/omega-nadja.battle"; "statuses/omega-nadja-barrier.battle"; "statuses/omega-nadja-ee-effectiveness.battle"; "statuses/omega-nadja-ee-team-dot.battle"; "statuses/omega-nadja-growth-deep-infection.battle"; "statuses/omega-nadja-growth-effectiveness.battle"; "statuses/omega-nadja-growth-resilience.battle"; "statuses/omega-nadja-infection.battle"; "statuses/omega-nadja-infection-deep.battle"; "statuses/outerplane-speed-down.battle"; "statuses/outerplane-taunt.battle" ]
     |> List.map (fun p -> p, File.ReadAllText(Path.Combine(root,p)))
 let private run src = Dsl.loadMany (("focused.battle",src)::docs) |> ok |> Scenario.run |> ok
 

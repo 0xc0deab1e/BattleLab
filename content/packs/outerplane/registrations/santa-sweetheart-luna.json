@@ -61,8 +61,8 @@
           "observation": "observations/santa-sweetheart-luna.md"
         },
         {
-          "subject": "WG·체인·협공 전용 클립·수속 상대 장비 주옵션",
-          "specification": "WG·체인·협공 전용 클립·수속 상대 장비 주옵션",
+          "subject": "WG·체인·수속 상대 장비 주옵션",
+          "specification": "WG·체인·수속 상대 장비 주옵션",
           "missing": "약점·체인 실행 및 장비의 조건부 수치",
           "required": "엔진 지원 또는 재현 가능한 인게임 관측",
           "impact": "해당 효과는 계산에 포함하지 않습니다.",

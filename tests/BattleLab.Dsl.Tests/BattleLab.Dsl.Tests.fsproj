@@ -2,6 +2,11 @@
  <PropertyGroup><TargetFramework>net11.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
  <ItemGroup>
   <Compile Include="Tests.fs" />
+  <Compile Include="OuterplaneAssistTests.fs" />
+  <Compile Include="OuterplaneDotAndTransferTests.fs" />
+  <Compile Include="OuterplaneGearBoundaryTests.fs" />
+  <Compile Include="OuterplaneSourceAuditTests.fs" />
+  <Compile Include="ProtectedContentTests.fs" />
   <Compile Include="RicoTests.fs" />
   <Compile Include="ResonanceRinTests.fs" />
   <Compile Include="ShuTests.fs" />

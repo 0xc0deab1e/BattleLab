@@ -2,6 +2,15 @@
 (unit fortuna
  (stats (speed 132) (max_hp 4158) (attack 873) (defense 448) (effectiveness 180) (resilience 100) (critical_rate 5%) (critical_damage 150%))
  (element water) (battle_type mage) (growth_range 3 6) (ultimate fate-of-the-traitor)
+ (assist_skill cooperative-strike)
+ (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
+   (effect attack (targets chosen (integer_damage 1000 roll (hit 100 3 reuse) (hit 700 1 reuse))))
+   (effect bleed (each chosen (attempt fortuna-bleed 60% normal check (apply_for fortuna-bleed 2))))
+   (level 2 (effect attack (targets chosen (integer_damage 1070 roll (hit 100 3 reuse) (hit 700 1 reuse)))))
+   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 100 3 reuse) (hit 700 1 reuse)))))
+   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 100 3 reuse) (hit 700 1 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 100 3 reuse) (hit 700 1 reuse))))))
+
  (skill execution-of-discipline (slot 1) (display_name 규율 집행) (input_targets enemies 1) 
    (effect attack (if (>= burst_level 3) (targets enemies (integer_damage 1600 roll (hit 100 3 reuse) (hit 500 1 reuse) (hit 50 4 reuse))) (targets chosen (integer_damage 1250 roll (hit 250 1 reuse) (hit 250 1 reuse) (hit 500 1 reuse)))))
    (effect bleed (if (>= burst_level 3) (each enemies (attempt fortuna-bleed 100% normal check (apply_for fortuna-bleed 2))) (if (>= burst_level 1) (each chosen (attempt fortuna-bleed 70% normal check (apply_for fortuna-bleed 2))) (each chosen (attempt fortuna-bleed 40% normal check (apply_for fortuna-bleed 2))))))

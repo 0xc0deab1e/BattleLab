@@ -61,11 +61,11 @@
       ],
       "omissions": [
         {
-          "subject": "전용장비 +10 보호 타격·화상·강탈",
+          "subject": "전용장비 +10 화상·강탈의 추가 조건",
           "specification": "전용장비 +10 보호 타격·화상·강탈",
-          "missing": "일부 타격 분기의 피해 수치와 보호 또는 효과 계약",
+          "missing": "화상·강탈 중 아직 반영되지 않은 특수 조건/순서",
           "required": "원본 클립 확인 및 반응을 보존하는 정량 계약 검증",
-          "impact": "일반 스킬과 버스트를 정량화하고, S3 +10 반응 차단은 접촉으로 보존합니다.",
+          "impact": "정량 타격 및 적 반응 억제는 반영",
           "observation": "observations/core-fusion-eternal.md"
         }
       ]

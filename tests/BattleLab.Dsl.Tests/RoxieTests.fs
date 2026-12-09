@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private read key = File.ReadAllText(Path.Combine(root, key))
 let private documents =
-    [ "units/roxie.battle"; "statuses/sigma-shock.battle"; "statuses/roxie-growth-crit.battle"; "statuses/outerplane-effectiveness-up.battle" ]
+    [ "units/roxie.battle"; "statuses/sigma-shock.battle"; "statuses/roxie-growth-crit.battle"; "statuses/roxie-tornado-advantage.battle"; "statuses/outerplane-effectiveness-up.battle" ]
     |> List.map (fun file -> file, read file)
 let private run source = Dsl.loadMany (("roxie-case.battle", source) :: documents) |> ok |> Scenario.run |> ok
 let private fixture = read "scenarios/roxie-ranger-response.battle"
@@ -145,7 +145,7 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let target = if ""="" || (false && tier=3) then "" else " enemy"
     let burst = if tier=0 then "" else $" (burst {tier})"
     let scenario = $"""
-    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%)) (element water)
+    (unit coefficient-dummy (stats (speed 1) (max_hp 10000) (critical_damage_reduction 80%%))
       (skill tap (input_targets enemies 1) (effect touch (targets chosen (attack_contact)))))
     
     (scenario (seed 89) (max_turns 1)
@@ -164,7 +164,7 @@ let tornadoCountsOnlyDebuffInstances setup damage =
     (status first (category debuff))
     (status second (category debuff))
     (status tagged (category buff))
-    (unit dummy (element water) (stats (speed 1) (max_hp 10000))
+    (unit dummy (stats (speed 1) (max_hp 10000))
       (passive (trigger prep entered_battle owner 1 (each self {setup} (sequence))))
       (skill wait (input_targets none)))
     (scenario (seed 89) (max_turns 1)

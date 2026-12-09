@@ -52,4 +52,5 @@
  (unlock (growth 6) gale-sword (trigger core-fusion-notia-entry-ap entered_battle owner 1  (targets self (ap 25))))
  (unlock (equipment core-fusion-notia-ee) crystal-surge (effect gear-gauge (targets self (gauge 25%p))))
  (unlock (equipment core-fusion-notia-ee-plus10) crystal-surge (effect gear-gauge (targets self (gauge 25%p))))
+ (passive (equipment core-fusion-notia-ee-plus10) (trigger core-fusion-notia-ee-poison entered_battle owner 1 (targets self (apply core-fusion-notia-poison-amplification))))
 )

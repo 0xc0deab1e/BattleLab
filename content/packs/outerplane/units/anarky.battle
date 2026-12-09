@@ -2,6 +2,15 @@
 (unit anarky
  (stats (speed 109) (max_hp 5480) (attack 922) (defense 635) (effectiveness 80) (resilience 160) (critical_rate 5%) (critical_damage 150%))
  (element light) (battle_type defender) (growth_range 3 6) (ultimate love-and-freedom)
+ (assist_skill cooperative-strike)
+ (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
+   (effect attack (targets chosen (integer_damage 1000 roll (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300) (flat_pierce (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0)))))
+   (effect barrier (each (lowest allies hp_ratio) (apply_for anarky-barrier 2 (* 40% (stat actor defense)))))
+   (level 2 (effect attack (targets chosen (integer_damage 1050 roll (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300) (flat_pierce (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0))))))
+   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300) (flat_pierce (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0))))))
+   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300) (flat_pierce (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0))))))
+   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300) (flat_pierce (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0)))))))
+
  (skill freedom-of-expression (slot 1) (display_name 표현의 자유) (input_targets enemies 1) 
    (effect attack (if (>= burst_level 3) (targets chosen (integer_damage 1660 roll (hit 125 7 reuse) (hit 125 1 reuse) (attack_rate (stat actor defense) 1300) (damage_rate 800) (flat_pierce (+ 300 (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0))))) (if (>= burst_level 2) (targets chosen (integer_damage 1230 roll (hit 200 3 reuse) (hit 200 1 reuse) (hit 200 1 reuse) (attack_rate (stat actor defense) 1300) (damage_rate 800) (flat_pierce (+ 0 (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0))))) (if (>= burst_level 1) (targets chosen (integer_damage 1230 roll (hit 200 3 reuse) (hit 200 1 reuse) (hit 200 1 reuse) (attack_rate (stat actor defense) 1300) (damage_rate 300) (flat_pierce (+ 0 (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0))))) (targets chosen (integer_damage 1230 roll (hit 200 3 reuse) (hit 200 1 reuse) (hit 200 1 reuse) (attack_rate (stat actor defense) 1300) (flat_pierce (+ 0 (if (and (has_status actor anarky-gear-conditional-penetration) (< (stat target defense) (stat actor defense))) 300 0)))))))))
    (effect assist (chance 70% (targets (highest other_allies attack 1) (assist)) (sequence)))
@@ -38,7 +47,6 @@
  )
  (passive (trigger anarky-entry entered_battle owner 1 (sequence (each enemies (apply anarky-penetration-aura)) (each self (apply_for anarky-barrier 1 (* 40% (stat owner defense)))))))
  (equipment_defense anarky-ee 20%)
- (equipment_defense anarky-ee-plus10 20%)
  (unlock (growth 4 manual) freedom-of-expression (trigger anarky-growth-4manual entered_battle owner 1 (sequence (each self (apply anarky-growth-reduction)))))
  (unlock (growth 6 manual) freedom-of-expression (trigger anarky-growth-6manual entered_battle owner 1 (sequence (each self (apply anarky-growth-reduction)))))
  (unlock (growth 6) freedom-of-expression (trigger anarky-growth-6 entered_battle owner 1 (sequence (targets self (ap 25)))))

@@ -40,6 +40,6 @@
  (unlock (growth 6 manual) voice-of-a-songbird (trigger christina-growth-resilience-6 entered_battle owner 1 (targets self (apply christina-growth-resilience))))
  (unlock (growth 6) voice-of-a-songbird (trigger christina-growth-resilience-allies-6 entered_battle owner 1 (targets other_allies (apply christina-growth-resilience))))
  (unlock (growth 6) voice-of-a-songbird (trigger christina-entry-ap-6 entered_battle owner 1 (targets self (ap 25))))
- (unlock (equipment christina-ee) voice-of-a-songbird (trigger christina-ee-effectiveness entered_battle owner 1 (targets self (apply christina-ee-effectiveness))))
- (unlock (equipment christina-ee-plus10) voice-of-a-songbird (trigger christina-ee-effectiveness entered_battle owner 1 (targets self (apply christina-ee-effectiveness))))
+ (unlock (equipment christina-ee manual) voice-of-a-songbird (trigger christina-ee-effectiveness entered_battle owner 1 (targets self (apply christina-ee-effectiveness))))
+ (unlock (equipment christina-ee-plus10 manual) voice-of-a-songbird (trigger christina-ee-effectiveness entered_battle owner 1 (targets self (apply christina-ee-effectiveness))))
  (equipment_max_hp christina-ee-plus10 35%))

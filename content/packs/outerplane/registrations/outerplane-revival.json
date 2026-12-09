@@ -15,16 +15,17 @@
         "https://outerpedia.com/characters/demiurge-delta",
         "https://kr.outerpedia.com/guides/general-guides/premium-limited",
         "https://games.mtlv.tech/outerplane/",
-        "https://gamewith.jp/outerplane-jp/530784"
+        "https://gamewith.jp/outerplane-jp/530784",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
-      "baseline": "2026-12-03 제공 명세",
-      "scope": "Shared status definition",
+      "baseline": "GV 1.11.801 공유 소생 (BT_REVIVAL 300‰, tooltip 31)",
+      "scope": "보유자가 사망하면 최대 HP의 30%로 소생; 중복·소모 정책은 기존 계약 유지",
       "limitations": [],
       "omissions": [],
       "evidence": [
         {
-          "rule": "부활 HP는 미확인, 1 HP는 실험 정책",
-          "level": "Hypothesis"
+          "rule": "세이란 2000023_u_3, 모나드 에바 2000084_u_3_2, 데미우르고스 델타 2000100_3_2의 공통 BT_REVIVAL 300‰",
+          "level": "SourceDerived"
         }
       ]
     }
