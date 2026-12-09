@@ -246,6 +246,27 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 `fighter`의 `(equipment offhand (seal (stars 6) (enhancement 10)))`은 `offhand`와 `seal`을 장착한다. `seal`에는 성급과 강화 단계를 함께 전달한다. 각 필드는 선택적이며 `(equipment seal)`도 계속 지원한다. 장비 조건 `(equipment seal (stars 6) (enhancement 10))`은 장착한 장비에 두 최소값을 적용한다. 필요한 값이 미확인이면 해당 조건은 충족되지 않는다. `manual` 또는 `assembled`를 마지막에 붙여 스탯 출처까지 제한할 수 있다. 장착 조건은 기존 `passive` 및 `unlock`에 쓴다. 단계별로 같은 발동 효과를 교체하려면 `unlock`으로 스킬의 동일 Trigger ID를 덮어쓴다. 서로 독립인 효과에는 각각의 Trigger ID를 사용한다.
 
+### 공통 장비 정의
+
+최상위 `(equipment ID ...)`를 별도 문서에 한 번 작성하고 해당 ID를 장착한 여러 캐릭터에 사용한다. `display_name`은 표시용이다. 장비 안에서는 `(passive [CONDITION] TRIGGER)`와 `(wg_bonus EFFECT_ID [CONDITION] VALUE)`를 쓴다. 장착을 항상 검사하며, 추가 조건에는 기존 장비·성장·스탯 출처 조건을 쓴다. 상태 부여와 Modifier는 기존 `status` 정의를 참조한다.
+
+```lisp
+(equipment seal
+  (display_name Synthetic Seal)
+  (passive (trigger opening entered_battle owner 1 (targets self (ap 20))))
+  (passive (equipment seal (stars 6) (enhancement 10))
+    (trigger opening entered_battle owner 1 (targets self (ap 30))))
+  (passive (equipment seal (enhancement 10))
+    (trigger extra-cp entered_battle owner 1 (targets self (cp 3))))
+  (wg_bonus single (if (and (not (action_area)) (not (action_kind assist))) 1 0))
+  (wg_bonus single (equipment seal (enhancement 10))
+    (if (and (not (action_area)) (not (action_kind assist))) 2 0)))
+```
+
+같은 장비에서 동일한 Trigger ID 또는 WG 효과 ID는 선언 순서상 마지막으로 조건을 만족한 값이 첫 활성 항목의 자리를 대신한다. 예제에서 6성·강화 10의 입장 AP는 30이고 별개의 CP 효과는 함께 적용된다. 같은 조건과 ID를 중복 선언하면 검증에서 거부한다. 장비 및 캐릭터의 독립 효과를 합산할 때에는 그 출처에서 의도한 지급만 선언한다. 실행할 때 장비 문서를 시나리오·캐릭터·상태 의존성과 함께 전달한다. 기존 캐릭터에 직접 선언한 전용장비 ID와 효과도 사용할 수 있다. [카탈로그 등록 경계](CONTENT_LIBRARY_GUIDE.md#공통-장비-문서) · [효과 구성 순서](ENGINE_GUIDE.md#공통-장비-효과-구성)
+
+### 장비 사건 조건과 WG 보정
+
 장비 트리거는 `entered_battle`, `turn_acquired`, `skill_used`, `attack_hit`, `attack_contact` 등의 기존 사건을 사용한다. `(event_area)`와 `(event_critical)`은 원인 사건의 광역·치명 상태를, `(event_action_kind assist)` 등은 원인 행동 종류를 확인한다. `event_burst_level`은 원인 스킬의 버스트 단계다. 참가·반격·추가타 등은 각 행동 종류를 사용하며 체인 개시 스킬은 `selected`, 참가 스킬은 `chain_member`로 구별한다. 다단히트·다중 대상에 대한 `per_action`과 `per_action_target`, 턴·전투별 제한 및 확률 모두 기존 Trigger 규칙을 사용한다. 서로 다른 출처의 지급을 합산할 때는 각 Trigger의 역할을 따로 선언한다. [AP·CP 자원 규칙](#apcp-자원-규칙)
 
 아래 예는 합성 수치다. `seal`의 상위 등급은 광역 공격에서 행동마다 AP를 한 번 지급한다. `badge`는 별도의 치명타 조건과 전투당 한도를 가진다. WG 보너스는 협공과 광역을 제외한 스킬의 기존 양수 WG 차감에 합산한다.

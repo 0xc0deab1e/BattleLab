@@ -45,6 +45,16 @@ type EquipmentRank = { Stars: int option; Enhancement: int option }
 type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equipment of string
             | EquipmentByStatSource of string * assembled: bool
             | EquipmentAtLeast of string * EquipmentRank * assembled: bool option
+
+type EffectContribution =
+    { Passives: (Unlock option * Trigger) list
+      WeaknessBonuses: (Unlock option * string * Value) list }
+
+type EquipmentDefinition =
+    { Id: string
+      DisplayName: string option
+      Contribution: EffectContribution }
+
 type BaseStats =
     { Speed: decimal
       MaxHp: int
@@ -89,6 +99,7 @@ type UnitConfig =
 
 type ConfiguredUnit =
     { Definition: UnitDefinition
+      EquipmentDefinitions: Map<string, EquipmentDefinition>
       UltimateSkill: string option
       Input: UnitConfig
       EquippedHp: int * int
@@ -124,7 +135,11 @@ module Content =
 
     let private duplicate ids = Set.count (Set.ofList ids) <> List.length ids
 
-    let configure (definition: UnitDefinition) (input: UnitConfig) =
+    let private activeEffects enabled entries =
+        entries |> List.fold (fun active (gate, id, value) ->
+            if Option.forall enabled gate then put id value active else active) []
+
+    let configureWithEquipment (equipmentDefinitions: Map<string, EquipmentDefinition>) (definition: UnitDefinition) (input: UnitConfig) =
         let hpRate =
             definition.EquipmentMaxHp |> Map.fold (fun rate id bonus ->
                 if not input.AssembledStats && Set.contains id input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
@@ -179,14 +194,29 @@ module Content =
                 result |> Result.bind (fun built -> configureSkill id skill |> Result.map (fun configured -> Map.add id configured built))) (Ok Map.empty)
             |> Result.bind (fun skills ->
                 let passives = definition.Passive |> List.choose (fun (gate, trigger) -> if Option.forall enabled gate then Some trigger else None)
-                let triggers = passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers))
+                let equipped = input.Equipment |> Set.toList |> List.choose (fun id -> Map.tryFind id equipmentDefinitions)
+                let equipmentTriggers =
+                    equipped |> List.collect (fun gear ->
+                        let prefix = "equipment/" + System.Uri.EscapeDataString gear.Id + "/"
+                        gear.Contribution.Passives
+                        |> List.map (fun (gate, trigger) -> gate, trigger.Id, trigger)
+                        |> activeEffects enabled
+                        |> List.map (fun (id, trigger) -> { trigger with Id = prefix + id }))
+                let triggers = passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers)) @ equipmentTriggers
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }
-                    Ok { Definition = definition; UltimateSkill = definition.UltimateSkill
+                    let innateBonuses = definition.WeaknessBonuses |> List.choose (fun (gate, bonus) -> if enabled gate then Some bonus else None)
+                    let equipmentBonuses =
+                        equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessBonuses |> List.map snd)
+                    Ok { Definition = definition; EquipmentDefinitions = equipmentDefinitions; UltimateSkill = definition.UltimateSkill
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
-                         WeaknessBonuses = definition.WeaknessBonuses |> List.choose (fun (gate, bonus) -> if enabled gate then Some bonus else None) })
+                         WeaknessBonuses = innateBonuses @ equipmentBonuses })
+
+    let configure definition input = configureWithEquipment Map.empty definition input
+
+    let reconfigure (unit: ConfiguredUnit) input = configureWithEquipment unit.EquipmentDefinitions unit.Definition input
 
 type ChainPointPool = { Initial: int; Maximum: int option }
 
