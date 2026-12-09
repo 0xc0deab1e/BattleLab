@@ -39,6 +39,12 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      - name: Verify Python content audit and blocker registry
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/build-outerplane-blocker-registry.py --check
+          python3 scripts/verify-outerplane-content.py --witnesses-only
+
       # Discover test projects rather than maintaining a second project list.
       # Only repository fixtures are available on the hosted runner.
       - name: Run native tests
