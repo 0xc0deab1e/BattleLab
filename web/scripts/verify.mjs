@@ -241,6 +241,37 @@ try {
     assert.equal(protectedTarget.hp, 85);
     assert.equal(protectedTarget.actionPoints, 0);
     assert(protectedHit.events.some(event => event.kind === 'attack_hit' && event.data.context.critical));
+    const dynamicPolicy = await bothData({ op: 'batch', documents: [{ file: 'damage-policy.battle', source: `
+        (status polar (category unique))
+        (equipment seal
+          (damage_policy_patch restraint (equipment seal (enhancement 10)) (when (skill cast)) (suppress_responses counter))
+          (passive (trigger gain attack_hit owner (per_action 1) (when (event_area)) (each self (ap 3) (cp 4))))
+          (wg_bonus single (if (action_area) 0 1)))
+        (unit caster (stats (speed 120) (max_hp 100))
+          (passive (trigger shift entered_battle owner 1 (targets self (apply polar))))
+          (skill cast (input_targets none)
+            (damage_policy_patch (when (has_status actor polar)) (scope area))
+            (effect strike (targets enemies (damage 20)))
+            (effect contact (targets enemies (with_damage_policy (scope single) (attack_contact))))
+            (effect wg (targets (contacts action) (wg_damage 2)))))
+        (unit dummy (stats (speed 1) (max_hp 100))
+          (passive (trigger answer attack_hit enemy unlimited (target owner) (kind counter) (targets self (ap 3))))
+          (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a caster blue (gauge 100) (equipment (seal (enhancement 10))))
+          (fighter b dummy red (weakness_gauge 10)) (act a cast))
+    ` }] });
+    const { events: policyEvents, state: policyState } = dynamicPolicy;
+    const resolvedPolicy = policyEvents.find(event => event.kind === 'damage_resolved').data.context.damagePolicy;
+    const contactPolicy = policyEvents.find(event => event.kind === 'unquantified_attack_hit').data.damagePolicy;
+    assert.equal(resolvedPolicy.isArea, true);
+    assert.deepEqual(resolvedPolicy.suppressedResponses, ['counter']);
+    assert.deepEqual(contactPolicy, { ...resolvedPolicy, isArea: false });
+    assert.deepEqual(policyEvents.find(event => event.kind === 'skill_used').data.damagePolicy, resolvedPolicy);
+    assert.deepEqual(policyState.units.map(unit => [unit.id, unit.hp, unit.actionPoints]), [['a', 100, 3], ['b', 80, 0]]);
+    assert.equal(policyState.teamChainPoints.blue, 4);
+    assert.equal(policyState.units.find(unit => unit.id === 'b').weaknessGauge.current, 8);
+    assert.equal(policyState.drawCount, '0');
+    assert.equal(dynamicPolicy.damageCoverage.unquantifiedContacts, 1);
     const attackAdvantage = await bothData({ op: 'batch', documents: [{ file: 'attack-advantage.battle', source: `
         (status edge (category buff) (attack_element_advantage water))
         (unit caster (element fire) (stats (speed 100) (max_hp 1000) (attack 100))

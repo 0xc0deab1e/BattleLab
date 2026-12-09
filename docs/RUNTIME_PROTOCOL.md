@@ -58,3 +58,7 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 팀은 상태의 `teamChainPointLimits`에 팀별 정수 상한을 제공한다. 양수 CP 잔액은 기존 `teamChainPoints`에 실리며, 키가 없는 팀의 잔액은 0이다. `action_points_changed`와 `chain_points_changed`는 기존 스키마로 실제 잔액 변동을 전달한다. [자원 정산 순서](ENGINE_GUIDE.md#자원-정산-순서)
 
 `batch`의 `damageCoverage`는 `resolvedRequests`, `unquantifiedContacts`, `modeledHpLost`, `totalHpLost`를 제공한다. HP 합계는 정수 문자열이며 비정량 접촉이 있으면 `totalHpLost`는 `null`이다. `analyze_prefix`의 `pathsWithUnquantifiedDamage`는 접두부 이후 완료 경로 중 비정량 접촉이 관측된 경로 수다. DSL 피해 집계 범위에 비정량 접촉이 섞이면 Runtime은 `unquantified_damage`를 반환한다.
+
+### 피해 정책 투영
+
+행동 Trace의 `isArea`는 행동 시작의 범위다. 적용된 행동 패치가 있으면 Trace에 `damagePolicy`도 포함한다. 표준 정책과 다른 정량 피해 및 정책이 명시된 비정량 접촉은 각각 피해 `context.damagePolicy`와 `unquantified_attack_hit.data.damagePolicy`를 제공한다. 정책 객체는 `isArea`, `preventsRevival`, Rational `penetrationBonus`, `suppressedResponses` 배열을 포함한다. 배열 값은 `counter`, `revenge`, `swift_response`다. 정량 피해가 표준 정책이면 필드를 생략한다. 요청 단위 패치로 해당 정책이 원인 행동의 정책과 달라질 수 있다. [피해 정책의 실행 경계](ENGINE_GUIDE.md#피해-정책의-실행-경계)

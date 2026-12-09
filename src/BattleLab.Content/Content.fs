@@ -20,6 +20,7 @@ type Skill =
       SelectionCondition: Condition option
       ApplicationBonus: Value option
       DamagePolicy: DamagePolicy
+      DamagePolicyRules: DamagePolicyRule list
       Classification: SkillClassification option
       Effects: (string * Effect) list
       Triggers: Trigger list
@@ -35,6 +36,7 @@ and SkillChange =
     | SetInputTargets of InputTargetPolicy
     | SetApplicationBonus of Value
     | SetDamagePolicy of DamagePolicy
+    | AddDamagePolicyRule of DamagePolicyRule
     | PutEffect of string * Effect
     | RemoveEffect of string
     | PutTrigger of Trigger
@@ -48,7 +50,8 @@ type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equi
 
 type EffectContribution =
     { Passives: (Unlock option * Trigger) list
-      WeaknessBonuses: (Unlock option * string * Value) list }
+      WeaknessBonuses: (Unlock option * string * Value) list
+      DamagePolicyRules: (Unlock option * string * DamagePolicyRule) list }
 
 type EquipmentDefinition =
     { Id: string
@@ -105,6 +108,7 @@ type ConfiguredUnit =
       EquippedHp: int * int
       Skills: Map<string, Skill>
       WeaknessBonuses: Value list
+      DamagePolicyRules: DamagePolicyRule list
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
 
@@ -119,7 +123,8 @@ module Content =
         | SetSkillCooldown n -> { skill with Cooldown = n }
         | SetInputTargets policy -> { skill with InputTargets = policy }
         | SetApplicationBonus value -> { skill with ApplicationBonus = Some value }
-        | SetDamagePolicy policy -> { skill with DamagePolicy = policy }
+        | SetDamagePolicy policy -> { skill with DamagePolicy = policy; DamagePolicyRules = [] }
+        | AddDamagePolicyRule rule -> { skill with DamagePolicyRules = skill.DamagePolicyRules @ [rule] }
         | PutEffect(id, effect) -> { skill with Effects = put id effect skill.Effects }
         | RemoveEffect id -> { skill with Effects = List.filter (fst >> (<>) id) skill.Effects }
         | PutTrigger trigger ->
@@ -212,7 +217,8 @@ module Content =
                     Ok { Definition = definition; EquipmentDefinitions = equipmentDefinitions; UltimateSkill = definition.UltimateSkill
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
-                         WeaknessBonuses = innateBonuses @ equipmentBonuses })
+                         WeaknessBonuses = innateBonuses @ equipmentBonuses
+                         DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd) })
 
     let configure definition input = configureWithEquipment Map.empty definition input
 
@@ -434,9 +440,15 @@ module Scenario =
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
               AssistSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.AssistSkill)
-              SkillMetadata = fun actor choice ->
-                let skill = variant actor choice
-                skill.DamagePolicy.IsArea, skill.Classification
+              SkillMetadata = fun state action ->
+                let skill = variant action.ActorId action.Choice
+                let rules = skill.DamagePolicyRules @ units[action.ActorId].DamagePolicyRules
+                let resolve current (rule: DamagePolicyRule) =
+                    let matches = rule.Condition |> Option.map (EffectEvaluator.matchesInput state action) |> Option.defaultValue (Ok true)
+                    matches |> Result.map (fun active ->
+                        if active then Some(DamagePolicy.apply (defaultArg current skill.DamagePolicy) rule.Patches) else current)
+                rules |> List.fold (fun result rule -> Result.bind (fun current -> resolve current rule) result) (Ok None)
+                |> Result.map (fun policy -> (defaultArg policy skill.DamagePolicy).IsArea, skill.Classification, policy)
               CooldownSkills = fun actor ->
                 let unit = units[actor]
                 unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->

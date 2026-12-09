@@ -332,7 +332,52 @@ module Dsl =
         | Percentage,_ -> fail n "Gauge percentage points use %p"
         | _,expr -> expr
 
-    let private operation statuses skills allowInvoke n =
+    let private damageScope node =
+        match atom node with "area" -> true | "single" -> false | _ -> fail node "Expected single or area"
+
+    let private revivalBlocked node =
+        match atom node with
+        | "block_revival" -> true | "allow_revival" -> false
+        | _ -> fail node "Expected allow_revival or block_revival"
+
+    let private penetrationBonus node =
+        let value = ratio node
+        if value.Numerator < 0I then fail node "Penetration bonus cannot be negative"
+        value
+
+    let private responses node kinds =
+        let values = kinds |> List.map (fun kind ->
+            match atom kind with
+            | "counter" -> SuppressCounter | "revenge" -> SuppressRevenge | "swift_response" -> SuppressSwiftResponse
+            | _ -> fail kind "Expected counter, revenge, or swift_response")
+        let result = Set.ofList values
+        if result.Count <> values.Length then fail node "Duplicate suppressed response"
+        result
+
+    let private policyPatches node fields =
+        if List.isEmpty fields then fail node "Expected at least one damage policy change"
+        fields |> List.map (fun field ->
+            match parts field with
+            | "scope", [scope] -> SetArea(damageScope scope)
+            | "revival", [policy] -> SetRevivalBlocked(revivalBlocked policy)
+            | "penetration_bonus", [amount] -> SetPenetrationBonus(penetrationBonus amount)
+            | "suppress_responses", kinds when not kinds.IsEmpty -> AddSuppressedResponses(responses field kinds)
+            | "allow_responses", kinds when not kinds.IsEmpty -> RemoveSuppressedResponses(responses field kinds)
+            | "replace_suppressed_responses", kinds -> ReplaceSuppressedResponses(responses field kinds)
+            | _ -> fail field "Invalid damage policy change")
+
+    let private damagePolicyRule statuses node fields =
+        match fields with
+        | (Form(_, Atom(_, "when") :: _) as guard) :: patches ->
+            match snd(parts guard) with
+            | [test] ->
+                let test = condition statuses false test
+                if not (Target.isActionPolicyCondition test) then fail guard "Damage policy requires an action-start condition"
+                { Condition = Some test; Patches = policyPatches node patches }
+            | _ -> fail guard "Expected (when CONDITION)"
+        | _ -> { Condition = None; Patches = policyPatches node fields }
+
+    let rec private operation statuses skills allowInvoke n =
         let turns node =
             if (match node with Atom(_,s) -> s.EndsWith("%") | _ -> false) then
                 fail node "Cooldown turns are not percentages"
@@ -341,6 +386,15 @@ module Dsl =
                 fail node "Cooldown requires a nonnegative integral turn count"
             | expression -> expression
         match parts n with
+        | "with_damage_policy", fields when fields.Length >= 2 ->
+            let body = List.last fields
+            let patches = fields |> List.take (fields.Length - 1) |> policyPatches n
+            let command = operation statuses skills allowInvoke body
+            match command with
+            | DealDamage _ | DealCriticalDamage _ | DealDamageWith _ | DealScaledDamage _ | DealScaledDamageWith _
+            | DealIntegerDamage _ | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ | WithDamagePolicy _ ->
+                WithDamagePolicy(patches, command)
+            | _ -> fail body "with_damage_policy requires a damage or attack contact operation"
         | "attack_contact", [Atom(_, "prevent_responses")] -> MarkResponseProtectedHit
         | "attack_contact", [] -> MarkUnquantifiedHit false
         | "attack_contact", [Atom(_, "prevent_counter")] -> MarkUnquantifiedHit true
@@ -995,27 +1049,16 @@ module Dsl =
         let damagePolicy item =
             match snd(parts item) with
             | scope :: revival :: extra ->
-                let isArea = match atom scope with "area" -> true | "single" -> false | _ -> fail scope "Expected single or area"
-                let blocks = match atom revival with
-                             | "block_revival" -> true | "allow_revival" -> false
-                             | _ -> fail revival "Expected allow_revival or block_revival"
+                let isArea = damageScope scope
+                let blocks = revivalBlocked revival
                 let parse (penetration, suppressed) node =
                     match node with
                     | Atom _ when Option.isNone penetration ->
-                        let bonus = ratio node
-                        if bonus.Numerator < 0I then fail node "Penetration bonus cannot be negative"
-                        Some bonus, suppressed
+                        Some(penetrationBonus node), suppressed
                     | Form _ when Option.isNone suppressed ->
                         match parts node with
                         | "suppress_responses", kinds when not kinds.IsEmpty ->
-                            let responses = kinds |> List.map (fun kind ->
-                                match atom kind with
-                                | "counter" -> SuppressCounter | "revenge" -> SuppressRevenge
-                                | "swift_response" -> SuppressSwiftResponse
-                                | _ -> fail kind "Expected counter, revenge, or swift_response")
-                            let unique = Set.ofList responses
-                            if unique.Count <> responses.Length then fail node "Duplicate suppressed response"
-                            penetration, Some unique
+                            penetration, Some(responses node kinds)
                         | _ -> fail node "Expected suppress_responses KIND..."
                     | _ -> fail node "Duplicate damage policy option"
                 let penetration, suppressed = List.fold parse (None, None) extra
@@ -1029,6 +1072,7 @@ module Dsl =
             | "input_targets", _ -> SetInputTargets(inputPolicy item)
             | "application_bonus", [amount] -> SetApplicationBonus(value statuses true amount)
             | "damage_policy", _ -> SetDamagePolicy(damagePolicy item)
+            | "damage_policy_patch", fields -> AddDamagePolicyRule(damagePolicyRule statuses item fields)
             | "effect", [key;body] -> PutEffect(atom key,whole statuses skills body)
             | "disable", [key] -> RemoveEffect(atom key)
             | "trigger", _ -> PutTrigger(trigger statuses skills item)
@@ -1042,6 +1086,7 @@ module Dsl =
                 let mutable cooldownBeforeEffects = None
                 let mutable preventsResponses = None
                 let mutable damage = None
+                let mutable damageRules = []
                 let mutable classification = None
                 let mutable selectable = None
                 let mutable selectionCondition = None
@@ -1068,7 +1113,7 @@ module Dsl =
                         | _ -> ()
                         let patches = changes |> List.map (fun row ->
                             match fst(parts row) with
-                            | "effect" | "input_targets" | "damage_policy" -> change row
+                            | "effect" | "input_targets" | "damage_policy" | "damage_policy_patch" -> change row
                             | _ -> fail row "Burst can override an effect, target policy or damage policy")
                         tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
@@ -1086,7 +1131,10 @@ module Dsl =
                         selectionCondition <- Some predicate
                     | "input_targets",_ when inputTargets.IsNone ->
                         inputTargets <- Some(inputPolicy item)
-                    | "damage_policy",_ when damage.IsNone -> damage <- Some(damagePolicy item)
+                    | "damage_policy",_ when damage.IsNone ->
+                        damage <- Some(damagePolicy item)
+                        damageRules <- []
+                    | "damage_policy_patch", fields -> damageRules <- damagePolicyRule statuses item fields :: damageRules
                     | "skill_class", [kind] when classification.IsNone ->
                         classification <-
                             match atom kind with
@@ -1101,6 +1149,7 @@ module Dsl =
                            PreventsEnemyResponses = defaultArg preventsResponses false
                            ChainCost = defaultArg chainCost 0
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
+                           DamagePolicyRules = List.rev damageRules
                            SelectionCondition = selectionCondition
                            Classification = classification
                            Effects = effects |> List.map (fun (id,_,body) -> id,body); Triggers = triggers; Burst = tiers }
@@ -1207,26 +1256,36 @@ module Dsl =
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
-        let name, passives, bonuses =
-            fields |> List.fold (fun (name, passives, bonuses) field ->
-                let passive gate body = name, (gate, trigger statuses Set.empty body, field) :: passives, bonuses
-                let bonus gate key amount = name, passives, (gate, atom key, value statuses true amount, field) :: bonuses
+        let name, passives, bonuses, policyRules =
+            fields |> List.fold (fun (name, passives, bonuses, policyRules) field ->
+                let passive gate body = name, (gate, trigger statuses Set.empty body, field) :: passives, bonuses, policyRules
+                let bonus gate key amount = name, passives, (gate, atom key, value statuses true amount, field) :: bonuses, policyRules
                 match parts field with
                 | "display_name", words when Option.isNone name && not words.IsEmpty ->
-                    Some(String.concat " " (List.map atom words)), passives, bonuses
+                    Some(String.concat " " (List.map atom words)), passives, bonuses, policyRules
                 | "passive", [body] -> passive None body
                 | "passive", [gate; body] -> passive (Some(unlockCondition gate)) body
                 | "wg_bonus", [key; amount] -> bonus None key amount
                 | "wg_bonus", [key; gate; amount] -> bonus (Some(unlockCondition gate)) key amount
-                | _ -> fail field "Expected equipment display_name, passive or wg_bonus") (None, [], [])
+                | "damage_policy_patch", key :: changes ->
+                    let gate, patches =
+                        match changes with
+                        | (Form(_, Atom(_, ("equipment" | "growth")) :: _) as gate) :: rest -> Some(unlockCondition gate), rest
+                        | _ -> None, changes
+                    let rule = damagePolicyRule statuses field patches
+                    name, passives, bonuses, (gate, atom key, rule, field) :: policyRules
+                | _ -> fail field "Expected equipment display_name, passive, wg_bonus or damage_policy_patch") (None, [], [], [])
         passives |> List.rev |> List.map (fun (gate, trigger, node) -> (trigger.Id, gate), node, ())
         |> unique "equipment trigger declaration" |> ignore
         bonuses |> List.rev |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
         |> unique "equipment WG bonus declaration" |> ignore
+        policyRules |> List.rev |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
+        |> unique "equipment damage policy declaration" |> ignore
         { Id = id; DisplayName = name
           Contribution =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
-              WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount) } }
+              WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
+              DamagePolicyRules = policyRules |> List.rev |> List.map (fun (gate, key, rule, _) -> gate, key, rule) } }
 
     let private topLevel nodes =
         let pick name =

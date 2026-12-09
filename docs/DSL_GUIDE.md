@@ -284,9 +284,50 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
   (if (and (not (action_area)) (not (action_kind assist))) 1 0))
 ```
 
-`wg_bonus`는 장착 조건에 맞는 효과식을 모아 스킬 실행 중 `wg_damage`의 기존 양수 값에 합산한다. WG 효과가 없는 스킬이나 0인 차감은 그대로 처리한다. `action_area`는 해당 스킬·버스트에 선언된 피해 정책의 범위이고, `action_kind`와 `burst_level`은 현재 실행 중인 스킬을 읽는다. 대상 수 또는 개별 피해 요청의 동적 정책으로 범위를 재분류하는 경우는 후속 피해 정책 계약에서 다룬다. 차감 결과는 기존 행동·대상당 한도에 따라 정산한다. [장비 조립과 Import](OUTERPLANE_IMPORT.md#장착-효과와-강화-입력)
+`wg_bonus`는 장착 조건에 맞는 효과식을 모아 스킬 실행 중 `wg_damage`의 기존 양수 값에 합산한다. WG 효과가 없는 스킬이나 0인 차감은 그대로 처리한다. `action_area`는 행동 시작 시 확정된 피해 정책의 범위이고, `action_kind`와 `burst_level`은 현재 실행 중인 스킬을 읽는다. 차감 결과는 기존 행동·대상당 한도에 따라 정산한다. [장비 조립과 Import](OUTERPLANE_IMPORT.md#장착-효과와-강화-입력)
 
 `(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
+
+### 피해 정책 패치
+
+`(damage_policy_patch [(when CONDITION)] PATCH ...)`를 스킬, `level`, `unlock`, `burst`에 선언한다. 콘텐츠 구성 순서는 스킬 기본 → 스킬 레벨 → 일치하는 해금 선언 순 → 선택 버스트까지 낮은 단계부터 누적 → 장비 ID 순의 공통 장비다. 기존 `damage_policy`는 전체를 교체하고 해당 지점까지 쌓인 스킬 패치를 지운다. 스칼라 속성은 마지막으로 적용한 값이 우선한다. 반응 목록의 합집합, 차집합, 전체 교체는 각각 명시한다. 이 순서는 엔진의 콘텐츠 구성 계약이다.
+
+| 패치 | 적용 |
+| --- | --- |
+| `(scope single)`, `(scope area)` | 공격 범위 |
+| `(revival allow_revival)`, `(revival block_revival)` | 치명 피해의 부활 허용 여부 |
+| `(penetration_bonus 20%)` | 기존 스탯 피해 관통력 가산분 |
+| `(suppress_responses counter revenge swift_response)` | 지정 억제 추가 |
+| `(allow_responses counter)` | 지정 억제 제거 |
+| `(replace_suppressed_responses revenge)` | 집합 교체. 인수를 생략하면 집합 비움 |
+
+조건은 행동 시작 시 한 번 평가한다. 행동자의 상태·중첩, 상태로 표현한 형태, 스킬 ID, 버스트 단계와 현재 행동 종류 등을 읽을 수 있다. 장비 성급·강화, 초월 및 스킬 레벨에 따른 패치의 공급은 기존 구성 단계를 사용한다. 실제 피해 대상, 현재 사건, 현재 행동의 산출 범위는 이 시점의 조건에서 읽을 수 없다. 대상 수와 무관하게 `action_area`와 행동 Trace의 범위가 고정된다.
+
+아래 조각은 D4용 합성 예다. 루나의 극야를 `polar` 상태로 표현하고 공통 장비의 강화 10에서 S3에 반격 억제만 추가한다. `equipment`의 패치는 `(damage_policy_patch EFFECT_ID [GATE] [(when CONDITION)] PATCH ...)` 형식을 사용한다. 동일 장비 내 같은 ID는 C3.1의 마지막 일치 선언으로 교체할 수 있다.
+
+```lisp
+(skill s3 (input_targets enemies 1)
+  (damage_policy single allow_revival)
+  (damage_policy_patch (when (has_status actor polar)) (scope area))
+  (effect hit
+    (if (action_area) (targets enemies (damage 20)) (targets chosen (damage 20)))))
+(equipment moon-seal
+  (damage_policy_patch restraint (equipment moon-seal (enhancement 10))
+    (when (skill s3)) (suppress_responses counter)))
+```
+
+비엘라 방식의 합성 예에서는 초월이 추가하는 세 반응 억제가 버스트의 범위 패치를 거쳐 유지된다.
+
+```lisp
+(skill s1 (input_targets enemies 1)
+  (burst 1 100 0)
+  (burst 2 150 0)
+  (burst 3 200 0 (damage_policy_patch (scope area))))
+(unlock (growth 6) s1
+  (damage_policy_patch (suppress_responses counter revenge swift_response)))
+```
+
+`(with_damage_policy PATCH ... OPERATION)`은 `targets`나 `each` 안에서 피해 또는 접촉 연산 하나를 감싼다. 기존 `if`·`when`과 조합하면 연산 시점의 상태나 대상을 참조할 수 있다. 예를 들어 `(each enemies (when (has_status target marked) (with_damage_policy (scope area) (damage 20))))`는 해당 요청의 범위만 변경한다. 피해·접촉의 `event_area`는 요청 정책을 읽고, `action_area`와 원인 행동 Trace는 시작 정책을 유지한다. [피해 정책의 실행 경계](ENGINE_GUIDE.md#피해-정책의-실행-경계)
 
 ## 체인 공격
 

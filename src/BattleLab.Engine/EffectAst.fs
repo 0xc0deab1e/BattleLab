@@ -123,41 +123,46 @@ module EffectAst =
               RandomOrder = false
               Limit = None }
 
-        let rec private validTarget scoped target =
+        let rec private validTarget actionPolicy scoped target =
             not target.RandomOrder
             && (match target.Source with
                 | Self | Allies | OtherAllies | Enemies -> true
-                | RoleTarget role -> validRole scoped role
+                | RoleTarget role -> validRole actionPolicy scoped role
                 | _ -> false)
-            && List.forall (validCondition true) target.Filters
-        and private validRole scoped = function
+            && List.forall (validCondition actionPolicy true) target.Filters
+        and private validRole actionPolicy scoped = function
             | Actor | ActionActor | EffectOwner -> true
             | CurrentTarget -> scoped
-            | Single target -> validTarget scoped target
+            | Single target -> validTarget actionPolicy scoped target
             | _ -> false
-        and private validValue scoped = function
+        and private validValue actionPolicy scoped = function
             | Number _ -> true
-            | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole scoped role
-            | StatusStacksOf(role,_) | ShieldRemaining role -> validRole scoped role
-            | StatusCount(role,_) -> validRole scoped role
-            | DotCount(role,_,source) -> validRole scoped role && Option.forall (validRole scoped) source
-            | TargetCount target | DeathCount target -> validTarget scoped target
+            | BurstLevel -> actionPolicy
+            | StatOf(role,_) | BaseStatOf(role,_) | HpRatio role -> validRole actionPolicy scoped role
+            | StatusStacksOf(role,_) | ShieldRemaining role -> validRole actionPolicy scoped role
+            | StatusCount(role,_) -> validRole actionPolicy scoped role
+            | DotCount(role,_,source) -> validRole actionPolicy scoped role && Option.forall (validRole actionPolicy scoped) source
+            | TargetCount target | DeathCount target -> validTarget actionPolicy scoped target
             | Add(a,b) | Subtract(a,b) | Multiply(a,b) | Divide(a,b) ->
-                validValue scoped a && validValue scoped b
+                validValue actionPolicy scoped a && validValue actionPolicy scoped b
             | IfValue(test,a,b) ->
-                validCondition scoped test && validValue scoped a && validValue scoped b
+                validCondition actionPolicy scoped test && validValue actionPolicy scoped a && validValue actionPolicy scoped b
             | _ -> false
-        and private validCondition scoped = function
-            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole scoped role
-            | HasElementAdvantage(a,b) | SameElement(a,b) -> validRole scoped a && validRole scoped b
-            | Compare(a,_,b) -> validValue scoped a && validValue scoped b
-            | IsEmpty target -> validTarget scoped target
-            | And(a,b) | Or(a,b) -> validCondition scoped a && validCondition scoped b
-            | Not test -> validCondition scoped test
+        and private validCondition actionPolicy scoped = function
+            | ActionKindIs _ | SkillIs _ -> actionPolicy
+            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
+            | HasElementAdvantage(a,b) | SameElement(a,b) -> validRole actionPolicy scoped a && validRole actionPolicy scoped b
+            | Compare(a,_,b) -> validValue actionPolicy scoped a && validValue actionPolicy scoped b
+            | IsEmpty target -> validTarget actionPolicy scoped target
+            | And(a,b) | Or(a,b) -> validCondition actionPolicy scoped a && validCondition actionPolicy scoped b
+            | Not test -> validCondition actionPolicy scoped test
             | _ -> false
 
-        let isInputSelector target = validTarget false target
-        let isInputCondition test = validCondition false test
+        let isInputSelector target = validTarget false false target
+        let isInputCondition test = validCondition false false test
+        let isActionPolicyCondition test = validCondition true false test
+
+    type DamagePolicyRule = { Condition: Condition option; Patches: DamagePolicyPatch list }
 
     type SkillDamage =
         { Scaling: Value
@@ -208,6 +213,7 @@ module EffectAst =
         | DealScaledDamage of SkillDamage
         | DealScaledDamageWith of SkillDamage * SkillDamageBonus list
         | DealIntegerDamage of IntegerSkillDamage
+        | WithDamagePolicy of DamagePolicyPatch list * Operation
         | DealDotDamage of scaling: Value * permille: Value * flatPierce: Value
         | ExplodeDots of DotSelector * UnitReference option * permille: Value * consume: bool * shorten: Value
         | RestoreHp of Value
