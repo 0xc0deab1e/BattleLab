@@ -171,6 +171,8 @@ module internal Projection =
                 "weakness_gauge_changed",obj ["unitId",str id; "before",intNode before; "after",intNode after; "actionId",optional actionId origin]
             | BreakEntered id -> "break_entered",obj ["unitId",str id]
             | BreakRecovered id -> "break_recovered",obj ["unitId",str id]
+            | ChainPointsChanged(team,before,after) ->
+                "chain_points_changed",obj ["team",str team; "before",intNode before; "after",intNode after]
             | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
             | UnquantifiedAttackHit(trace,id,prevented) -> contact trace id prevented []
             | CriticalAttackContact(trace,id,prevented,critical) -> contact trace id prevented ["critical",flag critical]
@@ -254,6 +256,8 @@ module internal Projection =
         obj ["units",array unit battle.Order; "turnsConsumed",str(string battle.TurnsConsumed)
              "time",rational battle.Time; "nextStatusId",str(string battle.NextStatusId)
              "drawCount",str(string battle.Random.DrawCount); "extraTurn",optional str battle.ExtraTurn
+             yield! if battle.TeamChainPoints.IsEmpty then [] else
+                       ["teamChainPoints", battle.TeamChainPoints |> Map.toList |> List.map (fun (id, cp) -> id,intNode cp) |> obj]
              "seed",str(string seed); "turnLimit",intNode limit]
 
     let decision presentation (row: SimulationDecision) =
@@ -266,7 +270,8 @@ module internal Projection =
                 | SelectTargets(_,n) -> "select",intNode n
             obj ["skillId",str option.SkillId; "policy",str kind; "count",count
                  "eligibleTargets",array str option.EligibleTargets; "burstLevel",intNode option.BurstLevel
-                 "apCost",intNode option.ApCost; "available",flag option.Available]
+                 "apCost",intNode option.ApCost; "available",flag option.Available
+                 yield! if option.CpCost > 0 then ["cpCost",intNode option.CpCost] else []]
         obj ["actorId",str row.Action.Turn.ActorId; "turnSource",label row.Action.Turn.Source
              "turn",str(string (row.Action.State.TurnsConsumed + 1L))
              "options",array skill row.Options

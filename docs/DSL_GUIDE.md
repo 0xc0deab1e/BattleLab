@@ -236,3 +236,7 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 `integer_damage`의 `(pierce_rate (if (element_is target fire) 300 0))`는 선택된 각 대상의 유효 속성을 읽고 공격 관통에 퍼밀 보정을 더한다. 기존 `damage_rate`와 `application_bonus`도 대상 조건식을 쓸 수 있다. 장비 보정을 해당 조립 상태에만 추가하려면 `(unlock (equipment ID manual) SKILL ...)` 또는 `(equipment ID assembled)`를 사용한다. 양쪽 입력에서 필요한 대상 한정 효과는 기존 `(equipment ID)`를 사용한다. 조립기에 이미 들어간 수치는 콘텐츠가 해당 경계를 선언한다.
 
 `(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
+
+`(targets self (cp 12))`는 지정한 대상이 속한 팀의 체인 포인트를 변경한다. 기본값은 0이다. `(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. AP, 행동 게이지, 최대치와 획득 규칙은 별도다. 기본 턴 수급, 전용장비·탈리스만 수급, 게임 기본 상한과 시작값은 선언에서 지정한다.
+
+체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)

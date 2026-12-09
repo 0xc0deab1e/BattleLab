@@ -208,6 +208,7 @@ module Dsl =
                 match atom name with
                 | "selected" -> Selected | "reaction" -> Reaction | "counter" -> Counter
                 | "death_reaction" -> DeathReaction | "follow_up" -> FollowUp | "invoked" -> Invoked | "assist" -> Assist
+                | "chain_member" -> ChainMember
                 | "revenge" -> Revenge | "swift_response" -> SwiftResponse
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
@@ -337,6 +338,7 @@ module Dsl =
         | "ap", [amount] -> ChangeActionPoints(value statuses true amount)
         | "wg_damage", [amount] -> DealWeaknessDamage(value statuses true amount)
         | "restore_wg", [] -> RestoreWeakness
+        | "cp", [amount] -> ChangeChainPoints(value statuses true amount)
         | "extend_buffs", [amount] -> ExtendBuffs(turns amount)
         | "extend_debuffs", [amount] -> ExtendDebuffs(turns amount)
         | "shorten_buffs", [amount] -> ShortenBuffs(turns amount)
@@ -433,6 +435,7 @@ module Dsl =
             match parts option with
             | "damage_rate", [rate] -> AssistAttack(value statuses true rate)
             | _ -> fail option "Expected (damage_rate VALUE)"
+        | "chain_member", [skill] -> UseChainMember(atom skill)
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with
@@ -966,6 +969,7 @@ module Dsl =
         let definitions =
             declarations |> Map.map (fun key items ->
                 let mutable cooldown = None
+                let mutable chainCost = None
                 let mutable inputTargets = None
                 let mutable cooldownBeforeEffects = None
                 let mutable preventsResponses = None
@@ -1000,6 +1004,7 @@ module Dsl =
                             | _ -> fail row "Burst can override an effect, target policy or damage policy")
                         tiers <- tiers @ [{ Cost = cost; MinimumGrowth = minimumGrowth; Changes = patches }]
                     | "cooldown",[count] when cooldown.IsNone -> cooldown <- Some(natural count)
+                    | "chain_cost",[cost] when chainCost.IsNone -> chainCost <- Some(integer 1 Int32.MaxValue cost)
                     | "slot",[value] when slot.IsNone -> slot <- Some(integer 1 3 value)
                     | "display_name",words when not display && not words.IsEmpty ->
                         words |> List.iter (atom >> ignore)
@@ -1026,6 +1031,7 @@ module Dsl =
                 { Base = { Id = key; Cooldown = cooldown |> Option.defaultValue 0
                            SetCooldownBeforeEffects = defaultArg cooldownBeforeEffects false; InputTargets = inputTargets |> Option.defaultValue Unrestricted
                            PreventsEnemyResponses = defaultArg preventsResponses false
+                           ChainCost = defaultArg chainCost 0
                            Selectable = defaultArg selectable true; ApplicationBonus = None; DamagePolicy = defaultArg damage DamagePolicy.standard
                            SelectionCondition = selectionCondition
                            Classification = classification

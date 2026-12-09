@@ -308,6 +308,7 @@ module internal BuffApplication =
 
 type BattleState =
     { Units: Map<string, BattleUnit>
+      TeamChainPoints: Map<TeamId, int>
       Order: string list
       Time: Rational
       TurnsConsumed: int64
@@ -344,6 +345,7 @@ type ActionKind =
     | Reaction
     | DeathReaction
     | Assist
+    | ChainMember
 
 type LifeFilter = LivingOnly | DeadOnly | AnyLifeState
 
@@ -550,6 +552,7 @@ type BattleEvent =
     | WeaknessGaugeChanged of unitId: string * before: int * after: int * action: ActionId option
     | BreakEntered of unitId: string
     | BreakRecovered of unitId: string
+    | ChainPointsChanged of team: TeamId * before: int * after: int
     | EnteredBattle of unitId: string
     | TurnAcquired of BattleTurn
     | TurnStarted of BattleTurn
@@ -686,6 +689,7 @@ type BattleOperation =
     | ModifyActionPoints of targetId: string * delta: int
     | ReduceWeaknessGauge of targetId: string * amount: int
     | RestoreWeaknessGauge of targetId: string
+    | ModifyChainPoints of unitId: string * delta: int
     | ModifyGauge of targetId: string * delta: Rational
     | SetGauge of targetId: string * value: Rational
     | GrantExtraTurn of targetId: string
@@ -717,6 +721,7 @@ type BattleOperation =
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
     | QueueAssist of actorId: string * targetId: string * damageRate: int
+    | QueueChainMember of actorId: string * skillId: string * targetIds: string list
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =

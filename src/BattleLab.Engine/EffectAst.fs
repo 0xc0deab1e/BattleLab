@@ -189,6 +189,7 @@ module EffectAst =
         | ChangeActionPoints of Value
         | DealWeaknessDamage of Value
         | RestoreWeakness
+        | ChangeChainPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
@@ -229,6 +230,7 @@ module EffectAst =
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
         | AssistAttack of damageRate: Value
+        | UseChainMember of skillId: string
 
     type ApplicationPolicy =
         { Kind: ApplicationKind

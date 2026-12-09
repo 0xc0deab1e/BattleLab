@@ -549,6 +549,11 @@ module EffectEvaluator =
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
         | DealWeaknessDamage value -> integerValue "WG damage" 0 value (fun amount -> ReduceWeaknessGauge(target.Id, amount))
         | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
+        | ChangeChainPoints value ->
+            evaluate current value |> Result.bind (fun amount ->
+                if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue
+                   || amount.Numerator > bigint System.Int32.MaxValue then Error(InvalidEffectValue("CP change", amount))
+                else Ok(ModifyChainPoints(target.Id, int amount.Numerator)))
         | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
         | ExtendDebuffs value -> integerValue "debuff extension" 0 value (fun turns -> ExtendFiniteDebuffs(target.Id, turns))
         | ShortenBuffs value -> integerValue "buff duration reduction" 0 value (fun turns -> ReduceBuffDurations(target.Id, turns))
@@ -623,6 +628,7 @@ module EffectEvaluator =
             match context.Action.Choice.Targets with
             | [id] -> integerValue "assist damage rate" 0 damageRate (fun rate -> QueueAssist(target.Id, id, rate))
             | ids -> Error(ExpectedSingleTarget ids.Length)
+        | UseChainMember skill -> Ok(QueueChainMember(target.Id, skill, context.Action.Choice.Targets))
 
     /// Evaluate targets in isolation, for example inside BattleRules.ResolveTargets.
     let internal resolveTargetsWithRoles state action roles target =

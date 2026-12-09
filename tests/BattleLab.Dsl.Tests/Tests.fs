@@ -123,6 +123,46 @@ let targetScopedPierceAndGearApplyOnlyOnTheDeclaredStatSource equipped assembled
     eq (200-fireDamage,150) (result.State.Units["f"].Hp,result.State.Units["w"].Hp)
     eq 0I result.State.Random.DrawCount
 
+let chainFixture = """
+(unit lead (stats (speed 150) (max_hp 100))
+ (passive (trigger start entered_battle owner 1 (targets self (cp INITIAL))))
+ (skill wait (input_targets none))
+ (skill chain (chain_cost 10) (input_targets enemies 1)
+  (effect turns (sequence
+   (targets (highest other_allies attack 1) (chain_member join))
+   (targets (lowest other_allies attack 1) (chain_member join))
+   (targets (highest other_allies attack 1) (chain_member join))))))
+(unit helper (stats (speed 50) (max_hp 100))
+ (skill join (selectable false) (input_targets enemies 1)
+  (effect hit (targets chosen (damage (stat actor attack))))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a lead blue (gauge 100) (ap 17))
+ (fighter l helper blue (attack 2)) (fighter h helper blue (attack 5)) (fighter b dummy red)
+ (act a chain b))
+"""
+
+[<TestCase(9,false)>]
+[<TestCase(12,true)>]
+let chainCostAndMemberOrderUseTheDecisionContract initial allowed =
+    let scenario = chainFixture.Replace("INITIAL",string initial) |> load |> ok
+    let prepared = Scenario.prepare scenario |> ok
+    match Scenario.advance prepared |> ok with
+    | InputRequired decision ->
+        eq allowed (Battle.enumerateChoices decision.Action |> Seq.exists (fun choice -> choice.SkillId = "chain"))
+    | fixture -> Assert.Fail(sprintf "Expected a decision: %A" fixture)
+    match Scenario.runDetailed scenario with
+    | Ok result when allowed ->
+        eq [("blue",0,12); ("blue",12,2)] (result.Events |> List.choose (function
+            | ChainPointsChanged(team,before,after) -> Some(team,before,after)
+            | _ -> None))
+        eq ["h";"l"] (result.Events |> List.choose (function
+            | SkillUsed trace when trace.Action.Kind = ChainMember -> Some trace.Action.ActorId
+            | _ -> None))
+        eq (17,93,1L) (result.State.Units["a"].ActionPoints,result.State.Units["b"].Hp,result.State.TurnsConsumed)
+        eq 2 result.State.TeamChainPoints["blue"]
+    | Error(ScenarioRunError.Engine(UnavailableSkill("a", "chain"))) when not allowed -> ()
+    | fixture -> Assert.Fail(sprintf "Unexpected chain result: %A" fixture)
+
 [<TestCase("all", 120, 120, 120, 120)>]
 [<TestCase("light dark", 80, 100, 120, 120)>]
 let attackAdvantageIsResolvedPerTargetAcrossBothFormulas elements water fire light dark =
