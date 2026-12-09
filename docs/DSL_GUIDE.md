@@ -242,11 +242,42 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 `(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
 
-`(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 선택 가능하며 선택한 행동의 첫 효과로 한 번 소비한다. 초기값·상한과 사건별 수급은 [AP·CP 자원 규칙](#apcp-자원-규칙)에서 설정한다.
-
-체인 개시 스킬은 `(targets (highest other_allies attack 1) (chain_member join))`과 같은 효과를 선언 순서대로 배치한다. 각 참가자는 개시 행동에서 한 번 예약되며 원래 선택 대상을 넘겨받는다. 참가 행동은 직접 선택 턴, AP 또는 별도 CP를 소비하지 않으며 기존 스킬 실행·대상 검사를 사용한다. 팀 구성에 따른 스타터·컴패니언·피니셔 순서를 비롯한 인게임 자동 선정은 콘텐츠가 근거에 따라 명시한다. [체인 용어](https://outerpedia.com/guides/general-guides/terminology)
-
 `(damage_policy single allow_revival (suppress_responses counter swift_response))`는 정량 공격의 피해 문맥에서 지정한 적 반응만 억제한다. `revenge`도 개별 지정할 수 있다. 피해·판정·기존 사건과 아군 및 공격자 효과는 유지한다. 같은 `damage_policy`를 스킬 강화·버스트·해금 변경에 배치해 스킬 단계나 장비 조건을 지정한다. 행동 전체의 기존 `prevents_enemy_responses` 및 비정량 접촉 보호와 별개의 적용 범위다.
+
+## 체인 공격
+
+`(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 직접 선택할 수 있다. 양수 비용은 선택한 행동의 첫 효과로 한 번 지불한다. `(chain_member SKILL)`은 참가자 자신의 스킬을 예약한다. `(chain_member SKILL SELECTOR)`는 참가자에게 별도 대상 선택자를 지정한다. `SELECTOR`는 실행 시 참가자 기준으로 평가하며, `chosen`은 언제나 개시 행동의 원래 선택 목록이다. 선택 결과는 참가 스킬의 `input_targets`를 만족해야 한다. 대상 선택자가 없으면 원래 대상을 계승한다. 대상 입력이 없는 참가 스킬은 `(input_targets none)`과 자체 대상 효과를 사용할 수 있다.
+
+`select_when`에서 참가 후보의 수와 생존 조건을 선언한다. `allies`는 개시자와 같은 팀의 생존 참가자를 세고, `(life allies any)`는 사망한 참가자도 포함한다. 아래 조건이라면 팀이 정확히 네 명이고 전원이 살아 있을 때만 개시할 수 있다. 조건에 실패하면 선택지에서 제외되므로 CP를 소비하지 않는다. 실제로 예약하는 참가자는 `chain_member` 효과가 정한다.
+
+행동권을 사용한 개시 스킬은 예약만 수행할 수 있다. 개시자도 공격하게 하려면 `(targets self (chain_member SKILL))`을 원하는 위치에 배치한다. 아래 `starter`, `companion`, `finisher`는 합성 편성의 대상 표시용 상태다. 개시자와 표시된 아군 셋으로 구성한 팀에서 Starter, Companion, 개시자의 참가 스킬, Finisher 순으로 진행한다.
+
+```lisp
+(skill start
+  (input_targets none) (chain_cost 10)
+  (select_when (and (= (target_count allies) 4)
+                    (= (target_count (life allies any)) 4)))
+  (effect lineup (sequence
+    (targets (where other_allies (has_status target starter)) (chain_member first-hit))
+    (targets (where other_allies (has_status target companion)) (chain_member join))
+    (targets self (chain_member join))
+    (targets (where other_allies (has_status target finisher)) (chain_member finish)))))
+```
+
+`chain_position`은 1부터 시작하는 예정 순번이고 `chain_count`는 전체 예약 인원이다. `chain_previous`와 `chain_next`는 직전·직후 예정 참가자를 선택한다. 첫 참가의 이전 대상과 마지막 참가의 다음 대상은 빈 목록이며, 기본 대상 생존 필터를 적용한다. 예약이 취소돼도 순번과 이웃은 유지된다. 참가 스킬과 참가 행동을 직접 관측한 Trigger에서 이 값을 읽을 수 있다. 체인 문맥 밖에서는 숫자 값이 0이고 대상 목록은 비어 있다.
+
+역할은 콘텐츠의 스킬과 조건으로 표현한다. Starter 전용 효과는 `(when (= chain_position 1) ...)`, Finisher 전용 효과는 `(when (= chain_position chain_count) ...)`로 참가 스킬 안에서 제한한다. Companion 전용 효과에는 순번 조건이 필요 없다. 일반 실행과 공유하는 Finisher 효과에는 `(> chain_position 0)`도 확인한다. 예를 들어 Starter 스킬은 기존 광역 공격을 사용하고 첫 순번에서만 다음 예정 참가자에게 명시적 AP를 지급할 수 있다.
+
+```lisp
+(skill first-hit (selectable false) (input_targets none)
+  (damage_policy area allow_revival)
+  (effect area (targets enemies (damage 10)))
+  (effect starter-bonus (when (= chain_position 1) (targets chain_next (ap 2)))))
+```
+
+참가 스킬 ID는 참가자 정의에서 확인하며 `(selectable false)`로 직접 선택을 숨길 수 있다. `self`로 예약한 미정의 스킬은 정의 목록을 알 수 있을 때 DSL 검사에서 거부한다. 동적으로 고른 참가자가 스킬을 갖고 있지 않거나 대상 계약을 만족하지 못하면 그 참가만 취소된다. 참여 자격은 개시자와 같은 팀으로 제한하고, 중복 예약은 개시 행동 안에서 첫 번째 선언을 유지한다. Trigger는 `(event_action_kind chain_member)`와 `(event_skill SKILL)`로 참가 행동을 관측한다. [자원 설정](#apcp-자원-규칙) · [사건 및 사망 정산](ENGINE_GUIDE.md#체인-공격-실행-경계)
+
+C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind chain_member)`로 범위를 제한한다. 기존 `skill_used`는 개시 스킬과 참가 스킬 각각에서 발생하므로, 개시 스킬을 포함해야 하는 보상은 별도로 명시한다. 여러 적을 타격해도 공격마다 한 번 지급하려면 `(per_action 1)`을 사용한다.
 
 ## AP·CP 자원 규칙
 

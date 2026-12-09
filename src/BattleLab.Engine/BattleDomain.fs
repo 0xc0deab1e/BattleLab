@@ -417,10 +417,17 @@ type ActionId =
 
 type SkillClassification = AttackSkill | NonAttackSkill
 
+type ChainParticipation =
+    { Position: int
+      Count: int
+      PreviousActorId: string option
+      NextActorId: string option }
+
 type ActionTrace =
     { Id: ActionId
       Action: PendingAction
       ParentAction: ActionId option
+      Chain: ChainParticipation option
       TriggerId: string option
       PreventsEnemyResponses: bool
       IsArea: bool
@@ -648,6 +655,7 @@ type EffectRoles =
     { TurnActorId: string option
       OwnerId: string
       TriggerEvent: TriggerEvent option
+      Chain: ChainParticipation option
       Status: StatusInstance option
       ActionId: ActionId option
       TriggerId: string option }
@@ -740,7 +748,7 @@ type BattleOperation =
     | QueueFollowUp of actorId: string * ActionChoice
     | QueueSkill of SkillInvocation
     | QueueAssist of actorId: string * targetId: string * damageRate: int
-    | QueueChainMember of actorId: string * skillId: string * targetIds: string list
+    | QueueChainMember of actorId: string * skillId: string * targetIds: string list * targetOverride: (BattleState -> Result<TargetResolution, EffectEvaluationError>) option
     | RunEffectProgram of EffectProgram
 
 and EffectProgram =

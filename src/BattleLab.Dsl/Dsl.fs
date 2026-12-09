@@ -135,6 +135,8 @@ module Dsl =
     let rec private value statuses scoped n =
         match n with
         | Atom(_, "burst_level") -> BurstLevel
+        | Atom(_, "chain_position") -> ChainPosition
+        | Atom(_, "chain_count") -> ChainCount
         | Atom(_, "status_value") -> StatusValue
         | Atom(_, "status_stacks") -> StatusStacks
         | Atom(_, "status_value_at_event") -> StatusValueAtEvent
@@ -243,6 +245,7 @@ module Dsl =
             match atom id with
             | "chosen" -> Chosen | "self" -> Self | "allies" -> Allies | "other_allies" -> OtherAllies
             | "enemies" -> Enemies | "previous" -> PreviousTargets
+            | "chain_previous" -> PreviousChainMember | "chain_next" -> NextChainMember
             | _ -> fail id "Unknown target selector"
         match n with
         | Atom _ -> Target.create (source n)
@@ -447,7 +450,13 @@ module Dsl =
             match parts option with
             | "damage_rate", [rate] -> AssistAttack(value statuses true rate)
             | _ -> fail option "Expected (damage_rate VALUE)"
-        | "chain_member", [skill] -> UseChainMember(atom skill)
+        | "chain_member", skill :: args ->
+            let id = if allowInvoke && not (Set.isEmpty skills) then reference skills skill else atom skill
+            if String.IsNullOrWhiteSpace id then fail skill "Expected a participant skill ID"
+            match args with
+            | [] -> UseChainMember(id, None)
+            | [selector] -> UseChainMember(id, Some(target statuses selector))
+            | _ -> fail n "Expected chain_member SKILL [SELECTOR]"
         | "invoke", id :: args ->
             let skill = if allowInvoke && not (Set.isEmpty skills) then reference skills id else atom id
             match args with

@@ -33,7 +33,12 @@ module internal Projection =
     let private actionTrace (row: ActionTrace) =
         obj ["actionId",actionId row.Id; "action",action row.Action
              "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId
-             "isArea",flag row.IsArea; "skillClassification",optional label row.SkillClassification]
+             "isArea",flag row.IsArea; "skillClassification",optional label row.SkillClassification
+             yield! row.Chain |> Option.map (fun chain ->
+                 let participation =
+                     obj ["position",intNode chain.Position; "count",intNode chain.Count
+                          "previousActorId",optional str chain.PreviousActorId; "nextActorId",optional str chain.NextActorId]
+                 "chainParticipation", participation) |> Option.toList]
 
     let duration (definition: StatusPolicy) =
         let kind, ending =

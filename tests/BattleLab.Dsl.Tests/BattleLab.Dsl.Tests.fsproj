@@ -3,6 +3,7 @@
  <ItemGroup>
   <Compile Include="Tests.fs" />
   <Compile Include="ResourceTests.fs" />
+  <Compile Include="ChainExecutionTests.fs" />
   <Compile Include="OuterplaneAssistTests.fs" />
   <Compile Include="OuterplaneDotAndTransferTests.fs" />
   <Compile Include="OuterplaneGearBoundaryTests.fs" />
