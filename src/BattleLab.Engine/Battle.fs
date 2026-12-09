@@ -29,6 +29,7 @@ type private TurnExecution =
       Failure: BattleError option
       IsSettled: bool
       PendingDeaths: DamageContext list
+      ChainOpener: ActionTrace option
       FollowUps: PendingReaction list
       Reactions: PendingReaction list
       PendingActionsProcessed: int }
@@ -205,7 +206,7 @@ module Battle =
     let private isActionBlocked unit =
         unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksAction)
 
-    let private canAct unit =
+    let canAct unit =
         alive unit && not (isActionBlocked unit)
         && not (unit.WeaknessGauge |> Option.exists (fun gauge -> gauge.Current = 0))
 
@@ -223,7 +224,7 @@ module Battle =
         let actor = turn.ActorId
         let basicOnly = state.Units[actor].Statuses |> StatusInstance.all |> Seq.exists (_.Definition.SelectBasicSkillOnly)
         if (basicOnly || not (provokingSources state turn).IsEmpty) && contract.BasicSkill actor <> Some choice.SkillId then Ok false
-        else contract.SelectionAllowed state actor choice
+        else contract.SelectionAllowed state turn choice
 
     let private readySkill skillId unit =
         (Map.tryFind skillId unit.Cooldowns |> Option.defaultValue 0) = 0
@@ -595,8 +596,9 @@ module Battle =
 
     let private prepareStatus holder source (definition: StatusPolicy) value durationOverride execution =
         let target = Map.tryFind holder execution.State.Units |> Option.map (fun unit -> unit, BuffApplication.application unit definition)
+        let validLifetime = definition.Duration <> UntilEvent ChainEnded || execution.ChainOpener.IsSome
         match target, Damage.normalizeStatusValue definition value with
-        | Some (unit, None), Some value ->
+        | Some (unit, None), Some value when validLifetime ->
             let id = definition.Id
             let grantTurn = if holder = execution.Turn.ActorId then Some execution.Number else None
             let existing = Map.tryFind id unit.Statuses |> Option.defaultValue []
@@ -1340,7 +1342,7 @@ module Battle =
                         { PerformerId = actor; SkillId = skill; Eligibility = action.Eligibility
                           TargetOverride = Some resolve; TargetContract = PreserveInputContract })
                 let pending = { Action = action; ParentAction = Some trace; QueuedWeakness = []; Trigger = None; Invocation = invocation }
-                { execution with FollowUps = pending :: execution.FollowUps }
+                { execution with ChainOpener = Some trace; FollowUps = pending :: execution.FollowUps }
             | _ -> execution
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
@@ -1350,6 +1352,7 @@ module Battle =
         let ordinal = execution.NextActionOrdinal + 1
         let trace: ActionTrace =
             { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent |> Option.map _.Id; Chain = chain
+              IsChainOpener = action.Kind = Selected && (execution.ActionContract |> Option.exists (fun c -> c.IsChainOpener action.ActorId action.Choice))
               TriggerId = trigger |> Option.map (fst >> _.Id)
               IsArea = area; DamagePolicy = policy; SkillClassification = classification
               PreventsEnemyResponses =
@@ -1367,7 +1370,10 @@ module Battle =
                 { effectRoles execution action.ActorId None None with
                     ActionId = Some trace.Id; Chain = chain; ActionDamagePolicy = policy
                     ParentAction = parent; QueuedWeakness = queuedWeakness }
-        let started = emit rules origin (ActionStarted action) { execution with NextActionOrdinal = ordinal }
+        let started =
+            emit rules origin (ActionStarted action)
+                { execution with NextActionOrdinal = ordinal
+                                 ChainOpener = if trace.IsChainOpener then origin else execution.ChainOpener }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
         let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
 
@@ -1491,7 +1497,7 @@ module Battle =
         | Some unit when action.Choice.BurstLevel = 0 && ownerEligible && canExecute unit ->
             let skill = PendingAction.usesSkill action
             let contract = execution.ActionContract
-            let exists = contract |> Option.forall (fun c -> c.HasSkill action.ActorId action.Choice.SkillId)
+            let exists = contract |> Option.forall (fun c -> c.HasSkill action.Kind action.ActorId action.Choice.SkillId)
             let mode =
                 match pending.Trigger, pending.Invocation with
                 | Some(plan,_), _ when plan.Targets.IsSome -> plan.TargetContract
@@ -1568,21 +1574,37 @@ module Battle =
                 | Some(_, current) when Rational.compare (speed current) (speed candidate) > 0 -> selected
                 | _ -> Some(index, candidate)) None
 
+    let private finishChain rules (opener: ActionTrace) participants execution =
+        let settled = settleDamage rules execution
+        let expired =
+            settled.State.Order
+            |> List.collect (fun id ->
+                settled.State.Units[id].Statuses |> StatusInstance.all
+                |> Seq.filter (fun status -> status.Definition.Duration = UntilEvent ChainEnded)
+                |> Seq.toList)
+        let cleared = List.fold (fun current status -> deleteStatus status current) { settled with ChainOpener = None } expired
+        let observed =
+            expired |> List.fold (fun current status ->
+                emit rules (Some opener) (StatusRemoved(status.HolderId, status.Definition.Id, status, EndCondition)) current) cleared
+        emit rules (Some opener) (ChainFinished { Opener = opener; Participants = List.rev participants }) observed
+
     let private drain rules execution =
         let planFollowUps pending =
             let members =
                 pending |> List.choose (fun item ->
                     if item.Action.Kind = ChainMember then Some item.Action.ActorId else None)
-                |> List.toArray
+            let order = List.toArray members
 
-            // Only the selected action can schedule chain members. Freeze its plan before executing any follow-up.
+            // Freeze the plan before executing any follow-up.
             pending |> List.mapFold (fun index item ->
-                if item.Action.Kind = ChainMember then
+                match item.Action.Kind, item.ParentAction with
+                | ChainMember, Some parent ->
                     let chain =
-                        { Position = index + 1; Count = members.Length
-                          PreviousActorId = Array.tryItem (index - 1) members; NextActorId = Array.tryItem (index + 1) members }
+                        { ChainId = parent.Id; Position = index + 1; Count = order.Length
+                          PreviousActorId = Array.tryItem (index - 1) order; NextActorId = Array.tryItem (index + 1) order
+                          ReservedActorIds = members; ExecutedCount = 0; PreviousExecutedActorId = None }
                     (item, Some chain), index + 1
-                else (item, None), index) 0
+                | _ -> (item, None), index) 0
             |> fst
 
         let execute current pending chain =
@@ -1592,34 +1614,60 @@ module Battle =
                 let counted = { current with PendingActionsProcessed = current.PendingActionsProcessed + 1 }
                 match preparePending rules counted pending with
                 | Error error -> Error error
-                | Ok(Some prepared, updated) -> runAction rules updated prepared pending.ParentAction pending.QueuedWeakness chain pending.Trigger
-                | Ok(None, updated) -> Ok(emit rules None (ActionCancelled pending.Action) updated)
+                | Ok(Some prepared, updated) ->
+                    runAction rules updated prepared pending.ParentAction pending.QueuedWeakness chain pending.Trigger
+                    |> Result.map (fun next -> next, true)
+                | Ok(None, updated) ->
+                    let cancelled =
+                        if Option.isSome chain then { updated with NextActionOrdinal = updated.NextActionOrdinal + 1 }
+                        else updated
+                    Ok(emit rules None (ActionCancelled pending.Action) cancelled, false)
 
-        let rec run followUps current =
+        let rec run (followUps: (PendingReaction * ChainParticipation option) list) participants current =
             match current.Failure, followUps, current.FollowUps with
             | Some error, _, _ -> Error error
-            | None, (pending, chain) :: rest, _ ->
-                let current = if pending.Action.Kind = ChainMember then settleDamage rules current else current
+            | None, (pending, planned) :: rest, _ ->
+                let current = if planned.IsSome then settleDamage rules current else current
+                let chain = planned |> Option.map (fun plan ->
+                    let executed = participants |> List.filter _.Executed
+                    { plan with ExecutedCount = executed.Length
+                                PreviousExecutedActorId = executed |> List.tryHead |> Option.map (fun memberResult -> memberResult.ReservedAction.ActorId) })
                 match current.Failure with
                 | Some error -> Error error
                 | None ->
                     match execute current pending chain with
-                    | Ok next -> run rest next
                     | Error error -> Error error
-            | None, [], _ :: _ -> run (List.rev current.FollowUps |> planFollowUps) { current with FollowUps = [] }
-            | None, [], [] ->
-                let settled = settleDamage rules current
-                match settled.Failure, nextReaction settled with
-                | Some error, _ -> Error error
-                | None, Some(index, pending) ->
-                    let available = { settled with Reactions = List.removeAt index settled.Reactions }
-                    match execute available pending None with
-                    | Ok next -> run [] next
-                    | Error error -> Error error
-                | None, None -> Ok settled
+                    | Ok(next, executed) ->
+                        match chain with
+                        | None -> run rest participants next
+                        | Some participation ->
+                            let result =
+                                { ReservedAction = pending.Action; Executed = executed
+                                  ActionId = { TurnNumber = current.Number; Ordinal = next.NextActionOrdinal } }
+                            let results = result :: participants
+                            match next.ChainOpener with
+                            | Some opener when participation.Position = participation.Count && next.Failure.IsNone ->
+                                run rest [] (finishChain rules opener results next)
+                            | _ -> run rest results next
+            | None, [], _ ->
+                let plan = List.rev current.FollowUps |> planFollowUps
+                let available = { current with FollowUps = [] }
+                match plan, current.ChainOpener with
+                | _, Some opener when plan |> List.forall (snd >> Option.isNone) ->
+                    run plan [] (finishChain rules opener [] available)
+                | _ :: _, _ -> run plan [] available
+                | [], _ ->
+                    let settled = settleDamage rules available
+                    match settled.Failure, nextReaction settled with
+                    | Some error, _ -> Error error
+                    | None, Some(index, pending) ->
+                        let ready = { settled with Reactions = List.removeAt index settled.Reactions }
+                        match execute ready pending None with
+                        | Ok(next, _) -> run [] [] next
+                        | Error error -> Error error
+                    | None, None -> Ok settled
 
-        run [] execution
-
+        run [] [] execution
 
     let private flushGauge execution =
         execution.GaugeChanges
@@ -1717,6 +1765,7 @@ module Battle =
           Failure = None
           IsSettled = false
           PendingDeaths = []
+          ChainOpener = None
           FollowUps = []
           Reactions = []
           PendingActionsProcessed = 0 }
@@ -1769,7 +1818,7 @@ module Battle =
                                     else
                                         choices |> List.fold (fun result (choice: ActionChoice) ->
                                             result |> Result.bind (fun (available, candidates) ->
-                                                if not (c.HasSkill actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
+                                                if not (c.HasSkill Selected actor.Id choice.SkillId) || (affordableBurst c started.State actor choice).IsNone then Ok(available, candidates)
                                                 else
                                                     selectionAllowed c started.State turn choice
                                                     |> Result.mapError (fun error -> SkillAvailabilityEvaluationFailed(actor.Id, choice.SkillId, error))
@@ -1912,7 +1961,7 @@ module Battle =
         let checkedChoice =
             match decision.Execution.ActionContract with
             | Some contract ->
-                if not (contract.HasSkill actor choice.SkillId) then Error(UnknownSkill(actor, choice.SkillId))
+                if not (contract.HasSkill Selected actor choice.SkillId) then Error(UnknownSkill(actor, choice.SkillId))
                 else
                     let key = choice.SkillId, choice.BurstLevel
                     match Map.tryFind key decision.Candidates, affordableBurst contract decision.State decision.State.Units[actor] choice with

@@ -64,6 +64,17 @@ module EffectEvaluator =
         | PreviousEffect -> context.PreviousEvents
         | CurrentAction -> context.ActionEvents
 
+    let private completedChain (roles: EffectRoles) =
+        roles.TriggerEvent |> Option.bind (fun signal ->
+            match signal.Event with
+            | ChainFinished chain -> Some chain
+            | _ -> None)
+
+    let private completedMembers (roles: EffectRoles) predicate =
+        completedChain roles |> Option.map (fun chain ->
+            chain.Participants |> List.filter predicate |> List.map (fun result -> result.ReservedAction.ActorId))
+        |> Option.defaultValue []
+
     let private hits context scope =
         eventsIn context scope |> List.choose (function AttackHit info -> Some info.TargetId | _ -> None)
 
@@ -123,6 +134,12 @@ module EffectEvaluator =
             | PreviousTargets -> Ok context.PreviousTargets
             | PreviousChainMember -> Ok(context.Roles.Chain |> Option.bind _.PreviousActorId |> Option.toList)
             | NextChainMember -> Ok(context.Roles.Chain |> Option.bind _.NextActorId |> Option.toList)
+            | PreviousExecutedChainMember -> Ok(context.Roles.Chain |> Option.bind _.PreviousExecutedActorId |> Option.toList)
+            | ReservedChainMembers ->
+                context.Roles.Chain |> Option.map _.ReservedActorIds
+                |> Option.defaultWith (fun () -> completedMembers context.Roles (fun _ -> true)) |> Ok
+            | ExecutedChainMembers -> completedMembers context.Roles _.Executed |> Ok
+            | CancelledChainMembers -> completedMembers context.Roles (fun result -> not result.Executed) |> Ok
             | HitTargets scope -> Ok(hitTargets context scope)
             | ContactTargets scope -> Ok(contacts context scope)
             | RoleTarget reference -> resolveUnit context reference |> Result.map (fun unit -> [ unit.Id ])
@@ -276,6 +293,10 @@ module EffectEvaluator =
             |> Option.defaultValue 0 |> Rational.ofInt |> Ok
         | ChainPosition -> Ok(Rational.ofInt (context.Roles.Chain |> Option.map _.Position |> Option.defaultValue 0))
         | ChainCount -> Ok(Rational.ofInt (context.Roles.Chain |> Option.map _.Count |> Option.defaultValue 0))
+        | ChainExecutedCount ->
+            context.Roles.Chain |> Option.map _.ExecutedCount
+            |> Option.defaultWith (fun () -> completedMembers context.Roles _.Executed |> List.length)
+            |> Rational.ofInt |> Ok
         | DispelledEnemyBuffCount scope ->
             let actor = context.State.Units[context.Action.ActorId]
             eventsIn context scope
@@ -381,6 +402,7 @@ module EffectEvaluator =
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(StatusRemoved(_, actual, _, Expired)) -> Ok(actual = id)
             | _ -> Ok false
+        | EventChainOpener -> context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.exists _.IsChainOpener |> Ok
         | EventActionKindIs kind -> eventAction |> Option.exists (fun action -> action.Kind = kind) |> Ok
         | ActionKindIs kind -> Ok(context.Action.Kind = kind)
         | EventTurnSourceIs source -> context.Roles.TriggerEvent |> Option.exists (fun signal -> signal.TurnSource = Some source) |> Ok

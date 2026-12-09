@@ -247,12 +247,28 @@ type EnabledRule =
       Team: TeamId option
       Excluded: Set<string> }
 
+type ChainOpenerDefinition =
+    { Id: string
+      CpCost: int
+      MemberCount: int
+      MemberSkill: string
+      MemberTargets: Target option
+      RequiresAction: bool
+      NormalTurnOnly: bool
+      SelectionCondition: Condition option }
+
+type EnabledChainOpener =
+    { Definition: ChainOpenerDefinition
+      Openers: Set<string>
+      Members: Map<string, string> }
+
 type Scenario =
     { Seed: uint64
       MaxTurns: int
       Units: ConfiguredUnit list
       ChainPointPools: Map<TeamId, ChainPointPool>
       EnabledRules: EnabledRule list
+      EnabledChainOpeners: EnabledChainOpener list
       Statuses: StatusDefinition list
       Actions: (string * ActionChoice) list }
 
@@ -370,7 +386,26 @@ module Scenario =
         let modifiers =
             scenario.Units |> List.collect (fun unit ->
                 unit.WeaknessModifiers |> List.map (fun modifier -> unit.Input.Participant.Combatant.Id, modifier))
-        let getSkill actor id = Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind id unit.Skills)
+        let intrinsicSkill actor id = Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind id unit.Skills)
+        let openers =
+            scenario.EnabledChainOpeners
+            |> List.collect (fun enabled ->
+                let definition = enabled.Definition
+                let skill =
+                    { Id = definition.Id; Cooldown = 0; SetCooldownBeforeEffects = false; PreventsEnemyResponses = false
+                      ChainCost = definition.CpCost; Selectable = true; SelectionCondition = definition.SelectionCondition
+                      InputTargets = SelectTargets(Target.create Allies, definition.MemberCount); ApplicationBonus = None
+                      DamagePolicy = DamagePolicy.standard; DamagePolicyRules = []; Classification = None
+                      Effects = []; Triggers = []; Burst = [] }
+                enabled.Openers |> Set.toList |> List.map (fun actor -> (actor, definition.Id), (enabled, skill)))
+            |> Map.ofList
+        let getSkill actor id =
+            intrinsicSkill actor id |> Option.orElseWith (fun () -> Map.tryFind (actor, id) openers |> Option.map snd)
+        let selectableSkills actor =
+            let common =
+                openers |> Map.toList |> List.choose (fun ((owner, id), (_, skill)) ->
+                    if actor = owner then Some(id, skill) else None)
+            (units[actor].Skills |> Map.toList |> List.filter (snd >> _.Selectable)) @ common
         let burstCost (state: BattleState) actor id level =
             if level = 0 then Some 0
             elif level < 0 then None
@@ -390,7 +425,7 @@ module Scenario =
                         int (bigint tier.Cost * (denominator - boundedNumerator) / denominator)))
         let selectionAction actor choice = PendingAction.create actor Selected choice (UseSkill FromSkillEffect)
         let variant actor (choice: ActionChoice) =
-            units[actor].Skills[choice.SkillId] |> Content.burstVariant choice.BurstLevel
+            getSkill actor choice.SkillId |> Option.get |> Content.burstVariant choice.BurstLevel
         let rec resolvePolicy state action = function
             | IfTargets(test, yes, no) ->
                 EffectEvaluator.matchesInput state action test
@@ -398,18 +433,30 @@ module Scenario =
             | policy -> Ok policy
         let inputTargets (state: BattleState) actor choice =
             let action = selectionAction actor choice
-            resolvePolicy state action (variant actor choice).InputTargets |> Result.bind (function
-            | NoInput -> Ok(Some 0, [])
-            | Unrestricted -> Ok(None, state.Order |> List.filter (fun key -> not state.Units[key].IsDead))
-            | SelectTargets(selector, count) ->
-                EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
-            | IfTargets _ -> invalidOp "Target policy should be resolved")
+            match Map.tryFind (actor, choice.SkillId) openers with
+            | Some(enabled, _) ->
+                let team = state.Units[actor].Team
+                let eligible =
+                    state.Order |> List.filter (fun id ->
+                        let unit = state.Units[id]
+                        unit.Team = team && not unit.IsDead
+                        && (not enabled.Definition.RequiresAction || Battle.canAct unit)
+                        && (Map.tryFind id enabled.Members |> Option.exists (fun skillId -> (intrinsicSkill id skillId).IsSome)))
+                Ok(Some enabled.Definition.MemberCount, eligible)
+            | None -> resolvePolicy state action (variant actor choice).InputTargets |> Result.bind (function
+                | NoInput -> Ok(Some 0, [])
+                | Unrestricted -> Ok(None, state.Order |> List.filter (fun key -> not state.Units[key].IsDead))
+                | SelectTargets(selector, count) ->
+                    EffectEvaluator.resolveTargets state action selector |> Result.map (fun ids -> Some count, ids)
+                | IfTargets _ -> invalidOp "Target policy should be resolved")
         let canAffordChain (state: BattleState) actor cost =
             let team = state.Units[actor].Team
             cost <= (Map.tryFind team state.TeamChainPoints |> Option.defaultValue 0)
-        let selectionAllowed state actor (choice: ActionChoice) =
+        let selectionAllowed state (turn: BattleTurn) (choice: ActionChoice) =
+            let actor = turn.ActorId
             let skill = variant actor choice
-            if not (canAffordChain state actor skill.ChainCost) then Ok false
+            let normalOnly = Map.tryFind (actor, choice.SkillId) openers |> Option.exists (fst >> _.Definition.NormalTurnOnly)
+            if not (canAffordChain state actor skill.ChainCost) || (normalOnly && turn.Source <> Normal) then Ok false
             else
                 match skill.SelectionCondition with
                 | None -> Ok true
@@ -422,9 +469,20 @@ module Scenario =
             scenario.Units |> List.exists (fun unit ->
                 unit.Skills |> Map.exists (fun _ skill ->
                     [0..skill.Burst.Length] |> List.exists (fun level -> not (validPolicy (Content.burstVariant level skill).InputTargets))))
+        let reserveCommonMembers (enabled: EnabledChainOpener) (action: PendingAction) : EffectStep =
+            fun _ _ ->
+                action.Choice.Targets |> List.map (fun actor ->
+                    let skill = enabled.Members[actor]
+                    let selector =
+                        enabled.Definition.MemberTargets |> Option.map (fun targets -> fun state ->
+                            let choice = { SkillId = skill; Targets = []; BurstLevel = 0 }
+                            let memberAction = PendingAction.create actor ChainMember choice (UseSkill KeepCooldown)
+                            EffectEvaluator.resolveTargets state memberAction targets
+                            |> Result.map (fun ids -> { TargetIds = ids; Random = state.Random; Traces = [] }))
+                    QueueChainMember(actor, skill, [], selector))
         let rules =
             { Choices = fun _ actor ->
-                units[actor].Skills |> Map.toList |> List.filter (snd >> _.Selectable) |> List.collect (fun (id,skill) ->
+                selectableSkills actor |> List.collect (fun (id,skill) ->
                     [0..skill.Burst.Length] |> List.map (fun level ->
                         { SkillId = id; BurstLevel = level; Targets = [] }))
               ResolveTargets = fun _ action -> Some action.Choice.Targets
@@ -438,7 +496,11 @@ module Scenario =
                         [ForTargets(Target.create Self, ChangeChainPoints(number (-skill.ChainCost)))]
                     else []
                 let effects = Sequence(spending @ ordered)
-                EffectEvaluator.stepsWithWeakness units[action.ActorId].WeaknessBonuses modifiers skill.ApplicationBonus skill.DamagePolicy action effects
+                let steps =
+                    EffectEvaluator.stepsWithWeakness units[action.ActorId].WeaknessBonuses modifiers skill.ApplicationBonus skill.DamagePolicy action effects
+                match Map.tryFind (action.ActorId, action.Choice.SkillId) openers with
+                | Some(enabled, _) -> steps @ [reserveCommonMembers enabled action]
+                | None -> steps
               OnEvent = fun _ _ _ -> [] }
         let initial =
             (match configured |> List.tryPick (function Error error -> Some error | Ok _ -> None) with
@@ -462,6 +524,19 @@ module Scenario =
                     Error "Duplicate enabled rule"
                 elif (allTriggers |> List.distinctBy (fun (owner, trigger) -> owner, trigger.Id)).Length <> allTriggers.Length then
                     Error "Duplicate configured trigger ID"
+                elif (scenario.EnabledChainOpeners |> List.distinctBy _.Definition.Id).Length <> scenario.EnabledChainOpeners.Length then
+                    Error "Duplicate enabled chain opener"
+                elif scenario.EnabledChainOpeners |> List.exists (fun enabled ->
+                    let definition = enabled.Definition
+                    definition.CpCost < 0 || definition.MemberCount < 1 || enabled.Openers.IsEmpty || enabled.Members.IsEmpty
+                    || (definition.SelectionCondition |> Option.exists (Target.isActionPolicyCondition >> not))
+                    || (definition.MemberTargets |> Option.exists (Target.isInputSelector >> not))
+                    || (enabled.Members |> Map.exists (fun id _ -> not (Map.containsKey id units)))
+                    || (enabled.Openers |> Set.exists (fun id ->
+                        match Map.tryFind id units with
+                        | None -> true
+                        | Some unit -> Map.containsKey definition.Id unit.Definition.Skills))) then
+                    Error "Invalid chain opener configuration or conflicting skill ID"
                 elif invalidInputPolicy then Error "Invalid input target policy: requires a pre-action deterministic selector"
                 elif ap |> Map.exists (fun _ value -> value < 0) then Error "Initial AP must be nonnegative"
                 elif maxAp |> Map.exists (fun id -> Option.exists (fun maximum -> ap[id] > maximum)) then
@@ -486,7 +561,13 @@ module Scenario =
                         Ok { state with Units = updated; TeamChainPoints = pools; TeamChainPointLimits = limits })
 
         let contract =
-            { HasSkill = fun actor id -> (getSkill actor id).IsSome
+            { HasSkill = fun kind actor id ->
+                if kind = Selected then (getSkill actor id).IsSome else (intrinsicSkill actor id).IsSome
+              IsChainOpener = fun actor choice ->
+                let skill = variant actor choice
+                Map.containsKey (actor, choice.SkillId) openers
+                || (skill.Effects |> List.collect (snd >> EffectEvaluator.allOperations)
+                    |> List.exists (function UseChainMember _ -> true | _ -> false))
               SelectionAllowed = selectionAllowed
               BasicSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.BasicSkill)
               AssistSkill = fun actor -> Map.tryFind actor units |> Option.bind (fun unit -> unit.Definition.AssistSkill)
@@ -511,10 +592,10 @@ module Scenario =
             let state = decision.State
             let owner = state.Units[actor]
             let skills =
-                if presentation then units[actor].Skills |> Map.toList |> List.choose (fun (id, skill) -> if skill.Selectable then Some id else None)
+                if presentation then selectableSkills actor |> List.map fst
                 else decision.SkillIds
             skills |> List.collect (fun id ->
-                let skill = units[actor].Skills[id]
+                let skill = getSkill actor id |> Option.get
                 (0 :: (skill.Burst |> List.map _.Cost)) |> List.mapi (fun level cost ->
                     let candidates = decision.TargetCandidates(id, level)
                     let choice = { SkillId = id; BurstLevel = level; Targets = [] }

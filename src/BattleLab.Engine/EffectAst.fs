@@ -24,6 +24,10 @@ module EffectAst =
         | PreviousTargets
         | PreviousChainMember
         | NextChainMember
+        | PreviousExecutedChainMember
+        | ReservedChainMembers
+        | ExecutedChainMembers
+        | CancelledChainMembers
         | HitTargets of HitScope
         | ContactTargets of HitScope
         | RoleTarget of UnitReference
@@ -67,6 +71,7 @@ module EffectAst =
         | ParentBurstLevel
         | ChainPosition
         | ChainCount
+        | ChainExecutedCount
         | DispelledEnemyBuffCount of HitScope
         | ContactCount of HitScope
         | DistinctHitCount of HitScope
@@ -103,6 +108,7 @@ module EffectAst =
         | EventStatusExpired of statusId: string
         | EventStatusEndedAs of StatusEnding
         | EventActionKindIs of ActionKind
+        | EventChainOpener
         | ActionKindIs of ActionKind
         | EventTurnSourceIs of TurnSource
         | BattleTypeIs of UnitReference * string
@@ -299,7 +305,7 @@ module EffectAst =
         | OnEnteredBattle | OnAttackContact
         | OnBreakEntered | OnBreakRecovered
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
-        | OnActionStarted | OnActionFinished | OnActionCancelled | OnCounterSkillFinished
+        | OnActionStarted | OnActionFinished | OnActionCancelled | OnCounterSkillFinished | OnChainFinished
         | OnSkillUsed | OnEffectActivated
         | OnAttackHit | OnDamageApplied | OnDamageBlocked | OnDamageShared | OnShieldAbsorbed | OnHealed | OnHpChanged
         | OnStatusApplied | OnStatusReplaced | OnStatusRefreshed | OnStatusDurationExtended | OnStatusStacksChanged | OnStatusRemoved

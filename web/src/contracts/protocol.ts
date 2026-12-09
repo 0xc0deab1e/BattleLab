@@ -39,7 +39,7 @@ const stats = z.record(z.string(), rationalSchema);
 const locationSchema = z.object({ file: z.string(), line: natural, column: natural });
 export const durationSchema = z.object({
     kind: z.enum(['owner_turn_start', 'owner_turn_end', 'until_event', 'permanent']),
-    event: z.enum(['HolderDied', 'SourceDied', 'HolderRevived']).nullable(),
+    event: z.enum(['HolderDied', 'SourceDied', 'HolderRevived', 'ChainEnded']).nullable(),
     tick: z.enum(['TickOnBoundary', 'SkipHolderGrantTurn'])
 });
 const unitDefinition = z.object({
@@ -57,6 +57,8 @@ const unitDefinition = z.object({
 });
 const catalog = z.object({ kind: z.literal('catalog'), units: z.array(unitDefinition),
     equipment: z.array(z.object({ id: z.string(), displayName: z.string().nullable(), location: locationSchema })).default([]),
+    chainOpeners: z.array(z.object({ id: z.string(), cpCost: z.int().nonnegative(), memberCount: z.int().positive(),
+        memberSkill: z.string(), requiresAction: z.boolean(), normalTurnOnly: z.boolean(), location: locationSchema })).optional(),
     statuses: z.array(z.object({ id: z.string(), location: locationSchema, duration: durationSchema })),
     documents: z.array(documentSchema) });
 const gauges = z.array(z.object({ id: z.string(), gauge: rationalSchema }));

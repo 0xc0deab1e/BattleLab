@@ -10,6 +10,7 @@ open BattleLab.Content
 type Catalog =
     { Units: (UnitDefinition * Position) list
       Equipment: (EquipmentDefinition * Position) list
+      ChainOpeners: (ChainOpenerDefinition * Position) list
       Statuses: (StatusDefinition * Position) list
       Documents: (string * string) list }
 
@@ -156,6 +157,7 @@ module Dsl =
         | Atom(_, "parent_burst_level") -> ParentBurstLevel
         | Atom(_, "chain_position") -> ChainPosition
         | Atom(_, "chain_count") -> ChainCount
+        | Atom(_, "chain_executed_count") -> ChainExecutedCount
         | Atom(_, "status_value") -> StatusValue
         | Atom(_, "status_stacks") -> StatusStacks
         | Atom(_, "status_value_at_event") -> StatusValueAtEvent
@@ -231,6 +233,7 @@ module Dsl =
             | _ -> fail kind "Expected attack or non_attack"
         | "event_attack_defeat", [] -> EventWasAttackDefeat
         | "has_shield", [who] -> Compare(ShieldRemaining(readRole statuses scoped who), Greater, number 0)
+        | "event_chain_opener", [] -> EventChainOpener
         | "event_action_kind", [name] -> EventActionKindIs(actionKind name)
         | "action_kind", [name] -> ActionKindIs(actionKind name)
         | "parent_action_kind", [name] -> ParentActionKindIs(actionKind name)
@@ -262,6 +265,9 @@ module Dsl =
             | "chosen" -> Chosen | "self" -> Self | "allies" -> Allies | "other_allies" -> OtherAllies
             | "enemies" -> Enemies | "previous" -> PreviousTargets
             | "chain_previous" -> PreviousChainMember | "chain_next" -> NextChainMember
+            | "chain_previous_executed" -> PreviousExecutedChainMember
+            | "chain_participants" -> ReservedChainMembers
+            | "chain_executed" -> ExecutedChainMembers | "chain_cancelled" -> CancelledChainMembers
             | _ -> fail id "Unknown target selector"
         match n with
         | Atom _ -> Target.create (source n)
@@ -709,6 +715,7 @@ module Dsl =
                 | "action_skipped" -> OnActionSkipped
                 | "action_started" -> OnActionStarted
                 | "action_finished" -> OnActionFinished
+                | "chain_finished" -> OnChainFinished
                 | "counter_skill_finished" -> OnCounterSkillFinished
                 | "action_cancelled" -> OnActionCancelled
                 | "skill_used" -> OnSkillUsed
@@ -905,7 +912,8 @@ module Dsl =
             | Some [kind; event] when atom kind = "until" ->
                 match atom event with
                 | "holder_died" -> UntilEvent HolderDied | "source_died" -> UntilEvent SourceDied
-                | "holder_revived" -> UntilEvent HolderRevived | _ -> fail event "Unknown status end event"
+                | "holder_revived" -> UntilEvent HolderRevived | "chain_finished" -> UntilEvent ChainEnded
+                | _ -> fail event "Unknown status end event"
             | Some [ kind; turns ] ->
                 let turns = integer 1 Int32.MaxValue turns
                 match atom kind with
@@ -1356,6 +1364,22 @@ module Dsl =
         unique "rule trigger" triggers |> ignore
         { Id = id; Scope = scope; Passives = triggers |> List.map (fun (_, _, row) -> row) }
 
+    let private chainOpenerDefinition statuses id node fields =
+        let options =
+            byName ["chain_cost";"member_count";"member_skill";"member_targets";"requires_action";"normal_turn_only";"select_when"] fields
+        let selector = arg node "member_targets" options |> Option.map (target statuses)
+        if selector |> Option.exists (Target.isInputSelector >> not) then
+            fail node "member_targets requires a deterministic selector"
+        let eligibility = arg node "select_when" options |> Option.map (condition statuses false)
+        if eligibility |> Option.exists (Target.isActionPolicyCondition >> not) then
+            fail node "select_when requires a deterministic pre-action condition"
+        { Id = id; CpCost = natural (required node "chain_cost" options)
+          MemberCount = integer 1 Int32.MaxValue (required node "member_count" options)
+          MemberSkill = atom (required node "member_skill" options); MemberTargets = selector
+          RequiresAction = arg node "requires_action" options |> Option.map boolean |> Option.defaultValue true
+          NormalTurnOnly = arg node "normal_turn_only" options |> Option.map boolean |> Option.defaultValue false
+          SelectionCondition = eligibility }
+
     let private topLevel nodes =
         let pick name =
             nodes |> List.choose (fun n ->
@@ -1366,7 +1390,7 @@ module Dsl =
                 match args with | id::tail -> atom id,id,(n,tail) | _ -> fail n "Missing identifier")
             |> unique name
         nodes |> List.iter (fun n ->
-            if not (List.contains (fst(parts n)) ["status";"unit";"equipment";"rule";"scenario"]) then fail n "Unsupported top-level form")
+            if not (List.contains (fst(parts n)) ["status";"unit";"equipment";"rule";"chain_opener";"scenario"]) then fail n "Unsupported top-level form")
         pick, named
 
     let private definitions named =
@@ -1376,7 +1400,8 @@ module Dsl =
         let units = named "unit" |> Map.map (fun id (n,args) -> definition knownStatuses n id args, pos n)
         let equipment = named "equipment" |> Map.map (fun id (n,args) -> equipmentDefinition knownStatuses id args, pos n)
         let rules = named "rule" |> Map.map (fun id (n,args) -> ruleDefinition knownStatuses id n args)
-        units, statuses, equipment, rules
+        let chainOpeners = named "chain_opener" |> Map.map (fun id (n,args) -> chainOpenerDefinition knownStatuses id n args, pos n)
+        units, statuses, equipment, rules, chainOpeners
 
     let private compile nodes =
         let pick, named = topLevel nodes
@@ -1385,12 +1410,12 @@ module Dsl =
         | [] -> Result.Error "Missing scenario"
         | (_,_)::(n,_)::_ -> fail n "Duplicate scenario"
         | [loc, children] ->
-            let unitRows, statusRows, equipmentRows, rules = definitions named
+            let unitRows, statusRows, equipmentRows, rules, chainOpeners = definitions named
             let definitions = unitRows |> Map.map (fun _ -> fst)
             let equipmentDefinitions = equipmentRows |> Map.map (fun _ -> fst)
             let statuses = statusRows |> List.map fst
             let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
-            let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule"]))
+            let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp";"enable_rule";"enable_chain"]))
             let opts = byName ["seed";"max_turns"] plain
             let seedArg = required loc "seed" opts
             let seed =
@@ -1513,6 +1538,35 @@ module Dsl =
                     | "enable_rule", [] -> fail item "Expected enable_rule ID"
                     | _ -> None)
             unique "enabled rule" enabledRules |> ignore
+            let enabledChains =
+                children |> List.choose (fun item ->
+                    match parts item with
+                    | "enable_chain", id :: options ->
+                        let definition = Map.tryFind (atom id) chainOpeners |> Option.map fst |> Option.defaultWith (fun () -> fail id "Unknown chain opener")
+                        let options = byName ["openers";"members"] options
+                        let participants key =
+                            match Map.tryFind key options with
+                            | Some (_ :: _ as rows) -> rows
+                            | _ -> fail item $"Expected at least one fighter for {key}"
+                        let openers =
+                            participants "openers" |> List.map (fun row ->
+                                let actor = reference known row
+                                if Map.containsKey definition.Id byId[actor].Definition.Skills then
+                                    fail row $"Chain opener conflicts with skill {definition.Id}"
+                                actor, row, ())
+                            |> unique "chain opener fighter" |> Map.keys |> Set.ofSeq
+                        let members =
+                            participants "members" |> List.map (fun row ->
+                                match row with
+                                | Atom _ -> reference known row, row, definition.MemberSkill
+                                | Form(_, fighter :: [skill]) -> reference known fighter, fighter, atom skill
+                                | _ -> fail row "Expected fighter ID or (ID SKILL)")
+                            |> unique "chain member fighter"
+                        Some(definition.Id, id, { Definition = definition; Openers = openers; Members = members })
+                    | "enable_chain", [] -> fail item "Expected enable_chain ID"
+                    | _ -> None)
+                |> unique "enabled chain opener"
+                |> Map.values |> Seq.toList
             let chainPointPools =
                 children |> List.choose (fun n ->
                     match parts n with
@@ -1529,7 +1583,8 @@ module Dsl =
                     | "act", actor::skill::targets ->
                         let id = reference known actor
                         let key = atom skill
-                        if not (Map.containsKey key byId[id].Skills) then
+                        let shared = enabledChains |> List.exists (fun chain -> chain.Definition.Id = key && chain.Openers.Contains id)
+                        if not shared && not (Map.containsKey key byId[id].Skills) then
                             failWith "unknown_skill" skill $"Unknown reference {key}"
                         let level, targets =
                             match targets with
@@ -1549,7 +1604,7 @@ module Dsl =
                     | _ -> None)
             Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
                         ChainPointPools = chainPointPools; EnabledRules = enabledRules |> List.map (fun (_,_,rule) -> rule)
-                        Statuses = statuses; Actions = actions }
+                        EnabledChainOpeners = enabledChains; Statuses = statuses; Actions = actions }
 
     let private parseDocuments documents =
         documents |> List.fold (fun result (file, source) ->
@@ -1567,7 +1622,7 @@ module Dsl =
     let loadCatalog documents =
         compileDocuments documents (fun groups ->
             let _,named = groups |> List.collect (fun (_,_,nodes) -> nodes) |> topLevel
-            let units,statuses,equipment,_ = definitions named
+            let units,statuses,equipment,_,chainOpeners = definitions named
             let content =
                 groups |> List.choose (fun (file,source,nodes) ->
                     if nodes |> List.exists (fun n -> fst(parts n) <> "scenario") then
@@ -1580,6 +1635,7 @@ module Dsl =
                         Some(file, String(chars))
                     else None)
             Result.Ok { Units = units |> Map.toList |> List.map snd; Equipment = equipment |> Map.toList |> List.map snd
+                        ChainOpeners = chainOpeners |> Map.values |> Seq.toList
                         Statuses = statuses; Documents = content })
 
     let loadMany documents =

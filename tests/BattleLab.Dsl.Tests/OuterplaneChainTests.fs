@@ -217,8 +217,9 @@ let openerIsHiddenOnTheFollowingExtraTurnOrAfterLosingAnAlly deadAlly =
             | _ -> failwith "Expected an extra turn."
         eq false (nextInput next |> hasOpen)
 
-[<Test>]
-let awakeMandalaUsesTheExistingPostChainTurnBoundary () =
+[<TestCase(false)>]
+[<TestCase(true)>]
+let awakeMandalaUsesTheExistingPostChainTurnBoundary useCommon =
     let idle = """
 (unit d2-quiet (stats (speed 5) (max_hp 90000)) (skill wait (input_targets none)))
 """
@@ -234,12 +235,30 @@ let awakeMandalaUsesTheExistingPostChainTurnBoundary () =
  (act a time-of-enlightenment)
  (act m chain-open r a m n))
 """
-    let result = compose ["maxwell";"mystic-sage-ame";"rey";"noa"] idle "" source |> Scenario.run |> ok
+    let selection = ["maxwell";"mystic-sage-ame";"rey";"noa"]
+    let scenario =
+        if useCommon then
+            let common = """
+(chain_opener chain-open (chain_cost 50) (member_count 4) (member_skill chain-strike) (normal_turn_only true))
+"""
+            let enabled = source.Replace("(team_cp blue 50)", "(team_cp blue 50) (enable_chain chain-open (openers m) (members m a r n))")
+            let documents = selection |> List.map (fun id -> read (Path.Combine(pack, "units", id + ".battle")))
+            Dsl.loadMany (("common-opener.battle", common) :: ("chain-fixture.battle", idle+enabled) :: (documents @ statuses.Value))
+            |> ok
+        else compose selection idle "" source
+    let result = Scenario.run scenario |> ok
     let traces = useTraces result
     eq ["time-of-enlightenment";"chain-open";"chain-strike";"chain-strike";"chain-strike";"chain-strike";"repent"]
         (traces |> List.map (fun t -> t.Action.Choice.SkillId))
     eq ["r";"a";"m";"n"] (members result |> List.map (fun t->t.Action.ActorId))
     eq Reaction traces[6].Action.Kind
+    let boundaries =
+        result.Events |> List.choose (function
+            | ActionFinished action when action.Kind = ChainMember -> Some action.ActorId
+            | ChainFinished _ -> Some "chain"
+            | SkillUsed trace when trace.Action.Choice.SkillId = "repent" -> Some "repent"
+            | _ -> None)
+    eq ["r";"a";"m";"n";"chain";"repent"] boundaries
 
 let private reviewTarget = """
 (unit d2-review-target (element earth) (stats (speed 1) (max_hp 90000) (defense 0) (resilience 75))

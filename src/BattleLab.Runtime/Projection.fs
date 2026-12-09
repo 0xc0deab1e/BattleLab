@@ -41,11 +41,14 @@ module internal Projection =
         obj ["actionId",actionId row.Id; "action",action row.Action
              "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId
              "isArea",flag row.IsArea; "skillClassification",optional label row.SkillClassification
+             yield! if row.IsChainOpener then ["isChainOpener",flag true] else []
              yield! row.DamagePolicy |> Option.map (fun value -> "damagePolicy", policy value) |> Option.toList
              yield! row.Chain |> Option.map (fun chain ->
                  let participation =
-                     obj ["position",intNode chain.Position; "count",intNode chain.Count
-                          "previousActorId",optional str chain.PreviousActorId; "nextActorId",optional str chain.NextActorId]
+                     obj ["chainId",actionId chain.ChainId; "position",intNode chain.Position; "count",intNode chain.Count
+                          "previousActorId",optional str chain.PreviousActorId; "nextActorId",optional str chain.NextActorId
+                          "reservedActorIds",array str chain.ReservedActorIds; "executedCount",intNode chain.ExecutedCount
+                          "previousExecutedActorId",optional str chain.PreviousExecutedActorId]
                  "chainParticipation", participation) |> Option.toList]
 
     let duration (definition: StatusPolicy) =
@@ -93,6 +96,10 @@ module internal Projection =
         obj ["kind",str "catalog"; "units",array unit catalog.Units
              "equipment",array (fun ((gear: EquipmentDefinition),p) ->
                  obj ["id",str gear.Id; "displayName",optional str gear.DisplayName; "location",location p]) catalog.Equipment
+             "chainOpeners",array (fun ((opener: ChainOpenerDefinition),p) ->
+                 obj ["id",str opener.Id; "cpCost",intNode opener.CpCost; "memberCount",intNode opener.MemberCount
+                      "memberSkill",str opener.MemberSkill; "requiresAction",flag opener.RequiresAction
+                      "normalTurnOnly",flag opener.NormalTurnOnly; "location",location p]) catalog.ChainOpeners
              "statuses",array (fun (status: BattleLab.Engine.EffectAst.StatusDefinition,p) -> obj ["id",str status.Policy.Id; "location",location p; "duration",duration status.Policy]) catalog.Statuses
              "documents",array (fun (file,source) -> obj ["file",str file; "source",str source]) catalog.Documents]
 
@@ -208,6 +215,11 @@ module internal Projection =
             | ActionStarted x -> "action_started",action x
             | ActionCancelled x -> "action_cancelled",action x
             | ActionFinished x -> "action_finished",action x
+            | ChainFinished chain ->
+                let participant row =
+                    obj ["reservedAction",action row.ReservedAction; "actionId",actionId row.ActionId; "executed",flag row.Executed]
+                "chain_finished",obj ["chainId",actionId chain.Id; "opener",actionTrace chain.Opener
+                                      "participants",array participant chain.Participants]
             | SkillUsed x -> "skill_used",actionTrace x
             | EffectActivated x -> "effect_activated",actionTrace x
             | Hit(id,amount,lost) -> "hit",obj ["targetId",str id; "damage",intNode amount; "hpLost",intNode lost]

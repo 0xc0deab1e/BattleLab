@@ -6,7 +6,7 @@ open BattleLab.Dsl
 
 let private pack = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private declaration = Regex(@"(?m)^\s*\(status ([^\s()]+)")
-let private dependencies = Regex(@"(?m)^\s*; chain-dependencies: ([a-z0-9 -]+)$")
+let private dependencies = Regex(@"(?m)^\s*; chain-dependencies: ([a-z0-9 -]+)\r?$")
 
 // Pack manifests resolve these production dependencies. Small unit-test bundles
 // historically load named files directly, so fill only the chain dependencies

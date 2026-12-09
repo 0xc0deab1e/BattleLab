@@ -45,7 +45,7 @@ module ApplicationProfile =
           Resilience = Rational.ofInt 0
           InnateImmunities = Set.empty
           Restrictions = Set.empty }
-type StatusEndEvent = HolderDied | SourceDied | HolderRevived
+type StatusEndEvent = HolderDied | SourceDied | HolderRevived | ChainEnded
 type Duration = OwnerTurnStart of int | OwnerTurnEnd of int | UntilEvent of StatusEndEvent | Permanent
 type DurationTickPolicy = TickOnBoundary | SkipHolderGrantTurn
 
@@ -436,21 +436,36 @@ type ActionId =
 type SkillClassification = AttackSkill | NonAttackSkill
 
 type ChainParticipation =
-    { Position: int
+    { ChainId: ActionId
+      Position: int
       Count: int
       PreviousActorId: string option
-      NextActorId: string option }
+      NextActorId: string option
+      ReservedActorIds: string list
+      ExecutedCount: int
+      PreviousExecutedActorId: string option }
 
 type ActionTrace =
     { Id: ActionId
       Action: PendingAction
       ParentAction: ActionId option
       Chain: ChainParticipation option
+      IsChainOpener: bool
       TriggerId: string option
       PreventsEnemyResponses: bool
       IsArea: bool
       DamagePolicy: DamagePolicy option
       SkillClassification: SkillClassification option }
+
+type ChainMemberResult =
+    { ReservedAction: PendingAction
+      ActionId: ActionId
+      Executed: bool }
+
+type ChainCompletion =
+    { Opener: ActionTrace
+      Participants: ChainMemberResult list }
+    member chain.Id = chain.Opener.Id
 
 type DamageId =
     { TurnNumber: int64
@@ -604,6 +619,7 @@ type BattleEvent =
     | EffectActivated of ActionTrace
     | ActionCancelled of PendingAction
     | ActionFinished of PendingAction
+    | ChainFinished of ChainCompletion
     | Hit of targetId: string * damage: int * hpLost: int
     | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool
     | CriticalAttackContact of ActionTrace * targetId: string * preventsCounter: bool * critical: bool
@@ -830,8 +846,9 @@ type BattleRules =
       OnEvent: BattleState -> PendingAction option -> BattleEvent -> PendingAction list }
 
 type ActionContract =
-    { HasSkill: string -> string -> bool
-      SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
+    { HasSkill: ActionKind -> string -> string -> bool
+      IsChainOpener: string -> ActionChoice -> bool
+      SelectionAllowed: BattleState -> BattleTurn -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
       AssistSkill: string -> string option
       SkillMetadata: BattleState -> PendingAction -> Result<bool * SkillClassification option * DamagePolicy option, EffectEvaluationError>

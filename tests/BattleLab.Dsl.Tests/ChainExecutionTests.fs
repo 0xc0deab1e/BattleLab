@@ -352,3 +352,208 @@ let aCancelledMemberDoesNotRenumberOrReplaceScheduledNeighbours () =
     eq [4; 4; 4] (traces |> List.map (fun trace -> trace.Chain.Value.Count))
     eq (Some "d", Some "d") (traces[0].Chain.Value.NextActorId, traces[1].Chain.Value.PreviousActorId)
     eq 5 result.State.Units["d"].ActionPoints
+
+
+let private sharedOpener = """
+(chain_opener group (chain_cost 7) (member_count 3) (member_skill hit)
+  (normal_turn_only true) REQUIRE_ACTION)
+(status during (category buff) (duration until chain_finished))
+(status ordinary (category buff) (duration owner_turn_end 2))
+(status stopped (blocks_action true))
+(unit lead (stats (speed 120) (max_hp 100))
+  (wg_modifier other_allies (flat (if (action_kind chain_member) 1 0)))
+  (skill wait (input_targets none))
+  (passive (trigger completed chain_finished owner 1
+    (when (event_chain_opener))
+    (sequence
+      (targets self (ap chain_executed_count))
+      (targets (where chain_executed (not (has_status target during))) (cp 1))))))
+(unit member (stats (speed 60) (max_hp 100))
+  ENTRY_BLOCK
+  (skill first (selectable false) (input_targets none)
+    (effect setup (sequence
+      (targets chain_participants (apply during))
+      (targets chain_participants (apply ordinary))
+      FIRST_BLOCK)))
+  (skill hit (selectable false) (input_targets none)
+    (damage_policy_patch (when (has_status actor during)) (scope area))
+    (effect strike (sequence
+      (targets enemies (damage (+ 5 (if (has_status actor during) 8 0))))
+      (when (parent_skill group) (targets chain_previous_executed (ap chain_executed_count)))
+      (targets enemies (wg_damage 2))
+      LAST_BLOCK))))
+(unit idle (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 13) (max_turns 1) (team_cp blue CP)
+  (fighter a lead blue (gauge 110)) (fighter z lead blue (gauge 100))
+  (fighter p member blue) (fighter q SECOND blue) (fighter r member blue)
+  (fighter x idle red (weakness_gauge 20))
+  (enable_chain group (openers a z) (members (p first) q r))
+  (act OPENER group p q r))
+"""
+
+let private completions events = events |> List.choose (function ChainFinished chain -> Some chain | _ -> None)
+let private sharedChoice = { SkillId = "group"; BurstLevel = 0; Targets = ["p"; "q"; "r"] }
+let private sharedSource mode opener cp =
+    let requireAction, entryBlock, firstBlock, lastBlock, second =
+        match mode with
+        | "all" -> "(requires_action false)", "(passive (trigger stop entered_battle owner 1 (targets self (apply stopped))))", "", "", "member"
+        | "blocked" -> "", "(passive (trigger stop entered_battle owner 1 (targets self (apply stopped))))", "", "", "member"
+        | "middle" -> "", "", "(targets chain_next (apply stopped))", "", "member"
+        | "last" -> "", "", "", "(targets chain_next (apply stopped))", "member"
+        | "missing" -> "", "", "", "", "idle"
+        | _ -> "", "", "", "", "member"
+    sharedOpener.Replace("REQUIRE_ACTION", requireAction).Replace("ENTRY_BLOCK", entryBlock)
+        .Replace("FIRST_BLOCK", firstBlock).Replace("LAST_BLOCK", lastBlock).Replace("SECOND", second)
+        .Replace("CP", string cp).Replace("OPENER", opener)
+    |> fun source -> if opener = "z" then source.Replace("(gauge 110)", "(gauge 99)") else source
+
+[<TestCase("full", "a", 74, 3)>]
+[<TestCase("full", "z", 74, 3)>]
+[<TestCase("middle", "a", 87, 2)>]
+[<TestCase("last", "a", 87, 2)>]
+[<TestCase("all", "a", 100, 0)>]
+let sharedOpenerReportsCompletionAfterEveryReservation mode opener hp count =
+    let source = sharedSource mode opener 9
+    let source =
+        if opener <> "z" then source
+        else
+            let assembled =
+                "(stat_source assembled) (speed 120) (max_hp 100) (attack 1) (defense 0) (effectiveness 0) (resilience 0) "
+                + "(critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"
+            source.Replace("(fighter z lead blue (gauge 100))", $"(fighter z lead blue (gauge 100) {assembled})")
+    let result = run source
+    let chain = List.exactlyOne (completions result.Events)
+    let rows = chain.Participants
+    let used = members result.Events
+    let traces = useTraces result.Events
+    eq chain.Opener.Id chain.Id
+    eq (opener, true) (chain.Opener.Action.ActorId, chain.Opener.IsChainOpener)
+    eq ["p";"q";"r"] (rows |> List.map (fun row -> row.ReservedAction.ActorId))
+    eq [2;3;4] (rows |> List.map (fun row -> row.ActionId.Ordinal))
+    eq count (used.Length)
+    eq true (used |> List.filter (fun trace -> trace.Action.Choice.SkillId = "hit") |> List.forall _.IsArea)
+    // Both eligible openers provide +1 WG to other allies; the member skill supplies 2.
+    eq (20 - 4 * max 0 (count - 1)) result.State.Units["x"].WeaknessGauge.Value.Current
+    eq (used |> List.map _.Id) (rows |> List.filter _.Executed |> List.map _.ActionId)
+    eq (cancelled result.Events) (rows |> List.filter (fun row -> not row.Executed) |> List.map (fun row -> row.ReservedAction.ActorId))
+    eq (1L, hp, count, 2 + count)
+        (result.State.TurnsConsumed, result.State.Units["x"].Hp, result.State.Units[opener].ActionPoints, result.State.TeamChainPoints["blue"])
+    eq [(9,2)] (result.Events |> List.choose (function ChainPointsChanged("blue", before, after) when before > after -> Some(before,after) | _ -> None))
+    for id in ["p";"q";"r"] do
+        let unit = result.State.Units[id]
+        eq (0L, false, count > 0) (unit.TurnsConsumed, unit.Statuses.ContainsKey "during", unit.Statuses.ContainsKey "ordinary")
+
+    let phases = result.Events |> List.choose (function
+        | ActionFinished action when action.Kind = Selected || action.Kind = ChainMember -> Some $"finished:{action.ActorId}"
+        | ActionCancelled action when action.Kind = ChainMember -> Some $"cancelled:{action.ActorId}"
+        | ChainFinished _ -> Some "chain"
+        | EffectActivated trace when trace.TriggerId = Some "completed" -> Some "trigger"
+        | TurnConsumed _ -> Some "turn"
+        | _ -> None)
+    let memberPhases =
+        rows |> List.map (fun row ->
+            let verb = if row.Executed then "finished" else "cancelled"
+            $"{verb}:{row.ReservedAction.ActorId}")
+    eq ([ $"finished:{opener}" ] @ memberPhases @ ["chain";"trigger";"turn"]) phases
+    eq traces.Head.Id chain.Opener.Id
+    if mode = "middle" then
+        let participation = used[1].Chain.Value
+        eq (3, 3, Some "q", None, 1, Some "p", chain.Id)
+            (participation.Position, participation.Count, participation.PreviousActorId, participation.NextActorId,
+             participation.ExecutedCount, participation.PreviousExecutedActorId, participation.ChainId)
+        eq 1 result.State.Units["p"].ActionPoints
+
+[<TestCase("full", 6)>]
+[<TestCase("blocked", 9)>]
+[<TestCase("missing", 9)>]
+let impossibleCommonChoicesAreNotOffered mode cp =
+    let scenario = sharedSource mode "a" cp |> load |> ok
+    match scenario |> Scenario.prepare |> ok |> Scenario.advance |> ok with
+    | InputRequired input ->
+        eq ["wait"] input.Action.SkillIds
+        eq None (input.Action.TargetCandidates "group")
+        eq cp input.Action.State.TeamChainPoints["blue"]
+    | other -> Assert.Fail(sprintf "Expected fallback skill, got %A" other)
+
+[<Test>]
+let duplicatedSelectionsAreRejectedAndCommonIdsCannotShadowSkills () =
+    let source = sharedSource "full" "a" 9
+    let scenario = load source |> ok
+    match scenario |> Scenario.prepare |> ok |> Scenario.advance |> ok with
+    | InputRequired input ->
+        let duplicate = { sharedChoice with Targets = ["p";"q";"p"] }
+        eq false (Battle.enumerateChoices input.Action |> Seq.contains duplicate)
+        eq true (Scenario.submit duplicate input |> Result.isError)
+    | other -> Assert.Fail(sprintf "Expected opener, got %A" other)
+    for invalid in [source.Replace("(members (p first) q r)", "(members (p first) q r p)")
+                    source.Replace("(chain_opener group", "(chain_opener wait").Replace("enable_chain group", "enable_chain wait")] do
+        eq true (load invalid |> Result.isError)
+
+[<Test>]
+let commonChoiceAndCompletionAreSharedByAnalysisEntrypoints () =
+    let scenario = sharedSource "middle" "a" 9 |> load |> ok
+    let direct = Scenario.run scenario |> ok
+    let histories = ResizeArray<SearchHistory>()
+    Search.visitHistories histories.Add limits (Scenario.prepare scenario |> ok) |> ok |> ignore
+    let history =
+        histories |> Seq.find (fun row -> row.Path.Actions |> List.exists (fun action -> action.Choice = sharedChoice))
+    eq direct.Events (history.Checkpoints |> List.collect _.Events)
+    let goal =
+        { Scope = EvaluationScope.Final; InWindow = (fun _ -> true)
+          Predicate = fun context -> completions context.Events = completions direct.Events }
+    let metric (context: EvaluationContext) = decimal context.State.Units["x"].Hp
+    let objective = { Metric = metric; Direction = OptimizationDirection.Minimize }
+    let policy = { Scope = PolicyScope.Battle; Policy = ActionPolicy.Fixed sharedChoice }
+    let sweep =
+        { Variables = [{ ActorId = "a"; Field = InputField.InitialAp; Values = InputValues.Discrete [0m] }]
+          MaxCombinations = None; Limits = limits; Window = None; Constraints = []; Goal = Some goal; Objective = objective }
+    let sweepRow = (Sweep.runWith [policy] sweep scenario |> ok).Combinations.Head.Evaluation |> ok
+    eq Verdict.Yes sweepRow.All
+    eq direct.State sweepRow.Minimum.Value.Path.FinalState
+    let seeds =
+        { Seeds = SeedSet.Explicit [13UL]; MaxSeeds = None; Mode = SeedMode.Paths; Policies = [policy]; Window = None
+          Limits = limits; Goal = goal; Constraints = []; Objective = objective; Quantiles = [] }
+    let sample = (SeedAnalysis.run seeds scenario |> ok).Samples.Head.Evaluation |> ok
+    eq direct.Events sample.Success.Value.At.Events
+    let exact =
+        { Settings = SearchSettings.Default; Mode = ExactMode.Single(fun context -> context.Choices |> Seq.tryFind ((=) sharedChoice))
+          Limits = limits; Budget = { MaxAttempts = None; MaxSplits = None }; Goal = goal; Constraints = []
+          Metric = metric; RetainLeaves = true }
+    let result = ExactAnalysis.run exact scenario |> ok
+    eq (Rational.ofInt 1) result.Summary.Value.Success
+    eq direct.Events ((List.exactlyOne result.Leaves).History.Value.Checkpoints |> List.collect _.Events)
+
+
+[<Test>]
+let enemyDeathCanCancelEveryRemainingReservation () =
+    let source =
+        (sharedSource "full" "a" 9)
+            .Replace("(normal_turn_only true)", "(normal_turn_only true) (member_targets (highest enemies hp 1))")
+            .Replace("(selectable false) (input_targets none)", "(selectable false) (input_targets enemies 1)")
+            .Replace("(targets chain_participants (apply ordinary))",
+                     "(targets chain_participants (apply ordinary)) (targets chosen (damage 100))")
+    let result = run source
+    let chain = List.exactlyOne (completions result.Events)
+    eq [true;false;false] (chain.Participants |> List.map _.Executed)
+    let phases = result.Events |> List.choose (function
+        | Died id -> Some id
+        | ActionCancelled action -> Some action.ActorId
+        | ChainFinished _ -> Some "chain"
+        | _ -> None)
+    eq ["x";"q";"r";"chain"] phases
+
+[<Test>]
+let chainCleanupHonorsEarlierRemovalAndDoesNotReopenTheScope () =
+    let source =
+        (sharedSource "full" "a" 9)
+            .Replace("(targets chain_participants (apply ordinary))",
+                     "(targets chain_participants (apply ordinary)) (targets chain_next (force_remove during))")
+            .Replace("(targets self (ap chain_executed_count))",
+                     "(targets self (ap chain_executed_count)) (targets self (apply during))")
+    let result = run source
+    let removed = result.Events |> List.choose (function
+        | StatusRemoved(holder, "during", _, reason) -> Some(holder, reason)
+        | _ -> None)
+    eq ["q",Forced; "p",EndCondition; "r",EndCondition] removed
+    eq 82 result.State.Units["x"].Hp
+    eq true (result.State.Units |> Map.forall (fun _ unit -> not (unit.Statuses.ContainsKey "during")))
