@@ -175,12 +175,18 @@ module internal OuterplaneImport =
                 |> Seq.sortBy _.Id
                 |> Seq.map (fun item -> item, tables.FindEquipment item.DefinitionId, tables.EnhancementLevel item)
                 |> Seq.toList
-            let equipment =
+            let equipment, equipmentRanks =
                 match mapping, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
-                | Some(id, _), [(item, _, level)] when item.DefinitionId = character.EffectiveDefinitionId && level.HasValue ->
-                    let baseGate = if id = "mystic-sage-ame" then [] else [id + "-ee"]
-                    if level.Value >= 10 then baseGate @ [id + "-ee-plus10"] else baseGate
-                | _ -> []
+                | Some(id, _), [(item, definition, level)] when item.DefinitionId = character.EffectiveDefinitionId && level.HasValue ->
+                    let baseId = id + "-ee"
+                    let baseGate = if id = "mystic-sage-ame" then [] else [baseId]
+                    let gates = if level.Value >= 10 then baseGate @ [id + "-ee-plus10"] else baseGate
+                    let ranks =
+                        baseGate |> List.map (fun key ->
+                            key, obj ["enhancement",intNode level.Value
+                                      if definition.Stars > 0 then "stars",intNode definition.Stars])
+                    gates, ranks
+                | _ -> [], []
             let stats = BattleStatInput.FromAssembly(built, true)
             let skills = [character.Skills.First; character.Skills.Second; character.Skills.Ultimate]
             let progress =
@@ -205,6 +211,7 @@ module internal OuterplaneImport =
                  "skillLevels",array number skills
                  "levels",levels
                  "equipment",array str equipment
+                 if not equipmentRanks.IsEmpty then "equipmentRanks",obj equipmentRanks
                  "gear",array (fun (item: ItemInstance, definition: EquipmentIdentity, level) ->
                     obj ["definitionId",intNode item.DefinitionId; "slot",(if isNull definition then null else str definition.Slot)
                          "name",(if isNull definition then null else strOrNull definition.Name)

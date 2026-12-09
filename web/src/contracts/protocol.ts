@@ -9,11 +9,14 @@ export const importProgressSchema = z.object({ earnedLevel: z.int(), effectiveLe
     transcendence: z.int(), displayStars: z.int(), plusSteps: z.int() });
 export const importGearSchema = z.object({ definitionId: z.int(), slot: z.string().nullable(), name: z.string().nullable(),
     enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable() });
+export const equipmentRanksSchema = z.record(z.string(), z.object({ stars: z.int().positive().optional(),
+    enhancement: z.int().nonnegative().optional() }));
 const ownedCharacter = z.object({
     position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
     stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
     skillLevels: z.array(z.int().nullable()), levels: z.record(z.string(), z.int()), equipment: z.array(z.string()),
+    equipmentRanks: equipmentRanksSchema.optional(),
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
     assumptions: z.array(z.string()), unsupported: z.array(z.string())
 });

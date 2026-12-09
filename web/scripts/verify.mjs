@@ -544,6 +544,48 @@ try {
     const statuses = built.state.units[1].statuses;
     assert.equal(statuses.find(status => status.id === 'mark').duration.event, 'SourceDied');
     assert.equal(statuses.find(status => status.id === 'forever').duration.kind, 'permanent');
+
+    const equipmentDefinitions = [{ file: 'ranked-equipment.battle', source: `
+        (unit caster (stats (speed 100) (max_hp 100) (attack 10))
+          (equipment_max_hp seal 20%)
+          (passive (equipment badge) (trigger open-badge entered_battle owner 1 (targets self (ap 2))))
+          (passive (equipment seal (stars 6) (enhancement 10))
+            (trigger open-seal entered_battle owner 1 (targets self (cp 3))))
+          (wg_bonus (equipment seal (enhancement 10)) (if (action_kind selected) 1 0))
+          (skill hit (input_targets enemies 1) (effect hit (each chosen (damage 1) (wg_damage 2)))))
+        (unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+    ` }];
+    const equipmentCatalog = await bothData({ op: 'catalog', documents: equipmentDefinitions });
+    const assembledEquipment = await page.evaluate(async catalog => {
+        const { generateScenario, emptyDraft, emptyParticipant, ownedParticipant } = await import('/src/scenario-builder/draft.ts');
+        const row = {
+            contentId: 'caster', definitionId: 1, effectiveDefinitionId: 1, complete: true, evidence: 'FormulaDerived',
+            stats: { speed: '100', max_hp: '120', attack: '10', defense: '0', effectiveness: '0', resilience: '0',
+                critical_rate: '0%', critical_damage: '150%', penetration: '0%', damage_increase: '0%',
+                damage_reduction: '0%', critical_damage_reduction: '0%', gauge: '100' },
+            progress: { earnedLevel: 1, effectiveLevel: 1, maximumLevel: 1, transcendence: 0, displayStars: 1, plusSteps: 0 },
+            skillLevels: [1, 1, 1], levels: { hit: 1 }, equipment: ['seal', 'badge'],
+            equipmentRanks: { seal: { stars: 6, enhancement: 10 } }, gear: [], diagnostics: [], assumptions: [], unsupported: [],
+        };
+        const a = { ...ownedParticipant(row, { schema: 2, resource: 'synthetic', hash: 'synthetic' }, 'blue', false), id: 'a' };
+        return generateScenario({ ...emptyDraft, limit: '1', participants: [a, emptyParticipant('b', 'dummy', 'red')],
+            actions: [{ actor: 'a', skill: 'hit', burst: '0', targets: 'b' }] }, catalog);
+    }, equipmentCatalog);
+    assert.match(assembledEquipment.source, /\(equipment \(seal \(stars 6\) \(enhancement 10\)\) badge\)/);
+    const assembledWithWg = { ...assembledEquipment,
+        source: assembledEquipment.source.replace('(fighter b dummy red)', '(fighter b dummy red (weakness_gauge 10))') };
+    const fromImport = await bothData({ op: 'batch', documents: [...equipmentDefinitions, assembledWithWg] });
+    const fromManual = await bothData({ op: 'batch', documents: [...equipmentDefinitions, { file: 'manual-equipment.battle', source: `
+        (scenario (seed 42) (max_turns 1) (fighter a caster blue (gauge 100) (equipment (seal (stars 6) (enhancement 10)) badge))
+          (fighter b dummy red (weakness_gauge 10)) (act a hit b))
+    ` }] });
+    assert.deepEqual(fromImport.events, fromManual.events);
+    for (const result of [fromImport, fromManual]) {
+        assert.equal(result.state.units.find(unit => unit.id === 'a').maxHp, 120);
+        assert.equal(result.state.units.find(unit => unit.id === 'a').actionPoints, 2);
+        assert.equal(result.state.teamChainPoints.blue, 3);
+        assert.equal(result.state.units.find(unit => unit.id === 'b').weaknessGauge.current, 7);
+    }
     const participants = ['x','y'].map(id => ({ id, team: id, speed: '100', gauge: '105' }));
     const order = await bothData({ op: 'analyze_turn_order', participants, actionCount: 4 });
     assert.deepEqual(order.turns.map(turn => turn.actorId), ['x','y','x','y']);

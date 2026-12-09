@@ -13,7 +13,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
     let hit n = ForTargets(Target.create Chosen, DealDamage(number n))
     let baseSkill = { Id = "cast"; Cooldown = 5; SetCooldownBeforeEffects = false; PreventsEnemyResponses = false; ChainCost = 0; InputTargets = Unrestricted; Selectable = true; SelectionCondition = None; ApplicationBonus = None; DamagePolicy = DamagePolicy.standard; Classification = None; Effects = ["hit",hit 10; "old",hit 1]; Triggers = []; Burst = [] }
     let definition =
-        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; AssistSkill = None; InnateImmunities = Set.empty
+        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; WeaknessBonuses = []; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; AssistSkill = None; InnateImmunities = Set.empty
           Skills =
             Map [ "cast",{ Base = baseSkill; Levels = [[SetSkillCooldown 3; PutEffect("hit",hit 20)];[RemoveEffect "old"]] }
                   "other",{ Base = { baseSkill with Id = "other" }; Levels = [] } ]
@@ -26,7 +26,7 @@ let ``configuration applies cumulative ordered patches independently per instanc
             { Participant = { Combatant = { Id = id; Name = id; Speed = 100m; InitialGauge = 0m }; Team = id; MaxHp = 100 ; BattleType = None}
               InitialHp = 100; InitialAp = 0; MaxAp = None; InitialWeaknessGauge = None; Attack = 10; Defense = 0
               Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
-              Growth = growth; AssembledStats = false; Equipment = equipment; Levels = Map ["cast",level] }
+              Growth = growth; AssembledStats = false; Equipment = equipment; EquipmentRanks = Map.empty; Levels = Map ["cast",level] }
     let a = configure "a" 3 2 Set.empty |> ok
     let b = configure "b" 2 1 (Set.singleton "gem") |> ok
     eq (3, ["hit",hit 20;"growth",hit 3]) (a.Skills["cast"].Cooldown,a.Skills["cast"].Effects)
@@ -44,12 +44,12 @@ let ``configuration rejects absent patch removal`` label effect =
     let skill = { Id = "cast"; Cooldown = 0; SetCooldownBeforeEffects = false; PreventsEnemyResponses = false; ChainCost = 0; InputTargets = Unrestricted; Selectable = true; SelectionCondition = None; ApplicationBonus = None; DamagePolicy = DamagePolicy.standard; Classification = None; Effects = []; Triggers = []; Burst = [] }
     let patch = if effect then RemoveEffect "missing" else RemoveTrigger "missing"
     let definition =
-        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; AssistSkill = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
+        { Id = "unit"; GrowthRange = None; EquipmentMaxHp = Map.empty; EquipmentDefense = Map.empty; WeaknessBonuses = []; AllyGrowthMaxHp = Map.empty; Defaults = None; Element = None; BattleType = None; CombatTags = Set.empty; UltimateSkill = None; BasicSkill = None; AssistSkill = None; InnateImmunities = Set.empty; Skills = Map ["cast",{ Base = skill; Levels = [[patch]] }]
           Passive = []; Unlocks = [] }
     let input =
         { Participant = { Combatant = { Id = "a"; Name = "a"; Speed = 10m; InitialGauge = 0m }; Team = "red"; MaxHp = 100 ; BattleType = None}
           InitialHp = 100; InitialAp = 0; MaxAp = None; InitialWeaknessGauge = None; Attack = 0; Defense = 0; Damage = DamageStats.defaults; Application = ApplicationProfile.defaults
-          Growth = 0; AssembledStats = false; Equipment = Set.empty; Levels = Map ["cast",2] }
+          Growth = 0; AssembledStats = false; Equipment = Set.empty; EquipmentRanks = Map.empty; Levels = Map ["cast",2] }
     match Content.configure definition input with
     | Error message -> Assert.That(message, Does.Contain "missing")
     | Ok _ -> Assert.Fail $"Expected invalid removal {label}"

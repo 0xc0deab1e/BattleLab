@@ -62,6 +62,7 @@ module EffectAst =
         | TargetCount of Target
         | DeathCount of Target
         | BurstLevel
+        | EventBurstLevel
         | ChainPosition
         | ChainCount
         | DispelledEnemyBuffCount of HitScope
@@ -93,12 +94,14 @@ module EffectAst =
         | SkillIs of skillId: string
         | EventWasCritical
         | EventWasArea
+        | ActionIsArea
         | EventSkillClassifiedAs of SkillClassification
         | EventWasAttackDefeat
         | EventStatusIs of statusId: string
         | EventStatusExpired of statusId: string
         | EventStatusEndedAs of StatusEnding
         | EventActionKindIs of ActionKind
+        | ActionKindIs of ActionKind
         | EventTurnSourceIs of TurnSource
         | BattleTypeIs of UnitReference * string
         | HasCombatTag of UnitReference * CombatTag
