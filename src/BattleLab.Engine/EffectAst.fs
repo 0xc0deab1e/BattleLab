@@ -186,6 +186,8 @@ module EffectAst =
         | ExtendDebuffs of Value
         | ShortenBuffs of Value
         | ChangeActionPoints of Value
+        | DealWeaknessDamage of Value
+        | RestoreWeakness
         | ChangeChainPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
@@ -266,6 +268,7 @@ module EffectAst =
 
     type EventKind =
         | OnEnteredBattle | OnAttackContact
+        | OnBreakEntered | OnBreakRecovered
         | OnTurnAcquired | OnTurnStarted | BeforeTurnConsumed | OnTurnConsumed | OnTurnEnded | OnActionSkipped
         | OnActionStarted | OnActionFinished | OnActionCancelled | OnCounterSkillFinished
         | OnSkillUsed | OnEffectActivated

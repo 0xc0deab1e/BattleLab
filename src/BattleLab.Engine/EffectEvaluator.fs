@@ -544,6 +544,8 @@ module EffectEvaluator =
                    || amount.Numerator > bigint System.Int32.MaxValue then
                     Error(InvalidEffectValue("AP change", amount))
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
+        | DealWeaknessDamage value -> integerValue "WG damage" 0 value (fun amount -> ReduceWeaknessGauge(target.Id, amount))
+        | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
         | ChangeChainPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue

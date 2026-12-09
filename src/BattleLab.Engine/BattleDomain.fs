@@ -252,6 +252,8 @@ module StatusInstance =
 
 type CombatTag = Boss | Irregular
 
+type WeaknessGauge = { Current: int; Maximum: int }
+
 type BattleUnit =
     { Id: string
       Team: TeamId
@@ -264,6 +266,7 @@ type BattleUnit =
       Application: ApplicationProfile
       BattleType: string option
       ActionPoints: int
+      WeaknessGauge: WeaknessGauge option
       IsDead: bool
       RevivalProhibited: bool
       Speed: Rational
@@ -537,6 +540,9 @@ type BattleEvent =
     | EffectApplicationChecked of ApplicationTrace
     | EffectResisted of ApplicationTrace
     | ActionPointsChanged of unitId: string * before: int * after: int
+    | WeaknessGaugeChanged of unitId: string * before: int * after: int * action: ActionId option
+    | BreakEntered of unitId: string
+    | BreakRecovered of unitId: string
     | ChainPointsChanged of team: TeamId * before: int * after: int
     | EnteredBattle of unitId: string
     | TurnAcquired of BattleTurn
@@ -672,6 +678,8 @@ type BattleOperation =
     | Defeat of targetId: string * cause: string
     | DeclareAttackVariant of variant: string
     | ModifyActionPoints of targetId: string * delta: int
+    | ReduceWeaknessGauge of targetId: string * amount: int
+    | RestoreWeaknessGauge of targetId: string
     | ModifyChainPoints of unitId: string * delta: int
     | ModifyGauge of targetId: string * delta: Rational
     | SetGauge of targetId: string * value: Rational

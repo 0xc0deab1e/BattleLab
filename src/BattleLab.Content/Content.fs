@@ -70,6 +70,7 @@ type UnitConfig =
     { Participant: BattleParticipant
       InitialHp: int
       InitialAp: int
+      InitialWeaknessGauge: WeaknessGauge option
       Attack: int
       Defense: int
       Damage: DamageStats
@@ -133,6 +134,8 @@ module Content =
             Error $"Growth {input.Growth} for {definition.Id} is outside {minimum}–{maximum}."
         | _, Some(id, level), _ -> Error $"Invalid level {level} for skill {id}"
         | _, _, Some(_, id, _) -> Error $"Unknown unlock skill {id}"
+        | _ when input.InitialWeaknessGauge |> Option.exists (fun gauge -> gauge.Current < 1 || gauge.Current > gauge.Maximum) ->
+            Error "Initial weakness gauge must be between 1 and its maximum"
         | _ when maxHp > bigint System.Int32.MaxValue || initialHp > bigint System.Int32.MaxValue ->
             Error "Maximum or initial HP with equipment exceeds the supported range"
         | _ ->
@@ -355,7 +358,8 @@ module Scenario =
                     let updated =
                         state.Units |> Map.map (fun id unit ->
                             { unit with
-                                Hp = hp[id]; ActionPoints = ap[id]; UltimateSkill = units[id].UltimateSkill
+                                Hp = hp[id]; ActionPoints = ap[id]; WeaknessGauge = units[id].Input.InitialWeaknessGauge
+                                UltimateSkill = units[id].UltimateSkill
                                 CombatTags = units[id].Definition.CombatTags })
                     Ok { state with Units = updated })
 
