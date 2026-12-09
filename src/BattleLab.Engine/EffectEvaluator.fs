@@ -545,6 +545,8 @@ module EffectEvaluator =
                    || amount.Numerator > bigint System.Int32.MaxValue then
                     Error(InvalidEffectValue("AP change", amount))
                 else Ok(ModifyActionPoints(target.Id, int amount.Numerator)))
+        | DealWeaknessDamage value -> integerValue "WG damage" 0 value (fun amount -> ReduceWeaknessGauge(target.Id, amount))
+        | RestoreWeakness -> Ok(RestoreWeaknessGauge target.Id)
         | ExtendBuffs value -> integerValue "buff extension" 0 value (fun turns -> ExtendFiniteBuffs(target.Id, turns))
         | ExtendDebuffs value -> integerValue "debuff extension" 0 value (fun turns -> ExtendFiniteDebuffs(target.Id, turns))
         | ShortenBuffs value -> integerValue "buff duration reduction" 0 value (fun turns -> ReduceBuffDurations(target.Id, turns))

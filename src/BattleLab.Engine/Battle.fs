@@ -162,6 +162,7 @@ module Battle =
                           Application = Map.tryFind c.Id applicationByUnit |> Option.defaultValue ApplicationProfile.defaults
                           BattleType = p.BattleType
                           ActionPoints = 0
+                          WeaknessGauge = None
                           IsDead = false
                           RevivalProhibited = false
                           Speed = Rational.ofDecimal c.Speed
@@ -200,7 +201,9 @@ module Battle =
     let private isActionBlocked unit =
         unit.Statuses |> StatusInstance.all |> Seq.exists (fun status -> status.Definition.BlocksAction)
 
-    let private canAct unit = alive unit && not (isActionBlocked unit)
+    let private canAct unit =
+        alive unit && not (isActionBlocked unit)
+        && not (unit.WeaknessGauge |> Option.exists (fun gauge -> gauge.Current = 0))
 
     let private provokingSources (state: BattleState) (turn: BattleTurn) =
         if turn.Source <> Normal then []
@@ -306,6 +309,7 @@ module Battle =
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
             | HpChanged change | Healed change | HpCostPaid change -> Some change.TargetId
+            | WeaknessGaugeChanged(id, _, _, _) | BreakEntered id | BreakRecovered id -> Some id
             | _ -> None
 
         let sourceId = damage |> Option.map _.SourceId |> Option.defaultValue source
@@ -1081,6 +1085,34 @@ module Battle =
             if after = before then execution
             else execution |> updateUnit id (fun unit -> { unit with ActionPoints = after })
                            |> emit rules origin (ActionPointsChanged(id, before, after))
+        | ReduceWeaknessGauge(id, amount) ->
+            let actionId = origin |> Option.map _.Id
+            let alreadyReduced =
+                actionId |> Option.exists (fun key ->
+                    execution.Events |> List.exists (function
+                        | WeaknessGaugeChanged(target, before, after, Some action) ->
+                            target = id && action = key && before > after
+                        | _ -> false))
+            match execution.State.Units[id] with
+            | unit when amount > 0 && alive unit && unit.Hp > 0 && not alreadyReduced ->
+                match unit.WeaknessGauge with
+                | Some gauge when gauge.Current > 0 ->
+                    let remaining = max 0 (gauge.Current - amount)
+                    let updated =
+                        execution |> updateUnit id (fun target -> { target with WeaknessGauge = Some { gauge with Current = remaining } })
+                                  |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, remaining, actionId))
+                    if remaining = 0 then emit rules origin (BreakEntered id) updated else updated
+                | _ -> execution
+            | _ -> execution
+        | RestoreWeaknessGauge id ->
+            let unit = execution.State.Units[id]
+            match unit.WeaknessGauge with
+            | Some gauge when alive unit && unit.Hp > 0 && gauge.Current < gauge.Maximum ->
+                let updated =
+                    execution |> updateUnit id (fun target -> { target with WeaknessGauge = Some { gauge with Current = gauge.Maximum } })
+                              |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, gauge.Maximum, origin |> Option.map _.Id))
+                if gauge.Current = 0 then emit rules origin (BreakRecovered id) updated else updated
+            | _ -> execution
         | ModifyGauge(id, delta) ->
             let delta =
                 match Map.tryFind id execution.State.Units with

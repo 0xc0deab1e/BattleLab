@@ -102,6 +102,23 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const weakness = await bothData({ op: 'batch', documents: [{
+        file: 'weakness-gauge.battle', source: `
+        (unit a (stats (speed 120) (max_hp 100))
+          (skill hit (input_targets enemies 1)
+            (effect contact (targets chosen (attack_contact)))
+            (effect weaken (targets (contacts action) (wg_damage 4)))
+            (effect duplicate (targets chosen (wg_damage 2)))
+            (effect recover (targets chosen (restore_wg)))))
+        (unit b (stats (speed 50) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 11) (max_turns 1) (fighter a a blue (gauge 100))
+          (fighter b b red (weakness_gauge 5 3)) (act a hit b))`,
+    }] });
+    assert.deepEqual(weakness.events.filter(event => ['weakness_gauge_changed', 'break_entered', 'break_recovered'].includes(event.kind))
+        .map(({ kind, data }) => [kind, data.unitId, data.after ?? null]),
+        [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b', null], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b', null]]);
+    assert.deepEqual(weakness.state.units.find(unit => unit.id === 'b').weaknessGauge, { current: 5, maximum: 5 });
+
     const targetedPierce = await bothData({ op: 'batch', documents: [{
         file: 'target-pierce.battle', source: `
         (unit a (stats (speed 120) (max_hp 100) (attack 100))

@@ -70,6 +70,7 @@ export const stateSchema = z.object({
         battleType: z.string().nullable().optional(),
         isDead: z.boolean(), deathCount: natural.optional(), revivalProhibited: z.boolean().optional(), gauge: rationalSchema, turnsConsumed: natural, baseStats: stats, effectiveStats: stats,
         element: z.string(), cooldowns: integers, actionPoints: z.int().nonnegative().default(0),
+        weaknessGauge: z.object({ current: z.int().nonnegative(), maximum: z.int().positive() }).optional(),
         statuses: z.array(z.object({
             id: z.string(), instanceId: natural, sourceId: z.string(), holderId: z.string(), duration: durationSchema.optional(),
             value: rationalSchema, stacks: z.int(), remainingTurns: z.int().nullable(), activeModifierIndices: z.array(z.int())
