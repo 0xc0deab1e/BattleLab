@@ -1,0 +1,631 @@
+{
+  "entries": [
+    {
+      "id": "talisman-assassins-charm",
+      "kind": "equipment",
+      "name": "암살자의 탈리스만",
+      "localizedNames": {
+        "en": "Assassin's Charm"
+      },
+      "file": "equipment/talisman-assassins-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "고정 132종의 선택 필살기 완료 AP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 필살기 종류·버스트/자동 행동 문맥",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 필살기 종류·버스트/자동 행동 문맥",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-executioners-charm",
+      "kind": "equipment",
+      "name": "처형인의 탈리스만",
+      "localizedNames": {
+        "en": "Executioner's Charm"
+      },
+      "file": "equipment/talisman-executioners-charm.battle",
+      "dependencies": [],
+      "implementation": "Draft",
+      "verification": "Untested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "등록만",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 TARGET_RAGE와 원인 공격의 대상·행동 종료 상태 요약",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 TARGET_RAGE와 원인 공격의 대상·행동 종료 상태 요약",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-gladiators-charm",
+      "kind": "equipment",
+      "name": "검투사의 탈리스만",
+      "localizedNames": {
+        "en": "Gladiator's Charm"
+      },
+      "file": "equipment/talisman-gladiators-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 필살기 CP 및 기존 양수 WG가 있는 협공 보정",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 원인/부모 행동과 D5 협공의 기본 WG",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 원인/부모 행동과 D5 협공의 기본 WG",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-mages-charm",
+      "kind": "equipment",
+      "name": "마법사의 탈리스만",
+      "localizedNames": {
+        "en": "Mage's Charm"
+      },
+      "file": "equipment/talisman-mages-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 광역 행동 완료 AP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C4/D4 동적 범위, C5 자동 행동/추가타 자격",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C4/D4 동적 범위, C5 자동 행동/추가타 자격",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-of-hubris",
+      "kind": "equipment",
+      "name": "오만의 탈리스만",
+      "localizedNames": {
+        "en": "Talisman of Hubris"
+      },
+      "file": "equipment/talisman-of-hubris.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 정량 공격의 치명 CP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 실제 치명 판정/자동 공격 자격 및 D6 체인 정책",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 실제 치명 판정/자동 공격 자격 및 D6 체인 정책",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-powerful-adventurers-talisman",
+      "kind": "equipment",
+      "name": "강력한 모험가의 탈리스만",
+      "localizedNames": {
+        "en": "Powerful Adventurer's Talisman"
+      },
+      "file": "equipment/talisman-powerful-adventurers-talisman.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "고정 132종의 선택 필살기 완료 AP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 필살기 종류·자동 행동 문맥",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 필살기 종류·자동 행동 문맥",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-progenitors-charm",
+      "kind": "equipment",
+      "name": "기원자의 탈리스만",
+      "localizedNames": {
+        "en": "Progenitor's Charm"
+      },
+      "file": "equipment/talisman-progenitors-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 정량 공격의 치명 CP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 실제 치명 판정/자동 공격 자격 및 D6 체인 정책",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 실제 치명 판정/자동 공격 자격 및 D6 체인 정책",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-prophets-charm",
+      "kind": "equipment",
+      "name": "예언자의 탈리스만",
+      "localizedNames": {
+        "en": "Prophet's Charm"
+      },
+      "file": "equipment/talisman-prophets-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "입장 CP 및 명시 대상이 있고 양수 기본 WG가 있는 단일 선택 공격 보정",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C4/D4 동적 범위, C5 자동 공격 종류·명중 경계, D5 기본 WG",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C4/D4 동적 범위, C5 자동 공격 종류·명중 경계, D5 기본 WG",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-rogues-charm",
+      "kind": "equipment",
+      "name": "도적의 탈리스만",
+      "localizedNames": {
+        "en": "Rogue's Charm"
+      },
+      "file": "equipment/talisman-rogues-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 정량 공격의 치명 CP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C4/C5 대상 Break 상태 및 조건부 피해 보정, C5/D6 자동 치명 처리",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C4/C5 대상 Break 상태 및 조건부 피해 보정, C5/D6 자동 치명 처리",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-sages-charm",
+      "kind": "equipment",
+      "name": "현자의 탈리스만",
+      "localizedNames": {
+        "en": "Sage's Charm"
+      },
+      "file": "equipment/talisman-sages-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "양수 기본 WG가 있는 선택 광역 공격 보정",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C4/D4 동적 범위, C5 SKILL_START 유효 속성 우위와 자동 행동, D5 기본 WG",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C4/D4 동적 범위, C5 SKILL_START 유효 속성 우위와 자동 행동, D5 기본 WG",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-saints-charm",
+      "kind": "equipment",
+      "name": "성자의 탈리스만",
+      "localizedNames": {
+        "en": "Saint's Charm"
+      },
+      "file": "equipment/talisman-saints-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "명시 분류된 지원 스킬 CP, 양수 기본 WG가 있는 체인 참가 WG",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 무피해 스킬·방어자 부활 패시브 요약, C6 원본 참가 종료 경계",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 무피해 스킬·방어자 부활 패시브 요약, C6 원본 참가 종료 경계",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-sharp-adventurers-talisman",
+      "kind": "equipment",
+      "name": "예리한 모험가의 탈리스만",
+      "localizedNames": {
+        "en": "Sharp Adventurer's Talisman"
+      },
+      "file": "equipment/talisman-sharp-adventurers-talisman.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 정량 공격의 치명 CP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 실제 치명 판정/자동 공격 자격 및 D6 체인 정책",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 실제 치명 판정/자동 공격 자격 및 D6 체인 정책",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-tacticians-charm",
+      "kind": "equipment",
+      "name": "전술가의 탈리스만",
+      "localizedNames": {
+        "en": "Tactician's Charm"
+      },
+      "file": "equipment/talisman-tacticians-charm.battle",
+      "dependencies": [],
+      "implementation": "Draft",
+      "verification": "Untested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "등록만",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 SKILL_START 유효 속성 우위·실제 대상",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 SKILL_START 유효 속성 우위·실제 대상",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-undertakers-charm",
+      "kind": "equipment",
+      "name": "장의사의 탈리스만",
+      "localizedNames": {
+        "en": "Undertaker's Charm"
+      },
+      "file": "equipment/talisman-undertakers-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 공격으로 확정된 적 처치 AP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C5 부가 피해·자동 공격·처치 원인 문맥",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C5 부가 피해·자동 공격·처치 원인 문맥",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    },
+    {
+      "id": "talisman-vanguards-charm",
+      "kind": "equipment",
+      "name": "선봉대의 탈리스만",
+      "localizedNames": {
+        "en": "Vanguard's Charm"
+      },
+      "file": "equipment/talisman-vanguards-charm.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "선택 정량 광역 공격 피격 후 공격자 턴 정산 AP",
+      "observations": [
+        "observations/talisman-audit-gv1-11-801.md"
+      ],
+      "evidence": [
+        {
+          "rule": "원본 장비 ID·성급·효과 및 기존 DSL 실행 범위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "C4/D4 동적 범위, C5 방어자 종료 문맥/자동 행동",
+        "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
+      ],
+      "omissions": [
+        {
+          "subject": "전투·조립 계약",
+          "specification": "기존 개인 효과 원본과 팀 주옵션",
+          "missing": "C4/D4 동적 범위, C5 방어자 종료 문맥/자동 행동",
+          "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
+          "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
+          "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ame-mages-charm",
+      "file": "scenarios/ame-mages-charm.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/talisman-mages-charm",
+        "synthetic/reserve"
+      ],
+      "description": "마법사 6성 +0 AP 30과 삼장법사 아메의 실제 추가 턴 버스트 2를 검증한다."
+    }
+  ]
+}

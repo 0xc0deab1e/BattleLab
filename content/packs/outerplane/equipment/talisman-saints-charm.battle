@@ -1,0 +1,16 @@
+; GV 1.11.801: BID_OOPART_CP_{4,5,6}_06, CP_6_06_lv10.
+; Only explicitly non-attack selected skills; no inference from final HP.
+; The separate defender-end revival-passive grant is not expressible.
+(equipment talisman-saints-charm
+  (display_name Saint's Charm)
+  (passive (equipment talisman-saints-charm (stars 4))
+    (trigger support-cp action_finished owner (per_action 1) (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_skill_class non_attack))) (targets self (cp 5))))
+  (passive (equipment talisman-saints-charm (stars 5))
+    (trigger support-cp action_finished owner (per_action 1) (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_skill_class non_attack))) (targets self (cp 7))))
+  (passive (equipment talisman-saints-charm (stars 6))
+    (trigger support-cp action_finished owner (per_action 1) (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_skill_class non_attack))) (targets self (cp 10))))
+  (wg_bonus chain-wg (equipment talisman-saints-charm (stars 6) (enhancement 10))
+    (if (action_kind chain_member) 1 0)))

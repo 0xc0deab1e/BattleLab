@@ -1,0 +1,9 @@
+; GV 1.11.801: 10998, BID_OOPART_EVENT_02.
+; Selected attacks only: a quantified critical attack_hit reserves one CP effect for after-action execution.
+; No inference from contact-only attacks, chain criticals, or unverified automatic actions.
+(equipment talisman-of-hubris
+  (display_name Talisman of Hubris)
+  (passive (equipment talisman-of-hubris (stars 5))
+    (trigger critical-cp attack_hit owner (per_action 1)
+      (when (and (event_action_kind selected) (event_critical)))
+      (targets self (cp 7)))))

@@ -1,0 +1,15 @@
+{
+  "seed": "33",
+  "turns": "2",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"a": 100, "b": 880, "c": 880},
+  "skills": ["sacred-paw", "time-of-enlightenment"],
+  "bursts": [{"skillId": "time-of-enlightenment", "burstLevel": 2}],
+  "checks": {
+    "a": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {"sacred-paw": 3, "time-of-enlightenment": 3}
+    }
+  }
+}

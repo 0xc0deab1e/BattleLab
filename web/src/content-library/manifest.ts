@@ -8,7 +8,7 @@ const text = z.string().trim().min(1);
 const evidence = z.enum(['Confirmed', 'SourceDerived', 'Hypothesis', 'Unknown', 'Contradicted']);
 const reference = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[^\s();/\\]+$/u);
 const entry = z.object({
-    id: atom.regex(/^[^/\\]+$/), kind: z.enum(['unit', 'status']), name: text,
+    id: atom.regex(/^[^/\\]+$/), kind: z.enum(['unit', 'status', 'equipment']), name: text,
     localizedNames: z.record(z.string(), text).optional(),
     profile: z.object({ element: text, battleType: text, subclass: text, rarity: z.int().positive(),
         growth: z.tuple([z.int().positive(), z.int().positive()]), released: z.iso.date() }).strict().optional(),

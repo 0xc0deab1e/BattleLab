@@ -1,0 +1,9 @@
+; GV 1.11.801: 10999, BID_OOPART_EVENT_01.
+; Selected attacks only: a quantified critical attack_hit reserves one CP effect for after-action execution.
+; No inference from contact-only attacks, chain criticals, or unverified automatic actions.
+(equipment talisman-progenitors-charm
+  (display_name Progenitor's Charm)
+  (passive (equipment talisman-progenitors-charm (stars 5))
+    (trigger critical-cp attack_hit owner (per_action 1)
+      (when (and (event_action_kind selected) (event_critical)))
+      (targets self (cp 7)))))

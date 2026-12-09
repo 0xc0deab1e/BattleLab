@@ -1,0 +1,17 @@
+; GV 1.11.801: 10003/10103/10203, CP_4/5/6_03. The +10 broken-target damage modifier is unsupported.
+; Selected attacks only: a quantified critical attack_hit reserves one CP effect for after-action execution.
+; No inference from contact-only attacks, chain criticals, or unverified automatic actions.
+(equipment talisman-rogues-charm
+  (display_name Rogue's Charm)
+  (passive (equipment talisman-rogues-charm (stars 4))
+    (trigger critical-cp attack_hit owner (per_action 1)
+      (when (and (event_action_kind selected) (event_critical)))
+      (targets self (cp 5))))
+  (passive (equipment talisman-rogues-charm (stars 5))
+    (trigger critical-cp attack_hit owner (per_action 1)
+      (when (and (event_action_kind selected) (event_critical)))
+      (targets self (cp 7))))
+  (passive (equipment talisman-rogues-charm (stars 6))
+    (trigger critical-cp attack_hit owner (per_action 1)
+      (when (and (event_action_kind selected) (event_critical)))
+      (targets self (cp 10)))))

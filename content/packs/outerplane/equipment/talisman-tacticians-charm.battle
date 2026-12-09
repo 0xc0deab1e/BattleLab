@@ -1,0 +1,3 @@
+; Raw ATTACKER_ELEMENT_WIN at skill start must use the actual attack/target
+; policy (including forced advantage), not only the base element pair.
+(equipment talisman-tacticians-charm (display_name Tactician's Charm))

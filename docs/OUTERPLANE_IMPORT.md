@@ -29,9 +29,9 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 스탯 조립은 확인된 장비 스탯과 상시 보정을 결과에 포함한다. 전투 발동 효과는 콘텐츠 ID로 연결하여 엔진의 기존 패시브·효과를 실행한다. 기존 매핑이 있는 전용장비의 기본 ID에는 가능한 성급과 강화 단계를 `equipmentRanks`로 함께 전달하며, 기존 `-ee-plus10` 별칭은 보존한다. 빌더는 장착 ID와 확인된 값을 `(equipment (ID (stars N) (enhancement N)))` 형태로 생성한다. 계정 인스턴스 식별자는 이 입력에 포함되지 않는다.
 
-수동 DSL도 같은 필드를 사용한다. `(stat_source assembled)`는 기존 최대 HP·방어력 조립 보정의 중복 적용을 막는다. 해당 장비 효과가 스탯 출처를 따로 요구하지 않으면 두 경로에서 같은 Trigger와 WG 보정이 활성화된다. 매핑되지 않은 탈리스만의 장비 ID 연결은 D3에서 추가하며, 미확인 강화값으로 강화 조건을 충족시키지 않는다. [장비 효과 DSL](DSL_GUIDE.md#장비-성급강화와-전투-효과)
+수동 DSL도 같은 필드를 사용한다. `(stat_source assembled)`는 기존 최대 HP·방어력 조립 보정의 중복 적용을 막는다. 해당 장비 효과가 스탯 출처를 따로 요구하지 않으면 두 경로에서 같은 Trigger와 WG 보정이 활성화된다. D3의 탈리스만은 실제 장착한 원본 정의 ID 82개를 공통 장비 15계열로 연결한다. 미확인 강화값으로 상위 조건을 충족시키지 않는다. 팀 주옵션은 이 매핑으로 추가 조립하지 않는다. [장비 효과 DSL](DSL_GUIDE.md#장비-성급강화와-전투-효과)
 
-공통 장비도 수동·Import 장착 ID와 카탈로그의 `equipment` ID를 그대로 일치시킨다. Import의 `equipmentRanks`는 C3 형식을 사용한다. 공통 장비 문서는 실행 요청의 콘텐츠 의존성으로 공급한다. 그 정의가 없는 장착 ID는 기존 캐릭터 내부의 조건에 계속 사용할 수 있다. [공통 장비 정의](DSL_GUIDE.md#공통-장비-정의)
+공통 장비도 수동·Import 장착 ID와 카탈로그의 `equipment` ID를 그대로 일치시킨다. Import의 `equipmentRanks`는 C3 형식을 사용한다. 공통 장비 문서는 실행 요청의 콘텐츠 의존성으로 공급한다. 그 정의가 없는 장착 ID는 기존 캐릭터 내부의 조건에 계속 사용할 수 있다. 일반 시나리오 빌더와 Import에서 ID만으로 장비 문서를 자동 추가하지 않는다. [탈리스만 매핑 및 검증](../content/packs/outerplane/observations/talisman-audit-gv1-11-801.md#import와-계약-한계) [공통 장비 정의](DSL_GUIDE.md#공통-장비-정의)
 
 `import_outerplane`은 `files: [{ file, source }]`, `version: { schema, resource, hash }`, 선택 입력 `overrides: [{ position, level }]`을 받는다. `position`은 해당 요청의 정규화된 목록에서 1부터 시작하는 순번이다. 응답에 전체 보유 아이템이나 계정 인스턴스 ID를 포함하지 않는다. Import는 파일당 4 MiB, 합계 16 MiB, 최대 32개 파일을 허용한다. DSL과 Import의 한도는 별도 계약을 사용한다.
 

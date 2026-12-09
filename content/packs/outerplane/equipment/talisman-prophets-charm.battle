@@ -1,0 +1,18 @@
+; GV 1.11.801: 10005/10105/10205; CP_4/5/6_05 and CP_6_05_lv10.
+; +10 WG is limited to selected single attacks with explicit input, contact, and positive base WG.
+; Extra skills, adaptive attack range and zero/missing base WG are not assumed.
+(equipment talisman-prophets-charm
+  (display_name Prophet's Charm)
+  (passive (equipment talisman-prophets-charm (stars 4))
+    (trigger opening entered_battle owner 1
+      (targets self (cp 8))))
+  (passive (equipment talisman-prophets-charm (stars 5))
+    (trigger opening entered_battle owner 1
+      (targets self (cp 12))))
+  (passive (equipment talisman-prophets-charm (stars 6))
+    (trigger opening entered_battle owner 1
+      (targets self (cp 16))))
+  (wg_bonus single-attack-wg (equipment talisman-prophets-charm (stars 6) (enhancement 10))
+    (if (and (action_kind selected)
+             (and (not (action_area))
+                  (and (not (empty (life chosen any))) (> (contacts action) 0)))) 1 0)))

@@ -1,0 +1,17 @@
+; GV 1.11.801: BID_OOPART_AP_{4,5,6}_05.
+; Died with attack origin is emitted after settling damage; award once for the
+; selected action, even on multi-kills. Indirect/automatic credit is deferred.
+(equipment talisman-undertakers-charm
+  (display_name Undertaker's Charm)
+  (passive (equipment talisman-undertakers-charm (stars 4))
+    (trigger defeat-ap death owner (per_action 1) (target enemy)
+      (when (and (event_action_kind selected) (event_attack_defeat))) (targets self (ap 15))))
+  (passive (equipment talisman-undertakers-charm (stars 5))
+    (trigger defeat-ap death owner (per_action 1) (target enemy)
+      (when (and (event_action_kind selected) (event_attack_defeat))) (targets self (ap 22))))
+  (passive (equipment talisman-undertakers-charm (stars 6))
+    (trigger defeat-ap death owner (per_action 1) (target enemy)
+      (when (and (event_action_kind selected) (event_attack_defeat))) (targets self (ap 30))))
+  (passive (equipment talisman-undertakers-charm (stars 6) (enhancement 10))
+    (trigger defeat-ap death owner (per_action 1) (target enemy)
+      (when (and (event_action_kind selected) (event_attack_defeat))) (targets self (ap 45)))))
