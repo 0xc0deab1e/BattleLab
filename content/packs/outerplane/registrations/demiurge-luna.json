@@ -223,7 +223,13 @@
       "baseline": "2026-12-03 제공 명세 / Lv.120·6성·기아스 ON 표시값",
       "scope": "백야 S3 공격 한정 관통 +30%p",
       "limitations": [],
-      "omissions": []
+      "omissions": [],
+      "evidence": [
+        {
+          "rule": "백야 행동의 장비 관통 한정 적용 및 공격 후 임시 상태 해제",
+          "level": "SourceDerived"
+        }
+      ]
     }
   ],
   "scenarios": [
