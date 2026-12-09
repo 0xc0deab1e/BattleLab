@@ -169,6 +169,7 @@ module EffectAst =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
+          PierceRateBonus: Value
           IgnoreDefense: bool
           Decision: HitDecision
           EvadeChance: Value
@@ -188,6 +189,7 @@ module EffectAst =
         | ChangeActionPoints of Value
         | DealWeaknessDamage of Value
         | RestoreWeakness
+        | ChangeChainPoints of Value
         | DealDamage of Value
         | DealCriticalDamage of Value
         | DealDamageWith of DamageProfile * Value
@@ -227,7 +229,8 @@ module EffectAst =
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility
         | InvokeSkillWithContract of skillId: string * targets: Target * ReactionEligibility * TargetContractMode
-        | AssistAttack
+        | AssistAttack of damageRate: Value
+        | UseChainMember of skillId: string
 
     type ApplicationPolicy =
         { Kind: ApplicationKind

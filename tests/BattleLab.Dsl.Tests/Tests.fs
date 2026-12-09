@@ -63,6 +63,106 @@ let weaknessGaugeAllowsASeparateAssistAndIgnoresTargetsWithoutGauge () =
     eq 2 (withGauge |> List.map (fun (_,_,action) -> action.Value) |> List.distinct |> List.length)
     eq [] (changes (run ""))
 
+let dedicatedAssistFixture = """
+(unit lead (stats (speed 150) (max_hp 100))
+ (skill call (input_targets enemies 1) (effect join (targets other_allies (assist)))))
+(unit dedicated (stats (speed 70) (max_hp 100)) (assist_skill clip)
+ (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 2))))
+ (skill clip (selectable false) (input_targets enemies 1)
+  (effect hit (targets chosen (integer_damage 1000 normal (hit 500 2 reuse))))
+  (effect help (targets self (ap 4)))))
+(unit fallback (stats (speed 50) (max_hp 100))
+ (skill basic (slot 1) (input_targets enemies 1) (effect hit (targets chosen (damage 3)))))
+(unit enemy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 2) (max_turns 1) (fighter a lead blue (gauge 100))
+ (fighter h dedicated blue (attack 10)) (fighter f fallback blue) (fighter b enemy red)
+ (act a call b))
+"""
+
+[<TestCase(false, 87)>]
+[<TestCase(true, 82)>]
+let dedicatedAssistPreservesOriginalTargetAndRunsItsOwnClip modified expectedHp =
+    let source =
+        if modified then
+            dedicatedAssistFixture.Replace("(assist)", "(assist (damage_rate (if (element_is target dark) 500 0)))")
+                .Replace("(fighter h dedicated blue (attack 10))", "(fighter h dedicated blue (attack 10) (element dark))")
+        else dedicatedAssistFixture
+    let scenario = source |> load |> ok
+    let result = Scenario.run scenario |> ok
+    let assists = result.Events |> List.choose (function
+        | SkillUsed trace when trace.Action.Kind = Assist ->
+            Some(trace.Action.ActorId,trace.Action.Choice.SkillId,trace.Action.Choice.Targets)
+        | _ -> None)
+    eq ["h","clip",["b"]; "f","basic",["b"]] assists
+    eq (expectedHp,4,1L,0L) (result.State.Units["b"].Hp,result.State.Units["h"].ActionPoints,
+                      result.State.TurnsConsumed,result.State.Units["h"].TurnsConsumed)
+
+[<TestCase(false,false,100)>]
+[<TestCase(true,false,120)>]
+[<TestCase(true,true,100)>]
+let targetScopedPierceAndGearApplyOnlyOnTheDeclaredStatSource equipped assembled fireDamage =
+    let source = """
+(unit caster (stats (speed 150) (max_hp 100) (attack 100))
+ (skill area (input_targets none) (damage_policy area allow_revival)
+  (effect hit (targets enemies (integer_damage 1000 normal
+   (pierce_rate (if (element_is target fire) 1000 0))))))
+ (unlock (equipment primary manual) area
+  (effect hit (targets enemies (integer_damage 1000 normal
+   (pierce_rate (if (element_is target fire) 1000 0))
+   (damage_rate (if (element_is target fire) 200 0)))))))
+(unit dummy (stats (speed 1) (max_hp 200) (defense 1000)) (skill wait (input_targets none)))
+(scenario (seed 5) (max_turns 1) (fighter a caster blue (gauge 100) OPTIONS)
+ (fighter f dummy red (element fire)) (fighter w dummy red (element water)) (act a area))
+"""
+    let options =
+        [ if equipped then "(equipment primary)"
+          if assembled then
+              "(stat_source assembled) (speed 150) (max_hp 100) (attack 100) (defense 0) (effectiveness 0) (resilience 0) (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)" ]
+        |> String.concat " "
+    let result = source.Replace("OPTIONS",options) |> load |> ok |> Scenario.run |> ok
+    eq (200-fireDamage,150) (result.State.Units["f"].Hp,result.State.Units["w"].Hp)
+    eq 0I result.State.Random.DrawCount
+
+let chainFixture = """
+(unit lead (stats (speed 150) (max_hp 100))
+ (passive (trigger start entered_battle owner 1 (targets self (cp INITIAL))))
+ (skill wait (input_targets none))
+ (skill chain (chain_cost 10) (input_targets enemies 1)
+  (effect turns (sequence
+   (targets (highest other_allies attack 1) (chain_member join))
+   (targets (lowest other_allies attack 1) (chain_member join))
+   (targets (highest other_allies attack 1) (chain_member join))))))
+(unit helper (stats (speed 50) (max_hp 100))
+ (skill join (selectable false) (input_targets enemies 1)
+  (effect hit (targets chosen (damage (stat actor attack))))))
+(unit dummy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a lead blue (gauge 100) (ap 17))
+ (fighter l helper blue (attack 2)) (fighter h helper blue (attack 5)) (fighter b dummy red)
+ (act a chain b))
+"""
+
+[<TestCase(9,false)>]
+[<TestCase(12,true)>]
+let chainCostAndMemberOrderUseTheDecisionContract initial allowed =
+    let scenario = chainFixture.Replace("INITIAL",string initial) |> load |> ok
+    let prepared = Scenario.prepare scenario |> ok
+    match Scenario.advance prepared |> ok with
+    | InputRequired decision ->
+        eq allowed (Battle.enumerateChoices decision.Action |> Seq.exists (fun choice -> choice.SkillId = "chain"))
+    | fixture -> Assert.Fail(sprintf "Expected a decision: %A" fixture)
+    match Scenario.runDetailed scenario with
+    | Ok result when allowed ->
+        eq [("blue",0,12); ("blue",12,2)] (result.Events |> List.choose (function
+            | ChainPointsChanged(team,before,after) -> Some(team,before,after)
+            | _ -> None))
+        eq ["h";"l"] (result.Events |> List.choose (function
+            | SkillUsed trace when trace.Action.Kind = ChainMember -> Some trace.Action.ActorId
+            | _ -> None))
+        eq (17,93,1L) (result.State.Units["a"].ActionPoints,result.State.Units["b"].Hp,result.State.TurnsConsumed)
+        eq 2 result.State.TeamChainPoints["blue"]
+    | Error(ScenarioRunError.Engine(UnavailableSkill("a", "chain"))) when not allowed -> ()
+    | fixture -> Assert.Fail(sprintf "Unexpected chain result: %A" fixture)
+
 let quantifiedResponseFixture = """
 (unit caster (stats (speed 150) (max_hp 100) (attack 10))
  (passive (trigger reward attack_hit owner unlimited (targets self (ap 9))))
@@ -1102,4 +1202,31 @@ let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =
             | _ -> None))
     eq (2 - remaining) (result.Events |> List.sumBy (function StatusRemoved(_, "burn", _, Detonated) -> 1 | _ -> 0))
     eq 0I result.State.Random.DrawCount
+
+
+[<Test>]
+let equipmentPassiveUsesEffectiveSourceAndTargetElements () =
+    let source = """
+(status fire-form (category unique) (element fire))
+(status ward (category unique)
+  (interceptor incoming 0 (scale 70%) (source_element fire) (target_element light)))
+(unit caster (element water) (stats (speed 100) (max_hp 1000))
+  (skill area (input_targets none)
+    (effect change (targets self (apply fire-form)))
+    (effect attack (targets enemies (damage 100)))))
+(unit dummy (stats (speed 10) (max_hp 1000))
+  (passive (equipment ward-gear manual) (trigger gear entered_battle owner 1 (targets self (apply ward))))
+  (skill wait (input_targets none)))
+(scenario (seed 7) (max_turns 1) (fighter a caster blue (gauge 100))
+  (fighter manual dummy red (element light) (equipment ward-gear))
+  (fighter assembled dummy red (element light) (equipment ward-gear) (stat_source assembled)
+    (speed 10) (max_hp 1000) (attack 0) (defense 0) (effectiveness 0) (resilience 0)
+    (critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%)
+    (damage_reduction 0%) (critical_damage_reduction 0%))
+  (fighter other dummy red (element dark) (equipment ward-gear))
+  (fighter unequipped dummy red (element light)) (act a area))
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    eq [930; 900; 900; 900]
+        (["manual"; "assembled"; "other"; "unequipped"] |> List.map (fun id -> result.State.Units[id].Hp))
 
