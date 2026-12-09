@@ -1,0 +1,22 @@
+{
+  "seed": "33",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "a": 6526,
+    "n": 4158,
+    "b": 90000,
+    "c": 90000
+  },
+  "skills": [
+    "time-of-enlightenment"
+  ],
+  "bursts": [
+    {
+      "skillId": "time-of-enlightenment",
+      "burstLevel": 3
+    }
+  ]
+}
