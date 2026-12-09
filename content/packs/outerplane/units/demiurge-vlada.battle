@@ -26,23 +26,25 @@
    (burst 2 75 0 (effect advance (targets self (gauge 20%p))))
    (burst 3 100 5
      (input_targets none)
-     
+     (damage_policy_patch (scope area))
      (effect raptor (targets self (follow_up crush-gear))))
    (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 1)))))
 
  (skill crush-gear
    (slot 2) (display_name 크러시 기어)
    (selectable false) (input_targets none) (cooldown 3)
-   (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 750 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse)))))
-   (level 2 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 850 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))) (effect source-wg (targets (contacts action) (wg_damage 1))))
-   (level 3 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 950 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))))
+   (damage_policy area allow_revival)
+   (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (with_damage_policy (suppress_responses counter revenge swift_response) (attack_contact)))) (targets enemies (integer_damage 750 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse)))))
+   (level 2 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (with_damage_policy (suppress_responses counter revenge swift_response) (attack_contact)))) (targets enemies (integer_damage 850 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))) (effect source-wg (targets (contacts action) (wg_damage 1))))
+   (level 3 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (with_damage_policy (suppress_responses counter revenge swift_response) (attack_contact)))) (targets enemies (integer_damage 950 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))))
    (level 4 (cooldown 2))
-   (level 5 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (attack_contact prevent_responses))) (targets enemies (integer_damage 1100 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))) (cooldown 1))
+   (level 5 (effect attack (if (has_status actor demiurge-vlada-destroyers-punishment) (sequence (targets self (lower_cooldown destruction-blade 1)) (targets enemies (with_damage_policy (suppress_responses counter revenge swift_response) (attack_contact)))) (targets enemies (integer_damage 1100 roll (damage_rate (if (combat_tag target boss) 500 0)) (stat_rate (if (has_status actor demiurge-vlada-ee-hp-damage) (stat target max_hp) 0) 20) (hit 50 8 reuse) (hit 300 1 reuse) (hit 300 1 reuse))))) (cooldown 1))
    (effect source-wg (sequence)))
 
  (skill destruction-blade
    (slot 3) (display_name 디스트럭션 블레이드)
    (input_targets none) (cooldown 5) (cooldown_before_effects true)
+   (damage_policy area allow_revival)
    (effect dispel (each enemies (attempt buff_dispel 70% normal ignore
      (clear_buffs all))))
    (effect punishment (when (> (dispelled_enemy_buffs action) 0)

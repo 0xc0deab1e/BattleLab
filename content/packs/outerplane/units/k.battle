@@ -36,6 +36,7 @@
    (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill raging-storm (slot 3) (display_name 레이징 스톰)
    (input_targets none) (cooldown 3)
+   (damage_policy_patch (scope area)) ; GV 1.11.801 skill 103: ENEMY/ALL
    (effect irregular-start (when (not (empty (where enemies (combat_tag target irregular))))
      (targets self (apply k-irregular-action))))
    (effect contact (targets enemies (integer_damage 1200 roll (hit 200 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 250 1 reuse) (hit 50 5 reuse) (damage_rate (if (has_status actor k-irregular-action) 500 0)))))

@@ -233,3 +233,131 @@ let counterPoisonTicksFromViellaAttackAtEnemyTurnStart () =
     // Rank 5: 400 direct damage and floor(400 × 755‰) poison damage.
     eq (1000 - 400 - 302) result.State.Units["e"].Hp
     eq false (Map.containsKey "laine-poison" result.State.Units["e"].Statuses)
+
+let private gnosisDocuments =
+    lazy (
+        read "units/gnosis-viella.battle" ::
+        (Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle")
+         |> Array.map (fun path -> path, File.ReadAllText path)
+         |> Array.toList))
+
+let private runGnosis source =
+    BattleLab.Dsl.ChainPackFixtures.load (("gnosis-viella-policy-test.battle", source) :: gnosisDocuments.Value)
+    |> ok |> Scenario.run |> ok
+
+let private gnosisPolicyObserver = """
+(status gnosis-probe-area-ward (category unique) (duration permanent) (dispellable false)
+  (interceptor incoming 0 (scale 50%) (kind attack) (area true)))
+(unit gnosis-probe (stats (speed 1) (max_hp 10000) (defense 0))
+  (skill idle (input_targets none))
+  (skill answer (selectable false) (input_targets none))
+  (passive (equipment ward) (trigger prepare entered_battle owner 1 (targets self (apply gnosis-probe-area-ward))))
+  (passive (trigger measure attack_hit enemy (per_action 1) (target owner)
+    (when (event_area)) (targets self (ap 8))))
+  (passive (trigger retaliate attack_hit enemy (per_action 1) (target owner) (kind counter) (use_skill answer keep)))
+  (passive (trigger pursue attack_hit enemy (per_action 1) (target owner) (kind revenge) (use_skill answer keep)))
+  (passive (trigger quick attack_hit enemy (per_action 1) (target owner) (kind swift_response) (use_skill answer keep))))
+"""
+
+// Raw 10901/10919/10920 are SINGLE, 10921 ALL; each of the named 6★
+// exclusions applies independently of scope. Source burst costs: 80/120/160.
+[<TestCase(5, 0, true)>]
+[<TestCase(5, 1, true)>]
+[<TestCase(5, 2, true)>]
+[<TestCase(5, 3, true)>]
+[<TestCase(6, 0, true)>]
+[<TestCase(6, 1, true)>]
+[<TestCase(6, 2, true)>]
+[<TestCase(6, 3, true)>]
+[<TestCase(6, 3, false)>]
+let gnosisViellaS1TranscendenceComposesWithEveryBurstTier (growth:int) (burst:int) twoFoes =
+    let burstArg = if burst = 0 then "" else $" (burst {burst})"
+    let area = burst = 3
+    let chosen = if area then "" else " b"
+    let other = if twoFoes then "(fighter c gnosis-probe red (weakness_gauge 10) (immunity debuff))" else ""
+    let result = runGnosis (gnosisPolicyObserver + $"""
+(scenario (seed 17) (max_turns 1)
+  (fighter v gnosis-viella blue (growth {growth}) (gauge 100) (max_hp 4000) (critical_rate 0%%) (ap 200))
+  (fighter b gnosis-probe red (equipment ward) (weakness_gauge 10) (immunity debuff))
+  {other}
+  (act v piercing-pleasure{burstArg}{chosen}))
+        """)
+    let targets = if area && twoFoes then ["b"; "c"] else ["b"]
+    let traces = result.Events |> List.choose (function SkillUsed trace -> Some trace | _ -> None)
+    let primary = traces |> List.find (fun trace -> trace.Action.ActorId = "v")
+    eq area primary.IsArea
+    let hits =
+        result.Events |> List.choose (function
+            | AttackHit hit when hit.Result.Context.Origin |> Option.exists (fun origin -> origin.Id = primary.Id) -> Some hit
+            | _ -> None)
+    eq targets (hits |> List.map _.TargetId |> List.sort)
+    let suppress = if growth = 6 then Set.ofList [SuppressCounter; SuppressRevenge; SuppressSwiftResponse] else Set.empty
+    // The source uses 25% of 4000 HP. Immune neutral targets with zero DEF isolate
+    // the 1300/1650‰ clip and the separate +30% burst multiplier.
+    let damage = [1300; 1690; 1690; 2145][burst]
+    for hit in hits do
+        let policy = hit.Result.Context.Profile.Policy
+        eq (area, false, Rational.ofInt 0, suppress)
+           (policy.IsArea, policy.PreventsRevival, policy.PenetrationBonus, policy.SuppressedResponses)
+        eq (Some (if area then 7L else 10L)) hit.ClipLandedHits
+        eq (if area && hit.TargetId = "b" then damage / 2 else damage) hit.HpLost
+    let replies = traces |> List.filter (fun trace -> trace.Action.Choice.SkillId = "answer")
+    let masks =
+        if growth = 6 then Map.empty
+        else Map.ofList [Counter, targets.Length; Revenge, targets.Length; SwiftResponse, targets.Length]
+    eq masks (replies |> List.countBy (fun trace -> trace.Action.Kind) |> Map.ofList)
+    eq (250 - [0; 80; 120; 160][burst]) result.State.Units["v"].ActionPoints
+    for id in (if twoFoes then ["b"; "c"] else ["b"]) do
+        eq (if area then 8 else 0) result.State.Units[id].ActionPoints
+        eq (if burst > 0 && List.contains id targets then 9 else 10) result.State.Units[id].WeaknessGauge.Value.Current
+        let loss = if not (List.contains id targets) then 0 elif area && id = "b" then damage / 2 else damage
+        eq (10000 - loss) result.State.Units[id].Hp
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let gnosisViellaB3KeepsDamageMathAndRevivalWithExclusiveGear geared =
+    let equipment = if geared then "(equipment gnosis-viella-ee-plus10)" else ""
+    let result = runGnosis $"""
+(unit gnosis-pierce-probe (stats (speed 1) (max_hp 10000) (defense 1000))
+  (skill idle (input_targets none))
+  (passive (trigger return death any 1 (target owner) (kind death_reaction) (eligibility dead false false true)
+    (targets (life self dead) (revive 20)))))
+(scenario (seed 17) (max_turns 1)
+  (fighter v gnosis-viella blue (growth 6) (gauge 100) (max_hp 4000) (critical_rate 0%%)
+    (ap 200) (penetration 10%%) {equipment})
+  (fighter b gnosis-pierce-probe red (hp 100) (immunity debuff))
+  (act v piercing-pleasure (burst 3)))
+    """
+    let hit = result.Events |> List.choose (function AttackHit detail -> Some detail | _ -> None) |> List.exactlyOne
+    // 2145 × 1000 / (1000 + 1000 × (1 - PEN)); EE adds 30%p to the original 10%p.
+    eq (if geared then 1340 else 1128) hit.Result.Context.Requested
+    eq (true, false, Rational.ofInt 0)
+       (hit.Result.Context.Profile.Policy.IsArea, hit.Result.Context.Profile.Policy.PreventsRevival,
+        hit.Result.Context.Profile.Policy.PenetrationBonus)
+    eq true (result.Events |> List.exists (function Revived "b" -> true | _ -> false))
+    eq 20 result.State.Units["b"].Hp
+
+[<TestCase(5, false)>]
+[<TestCase(6, false)>]
+[<TestCase(5, true)>]
+[<TestCase(6, true)>]
+let gnosisViellaS2AndS3PreserveTheirNativeScopeWithGrowth (growth:int) useUltimate =
+    let skillId, chosen = if useUltimate then "cocoon-of-rebirth", "" else "surging-domain", " b"
+    let result = runGnosis (gnosisPolicyObserver + $"""
+(scenario (seed 17) (max_turns 1)
+  (fighter v gnosis-viella blue (growth {growth}) (gauge 100) (max_hp 4000) (critical_rate 0%%))
+  (fighter b gnosis-probe red (weakness_gauge 10) (immunity debuff))
+  (fighter c gnosis-probe red (equipment ward) (weakness_gauge 10) (immunity debuff))
+  (act v {skillId}{chosen}))
+        """)
+    let traces = result.Events |> List.choose (function SkillUsed trace -> Some trace | _ -> None)
+    let primary = traces |> List.find (fun trace -> trace.Action.ActorId = "v")
+    eq useUltimate primary.IsArea
+    eq (if useUltimate then 8750 else 7500) result.State.Units["b"].Hp
+    eq (if useUltimate then 9375 else 10000) result.State.Units["c"].Hp
+    eq (if useUltimate then 8 else 9) result.State.Units["b"].WeaknessGauge.Value.Current
+    eq (if useUltimate then 8 else 10) result.State.Units["c"].WeaknessGauge.Value.Current
+    eq (if useUltimate then 8 else 0) result.State.Units["b"].ActionPoints
+    eq (if useUltimate then 8 else 0) result.State.Units["c"].ActionPoints
+    eq (if growth = 6 then 0 elif useUltimate then 6 else 3)
+       (traces |> List.filter (fun trace -> trace.Action.Choice.SkillId = "answer") |> List.length)

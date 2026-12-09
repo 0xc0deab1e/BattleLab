@@ -80,7 +80,7 @@ let lambdaProtectionKeepsTheSameQuantifiedBurstClip () =
 [<TestCase(5, 2, false, 7)>]
 [<TestCase(6, 2, false, 0)>]
 [<TestCase(5, 3, true, 15)>]
-[<TestCase(6, 3, true, 15)>]
+[<TestCase(6, 3, true, 8)>]
 let gnosisViellaBurstAreaIsNotOverwrittenByGrowthProtection growth burst isArea expectedAp =
     let chosen = if isArea then "" else " b"
     let result =
@@ -88,7 +88,7 @@ let gnosisViellaBurstAreaIsNotOverwrittenByGrowthProtection growth burst isArea 
             "(fighter b observer red) (fighter c observer red)" $"(act a piercing-pleasure (burst {burst}){chosen})"
     eq (if isArea then ["b"; "c"] else ["b"]) (verifyArea "piercing-pleasure" isArea result)
     eq expectedAp result.State.Units["b"].ActionPoints
-    // B3's later whole-policy patch preserves AoE but drops the 6★ response mask.
+    // Source: B3 is area; 6★ independently suppresses the three named responses.
     eq (if isArea then expectedAp else 0) result.State.Units["c"].ActionPoints
 
 [<TestCase(false, 7)>]

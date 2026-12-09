@@ -40,14 +40,15 @@
  
    (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 2 (if (= burst_level 3) 2 1)))))))
  (skill code-ra (slot 3) (display_name 코드 라) (input_targets none) (select_when (>= (status_stacks actor monad-iota-black-sun) 5)) (damage_policy area allow_revival)
+   ; 11103 / 2000111_3_3, _4: percentage penetration per victim, not raw DEF points.
    (effect spend (targets self (force_remove monad-iota-black-sun)))
    (effect defense-down (each enemies (attempt outerplane-defense-down 100% normal check (apply_for outerplane-defense-down 3))))
-   (effect attack (targets enemies (integer_damage 1466 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (flat_pierce (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power))))))
+   (effect attack (targets enemies (integer_damage 1466 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (pierce_rate (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power))))))
    (effect golden-curse (each enemies (attempt monad-iota-golden-curse 100% normal check (apply monad-iota-golden-curse))))
    (effect next-power (each self (apply monad-iota-code-ra-power)))
-   (level 2 (effect attack (targets enemies (integer_damage 1573 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (flat_pierce (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power)))))) (effect source-wg (targets (contacts action) (wg_damage 3))))
-   (level 3 (effect attack (targets enemies (integer_damage 1680 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (flat_pierce (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power)))))))
-   (level 4 (effect attack (targets enemies (integer_damage 1894 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (flat_pierce (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power)))))))
+   (level 2 (effect attack (targets enemies (integer_damage 1573 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (pierce_rate (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power)))))) (effect source-wg (targets (contacts action) (wg_damage 3))))
+   (level 3 (effect attack (targets enemies (integer_damage 1680 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (pierce_rate (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power)))))))
+   (level 4 (effect attack (targets enemies (integer_damage 1894 roll (hit 50 4 reuse) (hit 50 4 reuse) (hit 100 1 reuse) (hit 50 4 reuse) (hit 300 1 reuse) (pierce_rate (if (combat_tag target boss) 1000 300)) (damage_rate (* 500 (status_stacks actor monad-iota-code-ra-power)))))))
    (level 5 (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  
    (effect source-wg (targets (contacts action) (wg_damage 2))))

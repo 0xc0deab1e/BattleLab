@@ -21,6 +21,8 @@
  (skill lightning-bolt (slot 2) (display_name 커다란 번개입니다~!) (cooldown 4)
    (input_targets (if (has_status actor outerplane-attack-up) (targets none)
      (targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))))
+   ; GV 1.11.801: 502 / 2000005_2_1 (Attack Up). B3 still sets unconditional area.
+   (damage_policy_patch (when (has_status actor outerplane-attack-up)) (scope area))
    (effect attack (if (= burst_level 3) (each enemies (attack_variant enhanced) (integer_damage 1160 roll (hit 200 5 reuse))) (if (has_status actor outerplane-attack-up) (targets enemies (attack_contact)) (targets chosen (attack_contact)))))
    (level 2 (effect attack (if (= burst_level 3) (each enemies (attack_variant enhanced) (integer_damage 1310 roll (hit 200 5 reuse))) (if (has_status actor outerplane-attack-up) (targets enemies (attack_contact)) (targets chosen (attack_contact))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (cooldown 3))

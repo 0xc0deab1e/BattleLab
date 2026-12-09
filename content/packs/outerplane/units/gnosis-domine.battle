@@ -41,13 +41,14 @@
    (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill return-to-origin (slot 3) (display_name 원점으로 돌아가리니) (input_targets none)  (damage_policy area allow_revival)
    (prevents_enemy_responses true)
+   (damage_policy_patch (penetration_bonus 30%)) ; 11203 / 2000112_3_2: OAT_ADD 300‰
    (cooldown 5) (cooldown_before_effects true)
-   (effect attack (targets enemies (integer_damage 1930 roll (hit 50 7 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 300 1 reuse) (hit 50 5 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (and (has_status actor gnosis-domine-speed-target-damage) (> (stat target speed) (stat actor speed))) 500 0)) (flat_pierce 300) (damage_rate (if (combat_tag target boss) 500 0)))))
+   (effect attack (targets enemies (integer_damage 1930 roll (hit 50 7 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 300 1 reuse) (hit 50 5 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (and (has_status actor gnosis-domine-speed-target-damage) (> (stat target speed) (stat actor speed))) 500 0)) (damage_rate (if (combat_tag target boss) 500 0)))))
    (effect fixed (targets enemies (additional_damage (* 2% (stat target max_hp)))))
    (effect spatial (each enemies (apply_for gnosis-domine-spatial-distortion-enemy 1)))
-   (level 2 (effect attack (targets enemies (integer_damage 2030 roll (hit 50 7 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 300 1 reuse) (hit 50 5 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (and (has_status actor gnosis-domine-speed-target-damage) (> (stat target speed) (stat actor speed))) 500 0)) (flat_pierce 300) (damage_rate (if (combat_tag target boss) 500 0))))) (effect source-wg (targets (contacts action) (wg_damage 3))))
+   (level 2 (effect attack (targets enemies (integer_damage 2030 roll (hit 50 7 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 300 1 reuse) (hit 50 5 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (and (has_status actor gnosis-domine-speed-target-damage) (> (stat target speed) (stat actor speed))) 500 0)) (damage_rate (if (combat_tag target boss) 500 0))))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (cooldown 4))
-   (level 4 (effect attack (targets enemies (integer_damage 2130 roll (hit 50 7 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 300 1 reuse) (hit 50 5 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (and (has_status actor gnosis-domine-speed-target-damage) (> (stat target speed) (stat actor speed))) 500 0)) (flat_pierce 300) (damage_rate (if (combat_tag target boss) 500 0))))) (effect fixed (targets enemies (additional_damage (* 3% (stat target max_hp))))))
+   (level 4 (effect attack (targets enemies (integer_damage 2130 roll (hit 50 7 reuse) (hit 50 1 reuse) (hit 50 1 reuse) (hit 300 1 reuse) (hit 50 5 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (and (has_status actor gnosis-domine-speed-target-damage) (> (stat target speed) (stat actor speed))) 500 0)) (damage_rate (if (combat_tag target boss) 500 0))))) (effect fixed (targets enemies (additional_damage (* 3% (stat target max_hp))))))
    (level 5 (effect fixed (targets enemies (additional_damage (* 5% (stat target max_hp))))) (effect spatial (each enemies (apply_for gnosis-domine-spatial-distortion-enemy 2))))
  
    (effect source-wg (targets (contacts action) (wg_damage 2))))

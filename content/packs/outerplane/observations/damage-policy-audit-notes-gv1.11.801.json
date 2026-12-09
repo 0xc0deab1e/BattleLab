@@ -1,0 +1,362 @@
+{
+  "ais-wallenstein/9603": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "3/4성 실제 타격·마법사 AP/광역 메타데이터",
+    "finding": "아리엘 S3 릴 라파가만 광역. 아리엘 관통은 기존 방식 유지."
+  },
+  "ais-wallenstein/chain-strike": {
+    "blocker": "치명타 또는 비정량 접촉 정책을 확정하지 않음",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "D2 체인 정책 유지."
+  },
+  "akari/6403": {
+    "blocker": "행동 시작 시 확률 판정/시드 소비 단위를 표현할 계약과 관측 필요",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "Lv.5 확정 억제는 유지, Lv.1~4 원본 80% 별도."
+  },
+  "ame/6501": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "사쿠라 일반/비사쿠라 일반/B1..3, 실제 대상·사건·마법사 AP",
+    "finding": "사쿠라 치루 및 B1~B3의 기존 전체 타격 분기와 행동 범위 일치."
+  },
+  "ame/6519": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "사쿠라 일반/비사쿠라 일반/B1..3, 실제 대상·사건·마법사 AP",
+    "finding": "사쿠라 치루 및 B1~B3의 기존 전체 타격 분기와 행동 범위 일치."
+  },
+  "ame/6520": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "사쿠라 일반/비사쿠라 일반/B1..3, 실제 대상·사건·마법사 AP",
+    "finding": "사쿠라 치루 및 B1~B3의 기존 전체 타격 분기와 행동 범위 일치."
+  },
+  "ame/6521": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "사쿠라 일반/비사쿠라 일반/B1..3, 실제 대상·사건·마법사 AP",
+    "finding": "사쿠라 치루 및 B1~B3의 기존 전체 타격 분기와 행동 범위 일치."
+  },
+  "anarky/11601": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11602": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11603": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11609": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11610": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11619": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11620": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "anarky/11621": {
+    "blocker": "S1/B3 대표 정량 검증. 나머지 피해 경로는 동일 보정식, 자동 세부 순서는 미실측",
+    "classification": "partial",
+    "execution": "B3 실제 피해 30%/60%; 대상 DEF가 더 크면 장비 미적용",
+    "finding": "방어력 고정 차감을 비율 관통으로 수정. B3 행동 관통과 +10 대상별 보정 독립."
+  },
+  "bell-cranel/9502": {
+    "blocker": "현재 모델의 Lv.1~4 과적용. 비공격 행동 자체의 랭크별 적 반응 억제 필요",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "비공격 Lv.5 억제를 일반 피해 마스크로 옮기면 효과 없음."
+  },
+  "core-fusion-lisha/571": {
+    "blocker": "2700005_2_2의 단일 효과와 B3 ALL 우선순위 미확인",
+    "classification": "partial",
+    "execution": "B0..3 피해 범위와 AP",
+    "finding": "치명 피해 증가가 없을 때 B3 전체 타격과 광역 표시 일치."
+  },
+  "core-fusion-snow/chain-strike": {
+    "blocker": "치명타 또는 비정량 접촉 정책을 확정하지 않음",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "D2 체인 정책 유지."
+  },
+  "demiurge-luna/11903": {
+    "blocker": "극야 12003의 별도 계수/클립 불일치는 피해 정책 범위 밖",
+    "classification": "complete",
+    "execution": "미장착/기본/+10; HP, 반응 세 종류, 광역 경감, 피해 이벤트, 마법사 AP/예언자 WG; 단일 생존 적",
+    "finding": "형태별 행동 범위와 +10 반격 억제 분리. 백야 관통과 기존 부활 정책 유지."
+  },
+  "demiurge-luna/11921": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "실제 다중 타격과 행동/피해 사건, B0..3 비교",
+    "finding": "두 형태 모두 B3 광역; 일반/B1/B2 범위 유지."
+  },
+  "demiurge-luna/12003": {
+    "blocker": "극야 12003의 별도 계수/클립 불일치는 피해 정책 범위 밖",
+    "classification": "complete",
+    "execution": "미장착/기본/+10; HP, 반응 세 종류, 광역 경감, 피해 이벤트, 마법사 AP/예언자 WG; 단일 생존 적",
+    "finding": "형태별 행동 범위와 +10 반격 억제 분리. 백야 관통과 기존 부활 정책 유지."
+  },
+  "demiurge-luna/12021": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "실제 다중 타격과 행동/피해 사건, B0..3 비교",
+    "finding": "두 형태 모두 B3 광역; 일반/B1/B2 범위 유지."
+  },
+  "demiurge-vlada/7502": {
+    "blocker": "징벌 분기 정량 타격 및 추가 피해 2000075_2_2 연결 미확인",
+    "classification": "partial",
+    "execution": "실제 후속 행동과 부모 행동 분리·피격 반응·기존 WG",
+    "finding": "랩터의 광역 프레임, 징벌 중 개별 비정량 접촉의 세 반응 억제."
+  },
+  "demiurge-vlada/7503": {
+    "blocker": "7503의 5성 보스 한정 관통과 현재 수치 연결은 별도 원본 확인",
+    "classification": "partial",
+    "execution": "실제 D3 AP, 타격 범위와 정책, 후속 행동 분리",
+    "finding": "기존 전체 타격을 행동 광역으로 분류. 기본 협공/선택 보호는 보존."
+  },
+  "demiurge-vlada/7521": {
+    "blocker": "7503의 5성 보스 한정 관통과 현재 수치 연결은 별도 원본 확인",
+    "classification": "partial",
+    "execution": "실제 D3 AP, 타격 범위와 정책, 후속 행동 분리",
+    "finding": "기존 전체 타격을 행동 광역으로 분류. 기본 협공/선택 보호는 보존."
+  },
+  "fatal/7803": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "실제 부활 HP/차단 사건 및 단일 타격",
+    "finding": "은신 상태 S3 처치에만 부활 차단."
+  },
+  "gnosis-domine/11203": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "DEF1800 실제 타격 및 별도 2% 고정 피해",
+    "finding": "방어력 고정 차감 300을 원본 +300‰ 행동 가산으로 수정."
+  },
+  "gnosis-viella/10901": {
+    "blocker": "자동 행동 및 실계정 관통은 별도 확인",
+    "classification": "complete",
+    "execution": "5/6성, 0..3 버스트, 광역 경감·다중 적·부활·WG/AP 및 +10 실제 피해",
+    "finding": "B3는 광역만, 6성은 반격·복수·신속 대응만 패치."
+  },
+  "gnosis-viella/10902": {
+    "blocker": "자동 행동 및 실계정 관통은 별도 확인",
+    "classification": "complete",
+    "execution": "5/6성, 0..3 버스트, 광역 경감·다중 적·부활·WG/AP 및 +10 실제 피해",
+    "finding": "B3는 광역만, 6성은 반격·복수·신속 대응만 패치."
+  },
+  "gnosis-viella/10903": {
+    "blocker": "자동 행동 및 실계정 관통은 별도 확인",
+    "classification": "complete",
+    "execution": "5/6성, 0..3 버스트, 광역 경감·다중 적·부활·WG/AP 및 +10 실제 피해",
+    "finding": "B3는 광역만, 6성은 반격·복수·신속 대응만 패치."
+  },
+  "gnosis-viella/10905": {
+    "blocker": "공식 6성 문구만으로 자동/체인 적용 범위 확정 불가",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "기존 자동·체인 범위 유지."
+  },
+  "gnosis-viella/10906": {
+    "blocker": "공식 6성 문구만으로 자동/체인 적용 범위 확정 불가",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "기존 자동·체인 범위 유지."
+  },
+  "gnosis-viella/10909": {
+    "blocker": "공식 6성 문구만으로 자동/체인 적용 범위 확정 불가",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "기존 자동·체인 범위 유지."
+  },
+  "gnosis-viella/10910": {
+    "blocker": "공식 6성 문구만으로 자동/체인 적용 범위 확정 불가",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "기존 자동·체인 범위 유지."
+  },
+  "gnosis-viella/10919": {
+    "blocker": "자동 행동 및 실계정 관통은 별도 확인",
+    "classification": "complete",
+    "execution": "5/6성, 0..3 버스트, 광역 경감·다중 적·부활·WG/AP 및 +10 실제 피해",
+    "finding": "B3는 광역만, 6성은 반격·복수·신속 대응만 패치."
+  },
+  "gnosis-viella/10920": {
+    "blocker": "자동 행동 및 실계정 관통은 별도 확인",
+    "classification": "complete",
+    "execution": "5/6성, 0..3 버스트, 광역 경감·다중 적·부활·WG/AP 및 +10 실제 피해",
+    "finding": "B3는 광역만, 6성은 반격·복수·신속 대응만 패치."
+  },
+  "gnosis-viella/10921": {
+    "blocker": "자동 행동 및 실계정 관통은 별도 확인",
+    "classification": "complete",
+    "execution": "5/6성, 0..3 버스트, 광역 경감·다중 적·부활·WG/AP 및 +10 실제 피해",
+    "finding": "B3는 광역만, 6성은 반격·복수·신속 대응만 패치."
+  },
+  "k/103": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "한 적/두 적, 피격·WG·마법사 AP",
+    "finding": "정적 광역 S3."
+  },
+  "kitsune-of-eternity-tamamo-no-mae/8601": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "성급·버스트 실제 피해 및 반응; 협공·ChainMember 비억제",
+    "finding": "5성 선택 S1 및 버스트 반응 세 종류 억제. 협공/체인 제외."
+  },
+  "kitsune-of-eternity-tamamo-no-mae/8619": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "성급·버스트 실제 피해 및 반응; 협공·ChainMember 비억제",
+    "finding": "5성 선택 S1 및 버스트 반응 세 종류 억제. 협공/체인 제외."
+  },
+  "kitsune-of-eternity-tamamo-no-mae/8620": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "성급·버스트 실제 피해 및 반응; 협공·ChainMember 비억제",
+    "finding": "5성 선택 S1 및 버스트 반응 세 종류 억제. 협공/체인 제외."
+  },
+  "kitsune-of-eternity-tamamo-no-mae/8621": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "성급·버스트 실제 피해 및 반응; 협공·ChainMember 비억제",
+    "finding": "5성 선택 S1 및 버스트 반응 세 종류 억제. 협공/체인 제외."
+  },
+  "lily/1103": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "한 적/두 적 실제 HP/WG/AP, Search/Sweep/Seed/Exact",
+    "finding": "정적 광역 S3."
+  },
+  "lisha/502": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "기존 접촉/버스트·실제 AP/WG. 비정량 접촉은 HP 손실 없음",
+    "finding": "공격력 상승에 따른 광역 및 B3 광역 보존."
+  },
+  "lisha/519": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "기존 접촉/버스트·실제 AP/WG. 비정량 접촉은 HP 손실 없음",
+    "finding": "공격력 상승에 따른 광역 및 B3 광역 보존."
+  },
+  "lisha/520": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "기존 접촉/버스트·실제 AP/WG. 비정량 접촉은 HP 손실 없음",
+    "finding": "공격력 상승에 따른 광역 및 B3 광역 보존."
+  },
+  "lisha/521": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "기존 접촉/버스트·실제 AP/WG. 비정량 접촉은 HP 손실 없음",
+    "finding": "공격력 상승에 따른 광역 및 B3 광역 보존."
+  },
+  "midnight-rush-skadi/11401": {
+    "blocker": "체인 SKILL_START 자격·치명타는 보류",
+    "classification": "complete",
+    "execution": "실제 추가타·반응·고정 방어 상대 피해 +0/30/60%p; S3 행동 시작 vs 질주 획득",
+    "finding": "질주 정량 S1 복구, 반응 억제와 6성 관통·버스트 관통 독립 합성."
+  },
+  "midnight-rush-skadi/11402": {
+    "blocker": "체인 SKILL_START 자격·치명타는 보류",
+    "classification": "complete",
+    "execution": "실제 추가타·반응·고정 방어 상대 피해 +0/30/60%p; S3 행동 시작 vs 질주 획득",
+    "finding": "질주 정량 S1 복구, 반응 억제와 6성 관통·버스트 관통 독립 합성."
+  },
+  "midnight-rush-skadi/11403": {
+    "blocker": "체인 SKILL_START 자격·치명타는 보류",
+    "classification": "complete",
+    "execution": "실제 추가타·반응·고정 방어 상대 피해 +0/30/60%p; S3 행동 시작 vs 질주 획득",
+    "finding": "질주 정량 S1 복구, 반응 억제와 6성 관통·버스트 관통 독립 합성."
+  },
+  "midnight-rush-skadi/11405": {
+    "blocker": "SKILL_START 자격 및 D2 치명타는 D6",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "기존 체인 정책 유지."
+  },
+  "midnight-rush-skadi/11406": {
+    "blocker": "SKILL_START 자격 및 D2 치명타는 D6",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "기존 체인 정책 유지."
+  },
+  "midnight-rush-skadi/11419": {
+    "blocker": "체인 SKILL_START 자격·치명타는 보류",
+    "classification": "complete",
+    "execution": "실제 추가타·반응·고정 방어 상대 피해 +0/30/60%p; S3 행동 시작 vs 질주 획득",
+    "finding": "질주 정량 S1 복구, 반응 억제와 6성 관통·버스트 관통 독립 합성."
+  },
+  "midnight-rush-skadi/11420": {
+    "blocker": "체인 SKILL_START 자격·치명타는 보류",
+    "classification": "complete",
+    "execution": "실제 추가타·반응·고정 방어 상대 피해 +0/30/60%p; S3 행동 시작 vs 질주 획득",
+    "finding": "질주 정량 S1 복구, 반응 억제와 6성 관통·버스트 관통 독립 합성."
+  },
+  "midnight-rush-skadi/11421": {
+    "blocker": "체인 SKILL_START 자격·치명타는 보류",
+    "classification": "complete",
+    "execution": "실제 추가타·반응·고정 방어 상대 피해 +0/30/60%p; S3 행동 시작 vs 질주 획득",
+    "finding": "질주 정량 S1 복구, 반응 억제와 6성 관통·버스트 관통 독립 합성."
+  },
+  "monad-iota/11103": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "같은 광역에서 고방어 보스/일반 피해 및 WG",
+    "finding": "고정 차감을 제거하고 보스 100%, 일반 30% 대상별 관통."
+  },
+  "rey/8703": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "물속성/회복형/둘 모두/둘 다 아님 실제 부활 결과",
+    "finding": "수속성 또는 회복형의 S3 피해 요청에만 부활 차단."
+  },
+  "rey/8721": {
+    "blocker": "",
+    "classification": "complete",
+    "execution": "비대상과 3종 해당 대상의 실제 피해·중복 없음·AP/WG",
+    "finding": "B3 광역 내부 각 적의 수속성·회복형 조건부 관통 +30%p."
+  },
+  "rin/chain-strike": {
+    "blocker": "치명타 또는 비정량 접촉 정책을 확정하지 않음",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "D2 체인 정책 유지."
+  },
+  "vera/chain-strike": {
+    "blocker": "치명타 또는 비정량 접촉 정책을 확정하지 않음",
+    "classification": "partial",
+    "execution": "not independently verified",
+    "finding": "D2 체인 정책 유지."
+  }
+}

@@ -21,6 +21,7 @@
    (burst 3 160 5 (effect priority (targets self (gauge 50%p))))
    (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill bear-hunt (slot 3) (display_name 곰잡이) (input_targets none) (cooldown 5)
+   (damage_policy_patch (scope area)) ; GV 1.11.801 skill 1103: ENEMY/ALL
    (effect attack (targets enemies (integer_damage 940 roll (hit 100 4 reuse) (hit 600 1 reuse))))
    (effect weaken (each enemies (attempt outerplane-attack-down 70% normal check (apply outerplane-attack-down))))
    (level 2 (effect attack (targets enemies (integer_damage 1040 roll (hit 100 4 reuse) (hit 600 1 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))

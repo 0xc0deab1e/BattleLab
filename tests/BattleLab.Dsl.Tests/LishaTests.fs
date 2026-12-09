@@ -16,7 +16,7 @@ let private pack =
 
 let private run source = BattleLab.Dsl.ChainPackFixtures.load (("lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private hits events =
-    events |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.TargetId | _ -> None)
+    events |> List.choose (function UnquantifiedAttackHit(_, target, _) | PolicyAttackContact(_, target, _, _, _) -> Some target | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.TargetId | _ -> None)
 let private duration key (unit: BattleUnit) = unit.Statuses[key].Head.RemainingTurns
 
 

@@ -26,13 +26,14 @@
    (effect pierce-pre (when
      (and (< burst_level 3) (or (element_is (single chosen) water) (battle_type (single chosen) healer)))
      (targets self (apply rey-action-pierce))))
-   (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2565 roll (hit 50 10 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 1900 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0))))))
+   ; 8721: 2000087_2_2/_3 also apply in B3, once per qualifying target.
+   (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2565 roll (hit 50 10 reuse) (hit 500 1 reuse) (pierce_rate (if (or (element_is target water) (battle_type target healer)) 300 0)) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 1900 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0))))))
    (effect pierce-post (when (has_status actor rey-action-pierce) (targets self (force_remove rey-action-pierce))))
    (trigger rey-s2-talent action_finished owner (per_action 1)
      (when (and (event_skill pulse-release) (event_action_kind selected)))
      (targets self (apply rey-natural-talent)))
-   (level 2 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2665 roll (hit 50 10 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 2000 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))))) (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 3 (if (= burst_level 3) 3 2))))))) (level 3 (cooldown 3)) (level 4 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2815 roll (hit 50 10 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 2150 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))))))
-   (level 5 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2965 roll (hit 50 10 reuse) (hit 500 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 2300 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))))) (trigger rey-s2-talent action_finished owner (per_action 1)
+   (level 2 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2665 roll (hit 50 10 reuse) (hit 500 1 reuse) (pierce_rate (if (or (element_is target water) (battle_type target healer)) 300 0)) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 2000 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))))) (effect source-wg (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 3 (if (= burst_level 3) 3 2))))))) (level 3 (cooldown 3)) (level 4 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2815 roll (hit 50 10 reuse) (hit 500 1 reuse) (pierce_rate (if (or (element_is target water) (battle_type target healer)) 300 0)) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 2150 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))))))
+   (level 5 (effect attack (if (= burst_level 3) (targets enemies (integer_damage 2965 roll (hit 50 10 reuse) (hit 500 1 reuse) (pierce_rate (if (or (element_is target water) (battle_type target healer)) 300 0)) (damage_rate (if (> burst_level 0) 300 0)))) (targets chosen (integer_damage 2300 roll (hit 50 1 reuse) (hit 50 6 reuse) (hit 50 1 reuse) (hit 50 6 reuse) (hit 300 1 reuse) (damage_rate (if (> burst_level 0) 300 0)))))) (trigger rey-s2-talent action_finished owner (per_action 1)
      (when (and (event_skill pulse-release) (event_action_kind selected)))
      (each self (apply rey-natural-talent) (apply rey-natural-talent))))
    (burst 1 80 0 (effect pulse-cooldown (targets self (lower_cooldown pulse-release 2))))
@@ -48,7 +49,12 @@
    (cooldown 4) (cooldown_before_effects true)
    (effect pierce-pre (when (or (>= (status_stacks actor rey-natural-talent) 5) (has_status actor rey-reset-pending))
      (targets self (apply rey-action-pierce))))
-   (effect attack (targets chosen (integer_damage 2500 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+   ; 8703 / 2000087_3_2 and _3: lethal-hit revival seal for Water or Healer only.
+   (effect attack (sequence
+     (targets (where chosen (or (element_is target water) (battle_type target healer)))
+       (with_damage_policy (revival block_revival) (integer_damage 2500 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+     (targets (where chosen (not (or (element_is target water) (battle_type target healer))))
+       (integer_damage 2500 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))))
    (effect pierce-post (when (has_status actor rey-action-pierce) (targets self (force_remove rey-action-pierce))))
    (trigger rey-s3-talent action_finished owner (per_action 1)
      (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
@@ -59,8 +65,20 @@
    (level 2 (trigger rey-s3-extra action_finished owner (per_action 1)
      (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
      (targets self (extra_turn))) (effect source-wg (targets (contacts action) (wg_damage 3))))
-   (level 3 (effect attack (targets chosen (integer_damage 2600 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))) (cooldown 3)) (level 4 (effect attack (targets chosen (integer_damage 2700 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))))
-   (level 5 (effect attack (targets chosen (integer_damage 2900 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse)))) (trigger rey-s3-talent action_finished owner (per_action 1)
+   (level 3 (effect attack (sequence
+     (targets (where chosen (or (element_is target water) (battle_type target healer)))
+       (with_damage_policy (revival block_revival) (integer_damage 2600 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+     (targets (where chosen (not (or (element_is target water) (battle_type target healer))))
+       (integer_damage 2600 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))) (cooldown 3)) (level 4 (effect attack (sequence
+     (targets (where chosen (or (element_is target water) (battle_type target healer)))
+       (with_damage_policy (revival block_revival) (integer_damage 2700 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+     (targets (where chosen (not (or (element_is target water) (battle_type target healer))))
+       (integer_damage 2700 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))))
+   (level 5 (effect attack (sequence
+     (targets (where chosen (or (element_is target water) (battle_type target healer)))
+       (with_damage_policy (revival block_revival) (integer_damage 2900 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))
+     (targets (where chosen (not (or (element_is target water) (battle_type target healer))))
+       (integer_damage 2900 roll (damage_rate (if (combat_tag target boss) 300 0)) (hit 20 1 reuse) (hit 20 7 reuse) (hit 40 1 reuse) (hit 40 7 reuse) (hit 40 4 reuse) (hit 40 1 reuse) (hit 80 4 reuse))))) (trigger rey-s3-talent action_finished owner (per_action 1)
      (when (and (event_skill faster-than-bullets) (event_action_kind selected)))
      (sequence
        (when (has_status actor rey-reset-pending)

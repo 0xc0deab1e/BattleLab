@@ -70,3 +70,7 @@ BattleLab main `785d5ab` 기준. C1/D1, C2/D2, C3/C3.1 병합 상태에서 확�
 `OuterplaneTalismanTests`가 실제 장비 정의를 읽어 AP·CP·WG 결과, 조건·타격·행동 경계, 장착자 독립성, 부가 장비 및 델타/루나 연계, Search/Sweep/Seed/Exact를 검사한다. C# Import 검증은 합성 계정으로 장착 여부/랭크, 문서 공급 유무, 실제 예언자 입장 CP와 WG 및 조립 스탯 불변을 검사한다. 실제 계정 자료는 사용하지 않았다. 등록 예제는 기존 CI의 Native/WASM 비교에 포함된다.
 
 고정·현재 원본은 저장소에 복사하지 않는다. 두 디렉터리에 `{talisman,passives,pools,buffs,game-version}.json`을 준비한 뒤 `python3 scripts/audit-outerplane-talismans.py FIXED CURRENT --check`를 실행한다. 필살기 조건 블록은 `scripts/generate-outerplane-talisman-ultimates.py --check`로 재검증할 수 있다.
+
+## D4 후속
+
+루나 백야·극야와 실제 마법사 AP/예언자 WG를 실행으로 대조했다. 대상 수나 장비별 예외가 아닌 C4의 행동 범위가 기준이다. 팀 주옵션·일반 빌더 자동 공급·자동/체인 발동 미확인 항목은 D4 범위 밖이다. [D4 감사](damage-policy-audit-gv1-11-801.md)

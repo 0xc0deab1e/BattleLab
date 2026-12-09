@@ -1,0 +1,14 @@
+{
+  "seed": "37",
+  "turns": "2",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"a": 7597, "x": 700},
+  "skills": ["abraxas", "moonlight-heralding-dawn"],
+  "checks": {
+    "a": {
+      "actionPoints": 30,
+      "gauge": "25",
+      "cooldowns": {"abraxas": 3, "moonlight-heralding-dawn": 4}
+    }
+  }
+}
