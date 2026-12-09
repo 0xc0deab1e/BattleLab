@@ -244,7 +244,7 @@ try {
     const dynamicPolicy = await bothData({ op: 'batch', documents: [{ file: 'damage-policy.battle', source: `
         (status polar (category unique))
         (equipment seal
-          (damage_policy_patch restraint (equipment seal (enhancement 10)) (suppress_responses counter))
+          (damage_policy_patch restraint (equipment seal (enhancement 10)) (when (skill cast)) (suppress_responses counter))
           (passive (trigger gain attack_hit owner (per_action 1) (when (event_area)) (each self (ap 3) (cp 4))))
           (wg_bonus single (if (action_area) 0 1)))
         (unit caster (stats (speed 120) (max_hp 100))

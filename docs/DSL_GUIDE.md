@@ -313,7 +313,7 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
     (if (action_area) (targets enemies (damage 20)) (targets chosen (damage 20)))))
 (equipment moon-seal
   (damage_policy_patch restraint (equipment moon-seal (enhancement 10))
-    (when (skill_is s3)) (suppress_responses counter)))
+    (when (skill s3)) (suppress_responses counter)))
 ```
 
 비엘라 방식의 합성 예에서는 초월이 추가하는 세 반응 억제가 버스트의 범위 패치를 거쳐 유지된다.
