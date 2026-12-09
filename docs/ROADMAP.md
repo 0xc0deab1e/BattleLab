@@ -114,3 +114,7 @@ C6에서 공통 개시 정의를 시나리오와 기존 Import 참가자에 결�
 새로운 추상화·자료구조·최적화는 구체적인 요구나 측정에서 출발하고, 변경 전후 상태·사건·난수·절삭 결과의 동치성을 검증한다. 기존 엔진, 콘텐츠, Import 및 Runtime의 책임을 유지한다. 분석의 게임 규칙과 의미를 바꾸는 결정은 근거와 대안을 기록한다.
 
 상세 구현·관측 결과는 각 책임 문서에 두고 이 로드맵에는 남은 과제와 실험 방향을 기록한다. 데이터 갱신 방식, DTO/DB 접근, EC2 운영 및 서비스 공개 범위 등 전체 미결정 사항은 [프로젝트 명세](project_spec.md)에 둔다.
+
+## OUTERPLANE 콘텐츠 잔여 작업
+
+[통합 blocker 관리표](../content/packs/outerplane/observations/d7-blocker-registry.csv)를 현재 상태의 기준으로 사용한다. 과거 D0~D6 감사 문서는 당시 근거와 회귀 이력을 보존한다. 현재 분모·재현 명령은 [D7 지원 현황](OUTERPLANE_D7_CONTENT_STATUS.md), 신규 엔진 계약과 인게임 관측 순서는 [후속 작업](OUTERPLANE_D7_FOLLOWUP.md)을 참조한다.
