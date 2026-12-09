@@ -265,7 +265,8 @@ module Battle =
         let protectedContact =
             match event with
             | UnquantifiedAttackHit(trace, target, true)
-            | CriticalAttackContact(trace, target, true, _) ->
+            | CriticalAttackContact(trace, target, true, _)
+            | PolicyAttackContact(trace, target, true, _, _) ->
                 action.ActorId = target || enemies trace.Action.ActorId
             | _ -> false
         let protectedAction =
@@ -275,9 +276,10 @@ module Battle =
                 match action.Kind with
                 | Counter -> Some SuppressCounter | Revenge -> Some SuppressRevenge
                 | SwiftResponse -> Some SuppressSwiftResponse | _ -> None
-            damage |> Option.exists (fun hit ->
-                hit.Profile.IsAttackHit && enemies hit.SourceId
-                && (response |> Option.exists (fun kind -> hit.Profile.Policy.SuppressedResponses.Contains kind)))
+            let suppresses source policy = enemies source && (response |> Option.exists policy.SuppressedResponses.Contains)
+            match event with
+            | PolicyAttackContact(trace, _, _, _, policy) -> suppresses trace.Action.ActorId policy
+            | _ -> damage |> Option.exists (fun hit -> hit.Profile.IsAttackHit && suppresses hit.SourceId hit.Profile.Policy)
         if sealedSkill state action || suppressedDamage then false
         else
             match action.Kind with
@@ -287,7 +289,8 @@ module Battle =
             | Counter ->
                 match event with
                 | UnquantifiedAttackHit(_, target, true)
-                | CriticalAttackContact(_, target, true, _) when action.ActorId = target -> false
+                | CriticalAttackContact(_, target, true, _)
+                | PolicyAttackContact(_, target, true, _, _) when action.ActorId = target -> false
                 | _ -> true
             | DeathReaction ->
                 match event with
@@ -302,7 +305,8 @@ module Battle =
             | SkillUsed trace | EffectActivated trace | AttackVariantDeclared(trace, _) -> trace.Action.ActorId
             | EnteredBattle id -> id
             | EffectResisted check -> check.SourceId
-            | UnquantifiedAttackHit(trace, _, _) | CriticalAttackContact(trace, _, _, _) -> trace.Action.ActorId
+            | UnquantifiedAttackHit(trace, _, _) | CriticalAttackContact(trace, _, _, _)
+            | PolicyAttackContact(trace, _, _, _, _) -> trace.Action.ActorId
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
@@ -315,7 +319,8 @@ module Battle =
             | StatusApplied(id, _, _) | StatusRemoved(id, _, _, _)
             | StatusReplaced(id, _, _, _) | StatusRefreshed(id, _, _, _) | StatusDurationExtended(id, _, _, _)
             | StatusDurationReduced(id, _, _, _) | StatusStacksChanged(id, _, _, _) -> Some id
-            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _)
+            | PolicyAttackContact(_, id, _, _, _) -> Some id
             | AttackHit info | DamageApplied info -> Some info.TargetId
             | DamageResolved result | DamageBlocked result | DamageShared result -> Some result.Context.TargetId
             | ShieldAbsorbed(_, shield) -> Some shield.Instance.HolderId
@@ -332,6 +337,7 @@ module Battle =
           OwnerId = owner
           TriggerEvent = triggerEvent
           Chain = triggerEvent |> Option.bind _.Origin |> Option.bind _.Chain
+          ActionDamagePolicy = None
           Status = status
           ActionId = None
           TriggerId = None }
@@ -502,7 +508,7 @@ module Battle =
                                 attack.Action.Kind <> Counter && target = plan.OwnerId &&
                                 action.ActorId = plan.OwnerId && attacker <> target &&
                                 (match signal.Event with
-                                 | UnquantifiedAttackHit _ | CriticalAttackContact _ -> true
+                                 | UnquantifiedAttackHit _ | CriticalAttackContact _ | PolicyAttackContact _ -> true
                                  | AttackHit hit | DamageApplied hit -> hit.Result.Context.Profile.IsAttackHit
                                  | _ -> false) ->
                                 execution.ActionContract
@@ -1048,12 +1054,16 @@ module Battle =
     let private apply rules (origin: ActionTrace option) execution operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
         match operation with
-        | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses) ->
+        | RecordUnquantifiedHit(id, preventsCounter, preventsOtherResponses, policy) ->
             match origin, Map.tryFind id execution.State.Units with
             | Some trace, Some target when alive target ->
-                observeEvent rules origin None preventsOtherResponses (UnquantifiedAttackHit(trace, id, preventsCounter)) execution
+                let contact =
+                    match policy with
+                    | Some value -> PolicyAttackContact(trace, id, preventsCounter, None, value)
+                    | None -> UnquantifiedAttackHit(trace, id, preventsCounter)
+                observeEvent rules origin None preventsOtherResponses contact execution
             | _ -> execution
-        | RecordCriticalContact(id, preventsCounter, preventsOtherResponses, criticalRate) ->
+        | RecordCriticalContact(id, preventsCounter, preventsOtherResponses, criticalRate, policy) ->
             match origin, Map.tryFind id execution.State.Units with
             | Some trace, Some target when alive target ->
                 let random = execution.State.Random
@@ -1069,7 +1079,10 @@ module Battle =
                           TriggerId = None; StatusInstanceId = None
                           DrawsBefore = random.DrawCount; DrawsAfter = updated.DrawCount
                           Outcome = ChanceDecided(CriticalContactChance ordinal, decision) }
-                    let contact = CriticalAttackContact(trace, id, preventsCounter, decision.Succeeded)
+                    let contact =
+                        match policy with
+                        | Some value -> PolicyAttackContact(trace, id, preventsCounter, Some decision.Succeeded, value)
+                        | None -> CriticalAttackContact(trace, id, preventsCounter, decision.Succeeded)
                     { execution with NextContactOrdinal = ordinal }
                     |> useRandom updated [roll]
                     |> observeEvent rules origin None preventsOtherResponses contact
@@ -1327,18 +1340,12 @@ module Battle =
             | _ -> execution
         | RunEffectProgram _ -> invalidOp "Effect programs are executed at the action boundary."
 
-    let private runAction (rules: BattleRules) execution action parent chain (trigger: (TriggerPlan * TriggerEvent) option) =
+    let private executeAction (rules: BattleRules) execution action parent chain (trigger: (TriggerPlan * TriggerEvent) option) (area, classification, policy) =
         let ordinal = execution.NextActionOrdinal + 1
-        let area, classification =
-            if PendingAction.usesSkill action then
-                execution.ActionContract
-                |> Option.map (fun contract -> contract.SkillMetadata action.ActorId action.Choice)
-                |> Option.defaultValue (false, None)
-            else false, None
         let trace: ActionTrace =
             { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent; Chain = chain
               TriggerId = trigger |> Option.map (fst >> _.Id)
-              IsArea = area; SkillClassification = classification
+              IsArea = area; DamagePolicy = policy; SkillClassification = classification
               PreventsEnemyResponses =
                 PendingAction.usesSkill action &&
                 (execution.ActionContract |> Option.exists (fun contract -> contract.PreventsEnemyResponses action.ActorId action.Choice.SkillId)) }
@@ -1347,8 +1354,11 @@ module Battle =
             match trigger with
             | Some(plan, signal) ->
                 let owner = if PendingAction.usesSkill action then action.ActorId else plan.OwnerId
-                { effectRoles execution owner (Some signal) plan.Status with ActionId = Some trace.Id; TriggerId = Some plan.Id }
-            | None -> { effectRoles execution action.ActorId None None with ActionId = Some trace.Id; Chain = chain }
+                { effectRoles execution owner (Some signal) plan.Status with
+                    ActionId = Some trace.Id; TriggerId = Some plan.Id; ActionDamagePolicy = policy }
+            | None ->
+                { effectRoles execution action.ActorId None None with
+                    ActionId = Some trace.Id; Chain = chain; ActionDamagePolicy = policy }
         let started = emit rules origin (ActionStarted action) { execution with NextActionOrdinal = ordinal }
         let activation = if PendingAction.usesSkill action then SkillUsed trace else EffectActivated trace
         let effects = trigger |> Option.bind (fun (plan, _) -> plan.Effects) |> Option.defaultValue rules.Effects
@@ -1411,6 +1421,14 @@ module Battle =
                     updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
                 | _ -> current
             emit rules origin (ActionFinished action) settled)
+
+    let private runAction rules execution action parent chain trigger =
+        let metadata =
+            match execution.ActionContract with
+            | Some contract when PendingAction.usesSkill action -> contract.SkillMetadata execution.State action
+            | _ -> Ok(false, None, None)
+        metadata |> Result.mapError (fun error -> EffectFailed(action, error))
+        |> Result.bind (executeAction rules execution action parent chain trigger)
 
     let private settleDamage rules execution =
         let deaths = List.rev execution.PendingDeaths

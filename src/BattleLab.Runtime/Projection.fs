@@ -30,10 +30,18 @@ module internal Projection =
     let private action (row: PendingAction) =
         obj ["actorId",str row.ActorId; "actionKind",label row.Kind; "skillId",str row.Choice.SkillId
              "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
+    let private policy (row: DamagePolicy) =
+        let response = function
+            | SuppressCounter -> "counter" | SuppressRevenge -> "revenge" | SuppressSwiftResponse -> "swift_response"
+        obj ["isArea",flag row.IsArea; "preventsRevival",flag row.PreventsRevival
+             "penetrationBonus",rational row.PenetrationBonus
+             "suppressedResponses",array (response >> str) (Set.toList row.SuppressedResponses)]
+
     let private actionTrace (row: ActionTrace) =
         obj ["actionId",actionId row.Id; "action",action row.Action
              "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId
              "isArea",flag row.IsArea; "skillClassification",optional label row.SkillClassification
+             yield! row.DamagePolicy |> Option.map (fun value -> "damagePolicy", policy value) |> Option.toList
              yield! row.Chain |> Option.map (fun chain ->
                  let participation =
                      obj ["position",intNode chain.Position; "count",intNode chain.Count
@@ -100,6 +108,7 @@ module internal Projection =
              "basis",label row.Basis; "kind",label row.Profile.Kind; "attackHit",flag row.Profile.IsAttackHit
              "critical",flag row.Profile.IsCritical; "canKill",flag row.Profile.CanKill
              "isArea",flag row.Profile.Policy.IsArea; "preventsRevival",flag row.Profile.Policy.PreventsRevival
+             if row.Profile.Policy <> DamagePolicy.standard then "damagePolicy",policy row.Profile.Policy
              "requested",intNode row.Requested; "currentAmount",intNode row.CurrentAmount
              "transfer",optional (fun t -> obj ["parentId",damageId t.ParentId; "fromTargetId",str t.FromTargetId]) row.Transfer
              match row.Profile.DotFamily with
@@ -188,6 +197,8 @@ module internal Projection =
             | EnteredBattle id -> "entered_battle",obj ["unitId",str id]
             | UnquantifiedAttackHit(trace,id,prevented) -> contact trace id prevented []
             | CriticalAttackContact(trace,id,prevented,critical) -> contact trace id prevented ["critical",flag critical]
+            | PolicyAttackContact(trace,id,prevented,critical,value) ->
+                contact trace id prevented ([("damagePolicy", policy value)] @ (critical |> Option.map (fun yes -> "critical",flag yes) |> Option.toList))
             | TurnAcquired x -> "turn_acquired",turn x
             | TurnStarted x -> "turn_started",turn x
             | TurnEnding x -> "turn_ending",turn x

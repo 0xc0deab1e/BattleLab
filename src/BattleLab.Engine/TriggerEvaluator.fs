@@ -8,7 +8,7 @@ module TriggerEvaluator =
         | EnteredBattle _ -> Some OnEnteredBattle
         | BreakEntered _ -> Some OnBreakEntered
         | BreakRecovered _ -> Some OnBreakRecovered
-        | UnquantifiedAttackHit _ | CriticalAttackContact _ -> Some OnAttackContact
+        | UnquantifiedAttackHit _ | CriticalAttackContact _ | PolicyAttackContact _ -> Some OnAttackContact
         | TurnAcquired _ -> Some OnTurnAcquired
         | TurnStarted _ -> Some OnTurnStarted
         | TurnEnding _ -> Some BeforeTurnConsumed

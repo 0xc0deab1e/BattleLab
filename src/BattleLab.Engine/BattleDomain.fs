@@ -77,11 +77,29 @@ type DamagePolicy =
       PenetrationBonus: Rational
       SuppressedResponses: Set<SuppressedResponse> }
 
+type DamagePolicyPatch =
+    | SetArea of bool
+    | SetRevivalBlocked of bool
+    | SetPenetrationBonus of Rational
+    | AddSuppressedResponses of Set<SuppressedResponse>
+    | RemoveSuppressedResponses of Set<SuppressedResponse>
+    | ReplaceSuppressedResponses of Set<SuppressedResponse>
+
 [<RequireQualifiedAccess>]
 module DamagePolicy =
     let standard =
         { IsArea = false; PreventsRevival = false; PenetrationBonus = Rational.ofInt 0
           SuppressedResponses = Set.empty }
+
+    let apply policy patches =
+        patches |> List.fold (fun current patch ->
+            match patch with
+            | SetArea area -> { current with IsArea = area }
+            | SetRevivalBlocked blocked -> { current with PreventsRevival = blocked }
+            | SetPenetrationBonus bonus -> { current with PenetrationBonus = bonus }
+            | AddSuppressedResponses responses -> { current with SuppressedResponses = Set.union current.SuppressedResponses responses }
+            | RemoveSuppressedResponses responses -> { current with SuppressedResponses = Set.difference current.SuppressedResponses responses }
+            | ReplaceSuppressedResponses responses -> { current with SuppressedResponses = responses }) policy
 
 type DamageProfile =
     { Kind: DamageKind
@@ -431,6 +449,7 @@ type ActionTrace =
       TriggerId: string option
       PreventsEnemyResponses: bool
       IsArea: bool
+      DamagePolicy: DamagePolicy option
       SkillClassification: SkillClassification option }
 
 type DamageId =
@@ -588,6 +607,7 @@ type BattleEvent =
     | Hit of targetId: string * damage: int * hpLost: int
     | UnquantifiedAttackHit of ActionTrace * targetId: string * preventsCounter: bool
     | CriticalAttackContact of ActionTrace * targetId: string * preventsCounter: bool * critical: bool
+    | PolicyAttackContact of ActionTrace * targetId: string * preventsCounter: bool * critical: bool option * DamagePolicy
     | AttackHit of DamageInfo
     | DamageApplied of DamageInfo
     | DamageResolved of DamageResult
@@ -628,7 +648,7 @@ module DamageCoverage =
     let empty = { ResolvedRequests = 0; UnquantifiedContacts = 0; ModeledHpLost = 0L }
 
     let isUnquantified = function
-        | UnquantifiedAttackHit _ | CriticalAttackContact _ -> true
+        | UnquantifiedAttackHit _ | CriticalAttackContact _ | PolicyAttackContact _ -> true
         | _ -> false
 
     let record coverage = function
@@ -656,6 +676,7 @@ type EffectRoles =
       OwnerId: string
       TriggerEvent: TriggerEvent option
       Chain: ChainParticipation option
+      ActionDamagePolicy: DamagePolicy option
       Status: StatusInstance option
       ActionId: ActionId option
       TriggerId: string option }
@@ -734,8 +755,8 @@ type BattleOperation =
     | ExtendFiniteBuffs of targetId: string * turns: int
     | ExtendFiniteDebuffs of targetId: string * turns: int
     | ReduceBuffDurations of targetId: string * turns: int
-    | RecordUnquantifiedHit of targetId: string * preventsCounter: bool * preventsOtherResponses: bool
-    | RecordCriticalContact of targetId: string * preventsCounter: bool * preventsOtherResponses: bool * criticalRate: Rational
+    | RecordUnquantifiedHit of targetId: string * preventsCounter: bool * preventsOtherResponses: bool * policy: DamagePolicy option
+    | RecordCriticalContact of targetId: string * preventsCounter: bool * preventsOtherResponses: bool * criticalRate: Rational * policy: DamagePolicy option
     | ForceRemoveStatus of targetId: string * statusId: string
     | SetCooldown of targetId: string * skillId: string * turns: int
     | ReduceCooldown of targetId: string * skillId: string * turns: int
@@ -804,7 +825,7 @@ type ActionContract =
       SelectionAllowed: BattleState -> string -> ActionChoice -> Result<bool, EffectEvaluationError>
       BasicSkill: string -> string option
       AssistSkill: string -> string option
-      SkillMetadata: string -> ActionChoice -> bool * SkillClassification option
+      SkillMetadata: BattleState -> PendingAction -> Result<bool * SkillClassification option * DamagePolicy option, EffectEvaluationError>
       CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option

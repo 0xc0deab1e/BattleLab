@@ -77,7 +77,8 @@ module EffectEvaluator =
     let private contacts context scope =
         eventsIn context scope
         |> List.choose (function
-            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _) -> Some id
+            | UnquantifiedAttackHit(_, id, _) | CriticalAttackContact(_, id, _, _)
+            | PolicyAttackContact(_, id, _, _, _) -> Some id
             | AttackHit info when info.Result.Context.Profile.Kind = AttackDamageKind -> Some info.TargetId
             | _ -> None)
         |> List.distinct
@@ -342,6 +343,7 @@ module EffectEvaluator =
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(AttackHit info) | Some(DamageApplied info) -> Ok info.Result.Context.Profile.IsCritical
             | Some(CriticalAttackContact(_, _, _, critical)) -> Ok critical
+            | Some(PolicyAttackContact(_, _, _, critical, _)) -> Ok(defaultArg critical false)
             | _ -> Ok false
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
@@ -361,7 +363,10 @@ module EffectEvaluator =
             context.Roles.TriggerEvent |> Option.exists (fun signal ->
                 match signal.Damage with
                 | Some damage -> damage.Profile.Policy.IsArea
-                | None -> signal.Origin |> Option.exists _.IsArea) |> Ok
+                | None ->
+                    match signal.Event with
+                    | PolicyAttackContact(_, _, _, _, policy) -> policy.IsArea
+                    | _ -> signal.Origin |> Option.exists _.IsArea) |> Ok
         | ActionIsArea -> Ok context.IsArea
         | EventSkillClassifiedAs classification ->
             context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.bind _.SkillClassification
@@ -567,16 +572,17 @@ module EffectEvaluator =
             Ok(QueueSkill { PerformerId = target.Id; SkillId = skillId; Eligibility = eligibility; TargetOverride = targetOverride; TargetContract = contract })
 
         match effect with
-        | MarkResponseProtectedHit -> Ok(RecordUnquantifiedHit(target.Id, true, true))
+        | MarkResponseProtectedHit -> Ok(RecordUnquantifiedHit(target.Id, true, true, None))
         | MarkAttackVariant variant -> Ok(DeclareAttackVariant variant)
-        | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter, false))
+        | MarkUnquantifiedHit preventsCounter -> Ok(RecordUnquantifiedHit(target.Id, preventsCounter, false, None))
         | MarkCriticalContact(preventsCounter, preventsOtherResponses, bonuses) ->
             let actor = context.State.Units[context.Action.ActorId]
             let effectiveRate = EffectiveStats.value context.State actor CriticalRateStat
             let rate = bonuses |> List.fold (fun sum bonus ->
                 sum |> Result.bind (fun currentRate ->
                     evaluate current bonus |> Result.map (Rational.add currentRate))) (Ok effectiveRate)
-            rate |> Result.map (fun value -> RecordCriticalContact(target.Id, preventsCounter, preventsOtherResponses, value))
+            rate |> Result.map (fun value -> RecordCriticalContact(target.Id, preventsCounter, preventsOtherResponses, value, None))
+        | WithDamagePolicy _ -> invalidOp "Damage policy wrappers are resolved before evaluating operations."
         | ChangeActionPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue
@@ -692,7 +698,7 @@ module EffectEvaluator =
 
     let resolveTargets state action target =
         resolveTargetsWithRoles state action
-            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None
               ActionId = None; TriggerId = None } target
 
     let internal resolveTargetsForExecution state action roles target =
@@ -705,7 +711,7 @@ module EffectEvaluator =
 
     let matchesInput state action test =
         let roles =
-            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Chain = None
+            { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Chain = None; ActionDamagePolicy = None
               Status = None; ActionId = None; TriggerId = None }
         condition (initial action state [] roles) test
 
@@ -813,7 +819,7 @@ module EffectEvaluator =
     /// Inspect possible effects against the current decision without consuming random draws.
     let possibleOperations state action effect =
         let roles =
-            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
+            { TurnActorId = Some action.ActorId; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None
               ActionId = None; TriggerId = None }
         let context = initial action state [] roles
         let passes ctx test = condition ctx test |> Result.defaultValue false
@@ -855,14 +861,18 @@ module EffectEvaluator =
             | Chance(rate, yes, no) -> possible context rate (fun () -> whole yes) (fun () -> whole no)
         whole effect
 
+    let rec private unwrappedOperation = function
+        | WithDamagePolicy(_, operation) -> unwrappedOperation operation
+        | operation -> operation
+
     let rec private allTargetOperations = function
-        | Execute op -> [op]
+        | Execute op -> [unwrappedOperation op]
         | TargetSequence children -> List.collect allTargetOperations children
         | TargetWhen(_, child) | Attempt(_, child) -> allTargetOperations child
         | TargetChance(_, yes, no) -> allTargetOperations yes @ allTargetOperations no
 
     let rec allOperations = function
-        | ForTargets(_, op) -> [op]
+        | ForTargets(_, op) -> [unwrappedOperation op]
         | ForEachTarget(_, child) -> allTargetOperations child
         | Sequence children -> List.collect allOperations children
         | When(_, child) -> allOperations child
@@ -874,18 +884,23 @@ module EffectEvaluator =
 
     /// Adapt a data-only skill to the engine's existing action callback.
     let stepsWithBonuses weaknessBonuses applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
-        let withDamagePolicy operation =
-            if damagePolicy = DamagePolicy.standard then operation
+        let withDamagePolicy explicit policy operation =
+            if not explicit && policy = DamagePolicy.standard then operation
             else
                 match operation with
-                | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = damagePolicy })
-                | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = damagePolicy })
+                | Strike(id, amount, critical) -> InflictDamage(id, amount, { DamageProfile.attack critical with Policy = policy })
+                | InflictDamage(id, amount, profile) -> InflictDamage(id, amount, { profile with Policy = policy })
                 | ApplyScaledDamage(id, input, elementMultiplier, rate, critical, _) ->
-                    ApplyScaledDamage(id, input, elementMultiplier, rate, critical, damagePolicy)
-                | ApplyIntegerDamage(id, plan, _) -> ApplyIntegerDamage(id, plan, damagePolicy)
+                    ApplyScaledDamage(id, input, elementMultiplier, rate, critical, policy)
+                | ApplyIntegerDamage(id, plan, _) -> ApplyIntegerDamage(id, plan, policy)
+                | RecordUnquantifiedHit(id, counter, others, _) when explicit -> RecordUnquantifiedHit(id, counter, others, Some policy)
+                | RecordCriticalContact(id, counter, others, rate, _) when explicit ->
+                    RecordCriticalContact(id, counter, others, rate, Some policy)
                 | _ -> operation
         let rec program (context: Context) work =
-            EffectProgram(fun runtime state -> evaluateNext runtime { context with State = state; Roles = runtime.Roles } work)
+            EffectProgram(fun runtime state ->
+                let policy = defaultArg runtime.Roles.ActionDamagePolicy damagePolicy
+                evaluateNext runtime { context with State = state; Roles = runtime.Roles; IsArea = policy.IsArea } work)
 
         and evaluateNext runtime context work =
             let batch random traces operations continuation =
@@ -904,8 +919,12 @@ module EffectEvaluator =
                     batch updated [ entry ] [] (fun _ -> continueWith current (next :: rest)))
 
             let execute current ids command random traces rest =
+                let startPolicy = current.Roles.ActionDamagePolicy
+                let rec build target policy explicit = function
+                    | WithDamagePolicy(patches, child) -> build target (DamagePolicy.apply policy patches) true child
+                    | command -> operation current target command |> Result.map (withDamagePolicy explicit policy)
                 ids
-                |> traverse (fun id -> operation current current.State.Units[id] command |> Result.map withDamagePolicy)
+                |> traverse (fun id -> build current.State.Units[id] (defaultArg startPolicy damagePolicy) startPolicy.IsSome command)
                 |> Result.map (fun operations ->
                     batch random traces operations (fun events ->
                         let next =
@@ -958,7 +977,7 @@ module EffectEvaluator =
 
         [ fun state events ->
             let roles =
-                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None
+                { TurnActorId = None; OwnerId = action.ActorId; TriggerEvent = None; Status = None; Chain = None; ActionDamagePolicy = None
                   ActionId = None; TriggerId = None }
             let context =
                 { initial action state events roles with
