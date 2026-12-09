@@ -153,6 +153,29 @@ module internal OuterplaneImport =
               (2000015, None), ("francesca", ["pretzel"; "pilgrimage"; "nine-inch-nails"])
               (2000083, None), ("nella", ["fiends-courtesy"; "oath-of-darkness"; "coronation"]) ]
 
+    // Outerpedia GV 1.11.801 equipment/talisman.json and equipment/families.json.
+    // Keys are definition IDs, not account item UIDs. 950xx variants share the
+    // same battle passives as the associated 6-star definition.
+    let private talismanDefinitions =
+        [ "talisman-executioners-charm", [(4, [10001]); (5, [10101]); (6, [10201])]
+          "talisman-gladiators-charm", [(4, [10002]); (5, [10102]); (6, [10202])]
+          "talisman-rogues-charm", [(4, [10003]); (5, [10103]); (6, [10203])]
+          "talisman-sages-charm", [(4, [10004]); (5, [10104]); (6, [10204])]
+          "talisman-prophets-charm", [(4, [10005]); (5, [10105]); (6, [10205])]
+          "talisman-saints-charm", [(4, [10006]); (5, [10106]); (6, [10206])]
+          "talisman-tacticians-charm", [(4, [10007]); (5, [10107]); (6, [10207; 95001; 95011; 95021; 95031; 95041; 95051; 95061; 95071; 95081])]
+          "talisman-assassins-charm", [(4, [10008]); (5, [10108]); (6, [10208; 95002; 95012; 95022; 95032; 95042; 95052; 95062; 95072; 95082])]
+          "talisman-mages-charm", [(4, [10009]); (5, [10109]); (6, [10209; 95003; 95013; 95023; 95033; 95043; 95053; 95063; 95073; 95083])]
+          "talisman-vanguards-charm", [(4, [10010]); (5, [10110]); (6, [10210; 95004; 95014; 95024; 95034; 95044; 95054; 95064; 95074; 95084])]
+          "talisman-undertakers-charm", [(4, [10011]); (5, [10111]); (6, [10211; 95005; 95015; 95025; 95035; 95045; 95055; 95065; 95075; 95085])]
+          "talisman-powerful-adventurers-talisman", [(6, [10996])]
+          "talisman-sharp-adventurers-talisman", [(6, [10997])]
+          "talisman-of-hubris", [(5, [10998])]
+          "talisman-progenitors-charm", [(5, [10999])] ]
+        |> List.collect (fun (id, ranks) ->
+            ranks |> List.collect (fun (stars, rawIds) -> rawIds |> List.map (fun rawId -> rawId, (id, stars))))
+        |> Map.ofList
+
     let private diagnostic (item: Diagnostic) =
         obj ["code",str item.Code; "impact",str (string item.Impact)]
 
@@ -175,7 +198,7 @@ module internal OuterplaneImport =
                 |> Seq.sortBy _.Id
                 |> Seq.map (fun item -> item, tables.FindEquipment item.DefinitionId, tables.EnhancementLevel item)
                 |> Seq.toList
-            let equipment, equipmentRanks =
+            let exclusiveEquipment, exclusiveRanks =
                 match mapping, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
                 | Some(id, _), [(item, definition, level)] when item.DefinitionId = character.EffectiveDefinitionId && level.HasValue ->
                     let baseId = id + "-ee"
@@ -187,6 +210,18 @@ module internal OuterplaneImport =
                                       if definition.Stars > 0 then "stars",intNode definition.Stars])
                     gates, ranks
                 | _ -> [], []
+            let talismanEquipment, talismanRanks =
+                // A colliding slot must not arbitrarily choose one of the items.
+                match gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "talisman") with
+                | [(item, definition, level)] ->
+                    match Map.tryFind item.DefinitionId talismanDefinitions with
+                    | Some(id, stars) when definition.Stars = stars ->
+                        let rank = obj ["stars",intNode stars; if level.HasValue then "enhancement",intNode level.Value]
+                        [id], [id, rank]
+                    | _ -> [], []
+                | _ -> [], []
+            let equipment = exclusiveEquipment @ talismanEquipment
+            let equipmentRanks = exclusiveRanks @ talismanRanks
             let stats = BattleStatInput.FromAssembly(built, true)
             let skills = [character.Skills.First; character.Skills.Second; character.Skills.Ultimate]
             let progress =

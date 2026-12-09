@@ -1,10 +1,170 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using BattleLab.Runtime;
 using NUnit.Framework;
 
 namespace BattleLab.Outerplane.Tests;
 
 public sealed class ImportTests
 {
+    private const int DeltaId = 2000099;
+    private const int MysticSageAmeId = 2000110;
+    private const int ProphetId = 10205;
+    private const int MageAliasId = 95083;
+    private const string Prophet = "talisman-prophets-charm";
+    private const string Mage = "talisman-mages-charm";
+
+    [Test]
+    public void TalismanImportUsesEquippedDefinitionRankAndNotOwnedItemOrInstanceId()
+    {
+        var files = TalismanImportFiles();
+        var uncertain = ItemRow(Fixture.Item(302, MageAliasId, 0, owner: 102));
+        uncertain.Remove("Exp");
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
+        {
+            ItemRow(Fixture.Item(MageAliasId, ProphetId, 0, xp: 1000)),
+            uncertain,
+            ItemRow(Fixture.Item(303, 10999, 0, owner: 0)),
+            ItemRow(Fixture.Item(304, DeltaId, 0, xp: 1000))
+        } });
+        var rows = ImportRows(files);
+        var delta = rows[DeltaId];
+        Assert.That(Equipment(delta), Is.EquivalentTo(new[] { "delta-ee", "delta-ee-plus10", Prophet }));
+        var deltaRanks = delta.GetProperty("equipmentRanks");
+        Assert.That(deltaRanks.GetProperty(Prophet).GetProperty("stars").GetInt32(), Is.EqualTo(6));
+        Assert.That(deltaRanks.GetProperty(Prophet).GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
+        Assert.That(deltaRanks.GetProperty("delta-ee").GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
+        var ame = rows[MysticSageAmeId];
+        Assert.That(Equipment(ame), Is.EqualTo(new[] { Mage }));
+        var mageRank = ame.GetProperty("equipmentRanks").GetProperty(Mage);
+        Assert.That(mageRank.GetProperty("stars").GetInt32(), Is.EqualTo(6));
+        Assert.That(mageRank.TryGetProperty("enhancement", out _), Is.False);
+    }
+
+    [TestCase("talisman", 5, false)]
+    [TestCase("weapon", 6, false)]
+    [TestCase("talisman", 6, true)]
+    public void ContradictoryIdentityOrAmbiguousSlotDoesNotEnableTalisman(string slot, int stars, bool collision)
+    {
+        var files = TalismanImportFiles(slot, stars);
+        var items = new List<object> { Fixture.Item(301, ProphetId, 0) };
+        if (collision) items.Add(Fixture.Item(302, MageAliasId, 0));
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = items });
+        var row = ImportRows(files)[DeltaId];
+        Assert.That(Equipment(row), Is.Empty);
+        Assert.That(row.TryGetProperty("equipmentRanks", out _), Is.False);
+    }
+
+    [Test]
+    public void ImportedAndManualTalismanUseSameLiveDefinitionWithoutReaddingAssembledStats()
+    {
+        var files = TalismanImportFiles();
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
+        {
+            Fixture.Item(301, ProphetId, 0, xp: 1000, main: [11])
+        } });
+        var row = ImportRows(files)[DeltaId];
+        var rank = row.GetProperty("equipmentRanks").GetProperty(Prophet);
+        var stats = row.GetProperty("stats");
+        var statFields = string.Join(" ", stats.EnumerateObject().Select(x => $"({x.Name} {x.Value.GetString()})"));
+        var assemblyAttack = int.Parse(stats.GetProperty("attack").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+        // Same stat totals for both paths. Only the Import path declares those totals already assembled.
+        var importedId = Equipment(row).Single();
+        Assert.That(importedId, Is.EqualTo(Prophet));
+        var imported = "(stat_source assembled) "
+            + $"(equipment ({importedId} (stars {rank.GetProperty("stars").GetInt32()}) (enhancement {rank.GetProperty("enhancement").GetInt32()})))";
+        const string manual = "(equipment (talisman-prophets-charm (stars 6) (enhancement 10)))";
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "content", "packs"))) directory = directory.Parent;
+        Assert.That(directory, Is.Not.Null);
+        var path = Path.Combine(directory!.FullName, "content", "packs", "outerplane", "equipment", Prophet + ".battle");
+        var equipmentSource = File.ReadAllText(path);
+
+        JsonElement Run(string equipmentFields, bool includeEquipment)
+        {
+            var documents = new List<object>
+            {
+                new { file = "synthetic.battle", source = $$"""
+                    (unit dummy (stats (speed 100) (max_hp 750))
+                      (skill tap (input_targets enemies 1) (skill_class attack)
+                        (effect hit (targets chosen (attack_contact)))
+                        (effect wg (targets chosen (wg_damage 2)))))
+                    (scenario (seed 9) (max_turns 1) (team_cp blue 4)
+                      (fighter a dummy blue (gauge 100) {{statFields}} {{equipmentFields}})
+                      (fighter b dummy red (weakness_gauge 10))
+                      (act a tap b))
+                    """ }
+            };
+            if (includeEquipment) documents.Add(new { file = Prophet + ".battle", source = equipmentSource });
+            return RuntimeData(new { op = "batch", documents }).GetProperty("state");
+        }
+
+        var assembled = Run(imported, true);
+        var authored = Run(manual, true);
+        var withoutDefinition = Run(imported, false);
+        var unknownEnhancement = Run("(stat_source assembled) (equipment (talisman-prophets-charm (stars 6)))", true);
+        foreach (var (state, expectedCp, expectedWg) in new[]
+        {
+            (assembled, 20, 7), (authored, 20, 7), (withoutDefinition, 4, 8), (unknownEnhancement, 20, 8)
+        })
+        {
+            Assert.That(state.GetProperty("teamChainPoints").GetProperty("blue").GetInt32(), Is.EqualTo(expectedCp));
+            var units = state.GetProperty("units").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetString()!);
+            Assert.That(units["b"].GetProperty("weaknessGauge").GetProperty("current").GetInt32(), Is.EqualTo(expectedWg));
+            var attack = units["a"].GetProperty("effectiveStats").GetProperty("attack");
+            Assert.That(attack.GetProperty("numerator").GetString(), Is.EqualTo(assemblyAttack.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Assert.That(attack.GetProperty("denominator").GetString(), Is.EqualTo("1"));
+        }
+    }
+
+    private static JsonObject ItemRow(object row) => JsonSerializer.SerializeToNode(row)!.AsObject();
+
+    private static Dictionary<string, string> TalismanImportFiles(string prophetSlot = "talisman", int prophetStars = 6)
+    {
+        var files = Fixture.Input();
+        var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
+        var stats = characters["1"]!;
+        characters[DeltaId.ToString()] = stats.DeepClone();
+        characters[MysticSageAmeId.ToString()] = stats.DeepClone();
+        files["characters.json"] = characters.ToJsonString();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[ProphetId.ToString()] = JsonSerializer.SerializeToNode(new { slot = prophetSlot, grade = "test", star = prophetStars });
+        gear[MageAliasId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "talisman", grade = "test", star = 6 });
+        gear["10999"] = JsonSerializer.SerializeToNode(new { slot = "talisman", grade = "test", star = 5 });
+        gear[DeltaId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = 5 });
+        files["equipment.json"] = gear.ToJsonString();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        var curves = enhance["expCurves"]!.AsObject();
+        curves["talisman|test|6"] = JsonSerializer.SerializeToNode(Enumerable.Range(0, 11).Select(x => x * 100));
+        curves["exclusive|test|5"] = curves["talisman|test|6"]!.DeepClone();
+        files["enhance.json"] = enhance.ToJsonString();
+        files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]
+        {
+            new { CharUID = 101, CharID = DeltaId, FusionCharID = 0, FusionLevel = 0, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 },
+            new { CharUID = 102, CharID = MysticSageAmeId, FusionCharID = 0, FusionLevel = 0, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
+        } });
+        files["user_gift.json"] = """{"GiftList":[]}""";
+        files["user_archive.json"] = """{"ArchiveCharacterRewardInfo":[]}""";
+        files["synchro_info.json"] = """{"SynchroList":[]}""";
+        return files;
+    }
+
+    private static Dictionary<int, JsonElement> ImportRows(Dictionary<string, string> files) =>
+        RuntimeData(new { op = "import_outerplane", version = new { schema = 2, resource = "synthetic", hash = "test" },
+            files = files.Select(x => new { file = x.Key, source = x.Value }) })
+            .GetProperty("characters").EnumerateArray().ToDictionary(x => x.GetProperty("definitionId").GetInt32());
+
+    private static string[] Equipment(JsonElement row) =>
+        row.GetProperty("equipment").EnumerateArray().Select(x => x.GetString()!).ToArray();
+
+    private static JsonElement RuntimeData(object request)
+    {
+        using var response = JsonDocument.Parse(new RuntimeSession().Handle(JsonSerializer.Serialize(request)));
+        var root = response.RootElement;
+        Assert.That(root.GetProperty("ok").GetBoolean(), Is.True, root.GetRawText());
+        return root.GetProperty("data").Clone();
+    }
+
     [TestCase(0, 111)]
     [TestCase(2, 111)]
     [TestCase(3, 121)]

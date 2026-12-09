@@ -20,17 +20,17 @@ export async function verifyLibrary(request, compare) {
             if (compare) assert.deepEqual(data(await compare(payload), context), result);
             return result;
         }
+        const kinds = { unit: 'units', status: 'statuses', equipment: 'equipment' };
         for (const [ref, record] of resolver.registered) {
             const catalog = await run({ op: 'catalog', documents: documents([ref]) }, ref);
             for (const dependency of resolver.resolve([ref])) {
                 const { pack, entry } = dependency;
                 const file = schema.documentName(pack, entry.file);
-                const units = catalog.units.filter(row => row.location.file === file);
-                const statuses = catalog.statuses.filter(row => row.location.file === file);
-                assert.equal(units.length + statuses.length, 1, file);
-                assert.equal((entry.kind === 'unit' ? units : statuses)[0]?.id, entry.id, file);
+                const definitions = Object.values(kinds).flatMap(kind =>
+                    catalog[kind].filter(row => row.location.file === file).map(row => [kind, row.id]));
+                assert.deepEqual(definitions, [[kinds[entry.kind], entry.id]], file);
             }
-            assert(catalog[record.entry.kind === 'unit' ? 'units' : 'statuses'].some(row => row.id === record.entry.id));
+            assert(catalog[kinds[record.entry.kind]].some(row => row.id === record.entry.id));
         }
 
         let scenarios = 0;

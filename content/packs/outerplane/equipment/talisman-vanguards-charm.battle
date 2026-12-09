@@ -1,0 +1,21 @@
+; GV 1.11.801: BID_OOPART_AP_{4,5,6}_04.
+; Capture an actual area attack hit on the wearer and settle once after the
+; attacker's turn, not for each damage event. No nonquantitative hit inference.
+(equipment talisman-vanguards-charm
+  (display_name Vanguard's Charm)
+  (passive (equipment talisman-vanguards-charm (stars 4))
+    (trigger area-hit-ap attack_hit enemy (per_action 1) (target owner)
+      (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_area))) (targets self (ap 25))))
+  (passive (equipment talisman-vanguards-charm (stars 5))
+    (trigger area-hit-ap attack_hit enemy (per_action 1) (target owner)
+      (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_area))) (targets self (ap 37))))
+  (passive (equipment talisman-vanguards-charm (stars 6))
+    (trigger area-hit-ap attack_hit enemy (per_action 1) (target owner)
+      (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_area))) (targets self (ap 50))))
+  (passive (equipment talisman-vanguards-charm (stars 6) (enhancement 10))
+    (trigger area-hit-ap attack_hit enemy (per_action 1) (target owner)
+      (boundary after_turn_settlement)
+      (when (and (event_action_kind selected) (event_area))) (targets self (ap 60)))))

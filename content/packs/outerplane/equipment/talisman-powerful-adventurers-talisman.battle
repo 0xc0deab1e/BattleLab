@@ -1,0 +1,42 @@
+; GV 1.11.801: 10996, AP_6_06.
+; Known ultimate IDs come from the frozen 132 unit profiles and raw ultimate skill types.
+; Only selected, non-burst use qualifies; alternate automatic casts are unverified.
+(equipment talisman-powerful-adventurers-talisman
+  (display_name Powerful Adventurer's Talisman)
+  (passive (equipment talisman-powerful-adventurers-talisman (stars 6))
+    (trigger ultimate-resource action_finished owner (per_action 1)
+      ; BEGIN GV801 ULTIMATE FILTER
+      (when (and (event_action_kind selected) (and (= event_burst_level 0)
+              (or
+                (or
+                  (or
+                    (or
+                      (or (or (or (event_skill a-wish-for-you) (event_skill adamantine-fist)) (or (event_skill alice-in-wonderland) (event_skill all-mages-rejoice))) (or (or (event_skill all-things-like-a-dream) (event_skill apocalypse)) (or (event_skill argo-vesta) (event_skill arise))))
+                      (or (or (or (event_skill astra-luminous) (event_skill authority-of-pain)) (or (event_skill bear-hunt) (event_skill blaze-like-fire))) (or (or (event_skill blessed-wedding-road) (event_skill blood-feast)) (or (event_skill blood-punishment) (event_skill bloody-tyrant)))))
+                    (or
+                      (or (or (or (event_skill blooming-poison) (event_skill brutal-performance-review)) (or (event_skill cannot-live-forever) (event_skill captain-ready))) (or (or (event_skill catch-me-if-you-can) (event_skill closing-argument)) (or (event_skill cocoon-of-rebirth) (event_skill code-anubis))))
+                      (or (or (or (event_skill code-ra) (event_skill code-reverse)) (or (event_skill conquering-dragon-meteor-fist) (event_skill coronation))) (or (or (event_skill crystalline-waltz) (event_skill cyclone-change)) (or (event_skill dark-rulers-slash) (or (event_skill death-sentence) (event_skill desert-wrath)))))))
+                  (or
+                    (or
+                      (or (or (or (event_skill destruction-blade) (event_skill diamond-dust)) (or (event_skill doujikiri-yasutsuna) (event_skill dragon-rulers-breath))) (or (or (event_skill dream-stage) (event_skill elemental-burst)) (or (event_skill end-of-protoform) (event_skill end-of-world))))
+                      (or (or (or (event_skill endurance-cannon) (event_skill eternal-enlightenment)) (or (event_skill faster-than-bullets) (event_skill fate-of-the-traitor))) (or (or (event_skill fight-ferociously) (event_skill final-summary)) (or (event_skill final-winter) (event_skill fine-dining)))))
+                    (or
+                      (or (or (or (event_skill finish-them) (event_skill flower-charm)) (or (event_skill for-pandemonium) (event_skill forbidden-technique))) (or (or (event_skill found-the-culprit) (event_skill frostblow)) (or (event_skill gale-of-sword-princess) (event_skill generating-boundary))))
+                      (or (or (or (event_skill gift-for-you) (event_skill gifty-holiday)) (or (event_skill glacial-rain) (event_skill gone-surfing))) (or (or (event_skill grand-bleu-punishment) (event_skill grand-summer-escape)) (or (event_skill grieving-orpheus) (or (event_skill guardian-sword-of-the-kingdom) (event_skill guiding-light))))))))
+                (or
+                  (or
+                    (or
+                      (or (or (or (event_skill heavenly-punishment) (event_skill hidden-event)) (or (event_skill i-alone-am-exalted) (event_skill its-party-time))) (or (or (event_skill juzumaru-tsunetsugu) (event_skill launcher-strike)) (or (event_skill like-a-noble-mountain) (event_skill little-sister-attack))))
+                      (or (or (or (event_skill love-and-freedom) (event_skill loving-justice-dive)) (or (event_skill luminous-wind) (event_skill lunar-protection))) (or (or (event_skill maximum-range-fire) (event_skill meowteor-shower)) (or (event_skill mersha-massacre) (event_skill moonlight-heralding-dawn)))))
+                    (or
+                      (or (or (or (event_skill my-bloody-valentine) (event_skill necromancer-play)) (or (event_skill neptune-deploy) (event_skill night-at-the-opera))) (or (or (event_skill nine-inch-nails) (event_skill ninja-waterspout)) (or (event_skill noa-kaizer-x) (event_skill noble-strike))))
+                      (or (or (or (event_skill noble-swordcraft) (event_skill out-of-my-way)) (or (event_skill pain-is-truth) (event_skill painful-demise))) (or (or (event_skill perforator) (event_skill planet-purification-protocol)) (or (event_skill pressure-festival) (or (event_skill quo-vadis) (event_skill raging-storm)))))))
+                  (or
+                    (or
+                      (or (or (or (event_skill requiem-serket) (event_skill return-to-origin)) (or (event_skill ride-or-die) (event_skill sacred-paw))) (or (or (event_skill sanctuary-for-all) (event_skill sanctuary-guardian)) (or (event_skill settling-the-balance) (event_skill someday-i-will-reach-the-moon))))
+                      (or (or (or (event_skill sparkling-spectrum) (event_skill spear-of-the-deep)) (or (event_skill storm-crystal) (event_skill sudden-strike))) (or (or (event_skill sweet-dreams) (event_skill tea-service)) (or (event_skill temnein-ton-desmon) (event_skill terminate-protection)))))
+                    (or
+                      (or (or (or (event_skill the-love-in-our-hearts) (event_skill the-one-true-sword-path)) (or (event_skill the-show-must-go-on) (event_skill the-world-is-mine))) (or (or (event_skill the-world-is-ours) (event_skill this-shot-wont-hurt)) (or (event_skill triple-thump-smash) (event_skill twin-tornado))))
+                      (or (or (or (event_skill twinkle-twinkle) (event_skill unforgivable-sinner)) (or (event_skill voltaic-arrowstorm) (event_skill wakey-wakey))) (or (or (event_skill walk-off-grand-slam) (event_skill walpurgis-light)) (or (event_skill water-ball) (or (event_skill winter-night-blessing) (event_skill yiiiiiiiiikes))))))))))))
+      ; END GV801 ULTIMATE FILTER
+      (targets self (ap 30)))))

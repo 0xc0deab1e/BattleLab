@@ -1,0 +1,3 @@
+; The raw TARGET_RAGE condition at skill finish is not the engine's Break
+; condition and does not identify a portable status ID. Registration only.
+(equipment talisman-executioners-charm (display_name Executioner's Charm))

@@ -1,0 +1,7 @@
+; GV 1.11.801: BID_OOPART_CP_6_04_lv10. Existing base WG only. A ChainMember is
+; not selected, so it is excluded even when its damage policy is area.
+; Base advantage CP requires the resolved skill-start advantage.
+(equipment talisman-sages-charm
+  (display_name Sage's Charm)
+  (wg_bonus area-wg (equipment talisman-sages-charm (stars 6) (enhancement 10))
+    (if (and (action_kind selected) (action_area)) 1 0)))

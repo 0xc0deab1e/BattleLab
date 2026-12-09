@@ -1,0 +1,9 @@
+; GV 1.11.801: 10997, BID_OOPART_CP_6_07.
+; Selected attacks only: a quantified critical attack_hit reserves one CP effect for after-action execution.
+; No inference from contact-only attacks, chain criticals, or unverified automatic actions.
+(equipment talisman-sharp-adventurers-talisman
+  (display_name Sharp Adventurer's Talisman)
+  (passive (equipment talisman-sharp-adventurers-talisman (stars 6))
+    (trigger critical-cp attack_hit owner (per_action 1)
+      (when (and (event_action_kind selected) (event_critical)))
+      (targets self (cp 10)))))

@@ -1,0 +1,17 @@
+; GV 1.11.801: BID_OOPART_AP_{4,5,6}_03; SKILL_FINISH / CASTER_SKILL_RANGE_ALL.
+; Limit to selected skills with positive area metadata. C4/D4 and automated
+; attack eligibility are tracked separately; no target-count inference.
+(equipment talisman-mages-charm
+  (display_name Mage's Charm)
+  (passive (equipment talisman-mages-charm (stars 4))
+    (trigger aoe-ap action_finished owner (per_action 1)
+      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 15))))
+  (passive (equipment talisman-mages-charm (stars 5))
+    (trigger aoe-ap action_finished owner (per_action 1)
+      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 22))))
+  (passive (equipment talisman-mages-charm (stars 6))
+    (trigger aoe-ap action_finished owner (per_action 1)
+      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 30))))
+  (passive (equipment talisman-mages-charm (stars 6) (enhancement 10))
+    (trigger aoe-ap action_finished owner (per_action 1)
+      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 39)))))

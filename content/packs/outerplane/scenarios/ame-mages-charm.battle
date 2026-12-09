@@ -1,0 +1,10 @@
+; D3: GV 1.11.801 Mage +0 AP 30 at the end of one area attack.
+; The AP is available for Ame's next (extra-turn) B2. Both gear IDs can coexist.
+(scenario (seed 33) (max_turns 2)
+ (fighter a mystic-sage-ame blue
+   (growth 3) (attack 100) (critical_rate 0) (max_hp 100) (speed 100) (gauge 100) (ap 90)
+   (equipment mystic-sage-ame-ee-plus10 (talisman-mages-charm (stars 6) (enhancement 0))))
+ (fighter b reserve red (max_hp 1000) (defense 0) (gauge 99))
+ (fighter c reserve red (max_hp 1000) (defense 0) (gauge 98))
+ (act a sacred-paw)
+ (act a time-of-enlightenment (burst 2)))
