@@ -138,6 +138,29 @@ export async function verifyLibrary(request, compare) {
         assert.equal(d6.state.turnsConsumed, '2', d6Recipe);
         scenarios++;
 
+        const d7 = await run({ op: 'batch', documents: [
+            ...documents(['outerplane/shu', 'outerplane/summer-knights-dream-ember']),
+            { file: 'd7-content-regression.battle', source: `
+                (unit audit-target (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+                (unit audit-boss (stats (speed 1) (max_hp 1000)) (combat_tags boss) (skill wait (input_targets none)))
+                (scenario (seed 17) (max_turns 2)
+                  (fighter s shu blue (growth 5) (gauge 101) (attack 100)
+                    (levels (dropping-the-beat 2)) (equipment shu-ee-plus10))
+                  (fighter e summer-knights-dream-ember blue (growth 3) (gauge 100)
+                    (max_hp 1000) (critical_rate 0%) (damage_increase 0%) (levels (sudden-strike 4)))
+                  (fighter x audit-boss red (hp 450) (weakness_gauge 12))
+                  (fighter y audit-target red (weakness_gauge 12))
+                  (act s dropping-the-beat y)
+                  (act e sudden-strike))
+            ` }
+        ] }, 'D7 resource and boss defeat boundary');
+        const d7Unit = id => d7.state.units.find(unit => unit.id === id);
+        assert.equal(d7Unit('x').hp, 1);
+        assert.equal(d7Unit('e').cooldowns['sudden-strike'], 3);
+        assert.deepEqual(d7.events.filter(event => event.kind === 'weakness_gauge_changed' && event.data.unitId === 'y')
+            .map(({ data }) => [data.before, data.after]), [[12, 9], [9, 6]]);
+        scenarios++;
+
         const source = fileURLToPath(new URL('../../examples/', import.meta.url));
         const relay = await run({ op: 'batch', documents: await Promise.all(['scenarios/relay.battle', 'content/relay.battle']
             .map(async file => ({ file, source: (await readInside(source, file)).toString('utf8') }))) }, 'original relay');

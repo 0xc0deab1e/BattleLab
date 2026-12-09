@@ -199,3 +199,35 @@ let registeredC1LedgerCapsOnlyThisScenarioAndKeepsExplicitGrantOrder () =
             | SkillUsed trace when trace.Action.ActorId = "a" -> Some("skill", 0, 0)
             | _ -> None)
     eq [("ap",185,225); ("cp",7,27); ("ap",225,65); ("skill",0,0); ("cp",27,32)] meaningful
+
+[<TestCase(1,0,"",1)>]
+[<TestCase(2,0,"",2)>]
+[<TestCase(5,0,"shu-ee",3)>]
+[<TestCase(1,0,"shu-ee-plus10",2)>]
+[<TestCase(2,0,"shu-ee shu-ee-plus10",3)>]
+[<TestCase(5,3,"shu-ee-plus10",3)>]
+let shuSelectedBasicAndBurstsUseOneWgSettlement level burst gear expected =
+    let equip = if gear="" then "" else $"(equipment {gear})"
+    let tier = if burst=0 then "" else $"(burst {burst})"
+    let result = run ["shu"] $"""
+      (scenario (seed 13) (max_turns 1)
+        (fighter a shu blue (gauge 100) (growth 5) (ap 250) (levels (dropping-the-beat {level})) {equip})
+        (fighter b resource-target red (weakness_gauge 10))
+        (act a dropping-the-beat {tier} b))"""
+    let chosen =
+        result.Events |> List.pick (function
+            | SkillUsed trace when trace.Action.ActorId="a" && trace.Action.Kind=Selected -> Some trace.Id
+            | _ -> None)
+    eq ["b",expected,Some chosen] (wg result)
+
+[<Test>]
+let shuFallbackAssistDoesNotInheritSelectedOrGearWg () =
+    let result = run ["shu"] """
+      (scenario (seed 13) (max_turns 1)
+        (fighter a resource-caller blue (gauge 100))
+        (fighter s shu blue (growth 5) (equipment shu-ee-plus10) (levels (dropping-the-beat 5)))
+        (fighter b resource-target red (weakness_gauge 10))
+        (act a call b))"""
+    eq true (result.Events |> List.exists (function
+        | SkillUsed trace when trace.Action.ActorId="s" && trace.Action.Kind=Assist -> true | _ -> false))
+    eq ["b",3] (amounts result)

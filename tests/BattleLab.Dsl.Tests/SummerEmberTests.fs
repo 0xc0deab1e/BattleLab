@@ -41,7 +41,7 @@ let normalUltimateUsesLevelValues level hp gauge =
     let owner = result.State.Units["ember"]
     eq hp result.State.Units["target"].Hp
     eq (Rational.ofInt gauge) owner.Gauge
-    eq 4 owner.Cooldowns["sudden-strike"]
+    eq (if level >= 4 then 3 else 4) owner.Cooldowns["sudden-strike"]
     let fixedIndex = result.Events |> List.findIndex (function DamageApplied _ -> true | _ -> false)
     let attackIndex = result.Events |> List.findIndex (function DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> true | _ -> false)
     eq true (fixedIndex < attackIndex)
@@ -63,16 +63,23 @@ let supportUsesLevelDuration level cd duration defense penetration =
         eq (Some duration) target.Statuses[defense].Head.RemainingTurns
         eq (Some duration) target.Statuses[penetration].Head.RemainingTurns
 
-[<Test>]
-let fullResourceDoublesAndIsConsumed () =
+[<TestCase(false,446)>]
+[<TestCase(true,286)>]
+let fullResourceDoublesAndIsConsumed boss expectedHp =
+    let targetUnit = if boss then dummy.Replace("(unit dummy ", "(unit dummy (combat_tags boss) ") else dummy
     let result =
-        [ dummy; "(scenario (seed 17) (max_turns 3)"
+        [ targetUnit; "(scenario (seed 17) (max_turns 3)"
           " (fighter ember summer-knights-dream-ember blue (critical_rate 0%) (damage_increase 0%) (growth 5) (gauge 100) (ap 70) (speed 100)"
           "  (max_hp 500) (levels (dolphin-charge 5) (sudden-strike 5)))"
           " (fighter target dummy red (gauge 90))"
           " (act ember dolphin-charge (burst 3)) (act target wait) (act ember sudden-strike))" ]
         |> String.concat "\n" |> run
-    eq 446 result.State.Units["target"].Hp
+    eq expectedHp result.State.Units["target"].Hp
+    let bossAfter = result.Events |> List.choose (function
+        | DamageResolved row when not row.Context.Profile.CanKill ->
+            Some (row.Context.TargetId, row.Context.Requested, row.HpLost, row.Context.Profile.IsAttackHit)
+        | _ -> None)
+    eq (if boss then ["target",160,160,false] else []) bossAfter
     eq (Rational.ofInt 40) result.State.Units["ember"].Gauge
     eq 0 (stacks result.State.Units["ember"])
     eq 0 result.State.Units["ember"].ActionPoints
@@ -160,3 +167,24 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     let hits = result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = "enemy" && row.Context.Profile.Kind = AttackDamageKind && (row.Context.Origin |> Option.exists (fun a -> a.Action.Choice.SkillId = "sudden-strike")) -> Some row.HpLost | _ -> None)
     eq [damage] hits
+
+
+[<Test>]
+let ultimateBossFixedDamageFollowsOrdinaryDamageAndCannotDefeat () =
+    let source = dummy + """
+      (unit boss-dummy (stats (speed 50) (max_hp 1000)) (combat_tags boss) (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 1)
+        (fighter e summer-knights-dream-ember blue (critical_rate 0%) (damage_increase 0%)
+          (growth 3) (gauge 100) (max_hp 1000) (levels (sudden-strike 4)))
+        (fighter x boss-dummy red (hp 450))
+        (fighter y dummy red (hp 450))
+        (act e sudden-strike))"""
+    let result = run source
+    eq (1,45) (result.State.Units["x"].Hp,result.State.Units["y"].Hp)
+    let timeline = result.Events |> List.indexed |> List.choose (function
+        | i, DamageResolved row when row.Context.TargetId="x" -> Some(i,row) | _ -> None)
+    let hit = timeline |> List.find (fun (_,row) -> row.Context.Profile.IsAttackHit)
+    let last, added = timeline |> List.last
+    eq true (fst hit < last)
+    eq (80,44,FixedAmount,false,false,false)
+        (added.Context.Requested,added.HpLost,added.Context.Basis,added.Context.Profile.IsAttackHit,added.Context.Profile.IsCritical,added.Context.Profile.CanKill)

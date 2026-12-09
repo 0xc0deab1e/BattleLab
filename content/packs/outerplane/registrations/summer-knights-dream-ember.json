@@ -34,7 +34,7 @@
       },
       "file": "units/summer-knights-dream-ember.battle",
       "implementation": "Partial",
-      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); S3 Lv.4–5 CT 4, 적 보스 한정 공격 후 비살상 고정 피해",
       "dependencies": [
         "outerplane/summer-ember-azure-will",
         "outerplane/summer-ember-team-cover",
@@ -60,25 +60,25 @@
         }
       ],
       "limitations": [
-        "버스트 3단계의 원문 multi 범위를 전체 적으로 해석했습니다. S3 CT는 원본 cd 5를 사용했습니다.",
+        "버스트 3단계의 원문 multi 범위를 전체 적으로 해석했습니다. S3 CT는 GV1.11.702/801 원본 5/5/5/4/4를 사용합니다.",
         "1턴 지원은 별도 상태이며 다른 제공자의 2턴 상태와 겹치지 않는 조건에서만 검증했습니다.",
         "적 행동 완료와 공격 접촉을 자원·CT 트리거의 모델 경계로 사용했습니다."
       ],
       "omissions": [
         {
-          "subject": "피해 상한과 보스 추가 피해",
-          "specification": "피해 상한과 보스 추가 피해",
-          "missing": "추가 효과의 정확한 대상 및 발동 시점",
+          "subject": "피해 상한",
+          "specification": "적용 범위를 공유하는 피해 상한",
+          "missing": "비교할 피해 이벤트 범주와 상한 정산 경계",
           "required": "원본 효과와 실전 관측 비교",
-          "impact": "일반/버스트 피해와 별도 고정 피해는 반영하며, 피해 상한 및 보스 추가 피해는 별도 검수합니다.",
+          "impact": "기본 피해와 보스 추가 피해는 반영하며 누적 상한은 미지원입니다.",
           "observation": "observations/summer-knights-dream-ember.md"
         },
         {
-          "subject": "보스 전용 피해와 장비",
-          "specification": "S3의 보스 최대 체력 8% 비치명 고정 피해, 수속성 아군의 전용장비 보스 피해 및 화속성 대상 주 스탯",
-          "missing": "보스 분류·후속 피해 규칙 및 장비 계수",
-          "required": "보스 잔여 HP 경계와 전용장비 +0/+10 비교",
-          "impact": "일반 적의 전투 흐름과 +10 자원 획득만 지원합니다.",
+          "subject": "전용장비 보스·속성 조건",
+          "specification": "수속성 아군의 전용장비 보스 피해 및 화속성 대상 주 스탯",
+          "missing": "장비 계수 및 적용 위치",
+          "required": "전용장비 +0/+10과 공격 대상·속성 실전 대조",
+          "impact": "고유 S3의 보스 추가 피해와 별개로 장비 보스·속성 효과는 보류합니다.",
           "observation": "observations/summer-knights-dream-ember.md"
         },
         {

@@ -31,14 +31,15 @@
         "https://outerpedia.com/characters/shu",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000038.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702, 2000038 단계별 원본과 Lv.120 6성 도감",
       "observations": [
         "observations/shu.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "HP 비율 우선 단일 회복·B1–B3 팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
+      "scope": "HP 비율 우선 단일 회복·B1–B3 팀 회복, 강화 및 약화 제거, AP, 장비 쿨타임 및 일반 선택 S1·버스트 약점 게이지; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
       "evidence": [
         {
           "rule": "단계별 회복·해제 수치, CT, B1/B2, 초월 및 전용장비 확률",
@@ -62,16 +63,16 @@
         }
       ],
       "limitations": [
-        "피해량 및 약점 게이지를 계산하지 않는 지원 모델입니다.",
+        "일반 S1·버스트의 원본상 선택 공격 WG는 계산하며, 자동 협공은 이 WG를 상속하지 않습니다. 알려진 체인 WG·회복은 별개로 처리합니다.",
         "S3 Lv.5 약화 대상 회복률은 GV 1.11.702 원본 20%를 사용합니다. 번역 툴팁의 추가 회복 문구와 차이가 있어 실전 대조가 필요합니다."
       ],
       "omissions": [
         {
-          "subject": "약점 게이지·체인",
-          "specification": "기본 장비 WG, 체인·협공 회복 효과",
-          "missing": "독립된 WG/체인 구현·협공 회복량",
-          "required": "원본 대조 및 WG·체인 지원",
-          "impact": "별도 협공·체인 회복 및 약점 게이지는 재현하지 않습니다.",
+          "subject": "별도 협공 원본",
+          "specification": "전용 협공의 약점 게이지 및 회복",
+          "missing": "3809/3810의 실제 협공 변형 선택과 단계별 수치",
+          "required": "협공 원본 및 실제 실행 관측",
+          "impact": "일반 선택 공격 값으로 전용 협공의 WG·회복을 대체하지 않습니다.",
           "observation": "observations/shu.md"
         },
         {

@@ -63,13 +63,17 @@
    (effect team-momentum (each allies
      (when (>= (status_stacks actor summer-ember-azure-will) 5) (gauge 20%p))
      (when (< (status_stacks actor summer-ember-azure-will) 5) (gauge 10%p))))
+   ; 10603 / 2000106_3_5–6: boss target, after the attack, never the killing blow.
+   (effect boss-after (targets (where enemies (and (combat_tag target boss) (> (stat target hp) 0)))
+     (profile_damage additional false false false
+       (* (stat target max_hp) (if (>= (status_stacks actor summer-ember-azure-will) 5) 16% 8%)))))
    (effect spend (when (>= (status_stacks actor summer-ember-azure-will) 5)
      (targets self (force_remove summer-ember-azure-will))))
    (level 2 (effect contact (targets enemies (integer_damage 1275 roll (hit 200 5 reuse) (attack_rate (stat actor max_hp) 200)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect fixed (each enemies
      (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 20%)))
      (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 10%))))))
-   (level 4 (effect fixed (each enemies
+   (level 4 (cooldown 4) (effect fixed (each enemies
      (when (>= (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 30%)))
      (when (< (status_stacks actor summer-ember-azure-will) 5) (additional_damage (* (stat actor max_hp) 15%))))))
    (level 5
