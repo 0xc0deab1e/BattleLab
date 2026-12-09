@@ -74,6 +74,7 @@ module EffectAst =
         | ShieldRemaining of UnitReference
         | EventAbsorbedDamage
         | EventHpLost
+        | EventClipHits
         | Add of Value * Value
         | Subtract of Value * Value
         | Multiply of Value * Value
@@ -82,6 +83,7 @@ module EffectAst =
 
     and Condition =
         | HasElementAdvantage of UnitReference * UnitReference
+        | SameElement of UnitReference * UnitReference
         | IsAlive of UnitReference
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
@@ -93,6 +95,7 @@ module EffectAst =
         | EventStatusExpired of statusId: string
         | EventStatusEndedAs of StatusEnding
         | EventActionKindIs of ActionKind
+        | EventTurnSourceIs of TurnSource
         | BattleTypeIs of UnitReference * string
         | HasCombatTag of UnitReference * CombatTag
         | ElementIs of UnitReference * Element
@@ -139,7 +142,7 @@ module EffectAst =
             | _ -> false
         and private validCondition scoped = function
             | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole scoped role
-            | HasElementAdvantage(a,b) -> validRole scoped a && validRole scoped b
+            | HasElementAdvantage(a,b) | SameElement(a,b) -> validRole scoped a && validRole scoped b
             | Compare(a,_,b) -> validValue scoped a && validValue scoped b
             | IsEmpty target -> validTarget scoped target
             | And(a,b) | Or(a,b) -> validCondition scoped a && validCondition scoped b

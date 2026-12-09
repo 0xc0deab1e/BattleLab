@@ -70,6 +70,7 @@ export const stateSchema = z.object({
         battleType: z.string().nullable().optional(),
         isDead: z.boolean(), deathCount: natural.optional(), revivalProhibited: z.boolean().optional(), gauge: rationalSchema, turnsConsumed: natural, baseStats: stats, effectiveStats: stats,
         element: z.string(), cooldowns: integers, actionPoints: z.int().nonnegative().default(0),
+        maxActionPoints: z.int().nonnegative().optional(),
         weaknessGauge: z.object({ current: z.int().nonnegative(), maximum: z.int().positive() }).optional(),
         statuses: z.array(z.object({
             id: z.string(), instanceId: natural, sourceId: z.string(), holderId: z.string(), duration: durationSchema.optional(),
@@ -78,6 +79,7 @@ export const stateSchema = z.object({
     })),
     turnsConsumed: natural, time: rationalSchema, nextStatusId: natural, drawCount: natural,
     teamChainPoints: integers.optional(),
+    teamChainPointLimits: z.record(z.string(), z.int().nonnegative()).optional(),
     extraTurn: z.string().nullable(), seed: natural, turnLimit: z.int()
 });
 export const eventSchema = z.object({ kind: z.string().min(1), data: z.record(z.string(), z.unknown()) });

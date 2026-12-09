@@ -24,7 +24,7 @@ type private TurnExecution =
       Triggers: TriggerPlan list
       StatusDefinitions: Map<string, CompiledStatus>
       ActionContract: ActionContract option
-      ActionActivations: Map<string * string * int64 option * ActionId, int>
+      ActionActivations: Map<string * string * int64 option * ActionId * string option, int>
       Failure: BattleError option
       IsSettled: bool
       PendingDeaths: DamageContext list
@@ -162,6 +162,7 @@ module Battle =
                           Application = Map.tryFind c.Id applicationByUnit |> Option.defaultValue ApplicationProfile.defaults
                           BattleType = p.BattleType
                           ActionPoints = 0
+                          MaxActionPoints = None
                           WeaknessGauge = None
                           IsDead = false
                           RevivalProhibited = false
@@ -176,6 +177,7 @@ module Battle =
                 Ok
                     { Units = Map.ofList units
                       TeamChainPoints = Map.empty
+                      TeamChainPointLimits = Map.empty
                       Order = List.map fst units
                       Time = zero
                       TurnsConsumed = 0L
@@ -293,7 +295,7 @@ module Battle =
                 | _ -> false
             | _ -> false
 
-    let private describeEvent (turn: BattleTurn) (origin: ActionTrace option) (damage: DamageContext option) event =
+    let private describeEvent execution (origin: ActionTrace option) (damage: DamageContext option) event =
         let source =
             match event with
             | ActionStarted action | ActionFinished action | ActionCancelled action -> action.ActorId
@@ -304,7 +306,7 @@ module Battle =
             | AttackHit info | DamageApplied info -> info.Result.Context.SourceId
             | DamageResolved result | DamageBlocked result | DamageShared result -> result.Context.SourceId
             | ShieldAbsorbed(context, _) -> context.SourceId
-            | _ -> origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue turn.ActorId
+            | _ -> origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
 
         let target =
             match event with
@@ -322,7 +324,8 @@ module Battle =
             | _ -> None
 
         let sourceId = damage |> Option.map _.SourceId |> Option.defaultValue source
-        { Event = event; SourceId = Some sourceId; TargetId = target; Origin = origin; Damage = damage }
+        { Event = event; TurnSource = if execution.Number = 0L then None else Some execution.Turn.Source
+          SourceId = Some sourceId; TargetId = target; Origin = origin; Damage = damage }
 
     let private effectRoles execution owner triggerEvent status =
         { TurnActorId = if execution.Number = 0L then None else Some execution.Turn.ActorId
@@ -357,6 +360,14 @@ module Battle =
                         else instance)
                 setStatusGroup owner.Id binding.Definition.Id instances current
 
+        let reserveAction capacity target =
+            signal.Origin |> Option.bind (fun trace ->
+                let actionKey = plan.OwnerId, plan.Id, Option.map _.InstanceId plan.Status, trace.Id, target
+                let used = Map.tryFind actionKey execution.ActionActivations |> Option.defaultValue 0
+                if used >= capacity then None
+                else Some(fun current ->
+                    { current with ActionActivations = Map.add actionKey (used + 1) current.ActionActivations }))
+
         match plan.Limit with
         | Unlimited -> Some id
         | PerBattle capacity ->
@@ -387,13 +398,8 @@ module Battle =
 
             if List.length recent >= capacity then None
             else Some(record (TurnActivationHistory(consumed :: recent)))
-        | PerAction capacity ->
-            signal.Origin |> Option.bind (fun trace ->
-                let actionKey = plan.OwnerId, plan.Id, Option.map _.InstanceId plan.Status, trace.Id
-                let used = Map.tryFind actionKey execution.ActionActivations |> Option.defaultValue 0
-                if used >= capacity then None
-                else Some(fun current ->
-                    { current with ActionActivations = Map.add actionKey (used + 1) current.ActionActivations }))
+        | PerAction capacity -> reserveAction capacity None
+        | PerActionTarget capacity -> signal.TargetId |> Option.bind (fun id -> reserveAction capacity (Some id))
 
     let private activeStatusPlans execution =
         execution.State.Order
@@ -453,7 +459,7 @@ module Battle =
         match execution.Failure with
         | Some _ -> execution
         | None ->
-            let signal = describeEvent execution.Turn origin damage event
+            let signal = describeEvent execution origin damage event
             let consequence =
                 match event with
                 | HpChanged change -> Some(DamageHpChanged change)
@@ -801,7 +807,7 @@ module Battle =
     let private nextDamageId execution: DamageId =
         { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
 
-    let private applyDamageWithBasis rules (origin: ActionTrace option) sourceId execution id amount profile basis =
+    let private applyDamageRequest rules (origin: ActionTrace option) sourceId execution id amount profile basis clipLandedHits =
         let context =
             { Id = nextDamageId execution
               SourceId = sourceId; TargetId = id; Origin = origin; Profile = profile; Basis = basis
@@ -831,7 +837,10 @@ module Battle =
                 | Some trace, flags when flags.IsAttackHit -> AttackDamage(trace, flags.IsCritical)
                 | _, flags when flags.Kind = PeriodicDamage -> TurnDamage sourceId
                 | trace, flags -> EffectDamage(trace, flags.Kind)
-            let info = { Source = damageSource; TargetId = target; Damage = result.HpAttempted; HpLost = result.HpLost; Result = result }
+            let info =
+                { Source = damageSource; TargetId = target; Damage = result.HpAttempted; HpLost = result.HpLost
+                  ClipLandedHits = if result.Context.Transfer.IsNone then clipLandedHits else None
+                  Result = result }
             let emitDamage = emitWithDamage rules origin (Some result.Context)
             let logged = emitDamage (DamageResolved result) committed
             let hit = if result.Context.Profile.IsAttackHit then emitDamage (AttackHit info) logged else logged
@@ -853,6 +862,9 @@ module Battle =
             else changed
 
         Damage.resolve execution.State context |> List.fold publish execution
+
+    let private applyDamageWithBasis rules origin source execution id amount profile basis =
+        applyDamageRequest rules origin source execution id amount profile basis None
 
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
@@ -970,15 +982,15 @@ module Battle =
         | _ -> execution
 
     let private applyIntegerDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: IntegerDamagePlan) policy =
-        let request next amount outcome =
+        let request next amount outcome landed =
             match QuantifiedDamage.toRequest amount with
             | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
             | Ok amount ->
                 let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
-                applyDamageWithBasis rules origin source next id amount profile StatFormula
+                applyDamageRequest rules origin source next id amount profile StatFormula (Some landed)
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
-            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit
+            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit 0L
             else
                 let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
                 let penetration = plan.Input.PiercePowerRate + bonus.Numerator / bonus.Denominator
@@ -1025,9 +1037,12 @@ module Battle =
                 | Ok ((baseline, _) :: _ as hits, next) ->
                     let clip = QuantifiedDamage.calculateClip baseline hits
                     let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
-                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit)
+                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit) clip.LandedHits
                 | Ok ([], _) -> execution
         | _ -> execution
+
+    let private changeResource maximum (before: int) (delta: int) =
+        int (max 0L (min (int64 (defaultArg maximum System.Int32.MaxValue)) (int64 before + int64 delta)))
 
     let private apply rules (origin: ActionTrace option) execution operation =
         let source = origin |> Option.map (fun trace -> trace.Action.ActorId) |> Option.defaultValue execution.Turn.ActorId
@@ -1123,8 +1138,9 @@ module Battle =
                 |> emit rules origin (Died id)
             | _ -> execution
         | ModifyActionPoints(id, delta) ->
-            let before = execution.State.Units[id].ActionPoints
-            let after = int (max 0L (min (int64 System.Int32.MaxValue) (int64 before + int64 delta)))
+            let unit = execution.State.Units[id]
+            let before = unit.ActionPoints
+            let after = changeResource unit.MaxActionPoints before delta
             if after = before then execution
             else execution |> updateUnit id (fun unit -> { unit with ActionPoints = after })
                            |> emit rules origin (ActionPointsChanged(id, before, after))
@@ -1159,7 +1175,7 @@ module Battle =
         | ModifyChainPoints(id, delta) ->
             let team = execution.State.Units[id].Team
             let before = Map.tryFind team execution.State.TeamChainPoints |> Option.defaultValue 0
-            let after = int (max 0L (min (int64 System.Int32.MaxValue) (int64 before + int64 delta)))
+            let after = changeResource (Map.tryFind team execution.State.TeamChainPointLimits) before delta
             if after = before then execution
             else
                 let pools = if after = 0 then Map.remove team execution.State.TeamChainPoints
@@ -1731,7 +1747,7 @@ module Battle =
                 match plan.Limit with
                 | Unlimited -> true
                 | PerTurns(_, turns, count) -> turns > 0 && count > 0
-                | PerAction count | PerBattle count -> count > 0
+                | PerAction count | PerActionTarget count | PerBattle count -> count > 0
             let validPayload =
                 match plan.Action.Payload with
                 | UseSkill(SetCooldownOnUse turns) -> turns >= 0

@@ -280,6 +280,7 @@ type BattleUnit =
       Application: ApplicationProfile
       BattleType: string option
       ActionPoints: int
+      MaxActionPoints: int option
       WeaknessGauge: WeaknessGauge option
       IsDead: bool
       RevivalProhibited: bool
@@ -321,6 +322,7 @@ module internal BuffApplication =
 type BattleState =
     { Units: Map<string, BattleUnit>
       TeamChainPoints: Map<TeamId, int>
+      TeamChainPointLimits: Map<TeamId, int>
       Order: string list
       Time: Rational
       TurnsConsumed: int64
@@ -473,6 +475,7 @@ type DamageInfo =
       TargetId: string
       Damage: int
       HpLost: int
+      ClipLandedHits: int64 option
       Result: DamageResult }
 
 type HpChange =
@@ -635,6 +638,7 @@ exception internal ProbabilityEventBoundary of Rational * BattleEvent list
 
 type TriggerEvent =
     { Event: BattleEvent
+      TurnSource: TurnSource option
       SourceId: string option
       TargetId: string option
       Origin: ActionTrace option
@@ -654,6 +658,7 @@ type ActivationLimit =
     | Unlimited
     | PerTurns of ActivationTurnScope * turns: int * activations: int
     | PerAction of activations: int
+    | PerActionTarget of activations: int
     | PerBattle of activations: int
 
 type TriggerBoundary = AfterAction | AfterTurnSettlement

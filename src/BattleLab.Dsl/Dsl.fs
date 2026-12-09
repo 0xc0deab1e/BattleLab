@@ -148,6 +148,7 @@ module Dsl =
         | Atom(_, "ended_status_turns") -> EndedStatus PreviousTurns
         | Atom(_, "event_absorbed_damage") -> EventAbsorbedDamage
         | Atom(_, "event_hp_lost") -> EventHpLost
+        | Atom(_, "event_clip_hits") -> EventClipHits
         | Atom _ -> literal n
         | _ ->
             match parts n with
@@ -181,6 +182,7 @@ module Dsl =
     and private condition statuses scoped n =
         match parts n with
         | "element_advantage", [a;b] -> HasElementAdvantage(readRole statuses scoped a, readRole statuses scoped b)
+        | "same_element", [a;b] -> SameElement(readRole statuses scoped a, readRole statuses scoped b)
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
         | "event_status_expired", [ id ] -> EventStatusExpired(reference statuses id)
@@ -214,6 +216,11 @@ module Dsl =
                 | "revenge" -> Revenge | "swift_response" -> SwiftResponse
                 | _ -> fail name "Unknown action kind"
             EventActionKindIs kind
+        | "event_turn_source", [source] ->
+            match atom source with
+            | "normal" -> EventTurnSourceIs Normal
+            | "extra" -> EventTurnSourceIs Extra
+            | _ -> fail source "Expected normal or extra"
         | "battle_type", [who; kind] -> BattleTypeIs(readRole statuses scoped who, atom kind)
         | "combat_tag", [who; tag] -> HasCombatTag(readRole statuses scoped who, combatTag tag)
         | "element_is", [who; kind] -> ElementIs(readRole statuses scoped who, element kind)
@@ -577,6 +584,7 @@ module Dsl =
                 match parts node with
                 | "per_battle", [x] -> PerBattle(count x)
                 | "per_action", [x] -> PerAction(count x)
+                | "per_action_target", [x] -> PerActionTarget(count x)
                 | "per_turns", [scope; turns; x] ->
                     let scope =
                         match atom scope with
@@ -1197,7 +1205,7 @@ module Dsl =
             let definitions = unitRows |> Map.map (fun _ -> fst)
             let statuses = statusRows |> List.map fst
             let knownStatuses = statuses |> List.map (fun (item: StatusDefinition) -> item.Policy.Id) |> Set.ofList
-            let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act"]))
+            let plain = children |> List.filter (fun n -> not (List.contains (fst(parts n)) ["fighter";"act";"team_cp"]))
             let opts = byName ["seed";"max_turns"] plain
             let seedArg = required loc "seed" opts
             let seed =
@@ -1211,7 +1219,7 @@ module Dsl =
                         let content =
                             Map.tryFind (atom definitionId) definitions
                             |> Option.defaultWith (fun () -> fail definitionId "Unknown unit definition")
-                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source"] fields
+                        let opts = byName ["speed";"max_hp";"hp";"attack";"defense";"gauge";"ap";"max_ap";"weakness_gauge";"growth";"equipment";"levels";"effectiveness";"resilience";"immunity";"restriction";"critical_rate";"critical_damage";"penetration";"damage_increase";"damage_reduction";"critical_damage_reduction";"final_damage_increase";"final_damage_reduction";"element";"stat_source"] fields
                         let assembled =
                             match arg n "stat_source" opts |> Option.map atom with
                             | None | Some "manual" -> false
@@ -1270,8 +1278,10 @@ module Dsl =
                                 let capacity = integer 1 Int32.MaxValue maximum
                                 Some { Current = integer 1 capacity current; Maximum = capacity }
                             | Some _ -> fail n "Expected (weakness_gauge MAXIMUM [INITIAL])"
+                        let maxAp = arg n "max_ap" opts |> Option.map natural
+                        let initialAp = stat "ap" (integer 0 (defaultArg maxAp Int32.MaxValue)) 0
                         let input =
-                            { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = stat "ap" natural 0
+                            { Participant = participant; InitialHp = stat "hp" (integer 1 hp) hp; InitialAp = initialAp; MaxAp = maxAp
                               InitialWeaknessGauge = weaknessGauge
                               Attack = stat "attack" natural (content.Defaults |> Option.map _.Attack |> Option.defaultValue 0)
                               Defense = stat "defense" natural (content.Defaults |> Option.map _.Defense |> Option.defaultValue 0)
@@ -1296,6 +1306,17 @@ module Dsl =
             | _ -> ()
             let byId = unique "fighter" units
             let known = byId |> Map.keys |> Set.ofSeq
+            let teams = units |> List.map (fun (_, _, unit) -> unit.Input.Participant.Team) |> Set.ofList
+            let chainPointPools =
+                children |> List.choose (fun n ->
+                    match parts n with
+                    | "team_cp", team :: initial :: tail when tail.Length <= 1 ->
+                        let maximum = tail |> List.tryHead |> Option.map natural
+                        let pool = { Initial = integer 0 (defaultArg maximum Int32.MaxValue) initial; Maximum = maximum }
+                        Some(reference teams team, team, pool)
+                    | "team_cp", _ -> fail n "Expected team_cp TEAM INITIAL [MAXIMUM]"
+                    | _ -> None)
+                |> unique "team CP pool"
             let actions =
                 children |> List.choose (fun n ->
                     match parts n with
@@ -1320,7 +1341,8 @@ module Dsl =
                         Some(id,{SkillId = key; BurstLevel = level; Targets = choices})
                     | "act",_ -> fail n "Expected act ID SKILL [TARGETS]"
                     | _ -> None)
-            Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u); Statuses = statuses; Actions = actions }
+            Result.Ok { Seed = seed; MaxTurns = maxTurns; Units = units |> List.map (fun (_,_,u) -> u)
+                        ChainPointPools = chainPointPools; Statuses = statuses; Actions = actions }
 
     let private parseDocuments documents =
         documents |> List.fold (fun result (file, source) ->

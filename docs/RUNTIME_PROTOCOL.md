@@ -55,4 +55,6 @@ Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTER
 
 현재 콘텐츠 카탈로그는 정의된 `battleType`도 노출한다. 준비 결과의 `apCost`는 선택 당시 전투 상태에 활성화된 버스트 비용 감소 상태를 반영하며, 선택 제출 시에도 현재 상태로 다시 확인한다. Ether Boost처럼 비용만 줄이는 효과는 버스트 해금, 성장 요구, 행동 가능 조건을 우회하지 않는다.
 
+AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 팀은 상태의 `teamChainPointLimits`에 팀별 정수 상한을 제공한다. 양수 CP 잔액은 기존 `teamChainPoints`에 실리며, 키가 없는 팀의 잔액은 0이다. `action_points_changed`와 `chain_points_changed`는 기존 스키마로 실제 잔액 변동을 전달한다. [자원 정산 순서](ENGINE_GUIDE.md#자원-정산-순서)
+
 `batch`의 `damageCoverage`는 `resolvedRequests`, `unquantifiedContacts`, `modeledHpLost`, `totalHpLost`를 제공한다. HP 합계는 정수 문자열이며 비정량 접촉이 있으면 `totalHpLost`는 `null`이다. `analyze_prefix`의 `pathsWithUnquantifiedDamage`는 접두부 이후 완료 경로 중 비정량 접촉이 관측된 경로 수다. DSL 피해 집계 범위에 비정량 접촉이 섞이면 Runtime은 `unquantified_damage`를 반환한다.
