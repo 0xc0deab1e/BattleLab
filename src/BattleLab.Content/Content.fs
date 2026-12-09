@@ -41,6 +41,7 @@ and SkillChange =
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
 type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equipment of string
+            | EquipmentByStatSource of string * assembled: bool
 type BaseStats =
     { Speed: decimal
       MaxHp: int
@@ -63,7 +64,7 @@ type UnitDefinition =
       AssistSkill: string option
       InnateImmunities: Set<ImmunityRule>
       Skills: Map<string, SkillDefinition>
-      Passive: Trigger list
+      Passive: (Unlock option * Trigger) list
       Unlocks: (Unlock * string * SkillChange list) list }
 
 type UnitConfig =
@@ -143,6 +144,7 @@ module Content =
                 | Growth level -> input.Growth >= level
                 | GrowthByStatSource(level, assembled) -> input.Growth >= level && input.AssembledStats = assembled
                 | Equipment id -> Set.contains id input.Equipment
+                | EquipmentByStatSource(id, assembled) -> input.AssembledStats = assembled && Set.contains id input.Equipment
             let configureSkill id (skill: SkillDefinition) =
                     let baseTriggers = skill.Base.Triggers |> List.map _.Id
                     let baseEffects = skill.Base.Effects |> List.map fst
@@ -164,7 +166,8 @@ module Content =
             |> Map.fold (fun result id skill ->
                 result |> Result.bind (fun built -> configureSkill id skill |> Result.map (fun configured -> Map.add id configured built))) (Ok Map.empty)
             |> Result.bind (fun skills ->
-                let triggers = definition.Passive @ (skills |> Map.toList |> List.collect (snd >> _.Triggers))
+                let passives = definition.Passive |> List.choose (fun (gate, trigger) -> if Option.forall enabled gate then Some trigger else None)
+                let triggers = passives @ (skills |> Map.toList |> List.collect (snd >> _.Triggers))
                 if duplicate (triggers |> List.map _.Id) then Error "Duplicate configured trigger ID"
                 else
                     let application = { input.Application with InnateImmunities = Set.union input.Application.InnateImmunities definition.InnateImmunities }

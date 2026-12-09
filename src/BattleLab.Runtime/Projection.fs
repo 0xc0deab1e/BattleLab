@@ -61,7 +61,7 @@ module internal Projection =
                 let kind,value =
                     match gate with
                     | Growth level | GrowthByStatSource(level,_) -> "growth", str(string level)
-                    | Equipment id -> "equipment",str id
+                    | Equipment id | EquipmentByStatSource(id, _) -> "equipment",str id
                 obj ["kind",str kind; "value",value; "skillId",str skillId]
             obj ["id",str row.Id; "location",location p; "skills",array skill (Map.toList row.Skills)
                  "growthRange",optional (fun (minimum, maximum) -> array intNode [minimum; maximum]) row.GrowthRange

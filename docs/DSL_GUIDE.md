@@ -232,3 +232,7 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 `(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
 
 `(assist (damage_rate (if (element_is target dark) 500 0)))`는 예약하는 시점의 협공자 속성을 평가해 해당 협공의 산식 피해 증가율에 500‰를 더한다. `target`은 이 식에서 협공자로 해석된다. 보정은 `integer_damage`와 `scaled_damage`에만 적용되며, 이후 직접 행동·반격·추가 행동에는 이어지지 않는다. 게임에서 별도의 곱셈 계층을 쓰는지는 콘텐츠별로 확인해야 한다.
+
+`integer_damage`의 `(pierce_rate (if (element_is target fire) 300 0))`는 선택된 각 대상의 유효 속성을 읽고 공격 관통에 퍼밀 보정을 더한다. 기존 `damage_rate`와 `application_bonus`도 대상 조건식을 쓸 수 있다. 장비 보정을 해당 조립 상태에만 추가하려면 `(unlock (equipment ID manual) SKILL ...)` 또는 `(equipment ID assembled)`를 사용한다. 양쪽 입력에서 필요한 대상 한정 효과는 기존 `(equipment ID)`를 사용한다. 조립기에 이미 들어간 수치는 콘텐츠가 해당 경계를 선언한다.
+
+`(passive (equipment ID manual) TRIGGER)`는 장비 장착 및 스탯 조립 방식에 맞게 패시브를 구성한다. 이 패시브에서 부여한 상태의 `(interceptor incoming 0 (scale 70%) (source_element fire) (target_element light))`는 피격 건마다 피해 출처와 피격자의 유효 속성을 평가한다. 두 조건 중 필요한 것만 선언할 수 있고, 스탯 조립에 반영되지 않는 장비 효과는 `(equipment ID)`로 양쪽에 적용할 수 있다.
