@@ -136,14 +136,115 @@ export async function verifyLibrary(request, compare) {
               (act luna santa-cannon foe))
         `;
         const giftStatus = { actorId: 'luna', statusId: 'santa-luna-gift-boxes', sourceId: 'luna' };
-        const giftExact = await analyzeLineup('d16-santa-ten-gifts', 1, [
-            named('one instance', compareState('status_count', giftStatus, 1)),
-            named('third gift', compareState('status_stacks', giftStatus, 3)),
-            named('increment', { kind: 'occurs', event: { ...giftStatus, kind: 'status_stacks_changed', before: 2, after: 3 } })
-        ], { mode: 'exact', documents: [...documents(santaEntry.definitions), { file: 'santa-gift-analysis.battle', source: santaSource }] });
-        assert.deepEqual(giftExact.statistics.success, { numerator: '3', denominator: '5' });
-        assert.deepEqual(giftExact.statistics.failure, { numerator: '2', denominator: '5' });
-        assert.deepEqual(giftExact.counterexamples[0].conditions.map(condition => condition.name), ['third gift', 'increment']);
+        const giftDocuments = [...documents(santaEntry.definitions), { file: 'santa-gift-analysis.battle', source: santaSource }];
+        const oneGiftInstance = named('one instance', compareState('status_count', giftStatus, 1));
+        const thirdGift = named('third gift', compareState('status_stacks', giftStatus, 3));
+        const giftIncrement = named('increment', { kind: 'occurs',
+            event: { ...giftStatus, kind: 'status_stacks_changed', before: 2, after: 3 } });
+        const giftInitial = await analyzeLineup(santaEntry.id, 0, [
+            oneGiftInstance, named('two starting boxes', compareState('status_stacks', giftStatus, 2))
+        ], { documents: giftDocuments });
+        assert.equal(giftInitial.statistics.successPaths, 1);
+        const exactGift = { mode: 'exact', documents: giftDocuments };
+        const giftGoals = [oneGiftInstance, thirdGift, giftIncrement];
+        const giftExact = await analyzeLineup(santaEntry.id, 1, giftGoals, exactGift);
+        const giftZero = { numerator: '0', denominator: '1' };
+        const giftOne = { numerator: '1', denominator: '1' };
+        const threeFifths = { numerator: '3', denominator: '5' };
+        const twoFifths = { numerator: '2', denominator: '5' };
+        assert.deepEqual(giftExact.statistics.success, threeFifths);
+        assert.deepEqual(giftExact.statistics.failure, twoFifths);
+        assert.deepEqual(giftExact.statistics.total, giftOne);
+        assert.deepEqual(giftExact.statistics.successLowerBound, threeFifths);
+        assert.deepEqual(giftExact.statistics.successUpperBound, threeFifths);
+        const [giftFailure] = giftExact.counterexamples;
+        assert.deepEqual(giftFailure.conditions.map(condition => condition.name), ['third gift', 'increment']);
+        assert.equal(giftFailure.replay.kind, 'exact');
+        assert.deepEqual(giftFailure.replay.weight, twoFifths);
+        assert.deepEqual(giftFailure.replay.route.map(step => [step.kind, step.action?.skillId ?? step.outcome]),
+            [['action', 'santa-cannon'], ['random', false]]);
+        const giftRepeated = await analyzeLineup(santaEntry.id, 1, giftGoals, exactGift);
+        assert.deepEqual(giftRepeated.counterexamples[0].replay, giftFailure.replay);
+        const giftExcluded = await analyzeLineup(santaEntry.id, 1, [oneGiftInstance],
+            { ...exactGift, constraints: [thirdGift] });
+        assert.deepEqual(giftExcluded.statistics.failure, giftZero);
+        assert.deepEqual(giftExcluded.statistics.constraintExcluded, twoFifths);
+        assert.deepEqual(giftExcluded.statistics.total, giftOne);
+        const giftUnexplored = await analyzeLineup(santaEntry.id, 1, giftGoals, { ...exactGift, budget: { maxSplits: 0 } });
+        assert.deepEqual(giftUnexplored.statistics.unexplored, giftOne);
+        assert.deepEqual(giftUnexplored.statistics.failure, giftZero);
+        assert.deepEqual(giftUnexplored.statistics.successLowerBound, giftZero);
+        assert.deepEqual(giftUnexplored.statistics.successUpperBound, giftOne);
+
+        // D20: finishing in a finite trace is not proof of an unobserved strict event boundary.
+        const d20FirstEnemy = first(skillEvent('foe', 'hold'));
+        const d20Strict = named('two ultimates before first foe',
+            countEvents(lS3, { kind: 'before', anchor: d20FirstEnemy }, 2));
+        const d20Reached = named('two ultimates reached', countEvents(lS3, { kind: 'through_checkpoint' }, 2));
+        const d20EarlyId = 'd18-ame-delta-polar-early';
+        const d20LateId = 'd18-ame-delta-polar-late';
+        const d20Early = await analyzeLineup(d20EarlyId, 5, [d20Strict, d20Reached]);
+        assert.equal(d20Early.statistics.indeterminatePaths, 1);
+        const d20ReachedEarly = await analyzeLineup(d20EarlyId, 5, [d20Reached]);
+        assert.equal(d20ReachedEarly.statistics.successPaths, 1);
+        const [d20Missing] = d20Early.counterexamples;
+        assert.deepEqual(d20Missing.conditions.map(c => c.verdict), ['Unknown']);
+        const d20Late = await analyzeLineup(d20LateId, 6, [d20Strict, d20Reached]);
+        assert.equal(d20Late.statistics.failurePaths, 1);
+        const d20ReachedLate = await analyzeLineup(d20LateId, 6, [d20Reached]);
+        assert.equal(d20ReachedLate.statistics.successPaths, 1);
+        const [d20Failure] = d20Late.counterexamples;
+        assert.deepEqual(d20Failure.conditions.map(c => c.verdict), ['No']);
+        assert.deepEqual(d20Failure.replay, { kind: 'seed', seed: '35' });
+        const d20Replay = await run({ op: 'batch', documents: d20Late.input.documents }, 'D20 Seed 35 replay');
+        assert.deepEqual(d20Replay.events, results.get('outerplane/' + d20LateId).events);
+        const d20ReplaySkills = d20Replay.events.filter(event => event.kind === 'skill_used' &&
+            (event.data.action.skillId === 'hold' || event.data.action.skillId === 'moonlight-heralding-dawn'));
+        assert.deepEqual(d20ReplaySkills.map(event => event.data.action.skillId),
+            ['hold', 'moonlight-heralding-dawn', 'moonlight-heralding-dawn']);
+
+        const d20Selected = d20Replay.events.filter(event => event.kind === 'skill_used'
+            && event.data.action.actionKind === 'Selected').map(event => event.data.action.skillId);
+        assert.deepEqual(d20Failure.actions.map(action => action.skillId), d20Selected);
+
+        // Checkpoint snapshots distinguish the two independent DoTs from their removal.
+        const d20Poison = { actorId: 'foe', statusId: 'laine-poison' };
+        const d20NotiaAttack = first(skillEvent('notia', 'nimble-dance'));
+        const d20TwoPoison = named('two poison instances before foe', compareState('status_count', d20Poison, 2), d20NotiaAttack);
+        const d20PoisonByNotia = { ...d20Poison, sourceId: 'notia' };
+        const d20NotiaId = 'd16-notia-mandala';
+        const d20Notia = await analyzeLineup(d20NotiaId, 3, [d20TwoPoison,
+            named('two stacks from Notia', compareState('status_stacks', d20PoisonByNotia, 2), d20NotiaAttack),
+            named('no stacks from Ame', compareState('status_stacks', { ...d20Poison, sourceId: 'ame' }, 0), d20NotiaAttack)
+        ]);
+        assert.equal(d20Notia.statistics.successPaths, 1);
+        const d20PoisonInstances = results.get('outerplane/' + d20NotiaId).state.units.find(unit => unit.id === 'foe')
+            .statuses.filter(status => status.id === d20Poison.statusId && status.sourceId === 'notia');
+        // One instance expires during the original foe turn; take the surviving ID for the value control.
+        assert.equal(d20PoisonInstances.length, 1);
+        const d20PoisonInstance = { ...d20Poison, instanceId: d20PoisonInstances[0].instanceId };
+        const d20KnownValue = named('single instance value', compareState('status_value', d20PoisonInstance, 0));
+        const d20OneValue = await analyzeLineup(d20NotiaId, 3, [d20KnownValue]);
+        assert.equal(d20OneValue.statistics.successPaths, 1);
+        const d20Ambiguous = await analyzeLineup(d20NotiaId, 3, [
+            named('ambiguous source value', compareState('status_value', d20PoisonByNotia, 0), d20NotiaAttack)
+        ]);
+        assert.equal(d20Ambiguous.statistics.indeterminatePaths, 1);
+        assert.equal(d20Ambiguous.counterexamples[0].conditions[0].verdict, 'Unknown');
+        const d20CleanseDocuments = d20Notia.input.documents.map(doc =>
+            doc.file.endsWith('/d16-notia-mandala.battle') ? { ...doc,
+                source: doc.source.replace('(skill wait (input_targets none))',
+                    '(skill wait (input_targets none) (effect clean (targets self (clear_debuffs all))))')
+            } : doc);
+        const d20Cleanse = await analyzeLineup('d16-notia-mandala', 3, [d20TwoPoison,
+            named('no poison after cleanse', compareState('status_count', d20Poison, 0), foeTurn),
+            named('no stacks after cleanse', compareState('status_stacks', d20Poison, 0), foeTurn),
+            named('two removals', countEvents({ kind: 'status_removed', ...d20Poison }, { kind: 'through_checkpoint' }, 2))
+        ], { documents: d20CleanseDocuments });
+        assert.equal(d20Cleanse.statistics.successPaths, 1);
+        const d20Removed = await analyzeLineup(d20NotiaId, 3, [d20KnownValue], { documents: d20CleanseDocuments });
+        assert.equal(d20Removed.statistics.indeterminatePaths, 1);
+        assert.equal(d20Removed.counterexamples[0].conditions[0].verdict, 'Unknown');
 
         // D17: use existing Lisha content and an authored two-action plan, not the synthetic A2 fixture.
         const lishaPack = packs.find(pack => pack.id === 'outerplane');
