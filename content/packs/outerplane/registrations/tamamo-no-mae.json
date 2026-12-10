@@ -20,7 +20,8 @@
         "outerplane/tamamo-growth-effectiveness",
         "outerplane/outerplane-resilience-down",
         "outerplane/outerplane-sustained-recovery",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/tamamo-no-mae-ee-boss-rate"
       ],
       "verification": "Tested",
       "evidence": [
@@ -63,11 +64,11 @@
           "observation": "observations/tamamo-no-mae.md"
         },
         {
-          "subject": "장비 피해/체인",
-          "specification": "속성과 보스 대상 장비 피해 및 WG·체인",
+          "subject": "체인 피해 및 자원",
+          "specification": "체인 계수와 WG·CP",
           "missing": "피해 계수 및 분류/자원 규칙",
           "required": "게임 관측 및 엔진 지원",
-          "impact": "가하는 피해/체인 분석 범위 밖입니다.",
+          "impact": "별도 체인 분석 범위는 기존과 동일",
           "observation": "observations/tamamo-no-mae.md"
         }
       ],
@@ -79,7 +80,7 @@
       },
       "file": "units/tamamo-no-mae.battle",
       "implementation": "Partial",
-      "scope": "피격 반격·선해제·속성별 저항 판정, 지속 회복, 버스트, 초월과 +10 협공 효과·S3 보스 쿨타임 증가; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)"
+      "scope": "피격 반격·선해제·속성별 저항 판정, 지속 회복, 버스트, 초월과 +10 협공 효과·S3 보스 쿨타임 증가; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량); 기본 전용장비: 화속성 아군 보스 피해율 +500‰"
     },
     {
       "sources": [
@@ -146,6 +147,32 @@
       "kind": "status",
       "file": "statuses/tamamo-growth-effectiveness.battle",
       "implementation": "Implemented"
+    },
+    {
+      "id": "tamamo-no-mae-ee-boss-rate",
+      "kind": "status",
+      "name": "화속성 아군 보스 피해율 +500‰",
+      "file": "statuses/tamamo-no-mae-ee-boss-rate.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://kr.outerpedia.com/characters/tamamo-no-mae"
+      ],
+      "baseline": "Outerpedia GV 1.11.801",
+      "scope": "화속성 아군 보스 피해율 +500‰ (정수 피해 요청)",
+      "observations": [
+        "observations/tamamo-no-mae.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000080: MY_TEAM / SKT_ALL / OAT_RATE 500",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [

@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d14-team-boss-rate",
+      "file": "scenarios/d14-team-boss-rate.battle",
+      "definitions": ["outerplane/mystic-sage-ame", "outerplane/tamamo-no-mae"],
+      "description": "아메·타마모의 전용장비 피해율 합성과 별칭 중복 방지, 보스/일반 적 구분을 확인합니다."
+    }
+  ]
+}
