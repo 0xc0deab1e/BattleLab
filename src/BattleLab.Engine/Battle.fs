@@ -166,6 +166,7 @@ module Battle =
                           ActionPoints = 0
                           MaxActionPoints = None
                           WeaknessGauge = None
+                          IsBreakActive = false
                           IsDead = false
                           RevivalProhibited = false
                           Speed = Rational.ofDecimal c.Speed
@@ -1178,7 +1179,8 @@ module Battle =
                 | Some gauge when gauge.Current > 0 ->
                     let remaining = max 0 (gauge.Current - amount)
                     let updated =
-                        execution |> updateUnit id (fun target -> { target with WeaknessGauge = Some { gauge with Current = remaining } })
+                        execution |> updateUnit id (fun target ->
+                            { target with WeaknessGauge = Some { gauge with Current = remaining }; IsBreakActive = remaining = 0 })
                                   |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, remaining, actionId))
                     if remaining = 0 then emit rules origin (BreakEntered id) updated else updated
                 | _ -> execution
@@ -1188,7 +1190,8 @@ module Battle =
             match unit.WeaknessGauge with
             | Some gauge when alive unit && unit.Hp > 0 && gauge.Current < gauge.Maximum ->
                 let updated =
-                    execution |> updateUnit id (fun target -> { target with WeaknessGauge = Some { gauge with Current = gauge.Maximum } })
+                    execution |> updateUnit id (fun target ->
+                        { target with WeaknessGauge = Some { gauge with Current = gauge.Maximum }; IsBreakActive = false })
                               |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, gauge.Maximum, origin |> Option.map _.Id))
                 if gauge.Current = 0 then emit rules origin (BreakRecovered id) updated else updated
             | _ -> execution

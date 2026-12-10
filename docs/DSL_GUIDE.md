@@ -234,6 +234,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직접 행동은 건너뛴다. `(targets self (restore_wg))`는 WG를 최대로 채우며 브레이크가 활성 중인 경우 `break_recovered`를 발행한다. 시나리오 또는 트리거가 회복 경계를 명시한다. 자동 지속시간, 턴 삽입, 피해·저항 배율과 게이지 초기화는 이 계약에 포함되지 않는다. [WG와 브레이크 용어](https://outerpedia.com/guides/general-guides/terminology)
 
+`(is_break_active ROLE)`은 살아 있는 유닛의 현재 활성 Break를 읽는다. WG 차감으로 Break에 진입한 직후 참이 되고 `restore_wg` 직후 거짓이 된다. 공격 전에 평가하면 차감 전 상태를 읽고, 차감 뒤 효과나 `break_entered` 조건에서는 진입 상태를 읽는다. `break_recovered` 조건은 해제 상태를 읽는다. WG 값과 분노 등 개별 상태 효과는 각각 별도 정보다.
+
 `(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
 
 `(assist (damage_rate (if (element_is target dark) 500 0)))`는 예약하는 시점의 협공자 속성을 평가해 해당 협공의 산식 피해 증가율에 500‰를 더한다. `target`은 이 식에서 협공자로 해석된다. 보정은 `integer_damage`와 `scaled_damage`에만 적용되며, 이후 직접 행동·반격·추가 행동에는 이어지지 않는다. 게임에서 별도의 곱셈 계층을 쓰는지는 콘텐츠별로 확인해야 한다.

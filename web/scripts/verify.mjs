@@ -119,6 +119,13 @@ try {
         [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b', null], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b', null]]);
     assert.deepEqual(weakness.state.units.find(unit => unit.id === 'b').weaknessGauge, { current: 5, maximum: 5 });
 
+    const activeBreak = await bothData({ op: 'batch', documents: [{
+        file: 'c7-break.battle',
+        source: await readFile(new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c7-break.battle', import.meta.url), 'utf8'),
+    }] });
+    assert.deepEqual(activeBreak.state.units.filter(unit => ['b', 'r'].includes(unit.id))
+        .map(unit => [unit.id, unit.hp, unit.actionPoints]), [['b', 95, 3], ['r', 97, 0]]);
+
     const dedicatedAssist = await bothData({ op: 'batch', documents: [{
         file: 'dedicated-assist.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))

@@ -207,6 +207,7 @@ module Dsl =
         | "element_advantage", [a;b] -> HasElementAdvantage(readRole statuses scoped a, readRole statuses scoped b)
         | "same_element", [a;b] -> SameElement(readRole statuses scoped a, readRole statuses scoped b)
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
+        | "is_break_active", [who] -> IsBreakActive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
         | "event_status_expired", [ id ] -> EventStatusExpired(reference statuses id)
         | "event_status_end", [kind] ->
