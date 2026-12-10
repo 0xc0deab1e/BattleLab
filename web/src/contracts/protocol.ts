@@ -156,9 +156,10 @@ const analysisDiagnostics = z.object({
     }))
 });
 const analysisEvent = z.object({
-    kind: z.enum(['skill_used', 'status_applied', 'status_removed', 'hp_changed',
+    kind: z.enum(['skill_used', 'status_applied', 'status_removed', 'status_stacks_changed', 'hp_changed',
         'break_entered', 'break_recovered', 'unquantified_contact']),
-    actorId: z.string().optional(), skillId: z.string().optional(), actionKind: z.string().optional(), statusId: z.string().optional()
+    actorId: z.string().optional(), skillId: z.string().optional(), actionKind: z.string().optional(), statusId: z.string().optional(),
+    sourceId: z.string().optional(), instanceId: natural.optional(), before: z.int().nonnegative().optional(), after: z.int().nonnegative().optional()
 });
 const occurrence = z.object({ event: analysisEvent, number: z.int().positive() });
 const eventRange = z.discriminatedUnion('kind', [
@@ -169,7 +170,8 @@ const eventRange = z.discriminatedUnion('kind', [
 const analysisMetric = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('count'), event: analysisEvent, range: eventRange.optional() }),
     z.object({ kind: z.literal('state'), field: z.string(), actorId: z.string().optional(), teamId: z.string().optional(),
-        skillId: z.string().optional(), statusId: z.string().optional(), stat: z.string().optional() })
+        skillId: z.string().optional(), statusId: z.string().optional(), stat: z.string().optional(),
+        sourceId: z.string().optional(), instanceId: natural.optional() })
 ]);
 type AnalysisExpression =
     | { kind: 'occurs'; event: z.infer<typeof analysisEvent> }

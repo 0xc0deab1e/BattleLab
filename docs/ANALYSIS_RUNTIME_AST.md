@@ -33,6 +33,10 @@
 
 `state` 지표는 `field`에 `hp`, `ap`, `cp`, `gauge`, `cooldown`, `status_count`, `stat`을 받는다. 유닛 지표는 `actorId`를, CP는 `teamId`를 받는다. 쿨타임·상태·유효 스탯은 각각 `skillId`, `statusId`, `stat` 이름을 지정한다. 미산정 피해가 포함된 체크포인트의 HP는 미확정으로 평가한다.
 
+`status_count`는 인스턴스 수, `status_stacks`는 내부 중첩의 합이다. 둘 다 선택적으로 `sourceId`를 지정한다. 유닛이 존재하고 조건에 맞는 상태가 없으면 0이다. `status_value`는 선택된 단일 인스턴스의 내부 Rational 값을 읽는다. `sourceId`로 특정 부여자의 인스턴스, 또는 `instanceId` 정수 문자열로 특정 인스턴스를 지정할 수 있다. 선택 결과가 없거나 여러 개면 미확정이다.
+
+`status_stacks_changed` 사건은 `actorId`와 `statusId`를 사용하며 `sourceId`, `instanceId`, `before`, `after`로 좁힐 수 있다. 산타 걸프렌드 루나 예제에서 입장 상자 두 개는 인스턴스 하나의 중첩 2다. B0 Lv1 산타 캐논이 세 번째 상자를 추가하면 같은 인스턴스에서 2→3 사건이 발생한다.
+
 ## 실행 범위와 결과
 
 `horizon.maxDepth`는 평가할 선택 수로 0~250이다. 이 깊이에서 관측한 경로는 지정한 범위의 결과다. 실제 실행 예산인 `maxNodes`는 기본 5,000, 허용 범위 1~50,000이다. Exact는 별도로 `maxAttempts`와 `maxSplits`를 사용한다. 기본은 각각 5,000, 128이며 허용 범위는 1~50,000과 0~5,000이다. 모드는 `seed` 또는 `exact`다. 문서의 행동 계획을 우선 사용하고, 계획 이후 Seed는 선택지를 탐색하며 Exact는 첫 유효 선택을 사용한다.

@@ -143,10 +143,8 @@ let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =
         """
     let choose (view: PolicyContext) =
         view.Choices |> Seq.tryFind (fun c -> c.SkillId = "santa-cannon" && c.BurstLevel = 0 && c.Targets = ["foe"])
-    let metric (context: EvaluationContext) =
-        context.State.Units["luna"].Statuses
-        |> Map.tryFind "santa-luna-gift-boxes"
-        |> Option.defaultValue [] |> List.sumBy _.Stacks |> decimal
+    let boxes = "santa-luna-gift-boxes"
+    let metric = AnalysisAst.toMetric (MetricExpr.State(StateValue.StatusStackSum("luna", boxes, Some "luna")))
     let goal : Constraint =
         { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = fun x -> metric x = 3m }
     let limits = { MaxDepth = 1; MaxNodes = None }
@@ -159,7 +157,8 @@ let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =
           Budget = { MaxAttempts = None; MaxSplits = None }; Goal = goal; Constraints = []
           Metric = metric; RetainLeaves = true }
     let seed = SeedAnalysis.run sample scenario |> ok
-    let probability = (ExactAnalysis.run exact scenario |> ok).Summary.Value
+    let analyzed = ExactAnalysis.run exact scenario |> ok
+    let probability = analyzed.Summary.Value
     eq true seed.Complete
     // A deterministic replay of this finite seed set, not the modeled event probability.
     eq (Some { Numerator = 12; Denominator = 16 }) seed.SingleSuccess
@@ -167,3 +166,48 @@ let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =
     // EnteredBattle grants two boxes; B0 Lv1 adds a third with a 60% chance.
     eq [(2m, Rational.ofDecimal 0.4m); (3m, Rational.ofDecimal 0.6m)] probability.Distribution
     eq (Rational.ofDecimal 0.6m, Rational.ofDecimal 0.4m) (probability.Success, probability.Failure)
+    let gainedBox =
+        EventPattern.StatusStacksChanged
+            { ActorId = "luna"; StatusId = boxes; SourceId = Some "luna"; InstanceId = None
+              Before = Some 2; After = Some 3 }
+    let count field = MetricExpr.State field |> AnalysisAst.toMetric
+    for leaf in analyzed.Leaves do
+        let history = leaf.History.Value
+        let checkpoint = Analysis.checkpoints history |> Seq.last
+        eq 1m (count (StateValue.StatusCount("luna", boxes)) checkpoint)
+        eq (metric checkpoint = 3m) (List.exists (AnalysisAst.matchesEvent gainedBox) checkpoint.Events)
+
+[<Test>]
+let statusAnalysisDistinguishesSourcesInstancesStacksAndMissingValues () =
+    let source = """
+    (status ink (category buff) (stacking independent) (duration permanent))
+    (unit lead (stats (speed 120) (max_hp 100))
+      (skill draw (input_targets none) (effect ink (each self (apply ink 5) (apply ink 7)))))
+    (unit helper (stats (speed 100) (max_hp 100))
+      (skill draw (input_targets allies 1) (effect ink (targets chosen (apply ink 11)))))
+    (unit dummy (stats (speed 1) (max_hp 100)) (skill wait))
+    (scenario (seed 3) (max_turns 2)
+      (fighter a lead blue (gauge 100)) (fighter b helper blue (gauge 99)) (fighter e dummy red)
+      (act a draw) (act b draw a))
+    """
+    let scenario = load source |> ok
+    let plan = RecordedPlan.binding PolicyScope.Battle scenario.Actions ActionPolicy.Exhaustive
+    let settings = { SearchSettings.Default with Policies = [plan] }
+    let simulation = Scenario.prepare scenario |> ok |> SearchStart.Simulation
+    let paths = ResizeArray<SearchHistory>()
+    Search.visitWith settings paths.Add { MaxDepth = 2; MaxNodes = None } simulation |> ok |> ignore
+    let checkpoint = Analysis.checkpoints (Seq.exactlyOne paths) |> Seq.last
+    let read field = AnalysisAst.tryValue (MetricExpr.State field) checkpoint
+    let value local selection = StateValue.StatusValue("a", local, selection) |> read
+    let rational expected = Some(Rational.ofInt expected)
+    eq (rational 3) (read (StateValue.StatusCount("a", "ink")))
+    eq (rational 2) (read (StateValue.StatusCountFrom("a", "ink", "a")))
+    eq (rational 3) (read (StateValue.StatusStackSum("a", "ink", None)))
+    eq (rational 1) (read (StateValue.StatusStackSum("a", "ink", Some "b")))
+    eq (rational 11) (value "ink" (StatusValueSelection.Source "b"))
+    eq None (value "ink" StatusValueSelection.Only)
+    eq None (value "ink" (StatusValueSelection.Source "a"))
+    eq None (value "missing" StatusValueSelection.Only)
+    eq (rational 0) (read (StateValue.StatusStackSum("a", "missing", None)))
+    let instance = checkpoint.State.Units["a"].Statuses["ink"] |> List.find (fun status -> status.Value = Rational.ofInt 5)
+    eq (rational 5) (value "ink" (StatusValueSelection.Instance instance.InstanceId))
