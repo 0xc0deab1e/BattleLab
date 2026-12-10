@@ -210,8 +210,65 @@ const analysisConditionsResult = analysisDiagnostics.extend({
             indeterminate: rationalSchema, successLowerBound: rationalSchema, successUpperBound: rationalSchema })
     ])
 });
+const inverseChoice = z.object({ skillId: z.string(), burstLevel: z.int().min(0).max(3), targets: z.array(z.string()) });
+const inversePolicy = z.discriminatedUnion('kind', [
+    z.object({ kind: z.enum(['first_legal', 'recorded']) }),
+    z.object({ kind: z.literal('priorities'), actors: z.array(z.object({
+        actorId: z.string(), choices: z.array(inverseChoice).min(1).max(16)
+    })).min(1).max(32) })
+]);
+const inverseVariable = z.intersection(
+    z.discriminatedUnion('field', [
+        z.object({ field: z.enum(['speed', 'initial_gauge', 'initial_ap', 'attack', 'defense']) }),
+        z.object({ field: z.literal('skill_level'), skillId: z.string() })
+    ]),
+    z.object({ actorId: z.string() }).and(z.union([
+        z.object({ values: z.array(z.number()).min(1).max(64) }),
+        z.object({ range: z.object({ start: z.number(), end: z.number(), step: z.number().positive() }) })
+    ]))
+);
+const inverseBase = analyzeConditions.omit({ op: true, mode: true, budget: true }).extend({
+    op: z.literal('inverse_search'),
+    variables: z.array(inverseVariable).min(1).max(6),
+    minSuccess: z.union([z.number(), rationalSchema]),
+    policy: inversePolicy
+});
+const inverseBudget = z.object({ maxNodes: z.int().min(1).max(5000).optional(),
+    maxCombinations: z.int().min(1).max(256).optional() });
+const inverseRequest = z.discriminatedUnion('mode', [
+    inverseBase.extend({ mode: z.literal('seed'), seeds: z.array(natural).min(1).max(64),
+        budget: inverseBudget.extend({ maxSeeds: z.int().min(1).max(64).optional() }).optional() }),
+    inverseBase.extend({ mode: z.literal('exact'), budget: inverseBudget.extend({
+        maxAttempts: z.int().min(1).max(5000).optional(), maxSplits: z.int().min(0).max(1000).optional()
+    }).optional() })
+]);
+const inverseEvidence = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('seed'), complete: z.boolean(), unrunSeeds: z.array(natural),
+        samples: z.array(z.object({ seed: natural, status: z.enum([
+            'success', 'failure', 'undetermined', 'constraint_excluded', 'policy_rejected', 'error'
+        ]), error: z.string().nullable() })), successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
+    z.object({ kind: z.literal('exact'), complete: z.boolean(),
+        success: rationalSchema, failure: rationalSchema, indeterminate: rationalSchema, total: rationalSchema,
+        unexplored: rationalSchema, error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,
+        successLowerBound: rationalSchema, successUpperBound: rationalSchema,
+        attempts: natural, choiceNodes: natural, splits: natural, attemptLimitReached: z.boolean(),
+        nodeLimitReached: z.boolean(), splitLimitReached: z.boolean(), errors: z.array(z.string()) }),
+    z.object({ kind: z.literal('error'), complete: z.literal(false), message: z.string() })
+]);
+const inverseValues = z.array(z.string());
+const inverseResult = z.object({ kind: z.literal('inverse_search'), engine: z.string(), input: inverseRequest,
+    axes: z.array(inverseValues), candidates: z.array(z.object({
+        values: inverseValues, verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
+        evidence: inverseEvidence
+    })), minimumObserved: inverseValues.nullable(), isProvenMinimumOnGrid: z.boolean(),
+    boundaries: z.array(z.object({ axis: z.int().nonnegative(), passing: inverseValues, failing: inverseValues })),
+    untested: z.array(inverseValues), untestedCount: natural, complete: z.boolean()
+});
+export type InverseSearchRequest = z.infer<typeof inverseRequest>;
+export type InverseSearchResult = z.infer<typeof inverseResult>;
+
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult,
+    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
@@ -245,6 +302,7 @@ export type Response = z.infer<typeof responseSchema>;
 export type Handle = string;
 export type Request =
     | ImportRequest
+    | InverseSearchRequest
     | z.infer<typeof diagnosticRequest>
     | z.infer<typeof analyzeConditions>
     | { op: 'ping' }
