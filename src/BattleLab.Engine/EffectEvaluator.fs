@@ -741,6 +741,7 @@ module EffectEvaluator =
             integerValue "ultimate cooldown increase" 0 turns (fun duration -> IncreaseUltimateCooldown(target.Id, duration))
         | ClearCooldown id -> Ok(ResetCooldown(target.Id, id))
         | ClearAllCooldowns -> Ok(ResetAllCooldowns target.Id)
+        | ChangeSlotCooldown _ -> invalidOp "Skill slots are resolved before evaluating operations."
         | FollowUpSkill(skillId, targets) ->
             select current targets
             |> Result.map (fun units ->
@@ -995,11 +996,22 @@ module EffectEvaluator =
                 let startPolicy = current.Roles.ActionDamagePolicy
                 let rec build target policy explicit = function
                     | WithDamagePolicy(patches, child) -> build target (DamagePolicy.apply policy patches) true child
-                    | command -> operation current target command |> Result.map (withDamagePolicy explicit policy)
+                    | ChangeSlotCooldown(slot, change) ->
+                        match runtime.ResolveSkillSlot target slot with
+                        | None -> Ok None
+                        | Some skill ->
+                            let command =
+                                match change with
+                                | SetSlotCooldown turns -> AssignCooldown(skill, turns)
+                                | RaiseSlotCooldown turns -> RaiseCooldown(skill, turns)
+                                | LowerSlotCooldown turns -> LowerCooldown(skill, turns)
+                                | ClearSlotCooldown -> ClearCooldown skill
+                            build target policy explicit command
+                    | command -> operation current target command |> Result.map (withDamagePolicy explicit policy >> Some)
                 ids
                 |> traverse (fun id -> build current.State.Units[id] (defaultArg startPolicy damagePolicy) startPolicy.IsSome command)
                 |> Result.map (fun operations ->
-                    batch random traces operations (fun events ->
+                    batch random traces (List.choose id operations) (fun events ->
                         let next =
                             { current with
                                 PreviousTargets = ids

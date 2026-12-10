@@ -209,6 +209,8 @@ module EffectAst =
           RateBonuses: DamageRateBonus list
           Hits: (int * int * HitDecision option) list }
 
+    type SlotCooldownChange = SetSlotCooldown of Value | RaiseSlotCooldown of Value | LowerSlotCooldown of Value | ClearSlotCooldown
+
     type Operation =
         | MarkUnquantifiedHit of preventsCounter: bool
         | MarkResponseProtectedHit
@@ -259,6 +261,7 @@ module EffectAst =
         | RaiseUltimateCooldown of turns: Value
         | ClearCooldown of skillId: string
         | ClearAllCooldowns
+        | ChangeSlotCooldown of SkillSlot * SlotCooldownChange
         | FollowUpSkill of skillId: string * targets: Target
         | FollowUpUsingSkill of skillId: string
         | InvokeSkill of skillId: string * targets: Target option * ReactionEligibility

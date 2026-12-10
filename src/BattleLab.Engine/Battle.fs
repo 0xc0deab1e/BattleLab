@@ -1403,6 +1403,13 @@ module Battle =
             let runtime =
                 { Roles = roles
                   StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
+                  ResolveSkillSlot = fun unit slot ->
+                      current.ActionContract |> Option.bind (fun contract ->
+                          let candidate =
+                              match slot with
+                              | UltimateSlot -> unit.UltimateSkill
+                              | NumberedSlot number -> contract.SkillInSlot unit.Id number
+                          candidate |> Option.filter (contract.HasSkill FollowUp unit.Id))
                   NextApplicationOrdinal = current.NextApplicationOrdinal }
             evaluate runtime current.State
             |> Result.mapError (fun error -> EffectFailed(action, error))

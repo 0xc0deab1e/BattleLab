@@ -414,6 +414,14 @@ module Dsl =
             | Number amount when amount.Denominator <> 1I || amount.Numerator < 0I || amount.Numerator > bigint Int32.MaxValue ->
                 fail node "Cooldown requires a nonnegative integral turn count"
             | expression -> expression
+        let cooldownReference node byId bySlot =
+            match node with
+            | Atom _ -> byId (reference skills node)
+            | _ ->
+                match parts node with
+                | "equipped_ultimate", [] -> ChangeSlotCooldown(UltimateSlot, bySlot)
+                | "skill_slot", [slot] -> ChangeSlotCooldown(NumberedSlot(integer 1 3 slot), bySlot)
+                | _ -> fail node "Expected a skill ID, (equipped_ultimate), or (skill_slot 1|2|3)"
         match parts n with
         | "with_wg_modifier", [amount; body] ->
             let request = operation statuses skills allowInvoke body
@@ -576,15 +584,21 @@ module Dsl =
             FollowUpSkill(skill, selected)
         | "lower_all_cooldowns", [amount] -> LowerAllCooldowns(turns amount)
         | "raise_ultimate_cooldown", [amount] -> RaiseUltimateCooldown(turns amount)
-        | "raise_cooldown", [id; amount] -> RaiseCooldown(reference skills id, turns amount)
+        | "raise_cooldown", [id; amount] ->
+            let duration = turns amount
+            cooldownReference id (fun skill -> RaiseCooldown(skill, duration)) (RaiseSlotCooldown duration)
         | "raise_all_cooldowns", [scope; amount] ->
             match atom scope with
             | "active" -> RaiseAllCooldowns(turns amount, false)
             | "configured" -> RaiseAllCooldowns(turns amount, true)
             | _ -> fail scope "Expected active or configured"
-        | "lower_cooldown", [id; amount] -> LowerCooldown(reference skills id, turns amount)
-        | "set_cooldown", [id; amount] -> AssignCooldown(reference skills id, turns amount)
-        | "clear_cooldown", [id] -> ClearCooldown(reference skills id)
+        | "lower_cooldown", [id; amount] ->
+            let duration = turns amount
+            cooldownReference id (fun skill -> LowerCooldown(skill, duration)) (LowerSlotCooldown duration)
+        | "set_cooldown", [id; amount] ->
+            let duration = turns amount
+            cooldownReference id (fun skill -> AssignCooldown(skill, duration)) (SetSlotCooldown duration)
+        | "clear_cooldown", [id] -> cooldownReference id ClearCooldown ClearSlotCooldown
         | "clear_all_cooldowns", [] -> ClearAllCooldowns
         | "revive", [hp] -> Resurrect(value statuses true hp)
         | "defeat", [cause] -> DefeatTarget(atom cause)
@@ -1253,13 +1267,16 @@ module Dsl =
             |> List.fold (fun acc (growth, bonus) ->
                 if Map.containsKey growth acc then fail n "Duplicate ally_growth_max_hp growth"
                 Map.add growth bonus acc) Map.empty
+        let skillSlots =
+            orderedSkills |> List.rev |> List.fold (fun slots (key, _, fields) ->
+                fields |> List.tryPick (fun row ->
+                    match parts row with "slot", [slot] -> Some(natural slot) | _ -> None)
+                |> Option.map (fun slot -> Map.add slot key slots) |> Option.defaultValue slots) Map.empty
         let basic =
-            let selectable (key, _, _) = definitions[key].Base.Selectable
-            orderedSkills |> List.tryFind (fun (_, _, fields) -> fields |> List.exists (fun row ->
-                match parts row with "slot", [slot] -> natural slot = 1 | _ -> false))
-            |> Option.orElseWith (fun () -> List.tryFind selectable orderedSkills)
+            let selectable key = definitions[key].Base.Selectable
+            Map.tryFind 1 skillSlots
+            |> Option.orElseWith (fun () -> orderedSkills |> List.map (fun (key, _, _) -> key) |> List.tryFind selectable)
             |> Option.filter selectable
-            |> Option.map (fun (key, _, _) -> key)
         let immunities =
             Map.tryFind "innate_immunity" profile |> Option.defaultValue []
             |> List.map (reference statuses >> StatusEffect >> ImmuneToEffect) |> Set.ofList
@@ -1293,6 +1310,7 @@ module Dsl =
         { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"; WeaknessBonuses = weaknessBonuses
           WeaknessModifiers = weaknessModifiers
           EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
+          SkillSlots = skillSlots
           AssistSkill = arg n "assist_skill" profile |> Option.map (reference skills)
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
           BattleType = battleType

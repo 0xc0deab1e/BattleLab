@@ -321,6 +321,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
           IsChainOpener = fun _ _ -> false
           SelectionAllowed = fun _ _ _ -> Ok true
           BasicSkill = fun _ -> None
+          SkillInSlot = fun _ _ -> None
           AssistSkill = fun _ -> None
           SkillMetadata = fun _ _ -> Ok(false, None, None)
           CooldownSkills = fun _ -> []

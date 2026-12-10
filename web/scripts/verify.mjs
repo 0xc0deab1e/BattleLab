@@ -169,6 +169,17 @@ try {
     ` }] });
     assert.deepEqual(defendingGear.state.units.filter(unit => unit.team === 'red').map(unit => unit.hp), [930, 900, 900, 900]);
 
+    const slotCooldowns = await bothData({ op: 'batch', documents: [{
+        file: 'c7-slots.battle',
+        source: await readFile(new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c7-slots.battle', import.meta.url), 'utf8'),
+    }] });
+    const cooldowns = Object.fromEntries(slotCooldowns.state.units.map(unit => [unit.id, unit.cooldowns]));
+    assert.deepEqual(cooldowns.a, { basic: 6, nova: 3 });
+    assert.equal(slotCooldowns.state.units.find(unit => unit.id === 'a').actionPoints, 2);
+    assert.deepEqual(cooldowns.p, { basic: 7, comet: 3 });
+    assert.deepEqual(cooldowns.q, { basic: 7, aux: 2147483647, bolt: 3 });
+    assert.deepEqual(cooldowns.u, { basic: 7 });
+
     const chain = await bothData({ op: 'batch', documents: [{
         file: 'chain-points.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))
