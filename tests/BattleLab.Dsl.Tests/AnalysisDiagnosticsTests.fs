@@ -88,6 +88,20 @@ let private notiaBeforeFoe =
           ConditionExpr.Precedes(first crystal, first repent)
           ConditionExpr.Precedes(first repent, first foe) ]
 
+[<Test>]
+let notiaMandalaInverseFindsTheFirstPassingGaugeInTheDeclaredGrid () =
+    let variable =
+        { ActorId = "notia"; Field = InputField.InitialGauge
+          Values = InputValues.Discrete [70m; 80m] }
+    let request =
+        { Variables = [variable]; MaxCombinations = None; Limits = notiaLimits; Window = None
+          Constraints = []; Goal = None; Objective = { Metric = (fun _ -> 0m); Direction = OptimizationDirection.Minimize } }
+    let assess = AnalysisAst.assessHistory EvaluationScope.Final (fun _ -> true) notiaBeforeFoe
+    let result = InverseSearch.paths false notiaSettings.Policies assess request (notiaLineup 80) |> ok
+    eq [80m] result.MinimumObserved.Value.Values
+    eq true result.IsProvenMinimumOnGrid
+    eq [{ Variable = variable; Passing = [80m]; Failing = [70m] }] result.Boundaries
+
 [<TestCase(80, true)>]
 [<TestCase(70, false)>]
 let notiaMandalaDistinguishesFirstEnemyActionFromEqualTotalCounts gauge succeeds =
@@ -128,20 +142,6 @@ let notiaMandalaDistinguishesFirstEnemyActionFromEqualTotalCounts gauge succeeds
         let replay = Scenario.run { counterexample.Input with Actions = actions } |> ok
         eq ([foe; notia; crystal; repent] |> List.map (fun p -> replay.Events |> List.findIndex (AnalysisAst.matchesEvent p)))
            (counterexample.Conditions.Head.Events |> List.map fst)
-
-[<Test>]
-let notiaMandalaInverseFindsTheFirstPassingGaugeInTheDeclaredGrid () =
-    let variable =
-        { ActorId = "notia"; Field = InputField.InitialGauge
-          Values = InputValues.Discrete [70m; 80m] }
-    let request =
-        { Variables = [variable]; MaxCombinations = None; Limits = notiaLimits; Window = None
-          Constraints = []; Goal = None; Objective = { Metric = (fun _ -> 0m); Direction = OptimizationDirection.Minimize } }
-    let assess = AnalysisAst.assessHistory EvaluationScope.Final (fun _ -> true) notiaBeforeFoe
-    let result = InverseSearch.paths false notiaSettings.Policies assess request (notiaLineup 80) |> ok
-    eq [80m] result.MinimumObserved.Value.Values
-    eq true result.IsProvenMinimumOnGrid
-    eq [{ Variable = variable; Passing = [80m]; Failing = [70m] }] result.Boundaries
 
 [<Test>]
 let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =
