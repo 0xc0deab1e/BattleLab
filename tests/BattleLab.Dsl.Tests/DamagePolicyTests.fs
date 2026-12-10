@@ -5,6 +5,26 @@ open BattleLab.Dsl.Tests
 open BattleLab.Engine
 open NUnit.Framework
 
+[<Test>]
+let resolvedAffinityBelongsToTheDamageRequestAndItsOwnAction () =
+    let result = System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c7-affinity.battle")) |> load |> ok |> Scenario.run |> ok
+    let parent, child =
+        result.Events |> List.choose (function SkillUsed trace -> Some trace | _ -> None)
+        |> function [parent; child] -> parent, child | traces -> failwithf "Unexpected trace list %A" traces
+    eq (Some parent.Id) child.ParentAction
+    let requests target action =
+        result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = target
+                                      && (row.Context.Origin |> Option.map _.Id) = Some action ->
+                Some(row.Context.Requested, row.Context.ResolvedElementMultiplier)
+            | _ -> None)
+    for id, baseline, forced, ap in ["e", 120, 120, 3; "w", 80, 120, 1; "f", 100, 100, 0] do
+        let row (amount: int) = amount, Some(Rational.ofDecimal (decimal amount / 100m))
+        eq [row baseline; row forced] (requests id parent.Id)
+        eq [row baseline; (1, None)] (requests id child.Id)
+        eq ap result.State.Units[id].ActionPoints
+    eq 0 result.State.Units["a"].ActionPoints
+
 let private scenario source = load source |> ok
 let private run source = scenario source |> Scenario.run |> ok
 let private skills events = events |> List.choose (function SkillUsed trace -> Some trace | _ -> None)

@@ -136,6 +136,18 @@ try {
     assert(dedicatedAssist.events.some(event => event.kind === 'skill_used' && event.data.action.actionKind === 'Assist'
         && event.data.action.skillId === 'clip'));
 
+    const affinity = await bothData({ op: 'batch', documents: [{
+        file: 'c7-affinity.battle',
+        source: await readFile(new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c7-affinity.battle', import.meta.url), 'utf8'),
+    }] });
+    const affinityDamage = affinity.events.filter(event => event.kind === 'damage_resolved')
+        .map(event => event.data.context);
+    assert.deepEqual(affinityDamage.filter(row => row.targetId === 'w').map(row => row.resolvedElementMultiplier),
+        [{ numerator: '4', denominator: '5' }, { numerator: '6', denominator: '5' },
+            { numerator: '4', denominator: '5' }, undefined]);
+    assert.deepEqual(affinity.state.units.filter(unit => ['e', 'f', 'w'].includes(unit.id))
+        .map(unit => [unit.id, unit.actionPoints]), [['e', 3], ['w', 1], ['f', 0]]);
+
     const targetedPierce = await bothData({ op: 'batch', documents: [{
         file: 'target-pierce.battle', source: `
         (unit a (stats (speed 120) (max_hp 100) (attack 100))

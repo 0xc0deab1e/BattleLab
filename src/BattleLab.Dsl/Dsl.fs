@@ -224,6 +224,7 @@ module Dsl =
         | "parent_skill", [id] -> ParentSkillIs(atom id)
         | "has_parent_action", [] -> HasParentAction
         | "event_critical", [] -> EventWasCritical
+        | "event_resolved_advantage", [] -> EventResolvedAdvantage
         | "event_area", [] -> EventWasArea
         | "action_area", [] -> ActionIsArea
         | "event_skill_class", [kind] ->
