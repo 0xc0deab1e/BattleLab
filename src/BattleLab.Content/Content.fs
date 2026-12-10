@@ -44,6 +44,14 @@ and SkillChange =
 
 type SkillDefinition = { Base: Skill; Levels: SkillChange list list }
 type EquipmentRank = { Stars: int option; Enhancement: int option }
+
+[<RequireQualifiedAccess>]
+type EquipmentStaticStat = MaxHp | Defense
+
+type EquipmentFamily =
+    { Aliases: Map<string, int>
+      StatStages: Map<EquipmentStaticStat * string, Map<int, Rational>> }
+
 type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equipment of string
             | EquipmentByStatSource of string * assembled: bool
             | EquipmentAtLeast of string * EquipmentRank * assembled: bool option
@@ -72,6 +80,7 @@ type UnitDefinition =
       GrowthRange: (int * int) option
       EquipmentMaxHp: Map<string, Rational>
       EquipmentDefense: Map<string, Rational>
+      EquipmentFamilies: Map<string, EquipmentFamily>
       WeaknessBonuses: (Unlock * Value) list
       WeaknessModifiers: (Unlock option * (WeaknessScope * WeaknessAmount)) list
       AllyGrowthMaxHp: Map<int, Rational>
@@ -157,10 +166,49 @@ module Content =
         |> activeEffects enabled
         |> List.map (fun (id, trigger) -> { trigger with Id = prefix + id })
 
+    let private familyMembers id family =
+        family.Aliases |> Map.add id 0
+
+    let internal equipmentStatRate stat (definition: UnitDefinition) (input: UnitConfig) =
+        let baseRate = Rational.ofInt 1
+        if input.AssembledStats then baseRate
+        else
+            let legacy =
+                match stat with
+                | EquipmentStaticStat.MaxHp -> definition.EquipmentMaxHp
+                | EquipmentStaticStat.Defense -> definition.EquipmentDefense
+            let families = definition.EquipmentFamilies |> Map.toList
+            let familyRate rate (id, family) =
+                let members = familyMembers id family
+                let equippedRanks =
+                    members |> Map.toList |> List.choose (fun (memberId, implicitRank) ->
+                        if not (Set.contains memberId input.Equipment) then None
+                        else
+                            let explicitRank = Map.tryFind memberId input.EquipmentRanks |> Option.bind _.Enhancement
+                            Some(max implicitRank (defaultArg explicitRank 0)))
+                match equippedRanks with
+                | [] -> rate
+                | _ ->
+                    let enhancement = List.max equippedRanks
+                    let bonusAt stages =
+                        stages |> Map.toList |> List.tryFindBack (fun (rank, _) -> rank <= enhancement) |> Option.map snd
+                    let legacyStages =
+                        members |> Map.toList |> List.choose (fun (memberId, rank) ->
+                            Map.tryFind memberId legacy |> Option.map (fun bonus -> rank, bonus))
+                        |> Map.ofList
+                    let bonuses =
+                        family.StatStages |> Map.toList |> List.choose (fun ((kind, _), stages) ->
+                            if kind = stat then bonusAt stages else None)
+                    Option.toList (bonusAt legacyStages) @ bonuses |> List.fold Rational.add rate
+            let familyIds =
+                families |> List.collect (fun (id, family) -> familyMembers id family |> Map.keys |> List.ofSeq) |> Set.ofList
+            let legacyRate =
+                legacy |> Map.fold (fun rate id bonus ->
+                    if Set.contains id input.Equipment && not (Set.contains id familyIds) then Rational.add rate bonus else rate) baseRate
+            List.fold familyRate legacyRate families
+
     let configureWithEquipment (equipmentDefinitions: Map<string, EquipmentDefinition>) (definition: UnitDefinition) (input: UnitConfig) =
-        let hpRate =
-            definition.EquipmentMaxHp |> Map.fold (fun rate id bonus ->
-                if not input.AssembledStats && Set.contains id input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
+        let hpRate = equipmentStatRate EquipmentStaticStat.MaxHp definition input
         let scaleHp hp = bigint (hp: int) * hpRate.Numerator / hpRate.Denominator
         let maxHp = scaleHp input.Participant.MaxHp
         let initialHp = scaleHp input.InitialHp
@@ -352,9 +400,7 @@ module Scenario =
                             source.Definition.AllyGrowthMaxHp |> Map.fold (fun acc growth bonus ->
                                 if source.Input.Growth >= growth then Rational.add acc bonus else acc) rate
                         else rate) (Rational.ofInt 1)
-                let defenseRate =
-                    unit.Definition.EquipmentDefense |> Map.fold (fun rate id bonus ->
-                        if not unit.Input.AssembledStats && Set.contains id unit.Input.Equipment then Rational.add rate bonus else rate) (Rational.ofInt 1)
+                let defenseRate = Content.equipmentStatRate EquipmentStaticStat.Defense unit.Definition unit.Input
                 let maximum, hp, defense = scale maxHp hpRate, scale initialHp hpRate, scale unit.Input.Defense defenseRate
                 if List.exists (fun value -> value > bigint System.Int32.MaxValue) [maximum; hp; defense] then
                     Error "Initial stats with growth or equipment exceed the supported range"

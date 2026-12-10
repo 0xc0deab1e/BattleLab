@@ -48,6 +48,37 @@ let private ap id (state: BattleState) = state.Units[id].ActionPoints
 let private wg id (state: BattleState) = state.Units[id].WeaknessGauge.Value.Current
 let private cp (state: BattleState) = Map.tryFind "blue" state.TeamChainPoints |> Option.defaultValue 0
 
+let private familyFixture () =
+    System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c85-equipment-families.battle"))
+
+[<Test>]
+let equipmentFamilyMergesRanksAndSelectsOneValuePerStaticStatKey () =
+    let result = familyFixture () |> load |> ok |> Scenario.run |> ok
+    let stats id =
+        let unit = result.State.Units[id]
+        unit.MaxHp, unit.Hp, unit.Defense
+    eq (100, 50, 110) (stats "plain")
+    eq (110, 55, 110) (stats "base")
+    eq (125, 62, 140) (stats "ranked")
+    eq (stats "ranked") (stats "alias")
+    eq (stats "ranked") (stats "both")
+    eq (125, 62, 135) (stats "higher")
+    eq (100, 50, 100) (stats "imported")
+    let belowThreshold =
+        (familyFixture ()).Replace("(equipment seal)", "(equipment (seal (enhancement 9)))")
+        |> load |> ok |> Scenario.run |> ok
+    let low = belowThreshold.State.Units["base"]
+    eq (stats "base") (low.MaxHp, low.Hp, low.Defense)
+
+[<TestCase("(alias seal-plus10 12)", "Duplicate equipment alias")>]
+[<TestCase("(alias seal 12)", "Duplicate equipment family member")>]
+[<TestCase("(defense main 10 90%)", "Duplicate equipment stat enhancement")>]
+let ambiguousEquipmentFamilyDeclarationsAreRejected row message =
+    let source = (familyFixture ()).Replace("(alias seal-plus10 10)", $"(alias seal-plus10 10) {row}")
+    match load source with
+    | Error error -> Assert.That(sprintf "%A" error, Does.Contain message)
+    | Ok _ -> Assert.Fail "Expected an equipment family validation error"
+
 [<TestCase("", 1, 0, 100, 18)>]
 [<TestCase("(equipment seal)", 1, 2, 120, 18)>]
 [<TestCase("(equipment (seal (stars 5) (enhancement 10)))", 1, 2, 120, 18)>]

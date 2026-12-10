@@ -256,6 +256,17 @@ try {
     assert.deepEqual(cooldowns.q, { basic: 7, aux: 2147483647, bolt: 3 });
     assert.deepEqual(cooldowns.u, { basic: 7 });
 
+    const equipmentFamilies = await bothData({ op: 'batch', documents: [{
+        file: 'c85-equipment-families.battle',
+        source: await readFile(new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c85-equipment-families.battle', import.meta.url), 'utf8'),
+    }] });
+    const equipmentStats = Object.fromEntries(equipmentFamilies.state.units
+        .map(unit => [unit.id, [unit.maxHp, unit.hp, unit.baseStats.defense]]));
+    assert.deepEqual(equipmentStats.ranked, [125, 62, { numerator: '140', denominator: '1' }]);
+    assert.deepEqual(equipmentStats.alias, equipmentStats.ranked);
+    assert.deepEqual(equipmentStats.both, equipmentStats.ranked);
+    assert.deepEqual(equipmentStats.imported, [100, 50, { numerator: '100', denominator: '1' }]);
+
     const chain = await bothData({ op: 'batch', documents: [{
         file: 'chain-points.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))
