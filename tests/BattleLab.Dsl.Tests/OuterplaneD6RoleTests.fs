@@ -62,3 +62,92 @@ let ordinaryStarterAndFinisherBuffsStillWorkAtTheirOwnBoundaries () =
         eq None (status notQualifying id critical)
     eq (Rational.ofInt 2) (EffectiveStats.value qualifying.State qualifying.State.Units["v"] CriticalDamageStat)
     eq (Rational.ofDecimal 1.5m) (EffectiveStats.value notQualifying.State notQualifying.State.Units["v"] CriticalDamageStat)
+
+let private findWeaknessId = "outerplane-chain-find-weakness-formula"
+let private findWeaknessUnits =
+    lazy (
+        (Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") |> Array.sort |> Array.map doc |> Array.toList)
+        @ (["dahlia";"dianne";"epsilon";"eternal";"hanbyul-lee";"sigma";"viella"]
+           |> List.map (fun id -> doc (Path.Combine(root, "units", id + ".battle")))))
+
+let private findWeakness role order turns =
+    let actions =
+        if turns = 2 then ""
+        elif turns = 3 then "(act d icicle-lance e)"
+        else "(act d icicle-lance e) (act d icicle-lance e)"
+    let fixture = $"""
+(chain_opener d9-find (chain_cost 50) (member_count 4)
+  (member_skill chain-strike) (normal_turn_only true))
+(unit d9-find-dummy (stats (speed 1) (max_hp 10000) (attack 100))
+  (skill soften (input_targets enemies 1) (effect weaken (targets chosen (wg_damage 1))))
+  (skill chain-strike (selectable false) (input_targets none)
+    (damage_policy area allow_revival)
+    (effect strike (targets enemies (integer_damage 1000 normal))))
+  (skill wait (input_targets none)))
+(unit d9-find-target (stats (speed 1) (max_hp 10000) (defense 0))
+  (skill wait (input_targets none)))
+(scenario (seed 23) (max_turns {turns}) (team_cp blue 50)
+ (enable_chain d9-find (openers v) (members r d u v))
+ (fighter r {role} blue (speed 1) (growth 3) (attack 100))
+ (fighter d dahlia blue (speed 100) (gauge 90) (growth 3) (attack 100) (critical_rate 0%%))
+ (fighter u d9-find-dummy blue (speed 1) (gauge 100))
+ (fighter v d9-find-dummy blue (speed 60) (gauge 99))
+ (fighter e d9-find-target red (weakness_gauge 10 1))
+ (fighter f d9-find-target red (weakness_gauge 50))
+ (act u soften e)
+ (act v d9-find {order})
+ {actions})
+"""
+    ("d9-find-weakness.battle",fixture) :: findWeaknessUnits.Value |> Dsl.loadMany |> ok |> Scenario.run |> ok
+
+[<TestCase("dianne", "r d u v", true)>]
+[<TestCase("dianne", "d r u v", false)>]
+[<TestCase("viella", "r d u v", true)>]
+[<TestCase("viella", "u d v r", false)>]
+[<TestCase("eternal", "u r d v", true)>]
+[<TestCase("sigma", "u v r d", true)>]
+[<TestCase("hanbyul-lee", "d u v r", true)>]
+[<TestCase("hanbyul-lee", "r d u v", false)>]
+[<TestCase("dahlia", "r d u v", false)>]
+[<TestCase("epsilon", "r d u v", false)>]
+let findWeaknessGrantKeepsRoleAndAfterContactBoundary (role:string) (order:string) applies =
+    let result = findWeakness role order 2
+    let indexed = result.Events |> List.indexed
+    let contactBy actor event =
+        match event with
+        | AttackHit hit when hit.Result.Context.SourceId = actor -> true
+        | UnquantifiedAttackHit(trace,_,_) when trace.Action.ActorId = actor -> true
+        | _ -> false
+    let grants =
+        indexed |> List.choose (function
+            | i, StatusApplied(id,key,_) when key = findWeaknessId -> Some(i,id)
+            | _ -> None)
+    if applies then
+        let lastRoleContact = indexed |> List.filter (snd >> contactBy "r") |> List.last |> fst
+        let chainEnd = indexed |> List.find (snd >> function ChainFinished _ -> true | _ -> false) |> fst
+        eq ["d";"r";"u";"v"] (grants |> List.map snd |> List.sort)
+        for i, id in grants do
+            Assert.That(i, Is.GreaterThan(lastRoleContact))
+            Assert.That(i, Is.LessThan(chainEnd))
+            eq (Some 2) (status result id findWeaknessId)
+    else
+        eq [] grants
+        eq None (status result "d" findWeaknessId)
+
+[<Test>]
+let findWeaknessFormulaReadsOnlyActiveTargetAndExpiresAfterTwoHolderTurns () =
+    let full = findWeakness "dianne" "r d u v" 2
+    let baseline = findWeakness "dianne" "d r u v" 2
+    let loss result actor target =
+        result.Events |> List.sumBy (function
+            | AttackHit hit when hit.Result.Context.SourceId = actor && hit.TargetId = target -> hit.HpLost
+            | _ -> 0)
+    eq true full.State.Units["e"].IsBreakActive
+    eq false full.State.Units["f"].IsBreakActive
+    eq false full.State.Units["d"].IsBreakActive
+    eq 100 (loss baseline "d" "e")
+    eq 150 (loss full "d" "e")
+    eq 100 (loss full "d" "f")
+    eq 100 (loss full "u" "e") // status granted; this unrelated formula has no integration
+    eq (Some 1) (status (findWeakness "dianne" "r d u v" 3) "d" findWeaknessId)
+    eq None (status (findWeakness "dianne" "r d u v" 4) "d" findWeaknessId)

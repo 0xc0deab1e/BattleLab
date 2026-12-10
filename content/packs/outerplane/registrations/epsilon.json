@@ -23,7 +23,8 @@
         "outerplane/epsilon-defense-short",
         "outerplane/epsilon-growth-defense",
         "outerplane/outerplane-invincibility",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-chain-find-weakness-formula"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -40,7 +41,7 @@
         "observations/epsilon.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 기본/+10 장비의 광역 피격 게이지·+10 AP 억제, 아군 성장 보정·S3 적중 대상별 AP; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "공격 접촉, S1 방어력 증가, S2 AP 억제와 버스트 해제·자가 회복, S3 무적, 기본/+10 장비의 광역 피격 게이지·+10 AP 억제, 아군 성장 보정·S3 적중 대상별 AP; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (시작/공격 후 자료 충돌로 자신의 부여는 보류)",
       "evidence": [
         {
           "rule": "레벨별 발동률·AP·CT와 대상 범위, 버스트 비용, 장비와 초월",
@@ -56,6 +57,7 @@
         }
       ],
       "limitations": [
+        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
         "S3은 정량 공격에서 고유 적중 대상마다 AP를 지급한다. 완전 흡수·차단은 게임 미검증."
       ],
       "omissions": [

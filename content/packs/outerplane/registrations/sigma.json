@@ -31,15 +31,17 @@
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-penetration-up",
         "outerplane/philia-shocked-marker",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-chain-find-weakness-formula"
       ],
       "implementation": "Partial",
-      "scope": "감전·스턴, 보스 조건 게이지 및 쿨타임, 버스트 반격과 관통력, 전용장비; 체인 Companion (0개 원본 역할 효과, 일반 타격 비정량)",
+      "scope": "감전·스턴, 보스 조건 게이지 및 쿨타임, 버스트 반격과 관통력, 전용장비; 체인 Companion (Find Weakness 역할 부분 반영, 일반 타격 비정량); Find Weakness: 이 유닛 정수 피해만 소비 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
       "observations": [
         "observations/sigma.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
+        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
         "효과적중 스탯 적용 층, 처치 시 보스 인정 및 탑 콘텐츠 배율은 인게임 미대조."
       ],
       "omissions": [

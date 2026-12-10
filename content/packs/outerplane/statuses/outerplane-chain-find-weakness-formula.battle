@@ -1,0 +1,3 @@
+; This scoped Find Weakness marker is consumed by the seven audited unit formulas only.
+(status outerplane-chain-find-weakness-formula
+  (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn) (stacking refresh_duration))

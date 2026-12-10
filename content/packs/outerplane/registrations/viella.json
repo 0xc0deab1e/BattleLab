@@ -24,7 +24,8 @@
         "outerplane/viella-growth-speed",
         "outerplane/laine-poison",
         "outerplane/viella-barrier",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-chain-find-weakness-formula"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -37,7 +38,7 @@
         "https://game.naver.com/lounge/OUTERPLANE/board/detail/6834921"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 초월 속도 분리",
-      "scope": "회복, 반격, 중독·조건 협공, 아군 실드, 정화·면역·지속성 게이지, 버스트 AP와 초월; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "회복, 반격, 중독·조건 협공, 아군 실드, 정화·면역·지속성 게이지, 버스트 AP와 초월; 체인 Starter (Find Weakness 역할 부분 반영, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
       "observations": [
         "observations/viella.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -57,6 +58,7 @@
         }
       ],
       "limitations": [
+        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
         "실제 게임과 대조하지 않았다. 조건 협공은 등록된 일반 중독 상태를 인식한다."
       ],
       "omissions": [

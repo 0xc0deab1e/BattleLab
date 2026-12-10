@@ -26,7 +26,8 @@
         "outerplane/hanbyul-self-counter",
         "outerplane/hanbyul-growth-resilience",
         "outerplane/hanbyul-granted-counter",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-chain-find-weakness-formula"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -48,12 +49,13 @@
           "level": "SourceDerived"
         }
       ],
-      "scope": "팀 게이지와 방어, 자가 반격, 광역 도발, 버스트와 초월 및 장비 게이지·B2/B3 최고 공격력 아군 반격; 체인 Finisher (0개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
+      "scope": "팀 게이지와 방어, 자가 반격, 광역 도발, 버스트와 초월 및 장비 게이지·B2/B3 최고 공격력 아군 반격; 체인 Finisher (Find Weakness 역할 부분 반영, 일반 타격 비정량, 마무리 정량); Find Weakness: 이 유닛 정수 피해만 소비 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
       "observations": [
         "observations/hanbyul-lee.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
       "limitations": [
+        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
         "실제 피해가 아닌 접촉을 기준으로 피격을 평가하고 2단계 버스트의 아군 반격을 지원하지 않음.",
         "반격 시 다시 반격하지 않는 것은 구현 가설이며, 실제 게임의 반격 가능 조건은 추가 관측이 필요합니다."
       ],

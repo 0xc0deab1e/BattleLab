@@ -1,0 +1,14 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d9-find-weakness",
+      "file": "scenarios/d9-find-weakness.battle",
+      "definitions": [
+        "outerplane/dianne",
+        "outerplane/dahlia"
+      ],
+      "description": "D9 합성 회귀: 다이안의 첫 체인 역할, 활성 Break 적과 일반 적의 피해, 연결한 달리아와 미연결 아군 피해를 비교합니다."
+    }
+  ]
+}

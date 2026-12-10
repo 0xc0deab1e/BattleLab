@@ -1,0 +1,12 @@
+{
+  "seed": "17",
+  "turns": "2",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"h": 6535, "a": 1000, "w": 1000, "e": 1000},
+  "skills": ["prime", "star-shine"],
+  "bursts": [{"skillId": "star-shine", "burstLevel": 3}],
+  "checks": {
+    "a": {"actionPoints": 0, "gauge": "1", "cooldowns": {"basic": 7, "comet": 3}},
+    "w": {"actionPoints": 0, "gauge": "1", "cooldowns": {"basic": 7, "nova": 4}}
+  }
+}

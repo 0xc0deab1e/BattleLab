@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d9-earth-ultimate-cooldown",
+      "file": "scenarios/d9-earth-ultimate-cooldown.battle",
+      "definitions": ["outerplane/resonance-hanbyul-lee"],
+      "description": "D9 회귀 예제: 레조넌스 이한별의 S2 B3이 지속성 아군의 현재 궁극기만 줄이며 슬롯 번호와 다른 속성은 구분합니다."
+    }
+  ]
+}
