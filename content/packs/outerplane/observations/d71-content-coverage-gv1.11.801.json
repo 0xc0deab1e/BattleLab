@@ -1,0 +1,80 @@
+{
+  "by_field": {
+    "blocker_registry": {
+      "structural_witness": 3
+    },
+    "burst_cost": {
+      "insufficient_source": 266,
+      "operand_match": 130
+    },
+    "chain_audit_shape": {
+      "manual_review": 1,
+      "structural_witness": 78,
+      "unsupported": 53
+    },
+    "chain_registry": {
+      "match": 132
+    },
+    "coefficient_clip": {
+      "insufficient_source": 22,
+      "manual_review": 81,
+      "operand_match": 293
+    },
+    "cooldown": {
+      "insufficient_source": 6,
+      "mismatch": 2,
+      "operand_match": 388
+    },
+    "definition": {
+      "match": 677
+    },
+    "intrinsic_apcp": {
+      "insufficient_source": 700,
+      "manual_review": 86
+    },
+    "roster_id": {
+      "match": 132
+    },
+    "status_refs": {
+      "match": 677
+    },
+    "talisman_registration": {
+      "match": 15
+    },
+    "unlocks": {
+      "manual_review": 132
+    },
+    "wg": {
+      "insufficient_source": 6,
+      "manual_review": 120,
+      "operand_match": 270
+    }
+  },
+  "known_public_id_matches": 132,
+  "measures": {
+    "any_character_ee_authoring": 111,
+    "any_character_growth_unlock": 132,
+    "any_declared_burst": 132,
+    "any_nonchain_quantified": 132,
+    "chain_registered": 132,
+    "d6_chain_scope_complete": 52,
+    "d6_chain_scope_partial": 80,
+    "manifest_partial": 132,
+    "three_regular_slots": 132
+  },
+  "public_characters": 132,
+  "registered": 132,
+  "results": {
+    "insufficient_source": 1000,
+    "manual_review": 420,
+    "match": 1633,
+    "mismatch": 2,
+    "operand_match": 1081,
+    "structural_witness": 81,
+    "unsupported": 53
+  },
+  "source_version": "1.11.801",
+  "talisman_effectful_families": 13,
+  "talisman_families": 15,
+  "talisman_raw_ids": 82
+}

@@ -17,23 +17,24 @@ import json
 from pathlib import Path
 import re
 
+from outerplane_dsl_tokens import tokens
+
 MATCH = "match"
+OPERANDS = "operand_match"
+WITNESS = "structural_witness"
 DIFFER = "mismatch"
 UNSUPPORTED = "unsupported"
 MANUAL = "manual_review"
 NO_SOURCE = "insufficient_source"
 SLOT_TYPES = ("SKT_FIRST", "SKT_SECOND", "SKT_ULTIMATE")
-TOKEN = re.compile(r';[^\n]*|"(?:[^"\\]|\\.)*"|[()]|[^\s();"]+')
 FIELDS = ("check", "unit", "skill", "source_id", "status", "source", "dsl", "note")
 
 
 def forms(source):
     root = []
     stack = [root]
-    for match in TOKEN.finditer(source):
+    for match in tokens(source):
         value = match.group(0)
-        if value.startswith(";"):
-            continue
         if value == "(":
             current = []
             stack[-1].append(current)
@@ -85,15 +86,40 @@ def scalar(node, key):
 
 
 def level_blocks(skill, level):
-    return [skill] + sorted([n for n in nodes(skill, "level")
-        if number(n[1]) is not None and number(n[1]) <= level], key=lambda n: int(n[1]))
+    # Native requires contiguous authored enhancements. Reject ambiguous shapes
+    # instead of filling a missing or malformed level with a default.
+    levels = nodes(skill, "level")
+    numbers = [number(n[1]) if len(n) > 1 else None for n in levels]
+    if len(numbers) != len(set(numbers)) or None in numbers or set(numbers) != set(range(2, len(levels)+2)):
+        raise ValueError("ambiguous level sequence")
+    return [skill] + sorted([n for n in levels if number(n[1]) <= level], key=lambda n: int(n[1]))
 
 
 def effects(skill, level):
     values = {}
-    for parent in level_blocks(skill, level):
-        values.update((atom[1], atom[2]) for atom in nodes(parent, "effect") if len(atom) == 3)
+    for index, parent in enumerate(level_blocks(skill, level)):
+        for patch in parent:
+            operation = head(patch)
+            if operation == "effect":
+                if len(patch) != 3 or not isinstance(patch[1], str) or (index == 0 and patch[1] in values):
+                    raise ValueError("invalid or duplicate effect")
+                values[patch[1]] = patch[2]
+            elif operation == "disable":
+                if index == 0 or len(patch) != 2 or not isinstance(patch[1], str) or patch[1] not in values:
+                    raise ValueError("unresolved effect disable")
+                del values[patch[1]]
     return values
+
+
+def explicit_cooldown(skill, level):
+    value = None
+    for block in level_blocks(skill, level):
+        declared = nodes(block, "cooldown")
+        if declared:
+            if len(declared) != 1 or len(declared[0]) != 2 or number(declared[0][1]) is None:
+                raise ValueError("ambiguous cooldown")
+            value = number(declared[0][1])
+    return 0 if value is None else value
 
 
 def ordinary(expr):
@@ -209,6 +235,140 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+D7_SHU = "OPB-shu-s1-ee-wg"
+D7_EMBER_CD = "OPB-summer-ember-s3-cooldown"
+D7_EMBER_BOSS = "OPB-summer-ember-s3-boss-nonlethal"
+WG_MARKER = "outerplane-ee-wg-bonus"
+
+
+def one_skill(unit, name, slot):
+    matched = [s for s in nodes(unit, "skill") if len(s) > 1 and s[1] == name]
+    if len(matched) != 1 or scalar(matched[0], "slot") != slot:
+        raise ValueError("expected one matching skill in its original slot")
+    if len(nodes(matched[0], "level")) != 4:
+        raise ValueError("expected five authored levels")
+    # Detect duplicates, disable of nonexistent effects, or missing upgrades.
+    for rank in range(1, 6):
+        effects(matched[0], rank)
+    return matched[0]
+
+
+def references_in_patches(unit, skill, watched):
+    """True for variant writes touching a checked effect or scheduling operand."""
+    patches = []
+    for unlock in nodes(unit, "unlock"):
+        if len(unlock) >= 3 and unlock[2] == skill[1]:
+            if len(unlock) != 4:
+                return True
+            patches.extend(unlock[3:])
+    for burst in nodes(skill, "burst"):
+        if len(burst) < 4:
+            return True
+        patches.extend(burst[4:])
+    return any(
+        (head(p) in {"effect", "disable"} and len(p) > 1 and p[1] in watched)
+        or any(head(n) in watched for n in walk(p))
+        for p in patches
+    )
+
+
+def require_shape(rule, note):
+    if not rule:
+        raise ValueError(note)
+
+
+def shu_witness(unit, marker):
+    skill = one_skill(unit, "dropping-the-beat", 1)
+    require_shape(first(skill,"input_targets") == ["enemies","1"], "S1 input target is not one enemy")
+    require_shape(not nodes(skill,"select_when") and first(skill,"selectable") != ["false"],
+                  "selected S1 availability not witnessed")
+    require_shape(not references_in_patches(unit, skill, {"source-wg","wg_damage","input_targets"}),
+                  "burst or unlock changes the witnessed WG or targets")
+    require_shape([b[1:4] for b in nodes(skill,"burst")] == [["1","100","0"],["2","150","3"],["3","200","5"]],
+                  "burst costs or growth gates differ from the witnessed shape")
+    for level, base in enumerate([1,2,2,2,2], 1):
+        configured = effects(skill, level)
+        expected = ["when",["action_kind","selected"],["targets",["contacts","action"],
+                    ["wg_damage",["+",str(base),["if",["has_status","actor",WG_MARKER],"1","0"]]]]]
+        produces = [eid for eid,value in configured.items() if any(head(n) == "wg_damage" for n in walk(value))]
+        contact = configured.get("contact")
+        require_shape(produces == ["source-wg"] and isinstance(contact,list)
+                      and contact[:2] == ["targets","chosen"] and len(contact) == 3
+                      and head(contact[2]) == "integer_damage"
+                      and list(configured).index("contact") < list(configured).index("source-wg"),
+                      f"level {level}: expected one WG effect after chosen-target attack")
+        require_shape(configured["source-wg"] == expected, f"level {level}: selected contact base/+1 expression changed")
+    trigger = ["trigger","equipped-wg-bonus","entered_battle","owner","1",["targets","self",["apply",WG_MARKER]]]
+    for alias in ("shu-ee","shu-ee-plus10"):
+        require_shape(nodes(unit,"unlock").count(["unlock",["equipment",alias],skill[1],trigger]) == 1,
+                      f"missing exact equipment trigger for {alias}")
+    writers = [n for n in walk(unit) if head(n) in {"apply","apply_for","remove","force_remove","steal_buff","extend_status"}
+               and len(n)>1 and n[1]==WG_MARKER]
+    require_shape(writers == [["apply",WG_MARKER]] * 2, "additional or altered local bonus-marker writes")
+    require_shape(marker == ["status",WG_MARKER,["category","unique"],["duration","permanent"],["dispellable","false"]],
+                  "bonus marker definition changed")
+
+
+def ember_cd_witness(unit):
+    skill = one_skill(unit, "sudden-strike", 3)
+    require_shape(not references_in_patches(unit, skill, {"cooldown"}),
+                  "a burst or unlock redefines cooldown")
+    require_shape([explicit_cooldown(skill, rank) for rank in range(1,6)] == [5,5,5,4,4],
+                  "authored S3 cooldown is not 5/5/5/4/4")
+
+
+def ember_boss_witness(unit):
+    skill = one_skill(unit, "sudden-strike", 3)
+    watched = {"boss-after","contact","spend","profile_damage","input_targets"}
+    require_shape(first(skill,"input_targets") == ["none"]
+                  and not any(nodes(lb,"input_targets") for lb in level_blocks(skill,5)[1:])
+                  and not references_in_patches(unit,skill,watched),
+                  "S3 targets or checked effects are patched by an unverified variant")
+    stack = [">=",["status_stacks","actor","summer-ember-azure-will"],"5"]
+    expected = ["targets",["where","enemies",["and",["combat_tag","target","boss"],[">",["stat","target","hp"],"0"]]],
+                ["profile_damage","additional","false","false","false",
+                 ["*",["stat","target","max_hp"],["if",stack,"16%","8%"]]]]
+    spend = ["when",stack,["targets","self",["force_remove","summer-ember-azure-will"]]]
+    for rank in range(1,6):
+        configured = effects(skill,rank)
+        ordered = list(configured)
+        require_shape(all(key in configured for key in ("contact","boss-after","spend")),
+                      f"level {rank}: required effect removed")
+        contact = configured["contact"]
+        require_shape(ordered.index("contact") < ordered.index("boss-after") < ordered.index("spend")
+                      and len(contact) == 3 and contact[:2] == ["targets","enemies"]
+                      and head(contact[2]) == "integer_damage" and configured["spend"] == spend,
+                      f"level {rank}: must follow enemy attack and precede own stack spend")
+        profiles = [n for value in configured.values() for n in walk(value) if head(n) == "profile_damage"]
+        require_shape(configured["boss-after"] == expected and profiles == [expected[2]],
+                      f"level {rank}: boss-only nonlethal target-max-HP 8%/16% shape changed")
+
+
+def d7_witnesses(parsed_units, marker_form):
+    """Compare exact local authored shapes, not dynamic battle equivalence."""
+    candidates = ((D7_SHU, lambda: shu_witness(parsed_units.get("shu", []), marker_form)),
+        (D7_EMBER_CD, lambda: ember_cd_witness(parsed_units.get("summer-knights-dream-ember", []))),
+        (D7_EMBER_BOSS, lambda: ember_boss_witness(parsed_units.get("summer-knights-dream-ember", []))))
+    result = {}
+    for ident, check in candidates:
+        try:
+            check()
+            result[ident] = (WITNESS, "local shape verified; actual execution is tested separately")
+        except ValueError as error:
+            result[ident] = (DIFFER, str(error))
+    return result
+
+
+def check_d7_witnesses(repo):
+    pack = repo / "content/packs/outerplane"
+    units = {}
+    for slug in ("shu","summer-knights-dream-ember"):
+        definition, = forms((pack/"units"/f"{slug}.battle").read_text(encoding="utf-8"))
+        require_shape(definition[:2] == ["unit",slug], f"unexpected unit identity: {slug}")
+        units[slug] = definition
+    marker, = forms((pack/"statuses"/f"{WG_MARKER}.battle").read_text(encoding="utf-8"))
+    return d7_witnesses(units,marker)
+
 def run(repo, source, public):
     pack = repo / "content/packs/outerplane"
     obs = pack / "observations"
@@ -306,7 +466,7 @@ def run(repo, source, public):
             if chain:
                 quantitative = any(head(n) == "integer_damage" for n in walk(chain))
                 documented = row.get("ordinary quantified") == "True" or row.get("last finisher quantified") == "True"
-                state = (MATCH if quantitative else DIFFER) if documented else (MANUAL if quantitative else UNSUPPORTED)
+                state = (WITNESS if quantitative else DIFFER) if documented else (MANUAL if quantitative else UNSUPPORTED)
                 emit("chain_audit_shape", slug, "chain-strike", hero, state,
                      documented,quantitative,"scope is quantitative branch only, not chain registration or runtime equivalence")
         metrics["manifest_" + entry["implementation"].lower()] += 1
@@ -320,26 +480,34 @@ def run(repo, source, public):
             src = raw["skills"].get(key, {})
             levels = sorted(src.get("levels", []), key=lambda row: row["level"])
             owner_raw = set(og.get(hero, {}).get("skills", []))
-            if not key or key not in owner_raw or src.get("type") != SLOT_TYPES[slot - 1] or not levels:
+            if (not key or key not in owner_raw or src.get("type") != SLOT_TYPES[slot - 1] or not levels
+                    or [r["level"] for r in levels] != list(range(1, len(levels)+1))):
                 for field in ("cooldown", "coefficient_clip", "wg", "burst_cost", "intrinsic_apcp"):
                     emit(field, slug, skill[1], key, NO_SOURCE, note="base action mapping, raw owner, or exact rows unavailable")
                 continue
             sid = skill[1]
             overlays = [u for u in upgrades if u[2] == sid]
-            detail = "base/B0 fields only; alternative roles and global transforms not included"
+            detail = "authored cooldown operand only; no assertion about action availability or turn settlement"
             raw_cd = [r.get("cool") for r in levels]
-            dsl_cd = [next((scalar(q, "cooldown") for q in reversed(level_blocks(skill, i))
-                            if first(q, "cooldown") is not None), 0) for i in range(1, len(levels) + 1)]
+            try:
+                level_effects = [effects(skill, i) for i in range(1, len(levels)+1)]
+                dsl_cd = [explicit_cooldown(skill, i) for i in range(1, len(levels)+1)]
+            except ValueError as error:
+                for field in ("cooldown", "coefficient_clip", "wg", "burst_cost", "intrinsic_apcp"):
+                    emit(field, slug, sid, key, MANUAL, note=str(error))
+                continue
+            sized_overlays = [u for u in overlays if len(u) != 4]
+            disabled = any(nodes(u[3:], "disable") for u in overlays)
             if None in raw_cd:
                 cooldown = NO_SOURCE
-            elif None in dsl_cd or any(list(nodes(u[3:], "cooldown")) for u in overlays):
+            elif sized_overlays or any(nodes(u[3:], "cooldown") for u in overlays):
                 cooldown = MANUAL
             else:
-                cooldown = MATCH if raw_cd == dsl_cd else DIFFER
+                cooldown = OPERANDS if raw_cd == dsl_cd else DIFFER
             emit("cooldown", slug, sid, key, cooldown, raw_cd, dsl_cd, detail)
             expected_hits = source_clip(src)
             expected_damage = [r.get("damageFactor") for r in levels]
-            ordinary_levels = [[ordinary(x) for x in effects(skill, i).values()] for i in range(1, len(levels) + 1)]
+            ordinary_levels = [[ordinary(x) for x in row.values()] for row in level_effects]
             clips = []
             for exprs in ordinary_levels:
                 found = [damage_signature(x) for x in exprs if any(head(n) == "integer_damage" for n in walk(x))]
@@ -350,13 +518,14 @@ def run(repo, source, public):
                 clip_state = MANUAL
             elif any(c is None for c in clips):
                 impl = [head(n) for exprs in ordinary_levels for n in walk(exprs)]
-                clip_state = UNSUPPORTED if "attack_contact" in impl and "integer_damage" not in impl else MANUAL
-            elif any(any(head(n) == "integer_damage" for n in walk(u[3:])) for u in overlays):
+                clip_state = UNSUPPORTED if ("attack_contact" in impl and not
+                    {"integer_damage","scaled_damage","attack_damage","damage","profile_damage","additional_damage"}.intersection(impl)) else MANUAL
+            elif disabled or sized_overlays or any(any(head(n) == "integer_damage" for n in walk(u[3:])) for u in overlays):
                 clip_state = MANUAL
             else:
-                clip_state = MATCH if clips == [(d, expected_hits) for d in expected_damage] else DIFFER
+                clip_state = OPERANDS if clips == [(d, expected_hits) for d in expected_damage] else DIFFER
             emit("coefficient_clip",slug,sid,key,clip_state,(expected_damage,expected_hits),clips,
-                 "sequence/conditional/alternate clips not equated; operand comparison does not certify damage math")
+                 "sequence/conditional/alternate clips not equated; target, per-hit outcome, modifiers and damage math not checked")
             expected_wg = [r.get("wgReduce") for r in levels]
             wgs = []
             for exprs in ordinary_levels:
@@ -364,10 +533,10 @@ def run(repo, source, public):
                 wgs.append(groups[0] if len(groups) == 1 else None)
             if None in expected_wg:
                 wg_state = NO_SOURCE
-            elif None in wgs or any(head(n) == "wg_damage" for u in overlays for n in walk(u[3:])):
+            elif disabled or sized_overlays or None in wgs or any(head(n) == "wg_damage" for u in overlays for n in walk(u[3:])):
                 wg_state = MANUAL
             else:
-                wg_state = MATCH if expected_wg == wgs else DIFFER
+                wg_state = OPERANDS if expected_wg == wgs else DIFFER
             emit("wg",slug,sid,key,wg_state,expected_wg,wgs,"literal contact amounts only, before modifiers")
             costs = src.get("burstAP")
             burst = nodes(skill, "burst")
@@ -377,10 +546,10 @@ def run(repo, source, public):
                 cost_status = NO_SOURCE
             elif not burst:
                 cost_status = UNSUPPORTED
-            elif len(costs) != len(burst) or None in existing or len(set(old_ranks)) != len(burst) or any(nodes(u[3:], "burst") for u in overlays):
+            elif len(costs) != len(burst) or None in existing or set(old_ranks) != {str(i) for i in range(1, len(costs)+1)} or sized_overlays or any(nodes(u[3:], "burst") for u in overlays):
                 cost_status = MANUAL
             else:
-                cost_status = MATCH if costs == existing else DIFFER
+                cost_status = OPERANDS if costs == existing else DIFFER
             emit("burst_cost",slug,sid,key,cost_status,costs,existing,"base AP price only; not unlock/qualifying event semantics")
             for res in ("AP", "CP"):
                 intrinsic = intrinsic_values(audit[f"s{slot}_gain{res}"], key)
@@ -416,23 +585,17 @@ def run(repo, source, public):
             missing = sorted(set(re.findall(r"OPB-[a-z0-9-]+",item["dependencies"])) - refs.keys())
             if missing:
                 emit("blocker_registry",item["target"],"",ident,DIFFER,actual=missing,note="dangling OPB dependency")
-        structural_findings = {(r["unit"],r["check"],r["source_id"]): r["status"] for r in rows}
-        ember = next((s for s in nodes(parsed_units.get("summer-knights-dream-ember", []), "skill")
-                      if s[1] == "sudden-strike"), [])
-        boss = effects(ember, 5).get("boss-after", [])
-        witnesses = {
-            "OPB-shu-s1-ee-wg": structural_findings.get(("shu","wg","3801")) == MATCH,
-            "OPB-summer-ember-s3-cooldown": structural_findings.get(("summer-knights-dream-ember","cooldown","10603")) == MATCH,
-            "OPB-summer-ember-s3-boss-nonlethal": (
-                any(n == ["combat_tag","target","boss"] for n in walk(boss))
-                and any(n[:4] == ["profile_damage","additional","false","false"] and len(n) == 6 and n[4] == "false"
-                        for n in walk(boss))),
-        }
-        for ident, pass_ in witnesses.items():
+        marker_path = pack / "statuses" / f"{WG_MARKER}.battle"
+        try:
+            marker, = forms(marker_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            marker = None
+        for ident, (state, note) in d7_witnesses(parsed_units, marker).items():
             item = refs.get(ident)
-            verified = bool(item and item["status"] == "resolved" and pass_)
-            emit("blocker_registry",item["target"] if item else "", "", ident, MATCH if verified else DIFFER,
-                 "resolved with bounded structural witness", note="runtime tests still required for these fixes")
+            registered = bool(item and item["status"] == "resolved")
+            emit("blocker_registry",item["target"] if item else "", "", ident,
+                 state if registered else DIFFER, "resolved with bounded structural witness",
+                 note=note if registered else "missing resolved OPB row")
     by_field = {key: dict(Counter(x["status"] for x in rows if x["check"] == key))
                  for key in sorted({x["check"] for x in rows})}
     summary = dict(source_version=version, public_characters=len(live),
@@ -454,12 +617,22 @@ def walk_atoms(node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--witnesses-only", action="store_true", help="Check known D7 authored shapes without external sources.")
     parser.add_argument("--public-characters", type=Path)
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--strict-structure", action="store_true",
                         help="Fail for proved broken identity, definitions, literal refs or chain registration.")
     args = parser.parse_args()
+    if args.witnesses_only:
+        try:
+            report = check_d7_witnesses(args.repo)
+        except (OSError, ValueError) as error:
+            parser.exit(1, f"{error}\n")
+        print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))
+        return int(any(state != WITNESS for state, _ in report.values()))
+    if not args.source:
+        parser.error("--source is required for the offline audit; use --witnesses-only for source-free checks")
     summary, rows = run(args.repo, args.source, args.public_characters)
     if args.rows:
         with args.rows.open("w", encoding="utf-8", newline="") as f:

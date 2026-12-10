@@ -9,9 +9,7 @@ import argparse
 import csv
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
-
-TOKEN = re.compile(r';[^\n]*|"(?:[^"\\]|\\.)*"|[()]|[^\s();"]+')
+from outerplane_dsl_tokens import tokens
 
 
 @dataclass
@@ -24,10 +22,8 @@ class Form:
 def read_forms(s):
     root = Form(0)
     stack = [root]
-    for match in TOKEN.finditer(s):
+    for match in tokens(s):
         token = match[0]
-        if token.startswith(";"):
-            continue
         if token == "(":
             node = Form(match.start())
             stack[-1].parts.append(node)
