@@ -543,12 +543,31 @@ module EffectEvaluator =
                     | Some rate when targets.Denominator = 1I -> Ok rate
                     | _ -> Error(InvalidEffectValue("targets hit", targets))))
 
-    let private integerDamage context (target: BattleUnit) (skill: IntegerSkillDamage) =
+    let compileDamageRates ownerId modifiers : DamageRateEvaluator =
+        fun roles action state target ->
+            let owner = state.Units[defaultArg ownerId action.ActorId]
+            let actor = state.Units[action.ActorId]
+            let eligible (scope, _) =
+                match scope with
+                | OwnDamageRate -> owner.Id = actor.Id
+                | OtherAlliesDamageRate -> owner.Id <> actor.Id && owner.Team = actor.Team && LifeFilter.matches LivingOnly owner
+            let context = { initial action state [] { roles with OwnerId = owner.Id } with CurrentTarget = Some target }
+            modifiers |> List.filter eligible |> traverse (fun (_, (modifier: DamageRateModifier)) ->
+                condition context modifier.Condition |> Result.bind (fun applies ->
+                    if applies then readInteger context modifier.Amount else Ok 0I))
+
+    let private integerDamage (runtime: EffectRuntime) context (target: BattleUnit) (skill: IntegerSkillDamage) =
         let state = context.State
         let actor = state.Units[context.Action.ActorId]
         let attackStat = EffectiveStats.value state actor
         let defendStat = EffectiveStats.value state target
         let read = readInteger context
+        let rateBonuses () =
+            traverse (conditionalDamageRate context) skill.RateBonuses
+            |> Result.bind (fun local ->
+                runtime.DamageRatesFor actor
+                |> traverse (fun evaluate -> evaluate context.Roles context.Action state target)
+                |> Result.map (fun contributions -> local @ List.concat contributions))
         let basis =
             match skill.AttackBasis with
             | None -> Ok(truncate (attackStat AttackStat))
@@ -560,7 +579,7 @@ module EffectEvaluator =
                 evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
                         traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
-                            traverse (conditionalDamageRate context) skill.RateBonuses |> Result.map (fun bonuses ->
+                            rateBonuses () |> Result.map (fun bonuses ->
                                 let rate outcome =
                                     QuantifiedDamage.damageRate false outcome
                                         (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
@@ -631,7 +650,7 @@ module EffectEvaluator =
                 let extras = List.choose id live @ List.map contribution context.Roles.QueuedWeakness
                 List.fold Rational.add initial extras))
 
-    let rec private operation context (target: BattleUnit) effect =
+    let rec private operation runtime context (target: BattleUnit) effect =
         let current = { context with CurrentTarget = Some target }
         let integerValue parameter minimum value build =
             integer current parameter minimum value |> Result.map build
@@ -658,7 +677,7 @@ module EffectEvaluator =
         | WithDamagePolicy _ -> invalidOp "Damage policy wrappers are resolved before evaluating operations."
         | WithQueuedWeaknessModifier(modifier, request) ->
             weaknessAdjustment current modifier |> Result.bind (fun adjustment ->
-                operation context target request |> Result.map (fun queued -> WithQueuedWeakness(adjustment, queued)))
+                operation runtime context target request |> Result.map (fun queued -> WithQueuedWeakness(adjustment, queued)))
         | ChangeActionPoints value ->
             evaluate current value |> Result.bind (fun amount ->
                 if amount.Denominator <> 1I || amount.Numerator < bigint System.Int32.MinValue
@@ -687,7 +706,7 @@ module EffectEvaluator =
         | DealDamageWith(profile, value) -> integerValue "damage" 0 value (fun amount -> InflictDamage(target.Id, amount, profile))
         | DealScaledDamage skill -> scaledDamage current target skill []
         | DealScaledDamageWith(skill, bonuses) -> scaledDamage current target skill bonuses
-        | DealIntegerDamage skill -> integerDamage current target skill
+        | DealIntegerDamage skill -> integerDamage runtime current target skill
         | DealDotDamage(scaling, rate, flatPierce) -> dotDamage current target scaling rate flatPierce
         | ExplodeDots(selector, source, factor, consume, shorten) ->
             let sourceId = source |> Option.map (resolveUnit current >> Result.map (fun unit -> Some unit.Id))
@@ -1012,7 +1031,7 @@ module EffectEvaluator =
                                 | LowerSlotCooldown turns -> LowerCooldown(skill, turns)
                                 | ClearSlotCooldown -> ClearCooldown skill
                             build target policy explicit command
-                    | command -> operation current target command |> Result.map (withDamagePolicy explicit policy >> Some)
+                    | command -> operation runtime current target command |> Result.map (withDamagePolicy explicit policy >> Some)
                 ids
                 |> traverse (fun id -> build current.State.Units[id] (defaultArg startPolicy damagePolicy) startPolicy.IsSome command)
                 |> Result.map (fun operations ->

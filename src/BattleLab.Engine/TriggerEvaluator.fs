@@ -114,7 +114,12 @@ module TriggerEvaluator =
     let compileWithStatuses (statuses: StatusDefinition list) (triggers: (string * Trigger) list) =
         let definitions =
             statuses |> List.map (fun (status: StatusDefinition) ->
-                { Policy = status.Policy; Triggers = status.Triggers |> List.map (fun trigger -> plan ("", trigger)) } : CompiledStatus)
+                let damageRates =
+                    match status.DamageRateModifiers with
+                    | [] -> None
+                    | rules -> rules |> List.map (fun rule -> OwnDamageRate, rule) |> EffectEvaluator.compileDamageRates None |> Some
+                { Policy = status.Policy; DamageRates = damageRates
+                  Triggers = status.Triggers |> List.map (fun trigger -> plan ("", trigger)) } : CompiledStatus)
         BattleTriggers(List.map plan triggers, definitions)
 
     let compile triggers = compileWithStatuses [] triggers

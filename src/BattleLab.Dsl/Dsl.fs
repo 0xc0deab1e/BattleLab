@@ -875,7 +875,26 @@ module Dsl =
               Intervention = intervention }
         | _ -> fail n "Expected interceptor scope, priority, intervention"
 
+    let private damageRateModifier statuses node = function
+        | [guard; amount] ->
+            let test =
+                match parts guard with
+                | "when", [predicate] -> condition statuses true predicate
+                | _ -> fail guard "Expected (when CONDITION)"
+            if not (Target.isDamageRateCondition test) then fail guard "Damage rate modifier requires a damage-request condition"
+            let expression = value statuses true amount
+            if not (Target.isDamageRateValue expression) then fail amount "Damage rate modifier requires a damage-request value"
+            { Condition = test; Amount = expression }
+        | _ -> fail node "Expected (when CONDITION) PERMILLE"
+
     let private status statuses n id children =
+        let rateFields, children = List.partition (fun item -> fst(parts item) = "damage_rate_modifier") children
+        let rates =
+            rateFields |> List.map (fun field ->
+                match snd(parts field) with
+                | key :: options -> atom key, key, damageRateModifier statuses field options
+                | _ -> fail field "Expected damage_rate_modifier ID (when CONDITION) PERMILLE")
+        unique "status damage rate modifier" rates |> ignore
         let interceptors, children = List.partition (fun item -> fst(parts item) = "interceptor") children
         let modifiers, triggers, rest =
             children |> List.fold (fun (mods,trigs,rest) item ->
@@ -1048,7 +1067,7 @@ module Dsl =
                         reduction)
                     |> Option.defaultValue (Rational.ofInt 0)
                 Interceptors = List.map interceptor interceptors }
-          Triggers = plans }
+          Triggers = plans; DamageRateModifiers = rates |> List.map (fun (_, _, rule) -> rule) }
 
     let private unlockCondition gate =
         let statSource source =
@@ -1322,6 +1341,22 @@ module Dsl =
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
+        let rateFields, fields = List.partition (fun item -> fst(parts item) = "damage_rate_modifier") fields
+        let rates =
+            rateFields |> List.map (fun field ->
+                let modifier key gate scope options =
+                    let scope =
+                        match atom scope with
+                        | "self" -> OwnDamageRate
+                        | "other_allies" -> OtherAlliesDamageRate
+                        | _ -> fail scope "Expected self or other_allies"
+                    gate, atom key, (scope, damageRateModifier statuses field options), key
+                match snd(parts field) with
+                | [key; scope; guard; amount] -> modifier key None scope [guard; amount]
+                | [key; gate; scope; guard; amount] -> modifier key (Some(unlockCondition gate)) scope [guard; amount]
+                | _ -> fail field "Expected damage_rate_modifier ID [GATE] SCOPE (when CONDITION) PERMILLE")
+        rates |> List.map (fun (gate, key, _, node) -> (key, gate), node, ())
+        |> unique "equipment damage rate modifier declaration" |> ignore
         let name, passives, bonuses, policyRules, modifiers =
             fields |> List.fold (fun (name, passives, bonuses, policyRules, modifiers) field ->
                 let passive gate body = name, (gate, trigger statuses Set.empty body, field) :: passives, bonuses, policyRules, modifiers
@@ -1358,7 +1393,8 @@ module Dsl =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
-              DamagePolicyRules = policyRules |> List.rev |> List.map (fun (gate, key, rule, _) -> gate, key, rule) } }
+              DamagePolicyRules = policyRules |> List.rev |> List.map (fun (gate, key, rule, _) -> gate, key, rule)
+              DamageRateModifiers = rates |> List.map (fun (gate, key, rule, _) -> gate, key, rule) } }
 
     let private ruleDefinition statuses (id: string) node fields =
         let scope, rest =

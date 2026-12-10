@@ -225,7 +225,7 @@ let ``clip rolls evade before critical and reuses the outcome for repeats`` () =
 let ``unconditional invulnerability makes the clip a zero request without rolling`` () =
     let block =
         { Policy = { StatusPolicy.create "block" with Interceptors = [DamageInterceptor.incoming BlockDamage] }
-          Triggers = [] }
+          Triggers = []; DamageRateModifiers = [] }
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = RollHit
           EvadeChance = percent 50m; Marked = false; FinalReductions = []; RateBonuses = []; Hits = [] }
@@ -317,7 +317,7 @@ let ``hp defense and a composite value can supply separate skill scaling inputs`
     eq [ 200; 100; 250 ] (calculated events |> List.map (fun trace -> trace.Calculation.RequestedDamage))
 
 let private define id interceptors =
-    { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = [] }
+    { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = []; DamageRateModifiers = [] }
 
 [<Test>]
 let ``status changes affect later attacks and fixed-only modifiers avoid double application`` () =

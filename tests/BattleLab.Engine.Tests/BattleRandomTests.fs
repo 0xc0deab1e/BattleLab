@@ -256,7 +256,7 @@ let ``invalid dynamic probabilities and random pure filters return explicit erro
 let ``status-bound rolls keep distinct activation histories and trace instance IDs`` () =
     let status =
         { Policy = { StatusPolicy.create "defense" with StackPolicy = Independent }
-          Triggers = [ counter ] }
+          Triggers = [ counter ]; DamageRateModifiers = [] }
     let targets = { target Chosen with Limit = Some 1 }
     let effect =
         Sequence [

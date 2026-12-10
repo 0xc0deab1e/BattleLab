@@ -221,14 +221,14 @@ let private runStatusDemo () =
                 StackPolicy = RefreshDuration
                 Modifiers =
                     [ { Stat = SpeedStat; Amount = Rate(Rational.ofDecimal -0.9m); Condition = HasLivingOtherAlly } ] }
-          Triggers = [ reaction ] }
+          Triggers = [ reaction ]; DamageRateModifiers = [] }
 
     let immortal: EffectAst.StatusDefinition =
         { Policy =
             { StatusPolicy.create "immortal" with
                 Duration = OwnerTurnStart 1
                 Interceptors = [ DamageInterceptor.incoming (RetainHp 1) ] }
-          Triggers = [] }
+          Triggers = []; DamageRateModifiers = [] }
 
     let effects =
         Map [
@@ -319,7 +319,7 @@ let private runStatusDemo () =
 
 let private runDamageDemo () =
     let status id interceptors: EffectAst.StatusDefinition =
-        { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = [] }
+        { Policy = { StatusPolicy.create id with Interceptors = interceptors }; Triggers = []; DamageRateModifiers = [] }
 
     let shield = status "shield" [ DamageInterceptor.incoming AbsorbWithStatusValue ]
     let immortal = status "immortal" [ DamageInterceptor.incoming (RetainHp 1) ]
@@ -540,7 +540,7 @@ let private runApplicationDemo () =
           MaxHp = 100; BattleType = None }
     let status: EffectAst.StatusDefinition =
         { Policy = { StatusPolicy.create "mark" with Category = Debuff }
-          Triggers = [] }
+          Triggers = []; DamageRateModifiers = [] }
     let triggers = TriggerEvaluator.compileWithStatuses [ status ] []
     let choice = { SkillId = "cast"; BurstLevel = 0; Targets = [ "target" ] }
     let kind = StatusEffect "mark"
@@ -608,7 +608,7 @@ let private runModifierDemo () =
                     [ { Stat = SpeedStat
                         Amount = Rate(Rational.ofDecimal -0.9m)
                         Condition = OnApplication HasLivingOtherAlly } ] }
-          Triggers = [] }
+          Triggers = []; DamageRateModifiers = [] }
     let triggers = TriggerEvaluator.compileWithStatuses [ field ] []
     let r = Rational.ofInt
     let grant = ApplyDefinedStatus("holder", field.Policy.Id, "holder", r 0)

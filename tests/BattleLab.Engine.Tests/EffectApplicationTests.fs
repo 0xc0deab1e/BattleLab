@@ -10,7 +10,7 @@ let private r = Rational.ofInt
 let private rd = Rational.ofDecimal
 let private apply target command = ForTargets(Target.create target, command)
 let private onChosen policy effect = ForEachTarget(Target.create Chosen, Attempt(policy, effect))
-let private define policy = { Policy = policy; Triggers = [] }
+let private define policy = { Policy = policy; Triggers = []; DamageRateModifiers = [] }
 let private poison = define { StatusPolicy.create "poison" with Category = Debuff; StackPolicy = AddStacks 3 }
 let private frost = define { StatusPolicy.create "frost" with Category = Debuff; Duration = OwnerTurnEnd 2; StackPolicy = RefreshDuration }
 let private mark = define { StatusPolicy.create "mark" with Category = Unique }

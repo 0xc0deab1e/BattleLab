@@ -1415,6 +1415,12 @@ module Battle =
                               | UltimateSlot -> unit.UltimateSkill
                               | NumberedSlot number -> contract.SkillInSlot unit.Id number
                           candidate |> Option.filter (contract.HasSkill FollowUp unit.Id))
+                  DamageRatesFor = fun actor ->
+                      let fromStatuses =
+                          actor.Statuses |> Map.toList |> List.choose (fun (id, instances) ->
+                              if List.isEmpty instances then None
+                              else Map.tryFind id current.StatusDefinitions |> Option.bind _.DamageRates)
+                      fromStatuses @ (current.ActionContract |> Option.map _.EquipmentDamageRates |> Option.defaultValue [])
                   NextApplicationOrdinal = current.NextApplicationOrdinal }
             evaluate runtime current.State
             |> Result.mapError (fun error -> EffectFailed(action, error))
