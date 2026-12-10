@@ -155,8 +155,59 @@ const analysisDiagnostics = z.object({
         damageCoverage: damageCoverage.nullable()
     }))
 });
+const analysisEvent = z.object({
+    kind: z.enum(['skill_used', 'status_applied', 'status_removed', 'hp_changed',
+        'break_entered', 'break_recovered', 'unquantified_contact']),
+    actorId: z.string().optional(), skillId: z.string().optional(), actionKind: z.string().optional(), statusId: z.string().optional()
+});
+const occurrence = z.object({ event: analysisEvent, number: z.int().positive() });
+const eventRange = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('through_checkpoint') }),
+    z.object({ kind: z.enum(['before', 'after']), anchor: occurrence }),
+    z.object({ kind: z.literal('between'), first: occurrence, last: occurrence })
+]);
+const analysisMetric = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('count'), event: analysisEvent, range: eventRange.optional() }),
+    z.object({ kind: z.literal('state'), field: z.string(), actorId: z.string().optional(), teamId: z.string().optional(),
+        skillId: z.string().optional(), statusId: z.string().optional(), stat: z.string().optional() })
+]);
+type AnalysisExpression =
+    | { kind: 'occurs'; event: z.infer<typeof analysisEvent> }
+    | { kind: 'precedes'; first: z.infer<typeof occurrence>; last: z.infer<typeof occurrence> }
+    | { kind: 'compare'; metric: z.infer<typeof analysisMetric>; operator: 'eq' | 'lt' | 'lte' | 'gt' | 'gte';
+        value: number | z.infer<typeof rationalSchema> }
+    | { kind: 'and' | 'or'; items: AnalysisExpression[] }
+    | { kind: 'not'; item: AnalysisExpression };
+const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('occurs'), event: analysisEvent }),
+    z.object({ kind: z.literal('precedes'), first: occurrence, last: occurrence }),
+    z.object({ kind: z.literal('compare'), metric: analysisMetric, operator: z.enum(['eq', 'lt', 'lte', 'gt', 'gte']),
+        value: z.union([z.number(), rationalSchema]) }),
+    z.object({ kind: z.enum(['and', 'or']), items: z.array(expression).min(1).max(32) }),
+    z.object({ kind: z.literal('not'), item: expression })
+]));
+const namedCondition = z.object({ name: z.string(), condition: expression,
+    scope: z.enum(['final', 'ever', 'always']).optional(), checkpointAfter: occurrence.optional() });
+const analyzeConditions = z.object({
+    op: z.literal('analyze_conditions'), mode: z.enum(['seed', 'exact']), documents: documentListSchema,
+    horizon: z.object({ maxDepth: z.int().min(0).max(250) }),
+    budget: z.object({ maxNodes: z.int().positive().optional(), maxAttempts: z.int().positive().optional(),
+        maxSplits: z.int().nonnegative().optional() }).optional(),
+    goals: z.array(namedCondition).min(1).max(16), constraints: z.array(namedCondition).max(16).optional()
+});
+const analysisConditionsResult = analysisDiagnostics.extend({
+    kind: z.literal('analysis_conditions'), input: analyzeConditions,
+    statistics: z.union([
+        z.object({ complete: z.boolean(), visited: natural, completedPaths: z.int(), incompletePaths: z.int(),
+            policyRejectedPaths: z.int(), pathsWithUnquantifiedDamage: z.int(), successPaths: z.int(),
+            failurePaths: z.int(), indeterminatePaths: z.int(), constraintExcludedPaths: z.int(), noValidActionPaths: z.int() }),
+        z.object({ complete: z.boolean(), determinate: z.boolean(), success: rationalSchema, failure: rationalSchema, total: rationalSchema,
+            unexplored: rationalSchema, error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,
+            indeterminate: rationalSchema, successLowerBound: rationalSchema, successUpperBound: rationalSchema })
+    ])
+});
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis, outerplaneImport, analysisDiagnostics,
+    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
@@ -191,6 +242,7 @@ export type Handle = string;
 export type Request =
     | ImportRequest
     | z.infer<typeof diagnosticRequest>
+    | z.infer<typeof analyzeConditions>
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }

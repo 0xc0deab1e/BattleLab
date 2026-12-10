@@ -12,7 +12,7 @@
 | 콘텐츠 | [OUTERPLANE 캐릭터 정의](../content/packs/outerplane/units/) 및 등록 시나리오, 출처·관측 기록, 피해 데이터 변환 | 계수·효과·강화 단계 및 장비/초월의 완전성; 등록 수가 정확성이나 지원 완료를 뜻하지 않음 |
 | 분석 | 조건·측정·최적화, 행동 정책, 종료 경계와 중간 상태 시작, 입력 Sweep 및 후보 극값·구간, Seed 분석, 정확 확률 탐색, Expectimax 및 Expectiminimax | 선언적 조건 모델, 반례 설명, 장비·파티 및 제약 최적화, 대규모 탐색 효율 |
 | 계정 Import | 로컬 JSON 정규화·스탯 조립, 브라우저 편성 연동, 부분 결과 진단 | 실제 계정과 계산의 대조, 매핑·전투 옵션 확대, 수집 및 갱신 |
-| UI·실행 | 브라우저 시나리오 빌더, 콘텐츠 라이브러리, 속도·게이지 비교, Native/WASM 실행 | 고급 분석 조건과 결과의 표현, 장시간 분석 UX, 중앙 저장·서버 운영 |
+| UI·실행 | 브라우저 시나리오 빌더, 콘텐츠 라이브러리, 속도·게이지 비교, Native/WASM 실행, A2.2 [선언적 분석 Runtime 계약](ANALYSIS_RUNTIME_AST.md) | 분석 조건 편집 UI, 장시간 분석 UX, 중앙 저장·서버 운영 |
 | 검증 | NUnit·FsCheck, GitHub Actions의 Native 테스트·웹 빌드·Native/WASM/라이브러리 비교, 선택적 확장 UI 검증 | 게임 관측 회귀, 콘텐츠 의미 검증, 변경별 적정 검증 범위 |
 | 성능 | BenchmarkDotNet, 브라우저 Interpreter/AOT+Trimming 초기 비교 | 동일 조건 반복 측정, 할당 및 DTO/Interop 비용 분리, 탐색 프로파일 |
 

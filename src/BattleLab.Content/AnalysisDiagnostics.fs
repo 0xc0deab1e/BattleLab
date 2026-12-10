@@ -38,6 +38,11 @@ type AnalysisCounterexample =
 
 type DiagnosticSearchReport =
     { Statistics: SearchStatistics
+      SuccessPaths: int
+      FailurePaths: int
+      IndeterminatePaths: int
+      ConstraintExcludedPaths: int
+      NoValidActionPaths: int
       Counterexamples: AnalysisCounterexample list }
 
 [<RequireQualifiedAccess>]
@@ -110,19 +115,44 @@ module AnalysisDiagnostics =
         issue |> Option.map (fun item ->
             counterexample scenario (DiagnosticReplay.Exact(leaf.Weight, leaf.Route)) item checks leaf.History)
 
-    let search settings limits conditions (scenario: Scenario) =
+    let searchWithConstraints settings limits constraints conditions (scenario: Scenario) =
         Scenario.prepare scenario
         |> Result.bind (fun simulation ->
             let examples = ResizeArray<AnalysisCounterexample>()
+            let mutable success, failure, indeterminate, excluded, noAction = 0, 0, 0, 0, 0
             let retain representative =
                 if not (examples |> Seq.exists (fun previous -> previous.Reason = representative.Reason)) then
                     examples.Add representative
-            let visit history = inspect scenario conditions history |> Option.iter retain
-            Search.visitSelecting None settings visit visit limits (SearchStart.Simulation simulation)
+            let visit history =
+                let eligibility = evidence constraints history
+                let replay = DiagnosticReplay.Seed scenario.Seed
+                let assessment, checks =
+                    if eligibility |> List.exists (fun check -> check.Verdict = Verdict.No) then
+                        Some DiagnosticReason.ConstraintExcluded, eligibility
+                    elif not eligibility.IsEmpty then reason eligibility history, eligibility
+                    else
+                        let goals = evidence conditions history
+                        reason goals history, goals
+                match assessment with
+                | None -> success <- success + 1
+                | Some cause ->
+                    match cause with
+                    | DiagnosticReason.ConstraintExcluded -> excluded <- excluded + 1
+                    | DiagnosticReason.UnquantifiedDamage | DiagnosticReason.Indeterminate -> indeterminate <- indeterminate + 1
+                    | DiagnosticReason.NoValidAction -> noAction <- noAction + 1
+                    | _ -> failure <- failure + 1
+                    retain (counterexample scenario replay cause checks (Some history))
+            let rejected history = inspect scenario conditions history |> Option.iter retain
+            Search.visitSelecting None settings visit rejected limits (SearchStart.Simulation simulation)
             |> Result.mapError (sprintf "%A")
             |> Result.map (fun stats ->
                 if stats.NodeLimitReached then
                     retain (counterexample scenario (DiagnosticReplay.Seed scenario.Seed) (DiagnosticReason.LimitReached "nodes") [] None)
                 if stats.IncompletePaths > 0 then
                     retain (counterexample scenario (DiagnosticReplay.Seed scenario.Seed) (DiagnosticReason.LimitReached "before_window") [] None)
-                { Statistics = stats; Counterexamples = List.ofSeq examples }))
+                { Statistics = stats; Counterexamples = List.ofSeq examples
+                  SuccessPaths = success; FailurePaths = failure; IndeterminatePaths = indeterminate
+                  ConstraintExcludedPaths = excluded; NoValidActionPaths = noAction }))
+
+    let search settings limits conditions scenario =
+        searchWithConstraints settings limits [] conditions scenario
