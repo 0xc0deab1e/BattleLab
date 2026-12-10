@@ -1,0 +1,3 @@
+(status summer-ember-ee-main-legacy
+ (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+ (damage_rate_modifier fire-target (when (element_is target fire)) 230))

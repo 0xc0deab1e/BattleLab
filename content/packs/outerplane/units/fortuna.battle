@@ -60,6 +60,15 @@
  (unlock (growth 4) execution-of-discipline (trigger fortuna-growth-4 entered_battle owner 1 (sequence (each allies (apply fortuna-growth-effectiveness)))))
  (unlock (growth 6) execution-of-discipline (trigger fortuna-growth-6 entered_battle owner 1 (sequence (each allies (apply fortuna-growth-effectiveness)) (targets self (ap 25)))))
 
+ (unlock (equipment fortuna-ee) execution-of-discipline
+   (trigger fortuna-ee-team-rate entered_battle owner 1 (targets allies (apply fortuna-ee-bleeding-target-rate))))
+ (unlock (equipment fortuna-ee-plus10) execution-of-discipline
+   (trigger fortuna-ee-team-rate entered_battle owner 1 (targets allies (apply fortuna-ee-bleeding-target-rate))))
+ (unlock (equipment fortuna-ee (enhancement 10)) execution-of-discipline
+   (trigger fortuna-ee-dot-rate entered_battle owner 1 (targets self (apply fortuna-ee-bleed-damage))))
+ (unlock (equipment fortuna-ee-plus10) execution-of-discipline
+   (trigger fortuna-ee-dot-rate entered_battle owner 1 (targets self (apply fortuna-ee-bleed-damage))))
+
  ; chain-dependencies: fortuna-bleed outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)

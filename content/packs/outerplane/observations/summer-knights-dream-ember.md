@@ -41,3 +41,7 @@ Outerpedia GV 1.11.801 [효과 원본](https://github.com/Sevih/outerpedia/blob/
 ### D11.4: 전용장비 기본 보스 피해율
 
 GV 1.11.801 `BID_CEQUIP_2000106`의 `MY_TEAM`, `OWNER_ELEMENT=1`, `BT_DMG_TO_BOSS` +500‰를 정수 피해율에 연결한다. 정규 기본 ID(명시 강화 포함)와 두 +10 별칭은 같은 진입 효과를 공급한다. 수속성 실행자(자신 포함)와 보스 대상의 조합마다 판정하며, 화속성 대상의 주 스탯과 S3 고정 피해는 변경하지 않는다. 푸른 열정은 별도 +10 효과다.
+
+## D15 전용장비 주옵션
+
+GV 1.11.801 [강화 테이블](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json) 2000106과 [원본 효과](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json) `BID_CEQUIP_MAIN_DMG_WATER`를 대조했다. 원본 1~11단계(+0~+10)는 `ME / SKT_ALL / TARGET_ELEMENT=2`의 화속성 피해 +170/175/180/185/191/197/203/209/216/223/230‰다. 정수 피해 요청으로만 전달하며 정적 입력의 `damage_increase`는 수정하지 않는다. 장비 문서는 캐릭터 카탈로그 의존성에 포함된다. 명시 강화의 최상위 조건과 +10 두 별칭은 같은 요청에 중복되지 않는다. 보스 팀 효과·푸른 열정·S3 고정 피해는 별개다. 역사적 미구현 목록과 별개로 D11.4 보스 팀 효과, D12 +10 푸른 열정 효과, D15 주옵션은 모두 현재 구현에 연결되어 있다.

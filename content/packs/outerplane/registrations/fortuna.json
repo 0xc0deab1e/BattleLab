@@ -17,7 +17,9 @@
         "outerplane/outerplane-heal-block",
         "outerplane/outerplane-penetration-up",
         "outerplane/outerplane-speed-down",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/fortuna-ee-bleeding-target-rate",
+        "outerplane/fortuna-ee-bleed-damage"
       ],
       "profile": {
         "element": "water",
@@ -41,7 +43,7 @@
         "https://annoucements.outerplane.major7.kr/2026/01/26/pn/"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); 전용장비 기본 일반 출혈 대상 팀 정수 피해율 +50%, +10 아군 일반 출혈 피해 +50%",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
@@ -60,10 +62,10 @@
         },
         {
           "subject": "DoT 계열 면역/증감·기존 부여 동적 교체",
-          "specification": "EE 피해 보정과 +10 아군 출혈 대미지 +50%는 조건부 팀/계열 정책이 없어서 제외. 타 출처 출혈 여부를 통합 조회하지 않으므로 현 S3 후속타의 출혈 조건은 포르투나의 자체 출혈에 한한다.",
+          "specification": "일반 출혈 대상 팀 정수 피해율 및 +10 일반 출혈 피해는 구현. 자체 출혈만 확인하는 S3 후속타의 원본 조건, 사망·후발 진입·중복 제공자 경계 및 비정수 피해 범위는 별도 확인 필요.",
           "missing": "DoT 계열 면역/증감·기존 부여 동적 교체",
           "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "EE 피해 보정과 +10 아군 출혈 대미지 +50%는 조건부 팀/계열 정책이 없어서 제외. 타 출처 출혈 여부를 통합 조회하지 않으므로 현 S3 후속타의 출혈 조건은 포르투나의 자체 출혈에 한한다.",
+          "impact": "일반 출혈 대상 팀 정수 피해율 및 +10 일반 출혈 피해는 구현. 자체 출혈만 확인하는 S3 후속타의 원본 조건, 사망·후발 진입·중복 제공자 경계 및 비정수 피해 범위는 별도 확인 필요.",
           "observation": "observations/fortuna.md"
         },
         {
@@ -139,6 +141,56 @@
       "observations": [
         "observations/fortuna.md"
       ]
+    },
+    {
+      "id": "fortuna-ee-bleeding-target-rate",
+      "kind": "status",
+      "name": "fortuna-ee-bleeding-target-rate",
+      "file": "statuses/fortuna-ee-bleeding-target-rate.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "포르투나 전용장비: 일반 출혈 피해 보정",
+      "observations": [
+        "observations/fortuna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV1.11.801 장비·강화·효과 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "fortuna-ee-bleed-damage",
+      "kind": "status",
+      "name": "fortuna-ee-bleed-damage",
+      "file": "statuses/fortuna-ee-bleed-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
+      "scope": "포르투나 전용장비: 일반 출혈 피해 보정",
+      "observations": [
+        "observations/fortuna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV1.11.801 장비·강화·효과 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ]
 }

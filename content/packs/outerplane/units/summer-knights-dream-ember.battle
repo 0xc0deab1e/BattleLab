@@ -120,6 +120,12 @@
    (trigger ee-team-damage entered_battle owner 1 (targets allies (apply summer-ember-ee-team-boss-damage))))
  (unlock (equipment summer-ember-ee-plus10) dolphin-charge
    (trigger ee-team-damage entered_battle owner 1 (targets allies (apply summer-ember-ee-team-boss-damage))))
+ (unlock (equipment summer-knights-dream-ember-ee) dolphin-charge
+   (trigger ee-main-canonical entered_battle owner 1 (targets self (apply summer-ember-ee-main-equipped))))
+ (unlock (equipment summer-knights-dream-ember-ee-plus10) dolphin-charge
+   (trigger ee-main-legacy entered_battle owner 1 (targets self (apply summer-ember-ee-main-legacy))))
+ (unlock (equipment summer-ember-ee-plus10) dolphin-charge
+   (trigger ee-main-legacy entered_battle owner 1 (targets self (apply summer-ember-ee-main-legacy))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
