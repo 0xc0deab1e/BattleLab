@@ -43,12 +43,17 @@
  (unlock (growth 6) vroom-dead (trigger mero-entry-ap entered_battle owner 1  (targets self (ap 25))))
  (passive (trigger mero-mark-heal healed any unlimited (target owner) (when (> event_hp_after event_hp_before)) (targets self (apply mero-healing-readiness))))
  (passive (trigger mero-release-heal turn_ended ally unlimited (when (has_status owner mero-healing-readiness)) (each self (lower_cooldown chainsaw-girl 1) (force_remove mero-healing-readiness))))
- ; chain-dependencies: outerplane-chain-transcendent-wg
+ ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-marked
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   ; 2000040_chain_1_1: 2-turn Marked after the Companion attack; a multi-contact recipient is unconfirmed.
+   (effect chain-marked
+     (when (and (> chain_position 0)
+                (and (= (target_count enemies) 1) (= (target_count (life (contacts action) any)) 1)))
+       (each (where (contacts action) (> (stat target hp) 0)) (attempt outerplane-chain-marked skip normal check (apply outerplane-chain-marked)))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
    (level 2 (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
    (level 3)

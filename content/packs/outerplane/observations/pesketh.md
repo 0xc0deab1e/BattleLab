@@ -27,3 +27,7 @@
 
 - 고정 GV1.11.801 `BID_CEQUIP_MAIN_DMG_EARTH`의 강화 +10(원본 level 11) 피해 +230‰를 수속성 표적 정량 공격에 가산합니다. [강화 테이블](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json)과 [버프 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)을 대조했습니다. 조립 스탯에 미포함인 전투 효과여서 수동·Import 둘 다 적용합니다.
 - 강화 +0~+9는 현재 전투 장비 식별자로 구분되지 않습니다. 보조 AP, 비정량·주기 피해는 제외합니다.
+
+## D11.1 체인 표식
+
+GV 1.11.801 `2000041_chain_1_1`: 체인 공격 뒤 생존 적과 실제 접촉이 각각 1개일 때에만 2턴 표식을 시도합니다. 복수 접촉 수신자·복수 표식 우선순위는 미확인입니다. [적용/보류 및 피해 검증](../../../../docs/OUTERPLANE_D111_MARKED.md).

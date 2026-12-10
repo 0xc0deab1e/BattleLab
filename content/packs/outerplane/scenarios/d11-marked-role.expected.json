@@ -1,0 +1,7 @@
+{
+  "seed": "23",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"r": 6566, "i": 4703, "u": 10000, "v": 10000, "e": 8850},
+  "skills": ["d11-marked", "chain-strike", "chain-strike", "chain-strike", "chain-strike"]
+}

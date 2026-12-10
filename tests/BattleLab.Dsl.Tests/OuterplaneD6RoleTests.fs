@@ -151,3 +151,95 @@ let findWeaknessFormulaReadsOnlyActiveTargetAndExpiresAfterTwoHolderTurns () =
     eq 100 (loss full "u" "e") // status granted; this unrelated formula has no integration
     eq (Some 1) (status (findWeakness "dianne" "r d u v" 3) "d" findWeaknessId)
     eq None (status (findWeakness "dianne" "r d u v" 4) "d" findWeaknessId)
+
+let private markedId = "outerplane-chain-marked"
+let private markedDocs =
+    lazy (
+        (Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") |> Array.sort |> Array.map doc |> Array.toList)
+        @ (["lily";"mero";"monad-iota";"pesketh";"tamara"]
+           |> List.map (fun id -> doc (Path.Combine(root, "units", id + ".battle")))))
+
+let private markedBattle source =
+    ("marked.battle", source) :: markedDocs.Value |> Dsl.loadMany |> ok |> Scenario.run |> ok
+
+[<TestCase("lily", 1)>]
+[<TestCase("mero", 3)>]
+[<TestCase("monad-iota", 3)>]
+[<TestCase("pesketh", 2)>]
+[<TestCase("tamara", 3)>]
+let markedCompanionRequiresAnUnambiguousLiveContactAndAppliesAfterAttack (actor:string) growth =
+    let fixture =
+        File.ReadAllText(Path.Combine(root, "scenarios/d11-marked-role.battle"))
+            .Replace("fighter r lily blue (growth 1)", $"fighter r {actor} blue (growth {growth})")
+    for mode in (if actor = "monad-iota" then ["one";"many";"immune";"killed"] else ["one";"many";"immune"]) do
+        let setup =
+            match mode with
+            | "many" -> "(fighter f d11-target red (weakness_gauge 20))"
+            | _ -> ""
+        let state =
+            match mode with
+            | "killed" -> "(hp 1)"
+            | _ -> ""
+        let result =
+            let input = fixture.Replace("(fighter e d11-target red (weakness_gauge 20))", $"(fighter e d11-target red (weakness_gauge 20) {state}) {setup}")
+            let withMode =
+                if mode = "immune" then input.Replace("(skill wait (input_targets none))", "(passive (trigger immunity entered_battle owner 1 (targets self (apply outerplane-debuff-immunity)))) (skill wait (input_targets none))")
+                else input
+            withMode |> markedBattle
+        let grant =
+            result.Events |> List.tryFindIndex (function StatusApplied("e",key,_) when key = markedId -> true | _ -> false)
+        if mode = "one" then
+            let contact = result.Events |> List.findIndexBack (function
+                | AttackHit info -> info.Result.Context.SourceId = "r" && info.TargetId = "e"
+                | UnquantifiedAttackHit(t,"e",_) -> t.Action.ActorId = "r"
+                | _ -> false)
+            let next = result.Events |> List.findIndex (function
+                | SkillUsed t -> t.Action.ActorId = "i"
+                | _ -> false)
+            Assert.That(grant.Value, Is.GreaterThan(contact))
+            Assert.That(grant.Value, Is.LessThan(next))
+            eq (Some 2) (status result "e" markedId)
+            eq 1150 (result.Events |> List.sumBy (function AttackHit hit when hit.Result.Context.SourceId = "i" -> hit.HpLost | _ -> 0))
+        else
+            eq None grant
+            eq None (status result "e" markedId)
+            if mode = "many" then eq None (status result "f" markedId)
+
+[<TestCase("none", "x", "x", 1250)>]
+[<TestCase("one", "x", "y", 1437)>]
+[<TestCase("many", "x", "x", 1250)>]
+[<TestCase("many", "y", "y", 1437)>]
+[<TestCase("dead", "x", "x", 1250)>]
+let markedPeskethSelectedAttackRedirectsOnlyAUniqueLivingMark (mode:string) (original:string) (actual:string) damage =
+    let target flag = if flag then "d11-flagged" else "d11-sentinel"
+    let y = target (mode <> "none")
+    let z = target (mode = "many")
+    let death = if mode = "dead" then "(passive (trigger die entered_battle owner 1 (targets self (defeat synthetic))))" else ""
+    let result = markedBattle $"""
+(rule d11-witness (scope unit)
+ (passive (trigger respond attack_hit enemy (per_action 1) (target owner) (targets self (ap 1)))))
+(unit d11-sentinel (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+(unit d11-flagged (stats (speed 1) (max_hp 10000))
+ (passive (trigger flag entered_battle owner 1 (targets self (apply {markedId}))))
+ {death}
+ (skill wait (input_targets none)))
+(scenario (seed 12) (max_turns 1) (enable_rule d11-witness)
+ (fighter a pesketh blue (gauge 100) (growth 2) (attack 1000) (critical_rate 0%%))
+ (fighter x d11-sentinel red (weakness_gauge 20))
+ (fighter y {y} red (weakness_gauge 20))
+ (fighter z {z} red (weakness_gauge 20))
+ (act a wire-bind {original}))
+"""
+    let trace = result.Events |> List.pick (function SkillUsed t -> Some t | _ -> None)
+    eq [original] trace.Action.Choice.Targets
+    let hits = result.Events |> List.choose (function AttackHit info -> Some info | _ -> None)
+    eq [actual] (hits |> List.map _.TargetId |> List.distinct)
+    eq damage (hits |> List.sumBy _.HpLost)
+    for hit in hits do
+        eq (Some trace.Id) (hit.Result.Context.Origin |> Option.map _.Id)
+        eq false hit.Result.Context.Profile.Policy.IsArea
+    eq [(actual,20,19,Some trace.Id)]
+        (result.Events |> List.choose (function WeaknessGaugeChanged(id,before,after,action) -> Some(id,before,after,action) | _ -> None))
+    eq 1 result.State.Units[actual].ActionPoints
+    for other in ["x";"y";"z"] |> List.filter ((<>) actual) do
+        eq 0 result.State.Units[other].ActionPoints
