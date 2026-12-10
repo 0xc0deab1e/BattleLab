@@ -249,6 +249,7 @@ module internal OuterplaneImport =
                  "skillLevels",array number skills
                  "levels",levels
                  "equipment",array str equipment
+                 if not talismanEquipment.IsEmpty then "sharedEquipment",array str talismanEquipment
                  if not equipmentRanks.IsEmpty then "equipmentRanks",obj equipmentRanks
                  "gear",array (fun (item: ItemInstance, definition: EquipmentIdentity, level) ->
                     obj ["definitionId",intNode item.DefinitionId; "slot",(if isNull definition then null else str definition.Slot)

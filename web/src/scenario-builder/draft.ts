@@ -14,7 +14,7 @@ const stats = z.partialRecord(z.enum(statFields.map(([key]) => key)), z.string()
 const participant = z.object({
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),
     levels: z.record(z.string(), z.string()), equipment: z.array(z.string()),
-    equipmentRanks: equipmentRanksSchema.optional(),
+    equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),
     immunity: z.array(z.string()), restrictions: z.array(z.string()),
     imported: z.object({ version: importVersionSchema, evidence: z.string(), progress: importProgressSchema,
         definitionId: z.int(), effectiveDefinitionId: z.int(), gear: z.array(importGearSchema), complete: z.boolean(),
@@ -41,7 +41,7 @@ export function ownedParticipant(row: OwnedCharacter, version: OuterplaneImport[
         stats: stats.parse({ ...row.stats, growth: String(row.progress.displayStars) }),
         levels: Object.fromEntries(Object.entries(row.levels).map(([id, level]) => [id, String(level)])),
         equipment: row.equipment,
-        equipmentRanks: row.equipmentRanks,
+        equipmentRanks: row.equipmentRanks, sharedEquipment: row.sharedEquipment,
         imported: { version, evidence: row.evidence, progress: row.progress, gear: row.gear, complete: row.complete,
             definitionId: row.definitionId, effectiveDefinitionId: row.effectiveDefinitionId,
             diagnostics: row.diagnostics.map(diagnostic => diagnostic.code), assumptions: row.assumptions, unsupported: row.unsupported }
@@ -105,6 +105,8 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
         });
         if (levels.length) fields.push('(levels ' + levels.join(' ') + ')');
         const equipment = p.equipment.map(id => {
+            if (p.sharedEquipment?.includes(id) && !catalog.equipment.some(row => row.id === id))
+                throw new Error(`${p.id}에 장착된 ${id}의 공통 장비 문서를 선택하거나 해당 장비 효과를 비활성화하세요.`);
             const rank = p.equipmentRanks?.[id];
             const qualifiers = [rank?.stars === undefined ? '' : `(stars ${number(String(rank.stars), nat)})`,
                 rank?.enhancement === undefined ? '' : `(enhancement ${number(String(rank.enhancement), nat)})`].filter(Boolean);

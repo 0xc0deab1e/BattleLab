@@ -3,7 +3,9 @@ import { Library } from 'lucide-react';
 import { Badge, Button } from '../shared/ui';
 import { notifyFailure } from '../shared/FailureToasts';
 import { readIndex } from './library';
-import type { LibraryIndex } from './manifest';
+import type { Entry, LibraryIndex } from './manifest';
+
+const kindLabels = { unit: '캐릭터', status: '상태', equipment: '공통 장비', rules: '자원 규칙', chain_opener: '체인 개시' } satisfies Record<Entry['kind'], string>;
 
 export function LibraryPicker({ busy, selected, select, remove }: {
     busy: boolean; selected: string[];
@@ -15,6 +17,7 @@ export function LibraryPicker({ busy, selected, select, remove }: {
     const [error, setError] = useState('');
     const [pack, setPack] = useState('');
     const [search, setSearch] = useState('');
+    const [kind, setKind] = useState<Entry['kind']>('unit');
     async function open() {
         if (index || loading) return;
         setLoading(true); setError('');
@@ -28,7 +31,7 @@ export function LibraryPicker({ busy, selected, select, remove }: {
     }
     const query = search.trim().toLocaleLowerCase();
     const rows = index?.packs.filter(row => !pack || row.id === pack).flatMap(row => row.entries
-        .filter(entry => entry.kind === 'unit' && [entry.id, entry.name, ...Object.values(entry.localizedNames ?? {})]
+        .filter(entry => entry.kind === kind && [entry.id, entry.name, ...Object.values(entry.localizedNames ?? {})]
             .some(label => label.toLocaleLowerCase().includes(query)))
         .map(entry => ({ pack: row, entry }))) ?? [];
 
@@ -41,9 +44,12 @@ export function LibraryPicker({ busy, selected, select, remove }: {
                 <label>패키지<select aria-label="콘텐츠 패키지" value={pack} onChange={event => setPack(event.target.value)}>
                     <option value="">모든 패키지</option>{index.packs.map(item => <option key={item.id} value={item.id}>{item.name} · {item.version}</option>)}
                 </select></label>
-                <label>캐릭터 검색<input aria-label="캐릭터 검색" value={search} onChange={event => setSearch(event.target.value)}/></label>
+                <label>콘텐츠 유형<select value={kind} onChange={event => setKind(event.target.value as Entry['kind'])}>
+                    {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select></label>
+                <label>{kindLabels[kind]} 검색<input aria-label={kindLabels[kind] + ' 검색'} value={search} onChange={event => setSearch(event.target.value)}/></label>
             </div>
-            {!rows.length && <p className="muted">조건에 맞는 등록 캐릭터가 없습니다.</p>}
+            {!rows.length && <p className="muted">조건에 맞는 등록 문서가 없습니다.</p>}
             <div className="library-rows">{rows.map(({ pack, entry }) => {
                 const ref = pack.id + '/' + entry.id;
                 return <article className="definition-detail library-entry" key={ref}>
@@ -62,8 +68,10 @@ export function LibraryPicker({ busy, selected, select, remove }: {
                         </div>)}
                     </details>
                     <div className="builder-tools">
-                        <Button variant="outline" size="compact" disabled={busy} onClick={() => select(ref, false)}>라이브러리 정의 조회</Button>
-                        <Button size="compact" disabled={busy} onClick={() => select(ref, true)}>라이브러리 참가 추가</Button>
+                        <Button variant="outline" size="compact" disabled={busy} onClick={() => select(ref, false)}>
+                            {entry.kind === 'unit' ? '라이브러리 정의 조회' : '문서 선택'}
+                        </Button>
+                        {entry.kind === 'unit' && <Button size="compact" disabled={busy} onClick={() => select(ref, true)}>라이브러리 참가 추가</Button>}
                     </div>
                 </article>;
             })}</div>

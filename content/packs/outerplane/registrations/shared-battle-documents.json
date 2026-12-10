@@ -1,0 +1,49 @@
+{
+  "entries": [
+    {
+      "id": "class-ap-gv1.11.801",
+      "kind": "rules",
+      "name": "직업별 AP 규칙",
+      "file": "rules/class-ap-gv1.11.801.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": ["docs/OUTERPLANE_D7_FOLLOWUP.md"],
+      "baseline": "GV 1.11.801",
+      "scope": "기존 D5 직업별 AP 규칙의 명시적 공급",
+      "evidence": [{"rule": "D5에 선언된 범위", "level": "SourceDerived"}],
+      "limitations": ["필요한 규칙을 시나리오에서 활성화해야 합니다."],
+      "omissions": []
+    },
+    {
+      "id": "pve-observed-cp-gv1.11.801",
+      "kind": "rules",
+      "name": "관측 편성 CP 규칙",
+      "file": "rules/pve-observed-cp-gv1.11.801.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": ["docs/OUTERPLANE_D7_FOLLOWUP.md"],
+      "baseline": "GV 1.11.801",
+      "scope": "기존 관측 기반 단독 속성 CP 규칙의 명시적 공급",
+      "evidence": [{"rule": "D5에 선언된 조건 범위", "level": "SourceDerived"}],
+      "limitations": ["편성 조건과 활성화 선언이 있는 경우에만 적용합니다."],
+      "omissions": []
+    },
+    {
+      "id": "outerplane-pve-chain-open",
+      "kind": "chain_opener",
+      "name": "관측 PvE 체인 개시",
+      "file": "rules/outerplane-pve-chain-open.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": ["docs/OUTERPLANE_D7_FOLLOWUP.md"],
+      "baseline": "GV 1.11.801",
+      "scope": "기존 D6 체인 개시 정의의 명시적 공급",
+      "evidence": [{"rule": "생존 4명과 50 CP인 관측 사례", "level": "SourceDerived"}],
+      "limitations": ["명시적 참가자 지정과 활성화 선언이 필요합니다."],
+      "omissions": []
+    }
+  ]
+}

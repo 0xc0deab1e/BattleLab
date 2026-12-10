@@ -96,6 +96,7 @@ module internal Projection =
         obj ["kind",str "catalog"; "units",array unit catalog.Units
              "equipment",array (fun ((gear: EquipmentDefinition),p) ->
                  obj ["id",str gear.Id; "displayName",optional str gear.DisplayName; "location",location p]) catalog.Equipment
+             "rules",array (fun ((rule: SharedRule),p) -> obj ["id",str rule.Id; "location",location p]) catalog.Rules
              "chainOpeners",array (fun ((opener: ChainOpenerDefinition),p) ->
                  obj ["id",str opener.Id; "cpCost",intNode opener.CpCost; "memberCount",intNode opener.MemberCount
                       "memberSkill",str opener.MemberSkill; "requiresAction",flag opener.RequiresAction

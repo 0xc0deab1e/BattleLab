@@ -35,6 +35,8 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 `import_outerplane`은 `files: [{ file, source }]`, `version: { schema, resource, hash }`, 선택 입력 `overrides: [{ position, level }]`을 받는다. `position`은 해당 요청의 정규화된 목록에서 1부터 시작하는 순번이다. 응답에 전체 보유 아이템이나 계정 인스턴스 ID를 포함하지 않는다. Import는 파일당 4 MiB, 합계 16 MiB, 최대 32개 파일을 허용한다. DSL과 Import의 한도는 별도 계약을 사용한다.
 
+Import 응답의 선택 필드 `sharedEquipment`는 기존 `equipment` 목록에서 공통 전투 효과 정의가 필요한 ID를 식별한다. 빌더에서 해당 공통 장비 문서를 명시적으로 선택하거나 참가자의 **공통 장비 효과** 체크를 해제한다. 체크를 해제하면 생성 DSL에서 해당 장비 효과만 빠진다. Import가 이미 조립한 스탯, 장비 상세, 강화 정보는 유지된다. 기존 장비 게이트는 이전과 동일하게 처리한다. [빌더에서 문서 선택](SCENARIO_BUILDER_GUIDE.md#등록된-정의-사용)
+
 ## 검증
 
 합성 테스트는 외부 자료 없이 실행한다.

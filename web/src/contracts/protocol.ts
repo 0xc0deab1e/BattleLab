@@ -16,7 +16,7 @@ const ownedCharacter = z.object({
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
     stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
     skillLevels: z.array(z.int().nullable()), levels: z.record(z.string(), z.int()), equipment: z.array(z.string()),
-    equipmentRanks: equipmentRanksSchema.optional(),
+    equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
     assumptions: z.array(z.string()), unsupported: z.array(z.string())
 });
@@ -57,6 +57,7 @@ const unitDefinition = z.object({
 });
 const catalog = z.object({ kind: z.literal('catalog'), units: z.array(unitDefinition),
     equipment: z.array(z.object({ id: z.string(), displayName: z.string().nullable(), location: locationSchema })).default([]),
+    rules: z.array(z.object({ id: z.string(), location: locationSchema })).default([]),
     chainOpeners: z.array(z.object({ id: z.string(), cpCost: z.int().nonnegative(), memberCount: z.int().positive(),
         memberSkill: z.string(), requiresAction: z.boolean(), normalTurnOnly: z.boolean(), location: locationSchema })).optional(),
     statuses: z.array(z.object({ id: z.string(), location: locationSchema, duration: durationSchema })),

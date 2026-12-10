@@ -464,6 +464,8 @@ C1의 획득 규칙을 참가 공격에 적용할 때는 `(event_action_kind cha
 
 ### 팩 공통 자원 규칙
 
+공통 장비, 자원 규칙, 체인 개시의 정의 문서는 [라이브러리](CONTENT_LIBRARY_GUIDE.md)에서 시나리오별로 선택할 수 있다. 실행에서는 참가자의 `(equipment ...)`와 시나리오의 `enable_rule`, `enable_chain`을 각각 작성한다. 정의만 공급한 규칙과 체인은 활성화되지 않는다. 작성하는 편성의 CP와 모드별 사용 조건은 시나리오에서 명시한다.
+
 `(rule ID (scope unit|team) (passive TRIGGER) ...)`는 독립 효과 Trigger를 팩 문서에 정의한다. 시나리오의 `(enable_rule ID [(team TEAM)] [(except FIGHTER ...)])`에서 활성화한다. 팀을 생략하면 양 팀이 대상이다. 같은 시나리오에서 ID 하나를 한 번 활성화한다. 공통 규칙에서 직업·속성·편성은 기존 `battle_type`, `element_is`, `same_element`, `target_count` 등으로 조건을 지정한다.
 
 ```lisp

@@ -3,12 +3,40 @@ module BattleLab.Dsl.SharedResourceRuleTests
 open BattleLab.Content
 open BattleLab.Dsl.Tests
 open BattleLab.Engine
+open BattleLab.Dsl
 open NUnit.Framework
 
 let private run source = load source |> ok |> Scenario.run |> ok
 let private ap id (state: BattleState) = state.Units[id].ActionPoints
 let private wg id (state: BattleState) = state.Units[id].WeaknessGauge.Value.Current
 let private cp (state: BattleState) = Map.tryFind "blue" state.TeamChainPoints |> Option.defaultValue 0
+
+[<Test>]
+let suppliedDefinitionsRemainInactiveUntilTheScenarioSelectsThem () =
+    let rules = "resource.battle", """
+      (rule bonus (scope unit) (passive (trigger enter entered_battle owner 1 (targets self (ap 2)))))
+      (rule other (scope team) (passive (trigger enter entered_battle owner 1 (targets self (cp 4)))))
+    """
+    let chain = "chain.battle", "(chain_opener open-chain (chain_cost 1) (member_count 1) (member_skill wait))"
+    let scenario rule = "battle.battle", $"""
+      (unit idle (stats (speed 100) (max_hp 100)) (skill wait (input_targets none)))
+      (scenario (seed 4) (max_turns 1) {rule}
+        (fighter a idle blue (gauge 100)) (fighter x idle red) (act a wait))
+    """
+    let runDocuments docs = docs |> Dsl.loadMany |> ok |> Scenario.run |> ok
+    let bare = runDocuments [scenario ""]
+    let supplied = runDocuments [rules; chain; scenario ""]
+    eq bare.Events supplied.Events
+    eq bare.State supplied.State
+    let active = runDocuments [rules; chain; scenario "(enable_rule bonus (team blue))"]
+    eq (2, 0, 0) (ap "a" active.State, ap "x" active.State, cp active.State)
+    let catalog = Dsl.loadCatalog [rules; chain] |> ok
+    eq ["bonus"; "other"] (catalog.Rules |> List.map (fst >> _.Id))
+    eq ["resource.battle"; "resource.battle"] (catalog.Rules |> List.map (snd >> _.StreamName))
+    eq ["open-chain"] (catalog.ChainOpeners |> List.map (fst >> _.Id))
+    eq true (Dsl.loadMany [scenario "(enable_rule bonus)"] |> Result.isError)
+    eq true (Dsl.loadMany [scenario "(enable_chain open-chain (openers a) (members a))"] |> Result.isError)
+    eq true (Dsl.loadMany [rules; "duplicate.battle", snd rules; scenario ""] |> Result.isError)
 
 let private shared = """
 (status polar (category unique))

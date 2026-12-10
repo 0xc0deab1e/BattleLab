@@ -83,6 +83,16 @@ try {
     await page.getByLabel('추가할 진영').selectOption('1');
     await add('적군', Math.min(1, addable.length - 1));
     await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants.length === 2);
+    const gear = new Set([0, Math.min(1, addable.length - 1)].flatMap(index => addable[index].sharedEquipment ?? []));
+    if (gear.size) {
+        await page.getByText('콘텐츠 라이브러리', { exact: true }).click();
+        await page.getByLabel('콘텐츠 유형').selectOption('equipment');
+        for (const id of gear) {
+            await page.getByLabel('공통 장비 검색').fill(id);
+            await page.getByRole('button', { name: '문서 선택', exact: true }).click();
+            await page.getByRole('button', { name: 'outerplane/' + id + ' 분리' }).waitFor();
+        }
+    }
     const draft = await savedDraft();
     assert.equal(draft.participants[0].stats.max_hp, addable[0].stats.max_hp);
     assert.equal(draft.participants[0].stats.growth, String(addable[0].progress.displayStars));
