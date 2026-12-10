@@ -1,0 +1,14 @@
+; D16: synthetic inputs, not a recorded battle or account.
+; Synthetic stat comparison; no account snapshot.
+(unit gift-target (stats (speed 1) (max_hp 20000)) (element earth)
+ (skill wait (input_targets none)))
+(scenario (seed 77) (max_turns 4)
+ (fighter luna santa-sweetheart-luna blue (growth 6) (gauge 100) (ap 150)
+   (max_hp 1000) (hp 400) (attack 100) (critical_rate 0%) (damage_increase 0%)
+   (levels (santa-cannon 5)))
+ (fighter ally reserve blue (speed 2))
+ (fighter foe gift-target red (weakness_gauge 50))
+ (act luna gifty-holiday foe)
+ (act luna santa-cannon (burst 3) foe)
+ (act luna gifty-holiday foe)
+ (act luna santas-spree))

@@ -1,0 +1,34 @@
+{
+  "seed": "44",
+  "turns": "3",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ame": 6526,
+    "notia": 6526,
+    "foe": 9108
+  },
+  "skills": [
+    "time-of-enlightenment",
+    "wait",
+    "nimble-dance",
+    "swift-support",
+    "repent"
+  ],
+  "bursts": [
+    {
+      "skillId": "nimble-dance",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "notia": {
+      "actionPoints": 0,
+      "gauge": "45",
+      "cooldowns": {
+        "swift-support": 3
+      }
+    }
+  }
+}

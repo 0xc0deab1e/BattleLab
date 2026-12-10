@@ -1,0 +1,41 @@
+{
+  "seed": "35",
+  "turns": "7",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ame": 1000,
+    "luna": 1000,
+    "delta": 10059,
+    "foe": 8379,
+    "foe2": 9559,
+    "foe3": 9458
+  },
+  "skills": [
+    "time-of-enlightenment",
+    "code-reverse",
+    "repent",
+    "code-icarus",
+    "repent",
+    "abraxas",
+    "repent",
+    "moonlight-heralding-dawn",
+    "repent",
+    "repent",
+    "heavens-fall"
+  ],
+  "bursts": [
+    {
+      "skillId": "heavens-fall",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "luna": {
+      "actionPoints": 25,
+      "gauge": "20",
+      "cooldowns": {}
+    }
+  }
+}

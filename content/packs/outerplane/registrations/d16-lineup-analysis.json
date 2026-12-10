@@ -1,0 +1,67 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d16-ame-delta-polar-loop",
+      "file": "scenarios/d16-ame-delta-polar-loop.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/demiurge-luna",
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "아메·델타의 게이지 지원 뒤 루나가 네 대상을 맞혀 극야 궁극기를 두 번 사용한다."
+    },
+    {
+      "id": "d16-ame-delta-polar-three",
+      "file": "scenarios/d16-ame-delta-polar-three.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/demiurge-luna",
+        "outerplane/demiurge-delta",
+        "synthetic/reserve"
+      ],
+      "description": "적이 세 명이면 같은 편성에서 목표인 두 번째 극야 궁극기가 해당 선택 시점에 준비되지 않는다."
+    },
+    {
+      "id": "d16-santa-ten-gifts",
+      "file": "scenarios/d16-santa-ten-gifts.battle",
+      "definitions": [
+        "outerplane/santa-sweetheart-luna",
+        "synthetic/reserve"
+      ],
+      "description": "기프티 홀리데이→산타 캐논 B3→추가 턴 홀리데이로 선물 상자 10개와 후속 공격을 만든다."
+    },
+    {
+      "id": "d16-break-find-weakness",
+      "file": "scenarios/d16-break-find-weakness.battle",
+      "definitions": [
+        "outerplane/dianne",
+        "outerplane/dahlia",
+        "outerplane/beth",
+        "outerplane/rey",
+        "outerplane/outerplane-pve-chain-open",
+        "outerplane/talisman-rogues-charm"
+      ],
+      "description": "베스가 보스를 Break시키고 다이안의 체인 효과와 레이의 도적 탈리스만 +10을 합성한다."
+    },
+    {
+      "id": "d16-notia-mandala",
+      "file": "scenarios/d16-notia-mandala.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/notia"
+      ],
+      "description": "노티아 B3의 중독과 결정 쇄도, 아메 만다라 회개를 적의 첫 행동 전에 정산한다."
+    },
+    {
+      "id": "d16-notia-enemy-first",
+      "file": "scenarios/d16-notia-enemy-first.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/notia"
+      ],
+      "description": "노티아의 초기 게이지를 낮추면 같은 스킬 연쇄가 적의 첫 행동 뒤로 밀린다."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "seed": "77",
+  "turns": "4",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "luna": 600,
+    "ally": 100,
+    "foe": 13185
+  },
+  "skills": [
+    "gifty-holiday",
+    "santa-cannon",
+    "gifty-holiday",
+    "santa-cannon",
+    "santas-spree",
+    "santa-cannon"
+  ],
+  "bursts": [
+    {
+      "skillId": "santa-cannon",
+      "burstLevel": 3
+    }
+  ],
+  "checks": {
+    "ally": {
+      "actionPoints": 0,
+      "gauge": "190/67",
+      "cooldowns": {},
+      "statuses": [
+        "santa-luna-team-gift"
+      ]
+    }
+  }
+}
