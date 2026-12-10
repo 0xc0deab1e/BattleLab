@@ -1,0 +1,38 @@
+{
+  "seed": "35",
+  "turns": "7",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ame": 1000,
+    "luna": 1000,
+    "delta": 10059,
+    "foe": 8342,
+    "foe2": 9522,
+    "foe3": 9522,
+    "foe4": 9522
+  },
+  "skills": [
+    "time-of-enlightenment",
+    "code-reverse",
+    "repent",
+    "code-icarus",
+    "repent",
+    "abraxas",
+    "repent",
+    "moonlight-heralding-dawn",
+    "repent",
+    "repent",
+    "moonlight-heralding-dawn"
+  ],
+  "checks": {
+    "luna": {
+      "actionPoints": 225,
+      "gauge": "100",
+      "cooldowns": {
+        "moonlight-heralding-dawn": 1
+      }
+    }
+  }
+}

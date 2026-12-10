@@ -1,0 +1,13 @@
+; D16: synthetic inputs, not a recorded battle or account.
+(unit d16-quiet-target (stats (speed 50) (max_hp 10000) (attack 100))
+ (element earth) (skill wait (input_targets none)))
+(scenario (seed 44) (max_turns 3)
+ (fighter ame mystic-sage-ame blue (speed 150) (gauge 100) (attack 50)
+   (growth 3) (equipment (mystic-sage-ame-ee (enhancement 10))) (levels (time-of-enlightenment 5)))
+ (fighter notia notia blue (speed 100) (gauge 70) (growth 5) (ap 160)
+   (attack 120) (effectiveness 999) (critical_rate 0%) (equipment notia-ee)
+   (levels (nimble-dance 5)))
+ (fighter foe d16-quiet-target red (gauge 99) (weakness_gauge 30) (resilience 0))
+ (act ame time-of-enlightenment)
+ (act foe wait)
+ (act notia nimble-dance (burst 3)))

@@ -1,0 +1,33 @@
+{
+  "seed": "23",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "dianne": 8489,
+    "dahlia": 7326,
+    "beth": 4286,
+    "rey": 7618,
+    "broken": 9425,
+    "normal": 9694
+  },
+  "skills": [
+    "scissor-alert",
+    "outerplane-pve-chain-open",
+    "chain-strike",
+    "chain-strike",
+    "chain-strike",
+    "chain-strike"
+  ],
+  "checks": {
+    "rey": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-chain-find-weakness-formula"
+      ]
+    }
+  }
+}
