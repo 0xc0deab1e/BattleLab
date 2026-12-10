@@ -1,0 +1,12 @@
+; D18: synthetic inputs, not a recorded battle or account.
+(scenario (seed 77) (max_turns 4)
+ (fighter santa santa-sweetheart-luna blue (speed 230) (max_hp 1000) (hp 400) (attack 100)
+   (critical_rate 0%) (gauge 100) (ap 150) (growth 5)
+   (levels (santa-cannon 5) (gifty-holiday 5)))
+ (fighter delta delta blue (speed 200) (max_hp 1000) (attack 15) (critical_rate 0%)
+   (gauge 95) (growth 6) (levels (forbidden-technique 5)))
+ (fighter foe reserve red (speed 120) (max_hp 20000) (gauge 20))
+ (act santa gifty-holiday foe)
+ (act delta forbidden-technique foe)
+ (act santa santa-cannon (burst 3) foe)
+ (act santa gifty-holiday foe))

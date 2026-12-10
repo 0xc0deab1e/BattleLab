@@ -1,0 +1,89 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d18-ame-delta-polar-early",
+      "file": "scenarios/d18-ame-delta-polar-early.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/demiurge-luna",
+        "outerplane/delta",
+        "synthetic/reserve"
+      ],
+      "description": "일반 델타를 넣고 만다라의 게이지를 이용해 적 첫 행동 전에 극야 S3를 두 번 쓴다."
+    },
+    {
+      "id": "d18-ame-delta-polar-late",
+      "file": "scenarios/d18-ame-delta-polar-late.battle",
+      "definitions": [
+        "outerplane/mystic-sage-ame",
+        "outerplane/demiurge-luna",
+        "outerplane/delta",
+        "synthetic/reserve"
+      ],
+      "description": "루나의 초기 게이지를 2%p 낮추면 같은 공격 연쇄 앞에 적의 첫 행동이 끼어든다."
+    },
+    {
+      "id": "d18-santa-delta-ap200",
+      "file": "scenarios/d18-santa-delta-ap200.battle",
+      "definitions": [
+        "outerplane/santa-sweetheart-luna",
+        "outerplane/delta",
+        "synthetic/reserve"
+      ],
+      "description": "산타 루나가 입장 후 AP 200으로 B3 추가 턴과 S3 초기화를 써서 궁극기를 재사용한다."
+    },
+    {
+      "id": "d18-santa-delta-ap199",
+      "file": "scenarios/d18-santa-delta-ap199.battle",
+      "definitions": [
+        "outerplane/santa-sweetheart-luna",
+        "outerplane/delta",
+        "synthetic/reserve"
+      ],
+      "description": "AP가 1 부족하면 일반 델타가 채워주지 못하며 산타 루나의 일반 S1 뒤 델타가 행동한다."
+    },
+    {
+      "id": "d18-vlada-strip-immortality",
+      "file": "scenarios/d18-vlada-strip-immortality.battle",
+      "definitions": [
+        "outerplane/demiurge-vlada",
+        "outerplane/delta",
+        "outerplane/mystic-sage-ame",
+        "synthetic/reserve"
+      ],
+      "description": "블라다 S3가 아메의 불사를 제거해 다음 델타 S3로 쓰러뜨릴 수 있다."
+    },
+    {
+      "id": "d18-vlada-keep-immortality",
+      "file": "scenarios/d18-vlada-keep-immortality.battle",
+      "definitions": [
+        "outerplane/demiurge-vlada",
+        "outerplane/delta",
+        "outerplane/mystic-sage-ame",
+        "synthetic/reserve"
+      ],
+      "description": "블라다가 다른 적에게 S1을 쓰면 불사가 남은 아메는 같은 델타의 공격에 HP 1로 생존한다."
+    },
+    {
+      "id": "d18-vlada-survive-revenge",
+      "file": "scenarios/d18-vlada-survive-revenge.battle",
+      "definitions": [
+        "outerplane/demiurge-vlada",
+        "outerplane/delta",
+        "synthetic/reserve"
+      ],
+      "description": "블라다가 델타의 복수 공격을 버텨 다음 자기 턴에 S1을 쓰며 반격도 받는다."
+    },
+    {
+      "id": "d18-vlada-fall-to-revenge",
+      "file": "scenarios/d18-vlada-fall-to-revenge.battle",
+      "definitions": [
+        "outerplane/demiurge-vlada",
+        "outerplane/delta",
+        "synthetic/reserve"
+      ],
+      "description": "블라다의 초기 HP를 낮추면 랩터 직후 델타의 복수로 사망하여 다음 공격을 할 수 없다."
+    }
+  ]
+}

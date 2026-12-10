@@ -1,0 +1,45 @@
+{
+  "seed": "77",
+  "turns": "4",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "santa": 600,
+    "delta": 1000,
+    "foe": 17550
+  },
+  "skills": [
+    "gifty-holiday",
+    "forbidden-technique",
+    "santa-cannon",
+    "delta-burst"
+  ],
+  "checks": {
+    "santa": {
+      "actionPoints": 199,
+      "gauge": "123/4",
+      "cooldowns": {
+        "gifty-holiday": 2
+      },
+      "statuses": [
+        "delta-team-def-six",
+        "santa-luna-gift-boxes",
+        "santa-luna-growth-pierce",
+        "santa-luna-holiday-master",
+        "santa-luna-light-dark-advantage"
+      ]
+    },
+    "delta": {
+      "actionPoints": 25,
+      "gauge": "0",
+      "cooldowns": {
+        "forbidden-technique": 2
+      },
+      "statuses": [
+        "delta-retaliation",
+        "delta-team-def-six"
+      ]
+    }
+  }
+}

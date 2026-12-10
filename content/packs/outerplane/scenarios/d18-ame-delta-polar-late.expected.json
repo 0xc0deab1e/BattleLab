@@ -1,0 +1,55 @@
+{
+  "seed": "35",
+  "turns": "6",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "ame": 1000,
+    "luna": 1000,
+    "delta": 1000,
+    "foe": 7881,
+    "foe2": 9522,
+    "foe3": 9522,
+    "foe4": 9522
+  },
+  "skills": [
+    "time-of-enlightenment",
+    "forbidden-technique",
+    "repent",
+    "hold",
+    "abraxas",
+    "repent",
+    "moonlight-heralding-dawn",
+    "repent",
+    "moonlight-heralding-dawn",
+    "repent"
+  ],
+  "checks": {
+    "luna": {
+      "actionPoints": 225,
+      "gauge": "125",
+      "cooldowns": {},
+      "statuses": [
+        "delta-team-def-four",
+        "demiurge-luna-polar-night",
+        "mystic-sage-ame-ee-boss-rate",
+        "mystic-sage-ame-growth-speed"
+      ]
+    },
+    "delta": {
+      "actionPoints": 0,
+      "gauge": "245/32",
+      "cooldowns": {
+        "forbidden-technique": 3
+      },
+      "statuses": [
+        "delta-retaliation",
+        "delta-team-def-four",
+        "demiurge-luna-growth-critical",
+        "mystic-sage-ame-ee-boss-rate",
+        "mystic-sage-ame-growth-speed"
+      ]
+    }
+  }
+}
