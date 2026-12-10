@@ -68,6 +68,47 @@ let staticEquipmentMatchesAssembledAndDoesNotReapply (slug:string) (equipment:st
     eq (expected equipEff equipAtk equipDef equipHp) (measure gear "manual" baseEff baseAtk 100 baseHp)
     eq (expected equipEff equipAtk equipDef equipHp) (measure gear "assembled" equipEff equipAtk equipDef equipHp)
 
+// Expectations are the GV 1.11.801 self-stat rates applied to synthetic input.
+[<TestCase("omega-nadja", 35, 35, 0)>]
+[<TestCase("gnosis-domine", 0, 0, 25)>]
+[<TestCase("christina", 0, 35, 0)>]
+[<TestCase("monad-eva", 0, 0, 20)>]
+[<TestCase("demiurge-drakhan", 0, 35, 0)>]
+[<TestCase("caren", 0, 0, 20)>]
+let d13StaticEquipmentRanksAreEquivalentAndDoNotReassemble slug baseHpRate rankedHpRate rankedDefenseRate =
+    let gear = slug + "-ee"
+    let alias = gear + "-plus10"
+    let forms =
+        [ "", 0, 0
+          $"(equipment {gear})", baseHpRate, 0
+          $"(equipment ({gear} (enhancement 0)))", baseHpRate, 0
+          $"(equipment ({gear} (enhancement 9)))", baseHpRate, 0
+          $"(equipment ({gear} (enhancement 10)))", rankedHpRate, rankedDefenseRate
+          $"(equipment {alias})", rankedHpRate, rankedDefenseRate
+          $"(equipment ({gear} (enhancement 10)) {alias})", rankedHpRate, rankedDefenseRate
+          $"(equipment ({gear} (enhancement 9)) {alias})", rankedHpRate, rankedDefenseRate ]
+    let measure equipment source hp maximum defense =
+        let text = $"""
+(unit dummy (stats (speed 600) (max_hp 10000)) (skill wait (input_targets none)))
+(scenario (seed 17) (max_turns 1)
+ (fighter lead dummy blue (gauge 100))
+ (fighter h {slug} blue (growth 3) (speed 100) (max_hp {maximum}) (hp {hp})
+  (attack 100) (defense {defense}) (effectiveness 100) (resilience 100)
+  (critical_rate 0%%) (critical_damage 150%%) (penetration 0%%) (damage_increase 0%%) (damage_reduction 0%%)
+  (critical_damage_reduction 0%%) (stat_source {source}) {equipment})
+ (fighter e dummy red) (act lead wait))
+"""
+        let result = run slug id text
+        let unit = result.State.Units["h"]
+        unit.MaxHp, unit.Hp, unit.Defense
+    for equipment, hpRate, defenseRate in forms do
+        let maxHp = 1000 * (100 + hpRate) / 100
+        let hp = 513 * (100 + hpRate) / 100
+        let defense = 100 + defenseRate
+        let expected = (maxHp, hp, defense)
+        Assert.That(measure equipment "manual" 513 1000 100, Is.EqualTo expected, $"manual: {equipment}")
+        Assert.That(measure equipment "assembled" hp maxHp defense, Is.EqualTo expected, $"assembled: {equipment}")
+
 [<TestCase("rhona", "tidal-wave", "(pierce_rate (if (combat_tag target boss) 300 0))", "(pierce_rate 0)")>]
 [<TestCase("gnosis-nella", "edict-of-salvation", "(pierce_rate (if (combat_tag target boss) 300 0))", "(pierce_rate 0)")>]
 let aoePierceIsTargetSpecific (slug:string) (skill:string) (pierce:string) (control:string) =

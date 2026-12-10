@@ -320,6 +320,16 @@ def ledger(directory):
         add(key, 8, f"{D1}:unit {target}", target, scope, ids, "open", "source_conflict",
             "기존 레벨별 cooldown", need, "동일 버전 원본·공식 및 회귀 실행")
 
+    # C8.5 content uses the already merged keyed rank contract for initial stats.
+    d13_static = "../../../../docs/OUTERPLANE_D13_STATIC_EQUIPMENT.md"
+    if (directory / d13_static).is_file():
+        add("ee-rank-stages", 15, d13_static + ":검증", "전용장비",
+            "강화·기존 별칭·Import 정적 스탯", "2000102 / 2100112 / 2100061 / 2100084 / 2100063 / 2100089",
+            "partial", "content", "C8.5 equipment_family / stat_source assembled",
+            "D12의 정적 HP·방어력 예외 6종을 같은 장비 계열로 정리; 페스케트는 독립 반영",
+            "기본 ID·명시 +0/+9/+10·별칭·동시 입력 전투 초기화 및 Native/WASM 대조",
+            "범위 밖 장비 효과의 원본 및 실측과 팀 정적 보정 계약은 별도")
+
     # D13's independent Pesketh extension does not change the open static-stat scope.
     d13_pesketh = "pesketh.md"
     d13_anchor = "D13 독립 적용: 전용장비 +10"

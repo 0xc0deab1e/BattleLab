@@ -201,17 +201,9 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                             check "unchanged lower/no-rank/legacy" (configure before items rank) (configure definition items rank)
                         let oldAlias = configure before [alias] None
                         let oldImport = configure before [gear;alias] (Some 10)
-                        // Omega Nadja's static HP is still keyed to the base ID only.
-                        // Check the documented difference separately; all other fields agree.
-                        let legacy =
-                            if definition.Id = "omega-nadja" && not assembled then
-                                eq (100, 100) oldAlias.EquippedHp
-                                eq (135, 135) oldImport.EquippedHp
-                                { oldAlias with EquippedHp = oldImport.EquippedHp }
-                            else oldAlias
-                        check "legacy versus Import" legacy oldImport
-                        check "explicit +10" legacy (configure definition [gear] (Some 10))
-                        check "explicit +10 and alias" legacy (configure definition [gear;alias] (Some 10))
+                        check "legacy versus Import" oldAlias oldImport
+                        check "explicit +10" oldAlias (configure definition [gear] (Some 10))
+                        check "explicit +10 and alias" oldAlias (configure definition [gear;alias] (Some 10))
     Assert.That(differences, Is.Empty, System.String.Join("\n", differences))
     Assert.That(compared, Is.GreaterThanOrEqualTo(97), "The regression must exercise the broad OUTERPLANE rank cut, not only Hanbyul.")
 

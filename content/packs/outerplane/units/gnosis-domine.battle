@@ -58,7 +58,9 @@
    (effect source-wg (targets (contacts action) (wg_damage 2))))
  (passive (trigger enemy-done turn_ended enemy unlimited (each self (apply gnosis-domine-defense-stacks))))
  (passive (trigger ally-done turn_ended ally unlimited (each self (apply gnosis-domine-damage-stacks))))
- (equipment_defense gnosis-domine-ee-plus10 25%)
+ (equipment_family gnosis-domine-ee
+  (alias gnosis-domine-ee-plus10 10)
+  (defense self-defense 10 25%))
  (unlock (growth 4) fading-light (trigger gnosis-domine-growth-4 entered_battle owner 1 (sequence (targets self (ap 50)))))
  (unlock (growth 4 manual) fading-light (trigger gnosis-domine-growth-4manual entered_battle owner 1 (sequence (each self (apply gnosis-domine-growth-effectiveness)))))
  (unlock (growth 5) fading-light (trigger gnosis-domine-growth-5 entered_battle owner 1 (sequence (each enemies (apply_for gnosis-domine-spatial-distortion-enemy 1)))))

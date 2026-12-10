@@ -3,7 +3,9 @@
  (stats (max_hp 5623) (attack 1081) (defense 655) (speed 98) (effectiveness 120) (resilience 190) (critical_rate 5%) (critical_damage 150%))
  (element water) (battle_type striker) (growth_range 3 6) (ultimate final-summary)
  (passive (trigger analysis-priority action_finished owner (per_action 1) (when (event_skill_class attack)) (targets self (gauge 10%p)))) (passive (trigger analysis-kill death owner (per_action 1) (when (and (event_attack_defeat) (or (event_skill refute-theory) (or (event_skill disassembly-analysis) (event_skill final-summary))))) (targets self (gauge 20%p))))
- (equipment_defense caren-ee-plus10 20%)
+ (equipment_family caren-ee
+  (alias caren-ee-plus10 10)
+  (defense self-defense 10 20%))
  (skill refute-theory (slot 1) (display_name "이론 논파") (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1))) (skill_class attack) (damage_policy area allow_revival)
    (effect damage (if (= burst_level 3) (targets enemies (integer_damage 1040 roll (hit 600 1 reuse) (hit 100 4 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))) (targets chosen (integer_damage 1040 roll (hit 300 1 reuse) (hit 300 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0)))))))
    (effect debuff (when (> burst_level 0) (each (contacts action) (attempt caren-burst-crit-damage-down skip ignore check (apply caren-burst-crit-damage-down)))))

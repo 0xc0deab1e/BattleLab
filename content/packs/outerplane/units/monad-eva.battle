@@ -4,7 +4,9 @@
  (element light) (battle_type healer) (growth_range 3 6) (ultimate a-wish-for-you)
  (innate_immunity outerplane-freeze outerplane-silence)
  (ally_growth_max_hp 4 20%)
- (equipment_defense monad-eva-ee-plus10 20%)
+ (equipment_family monad-eva-ee
+  (alias monad-eva-ee-plus10 10)
+  (defense self-defense 10 20%))
 
  (skill moving-clockwork (slot 1) (display_name 움직이는 시계태엽)
    (input_targets enemies 1)
