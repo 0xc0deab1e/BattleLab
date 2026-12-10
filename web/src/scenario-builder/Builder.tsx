@@ -46,6 +46,7 @@ export function Builder(props: Props) {
     const [catalog, setCatalog] = useState<Catalog>();
     const [from, setFrom] = useState<Document[]>();
     const [library, setLibrary] = useState<LibraryUse>();
+    const [libraryDocuments, setLibraryDocuments] = useState<Document[]>([]);
     const [loadedRoots, setLoadedRoots] = useState('');
     const [loading, setLoading] = useState(false);
     const inFlight = useRef(false);
@@ -101,6 +102,7 @@ export function Builder(props: Props) {
             setFrom(documents);
             setLoadedRoots(JSON.stringify(nextRoots));
             setLibrary(resolved && libraryUse(resolved.index, resolved.entries));
+            setLibraryDocuments(resolved?.documents ?? []);
             setDefinition(selectedUnit?.entry.id ?? (reply.units.some(unit => unit.id === definition) ? definition : reply.units[0]?.id ?? ''));
             if (selectedRef) {
                 const updated = { ...latest.current, libraryRoots: nextRoots };
@@ -155,7 +157,11 @@ export function Builder(props: Props) {
     };
     const sideLabel = (id: string) => (id === teams[0] ? '아군' : id === teams[1] ? '적군' : id);
     const nameOf = (id: string) => library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
-    const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []), ...(current?.equipment ?? [])])];
+    const sharedEquipment = new Set([...(current?.sharedEquipment ?? []),
+        ...(!current?.imported ? catalog?.equipment.map(row => row.id) ?? [] : [])]);
+    const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []),
+        ...(current?.equipment ?? []), ...sharedEquipment])];
+    const supplied = stale ? [] : libraryDocuments.filter(doc => !props.documents.some(row => row.file === doc.file));
     return <div className="builder">
         <div className="kifu-controls"><Button size="compact" variant="outline" disabled={busy} onClick={() => {
             if (draft.participants.length && !window.confirm('현재 편성을 지우고 새 편성을 시작하시겠습니까?')) return;
@@ -188,6 +194,11 @@ export function Builder(props: Props) {
                         setDraft({ ...draft, libraryRoots: remaining });
                         void refresh(remaining);
                     }}/>
+                    {supplied.length > 0 && <Button size="compact" variant="outline" disabled={busy} onClick={() => {
+                        const problem = props.importContent(supplied);
+                        if (problem) reportFailure(problem);
+                        else setFrom(mergeDocuments(props.documents, supplied));
+                    }}>선택한 문서를 DSL 편집기에 추가</Button>}
                     <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
                         request={props.accountRequest} fail={reportFailure} add={(row, version, allowPartial) => {
                             try {
@@ -288,8 +299,19 @@ export function Builder(props: Props) {
                             <select aria-label={skill.id + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
                                 <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
                             </select></label>)}</div>
-                        {equipment.map(id => <label className="model-check" key={id}><input type="checkbox" disabled={!!current.imported} checked={current.equipment.includes(id)}
-                            onChange={e => patch({ equipment: checkValue(current.equipment, id, e.target.checked) })}/>{id} 장비 조건</label>)}
+                        {equipment.map(id => {
+                            const shared = sharedEquipment.has(id);
+                            const missing = shared && !catalog?.equipment.some(row => row.id === id);
+                            return <label className="model-check" key={id}><input type="checkbox"
+                                disabled={!!current.imported && !shared} checked={current.equipment.includes(id)}
+                                onChange={e => patch({
+                                    equipment: checkValue(current.equipment, id, e.target.checked),
+                                    ...(shared && { sharedEquipment: [...new Set([...(current.sharedEquipment ?? []), id])] })
+                                })}/>
+                                {id} {shared ? '공통 장비 효과' : '장비 조건'}
+                                {missing && current.equipment.includes(id) && <small>문서 선택 필요</small>}
+                            </label>;
+                        })}
                         {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>성장 {gate.value} → {gate.skillId}</p>)}
                     </details>
                     <details><summary>면역 및 적용 제한</summary>

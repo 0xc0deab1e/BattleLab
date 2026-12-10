@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import type { Catalog, Document } from '../contracts/protocol';
-import { assetPath, documentName, librarySchema, registry, type Registered, type LibraryIndex } from './manifest';
+import { assetPath, definitionMatches, documentName, entryKind, librarySchema, registry, type Registered, type LibraryIndex } from './manifest';
 
 export const libraryUseSchema = z.object({
     engineDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     entries: z.array(z.object({
-        pack: z.string(), version: z.string(), id: z.string(), name: z.string(), kind: z.enum(['unit', 'status', 'equipment']),
+        pack: z.string(), version: z.string(), id: z.string(), name: z.string(), kind: entryKind,
         implementation: z.enum(['Draft', 'Partial', 'Implemented']), verification: z.enum(['Untested', 'Tested', 'Observed']),
         limitations: z.array(z.string()), omissions: z.array(z.object({ subject: z.string(), impact: z.string() }))
     }))
@@ -52,11 +52,11 @@ export async function resolveLibrary(roots: string[]) {
 export function checkDefinitions(catalog: Catalog, entries: Registered[]) {
     for (const { pack, entry } of entries) {
         const file = documentName(pack, entry.file);
-        const units = catalog.units.filter(unit => unit.location.file === file);
-        const statuses = catalog.statuses.filter(status => status.location.file === file);
-        const equipment = catalog.equipment.filter(item => item.location.file === file);
-        const rows = { unit: units, status: statuses, equipment }[entry.kind];
-        if (units.length + statuses.length + equipment.length !== 1 || rows[0]?.id !== entry.id)
+        const kinds = { unit: catalog.units, status: catalog.statuses, equipment: catalog.equipment,
+            rules: catalog.rules, chain_opener: catalog.chainOpeners ?? [] } as const;
+        const rows = entryKind.options.flatMap(kind => kinds[kind].filter(row => row.location.file === file)
+            .map(row => ({ kind, id: row.id })));
+        if (!definitionMatches(entry.kind, entry.id, rows))
             throw new Error('Manifest의 정의와 DSL 문서가 일치하지 않습니다 · ' + file);
     }
 }

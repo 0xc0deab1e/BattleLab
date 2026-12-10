@@ -14,7 +14,7 @@
 
 | 필드 | 역할 |
 | --- | --- |
-| `id`, `kind`, `file` | DSL 정의 ID, `unit` 또는 `status`, 상대 `.battle` 경로 |
+| `id`, `kind`, `file` | 정의 또는 문서 ID, `unit`·`status`·`equipment`·`rules`·`chain_opener`, 상대 `.battle` 경로 |
 | `name`, `localizedNames` | 표시 이름과 선택적 언어별 이름 |
 | `dependencies` | `pack-id/definition-id` 형식의 직접 의존성 |
 | `implementation`, `verification` | Draft·Partial·Implemented, Untested·Tested·Observed의 두 축 |
@@ -41,6 +41,8 @@ OUTERPLANE 팩 0.4.0부터 이전 상태 ID를 직접 참조하는 사용자 DSL
 ### 공통 장비 문서
 
 독립 `(equipment ID ...)` 문서는 시나리오 또는 등록 정의의 DSL 의존성으로 함께 전달할 수 있다. Runtime `catalog`의 `equipment` 배열에서 ID·표시 이름·파일 위치를 확인한다. 장비만 담은 문서는 등록의 `kind: "equipment"`로 식별하며 카탈로그의 실행 원본으로 유지한다. 기존 의존성 목록에서 장비 문서를 명시하면 해당 시나리오의 실행 입력에 포함된다. 장착 ID가 장비 문서의 자동 로딩을 요청하는 것은 아니다. [실제 탈리스만 예제](../content/packs/outerplane/scenarios/ame-mages-charm.battle) 참가자의 `(equipment ...)` 장착 ID가 해당 정의를 선택한다. [공통 장비 문법](DSL_GUIDE.md#공통-장비-정의)
+
+`rules` 등록은 `(rule …)`만 담은 문서 하나를 가리킨다. 한 문서의 여러 규칙은 카탈로그에서 각각의 DSL ID와 원본 위치를 가진다. `chain_opener` 등록은 같은 ID의 `(chain_opener …)` 한 개를 가리킨다. 두 종류 모두 장비와 같은 의존성 해석 및 버전별 문서 로더를 사용한다. 등록 시나리오의 `definitions`에 필요한 항목만 넣는다. 실행 시 활성화하는 규칙과 체인은 시나리오의 `enable_rule` 및 `enable_chain`으로 결정한다. [공통 규칙 문법](DSL_GUIDE.md#apcp-자원-규칙)
 
 라이브러리로 실행한 결과에는 패키지 버전, 정의, 구현·검증 상태, 제약과 WASM 부팅 자산 SHA-256이 기록된다. 참가 설정의 원본은 실행 DSL이며, Seed와 실제 제출 행동 이력은 기존 결과에 함께 보관된다. 저장한 결과의 패키지 메타데이터는 새 인덱스로 다시 조회하지 않는다. 빌더에서 펼친 편집용 DSL은 독립 문서이며, 브라우저에서 다시 불러오거나 편집하면 현재 DSL 입력을 기준으로 새로 실행한다. [실행 계약](RUNTIME_PROTOCOL.md)
 

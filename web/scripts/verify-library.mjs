@@ -20,17 +20,16 @@ export async function verifyLibrary(request, compare) {
             if (compare) assert.deepEqual(data(await compare(payload), context), result);
             return result;
         }
-        const kinds = { unit: 'units', status: 'statuses', equipment: 'equipment' };
-        for (const [ref, record] of resolver.registered) {
+        const kinds = { unit: 'units', status: 'statuses', equipment: 'equipment', rules: 'rules', chain_opener: 'chainOpeners' };
+        for (const ref of resolver.registered.keys()) {
             const catalog = await run({ op: 'catalog', documents: documents([ref]) }, ref);
             for (const dependency of resolver.resolve([ref])) {
                 const { pack, entry } = dependency;
                 const file = schema.documentName(pack, entry.file);
-                const definitions = Object.values(kinds).flatMap(kind =>
-                    catalog[kind].filter(row => row.location.file === file).map(row => [kind, row.id]));
-                assert.deepEqual(definitions, [[kinds[entry.kind], entry.id]], file);
+                const definitions = Object.entries(kinds).flatMap(([kind, collection]) =>
+                    catalog[collection].filter(row => row.location.file === file).map(row => ({ kind, id: row.id })));
+                assert(schema.definitionMatches(entry.kind, entry.id, definitions), file);
             }
-            assert(catalog[kinds[record.entry.kind]].some(row => row.id === record.entry.id));
         }
 
         let scenarios = 0;
@@ -93,12 +92,10 @@ export async function verifyLibrary(request, compare) {
 
         // D5 rules are loaded explicitly; the registered library never enables them by default.
         const d5Recipe = 'examples/recipes/d5-ame-class-ap.battle';
-        const d5Rule = 'content/packs/outerplane/rules/class-ap-gv1.11.801.battle';
-        const d5 = await run({ op: 'batch', documents: [
-            ...documents(['outerplane/mystic-sage-ame', 'outerplane/talisman-mages-charm', 'synthetic/reserve']),
-            ...await Promise.all([d5Rule, d5Recipe].map(async file => ({
-                file, source: await readFile(new URL('../../' + file, import.meta.url), 'utf8')
-            })))
+        const d5Rule = 'outerplane/class-ap-gv1.11.801';
+        const d5Docs = documents(['outerplane/mystic-sage-ame', 'outerplane/talisman-mages-charm', 'synthetic/reserve', d5Rule]);
+        const d5 = await run({ op: 'batch', documents: [...d5Docs,
+            { file: d5Recipe, source: await readFile(new URL('../../' + d5Recipe, import.meta.url), 'utf8') }
         ] }, d5Recipe);
         assert.deepEqual(d5.events.filter(event => event.kind === 'skill_used')
             .map(({ data }) => [data.action.actorId, data.action.skillId, data.action.burstLevel]),
@@ -110,12 +107,11 @@ export async function verifyLibrary(request, compare) {
         scenarios++;
 
         const d6Recipe = 'examples/recipes/outerplane-chain-d6.battle';
-        const d6Opener = 'content/packs/outerplane/rules/outerplane-pve-chain-open.battle';
+        const d6Opener = 'outerplane/outerplane-pve-chain-open';
         const d6Docs = [
-            ...documents(['maxwell', 'mystic-sage-ame', 'beth', 'kanon', 'talisman-sages-charm'].map(id => 'outerplane/' + id)),
-            ...await Promise.all([d5Rule, d6Opener, d6Recipe].map(async file => ({
-                file, source: await readFile(new URL('../../' + file, import.meta.url), 'utf8')
-            })))
+            ...documents(['maxwell', 'mystic-sage-ame', 'beth', 'kanon', 'talisman-sages-charm'].map(id => 'outerplane/' + id)
+                .concat(d5Rule, d6Opener)),
+            { file: d6Recipe, source: await readFile(new URL('../../' + d6Recipe, import.meta.url), 'utf8') }
         ];
         const d6Catalog = await run({ op: 'catalog', documents: d6Docs }, d6Opener);
         const opener = d6Catalog.chainOpeners.find(row => row.id === 'outerplane-pve-chain-open');

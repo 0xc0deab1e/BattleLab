@@ -11,6 +11,7 @@ type Catalog =
     { Units: (UnitDefinition * Position) list
       Equipment: (EquipmentDefinition * Position) list
       ChainOpeners: (ChainOpenerDefinition * Position) list
+      Rules: (SharedRule * Position) list
       Statuses: (StatusDefinition * Position) list
       Documents: (string * string) list }
 
@@ -1419,7 +1420,7 @@ module Dsl =
         let statuses = statusRows |> Map.toList |> List.map (fun (id,(n,args)) -> status knownStatuses n id args, pos n)
         let units = named "unit" |> Map.map (fun id (n,args) -> definition knownStatuses n id args, pos n)
         let equipment = named "equipment" |> Map.map (fun id (n,args) -> equipmentDefinition knownStatuses id args, pos n)
-        let rules = named "rule" |> Map.map (fun id (n,args) -> ruleDefinition knownStatuses id n args)
+        let rules = named "rule" |> Map.map (fun id (n,args) -> ruleDefinition knownStatuses id n args, pos n)
         let chainOpeners = named "chain_opener" |> Map.map (fun id (n,args) -> chainOpenerDefinition knownStatuses id n args, pos n)
         units, statuses, equipment, rules, chainOpeners
 
@@ -1548,7 +1549,7 @@ module Dsl =
                 children |> List.choose (fun item ->
                     match parts item with
                     | "enable_rule", id :: options ->
-                        let definition = Map.tryFind (atom id) rules |> Option.defaultWith (fun () -> fail id "Unknown rule")
+                        let definition = Map.tryFind (atom id) rules |> Option.map fst |> Option.defaultWith (fun () -> fail id "Unknown rule")
                         let fields = byName ["team";"except"] options
                         let team = arg item "team" fields |> Option.map (reference teams)
                         let excluded =
@@ -1642,7 +1643,7 @@ module Dsl =
     let loadCatalog documents =
         compileDocuments documents (fun groups ->
             let _,named = groups |> List.collect (fun (_,_,nodes) -> nodes) |> topLevel
-            let units,statuses,equipment,_,chainOpeners = definitions named
+            let units,statuses,equipment,rules,chainOpeners = definitions named
             let content =
                 groups |> List.choose (fun (file,source,nodes) ->
                     if nodes |> List.exists (fun n -> fst(parts n) <> "scenario") then
@@ -1656,6 +1657,7 @@ module Dsl =
                     else None)
             Result.Ok { Units = units |> Map.toList |> List.map snd; Equipment = equipment |> Map.toList |> List.map snd
                         ChainOpeners = chainOpeners |> Map.values |> Seq.toList
+                        Rules = rules |> Map.values |> Seq.toList
                         Statuses = statuses; Documents = content })
 
     let loadMany documents =

@@ -416,7 +416,10 @@ def run(repo, source, public):
             path = (pack / entry["file"]).resolve()
             path.relative_to(pack.resolve())
             doc = forms(path.read_text(encoding="utf-8"))
-            if (len(doc) != 1 or not isinstance(doc[0], list) or len(doc[0]) < 2
+            if entry["kind"] == "rules":
+                if not doc or any(head(form) != "rule" or len(form) < 2 for form in doc):
+                    raise ValueError("rule document must contain only rules")
+            elif (len(doc) != 1 or not isinstance(doc[0], list) or len(doc[0]) < 2
                     or (head(doc[0]), token(doc[0][1])) != (entry["kind"], slug)):
                 raise ValueError("manifest kind/ID does not match file")
             if entry["kind"] == "unit":

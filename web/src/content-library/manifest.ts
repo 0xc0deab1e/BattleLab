@@ -2,13 +2,14 @@ import { z } from 'zod';
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const atom = z.string().regex(/^[^\s();]+$/u);
-const relativePath = z.string().regex(/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*\.battle$/);
+const relativePath = z.string().regex(/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*(?:\.[a-z0-9][a-z0-9_-]*)*\.battle$/);
 const version = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
 const text = z.string().trim().min(1);
 const evidence = z.enum(['Confirmed', 'SourceDerived', 'Hypothesis', 'Unknown', 'Contradicted']);
 const reference = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[^\s();/\\]+$/u);
+export const entryKind = z.enum(['unit', 'status', 'equipment', 'rules', 'chain_opener']);
 const entry = z.object({
-    id: atom.regex(/^[^/\\]+$/), kind: z.enum(['unit', 'status', 'equipment']), name: text,
+    id: atom.regex(/^[^/\\]+$/), kind: entryKind, name: text,
     localizedNames: z.record(z.string(), text).optional(),
     profile: z.object({ element: text, battleType: text, subclass: text, rarity: z.int().positive(),
         growth: z.tuple([z.int().positive(), z.int().positive()]), released: z.iso.date() }).strict().optional(),
@@ -102,6 +103,11 @@ export function registry(packs: Manifest[]) {
     resolve([...registered.keys()]);
     for (const pack of packs) for (const scenario of pack.scenarios) resolve(scenario.definitions);
     return { registered, resolve };
+}
+
+export function definitionMatches(kind: Entry['kind'], id: string, rows: { kind: Entry['kind']; id: string }[]) {
+    return kind === 'rules' ? rows.length > 0 && rows.every(row => row.kind === kind)
+        : rows.length === 1 && rows[0].kind === kind && rows[0].id === id;
 }
 
 export function mergeDocuments<T extends { file: string; source: string }>(editable: T[], library: T[]): T[] {

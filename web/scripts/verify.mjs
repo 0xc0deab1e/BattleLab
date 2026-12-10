@@ -677,6 +677,49 @@ try {
     assert.equal(statuses.find(status => status.id === 'mark').duration.event, 'SourceDied');
     assert.equal(statuses.find(status => status.id === 'forever').duration.kind, 'permanent');
 
+    const supply = await page.evaluate(async () => {
+        const { resolveLibrary } = await import('/src/content-library/library.ts');
+        const { mergeDocuments } = await import('/src/content-library/manifest.ts');
+        const roots = ['outerplane/class-ap-gv1.11.801', 'outerplane/pve-observed-cp-gv1.11.801',
+            'outerplane/outerplane-pve-chain-open', 'outerplane/talisman-mages-charm'];
+        const resolved = await resolveLibrary([...roots, roots[0]]);
+        const reused = mergeDocuments(resolved.documents.slice(0, 1), resolved.documents);
+        return { docs: resolved.documents, unique: reused.length === roots.length };
+    });
+    assert(supply.unique);
+    const suppliedCatalog = await bothData({ op: 'catalog', documents: supply.docs });
+    assert(suppliedCatalog.rules.some(rule => rule.id === 'outerplane-natural-turn-ap'));
+    assert(suppliedCatalog.rules.some(rule => rule.id === 'outerplane-pve-observed-isolated-color-cp'));
+    assert.equal(suppliedCatalog.chainOpeners[0].id, 'outerplane-pve-chain-open');
+    assert.equal(suppliedCatalog.equipment[0].id, 'talisman-mages-charm');
+    const dormant = [{ file: 'c8-dormant.battle', source: `
+        (unit idle (battle_type mage) (stats (speed 100) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 7) (max_turns 1) (fighter a idle blue (gauge 100)) (fighter b idle red) (act a wait))
+    ` }];
+    const previous = await bothData({ op: 'batch', documents: dormant });
+    const supplied = await bothData({ op: 'batch', documents: [...supply.docs, ...dormant] });
+    assert.deepEqual(supplied, previous);
+
+    const supplyPicker = await browser.newPage();
+    try {
+        await supplyPicker.goto(url);
+        await supplyPicker.getByRole('button', { name: '시나리오 빌더', exact: true }).click();
+        await supplyPicker.getByText('콘텐츠 라이브러리', { exact: true }).click();
+        await supplyPicker.getByLabel('콘텐츠 유형').selectOption('rules');
+        await supplyPicker.getByLabel('자원 규칙 검색').fill('class-ap-gv1.11.801');
+        await supplyPicker.getByRole('button', { name: '문서 선택', exact: true }).click();
+        const add = supplyPicker.getByRole('button', { name: '선택한 문서를 DSL 편집기에 추가', exact: true });
+        await add.click();
+        const file = 'content/packs/outerplane/rules/class-ap-gv1.11.801.battle';
+        await supplyPicker.waitForFunction(file => {
+            const workspace = JSON.parse(sessionStorage.getItem('battlelab.workspace.v1'));
+            return workspace?.documents.filter(doc => doc.file === file).length === 1;
+        }, file);
+        await add.waitFor({ state: 'hidden' });
+    } finally {
+        await supplyPicker.close();
+    }
+
     const equipmentDefinitions = [{ file: 'ranked-units.battle', source: `
         (unit caster (stats (speed 100) (max_hp 100) (attack 10))
           (equipment_max_hp seal 20%)
@@ -696,7 +739,7 @@ try {
     assert.equal(equipmentCatalog.equipment[1].displayName, 'Synthetic Seal');
     assert.equal(equipmentCatalog.equipment[1].location.file, 'ranked-equipment.battle');
     assert(equipmentCatalog.documents.some(doc => doc.file === 'ranked-equipment.battle'));
-    const assembledEquipment = await page.evaluate(async catalog => {
+    const importedSupply = await page.evaluate(async catalog => {
         const { generateScenario, emptyDraft, emptyParticipant, ownedParticipant } = await import('/src/scenario-builder/draft.ts');
         const row = {
             contentId: 'caster', definitionId: 1, effectiveDefinitionId: 1, complete: true, evidence: 'FormulaDerived',
@@ -704,13 +747,25 @@ try {
                 critical_rate: '0%', critical_damage: '150%', penetration: '0%', damage_increase: '0%',
                 damage_reduction: '0%', critical_damage_reduction: '0%', gauge: '100' },
             progress: { earnedLevel: 1, effectiveLevel: 1, maximumLevel: 1, transcendence: 0, displayStars: 1, plusSteps: 0 },
-            skillLevels: [1, 1, 1], levels: { hit: 1 }, equipment: ['seal', 'badge'],
+            skillLevels: [1, 1, 1], levels: { hit: 1 }, equipment: ['seal', 'badge'], sharedEquipment: ['seal'],
             equipmentRanks: { seal: { stars: 6, enhancement: 10 } }, gear: [], diagnostics: [], assumptions: [], unsupported: [],
         };
         const a = { ...ownedParticipant(row, { schema: 2, resource: 'synthetic', hash: 'synthetic' }, 'blue', false), id: 'a' };
-        return generateScenario({ ...emptyDraft, limit: '1', participants: [a, emptyParticipant('b', 'dummy', 'red')],
-            actions: [{ actor: 'a', skill: 'hit', burst: '0', targets: 'b' }] }, catalog);
+        const draft = { ...emptyDraft, limit: '1', participants: [a, emptyParticipant('b', 'dummy', 'red')],
+            actions: [{ actor: 'a', skill: 'hit', burst: '0', targets: 'b' }] };
+        const missing = { ...catalog, equipment: catalog.equipment.filter(row => row.id !== 'seal') };
+        let blocked = false;
+        try { generateScenario(draft, missing); }
+        catch (error) { blocked = error.message.includes('seal'); }
+        const disabled = generateScenario({ ...draft,
+            participants: [{ ...a, equipment: ['badge'] }, draft.participants[1]] }, missing);
+        return { active: generateScenario(draft, catalog), disabled, blocked };
     }, equipmentCatalog);
+    assert(importedSupply.blocked);
+    const assembledEquipment = importedSupply.active;
+    const disabledGear = await bothData({ op: 'batch', documents: [...equipmentDefinitions, importedSupply.disabled] });
+    assert.equal(disabledGear.state.units.find(unit => unit.id === 'a').maxHp, 120);
+    assert.equal(disabledGear.state.teamChainPoints?.blue ?? 0, 0);
     assert.match(assembledEquipment.source, /\(equipment \(seal \(stars 6\) \(enhancement 10\)\) badge\)/);
     const assembledWithWg = { ...assembledEquipment,
         source: assembledEquipment.source.replace('(fighter b dummy red)', '(fighter b dummy red (weakness_gauge 10))') };

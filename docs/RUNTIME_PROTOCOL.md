@@ -47,6 +47,8 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 ### 외부 계정 스탯 가져오기
 
+`catalog`의 `rules`는 공급된 각 규칙의 `id`와 `location`을 제공한다. 한 문서에 여러 규칙이 있으면 같은 파일 위치의 규칙을 각각 나열한다. `equipment`, `chainOpeners`, `rules`는 공급된 정의 목록이며, 시나리오의 활성화 여부는 실행 DSL에서 정한다.
+
 Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTERPLANE_IMPORT.md#runtime-요청)을 따른다.
 
 ### 입장 사건, AP와 버스트
