@@ -1,0 +1,4 @@
+; GV 1.11.801 BID_CEQUIP_2000108_ADD: MY_TEAM, TARGET_HAS_BUFF=4 (ordinary Poison), BT_DMG 300‰.
+(status viella-ee-team-poison-damage
+  (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+  (damage_rate_modifier poisoned-target (when (has_status target laine-poison)) 300))

@@ -442,3 +442,53 @@ let sageDoesNotInferEligibilityForUnmappedAreaFollowUps () =
     let gear = "(equipment (talisman-sages-charm (stars 6) (enhancement 10)))"
     let result = fromProbe "sages-charm" gear "" "unmapped-area-follow-up" ""
     eq [(FollowUp,"x",2); (FollowUp,"y",2)] (actionWg result.Events)
+
+[<TestCase("water", "", "", "", 120, 120, 120)>]
+[<TestCase("water", "(equipment summer-knights-dream-ember-ee)", "", "", 170, 120, 170)>]
+[<TestCase("water", "(equipment (summer-knights-dream-ember-ee (enhancement 9)))", "", "", 170, 120, 170)>]
+[<TestCase("water", "(equipment (summer-knights-dream-ember-ee (enhancement 10)) summer-knights-dream-ember-ee-plus10 summer-ember-ee-plus10)", "", "", 170, 120, 170)>]
+[<TestCase("water", "(equipment summer-ember-ee-plus10)", "", "", 170, 120, 170)>]
+[<TestCase("fire", "(equipment summer-knights-dream-ember-ee-plus10)", "", "", 120, 120, 120)>]
+[<TestCase("water", "", "(equipment (viella-ee (enhancement 9)))", "", 120, 120, 120)>]
+[<TestCase("water", "", "(equipment (viella-ee (enhancement 10)))", "", 120, 150, 120)>]
+[<TestCase("water", "", "(equipment viella-ee-plus10)", "", 120, 150, 120)>]
+[<TestCase("water", "", "", "(equipment (talisman-rogues-charm (stars 5) (enhancement 10)))", 120, 120, 120)>]
+[<TestCase("water", "", "", "(equipment (talisman-rogues-charm (stars 6) (enhancement 9)))", 120, 120, 120)>]
+[<TestCase("water", "", "", "(equipment (talisman-rogues-charm (stars 6) (enhancement 10)))", 130, 120, 120)>]
+[<TestCase("water", "(equipment summer-knights-dream-ember-ee)", "(equipment (viella-ee (enhancement 10)) viella-ee-plus10)", "(equipment (talisman-rogues-charm (stars 6) (enhancement 10)))", 180, 150, 170)>]
+let d114DamageRateEquipmentResolvesEachTargetAndDoesNotStackAliases element ember viella charm brokenBoss poisonedNonboss intactBoss =
+    let result =
+        sources ["rogues-charm"] ["summer-knights-dream-ember"; "viella"] $"""
+        (unit probe (element {element}) (stats (speed 300) (max_hp 10000) (attack 100))
+          (skill sweep (input_targets enemies 1) (damage_policy area allow_revival)
+            (effect poison (targets chosen (apply laine-poison)))
+            (effect baseline (targets enemies (integer_damage 1000 normal (damage_rate 200))))
+            (effect weaken (targets (contacts action) (wg_damage 1)))
+            (effect active (targets enemies (integer_damage 1000 normal (damage_rate 200))))
+            (effect recover (targets enemies (restore_wg)))
+            (effect recovered (targets enemies (integer_damage 1000 normal (damage_rate 200))))))
+        (unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+        (unit boss (combat_tags boss) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+        (scenario (seed 7) (max_turns 1)
+          (fighter p probe blue (gauge 100) {charm})
+          (fighter e summer-knights-dream-ember blue (growth 3) {ember})
+          (fighter v viella blue (growth 3) {viella})
+          (fighter x boss red (weakness_gauge 1))
+          (fighter y dummy red (weakness_gauge 1))
+          (fighter z boss red (weakness_gauge 5))
+          (act p sweep y))"""
+        |> Scenario.run |> ok
+    let requests target =
+        result.Events |> List.choose (function
+          | DamageResolved row when row.Context.SourceId = "p" && row.Context.TargetId = target -> Some row.Context.Requested
+          | _ -> None)
+    eq [intactBoss; brokenBoss; intactBoss] (requests "x")
+    let ownBreakBonus = brokenBoss - intactBoss
+    eq [poisonedNonboss; poisonedNonboss + ownBreakBonus; poisonedNonboss] (requests "y")
+    eq [intactBoss; intactBoss; intactBoss] (requests "z")
+    let hpLost target =
+        result.Events |> List.sumBy (function
+          | AttackHit hit when hit.TargetId = target -> hit.HpLost
+          | _ -> 0)
+    for target in ["x"; "y"; "z"] do
+        eq (10000 - hpLost target) result.State.Units[target].Hp

@@ -7,7 +7,8 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000106.json",
         "https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 고정 원본 / Lv.120·6성·기아스 ON 공개 도감",
       "observations": [
@@ -34,7 +35,7 @@
       },
       "file": "units/summer-knights-dream-ember.battle",
       "implementation": "Partial",
-      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); S3 Lv.4–5 CT 4, 적 보스 한정 공격 후 비살상 고정 피해",
+      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); S3 Lv.4–5 CT 4, 적 보스 한정 공격 후 비살상 고정 피해; 전용장비 기본 효과: 수속성 아군(자신 포함)의 보스 대상 정수 피해율 +50%",
       "dependencies": [
         "outerplane/summer-ember-azure-will",
         "outerplane/summer-ember-team-cover",
@@ -43,7 +44,8 @@
         "outerplane/summer-ember-penetration-short",
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-penetration-up",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/summer-ember-ee-team-boss-damage"
       ],
       "evidence": [
         {
@@ -74,10 +76,10 @@
           "observation": "observations/summer-knights-dream-ember.md"
         },
         {
-          "subject": "전용장비 보스·속성 조건",
-          "specification": "수속성 아군의 전용장비 보스 피해 및 화속성 대상 주 스탯",
-          "missing": "장비 계수 및 적용 위치",
-          "required": "전용장비 +0/+10과 공격 대상·속성 실전 대조",
+          "subject": "전용장비의 속성 조건 주 스탯",
+          "specification": "화속성 대상 주 스탯",
+          "missing": "조립·수동 경로와 적용 대상 대조",
+          "required": "장비의 조건부 주 스탯은 보류합니다.",
           "impact": "고유 S3의 보스 추가 피해와 별개로 장비 보스·속성 효과는 보류합니다.",
           "observation": "observations/summer-knights-dream-ember.md"
         },
@@ -229,6 +231,30 @@
         }
       ],
       "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "summer-ember-ee-team-boss-damage",
+      "kind": "status",
+      "name": "summer-ember-ee-team-boss-damage",
+      "file": "statuses/summer-ember-ee-team-boss-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "전용장비 기본 효과: 수속성 아군(자신 포함)의 보스 대상 정수 피해율 +50%",
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000106: MY_TEAM, OWNER_ELEMENT=1, BT_DMG_TO_BOSS 500‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "전투 진입 시의 편성에 부여. 장비 소유자 사망·후발 진입·복수 제공자 동작은 실게임 미관측."
+      ],
       "omissions": []
     }
   ],

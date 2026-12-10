@@ -25,7 +25,8 @@
         "outerplane/laine-poison",
         "outerplane/viella-barrier",
         "outerplane/outerplane-chain-transcendent-wg",
-        "outerplane/outerplane-chain-find-weakness-formula"
+        "outerplane/outerplane-chain-find-weakness-formula",
+        "outerplane/viella-ee-team-poison-damage"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -35,7 +36,8 @@
         "https://annoucements.outerplane.major7.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
-        "https://game.naver.com/lounge/OUTERPLANE/board/detail/6834921"
+        "https://game.naver.com/lounge/OUTERPLANE/board/detail/6834921",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 장비 미착용; 초월 속도 분리",
       "scope": "회복, 반격, 중독·조건 협공, 아군 실드, 정화·면역·지속성 게이지, 버스트 AP와 초월; 체인 Starter (Find Weakness 역할 부분 반영, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
@@ -63,11 +65,11 @@
       ],
       "omissions": [
         {
-          "subject": "장비",
-          "specification": "장비의 지속성 아군 HP와 중독 피해 보정",
-          "missing": "장비 조건·피해 연산",
-          "required": "인게임 출처와 연산 경계 검증",
-          "impact": "상시 HP 변화·장비 중독 증폭 미적용",
+          "subject": "전용장비 기본 지속성 아군 최대 HP",
+          "specification": "아군 최대 HP 조립·대상 계약",
+          "missing": "자신과 지속성 아군 최대 HP·조립 방식 대조",
+          "required": "장비 기본 HP 효과 미적용",
+          "impact": "기본 전용장비의 상시 HP 보정 미적용",
           "observation": "observations/viella.md"
         },
         {
@@ -127,6 +129,32 @@
       ],
       "limitations": [
         "다른 실드와의 동시 적용·교체 우선순위 미관측."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "viella-ee-team-poison-damage",
+      "kind": "status",
+      "name": "viella-ee-team-poison-damage",
+      "file": "statuses/viella-ee-team-poison-damage.battle",
+      "dependencies": [
+        "outerplane/laine-poison"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "전용장비 +10: 아군이 일반 중독 대상에게 가하는 정수 피해율 +30%",
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000108_ADD: MY_TEAM, TARGET_HAS_BUFF=4, BT_DMG 300‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "전투 진입 시의 편성에 부여. 장비 소유자 사망·후발 진입·복수 제공자 동작은 실게임 미관측."
       ],
       "omissions": []
     }

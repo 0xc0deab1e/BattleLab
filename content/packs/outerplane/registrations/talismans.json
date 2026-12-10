@@ -344,7 +344,7 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.801",
-      "scope": "선택 정량 공격의 치명 CP",
+      "scope": "선택 정량 공격의 치명 CP; 6성 +10 착용자의 활성 Break 대상 정수 피해율 +10%",
       "observations": [
         "observations/talisman-audit-gv1-11-801.md"
       ],
@@ -355,14 +355,14 @@
         }
       ],
       "limitations": [
-        "장비의 대상별 활성 Break 피해율을 착용자의 산식으로 전달하는 계약 및 자동 치명 처리",
+        "미확정 자동 행동의 치명 CP 지급",
         "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
       ],
       "omissions": [
         {
           "subject": "전투·조립 계약",
           "specification": "기존 개인 효과 원본과 팀 주옵션",
-          "missing": "장비의 대상별 활성 Break 피해율을 착용자의 산식으로 전달하는 계약 및 자동 치명 처리",
+          "missing": "미확정 자동 행동의 치명 CP 지급",
           "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
           "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
           "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
