@@ -50,6 +50,10 @@
  (unlock (equipment hanbyul-lee-ee) max-heart-catch
    (trigger hanbyul-equipment attack_contact enemy (per_action 1)
      (target owner) (targets self (gauge 10%p))))
+ ; GV1.11.801 equipment 2000021: +10 replaces passive 2000021 with 2100021.
+ (unlock (equipment hanbyul-lee-ee (enhancement 10)) max-heart-catch
+   (trigger hanbyul-equipment attack_contact enemy (per_action 1)
+     (target owner) (targets self (gauge 15%p))))
  (unlock (equipment hanbyul-lee-ee-plus10) max-heart-catch
    (trigger hanbyul-equipment attack_contact enemy (per_action 1)
      (target owner) (targets self (gauge 15%p))))

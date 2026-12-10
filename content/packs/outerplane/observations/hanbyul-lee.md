@@ -16,3 +16,7 @@
 - S3 (`twinkle-twinkle`, 원본 2103): Lv.1–5 1080/1080/1080/1180/1380‰, 클립 [(100, 4), (0, 1), (600, 1)]
 
 S1과 S3의 공격력 기반 피해율에 소유자의 유효 방어력 × 200‰를 가산합니다. 방어력으로 공격력을 대체하지 않습니다.
+
+## D8 전용장비 강화 단계
+
+GV 1.11.801의 [장비 2000021](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json)은 기본 패시브 `2000021`을 +10의 `2100021`로 교체한다. [패시브 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json)은 피격 시 자신 행동 게이지 +10%p/+15%p를 각각 명시한다. 기본 ID와 명시 강화 +10을 함께 입력해도 +10 별칭과 같은 단일 Trigger가 적용되며, 기본/+9의 +10%p와 중복되지 않는다. 이전 장착 ID와 기존 피격 문맥은 유지한다.

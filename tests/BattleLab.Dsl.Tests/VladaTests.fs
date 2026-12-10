@@ -432,3 +432,79 @@ let destructionDispelBypassesImmunityButHealBlockDoesNot () =
     """
     eq false (Map.containsKey "boon" result.State.Units["e"].Statuses)
     eq false (Map.containsKey "outerplane-heal-block" result.State.Units["e"].Statuses)
+
+[<TestCase(1)>]
+[<TestCase(2)>]
+[<TestCase(3)>]
+[<TestCase(4)>]
+[<TestCase(5)>]
+let fiveStarBossPenetrationIsS3Only (level: int) =
+    let run growth penetration statSource action =
+        let stats =
+            if statSource = "assembled" then
+                "(stat_source assembled) (speed 162) (max_hp 6526) (defense 1382) (effectiveness 190) (resilience 144) (critical_damage 180%) (damage_reduction 2.4%) (critical_damage_reduction 0%)"
+            else ""
+        runCoefficient $"""
+    (unit ordinary (stats (speed 1) (max_hp 10000) (defense 1000)) (element dark) (skill wait (input_targets none)))
+    (unit tagged (stats (speed 1) (max_hp 10000) (defense 1000)) (element dark) (combat_tags boss) (skill wait (input_targets none)))
+    (scenario (seed 31) (max_turns 1)
+      (fighter v demiurge-vlada blue (attack 1000) (growth {growth}) (penetration {penetration}%%)
+        (critical_rate 0%%) (damage_increase 0%%) (gauge 100) (ap 200) {stats}
+        (levels (destruction-blade {level})))
+      (fighter e tagged red)
+      (fighter n ordinary red)
+      (act v {action}))
+    """
+    let losses skill result =
+        result.Events |> List.choose (function
+            | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind
+                && (row.Context.Origin |> Option.exists (fun trace -> trace.Action.Choice.SkillId = skill)) ->
+                Some(row.Context.TargetId, row.HpLost)
+            | _ -> None) |> Map.ofList
+    let below = run 4 0 "manual" "destruction-blade"
+    let control = run 4 30 "manual" "destruction-blade"
+    let expectedBoss = (losses "destruction-blade" control)["e"]
+    let before = losses "destruction-blade" below
+    Assert.That(expectedBoss, Is.GreaterThan(before["e"]))
+    for growth, source in [5, "manual"; 6, "manual"; 5, "assembled"] do
+        let after = run growth 0 source "destruction-blade"
+        eq (before |> Map.add "e" expectedBoss) (losses "destruction-blade" after)
+        eq (losses "crush-gear" below) (losses "crush-gear" after)
+        eq false (after.State.Units["v"].Statuses |> Map.containsKey "demiurge-vlada-growth-boss-pierce")
+    let burstLosses penetration =
+        run 5 penetration "manual" "twin-mega-cannon (burst 3)" |> losses "twin-mega-cannon"
+    // Native formula: dark vs dark, no crit, 1000 ATK, 1000 DEF,
+    // 1350‰ × [50‰ × 6, 200‰ × 1, 100‰ × 5], additive rate 2000‰ vs boss.
+    // With 0% penetration the formula halves the defense-adjusted value;
+    // the clip-wide correction restores the 3 HP lost to individual hit rounding.
+    eq 1350 (burstLosses 0).["e"]
+    Assert.That((burstLosses 30).["e"], Is.GreaterThan((burstLosses 0).["e"]))
+
+[<TestCase(1, 0)>]
+[<TestCase(2, 1)>]
+[<TestCase(4, 2)>]
+[<TestCase(5, 3)>]
+let existingPunishmentAmplifiesSelectedS1 (level: int) (burst: int) =
+    let run active damageIncrease =
+        let setup =
+            if active then "(passive (trigger prepare entered_battle owner 1 (targets enemies (apply demiurge-vlada-destroyers-punishment))))"
+            else ""
+        let action = if burst = 0 then "e" elif burst = 3 then "(burst 3)" else $"(burst {burst}) e"
+        runCoefficient $"""
+    (unit foe (stats (speed 1) (max_hp 10000)) (element dark) {setup} (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter v demiurge-vlada blue (attack 1000) (growth 5) (critical_rate 0%%) (damage_increase {damageIncrease}%%)
+        (gauge 100) (ap 200) (levels (twin-mega-cannon {level})))
+      (fighter e foe red)
+      (act v twin-mega-cannon {action}))
+    """
+        |> fun result ->
+            result.Events |> List.choose (function
+                | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind
+                    && (row.Context.Origin |> Option.exists (fun trace -> trace.Action.Choice.SkillId = "twin-mega-cannon")) ->
+                    Some row.HpLost
+                | _ -> None) |> List.sum
+    let baseline = run false 0
+    let reference = run false 10
+    Assert.That(reference, Is.GreaterThan(baseline))
+    eq reference (run true 0)

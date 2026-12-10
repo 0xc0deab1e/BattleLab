@@ -168,17 +168,26 @@ let carenHiddenS2UsesItsOwnRawWeaknessGaugeOnlyOnContact level amount =
     eq (10 - amount) result.State.Units["x"].WeaknessGauge.Value.Current
     eq 10 result.State.Units["y"].WeaknessGauge.Value.Current
 
-[<TestCase(0, 1, 1)>]
-[<TestCase(1, 1, 1)>]
-[<TestCase(1, 5, 2)>]
-[<TestCase(2, 3, 2)>]
-[<TestCase(2, 5, 3)>]
-let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level amount =
+[<TestCase(0, 1, 4000, 1)>]
+[<TestCase(1, 1, 4000, 1)>]
+[<TestCase(1, 5, 4000, 2)>]
+[<TestCase(2, 3, 4000, 2)>]
+[<TestCase(2, 5, 4000, 3)>]
+[<TestCase(3, 1, 4000, 1)>]
+[<TestCase(3, 2, 4000, 2)>]
+[<TestCase(3, 3, 4000, 2)>]
+[<TestCase(3, 4, 4000, 3)>]
+[<TestCase(3, 5, 4000, 3)>]
+[<TestCase(3, 5, 1, 0)>]
+let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level health amount =
     let burstArg = if burst = 0 then "" else $"(burst {burst})"
     let result = run ["demiurge-saeran"] [] $"""
       (scenario (seed 7) (max_turns 1)
-        (fighter a demiurge-saeran blue (growth 3) (levels (carve-the-scar {level})) (attack 50) (gauge 100) (ap 200))
+        (fighter a demiurge-saeran blue (growth 5) (levels (carve-the-scar {level})) (attack 50) (hp {health}) (gauge 100) (ap 200))
         (fighter x reserve red (max_hp 10000) (weakness_gauge 10))
+        (fighter y reserve red (max_hp 10000) (weakness_gauge 10))
         (act a carve-the-scar {burstArg} x))"""
     eq (10 - amount) result.State.Units["x"].WeaknessGauge.Value.Current
-    eq (200 - [0; 100; 150][burst]) (ap "a" result.State)
+    eq 10 result.State.Units["y"].WeaknessGauge.Value.Current
+    eq (health > 1) (result.State.Units["a"].Hp > 0)
+    eq (250 - [0; 100; 150; 200][burst]) (ap "a" result.State)

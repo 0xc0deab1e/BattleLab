@@ -17,12 +17,14 @@ let private run source =
     BattleLab.Dsl.ChainPackFixtures.load (("fixture.battle", source) :: documents) |> ok |> Scenario.run |> ok
 
 
-let private runCoefficient scenario =
+let private runCharacter (slug: string) scenario =
     let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
-    let unitPath = Path.Combine(packRoot, "units/hanbyul-lee.battle")
+    let unitPath = Path.Combine(packRoot, ($"units/{slug}.battle"))
     let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
     BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
+
+let private runCoefficient = runCharacter "hanbyul-lee"
 
 [<TestCase(1, 2, false, 5)>]
 [<TestCase(2, 2, true, 5)>]
@@ -165,3 +167,33 @@ let auditOwnAndGrantedCounterDoNotDoubleStrike () =
             | SkillUsed t when t.Action.Kind = Counter -> Some(t.Action.ActorId,t.Action.Choice.SkillId,t.Action.Choice.Targets)
             | _ -> None)
     eq ["h","max-heart-catch",["e"]] traces
+
+
+[<TestCase("hanbyul-lee", "", 0, 60)>]
+[<TestCase("hanbyul-lee", "(equipment hanbyul-lee-ee)", 10, 60)>]
+[<TestCase("hanbyul-lee", "(equipment (hanbyul-lee-ee (enhancement 0)))", 10, 60)>]
+[<TestCase("hanbyul-lee", "(equipment (hanbyul-lee-ee (enhancement 9)))", 10, 60)>]
+[<TestCase("hanbyul-lee", "(equipment (hanbyul-lee-ee (enhancement 10)))", 15, 60)>]
+[<TestCase("hanbyul-lee", "(equipment hanbyul-lee-ee-plus10)", 15, 60)>]
+[<TestCase("hanbyul-lee", "(equipment (hanbyul-lee-ee (enhancement 10)) hanbyul-lee-ee-plus10)", 15, 60)>]
+[<TestCase("resonance-hanbyul-lee", "", 0, 60)>]
+[<TestCase("resonance-hanbyul-lee", "(equipment (resonance-hanbyul-lee-ee (enhancement 9)))", 40, 60)>]
+[<TestCase("resonance-hanbyul-lee", "(equipment (resonance-hanbyul-lee-ee (enhancement 10)))", 40, 50)>]
+[<TestCase("resonance-hanbyul-lee", "(equipment resonance-hanbyul-lee-ee-plus10)", 40, 50)>]
+[<TestCase("resonance-hanbyul-lee", "(equipment (resonance-hanbyul-lee-ee (enhancement 10)) resonance-hanbyul-lee-ee-plus10)", 40, 50)>]
+let authoredEquipmentRankAndLegacyAliasAgree (slug: string) (equipment: string) ownerGauge otherEnemyGauge =
+    let result = runCharacter slug $"""
+      (unit foe (stats (speed 100) (max_hp 1000))
+        (skill hit (input_targets enemies 1)
+          (effect damage (targets chosen (integer_damage 1000 normal (hit 500 2 reuse)))))
+        (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 1)
+        (fighter h {slug} blue (stat_source assembled) (growth 3) (speed 100) (max_hp 1000)
+          (attack 100) (defense 0) (effectiveness 0) (resilience 0)
+          (critical_rate 0%%) (critical_damage 150%%) (penetration 0%%)
+          (damage_increase 0%%) (damage_reduction 0%%) (critical_damage_reduction 0%%) {equipment})
+        (fighter e foe red (gauge 100))
+        (fighter witness foe red (gauge 60))
+        (act e hit h))"""
+    eq (Rational.ofInt ownerGauge) result.State.Units["h"].Gauge
+    eq (Rational.ofInt otherEnemyGauge) result.State.Units["witness"].Gauge

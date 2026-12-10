@@ -23,6 +23,7 @@
         "outerplane/demiurge-vlada-destroyers-punishment",
         "outerplane/demiurge-vlada-growth-attack",
         "outerplane/demiurge-vlada-growth-gauge",
+        "outerplane/demiurge-vlada-growth-boss-pierce",
         "outerplane/outerplane-defense-down",
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-heal-block",
@@ -39,7 +40,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-03-24 밸런스 패치 / Lv.120·6성·기아스 ON 표시값",
-      "scope": "S1·버스트 및 S3 정량 피해, 응징이 없는 S2 정량 피해, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "S1·버스트 및 S3 정량 피해, 응징 여부별 S2 정량 피해, S1 CT·버스트, S3 해제·회복 불가, 랩터 및 응징, 성장 입장 효과, 전용장비 효과 적중; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); 5성 이상 S3 보스 관통; 응징 보유 선택 S1·버스트 피해율",
       "observations": [
         "observations/demiurge-vlada.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -64,6 +65,10 @@
         {
           "rule": "보스 피해·장비 최대 HP 피해율과 S3 해제 면역 우회",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "5성 S3 보스 관통 +30%p: GV 1.11.801의 trancendent_8_2000075_1",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -71,20 +76,12 @@
       ],
       "omissions": [
         {
-          "subject": "응징 중 랩터 피해와 응징 피해 보정",
-          "specification": "응징 중 랩터는 적 반응을 차단하고, 응징은 피해를 증가시킵니다.",
-          "missing": "상태에 따라 정량 피해와 적 반응 차단을 한 접촉에 결합하는 계약 및 응징 피해 보정의 발동 범위",
-          "required": "정량 접촉의 상태별 응답 정책과 응징 피해 보정 검증",
-          "impact": "응징 중 랩터 피해 및 응징 피해 보정은 산출하지 않습니다.",
-          "observation": "대상 수·레벨·응징을 통제한 피해 비교"
-        },
-        {
-          "subject": "보스 피해와 관통",
-          "specification": "S2 보스 대상 피해 +50%, 5성 보스 관통 +30%",
-          "missing": "보스 분류",
-          "required": "대상 분류, 적용 피해 범위 및 보정 계층",
-          "impact": "보스와 일반 대상의 피해 및 관통을 비교할 수 없습니다.",
-          "observation": "동일 방어력 보스와 일반 표적 비교"
+          "subject": "응징 피해의 S3·자동 행동 범위",
+          "specification": "응징이 있는 동안 피해율 +100‰",
+          "missing": "S3에서 응징을 얻는 바로 그 공격과 일반/자동 범위의 실제 발동 경계",
+          "required": "응징 신규 부여 순서와 자동/체인의 실제 적용 관측",
+          "impact": "확정된 랩터 및 이미 보유한 상태의 선택 S1·버스트만 보정",
+          "observation": "응징이 없는/이미 있는 S3와 선택/자동 S1의 피해 비교"
         },
         {
           "subject": "장비의 대상 최대 HP 비례 피해",
@@ -193,6 +190,32 @@
       "evidence": [
         {
           "rule": "데미우르고스 블라다 타깃 HP 피해 보정 장착",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-vlada-growth-boss-pierce",
+      "kind": "status",
+      "name": "블라다 초월 S3 보스 관통 적용 구간",
+      "file": "statuses/demiurge-vlada-growth-boss-pierce.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.major7.kr/2026/03/23/260324_update_en/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.801",
+      "scope": "S3 요청에서 보스별 관통을 활성화하는 5성 이상 행동 한정 표지",
+      "observations": [
+        "observations/demiurge-vlada.md"
+      ],
+      "evidence": [
+        {
+          "rule": "공식 5성 수치와 원본 S3 발동 조건을 대조",
           "level": "SourceDerived"
         }
       ],

@@ -120,3 +120,5 @@ C6에서 공통 개시 정의를 시나리오와 기존 Import 참가자에 결�
 [통합 blocker 관리표](../content/packs/outerplane/observations/d7-blocker-registry.csv)를 현재 상태의 기준으로 사용한다. 과거 D0~D6 감사 문서는 당시 근거와 회귀 이력을 보존한다. 현재 분모·재현 명령은 [D7 지원 현황](OUTERPLANE_D7_CONTENT_STATUS.md), 신규 엔진 계약과 인게임 관측 순서는 [후속 작업](OUTERPLANE_D7_FOLLOWUP.md)을 참조한다.
 
 [D7.1 검증기 경계](OUTERPLANE_D71_VERIFIER.md)와 [네 축 지원 지표](OUTERPLANE_D71_COVERAGE.md)는 선언 형태, 원본 대응, 실행 근거, 실게임 동치를 서로 다른 증거로 관리한다.
+
+[D8 콘텐츠 재검토](OUTERPLANE_D8_CONTENT_REVIEW.md)와 [후속 엔진 계약 인계](OUTERPLANE_D8_ENGINE_HANDOFF.md)는 현 계약에서 반영한 효과와 읽기 계약·실게임 관측이 필요한 경계를 구분한다.
