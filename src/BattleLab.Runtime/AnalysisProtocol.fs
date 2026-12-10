@@ -69,6 +69,12 @@ module internal AnalysisProtocol =
         | "chain_member" -> ChainMember
         | _ -> invalid "Unknown analysis action kind."
 
+    let private statusInstanceId key row =
+        let raw = text key row
+        match Int64.TryParse(raw, Globalization.NumberStyles.None, Globalization.CultureInfo.InvariantCulture) with
+        | true, id when id > 0L -> id
+        | _ -> invalid $"Invalid {key}."
+
     let private pattern node =
         let row = objectValue node
         let actor () = text "actorId" row
@@ -77,6 +83,12 @@ module internal AnalysisProtocol =
             EventPattern.SkillUsed(actor (), optional "skillId" text row, optional "actionKind" text row |> Option.map actionKind)
         | "status_applied" -> EventPattern.StatusApplied(actor (), text "statusId" row)
         | "status_removed" -> EventPattern.StatusRemoved(actor (), text "statusId" row)
+        | "status_stacks_changed" ->
+            EventPattern.StatusStacksChanged
+                { ActorId = actor (); StatusId = text "statusId" row; SourceId = optional "sourceId" text row
+                  InstanceId = optional "instanceId" statusInstanceId row
+                  Before = optional "before" (integer 0 Int32.MaxValue) row
+                  After = optional "after" (integer 0 Int32.MaxValue) row }
         | "hp_changed" -> EventPattern.HpChanged(actor ())
         | "break_entered" -> EventPattern.BreakEntered(actor ())
         | "break_recovered" -> EventPattern.BreakRecovered(actor ())
@@ -116,15 +128,32 @@ module internal AnalysisProtocol =
 
     let private state (row: JsonObject) =
         let actor () = text "actorId" row
+        let status modifier =
+            let holder, statusId = actor (), text "statusId" row
+            let source = optional "sourceId" text row
+            let stacks =
+                EventPattern.StatusStacksChanged
+                    { ActorId = holder; StatusId = statusId; SourceId = source; InstanceId = None; Before = None; After = None }
+            modifier holder statusId source, [EventPattern.StatusApplied(holder, statusId); EventPattern.StatusRemoved(holder, statusId); stacks]
         match text "field" row with
         | "hp" -> StateValue.Hp(actor ()), [EventPattern.HpChanged(actor ()); EventPattern.UnquantifiedContact]
         | "ap" -> StateValue.Ap(actor ()), []
         | "cp" -> StateValue.Cp(text "teamId" row), []
         | "gauge" -> StateValue.Gauge(actor ()), []
         | "cooldown" -> StateValue.Cooldown(actor (), text "skillId" row), []
-        | "status_count" ->
-            let holder, status = actor (), text "statusId" row
-            StateValue.StatusCount(holder, status), [EventPattern.StatusApplied(holder, status); EventPattern.StatusRemoved(holder, status)]
+        | "status_count" -> status (fun holder status -> function
+            | Some source -> StateValue.StatusCountFrom(holder, status, source)
+            | None -> StateValue.StatusCount(holder, status))
+        | "status_stacks" -> status (fun holder status source -> StateValue.StatusStackSum(holder, status, source))
+        | "status_value" ->
+            status (fun holder status source ->
+                let selection =
+                    match source, optional "instanceId" statusInstanceId row with
+                    | None, None -> StatusValueSelection.Only
+                    | Some id, None -> StatusValueSelection.Source id
+                    | None, Some instance -> StatusValueSelection.Instance instance
+                    | _ -> invalid "Use sourceId or instanceId for status_value."
+                StateValue.StatusValue(holder, status, selection))
         | "stat" -> StateValue.Stat(actor (), stat (text "stat" row)), []
         | _ -> invalid "Unknown analysis state field."
 

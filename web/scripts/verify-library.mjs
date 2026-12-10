@@ -126,6 +126,25 @@ export async function verifyLibrary(request, compare) {
         assert.equal(excluded.statistics.constraintExcludedPaths, 1);
         assert.equal(excluded.counterexamples[0].reason, 'constraint_excluded');
 
+        const santaEntry = analysisPack.scenarios.find(scenario => scenario.id === 'd16-santa-ten-gifts');
+        const santaSource = `
+            (unit analysis-gift-target (stats (speed 1) (max_hp 20000)) (element earth) (skill wait))
+            (scenario (seed 77) (max_turns 1)
+              (fighter luna santa-sweetheart-luna blue (growth 5) (gauge 100) (ap 0) (speed 120)
+                (max_hp 1000) (hp 400) (attack 100) (critical_rate 0%) (damage_increase 0%) (levels (santa-cannon 1)))
+              (fighter foe analysis-gift-target red)
+              (act luna santa-cannon foe))
+        `;
+        const giftStatus = { actorId: 'luna', statusId: 'santa-luna-gift-boxes', sourceId: 'luna' };
+        const giftExact = await analyzeLineup('d16-santa-ten-gifts', 1, [
+            named('one instance', compareState('status_count', giftStatus, 1)),
+            named('third gift', compareState('status_stacks', giftStatus, 3)),
+            named('increment', { kind: 'occurs', event: { ...giftStatus, kind: 'status_stacks_changed', before: 2, after: 3 } })
+        ], { mode: 'exact', documents: [...documents(santaEntry.definitions), { file: 'santa-gift-analysis.battle', source: santaSource }] });
+        assert.deepEqual(giftExact.statistics.success, { numerator: '3', denominator: '5' });
+        assert.deepEqual(giftExact.statistics.failure, { numerator: '2', denominator: '5' });
+        assert.deepEqual(giftExact.counterexamples[0].conditions.map(condition => condition.name), ['third gift', 'increment']);
+
         // D17: use existing Lisha content and an authored two-action plan, not the synthetic A2 fixture.
         const lishaPack = packs.find(pack => pack.id === 'outerplane');
         const lishaCycle = lishaPack.scenarios.find(scenario => scenario.id === 'lisha-attack-up-cycle');
