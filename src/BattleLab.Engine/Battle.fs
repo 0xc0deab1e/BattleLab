@@ -1195,7 +1195,7 @@ module Battle =
                     execution |> updateUnit id (fun target ->
                         { target with WeaknessGauge = Some { gauge with Current = gauge.Maximum }; IsBreakActive = false })
                               |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, gauge.Maximum, origin |> Option.map _.Id))
-                if gauge.Current = 0 then emit rules origin (BreakRecovered id) updated else updated
+                if unit.IsBreakActive then emit rules origin (BreakRecovered id) updated else updated
             | _ -> execution
         | ModifyChainPoints(id, delta) ->
             let team = execution.State.Units[id].Team

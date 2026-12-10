@@ -32,6 +32,18 @@ let chainMemberAdjustsEachEquippedUltimateAndKeepsOtherCooldowns () =
     let inconsistent = Scenario.run { scenario with Units = units } |> ok
     eq (Map ["basic", 7]) inconsistent.State.Units["u"].Cooldowns
 
+    let source = System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c7-slots.battle"))
+    let withDuplicate =
+        source.Replace("(skill bolt (slot 3) (input_targets none)))",
+                       "(skill bolt (slot 3) (input_targets none)) (skill later (slot 2) (input_targets none)))")
+        |> load |> ok
+    let alternateUltimate =
+        withDuplicate.Units |> List.map (fun unit ->
+            if unit.Input.Participant.Combatant.Id = "q" then { unit with UltimateSkill = Some "later" }
+            else unit)
+    let configured = Scenario.run { withDuplicate with Units = alternateUltimate } |> ok
+    eq (Map ["basic", 7; "aux", System.Int32.MaxValue; "later", 3]) configured.State.Units["q"].Cooldowns
+
 // Synthetic coefficients and formation. The starter, two companions and finisher are declared explicitly.
 let private chain = """
 (status edge (category buff))

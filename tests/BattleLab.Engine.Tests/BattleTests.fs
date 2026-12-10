@@ -62,6 +62,17 @@ let private status turns blocks damage =
     { RemainingTurns = turns; BlocksAction = blocks; TurnStartDamage = damage }
 
 [<Test>]
+let restoringZeroGaugeOnlyReportsRecoveryAfterActiveBreak () =
+    let initial = battle 100m 0m
+    let rules = { noRules with Effects = fun _ -> [effect [RestoreWeaknessGauge "b"]] }
+    for active in [false; true] do
+        let target = { initial.Units["b"] with WeaknessGauge = Some { Current = 0; Maximum = 5 }; IsBreakActive = active }
+        let restored = { initial with Units = Map.add "b" target initial.Units }
+        let after, events, _ = restored |> start rules |> choose basic
+        equal (Some { Current = 5; Maximum = 5 }, false) (after.Units["b"].WeaknessGauge, after.Units["b"].IsBreakActive)
+        equal (if active then ["b"] else []) (events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
+
+[<Test>]
 let ``ordered hit results settle Luna gauges before the next normal turn`` () =
     let enemies = [ "b"; "c"; "d"; "e" ]
     let aoe = skill "aoe" enemies
