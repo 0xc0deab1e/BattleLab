@@ -42,3 +42,128 @@ let policyRejectionAndNodeCutoffAreReportedSeparately () =
     let capped = AnalysisDiagnostics.search SearchSettings.Default { MaxDepth = 2; MaxNodes = Some 1 } [impossible] scenario |> ok
     eq true capped.Statistics.NodeLimitReached
     eq [DiagnosticReason.LimitReached "nodes"] (capped.Counterexamples |> List.map _.Reason)
+
+let private realContent units source =
+    let pack = System.IO.Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+    let read relative =
+        let path = System.IO.Path.Combine(pack, relative)
+        path, System.IO.File.ReadAllText path
+    let statuses = System.IO.Directory.GetFiles(System.IO.Path.Combine(pack, "statuses"), "*.battle")
+                   |> Array.toList |> List.map (fun p -> p, System.IO.File.ReadAllText p)
+    Dsl.loadMany (("d17-fixture.battle", source) :: (List.map read units @ statuses)) |> ok
+
+// D16 lineup in isolation: real Notia/Ame content, synthetic opponent and gauges.
+// Keep this replay independent of the optional D16 library registrations.
+let private notiaLineup (notiaGauge: int) =
+    realContent ["units/notia.battle"; "units/mystic-sage-ame.battle"] $"""
+    (unit d17-quiet-target (stats (speed 50) (max_hp 10000) (attack 100))
+      (element earth) (skill wait (input_targets none)))
+    (scenario (seed 44) (max_turns 3)
+      (fighter ame mystic-sage-ame blue (speed 150) (gauge 100) (attack 50)
+        (growth 3) (equipment (mystic-sage-ame-ee (enhancement 10))) (levels (time-of-enlightenment 5)))
+      (fighter notia notia blue (speed 100) (gauge {notiaGauge}) (growth 5) (ap 160)
+        (attack 120) (effectiveness 999) (critical_rate 0) (equipment notia-ee) (levels (nimble-dance 5)))
+      (fighter foe d17-quiet-target red (gauge 99) (weakness_gauge 30) (resilience 0)))
+    """
+
+let private pick = function
+    | "ame" -> { SkillId = "time-of-enlightenment"; BurstLevel = 0; Targets = [] }
+    | "notia" -> { SkillId = "nimble-dance"; BurstLevel = 3; Targets = [] }
+    | _ -> { SkillId = "wait"; BurstLevel = 0; Targets = [] }
+
+let private notiaSettings =
+    let policy = ActionPolicy.Dynamic (fun view -> ActionPolicy.Fixed(pick view.Turn.ActorId))
+    { SearchSettings.Default with Policies = [{ Scope = PolicyScope.Battle; Policy = policy }] }
+
+let private notiaLimits = { MaxDepth = 3; MaxNodes = None }
+let private foe = EventPattern.SkillUsed("foe", None, Some Selected)
+let private notia = EventPattern.SkillUsed("notia", Some "nimble-dance", Some Selected)
+let private crystal = EventPattern.SkillUsed("notia", Some "swift-support", Some FollowUp)
+let private repent = EventPattern.SkillUsed("ame", Some "repent", Some Reaction)
+let private first pattern = { Pattern = pattern; Number = 1 }
+let private notiaBeforeFoe =
+    ConditionExpr.And
+        [ ConditionExpr.Compare(MetricExpr.Count(crystal, EventRange.Before (first foe)), CountComparison.Exactly 1)
+          ConditionExpr.Precedes(first notia, first crystal)
+          ConditionExpr.Precedes(first crystal, first repent)
+          ConditionExpr.Precedes(first repent, first foe) ]
+
+[<TestCase(80, true)>]
+[<TestCase(70, false)>]
+let notiaMandalaDistinguishesFirstEnemyActionFromEqualTotalCounts gauge succeeds =
+    let scenario = notiaLineup gauge
+    let start = SearchStart.Simulation(Scenario.prepare scenario |> ok)
+    let selection = EvaluationScope.Final
+    let inWindow = fun _ -> true
+    let report = AnalysisAst.findUsing notiaSettings true selection inWindow notiaBeforeFoe notiaLimits start |> ok
+    eq (if succeeds then Verdict.Yes else Verdict.No) report.Exists
+    eq 0 report.IndeterminatePaths
+    let histories = ResizeArray<SearchHistory>()
+    Search.visitWith notiaSettings histories.Add notiaLimits start |> ok |> ignore
+    let history = Seq.exactlyOne histories
+    let events = history.Checkpoints |> List.collect _.Events
+    for event in [notia; crystal; repent; foe] do
+        eq 1 (events |> List.filter (AnalysisAst.matchesEvent event) |> List.length)
+    let cp = AnalysisAst.checkpointAfter (first notia) history |> Option.get
+    let stateValue field = AnalysisAst.tryValue (MetricExpr.State field) cp
+    let expect field expected = eq (Some(Rational.ofInt expected)) (stateValue field)
+    expect (StateValue.Ap "notia") 0
+    expect (StateValue.Gauge "notia") 45
+    expect (StateValue.Cooldown("notia", "swift-support")) 3
+    if succeeds then
+        expect (StateValue.Ap "ame") 0
+        expect (StateValue.Gauge "ame") 60
+        expect (StateValue.Cooldown("ame", "time-of-enlightenment")) 2
+        eq 2 cp.Depth
+    else
+        let goal = AnalysisAst.toConstraint selection inWindow notiaBeforeFoe
+        let patterns = [notia; crystal; repent; foe]
+        let named = AnalysisDiagnostics.fromConstraint "Notia chain before foe" false
+                        (fun event -> patterns |> List.exists (fun p -> AnalysisAst.matchesEvent p event)) goal
+        let diagnostic = AnalysisDiagnostics.search notiaSettings notiaLimits [named] scenario |> ok
+        let counterexample = diagnostic.Counterexamples |> List.exactlyOne
+        eq DiagnosticReason.ConditionFailed counterexample.Reason
+        eq (DiagnosticReplay.Seed 44UL) counterexample.Replay
+        let actions = counterexample.Actions |> List.map (fun step -> step.ActorId, step.Choice)
+        let replay = Scenario.run { counterexample.Input with Actions = actions } |> ok
+        eq ([foe; notia; crystal; repent] |> List.map (fun p -> replay.Events |> List.findIndex (AnalysisAst.matchesEvent p)))
+           (counterexample.Conditions.Head.Events |> List.map fst)
+
+[<Test>]
+let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =
+    let scenario =
+        realContent ["units/santa-sweetheart-luna.battle"] """
+        (unit d17-gift-target (stats (speed 1) (max_hp 20000)) (element earth) (skill wait))
+        (scenario (seed 77) (max_turns 1)
+          (fighter luna santa-sweetheart-luna blue (growth 5) (gauge 100) (ap 0) (speed 120)
+            (max_hp 1000) (hp 400) (attack 100) (critical_rate 0%) (damage_increase 0%)
+            (levels (santa-cannon 1)))
+          (fighter foe d17-gift-target red)
+          (act luna santa-cannon foe))
+        """
+    let choose (view: PolicyContext) =
+        view.Choices |> Seq.tryFind (fun c -> c.SkillId = "santa-cannon" && c.BurstLevel = 0 && c.Targets = ["foe"])
+    let metric (context: EvaluationContext) =
+        context.State.Units["luna"].Statuses
+        |> Map.tryFind "santa-luna-gift-boxes"
+        |> Option.defaultValue [] |> List.sumBy _.Stacks |> decimal
+    let goal : Constraint =
+        { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = fun x -> metric x = 3m }
+    let limits = { MaxDepth = 1; MaxNodes = None }
+    let sample =
+        { Seeds = SeedSet.Consecutive(0UL,16); MaxSeeds = None; Mode = SeedMode.Single choose
+          Policies = []; Window = None; Limits = limits; Goal = goal; Constraints = []
+          Objective = { Direction = OptimizationDirection.Maximize; Metric = metric }; Quantiles = [] }
+    let exact =
+        { Settings = SearchSettings.Default; Mode = ExactMode.Single choose; Limits = limits
+          Budget = { MaxAttempts = None; MaxSplits = None }; Goal = goal; Constraints = []
+          Metric = metric; RetainLeaves = true }
+    let seed = SeedAnalysis.run sample scenario |> ok
+    let probability = (ExactAnalysis.run exact scenario |> ok).Summary.Value
+    eq true seed.Complete
+    // A deterministic replay of this finite seed set, not the modeled event probability.
+    eq (Some { Numerator = 12; Denominator = 16 }) seed.SingleSuccess
+    eq true probability.IsDeterminate
+    // EnteredBattle grants two boxes; B0 Lv1 adds a third with a 60% chance.
+    eq [(2m, Rational.ofDecimal 0.4m); (3m, Rational.ofDecimal 0.6m)] probability.Distribution
+    eq (Rational.ofDecimal 0.6m, Rational.ofDecimal 0.4m) (probability.Success, probability.Failure)

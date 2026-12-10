@@ -65,6 +65,65 @@ export async function verifyLibrary(request, compare) {
             scenarios++;
         }
 
+        // D17: use existing Lisha content and an authored two-action plan, not the synthetic A2 fixture.
+        const lishaPack = packs.find(pack => pack.id === 'outerplane');
+        const lishaCycle = lishaPack.scenarios.find(scenario => scenario.id === 'lisha-attack-up-cycle');
+        const lishaDocument = {
+            file: schema.documentName(lishaPack, lishaCycle.file),
+            source: files.get(schema.assetPath(lishaPack, lishaCycle.file)).toString('utf8')
+        };
+        const lishaDefinitions = documents(lishaCycle.definitions);
+        async function diagnoseLisha(mode, depth, goals, scenario = lishaDocument) {
+            const payload = { op: 'diagnose_analysis', mode, depth, goals, documents: [...lishaDefinitions, scenario] };
+            const { engine, ...host } = data(await request(payload), scenario.file);
+            assert(engine);
+            assert.deepEqual(host.input, payload);
+            if (compare) {
+                const { engine: browserEngine, ...browser } = data(await compare(payload), scenario.file);
+                assert(browserEngine);
+                assert.deepEqual(browser, host);
+            }
+            return host;
+        }
+        const lightning = { name: 'Lisha S2', event: 'skill_used', actorId: 'l', skillId: 'lightning-bolt' };
+        const lishaSeed = await diagnoseLisha('seed', 2, [{ ...lightning, minimum: 2 }]);
+        assert(lishaSeed.statistics.complete);
+        assert.equal(lishaSeed.statistics.pathsWithUnquantifiedDamage, 1);
+        const lishaFailure = lishaSeed.counterexamples.find(example => example.reason === 'condition_failed');
+        assert.deepEqual(lishaFailure.replay, { kind: 'seed', seed: '17' });
+        assert.deepEqual(lishaFailure.actions.map(action => action.skillId), ['meowteor-shower', 'lightning-bolt']);
+        assert.deepEqual(lishaFailure.conditions.map(condition => [condition.verdict,
+            ...condition.events.map(({ event }) => event.data.action.skillId)]),
+        [['No', 'meowteor-shower', 'lightning-bolt']]);
+
+        const lishaExact = await diagnoseLisha('exact', 2, [{ ...lightning, requireQuantifiedDamage: true }]);
+        const zeroMass = { numerator: '0', denominator: '1' };
+        assert(lishaExact.statistics.complete);
+        assert.deepEqual(lishaExact.statistics.failure, zeroMass);
+        assert.deepEqual(lishaExact.statistics.unexplored, zeroMass);
+        assert.deepEqual(lishaExact.statistics.constraintExcluded, { numerator: '1', denominator: '1' });
+        const lishaUnknown = lishaExact.counterexamples.find(example => example.reason === 'unquantified_damage');
+        assert.equal(lishaUnknown.conditions[0].verdict, 'Unknown');
+        assert.equal(lishaUnknown.conditions[0].events.filter(({ event }) => event.kind === 'unquantified_attack_hit').length, 3);
+
+        // A widened, still fully quantified S3 -> S1 plan branches beyond the Exact split budget.
+        const lishaWide = { ...lishaDocument, file: 'd17-lisha-wide.battle',
+            source: lishaDocument.source
+                .replace('(act l meowteor-shower)', [
+                    ...Array.from({ length: 4 }, (_, i) => `(fighter extra${i} training-target red)`),
+                    '(act l meowteor-shower)'
+                ].join('\n '))
+                .replace('(act l lightning-bolt)', '(act l meow-meow-zap a)') };
+        const lishaLimited = await diagnoseLisha('exact', 2, [
+            { ...lightning, name: 'Lisha S1', skillId: 'meow-meow-zap', requireQuantifiedDamage: true }
+        ], lishaWide);
+        assert.equal(lishaLimited.statistics.complete, false);
+        assert(BigInt(lishaLimited.statistics.unexplored.numerator) > 0n);
+        assert.deepEqual(lishaLimited.statistics.failure, zeroMass);
+        assert.deepEqual(lishaLimited.statistics.error, zeroMass);
+        assert.deepEqual(lishaLimited.statistics.constraintExcluded, zeroMass);
+        assert.equal(lishaLimited.counterexamples[0].reason, 'limit_reached');
+
         // An explicitly composed D2 example, not a default action on the character catalog.
         const demoPath = 'examples/recipes/outerplane-chain-d2.battle';
         const demoSource = await readFile(new URL('../../' + demoPath, import.meta.url), 'utf8');
