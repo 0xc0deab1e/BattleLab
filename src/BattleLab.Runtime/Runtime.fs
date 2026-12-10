@@ -133,6 +133,100 @@ type RuntimeSession() =
             fail "scenario_limit" "Runtime supports at most 250 turns and 32 units."
         | scenario -> scenario
 
+    let diagnose (request: JsonObject) =
+        let count (key: string) minimum maximum (node: JsonObject) =
+            match node[key] with
+            | :? JsonValue as item ->
+                match item.TryGetValue<int>() with
+                | true, value when value >= minimum && value <= maximum -> value
+                | _ -> fail "invalid_request" $"Invalid {key}."
+            | _ -> fail "invalid_request" $"Expected integer field {key}."
+        let scenario = load request
+        let depth = count "depth" 0 5 request
+        let goals = items "goals" request
+        if goals.IsEmpty || goals.Length > 16 then fail "analysis_limit" "Supply one to sixteen diagnostic goals."
+        let read row =
+            let row = asObject row
+            let name = text "name" row
+            let pattern, related =
+                match text "event" row with
+                | "skill_used" ->
+                    let actor = text "actorId" row
+                    let skill = if row["skillId"] = null then None else Some(text "skillId" row)
+                    EventPattern.SkillUsed(actor, skill, None), EventPattern.SkillUsed(actor, None, None)
+                | "status_applied" ->
+                    let event = EventPattern.StatusApplied(text "actorId" row, text "statusId" row)
+                    event, event
+                | "status_removed" ->
+                    let event = EventPattern.StatusRemoved(text "actorId" row, text "statusId" row)
+                    event, event
+                | "unquantified_contact" -> EventPattern.UnquantifiedContact, EventPattern.UnquantifiedContact
+                | _ -> fail "invalid_request" "Unknown diagnostic goal event."
+            let minimum = if row["minimum"] = null then 1 else count "minimum" 1 Int32.MaxValue row
+            let quantified =
+                match row["requireQuantifiedDamage"] with
+                | null -> false
+                | :? JsonValue as value ->
+                    match value.TryGetValue<bool>() with
+                    | true, required -> required
+                    | _ -> fail "invalid_request" "Expected Boolean requireQuantifiedDamage."
+                | _ -> fail "invalid_request" "Expected Boolean requireQuantifiedDamage."
+            let effect = ConditionExpr.Compare(MetricExpr.Count(pattern, EventRange.ThroughCheckpoint), CountComparison.AtLeast minimum)
+            let clause = AnalysisAst.toConstraint EvaluationScope.Final (fun _ -> true) effect
+            let matches event =
+                AnalysisAst.matchesEvent related event || (quantified && DamageCoverage.isUnquantified event)
+            AnalysisDiagnostics.fromConstraint name quantified matches clause, clause, quantified
+        let clauses = List.map read goals
+        let conditions = clauses |> List.map (fun (condition, _, _) -> condition)
+        if (conditions |> List.distinctBy _.Name |> List.length) <> conditions.Length then
+            fail "invalid_request" "Diagnostic goal names must be distinct."
+        let plan = RecordedPlan.binding PolicyScope.Battle scenario.Actions ActionPolicy.Exhaustive
+        let settings = { SearchSettings.Default with Policies = [plan] }
+        let limits = { MaxDepth = depth; MaxNodes = Some 5000 }
+        let result stats examples =
+            Projection.obj ["kind",Projection.str "analysis_diagnostics"; "engine",Projection.str engineVersion
+                            "input",request.DeepClone(); "statistics",stats
+                            "counterexamples",Projection.array Projection.analysisCounterexample examples]
+        let unwrap = function Ok value -> value | Error message -> fail "analysis_error" message
+        match text "mode" request with
+        | "seed" ->
+            let report = AnalysisDiagnostics.search settings limits conditions scenario |> unwrap
+            let stats = report.Statistics
+            result (Projection.obj ["complete",Projection.flag stats.IsComplete; "visited",Projection.str(string stats.VisitedNodes)
+                                    "completedPaths",Projection.intNode stats.CompletedPaths
+                                    "incompletePaths",Projection.intNode stats.IncompletePaths
+                                    "policyRejectedPaths",Projection.intNode stats.PolicyRejectedPaths
+                                    "pathsWithUnquantifiedDamage",Projection.intNode stats.PathsWithUnquantifiedDamage])
+                report.Counterexamples
+        | "exact" ->
+            let combined : Constraint =
+                { Scope = EvaluationScope.Final; InWindow = fun _ -> true
+                  Predicate = fun context -> clauses |> List.forall (fun (_, clause, _) -> clause.Predicate context) }
+            let constraints =
+                if clauses |> List.exists (fun (_, _, quantified) -> quantified) then
+                    let assessable (context: EvaluationContext) =
+                        context.DamageCoverage.UnquantifiedContacts = 0
+                        || (clauses |> List.exists (fun (_, clause, quantified) -> not quantified && not (clause.Predicate context)))
+                    [{ combined with Predicate = assessable }]
+                else []
+            let exact =
+                { Settings = settings; Mode = ExactMode.Single (fun view -> Seq.tryHead view.Choices)
+                  Limits = limits; Budget = { MaxAttempts = Some 5000; MaxSplits = Some 128 }
+                  Goal = combined; Constraints = constraints; Metric = (fun _ -> 0m)
+                  RetainLeaves = true }
+            let report = ExactAnalysis.run exact scenario |> unwrap
+            let summary = report.Summary.Value
+            let examples =
+                report.Leaves |> Seq.choose (AnalysisDiagnostics.fromExactLeaf scenario conditions)
+                |> Seq.distinctBy _.Reason |> Seq.toList
+            result (Projection.obj ["complete",Projection.flag summary.IsComplete
+                                    "success",Projection.rational summary.Success; "failure",Projection.rational summary.Failure
+                                    "unexplored",Projection.rational summary.Unexplored; "error",Projection.rational summary.Error
+                                    "policyRejected",Projection.rational summary.PolicyRejected
+                                    "constraintExcluded",Projection.rational summary.ConstraintExcluded])
+                examples
+        | _ -> fail "invalid_request" "Diagnostic mode must be seed or exact."
+
     let analyze (request: JsonObject) =
         let participants = items "participants" request
         if participants.Length < 1 || participants.Length > 8 then
@@ -262,6 +356,7 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "diagnose_analysis" -> measure "analysisMs" (fun () -> diagnose request)
                     | "analyze_prefix" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         let count (key: string) maximum =

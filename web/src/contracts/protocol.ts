@@ -111,8 +111,52 @@ export const decisionSchema = z.object({
     })).optional()
 });
 const observations = z.array(z.object({ afterEvent: z.int().positive(), kind: z.enum(['action', 'settled']), state: stateSchema })).optional();
+const damageCoverage = z.object({ resolvedRequests: z.int().nonnegative(), unquantifiedContacts: z.int().nonnegative(),
+    modeledHpLost: natural, totalHpLost: natural.nullable() });
+const diagnosticGoal = z.object({
+    name: z.string(), event: z.enum(['skill_used', 'status_applied', 'status_removed', 'unquantified_contact']),
+    actorId: z.string().optional(), skillId: z.string().optional(), statusId: z.string().optional(),
+    minimum: z.int().positive().optional(), requireQuantifiedDamage: z.boolean().optional()
+});
+const diagnosticRequest = z.object({ op: z.literal('diagnose_analysis'), mode: z.enum(['seed', 'exact']),
+    documents: documentListSchema, depth: z.int().min(0).max(5), goals: z.array(diagnosticGoal).min(1).max(16) });
+const selectedAction = z.object({ actorId: z.string(), skillId: z.string(),
+    burstLevel: z.int(), targets: z.array(z.string()) });
+const probabilitySite = z.object({ kind: z.string(), sourceId: z.string(), targetId: z.string().nullable(),
+    action: z.object({ turn: natural, ordinal: z.int() }).nullable(), triggerId: z.string().nullable(),
+    statusInstanceId: natural.nullable() });
+const probabilityRequest = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('bernoulli'), site: probabilitySite, probability: rationalSchema }),
+    z.object({ kind: z.literal('target'), site: probabilitySite, candidates: z.array(z.string()) })
+]);
+const exactStep = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('action'), action: selectedAction }),
+    z.object({ kind: z.literal('random'), request: probabilityRequest,
+        outcome: z.union([z.boolean(), z.string()]), conditionalWeight: rationalSchema })
+]);
+const analysisDiagnostics = z.object({
+    kind: z.literal('analysis_diagnostics'), engine: z.string(), input: diagnosticRequest,
+    statistics: z.union([
+        z.object({ complete: z.boolean(), visited: natural, completedPaths: z.int(), incompletePaths: z.int(),
+            policyRejectedPaths: z.int(), pathsWithUnquantifiedDamage: z.int() }),
+        z.object({ complete: z.boolean(), success: rationalSchema, failure: rationalSchema, unexplored: rationalSchema,
+            error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema })
+    ]),
+    counterexamples: z.array(z.object({
+        reason: z.enum(['condition_failed', 'no_valid_action', 'limit_reached', 'unquantified_damage',
+            'indeterminate', 'constraint_excluded', 'execution_error']),
+        detail: z.string().nullable(), end: z.string().nullable(), actions: z.array(selectedAction),
+        replay: z.discriminatedUnion('kind', [
+            z.object({ kind: z.literal('seed'), seed: natural }),
+            z.object({ kind: z.literal('exact'), weight: rationalSchema, route: z.array(exactStep) })
+        ]),
+        conditions: z.array(z.object({ name: z.string(), verdict: z.enum(['No', 'Unknown']),
+            events: z.array(z.object({ index: z.int().nonnegative(), event: eventSchema })) })),
+        damageCoverage: damageCoverage.nullable()
+    }))
+});
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis, outerplaneImport,
+    catalog, analysis, outerplaneImport, analysisDiagnostics,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
@@ -123,8 +167,7 @@ const dataSchema = z.discriminatedUnion('kind', [
         outcome: outcomeSchema, events: z.array(eventSchema).optional(), observations, engine: z.string().optional() }),
     z.object({ kind: z.enum(['simulation_ended', 'turn_limit']), simulationId: handle.optional(), state: stateSchema,
         outcome: outcomeSchema, events: z.array(eventSchema), observations,
-        damageCoverage: z.object({ resolvedRequests: z.int().nonnegative(), unquantifiedContacts: z.int().nonnegative(),
-            modeledHpLost: natural, totalHpLost: natural.nullable() }).optional() })
+        damageCoverage: damageCoverage.optional() })
 ]);
 const errorSchema = z.object({ code: z.string().min(1), message: z.string(),
     location: z.object({ file: z.string(), line: natural, column: natural }).nullable() });
@@ -147,6 +190,7 @@ export type Response = z.infer<typeof responseSchema>;
 export type Handle = string;
 export type Request =
     | ImportRequest
+    | z.infer<typeof diagnosticRequest>
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }
