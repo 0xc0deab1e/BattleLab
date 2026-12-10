@@ -32,9 +32,9 @@ export async function verifyAnalysisUi(browser, url, native) {
     const button = (name, root = page) => root.getByRole('button', {name, exact: true});
     const panel = page.getByRole('region', {name: '편성 목표 분석'});
     const result = () => panel.getByRole('region', {name: '목표 분석 결과'});
-    async function load(success) {
+    async function load(input) {
         await page.getByLabel('초안 파일', {exact: true}).setInputFiles({
-            name: 'd18-fixture.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(draft(success)))
+            name: 'd18-fixture.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input))
         });
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
@@ -48,14 +48,14 @@ export async function verifyAnalysisUi(browser, url, native) {
     try {
         await page.goto(url);
         await button('시나리오 빌더').click();
-        await load(true);
+        await load(draft(true));
         await panel.getByLabel('목표 참가자', {exact: true}).selectOption('santa');
         await panel.getByLabel('목표 스킬', {exact: true}).selectOption('gifty-holiday');
         await panel.getByLabel('기준값', {exact: true}).fill('2');
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 1 경로', {exact: true}).waitFor();
 
-        await load(false);
+        await load(draft(false));
         await result().getByText(/변경 전 편성/).waitFor();
         await button('목표 분석 실행', panel).click();
         await result().getByText('실패 1 경로', {exact: true}).waitFor();
@@ -92,6 +92,38 @@ export async function verifyAnalysisUi(browser, url, native) {
         await panel.getByLabel('직접 행동 깊이', {exact: true}).fill('0');
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 확률 범위 0 ~ 0', {exact: true}).waitFor();
+        // At entry the original Santa status has one instance with two internal stacks.
+        await panel.getByLabel('분석 목표', {exact: true}).selectOption('status');
+        await panel.getByLabel('상태', {exact: true}).selectOption('santa-luna-gift-boxes');
+        await panel.getByLabel('기준값', {exact: true}).fill('2');
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 확률 범위 0 ~ 0', {exact: true}).waitFor();
+        await panel.getByLabel('기준값', {exact: true}).fill('1');
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 확률 범위 1 ~ 1', {exact: true}).waitFor();
+
+        await panel.getByLabel('상태 집계 방식', {exact: true}).selectOption('status_stacks');
+        await panel.getByLabel('기준값', {exact: true}).fill('2');
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 확률 범위 1 ~ 1', {exact: true}).waitFor();
+        const stacks = await exportResult();
+        assert.equal(stacks.request.goals[0].condition.metric.field, 'status_stacks');
+
+        // One unboosted Lv1 S1: the authored 60% effect raises 2 stacks to 3.
+        const gift = draft(true);
+        delete gift.participants[0].levels['santa-cannon'];
+        gift.actions = [{ actor: 'santa', skill: 'santa-cannon', burst: '0', targets: 'foe' }];
+        await load(gift);
+        await panel.getByLabel('직접 행동 깊이', {exact: true}).fill('1');
+        await panel.getByLabel('기준값', {exact: true}).fill('3');
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 확률 범위 3/5 ~ 3/5', {exact: true}).waitFor();
+        const chance = await exportResult();
+        const { engine: _, ...out } = chance.result;
+        const nativeChance = await native(chance.request);
+        assert(nativeChance.ok, JSON.stringify(nativeChance.error));
+        const { engine: __, ...nativeOut } = nativeChance.data;
+        assert.deepEqual(out, nativeOut);
         assert.deepEqual(errors, []);
     } finally {
         await page.close();
