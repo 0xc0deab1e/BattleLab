@@ -188,7 +188,7 @@ module SeedAnalysis =
             let radius = z * sqrt (p * (1.0 - p) / n + z * z / (4.0 * n * n)) / scale
             max 0.0 (center - radius), min 1.0 (center + radius))
 
-    let private evaluate assess (request: SeedRequest) scenario =
+    let private evaluate eligibility assess (request: SeedRequest) scenario =
         Scenario.prepare scenario |> Result.mapError SeedFailure.Input
         |> Result.bind (fun simulation ->
             let mutable success = None
@@ -201,7 +201,10 @@ module SeedAnalysis =
             let mutable minimum: Measurement option = None
             let mutable maximum: Measurement option = None
             let inspect (history: SearchHistory) =
-                if Analysis.qualifies request.Constraints history then
+                let eligible =
+                    if Analysis.qualifies request.Constraints history then eligibility history else Verdict.No
+                match eligible with
+                | Verdict.Yes ->
                     match assess history with
                     | Verdict.Yes, evidence ->
                         successes <- successes + 1
@@ -213,7 +216,8 @@ module SeedAnalysis =
                     let measured = Analysis.measurePath request.Objective.Metric history
                     if minimum |> Option.forall (fun item -> measured.Value < item.Value) then minimum <- Some measured
                     if maximum |> Option.forall (fun item -> measured.Value > item.Value) then maximum <- Some measured
-                else
+                | Verdict.Unknown -> indeterminate <- indeterminate + 1
+                | Verdict.No ->
                     ineligible <- ineligible + 1
                     if failure.IsNone then failure <- Some history.Path
             let rejected (history: SearchHistory) =
@@ -239,11 +243,11 @@ module SeedAnalysis =
         elif not (List.forall validQuantile request.Quantiles) then Error "Quantiles must be between 0 and 1."
         else resolve request.Seeds
 
-    let private runResolved assess seeds request scenario =
+    let private runResolved eligibility assess seeds request scenario =
         let clock = Stopwatch.StartNew()
         let selected = request.MaxSeeds |> Option.map (fun cap -> List.truncate cap seeds) |> Option.defaultValue seeds
         let samples =
-            selected |> List.map (fun seed -> { Seed = seed; Evaluation = evaluate assess request { scenario with Seed = seed } })
+            selected |> List.map (fun seed -> { Seed = seed; Evaluation = evaluate eligibility assess request { scenario with Seed = seed } })
         let evaluations = samples |> List.choose (fun row -> Result.toOption row.Evaluation)
         let completed = evaluations |> List.filter (fun item -> item.Statistics.IsComplete)
         let exists = evaluations |> List.map _.Exists |> rate
@@ -265,7 +269,8 @@ module SeedAnalysis =
           VisitedNodes = evaluations |> List.sumBy (fun item -> bigint item.Statistics.VisitedNodes)
           Elapsed = clock.Elapsed }
 
-    let runAssessing assess request scenario = validate request |> Result.map (fun seeds -> runResolved assess seeds request scenario)
+    let runAssessing assess request scenario =
+        validate request |> Result.map (fun seeds -> runResolved (fun _ -> Verdict.Yes) assess seeds request scenario)
 
     let run (request: SeedRequest) scenario = runAssessing (Analysis.assessConstraint request.Goal) request scenario
 
@@ -298,7 +303,7 @@ module SeedAnalysis =
                 { Seed = seed; Outcome = outcome; MinimumDifference = minimum; MaximumDifference = maximum })
             |> Ok
 
-    let sweepAssessing assess (request: SeedSweepRequest) scenario =
+    let internal sweepWithEligibility eligibility assess (request: SeedSweepRequest) scenario =
         let timer = Stopwatch.StartNew()
         if not (validQuantile request.Threshold) then Error "Threshold must be between 0 and 1."
         else
@@ -310,7 +315,7 @@ module SeedAnalysis =
                         selected |> Seq.map (fun values ->
                             { Values = values
                               Report = Sweep.configureScenario request.Variables values scenario
-                                       |> Result.map (runResolved assess seeds request.Experiment) }) |> Seq.toList
+                                       |> Result.map (runResolved eligibility assess seeds request.Experiment) }) |> Seq.toList
                     let passes row =
                         match row.Report with
                         | Ok report when report.Complete ->
@@ -339,6 +344,9 @@ module SeedAnalysis =
                       Untested = Seq.skip rows.Length space; Passing = passing
                       Intervals = Sweep.candidateIntervals candidates accepted; BestObserved = best
                       VisitedNodes = nodes; Elapsed = timer.Elapsed }))
+
+    let sweepAssessing assess request scenario =
+        sweepWithEligibility (fun _ -> Verdict.Yes) assess request scenario
 
     let sweep (request: SeedSweepRequest) scenario =
         sweepAssessing (Analysis.assessConstraint request.Experiment.Goal) request scenario

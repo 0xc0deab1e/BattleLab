@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
+import { verifyInverse } from './verify-inverse.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 
@@ -64,6 +65,7 @@ try {
     });
     assert(init.response.ok);
     const wasm = request => page.evaluate(request => testClient.request(request), request);
+    await verifyInverse(native, async request => (await wasm(request)).response);
     console.log('Chromium WASM initialized');
     const coldAssets = [...resources.keys()];
     assert(coldAssets.some(name => name.endsWith('.wasm')), 'Browser did not load WASM');

@@ -223,12 +223,16 @@ module internal AnalysisProtocol =
         elif List.contains Verdict.Unknown verdicts then Verdict.Unknown
         else Verdict.Yes
 
-    let run engineVersion (scenario: Scenario) (request: JsonObject) =
+    let private readConditions request =
         let goals = rows "goals" 1 16 request |> List.map condition
         let constraints =
             if request["constraints"] = null then [] else rows "constraints" 0 16 request |> List.map condition
         let names = goals @ constraints |> List.map _.Name
         if List.distinct names <> names then invalid "Analysis condition names must be distinct."
+        goals, constraints
+
+    let run engineVersion (scenario: Scenario) (request: JsonObject) =
+        let goals, constraints = readConditions request
         let horizon = objectValue request["horizon"]
         let cap =
             if request["budget"] = null then JsonObject()
@@ -287,3 +291,202 @@ module internal AnalysisProtocol =
                                     "successUpperBound",Projection.rational summary.SuccessUpperBound])
                 examples
         | _ -> invalid "Analysis mode must be seed or exact."
+
+    let private decimalValue (node: JsonNode) =
+        match node with
+        | :? JsonValue as value ->
+            match value.TryGetValue<decimal>() with
+            | true, number when abs number <= decimal Int32.MaxValue -> number
+            | _ -> invalid "Expected a bounded decimal candidate."
+        | _ -> invalid "Expected a numeric candidate."
+
+    let private variable node =
+        let row = objectValue node
+        let field =
+            match text "field" row with
+            | "speed" -> InputField.Stat SpeedStat
+            | "initial_gauge" -> InputField.InitialGauge
+            | "initial_ap" -> InputField.InitialAp
+            | "attack" -> InputField.Stat AttackStat
+            | "defense" -> InputField.Stat DefenseStat
+            | "skill_level" -> InputField.SkillLevel(text "skillId" row)
+            | _ -> invalid "Unsupported inverse search field."
+        let values =
+            match row["values"], row["range"] with
+            | _, null -> rows "values" 1 64 row |> List.map decimalValue |> InputValues.Discrete
+            | null, range ->
+                let range = objectValue range
+                let first, last, step = decimalValue range["start"], decimalValue range["end"], decimalValue range["step"]
+                if first > last || step <= 0m then invalid "Expected an ascending range and positive step."
+                let values =
+                    (first, 0) |> List.unfold (fun (value, count) ->
+                        if value > last then None
+                        elif count = 64 then invalid "An axis supports at most 64 values."
+                        else
+                            let next = value + step
+                            if next <= value then invalid "The range step does not advance."
+                            Some(value, (next, count + 1)))
+                InputValues.Discrete values
+            | _ -> invalid "Use values or range for each inverse search variable."
+        { ActorId = text "actorId" row; Field = field; Values = values }
+
+    let private inversePolicy (scenario: Scenario) node =
+        let row = objectValue node
+        let selectFirst (view: PolicyContext) = Seq.tryHead view.Choices
+        match text "kind" row with
+        | "first_legal" -> [], selectFirst
+        | "recorded" -> [RecordedPlan.binding PolicyScope.Battle scenario.Actions ActionPolicy.Exhaustive], selectFirst
+        | "priorities" ->
+            let units = scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id) |> Set.ofList
+            let priorities =
+                rows "actors" 1 32 row |> List.map (fun node ->
+                    let actor = objectValue node
+                    let id = text "actorId" actor
+                    if not (units.Contains id) then invalid "Unknown policy actor."
+                    let choices =
+                        rows "choices" 1 16 actor |> List.map (fun node ->
+                            let choice = objectValue node
+                            let targets =
+                                rows "targets" 0 32 choice |> List.map (fun node ->
+                                    match node with
+                                    | :? JsonValue as value ->
+                                        match value.TryGetValue<string>() with
+                                        | true, target when units.Contains target -> target
+                                        | _ -> invalid "Unknown policy target."
+                                    | _ -> invalid "Expected a policy target ID.")
+                            { SkillId = text "skillId" choice; BurstLevel = integer 0 3 "burstLevel" choice; Targets = targets })
+                    id, choices)
+            let byActor = Map.ofList priorities
+            if byActor.Count <> priorities.Length then invalid "Policy actors must be distinct."
+            [], fun view ->
+                match Map.tryFind view.Turn.ActorId byActor with
+                | None -> selectFirst view
+                | Some choices -> choices |> List.tryFind (fun choice -> Seq.contains choice view.Choices)
+        | _ -> invalid "Unknown inverse search action policy."
+
+    let private inverseValues = Projection.array (fun (value: decimal) -> Projection.str (value.ToString(Globalization.CultureInfo.InvariantCulture)))
+
+    let private inverseEvidence = function
+        | InverseEvidence.SeedResults report ->
+            let samples =
+                report.Samples |> List.map (fun (seed, outcome) ->
+                    let status, error =
+                        match outcome with
+                        | InverseSampleOutcome.Success -> "success", null
+                        | InverseSampleOutcome.Failure -> "failure", null
+                        | InverseSampleOutcome.Undetermined -> "undetermined", null
+                        | InverseSampleOutcome.ConstraintExcluded -> "constraint_excluded", null
+                        | InverseSampleOutcome.PolicyRejected -> "policy_rejected", null
+                        | InverseSampleOutcome.Error message -> "error", Projection.str message
+                    Projection.obj ["seed",Projection.str (string seed); "status",Projection.str status; "error",error])
+            Projection.obj ["kind",Projection.str "seed"; "complete",Projection.flag report.Complete
+                            "samples",Projection.array id samples; "unrunSeeds",Projection.array (string >> Projection.str) report.UnrunSeeds
+                            "successLowerBound",Projection.rational report.SuccessLowerBound
+                            "successUpperBound",Projection.rational report.SuccessUpperBound]
+        | InverseEvidence.ExactResult report ->
+            let summary = report.Summary.Value
+            Projection.obj ["kind",Projection.str "exact"; "complete",Projection.flag summary.IsComplete
+                            "success",Projection.rational summary.Success; "failure",Projection.rational summary.Failure
+                            "indeterminate",Projection.rational summary.Indeterminate; "total",Projection.rational summary.Total
+                            "unexplored",Projection.rational summary.Unexplored; "error",Projection.rational summary.Error
+                            "policyRejected",Projection.rational summary.PolicyRejected; "constraintExcluded",Projection.rational summary.ConstraintExcluded
+                            "successLowerBound",Projection.rational summary.SuccessLowerBound
+                            "successUpperBound",Projection.rational summary.SuccessUpperBound
+                            "attempts",Projection.str (string report.Attempts); "choiceNodes",Projection.str (string report.ChoiceNodes)
+                            "splits",Projection.str (string report.Splits); "attemptLimitReached",Projection.flag report.AttemptLimitReached
+                            "nodeLimitReached",Projection.flag report.NodeLimitReached; "splitLimitReached",Projection.flag report.SplitLimitReached
+                            "errors",Projection.array Projection.str report.ErrorMessages]
+        | InverseEvidence.Error message ->
+            Projection.obj ["kind",Projection.str "error"; "complete",Projection.flag false; "message",Projection.str message]
+        | _ -> invalidOp "Expected detailed inverse search evidence."
+
+    let invert engineVersion (scenario: Scenario) (request: JsonObject) =
+        let goals, constraints = readConditions request
+        let horizon = objectValue request["horizon"]
+        let cap = if request["budget"] = null then JsonObject() else objectValue request["budget"]
+        let budget key low high fallback = optional key (integer low high) cap |> Option.defaultValue fallback
+        let depth = integer 0 250 "maxDepth" horizon
+        let nodes = budget "maxNodes" 1 5000 500
+        let limits = { MaxDepth = depth; MaxNodes = Some nodes }
+        let variables = rows "variables" 1 6 request |> List.map variable
+        let gridCount =
+            variables |> List.fold (fun count variable ->
+                match variable.Values with
+                | InputValues.Discrete values -> count * bigint (List.distinct values).Length
+                | _ -> invalidOp "Expected bounded candidates.") 1I
+        if gridCount > 256I then invalid "The full inverse grid supports at most 256 combinations."
+        let combinations = min (int gridCount) (budget "maxCombinations" 1 256 32)
+        let threshold = rational request["minSuccess"]
+        if threshold.Numerator <= 0I || threshold.Numerator > threshold.Denominator then
+            invalid "minSuccess must be greater than zero and at most one."
+        let policies, select = inversePolicy scenario request["policy"]
+        let assess history = assessAll goals history, None
+        let eligible = assessAll constraints
+        let goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
+        let metric = fun _ -> 0m
+        let mode = text "mode" request
+        let report =
+            match mode with
+            | "seed" ->
+                if cap["maxAttempts"] <> null || cap["maxSplits"] <> null then invalid "Exact budgets require exact mode."
+                let seeds =
+                    rows "seeds" 1 64 request |> List.map (fun node ->
+                        match node with
+                        | :? JsonValue as value ->
+                            match value.TryGetValue<string>() with
+                            | true, raw ->
+                                match UInt64.TryParse(raw, Globalization.NumberStyles.None, Globalization.CultureInfo.InvariantCulture) with
+                                | true, seed -> seed
+                                | _ -> invalid "Invalid unsigned Seed string."
+                            | _ -> invalid "Expected Seed string."
+                        | _ -> invalid "Expected Seed string.")
+                if List.distinct seeds <> seeds then invalid "Seeds must be distinct."
+                let maxSeeds = min seeds.Length (budget "maxSeeds" 1 64 64)
+                if int64 combinations * int64 maxSeeds * int64 nodes > 2000000L then
+                    invalid "Inverse Seed execution budget exceeds 2,000,000 candidate-Seed nodes."
+                let experiment =
+                    { Seeds = SeedSet.Explicit seeds; MaxSeeds = Some maxSeeds; Mode = SeedMode.Single select
+                      Policies = policies; Window = None; Limits = limits; Goal = goal; Constraints = []
+                      Objective = { Direction = OptimizationDirection.Minimize; Metric = metric }; Quantiles = [] }
+                let sweep =
+                    { Variables = variables; MaxCombinations = Some combinations; Experiment = experiment
+                      Threshold = 0.0; Direction = OptimizationDirection.Minimize; Score = (fun _ -> None) }
+                InverseSearch.seedsWithEligibility threshold eligible assess sweep scenario
+            | "exact" ->
+                if request["seeds"] <> null || cap["maxSeeds"] <> null then invalid "Seed inputs require Seed mode."
+                let attempts = budget "maxAttempts" 1 5000 500
+                if int64 combinations * int64 attempts * int64 nodes > 20000000L then
+                    invalid "Inverse Exact execution budget exceeds 20,000,000 candidate-attempt nodes."
+                let exact =
+                    { Settings = { SearchSettings.Default with Policies = policies }; Mode = ExactMode.Single select; Limits = limits
+                      Budget = { MaxAttempts = Some attempts; MaxSplits = Some(budget "maxSplits" 0 1000 128) }
+                      Goal = goal; Constraints = []; Metric = metric; RetainLeaves = false }
+                InverseSearch.exactWithEligibility threshold eligible assess variables (Some combinations) exact scenario
+            | _ -> invalid "Inverse search mode must be seed or exact."
+            |> function Ok report -> report | Error message -> invalid message
+        let candidate (row: InverseCandidate) =
+            let verdict =
+                if InverseSearch.isConstraintExcluded row then "constraint_excluded"
+                else
+                    match row.Verdict with
+                    | Verdict.Yes -> "success"
+                    | Verdict.No -> "failure"
+                    | Verdict.Unknown -> "undetermined"
+            Projection.obj ["values",inverseValues row.Values; "verdict",Projection.str verdict; "evidence",inverseEvidence row.Evidence]
+        let axisIndex variable = variables |> List.findIndex ((=) variable)
+        let boundary row =
+            Projection.obj ["axis",Projection.intNode (axisIndex row.Variable)
+                            "passing",inverseValues row.Passing; "failing",inverseValues row.Failing]
+        let candidates = report.Candidates |> List.map candidate
+        let complete = report.UntestedCount = 0I && report.Candidates |> List.forall (fun row ->
+            match row.Evidence with
+            | InverseEvidence.SeedResults sample -> sample.Complete
+            | InverseEvidence.ExactResult exact -> exact.Summary.Value.IsComplete
+            | _ -> false)
+        Projection.obj ["kind",Projection.str "inverse_search"; "engine",Projection.str engineVersion; "input",request.DeepClone()
+                        "axes",Projection.array (snd >> inverseValues) report.Grid; "candidates",Projection.array id candidates
+                        "minimumObserved",Projection.optional (fun (row: InverseCandidate) -> inverseValues row.Values) report.MinimumObserved
+                        "isProvenMinimumOnGrid",Projection.flag report.IsProvenMinimumOnGrid
+                        "boundaries",Projection.array boundary report.Boundaries
+                        "untested",Projection.array inverseValues report.Untested
+                        "untestedCount",Projection.str (string report.UntestedCount); "complete",Projection.flag complete]

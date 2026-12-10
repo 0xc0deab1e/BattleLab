@@ -349,10 +349,12 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
-                    | "analyze_conditions" ->
+                    | "analyze_conditions" | "inverse_search" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         measure "analysisMs" (fun () ->
-                            try AnalysisProtocol.run engineVersion scenario request
+                            try
+                                if operation = "inverse_search" then AnalysisProtocol.invert engineVersion scenario request
+                                else AnalysisProtocol.run engineVersion scenario request
                             with
                             | AnalysisProtocolError message -> fail "invalid_analysis" message
                             | AnalysisExecutionError message -> fail "analysis_error" message)

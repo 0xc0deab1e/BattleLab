@@ -382,14 +382,17 @@ module ExactAnalysis =
     let internal observe observer request scenario =
         traverse (Some observer) (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
 
-    let sweepAssessing assess variables maxInputs request scenario =
+    let internal sweepWithEligibility eligibility assess variables maxInputs request scenario =
         Sweep.inputSpace variables maxInputs scenario
         |> Result.map (fun (candidates, total, all, selected) ->
             let rows =
                 selected |> Seq.map (fun values ->
-                    values, (Sweep.configureScenario variables values scenario |> Result.bind (runAssessing assess request))) |> Seq.toList
+                    values, (Sweep.configureScenario variables values scenario |> Result.bind (runWithEligibility eligibility assess request))) |> Seq.toList
             { Candidates = candidates; TotalCombinations = total; Combinations = rows
               Untested = Seq.skip rows.Length all })
+
+    let sweepAssessing assess variables maxInputs request scenario =
+        sweepWithEligibility (fun _ -> Verdict.Yes) assess variables maxInputs request scenario
 
     let sweep variables maxInputs (request: ExactRequest) scenario =
         sweepAssessing (Analysis.assessConstraint request.Goal) variables maxInputs request scenario
