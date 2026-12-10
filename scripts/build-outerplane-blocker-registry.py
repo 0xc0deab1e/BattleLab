@@ -320,6 +320,17 @@ def ledger(directory):
         add(key, 8, f"{D1}:unit {target}", target, scope, ids, "open", "source_conflict",
             "기존 레벨별 cooldown", need, "동일 버전 원본·공식 및 회귀 실행")
 
+    # D13's independent Pesketh extension does not change the open static-stat scope.
+    d13_pesketh = "pesketh.md"
+    d13_anchor = "D13 독립 적용: 전용장비 +10"
+    if d13_anchor in (directory / d13_pesketh).read_text(encoding="utf-8"):
+        add("ee-rank-stages", 14, d13_pesketh + ":" + d13_anchor, "전용장비",
+            "+0~+9 / +10 및 기존 별칭·Import 예외", "2000041 / 2100041; BID_CEQUIP_MAIN_DMG_EARTH",
+            "partial", "content", "C3.1 EquipmentAtLeast / 동일 해금 키 / 제한된 Import 매핑",
+            "D12 27종에 페스케트 1종 추가. 초기 스탯 계층은 C8.5 이후 검토",
+            "전투 회귀: +9/+10 강탈 수, 장비 표현 동시 입력, 표식 후 실제 대상 피해와 WG",
+            "동일 장비 계열의 초기 스탯 키/순위 합성과 나머지 원본·실측")
+
     # D12 refines the same equipment blocker, leaving the D8 and D10 evidence intact.
     d12_ref = "../../../../docs/OUTERPLANE_D12_EQUIPMENT_EXCEPTIONS.md"
     if (directory / d12_ref).is_file():

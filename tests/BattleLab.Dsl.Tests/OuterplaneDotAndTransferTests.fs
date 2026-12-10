@@ -161,6 +161,9 @@ let peskethUltimateUsesSourceRankedTransferCounts level expected =
 [<TestCase("",0)>]
 [<TestCase("(equipment pesketh-ee)",1)>]
 [<TestCase("(equipment pesketh-ee-plus10)",2)>]
+[<TestCase("(equipment (pesketh-ee (enhancement 9)))",1)>]
+[<TestCase("(equipment (pesketh-ee (enhancement 10)))",2)>]
+[<TestCase("(equipment (pesketh-ee (enhancement 10)) pesketh-ee-plus10)",2)>]
 let peskethSecondUsesTheEquippedTransferCount equipment expected =
     eq expected (runSelection "pesketh" equipment "wire-blitz e")
 
@@ -170,3 +173,34 @@ let peskethSecondUsesTheEquippedTransferCount equipment expected =
 [<TestCase(5,"(burst 3)",2)>]
 let fusionEpsilonDoesNotInheritNormalTransferRanksInBurst level burst expected =
     eq expected (runSelection "core-fusion-epsilon" $"(levels (victory-spell {level}))" $"victory-spell {burst}")
+
+[<Test>]
+let peskethRankedTargetDamageUsesActualMarkedRecipientOnce () =
+    let simulate gear element =
+        run "pesketh" $"""
+        (unit dummy (element {element}) (stats (speed 1) (max_hp 20000) (defense 0))
+          (skill wait (input_targets none)))
+        (unit marked-foe (element {element}) (stats (speed 1) (max_hp 20000) (defense 0))
+          (passive (trigger mark entered_battle owner 1 (targets self (apply outerplane-chain-marked))))
+          (skill wait (input_targets none)))
+        (scenario (seed 17) (max_turns 1)
+          (fighter h pesketh blue (growth 2) (gauge 100) (attack 1000) (critical_rate 0%%) (equipment {gear}))
+          (fighter e dummy red (weakness_gauge 10))
+          (fighter m marked-foe red (weakness_gauge 10))
+          (act h wire-bind e))"""
+    let outcome (r: ScenarioResult) =
+        r.State.Units["e"].Hp, r.State.Units["m"].Hp,
+        (r.Events |> List.choose (function WeaknessGaugeChanged(id,before,after,_) -> Some(id,before-after) | _ -> None))
+    for element in ["water";"earth"] do
+        let low = simulate "(pesketh-ee (enhancement 9))" element |> outcome
+        let alias = simulate "pesketh-ee-plus10" element |> outcome
+        let ranked = simulate "(pesketh-ee (enhancement 10))" element |> outcome
+        let both = simulate "(pesketh-ee (enhancement 10)) pesketh-ee-plus10" element |> outcome
+        let skippedHp, markedHp, losses = ranked
+        let _, baselineHp, _ = low
+        eq alias ranked
+        eq alias both
+        eq 20000 skippedHp
+        eq ["m",1] losses
+        if element = "water" then Assert.That(markedHp, Is.LessThan(baselineHp))
+        else eq baselineHp markedHp
