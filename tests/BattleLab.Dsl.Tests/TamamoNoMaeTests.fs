@@ -228,3 +228,45 @@ let s3IncreasesEveryConfiguredBossCooldownButKeepsImmunity (rank:int) immune (in
     eq (1+increase) (ct "b" "recast")
     eq 0 (ct "b" "tap")
     eq 0 (ct "n" "aware")
+
+[<TestCase("fire", 0, 1200)>]
+[<TestCase("fire", 1, 1700)>]
+[<TestCase("fire", 2, 1700)>]
+[<TestCase("fire", 3, 2200)>]
+[<TestCase("water", 3, 1700)>]
+[<TestCase("water", 2, 1200)>]
+[<TestCase("fire", 4, 2200)>]
+[<TestCase("fire", 5, 2200)>]
+let teamBossEquipmentRespectsElementAndDeduplicatesAliases element mode expectedBoss =
+    let files =
+        ["units/mystic-sage-ame.battle"; "units/tamamo-no-mae.battle"] |> List.map read
+    let statuses = Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle")
+                   |> Array.toList |> List.map (fun path -> path, File.ReadAllText path)
+    let gear slug enabled =
+        if not enabled then ""
+        elif mode = 5 then $"(equipment {slug}-ee-plus10)"
+        elif mode = 4 then $"(equipment ({slug}-ee (enhancement 10)) {slug}-ee-plus10)"
+        else $"(equipment ({slug}-ee (enhancement 0)))"
+    let ame = gear "mystic-sage-ame" (mode = 1 || mode >= 3)
+    let tamamo = gear "tamamo-no-mae" (mode >= 2)
+    let fixture = $"""
+    (unit striker (element {element}) (stats (speed 100) (max_hp 10000) (attack 1000))
+      (skill strike (input_targets none) (damage_policy area allow_revival)
+        (effect hit (targets enemies (integer_damage 1000 normal (damage_rate 200))))
+        (effect fixed (targets enemies (additional_damage 7)))))
+    (unit boss (combat_tags boss) (stats (speed 1) (max_hp 10000) (defense 0)) (element dark)
+      (skill idle (input_targets none)))
+    (unit normal (stats (speed 1) (max_hp 10000) (defense 0)) (element dark)
+      (skill idle (input_targets none)))
+    (scenario (seed 9) (max_turns 1)
+      (fighter a striker blue (gauge 100))
+      (fighter m mystic-sage-ame blue (growth 3) {ame})
+      (fighter t tamamo-no-mae blue (growth 3) {tamamo})
+      (fighter b boss red) (fighter n normal red)
+      (act a strike))"""
+    let result = BattleLab.Dsl.ChainPackFixtures.load (("team-boss-fixture.battle",fixture)::files @ statuses) |> ok |> Scenario.run |> ok
+    eq (10000 - expectedBoss - 7) result.State.Units["b"].Hp
+    eq 8793 result.State.Units["n"].Hp
+    for id in ["m"; "t"] do
+        eq (mode = 1 || mode >= 3) (result.State.Units[id].Statuses.ContainsKey "mystic-sage-ame-ee-boss-rate")
+        eq (mode >= 2) (result.State.Units[id].Statuses.ContainsKey "tamamo-no-mae-ee-boss-rate")

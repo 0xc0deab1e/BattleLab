@@ -69,6 +69,11 @@
    (trigger tamamo-growth-6 entered_battle owner 1 (targets other_allies (apply tamamo-growth-effectiveness))))
  (unlock (growth 6) reign-of-terror
    (trigger tamamo-start-ap entered_battle owner 1 (targets self (ap 25))))
+ ; GV1.11.801 BID_CEQUIP_2000080: base team passive; keyed aliases do not duplicate.
+ (unlock (equipment tamamo-no-mae-ee) reign-of-terror
+   (trigger tamamo-no-mae-ee-boss-rate entered_battle owner 1 (targets allies (apply tamamo-no-mae-ee-boss-rate))))
+ (unlock (equipment tamamo-no-mae-ee-plus10) reign-of-terror
+   (trigger tamamo-no-mae-ee-boss-rate entered_battle owner 1 (targets allies (apply tamamo-no-mae-ee-boss-rate))))
  (unlock (equipment tamamo-no-mae-ee (enhancement 10)) reign-of-terror
    (trigger tamamo-dual-defense attack_contact owner (per_action 1)
      (when (event_action_kind assist))
@@ -79,7 +84,7 @@
      (when (event_action_kind assist))
      (targets (role event_target))
      (each chosen (attempt tamamo-defense-down-short 50% normal check (apply tamamo-defense-down-short)))))
- ; chain-dependencies: outerplane-chain-transcendent-wg
+ ; chain-dependencies: outerplane-chain-transcendent-wg tamamo-no-mae-ee-boss-rate
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))

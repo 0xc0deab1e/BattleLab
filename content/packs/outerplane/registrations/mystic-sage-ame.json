@@ -30,7 +30,8 @@
         "outerplane/outerplane-stun",
         "outerplane/outerplane-attack-up",
         "outerplane/outerplane-defense-down",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/mystic-sage-ame-ee-boss-rate"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -47,7 +48,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "2026-12-02 제공 명세 / Lv.120·6성·기아스 ON 참조 표시값",
-      "scope": "S1 비정량 접촉·고정 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량)",
+      "scope": "S1 비정량 접촉·고정 피해와 만다라 자동 호출, S2 지원·버스트, S3 공격 전 AP·방어력 감소와 추가 턴, 6성 공격 반응 제한; 체인 Finisher (1개 원본 역할 효과, 일반 타격 정량, 마무리 정량); 기본 전용장비: 아군 보스 피해율 +500‰",
       "observations": [
         "observations/mystic-sage-ame.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -145,11 +146,11 @@
           "observation": "다른 출처와 동시 적용·갱신"
         },
         {
-          "subject": "전용장비 기본 · 메인 옵션",
-          "specification": "아군 보스 대상 피해 +50%, 최신 표기 암속성 대상 피해 증가",
-          "missing": "특정 대상 피해 보정",
-          "required": "보스 조건, 암속성 피해 수치 및 계산 계층 확인",
-          "impact": "+10 AG만 모델에 반영",
+          "subject": "전용장비 메인 옵션",
+          "specification": "암속성 대상 피해 증가",
+          "missing": "메인 옵션 정확한 합산 및 수치",
+          "required": "암속성 피해 수치 및 계산 계층 확인",
+          "impact": "기본 보스 피해와 +10 AG는 반영, 암속성 메인 옵션은 별도",
           "observation": "암속성과 보스 여부를 분리한 비교"
         },
         {
@@ -298,6 +299,32 @@
         {
           "rule": "상태 지속시간·대상 처리의 실행 정책",
           "level": "Hypothesis"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "mystic-sage-ame-ee-boss-rate",
+      "kind": "status",
+      "name": "아군 보스 피해율 +500‰",
+      "file": "statuses/mystic-sage-ame-ee-boss-rate.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://kr.outerpedia.com/characters/mystic-sage-ame"
+      ],
+      "baseline": "Outerpedia GV 1.11.801",
+      "scope": "아군 보스 피해율 +500‰ (정수 피해 요청)",
+      "observations": [
+        "observations/mystic-sage-ame.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000110: MY_TEAM / SKT_ALL / OAT_RATE 500",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [],

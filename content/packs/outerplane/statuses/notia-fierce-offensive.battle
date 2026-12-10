@@ -1,1 +1,3 @@
-(status notia-fierce-offensive (category unique) (duration owner_turn_end 1) (stacking refresh_duration) (dispellable false))
+; GV 1.11.801 2000056_2_4: SKT_ALL, caster has Fierce Offensive, +300 per-mille.
+(status notia-fierce-offensive (category unique) (duration owner_turn_end 1) (stacking refresh_duration) (dispellable false)
+  (damage_rate_modifier fierce-offensive (when (has_status actor notia-fierce-offensive)) 300))
