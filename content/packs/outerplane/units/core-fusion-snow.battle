@@ -68,6 +68,8 @@
    (effect source-wg (targets (contacts action) (wg_damage 2))))
  (unlock (growth 6) icicle-arrow
    (trigger fusion-snow-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-snow-ee (enhancement 10)) icicle-arrow
+   (trigger cf-snow-gear-boss entered_battle owner 1 (targets self (apply cf-snow-ee-penetration))))
  (unlock (equipment core-fusion-snow-ee-plus10) icicle-arrow
    (trigger cf-snow-gear-boss entered_battle owner 1 (targets self (apply cf-snow-ee-penetration))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

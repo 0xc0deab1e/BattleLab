@@ -61,6 +61,9 @@
    (level 5 (effect silence (each enemies (attempt outerplane-silence skip ignore check (apply outerplane-silence))))))
  (unlock (growth 6) last-warning
    (trigger primine-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment primine-ee (enhancement 10)) grant-mercy
+   (trigger primine-lete-gauge attack_contact enemy (per_action 1)
+     (target ally) (targets self (gauge 5%p))))
  (unlock (equipment primine-ee-plus10) grant-mercy
    (trigger primine-lete-gauge attack_contact enemy (per_action 1)
      (target ally) (targets self (gauge 5%p))))

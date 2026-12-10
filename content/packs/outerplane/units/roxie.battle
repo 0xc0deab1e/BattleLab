@@ -55,6 +55,9 @@
    (effect ee-extension (targets self (extend_buffs 1))))
  (unlock (equipment roxie-ee-plus10) help-me-sis
    (effect ee-extension (targets self (extend_buffs 1))))
+ (unlock (equipment roxie-ee (enhancement 10)) help-me-sis
+   (effect ee-drain
+     (each chosen (attempt gauge_reduction skip normal check (gauge -20%p)))))
  (unlock (equipment roxie-ee-plus10) help-me-sis
    (effect ee-drain
      (each chosen (attempt gauge_reduction skip normal check (gauge -20%p)))))

@@ -51,6 +51,8 @@
    (trigger mene-speed-extra entered_battle owner 1 (targets other_allies (apply mene-growth-speed))))
  (unlock (growth 6) shark-attack
    (trigger mene-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment mene-ee (enhancement 10)) shark-attack
+  (trigger equipped-wg-bonus entered_battle owner 1 (targets self (apply outerplane-ee-wg-bonus))))
  (unlock (equipment mene-ee-plus10) shark-attack
   (trigger equipped-wg-bonus entered_battle owner 1 (targets self (apply outerplane-ee-wg-bonus))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

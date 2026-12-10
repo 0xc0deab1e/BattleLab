@@ -61,6 +61,11 @@
  (unlock (equipment titia-ee-plus10) perfect-rebuttal
    (trigger titia-ee-earth-skill entered_battle owner 1
      (targets self (apply titia-ee-earth-skill))))
+ (unlock (equipment titia-ee (enhancement 10)) perfect-rebuttal
+   (trigger titia-ee-damage action_finished owner unlimited
+     (when (or (event_skill perfect-rebuttal)
+       (or (event_skill incisive-reasoning) (event_skill closing-argument))))
+     (targets (where allies (element_is target fire)) (apply titia-ee-damage))))
  (unlock (equipment titia-ee-plus10) perfect-rebuttal
    (trigger titia-ee-damage action_finished owner unlimited
      (when (or (event_skill perfect-rebuttal)

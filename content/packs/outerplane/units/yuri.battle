@@ -46,6 +46,8 @@
    (trigger yuri-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment yuri-ee) i-cant-do-it
    (effect gear-taunt (each chosen (attempt outerplane-taunt 80% normal check (apply outerplane-taunt)))))
+ (unlock (equipment yuri-ee (enhancement 10)) i-cant-do-it
+   (effect gear-taunt (each chosen (attempt outerplane-taunt 100% normal check (apply outerplane-taunt)))))
  (unlock (equipment yuri-ee-plus10) i-cant-do-it
    (effect gear-taunt (each chosen (attempt outerplane-taunt 100% normal check (apply outerplane-taunt)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

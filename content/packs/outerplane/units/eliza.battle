@@ -49,8 +49,11 @@
  (passive (trigger eliza-turn-bleed turn_acquired owner unlimited  (each (highest enemies speed) (attempt eliza-fastest-bleed skip ignore check (apply eliza-fastest-bleed)))))
  (passive (trigger eliza-turn-crit turn_acquired owner unlimited  (sequence (targets allies (apply eliza-blood-domain-crit)) (targets self (apply eliza-blood-domain-amplification)))))
  (passive (trigger eliza-blood-domain-priority turn_ended enemy unlimited (when (> (dot_count event_source bleed) 0)) (targets allies (gauge 10%p))))
+ (unlock (equipment eliza-ee (enhancement 10)) heart-seeker (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment eliza-ee-plus10) heart-seeker (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
+ (unlock (equipment eliza-ee (enhancement 10)) bloody-roar (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment eliza-ee-plus10) bloody-roar (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
+ (unlock (equipment eliza-ee (enhancement 10)) bloody-tyrant (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment eliza-ee-plus10) bloody-tyrant (damage_policy area allow_revival (suppress_responses counter revenge swift_response)))
  ; chain-dependencies: eliza-bleed outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

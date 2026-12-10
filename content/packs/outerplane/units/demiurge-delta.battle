@@ -87,6 +87,10 @@
      (each allies (apply demiurge-delta-entry-resistance))))
  (unlock (equipment demiurge-delta-ee) code-reverse
    (effect prelude (each allies (clear_debuffs 2))))
+ (unlock (equipment demiurge-delta-ee (enhancement 10)) code-reverse
+   (effect prelude (each allies
+     (clear_debuffs 2)
+     (apply outerplane-effect-resistance 2))))
  (unlock (equipment demiurge-delta-ee-plus10) code-reverse
    (effect prelude (each allies
      (clear_debuffs 2)

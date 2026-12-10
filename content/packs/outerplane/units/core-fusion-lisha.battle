@@ -59,6 +59,10 @@
    (trigger fusion-lisha-growth-critical-extra entered_battle owner 1 (targets self (apply lisha-growth-critical))))
  (unlock (growth 6) swoosh-zap
    (trigger fusion-lisha-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-lisha-ee (enhancement 10)) swoosh-zap
+   (trigger fusion-lisha-mage-gear action_finished other_ally unlimited
+     (when (battle_type event_source mage))
+     (targets self (apply core-fusion-lisha-gear-attack))))
  (unlock (equipment core-fusion-lisha-ee-plus10) swoosh-zap
    (trigger fusion-lisha-mage-gear action_finished other_ally unlimited
      (when (battle_type event_source mage))

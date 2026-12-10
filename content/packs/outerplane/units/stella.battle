@@ -41,6 +41,7 @@
  (passive (trigger stella-control entered_battle owner 1  (targets self (apply stella-control-immunity))))
  (unlock (equipment stella-ee) equal-judgment (trigger stella-ee-active entered_battle owner 1  (targets self (apply stella-ee-active))))
  (unlock (equipment stella-ee-plus10) equal-judgment (trigger stella-ee-active entered_battle owner 1  (targets self (apply stella-ee-active))))
+ (unlock (equipment stella-ee (enhancement 10)) equal-judgment (trigger stella-arm-rangers action_finished owner unlimited (when (and (event_skill_class attack) (not (event_action_kind assist)))) (targets (where allies (battle_type target ranger)) (apply stella-ranger-gear))))
  (unlock (equipment stella-ee-plus10) equal-judgment (trigger stella-arm-rangers action_finished owner unlimited (when (and (event_skill_class attack) (not (event_action_kind assist)))) (targets (where allies (battle_type target ranger)) (apply stella-ranger-gear))))
  (passive (trigger stella-revenge turn_ended enemy unlimited (when (> (target_count (where allies (> (status_count target debuff) 0))) 0)) (kind revenge) (use_skill steadfast-vow effect)))
  ; chain-dependencies: outerplane-chain-transcendent-wg

@@ -40,6 +40,7 @@
  (unlock (growth 4) ember-charge (trigger team-reduction entered_battle owner 1  (targets allies (apply ember-team-reduction-four))))
  (unlock (growth 6) ember-charge (trigger team-reduction entered_battle owner 1  (targets allies (apply ember-team-reduction-six))))
  (unlock (growth 6) ember-charge (trigger entry-ap entered_battle owner 1  (targets self (ap 25))))
+ (unlock (equipment ember-ee (enhancement 10)) blaze-like-fire (effect fire-team (targets allies (apply_for outerplane-attack-up 2))))
  (unlock (equipment ember-ee-plus10) blaze-like-fire (effect fire-team (targets allies (apply_for outerplane-attack-up 2))))
  (unlock (equipment ember-ee manual) burn-injustice (trigger gear-ember-ee-effectiveness entered_battle owner 1  (targets self (apply ember-ee-effectiveness))))
  (unlock (equipment ember-ee-plus10 manual) burn-injustice (trigger gear-ember-ee-effectiveness entered_battle owner 1  (targets self (apply ember-ee-effectiveness))))

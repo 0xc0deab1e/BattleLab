@@ -56,6 +56,7 @@
  (unlock (growth 5) flight-of-abraxas (trigger demiurge-stella-entry-desire entered_battle owner 1 (targets self (apply demiurge-stella-domination))))
  (unlock (equipment demiurge-stella-ee) flight-of-abraxas (effect ee-ap (targets self (ap 30))))
  (unlock (equipment demiurge-stella-ee-plus10) flight-of-abraxas (effect ee-ap (targets self (ap 30))))
+ (unlock (equipment demiurge-stella-ee (enhancement 10)) merciless-god (effect ee-ap (targets self (ap 30))))
  (unlock (equipment demiurge-stella-ee-plus10) merciless-god (effect ee-ap (targets self (ap 30))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

@@ -59,6 +59,7 @@
  (unlock (equipment eris-ee-plus10) know-your-place (trigger eris-gear-critical entered_battle owner 1  (targets (where allies (or (battle_type target striker) (battle_type target attacker))) (apply eris-ee-critical))))
  (unlock (growth 6) know-your-place (trigger eris-entry-ap entered_battle owner 1  (targets self (ap 25))))
 
+ (unlock (equipment eris-ee (enhancement 10)) brutal-performance-review (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment eris-ee-plus10) brutal-performance-review (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

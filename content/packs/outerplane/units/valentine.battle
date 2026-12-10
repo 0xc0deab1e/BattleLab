@@ -56,6 +56,9 @@
  (unlock (equipment valentine-ee-plus10) trigger-happy
    (effect gear-assist (when (< burst_level 3)
      (targets (highest other_allies attack) (assist)))))
+ (unlock (equipment valentine-ee (enhancement 10)) trigger-happy
+   (trigger valentine-fire-speed entered_battle owner 1
+     (targets (where allies (element_is target fire)) (apply valentine-fire-speed))))
  (unlock (equipment valentine-ee-plus10) trigger-happy
    (trigger valentine-fire-speed entered_battle owner 1
      (targets (where allies (element_is target fire)) (apply valentine-fire-speed))))

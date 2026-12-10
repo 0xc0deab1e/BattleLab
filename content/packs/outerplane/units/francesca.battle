@@ -61,6 +61,7 @@
  (unlock (growth 6) pretzel (trigger francesca-entry-ap entered_battle owner 1  (targets self (ap 25))))
  (unlock (equipment francesca-ee) pretzel (trigger francesca-ee-active entered_battle owner 1  (targets self (apply francesca-ee-active))))
  (unlock (equipment francesca-ee-plus10) pretzel (trigger francesca-ee-active entered_battle owner 1  (targets self (apply francesca-ee-active))))
+ (unlock (equipment francesca-ee (enhancement 10)) pretzel (trigger francesca-ee-boss entered_battle owner 1  (targets self (apply francesca-ee-boss))))
  (unlock (equipment francesca-ee-plus10) pretzel (trigger francesca-ee-boss entered_battle owner 1  (targets self (apply francesca-ee-boss))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

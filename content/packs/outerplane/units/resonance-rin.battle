@@ -58,6 +58,8 @@
    (trigger gear-boss entered_battle owner 1 (targets self (apply resonance-rin-ee-boss))))
  (unlock (equipment resonance-rin-ee-plus10) falling-moon
    (trigger gear-boss entered_battle owner 1 (targets self (apply resonance-rin-ee-boss))))
+ (unlock (equipment resonance-rin-ee (enhancement 10)) falling-moon
+   (trigger gear-fire entered_battle owner 1 (targets self (apply resonance-rin-ee-fire))))
  (unlock (equipment resonance-rin-ee-plus10) falling-moon
    (trigger gear-fire entered_battle owner 1 (targets self (apply resonance-rin-ee-fire))))
 

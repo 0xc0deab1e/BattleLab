@@ -60,6 +60,7 @@
    (trigger fusion-eternal-entry-speed entered_battle owner 1 (targets self (apply outerplane-speed-up))))
  (unlock (growth 6) peaceful-death
    (trigger fusion-eternal-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-eternal-ee (enhancement 10)) death-sentence (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
  (unlock (equipment core-fusion-eternal-ee-plus10) death-sentence (damage_policy single allow_revival (suppress_responses counter revenge swift_response)))
  ; chain-dependencies: eternal-burn-marker outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

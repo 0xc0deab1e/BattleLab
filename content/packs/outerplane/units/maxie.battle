@@ -57,6 +57,8 @@
      (targets other_allies (apply maxie-growth-attack))))
  (unlock (growth 6) playing-with-fire
    (trigger maxie-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment maxie-ee (enhancement 10)) playing-with-fire
+   (trigger maxie-gear-entry entered_battle owner 1 (targets self (apply outerplane-attack-up))))
  (unlock (equipment maxie-ee-plus10) playing-with-fire
    (trigger maxie-gear-entry entered_battle owner 1 (targets self (apply outerplane-attack-up))))
  ; chain-dependencies: outerplane-attack-up outerplane-chain-transcendent-wg

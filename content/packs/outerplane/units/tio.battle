@@ -45,6 +45,9 @@
    (effect ee-priority (targets allies (gauge 20%p))))
  (unlock (equipment tio-ee-plus10) basic-first-aid
    (effect ee-priority (targets allies (gauge 20%p))))
+ (unlock (equipment tio-ee (enhancement 10)) this-shot-wont-hurt
+   (effect ee-burst-heal (when (> burst_level 0)
+     (targets self (heal (* (stat actor max_hp) 15%))))))
  (unlock (equipment tio-ee-plus10) this-shot-wont-hurt
    (effect ee-burst-heal (when (> burst_level 0)
      (targets self (heal (* (stat actor max_hp) 15%))))))

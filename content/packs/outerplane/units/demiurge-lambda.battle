@@ -57,6 +57,7 @@
 
  (unlock (equipment demiurge-lambda-ee) cutting-laser (trigger demiurge-lambda-gear-marker entered_battle owner 1  (targets self (apply demiurge-lambda-gear-mark))))
  (unlock (equipment demiurge-lambda-ee-plus10) cutting-laser (trigger demiurge-lambda-gear-marker entered_battle owner 1  (targets self (apply demiurge-lambda-gear-mark))))
+ (unlock (equipment demiurge-lambda-ee (enhancement 10)) cutting-laser (trigger demiurge-lambda-gear-plus-marker entered_battle owner 1  (targets self (apply demiurge-lambda-gear-plus-mark))))
  (unlock (equipment demiurge-lambda-ee-plus10) cutting-laser (trigger demiurge-lambda-gear-plus-marker entered_battle owner 1  (targets self (apply demiurge-lambda-gear-plus-mark))))
  (unlock (growth 4) cutting-laser (trigger demiurge-lambda-entry-growth entered_battle owner 1  (sequence (targets self (ap 50)) (targets self (apply demiurge-lambda-growth-shield (* (stat actor attack) 5))))))
  (unlock (growth 5 manual) cutting-laser (trigger demiurge-lambda-entry-pierce entered_battle owner 1  (targets self (apply demiurge-lambda-growth-pierce))))

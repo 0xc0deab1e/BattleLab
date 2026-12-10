@@ -42,6 +42,8 @@
    (trigger kate-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment kate-ee) let-the-forging-begin
    (effect gear-heal (targets self (heal (* (stat actor max_hp) 10%)))))
+ (unlock (equipment kate-ee (enhancement 10)) let-the-forging-begin
+   (effect gear-heal (targets self (heal (* (stat actor max_hp) 20%)))))
  (unlock (equipment kate-ee-plus10) let-the-forging-begin
    (effect gear-heal (targets self (heal (* (stat actor max_hp) 20%)))))
  ; chain-dependencies: outerplane-chain-effectiveness-double outerplane-chain-transcendent-wg

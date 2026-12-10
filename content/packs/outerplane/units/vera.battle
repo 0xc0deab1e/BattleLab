@@ -57,6 +57,10 @@
    (trigger destiny-blade death owner (per_action 1) (target enemy)
      (when (event_attack_defeat))
      (targets self (apply vera-ee-critical))))
+ (unlock (equipment vera-ee (enhancement 10)) dark-slash
+   (trigger destiny-blade death owner (per_action 1) (target enemy)
+     (when (event_attack_defeat))
+     (targets self (apply vera-ee-critical-plus10))))
  (unlock (equipment vera-ee-plus10) dark-slash
    (trigger destiny-blade death owner (per_action 1) (target enemy)
      (when (event_attack_defeat))

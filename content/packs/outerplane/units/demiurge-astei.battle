@@ -68,6 +68,8 @@
    (effect equipment-duration (targets self (extend_status demiurge-astei-caretaker 1))))
  (unlock (equipment demiurge-astei-ee-plus10) sanctuary-for-all
    (effect equipment-duration (targets self (extend_status demiurge-astei-caretaker 1))))
+ (unlock (equipment demiurge-astei-ee (enhancement 10)) sanctuary-for-all
+   (effect equipment-ap (targets self (ap 30))))
  (unlock (equipment demiurge-astei-ee-plus10) sanctuary-for-all
    (effect equipment-ap (targets self (ap 30))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

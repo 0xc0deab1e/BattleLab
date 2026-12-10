@@ -63,8 +63,12 @@
    (effect gear-pierce-pre (targets self (apply aer-gear-pierce))))
  (unlock (equipment aer-ee-plus10) to-the-beach
    (effect gear-pierce-post (targets self (force_remove aer-gear-pierce))))
+ (unlock (equipment aer-ee (enhancement 10)) gone-surfing
+   (effect gear-pierce-pre (targets self (apply aer-gear-pierce))))
  (unlock (equipment aer-ee-plus10) gone-surfing
    (effect gear-pierce-pre (targets self (apply aer-gear-pierce))))
+ (unlock (equipment aer-ee (enhancement 10)) gone-surfing
+   (effect gear-pierce-post (targets self (force_remove aer-gear-pierce))))
  (unlock (equipment aer-ee-plus10) gone-surfing
    (effect gear-pierce-post (targets self (force_remove aer-gear-pierce))))
  (unlock (growth 6) whatever

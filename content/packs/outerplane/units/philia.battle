@@ -43,6 +43,9 @@
    (effect gear-shock (each chosen (attempt philia-shocked-marker skip ignore check (apply philia-shocked-marker)))))
  (unlock (equipment philia-ee-plus10) out-of-my-way
    (effect gear-shock (each chosen (attempt philia-shocked-marker skip ignore check (apply philia-shocked-marker)))))
+ (unlock (equipment philia-ee (enhancement 10)) just-the-two-of-us
+   (trigger philia-ee-stun attack_contact owner unlimited (target enemy)
+     (each (role event_target) (attempt outerplane-stun 30% normal check (apply outerplane-stun)))))
  (unlock (equipment philia-ee-plus10) just-the-two-of-us
    (trigger philia-ee-stun attack_contact owner unlimited (target enemy)
      (each (role event_target) (attempt outerplane-stun 30% normal check (apply outerplane-stun)))))

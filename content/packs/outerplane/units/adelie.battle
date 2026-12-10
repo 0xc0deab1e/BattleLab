@@ -60,8 +60,12 @@
    (trigger anchor entered_battle owner 1 (targets self (apply adelie-anchor-enabled))))
  (unlock (equipment adelie-ee-plus10) sardines-for-dinner
    (trigger anchor entered_battle owner 1 (targets self (apply adelie-anchor-enabled))))
+ (unlock (equipment adelie-ee (enhancement 10)) captain-ready
+   (effect anchor-pierce (when (= (target_count enemies) 1) (targets self (apply adelie-anchor-single-pierce)))))
  (unlock (equipment adelie-ee-plus10) captain-ready
    (effect anchor-pierce (when (= (target_count enemies) 1) (targets self (apply adelie-anchor-single-pierce)))))
+ (unlock (equipment adelie-ee (enhancement 10)) captain-ready
+   (effect anchor-cleanup (when (has_status actor adelie-anchor-single-pierce) (targets self (force_remove adelie-anchor-single-pierce)))))
  (unlock (equipment adelie-ee-plus10) captain-ready
    (effect anchor-cleanup (when (has_status actor adelie-anchor-single-pierce) (targets self (force_remove adelie-anchor-single-pierce)))))
 

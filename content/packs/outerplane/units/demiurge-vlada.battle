@@ -97,6 +97,9 @@
    (application_bonus (if (element_is target light) 30 0)))
  (unlock (equipment demiurge-vlada-ee) destruction-blade
    (application_bonus (if (element_is target light) 30 0)))
+ (unlock (equipment demiurge-vlada-ee (enhancement 10)) twin-mega-cannon
+   (application_bonus (+ (if (element_is target light) 30 0)
+     (if (> burst_level 0) (* (stat actor effectiveness) 50%) 0))))
  (unlock (equipment demiurge-vlada-ee-plus10) twin-mega-cannon
    (application_bonus (+ (if (element_is target light) 30 0)
      (if (> burst_level 0) (* (stat actor effectiveness) 50%) 0))))

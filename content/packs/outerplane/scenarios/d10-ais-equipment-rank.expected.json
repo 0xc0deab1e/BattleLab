@@ -1,0 +1,13 @@
+{
+  "seed": "9",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"low": 7618, "ranked": 7618, "alias": 7618, "both": 7618, "dummy": 10000},
+  "skills": ["sweep"],
+  "checks": {
+    "low": {"actionPoints": 0, "gauge": "25", "cooldowns": {}},
+    "ranked": {"actionPoints": 0, "gauge": "50", "cooldowns": {}},
+    "alias": {"actionPoints": 0, "gauge": "50", "cooldowns": {}},
+    "both": {"actionPoints": 0, "gauge": "50", "cooldowns": {}}
+  }
+}

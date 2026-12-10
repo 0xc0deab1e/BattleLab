@@ -108,3 +108,109 @@ let rankGatesAndEquipmentSweepLeaveExactProbabilityWithTheExistingTrigger () =
           Objective = { Metric = metric; Direction = OptimizationDirection.Maximize } }
     let rows = (Sweep.runWith [fixedChoice] sweep scenario |> ok).Combinations
     eq [Verdict.No; Verdict.Yes] (rows |> List.map (fun row -> (row.Evaluation |> ok).Exists))
+
+let private packRoot = System.IO.Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
+let private documents folder =
+    System.IO.Directory.GetFiles(System.IO.Path.Combine(packRoot, folder), "*.battle")
+    |> Array.map (fun path -> path, System.IO.File.ReadAllText path)
+    |> Array.toList
+
+[<Test>]
+let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
+    let catalog = Dsl.loadCatalog (documents "units" @ documents "statuses") |> ok
+    let baseline = input "" "" "" "1" "(act a basic x)" |> _.Units |> List.head |> _.Input
+    let baselineUnit = { baseline with Equipment = Set.empty; EquipmentRanks = Map.empty }
+    let mutable compared = 0
+    let differences = System.Collections.Generic.HashSet<string>()
+    for definition, _ in catalog.Units do
+        let gear = definition.Id + "-ee"
+        let alias = gear + "-plus10"
+        let hasRank = function
+            | EquipmentAtLeast(id, { Enhancement = Some 10 }, _) when id = gear -> true
+            | _ -> false
+        if definition.Unlocks |> List.exists (fun (gate, _, _) -> hasRank gate) then
+            compared <- compared + 1
+            let before =
+                { definition with Unlocks = definition.Unlocks |> List.filter (fun (gate, _, _) -> not (hasRank gate)) }
+            let levelsAt level = definition.Skills |> Map.map (fun _ skill -> min level (1 + skill.Levels.Length))
+            let highestLevel = definition.Skills |> Map.values |> Seq.map (fun skill -> 1 + skill.Levels.Length) |> Seq.max
+            let minimum, maximum = defaultArg definition.GrowthRange (1, 6)
+            for growth in minimum .. maximum do
+                for assembled in [false;true] do
+                    for level in 1 .. highestLevel do
+                        let levels = levelsAt level
+                        let configure definition equipment rank =
+                            let cfg =
+                                { baselineUnit with Growth = growth; AssembledStats = assembled; Levels = levels
+                                                    Equipment = Set.ofList equipment
+                                                    EquipmentRanks = rank |> Option.map (fun n -> Map.ofList [gear, { Stars = Some 6; Enhancement = Some n }]) |> Option.defaultValue Map.empty }
+                            Content.configure definition cfg |> ok
+                        let signature (x: ConfiguredUnit) = x.Skills, x.Triggers, x.WeaknessBonuses, x.WeaknessModifiers, x.DamagePolicyRules, x.EquippedHp, x.Input.Application
+                        let check what expected current =
+                            if signature current <> signature expected then
+                                differences.Add($"{definition.Id}: {what} (assembled={assembled})") |> ignore
+                        for items, rank in [[], None; [gear], None; [gear], Some 0; [gear], Some 9; [alias], None; [gear;alias], Some 9] do
+                            check "unchanged lower/no-rank/legacy" (configure before items rank) (configure definition items rank)
+                        let oldAlias = configure before [alias] None
+                        let oldImport = configure before [gear;alias] (Some 10)
+                        check "legacy versus Import" oldAlias oldImport
+                        check "explicit +10" oldAlias (configure definition [gear] (Some 10))
+                        check "explicit +10 and alias" oldAlias (configure definition [gear;alias] (Some 10))
+    Assert.That(differences, Is.Empty, System.String.Join("\n", differences))
+    Assert.That(compared, Is.GreaterThanOrEqualTo(71), "The regression must exercise the broad OUTERPLANE rank cut, not only Hanbyul.")
+
+let private runOuterplane slug source =
+    let file = System.IO.Path.Combine(packRoot, "units", slug + ".battle")
+    Dsl.loadMany ((file, System.IO.File.ReadAllText file) :: ("rank-fixture.battle", source) :: documents "statuses")
+    |> ok |> Scenario.run |> ok
+
+[<TestCase("", 0)>]
+[<TestCase("(equipment (ais-wallenstein-ee (enhancement 0)))", 25)>]
+[<TestCase("(equipment (ais-wallenstein-ee (enhancement 9)))", 25)>]
+[<TestCase("(equipment (ais-wallenstein-ee (enhancement 10)))", 50)>]
+[<TestCase("(equipment ais-wallenstein-ee-plus10)", 50)>]
+[<TestCase("(equipment (ais-wallenstein-ee (enhancement 10)) ais-wallenstein-ee-plus10)", 50)>]
+let aisRankReplacesRatherThanAddsPriority gear expected =
+    let result = runOuterplane "ais-wallenstein" $"""
+        (unit dummy (stats (speed 1) (max_hp 10000))
+          (skill contact (input_targets enemies 1) (effect hit (targets chosen (attack_contact)))))
+        (scenario (seed 9) (max_turns 1)
+           (fighter a ais-wallenstein blue (growth 3) {gear})
+           (fighter x dummy red (gauge 100))
+           (act x contact a))"""
+    eq (Rational.ofInt expected) result.State.Units["a"].Gauge
+
+[<TestCase("", 50, false)>]
+[<TestCase("(equipment (demiurge-astei-ee (enhancement 9)))", 50, true)>]
+[<TestCase("(equipment (demiurge-astei-ee (enhancement 10)))", 80, true)>]
+[<TestCase("(equipment demiurge-astei-ee-plus10)", 80, true)>]
+[<TestCase("(equipment (demiurge-astei-ee (enhancement 10)) demiurge-astei-ee-plus10)", 80, true)>]
+let asteiRankAddsApWithoutDuplicatingOrReplacingBaseDuration gear expectedAp extended =
+    let result = runOuterplane "demiurge-astei" $"""
+        (unit dummy (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))
+        (scenario (seed 9) (max_turns 1)
+           (fighter a demiurge-astei blue (growth 5) (gauge 100) {gear})
+           (fighter x dummy red)
+           (act a sanctuary-for-all))"""
+    eq expectedAp (ap "a" result.State)
+    let remaining = Map.tryFind "demiurge-astei-caretaker" result.State.Units["a"].Statuses |> Option.bind (List.tryHead >> Option.bind _.RemainingTurns)
+    // Entry grants one turn. Sanctuary adds one if equipped; owner-end consumes one.
+    eq (if extended then Some 1 else None) remaining
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let akariRankedManualEffectivenessDoesNotReapplyToAssembledStats assembled =
+    let stats =
+        if assembled then
+            "(stat_source assembled) (max_hp 5000) (speed 100) (attack 300) (defense 100) (effectiveness 200) (resilience 0) " +
+            "(critical_rate 0%) (critical_damage 150%) (penetration 0%) (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"
+        else "(effectiveness 100)"
+    let result = runOuterplane "akari" $"""
+        (unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+        (scenario (seed 9) (max_turns 1)
+           (fighter a akari blue (growth 3) {stats} (equipment (akari-ee (enhancement 10)) akari-ee-plus10))
+           (fighter x dummy red (gauge 100))
+           (act x wait))"""
+    let marker = result.State.Units["a"].Statuses |> Map.tryFind "akari-ee-effectiveness" |> Option.defaultValue []
+    eq (if assembled then 0 else 1) marker.Length
+    eq (Rational.ofInt 200) (EffectiveStats.value result.State result.State.Units["a"] EffectivenessStat)
