@@ -1,0 +1,20 @@
+{
+  "seed": "19",
+  "turns": "2",
+  "outcome": { "kind": "ongoing" },
+  "hp": { "m": 4396, "a": 6526, "r": 4286, "k": 6983, "x": 83450, "y": 87784 },
+  "skills": [
+    "time-of-enlightenment",
+    "outerplane-pve-chain-open",
+    "chain-strike",
+    "chain-strike",
+    "chain-strike",
+    "chain-strike",
+    "repent"
+  ],
+  "checks": {
+    "m": { "actionPoints": 30, "gauge": "0", "cooldowns": {} },
+    "a": { "actionPoints": 20, "gauge": "40", "cooldowns": { "time-of-enlightenment": 3 } },
+    "k": { "actionPoints": 25, "gauge": "10", "cooldowns": {} }
+  }
+}

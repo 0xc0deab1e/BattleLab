@@ -134,6 +134,38 @@ export async function verifyLibrary(request, compare) {
         assert.equal(d6.state.turnsConsumed, '2', d6Recipe);
         scenarios++;
 
+        // D11.2: the same explicit composition through the catalog and the
+        // earlier manual document-supply route must preserve the full trace.
+        const scope = 'outerplane/d11-shared-supply';
+        const fixture = results.get(scope);
+        const pack = packs.find(row => row.id === 'outerplane');
+        const supplyFiles = [
+            'rules/class-ap-gv1.11.801.battle',
+            'rules/pve-observed-cp-gv1.11.801.battle',
+            'rules/outerplane-pve-chain-open.battle',
+            'equipment/talisman-prophets-charm.battle',
+            'scenarios/d11-shared-supply.battle'
+        ];
+        const manuallySupplied = await run({ op: 'batch', documents: [
+            ...documents(['maxwell', 'mystic-sage-ame', 'beth', 'kanon'].map(id => 'outerplane/' + id)),
+            ...await Promise.all(supplyFiles.map(async file => ({
+                file: schema.documentName(pack, file), source: (await readInside(packRoot, 'outerplane/' + file)).toString('utf8')
+            })))
+        ] }, scope + ' manually supplied');
+        assert.deepEqual(manuallySupplied, fixture, scope);
+        assert.deepEqual(fixture.events.filter(event => event.kind === 'chain_points_changed')
+            .map(({ data }) => [data.team, data.before, data.after]),
+            [['blue', 30, 46], ['blue', 46, 50], ['blue', 50, 54], ['blue', 54, 4]], scope);
+        const jointChain = fixture.events.find(event => event.kind === 'chain_finished');
+        assert(jointChain?.data.opener.isChainOpener, scope);
+        assert.deepEqual(jointChain.data.participants.map(row => [row.reservedAction.actorId, row.executed]),
+            [['r', true], ['a', true], ['m', true], ['k', true]], scope);
+        assert.deepEqual(fixture.events.filter(event => event.kind === 'action_points_changed')
+            .slice(0, 2).map(({ data }) => [data.unitId, data.before, data.after]),
+            [['a', 0, 20], ['m', 0, 5]], scope);
+        assert.deepEqual(fixture.state.units.filter(unit => ['x', 'y'].includes(unit.id))
+            .map(unit => unit.weaknessGauge.current), [21, 21], scope);
+
         const d7 = await run({ op: 'batch', documents: [
             ...documents(['outerplane/shu', 'outerplane/summer-knights-dream-ember']),
             { file: 'd7-content-regression.battle', source: `
