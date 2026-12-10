@@ -337,7 +337,8 @@ type RuntimeSession() =
                 if isNull json || json.Length > OuterplaneImport.maxRequestChars then fail "request_limit" "Request exceeds the JSON limit."
                 let request = JsonNode.Parse(json) |> asObject
                 let operation = text "op" request
-                if operation <> "import_outerplane" && json.Length > 2000000 then fail "request_limit" "Request exceeds the JSON limit."
+                if operation <> "import_outerplane" && operation <> "optimize_gear" && json.Length > 2000000 then
+                    fail "request_limit" "Request exceeds the JSON limit."
                 let data =
                     match operation with
                     | "ping" -> Projection.obj ["kind",Projection.str "ready"]
@@ -349,6 +350,14 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "optimize_gear" ->
+                        let scenario = measure "parseMs" (fun () -> load request)
+                        measure "analysisMs" (fun () ->
+                            try GearProtocol.run engineVersion scenario request
+                            with
+                            | AnalysisProtocolError message -> fail "invalid_analysis" message
+                            | :? ArgumentException as error -> fail "import_error" error.Message
+                            | :? OverflowException -> fail "import_error" "Inventory values exceed the supported numeric range.")
                     | "analyze_conditions" | "inverse_search" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         measure "analysisMs" (fun () ->

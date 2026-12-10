@@ -5,6 +5,7 @@ open System.Text
 open System.Text.Json
 open System.Text.Json.Nodes
 open BattleLab.Outerplane
+open BattleLab.Content
 
 module internal OuterplaneImport =
     open Projection
@@ -182,24 +183,19 @@ module internal OuterplaneImport =
     let private number (value: Nullable<int>) = optional intNode (Option.ofNullable value)
     let private strOrNull value = if isNull value then null else str value
 
-    let private roster (tables: StaticData) (account: AccountState) (overrides: Map<int,int>) =
-        let equipped = account.Items.Values |> Seq.filter (fun item -> item.EquippedTo.HasValue) |> Seq.groupBy _.EquippedTo.Value |> Map.ofSeq
-        account.Characters.Values |> Seq.mapi (fun index character ->
-            let position = index + 1
-            let effectiveLevel =
-                match Map.tryFind position overrides with
-                | Some level -> LevelOverride(level, "manual")
-                | None -> null
-            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel))
-            let identity = tables.FindCharacter character.EffectiveDefinitionId
-            let mapping = Map.tryFind (character.DefinitionId, Option.ofNullable character.FusionDefinitionId) definitions
-            let gear =
-                Map.tryFind character.Id equipped |> Option.defaultValue Seq.empty
-                |> Seq.sortBy _.Id
-                |> Seq.map (fun item -> item, tables.FindEquipment item.DefinitionId, tables.EnhancementLevel item)
-                |> Seq.toList
+    let private mapping (character: CharacterInstance) =
+        Map.tryFind (character.DefinitionId, Option.ofNullable character.FusionDefinitionId) definitions
+
+    let contentId character = mapping character |> Option.map fst
+
+    let equippedGear (tables: StaticData) (items: ItemInstance seq) =
+        items |> Seq.sortBy _.Id
+        |> Seq.map (fun item -> item, tables.FindEquipment item.DefinitionId, tables.EnhancementLevel item)
+        |> Seq.toList
+
+    let equippedEffects (character: CharacterInstance) (gear: (ItemInstance * EquipmentIdentity * Nullable<int>) list) =
             let exclusiveEquipment, exclusiveRanks =
-                match mapping, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
+                match mapping character, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
                 | Some(id, _), [(item, definition, level)] when level.HasValue &&
                     (item.DefinitionId = character.EffectiveDefinitionId ||
                      (id = "core-fusion-lisha" && item.DefinitionId = 2000005)) ->
@@ -207,8 +203,8 @@ module internal OuterplaneImport =
                     let baseId = if id = "core-fusion-lisha" && item.DefinitionId = 2000005 then "lisha-ee" else id + "-ee"
                     let gates = if level.Value >= 10 then [baseId; baseId + "-plus10"] else [baseId]
                     let ranks =
-                        [baseId, obj ["enhancement",intNode level.Value
-                                      if definition.Stars > 0 then "stars",intNode definition.Stars]]
+                        [baseId, { Enhancement = Some level.Value
+                                   Stars = if definition.Stars > 0 then Some definition.Stars else None }]
                     gates, ranks
                 | _ -> [], []
             let talismanEquipment, talismanRanks =
@@ -220,12 +216,30 @@ module internal OuterplaneImport =
                 | [(item, definition, level)] ->
                     match Map.tryFind item.DefinitionId talismanDefinitions with
                     | Some(id, stars) when definition.Stars = stars ->
-                        let rank = obj ["stars",intNode stars; if level.HasValue then "enhancement",intNode level.Value]
+                        let rank = { Stars = Some stars; Enhancement = Option.ofNullable level }
                         [id], [id, rank]
                     | _ -> [], []
                 | _ -> [], []
+            exclusiveEquipment, talismanEquipment, exclusiveRanks @ talismanRanks
+
+    let private rank (value: EquipmentRank) =
+        obj [if value.Stars.IsSome then "stars",intNode value.Stars.Value
+             if value.Enhancement.IsSome then "enhancement",intNode value.Enhancement.Value]
+
+    let private roster (tables: StaticData) (account: AccountState) (overrides: Map<int,int>) =
+        let equipped = account.Items.Values |> Seq.filter (fun item -> item.EquippedTo.HasValue) |> Seq.groupBy _.EquippedTo.Value |> Map.ofSeq
+        account.Characters.Values |> Seq.mapi (fun index character ->
+            let position = index + 1
+            let effectiveLevel =
+                match Map.tryFind position overrides with
+                | Some level -> LevelOverride(level, "manual")
+                | None -> null
+            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel))
+            let identity = tables.FindCharacter character.EffectiveDefinitionId
+            let mapping = mapping character
+            let gear = equippedGear tables (Map.tryFind character.Id equipped |> Option.defaultValue Seq.empty)
+            let exclusiveEquipment, talismanEquipment, equipmentRanks = equippedEffects character gear
             let equipment = exclusiveEquipment @ talismanEquipment
-            let equipmentRanks = exclusiveRanks @ talismanRanks
             let stats = BattleStatInput.FromAssembly(built, true)
             let skills = [character.Skills.First; character.Skills.Second; character.Skills.Ultimate]
             let progress =
@@ -251,7 +265,7 @@ module internal OuterplaneImport =
                  "levels",levels
                  "equipment",array str equipment
                  if not talismanEquipment.IsEmpty then "sharedEquipment",array str talismanEquipment
-                 if not equipmentRanks.IsEmpty then "equipmentRanks",obj equipmentRanks
+                 if not equipmentRanks.IsEmpty then "equipmentRanks",obj (equipmentRanks |> List.map (fun (id, value) -> id, rank value))
                  "gear",array (fun (item: ItemInstance, definition: EquipmentIdentity, level) ->
                     obj ["definitionId",intNode item.DefinitionId; "slot",(if isNull definition then null else str definition.Slot)
                          "name",(if isNull definition then null else strOrNull definition.Name)
@@ -259,7 +273,7 @@ module internal OuterplaneImport =
                  "diagnostics",array diagnostic built.Diagnostics; "assumptions",array str built.Assumptions
                  "unsupported",array (fun (effect: DeferredEffect) -> str effect.Key) (built.DeferredEffects |> Seq.distinctBy _.Key)])
 
-    let run (request: JsonObject) =
+    let read (request: JsonObject) =
         let fail message = raise (ArgumentException(message))
         let asObject (value: JsonNode) = match value with :? JsonObject as node -> node | _ -> fail "Expected an Import object."
         let asArray (value: JsonNode) = match value with :? JsonArray as node -> node | _ -> fail "Expected an Import array."
@@ -314,6 +328,10 @@ module internal OuterplaneImport =
                     position, level) |> Map.ofSeq
                 if rows.Count <> input.Count then fail "Duplicate effective level override."
                 rows
+        expected, tables.Value, account.Value, overrides
+
+    let run request =
+        let expected, tables, account, overrides = read request
         obj ["kind",str "outerplane_import"; "version",obj ["schema",intNode expected.Schema; "resource",str expected.Resource; "hash",str expected.Hash]
-             "characters",array id (roster tables.Value account.Value overrides)
+             "characters",array id (roster tables account overrides)
              "diagnostics",array diagnostic account.Diagnostics]
