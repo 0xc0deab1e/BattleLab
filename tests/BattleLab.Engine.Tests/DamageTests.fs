@@ -20,7 +20,7 @@ let private fresh () =
     |> Battle.initialize |> ok
 
 let private define id rules =
-    { Policy = { StatusPolicy.create id with Interceptors = rules }; Triggers = [] }
+    { Policy = { StatusPolicy.create id with Interceptors = rules }; Triggers = []; DamageRateModifiers = [] }
 
 let private shield = define "shield" [ DamageInterceptor.incoming AbsorbWithStatusValue ]
 let private immortal = define "immortal" [ DamageInterceptor.incoming (RetainHp 1) ]
@@ -58,7 +58,7 @@ let private turn actor skill operations triggers state =
 
 [<Test>]
 let mixedClipSettlesOnceBeforeSharingShieldFloorsAndSourceDeath () =
-    let mark = { Policy = { StatusPolicy.create "mark" with Duration = OwnerTurnEnd 2; EndsOnSourceDeath = true }; Triggers = [] }
+    let mark = { Policy = { StatusPolicy.create "mark" with Duration = OwnerTurnEnd 2; EndsOnSourceDeath = true }; Triggers = []; DamageRateModifiers = [] }
     let guard = share "guard" 0.4m 0
     let triggers = TriggerEvaluator.compileWithStatuses [shield; immortal; guard; mark] []
     let initial = fresh ()
@@ -296,7 +296,7 @@ let ``sharing shield deltas preserve the reservation ledger of the same instance
     let guard =
         { shield with
             Policy = { shield.Policy with Interceptors = shield.Policy.Interceptors @ (share "share" 0.5m 0).Policy.Interceptors }
-            Triggers = [ reaction ] }
+            Triggers = [ reaction ]; DamageRateModifiers = [] }
     let triggers = TriggerEvaluator.compileWithStatuses [ guard ] []
     let seed, _ = turn "e" "setup" [ grant "d" "shield" 150 ] triggers (fresh ())
     let attack amount = Strike("a",amount,true)

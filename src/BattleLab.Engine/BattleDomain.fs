@@ -734,6 +734,8 @@ type EffectEvaluationError =
     | RandomTargetOutsideExecution
     | InvalidEffectValue of parameter: string * Rational
 
+type DamageRateEvaluator = EffectRoles -> PendingAction -> BattleState -> BattleUnit -> Result<bigint list, EffectEvaluationError>
+
 type TargetResolution =
     { TargetIds: string list
       Random: RandomState
@@ -809,6 +811,7 @@ and EffectRuntime =
         { Roles: EffectRoles
           StatusPolicyOf: string -> StatusPolicy option
           ResolveSkillSlot: BattleUnit -> SkillSlot -> string option
+          DamageRatesFor: BattleUnit -> DamageRateEvaluator list
           NextApplicationOrdinal: int64 }
 
 and EffectBatch =
@@ -839,7 +842,8 @@ type internal TriggerPlan =
 
 type internal CompiledStatus =
     { Policy: StatusPolicy
-      Triggers: TriggerPlan list }
+      Triggers: TriggerPlan list
+      DamageRates: DamageRateEvaluator option }
 
 type BattleTriggers = internal BattleTriggers of TriggerPlan list * CompiledStatus list
 
@@ -858,6 +862,7 @@ type ActionContract =
       AssistSkill: string -> string option
       SkillMetadata: BattleState -> PendingAction -> Result<bool * SkillClassification option * DamagePolicy option, EffectEvaluationError>
       SkillInSlot: string -> int -> string option
+      EquipmentDamageRates: DamageRateEvaluator list
       CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option

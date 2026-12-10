@@ -175,6 +175,8 @@ module EffectAst =
         let isInputSelector target = validTarget false false target
         let isInputCondition test = validCondition false false test
         let isActionPolicyCondition test = validCondition true false test
+        let isDamageRateCondition test = validCondition true true test
+        let isDamageRateValue expression = validValue true true expression
 
     type DamagePolicyRule = { Condition: Condition option; Patches: DamagePolicyPatch list }
 
@@ -193,6 +195,9 @@ module EffectAst =
         | BonusCriticalDamage of Value
         | BonusDamageIncrease of Value
         | BonusFinalDamageIncrease of Value
+
+    type DamageRateScope = OwnDamageRate | OtherAlliesDamageRate
+    type DamageRateModifier = { Condition: Condition; Amount: Value }
 
     type DamageRateBonus =
         | AddDamageRate of Value
@@ -369,7 +374,8 @@ module EffectAst =
 
     type StatusDefinition =
         { Policy: StatusPolicy
-          Triggers: Trigger list }
+          Triggers: Trigger list
+          DamageRateModifiers: DamageRateModifier list }
 
     [<RequireQualifiedAccess>]
     module Activation =

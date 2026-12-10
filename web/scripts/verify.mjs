@@ -177,6 +177,33 @@ try {
         assert.deepEqual(frame.state.units.filter(unit => unit.actionPoints === 1).map(unit => unit.id), expected, mode);
     }
 
+    const conditionalRateSource = await readFile(
+        new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c83-damage-rate.battle', import.meta.url), 'utf8');
+    const runRates = (upgrade, removeAura, migrated) => bothData({ op: 'batch', documents: [{
+        file: 'c83-damage-rate.battle', source: conditionalRateSource.replace('UPGRADE', String(upgrade))
+            .replace('AURA_LIFETIME', removeAura
+                ? '(targets (where other_allies (battle_type target provider)) (defeat synthetic))'
+                : '(targets self (ap 0))')
+            .replace('STATUS_RATE', migrated ? '(damage_rate_modifier break (when (is_break_active target)) 500)' : '')
+            .replaceAll('LEGACY_RATE', migrated ? ''
+                : '(damage_rate (if (and (has_status actor focus) (is_break_active target)) 500 0))'),
+    }] });
+    for (const [upgrade, removeAura, boss, after, water] of [
+        [10, false, 230, 180, 200], [9, false, 220, 170, 200], [10, true, 230, 180, 150],
+    ]) {
+        const frame = await runRates(upgrade, removeAura, true);
+        const damage = (actor, target) => frame.events.filter(event => event.kind === 'damage_resolved'
+            && event.data.context.actorId === actor && event.data.context.targetId === target)
+            .map(event => event.data.context.requested);
+        assert.deepEqual(damage('a', 'x'), [170, boss, 7, 100, after, 170]);
+        assert.deepEqual(damage('a', 'y'), [120, boss - 50, after - 50, 120]);
+        assert.deepEqual(damage('a', 'z'), [170, 170, 170, 170]);
+        assert.deepEqual(damage('p', 'x'), removeAura ? [] : [150]);
+        assert.deepEqual(damage('h', 'x'), [150]);
+        assert.deepEqual(damage('w', 'x'), [water]);
+        if (upgrade === 10 && !removeAura) assert.deepEqual(frame, await runRates(10, false, false));
+    }
+
     const targetedPierce = await bothData({ op: 'batch', documents: [{
         file: 'target-pierce.battle', source: `
         (unit a (stats (speed 120) (max_hp 100) (attack 100))

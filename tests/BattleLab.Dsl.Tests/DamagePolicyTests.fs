@@ -5,6 +5,58 @@ open BattleLab.Dsl.Tests
 open BattleLab.Engine
 open NUnit.Framework
 
+let private damageRateSource =
+    System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c83-damage-rate.battle"))
+
+let private damageRateDeclaration = "(damage_rate_modifier break (when (is_break_active target)) 500)"
+
+let private damageRateFixture (upgrade: int) removeAura migrated =
+    let lifetime =
+        if removeAura then "(targets (where other_allies (battle_type target provider)) (defeat synthetic))"
+        else "(targets self (ap 0))"
+    damageRateSource.Replace("UPGRADE", string upgrade).Replace("AURA_LIFETIME", lifetime)
+        .Replace("STATUS_RATE", if migrated then damageRateDeclaration else "")
+        .Replace("LEGACY_RATE",
+            if migrated then "" else "(damage_rate (if (and (has_status actor focus) (is_break_active target)) 500 0))")
+
+[<TestCase(10, false, 230, 180, 200)>]
+[<TestCase(9, false, 220, 170, 200)>]
+[<TestCase(10, true, 230, 180, 150)>]
+let conditionalDamageRatesUseTheActiveTargetAndEachEffectOwner upgrade removeAura breakBoss afterRemove waterCritical =
+    let result = damageRateFixture upgrade removeAura true |> load |> ok |> Scenario.run |> ok
+    let requests actor target =
+        result.Events |> List.choose (function
+            | DamageResolved row when row.Context.SourceId = actor && row.Context.TargetId = target -> Some row.Context.Requested
+            | _ -> None)
+    eq [170; breakBoss; 7; 100; afterRemove; 170] (requests "a" "x")
+    eq [120; breakBoss - 50; afterRemove - 50; 120] (requests "a" "y")
+    eq [170; 170; 170; 170] (requests "a" "z")
+    eq (if removeAura then [] else [150]) (requests "p" "x")
+    eq [150] (requests "h" "x")
+    eq [waterCritical] (requests "w" "x")
+    eq 0I result.State.Random.DrawCount
+    let focusSources =
+        result.Events |> List.choose (function
+            | StatusApplied("a", "focus", status) -> Some status.SourceId
+            | _ -> None)
+    eq ["a"; "p"] (List.sort focusSources)
+    eq [1; 1; 5] (["x"; "y"; "z"] |> List.map (fun id -> result.State.Units[id].WeaknessGauge.Value.Current))
+
+[<Test>]
+let migratingOneStatusDeclarationPreservesTheLegacyPerRequestDamage () =
+    let run migrated = damageRateFixture 10 false migrated |> load |> ok |> Scenario.run |> ok
+    let legacy = run false
+    let shared = run true
+    eq legacy.Events shared.Events
+    eq legacy.State shared.State
+
+[<Test>]
+let sharedDamageRateRejectsDuplicateDeclarationsAndUnavailableContext () =
+    let valid = damageRateFixture 10 false true
+    eq true (valid.Replace(damageRateDeclaration, damageRateDeclaration + " " + damageRateDeclaration) |> load |> Result.isError)
+    eq true (valid.Replace(damageRateDeclaration, "(damage_rate_modifier break (when (event_critical)) 500)") |> load |> Result.isError)
+    eq true (valid.Replace(damageRateDeclaration, "(damage_rate_modifier break (when (is_break_active target)) event_hp_lost)") |> load |> Result.isError)
+
 [<TestCase("none", "x", "x", 20)>]
 [<TestCase("one", "x", "y", 23)>]
 [<TestCase("one", "y", "y", 23)>]

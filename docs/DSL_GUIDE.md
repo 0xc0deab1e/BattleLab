@@ -220,6 +220,35 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 기본 스킬에 `(slot 1)`, `(slot 2)`, `(slot 3)`과 `(display_name 이름)`을 선택적으로 선언할 수 있다. 슬롯과 표시 이름은 기보 화면과 자동 선택의 우선순위에 쓰인다. 슬롯이 없는 스킬은 선언 순서로 표시한다. 명시된 슬롯은 쿨타임 효과에서 동적으로 참조할 수 있다. 슬롯과 표시 이름은 런타임의 유효 행동 열거를 바꾸지 않는다.
 
+## 상태와 공통 장비의 조건부 피해율
+
+`damage_rate_modifier`는 상태나 공통 장비에서 각 `integer_damage` 요청의 합산 피해율에 퍼밀 값을 더한다. 스킬 본문을 연결할 필요 없이 실제 실행자와 피해 대상으로 조건을 평가한다.
+
+```lisp
+(status focus
+  (category buff)
+  (duration owner_turn_end 2)
+  (damage_rate_modifier break (when (is_break_active target)) 500))
+
+(equipment break-charm
+  (damage_rate_modifier break (equipment break-charm (stars 6) (enhancement 10)) self
+    (when (is_break_active target)) 100))
+
+(equipment water-support
+  (damage_rate_modifier boss other_allies
+    (when (and (element_is actor water) (combat_tag target boss))) 500))
+```
+
+`actor`는 협공 등을 포함한 실제 피해 실행자, `target`은 현재 피해 대상이다. `owner`는 상태 보유자나 장비 착용자다. 상태는 보유자가 직접 만드는 요청에 적용한다. 장비의 `self`는 착용자, `other_allies`는 살아 있는 착용자와 같은 팀의 다른 실행자에 적용한다. 장비의 옵션 게이트는 기존 장착·강화·성장 규칙을 사용한다. 조건과 값은 현재 스탯, 상태, 속성, Break, 전투 태그 등 요청을 만들 때 읽을 수 있는 결정적 표현을 사용한다.
+
+동일 상태 ID의 활성 인스턴스가 여러 개라도 상태의 선언은 한 번씩 평가한다. 서로 다른 활성 상태, 각각의 장비 착용자와 장비 선언은 독립적으로 기여한다. 한 장비에서 같은 선언 ID에 여러 게이트가 맞으면 기존 장비 합성 순서에서 마지막으로 맞은 선언을 사용한다. 피해 요청의 기존 `damage_rate` 및 능력치 보정과 같은 합산 계층을 사용한다. 고정 피해, `scaled_damage`, DoT, 비정량 접촉에는 이 선언이 적용되지 않는다. [합산 및 정수화](game/DAMAGE_FORMULA.md#조건부-피해율과-지속-피해)
+
+### D9 Find Weakness 전환
+
+D9의 `outerplane-chain-find-weakness-formula`는 7종 캐릭터의 119개 정수 피해 요청에서 상태와 활성 Break를 검사해 직접 500‰를 더한다. 이 상태로 전환하는 콘텐츠 PR에서는 상태 정의에 피해율 선언을 추가하는 변경과, 같은 효과를 계산하는 119개 로컬 항을 제거하는 변경을 함께 적용한다. 기존 레벨·버스트·장비의 별도 피해율 항과 상태 부여 조건·지속시간은 보존한다. 두 경로를 함께 두면 합산 계층에 둘 다 들어간다. 장비 효과를 옮길 때도 같은 단위로 검토한다.
+
+콘텐츠 전환 후에는 기존 연결 캐릭터의 피해가 같은지와 미연결 상태 보유자의 `integer_damage`에 보정이 적용되는지 각각 확인한다. 합산은 BattleLab의 명시적 모델이다. Find Weakness 부여자 간, Find Weakness와 장비 간 실제 게임 중첩 및 이 타격에서 새로 발생한 Break의 적용 시점은 별도 관측을 따른다. [D9의 적용 범위](OUTERPLANE_D9_C7_CONTENT.md)
+
 ## 궁극기, 강화 효과 해제와 후속 공격
 
 - 유닛의 `(ultimate SKILL)`은 다른 스킬에서 `(raise_ultimate_cooldown TURNS)`으로 증가시킬 궁극기를 지정한다. 선언이 없는 대상은 쿨타임이 바뀌지 않는다.

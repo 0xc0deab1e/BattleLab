@@ -21,7 +21,7 @@ let private fresh () =
         [ participant "a" "red" 100m; participant "b" "red" 20m; participant "e" "blue" 50m ] |> ok
 
 let private definition id configure =
-    { Policy = configure (StatusPolicy.create id); Triggers = [] }
+    { Policy = configure (StatusPolicy.create id); Triggers = []; DamageRateModifiers = [] }
 
 let private grant holder id source value = ApplyDefinedStatus(holder, id, source, r value)
 let private script skill operations =

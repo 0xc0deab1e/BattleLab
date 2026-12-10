@@ -103,13 +103,14 @@ let ``Mandala calls shared S1 and stays through the next owner choice with an in
                 StackPolicy = RefreshDuration }
           Triggers = [
             { Trigger.useSkill "mandala" OnTurnEnded "s1" KeepCooldown with
-                Source = OtherAlly; Targets = Some highest; Eligibility = passive } ] }
+                Source = OtherAlly; Targets = Some highest; Eligibility = passive } ]
+          DamageRateModifiers = [] }
     let immortal =
         { Policy =
             { StatusPolicy.create "immortal" with
                 Duration = OwnerTurnStart 1
                 Interceptors = [ DamageInterceptor.incoming (RetainHp 1) ] }
-          Triggers = [] }
+          Triggers = []; DamageRateModifiers = [] }
     let skillWatcher =
         { Trigger.create "s1-observed" OnSkillUsed (apply Self (ChangeGauge(number 2))) with
             Condition = Some(EventSkillIs "s1"); Source = Owner; Eligibility = passive }
@@ -161,7 +162,7 @@ let ``grant turn exemption distinguishes other turns and the independent extra t
             { StatusPolicy.create "short" with
                 Duration = OwnerTurnEnd 1
                 DurationTick = SkipHolderGrantTurn }
-          Triggers = [] }
+          Triggers = []; DamageRateModifiers = [] }
     let triggers = TriggerEvaluator.compileWithStatuses [ status ] []
     let grant = choice "grant" []
     let rules =
@@ -322,6 +323,7 @@ let ``strict reservations check ownership before emitting skill events`` () =
           SelectionAllowed = fun _ _ _ -> Ok true
           BasicSkill = fun _ -> None
           SkillInSlot = fun _ _ -> None
+          EquipmentDamageRates = []
           AssistSkill = fun _ -> None
           SkillMetadata = fun _ _ -> Ok(false, None, None)
           CooldownSkills = fun _ -> []

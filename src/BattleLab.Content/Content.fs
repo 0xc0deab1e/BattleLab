@@ -52,7 +52,8 @@ type EffectContribution =
     { Passives: (Unlock option * Trigger) list
       WeaknessBonuses: (Unlock option * string * Value) list
       WeaknessModifiers: (Unlock option * string * (WeaknessScope * WeaknessAmount)) list
-      DamagePolicyRules: (Unlock option * string * DamagePolicyRule) list }
+      DamagePolicyRules: (Unlock option * string * DamagePolicyRule) list
+      DamageRateModifiers: (Unlock option * string * (DamageRateScope * DamageRateModifier)) list }
 
 type EquipmentDefinition =
     { Id: string
@@ -113,6 +114,7 @@ type ConfiguredUnit =
       WeaknessBonuses: Value list
       WeaknessModifiers: (WeaknessScope * WeaknessAmount) list
       DamagePolicyRules: DamagePolicyRule list
+      DamageRateModifiers: (DamageRateScope * DamageRateModifier) list
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
 
@@ -228,7 +230,8 @@ module Content =
                          WeaknessModifiers =
                             (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
                             @ (equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.WeaknessModifiers |> List.map snd))
-                         DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd) })
+                         DamagePolicyRules = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamagePolicyRules |> List.map snd)
+                         DamageRateModifiers = equipped |> List.collect (fun gear -> activeEffects enabled gear.Contribution.DamageRateModifiers |> List.map snd) })
 
     let configure definition input = configureWithEquipment Map.empty definition input
 
@@ -582,6 +585,11 @@ module Scenario =
                 rules |> List.fold (fun result rule -> Result.bind (fun current -> resolve current rule) result) (Ok None)
                 |> Result.map (fun policy -> (defaultArg policy skill.DamagePolicy).IsArea, skill.Classification, policy)
               SkillInSlot = fun actor slot -> Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind slot unit.Definition.SkillSlots)
+              EquipmentDamageRates =
+                  scenario.Units |> List.choose (fun unit ->
+                      match unit.DamageRateModifiers with
+                      | [] -> None
+                      | rules -> Some(EffectEvaluator.compileDamageRates (Some unit.Input.Participant.Combatant.Id) rules))
               CooldownSkills = fun actor ->
                 let unit = units[actor]
                 unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->
