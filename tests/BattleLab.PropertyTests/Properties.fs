@@ -150,7 +150,7 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
         let state = { state with Units = state.Units |> Map.add "b" target |> Map.add "g" guard }
         let context =
             { Id = { TurnNumber = 1L; Index = 1L }; SourceId = "a"; TargetId = "b"; Origin = None
-              Profile = DamageProfile.attack true; Basis = FixedAmount; Requested = amount; CurrentAmount = amount; Transfer = None }
+              Profile = DamageProfile.attack true; Basis = FixedAmount; ResolvedElementMultiplier = None; Requested = amount; CurrentAmount = amount; Transfer = None }
         let result = Damage.resolve state context
         let allocation = amount / 4
         let absorbed = min shield (amount - allocation)

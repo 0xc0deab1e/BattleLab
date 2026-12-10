@@ -820,10 +820,11 @@ module Battle =
     let private nextDamageId execution: DamageId =
         { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
 
-    let private applyDamageRequest rules (origin: ActionTrace option) sourceId execution id amount profile basis clipLandedHits =
+    let private applyDamageRequest rules (origin: ActionTrace option) sourceId execution id amount profile basis resolvedElement clipLandedHits =
         let context =
             { Id = nextDamageId execution
               SourceId = sourceId; TargetId = id; Origin = origin; Profile = profile; Basis = basis
+              ResolvedElementMultiplier = resolvedElement
               Requested = amount; CurrentAmount = amount; Transfer = None }
 
         let publish current (resolved: DamageResolution) =
@@ -877,7 +878,7 @@ module Battle =
         Damage.resolve execution.State context |> List.fold publish execution
 
     let private applyDamageWithBasis rules origin source execution id amount profile basis =
-        applyDamageRequest rules origin source execution id amount profile basis None
+        applyDamageRequest rules origin source execution id amount profile basis None None
 
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
@@ -991,19 +992,19 @@ module Battle =
                     let current = useRandom updated [ randomTrace ] execution
                     let traced = logEvent (DamageCalculated calculated) current
                     let profile = { DamageProfile.attack decision.Succeeded with Policy = damagePolicy }
-                    applyDamageWithBasis rules origin source traced id calculation.RequestedDamage profile StatFormula
+                    applyDamageRequest rules origin source traced id calculation.RequestedDamage profile StatFormula (Some calculation.ElementMultiplier) None
         | _ -> execution
 
     let private applyIntegerDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: IntegerDamagePlan) policy =
-        let request next amount outcome landed =
+        let request next amount outcome resolvedElement landed =
             match QuantifiedDamage.toRequest amount with
             | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
             | Ok amount ->
                 let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
-                applyDamageRequest rules origin source next id amount profile StatFormula (Some landed)
+                applyDamageRequest rules origin source next id amount profile StatFormula resolvedElement (Some landed)
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
-            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit 0L
+            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit None 0L
             else
                 let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
                 let penetration = plan.Input.PiercePowerRate + bonus.Numerator / bonus.Denominator
@@ -1050,7 +1051,8 @@ module Battle =
                 | Ok ((baseline, _) :: _ as hits, next) ->
                     let clip = QuantifiedDamage.calculateClip baseline hits
                     let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
-                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit) clip.LandedHits
+                    let element = Rational.tryCreate baseline.ElementRate 1000I
+                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit) element clip.LandedHits
                 | Ok ([], _) -> execution
         | _ -> execution
 

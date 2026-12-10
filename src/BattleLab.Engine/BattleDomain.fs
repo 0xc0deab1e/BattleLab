@@ -485,6 +485,7 @@ type DamageContext =
       Origin: ActionTrace option
       Profile: DamageProfile
       Basis: DamageBasis
+      ResolvedElementMultiplier: Rational option
       Requested: int
       CurrentAmount: int
       Transfer: DamageTransfer option }

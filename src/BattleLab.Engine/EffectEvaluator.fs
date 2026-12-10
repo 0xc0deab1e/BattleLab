@@ -374,6 +374,9 @@ module EffectEvaluator =
             | Some(CriticalAttackContact(_, _, _, critical)) -> Ok critical
             | Some(PolicyAttackContact(_, _, _, critical, _)) -> Ok(defaultArg critical false)
             | _ -> Ok false
+        | EventResolvedAdvantage ->
+            context.Roles.TriggerEvent |> Option.bind _.Damage |> Option.bind _.ResolvedElementMultiplier
+            |> Option.exists ((=) DamageFormula.advantageMultiplier) |> Ok
         | EventStatusIs id ->
             match context.Roles.TriggerEvent |> Option.map _.Event with
             | Some(StatusApplied(_, actual, _))

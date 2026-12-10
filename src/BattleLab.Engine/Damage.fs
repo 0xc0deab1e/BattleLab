@@ -187,6 +187,7 @@ module internal Damage =
                         TargetId = receiver
                         Profile = { DamageProfile.additional with Kind = SharedDamage; CanKill = false }
                         Basis = SharedAllocation
+                        ResolvedElementMultiplier = None
                         Requested = amount
                         CurrentAmount = amount
                         Transfer = Some { ParentId = context.Id; FromTargetId = target.Id } }

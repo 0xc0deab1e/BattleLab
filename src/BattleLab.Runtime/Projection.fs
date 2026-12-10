@@ -116,6 +116,7 @@ module internal Projection =
              "critical",flag row.Profile.IsCritical; "canKill",flag row.Profile.CanKill
              "isArea",flag row.Profile.Policy.IsArea; "preventsRevival",flag row.Profile.Policy.PreventsRevival
              if row.Profile.Policy <> DamagePolicy.standard then "damagePolicy",policy row.Profile.Policy
+             yield! row.ResolvedElementMultiplier |> Option.map (fun multiplier -> "resolvedElementMultiplier", rational multiplier) |> Option.toList
              "requested",intNode row.Requested; "currentAmount",intNode row.CurrentAmount
              "transfer",optional (fun t -> obj ["parentId",damageId t.ParentId; "fromTargetId",str t.FromTargetId]) row.Transfer
              match row.Profile.DotFamily with
