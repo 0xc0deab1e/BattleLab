@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { cpus, platform, release } from 'node:os';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { loadLibrary, withManifest } from './library-assets.mjs';
+import { nativeRuntime } from './native-runtime.mjs';
+
+const { values } = parseArgs({ options: {
+    samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' }, export: { type: 'string' }
+} });
+const samples = Number(values.samples), warmup = Number(values.warmup);
+assert(Number.isInteger(samples) && samples >= 3 && samples <= 40, 'Expected 3–40 samples');
+assert(Number.isInteger(warmup) && warmup >= 1 && warmup <= 10, 'Expected 1–10 warm-ups');
+
+const fixtures = await withManifest(async schema => {
+    const { packs, resolver, files } = await loadLibrary(schema);
+    const pack = packs.find(item => item.id === 'outerplane');
+    const docs = scenarioId => {
+        const scenario = pack.scenarios.find(item => item.id === scenarioId);
+        const defined = resolver.resolve(scenario.definitions).map(({ pack, entry }) => ({
+            file: schema.documentName(pack, entry.file),
+            source: files.get(schema.assetPath(pack, entry.file)).toString('utf8')
+        }));
+        return [...defined, {
+            file: schema.documentName(pack, scenario.file),
+            source: files.get(schema.assetPath(pack, scenario.file)).toString('utf8')
+        }];
+    };
+    const goal = (actorId, skillId, minimum = 1) => ({ name: skillId, event: 'skill_used', actorId, skillId, minimum });
+    const probe = (id, depth, mode, documents, goal) =>
+        ({ id, request: { op: 'diagnose_analysis', mode, depth, documents, goals: [goal] } });
+    return [
+        probe('d16-notia', 3, 'seed', docs('d16-notia-mandala'), goal('notia', 'swift-support')),
+        probe('d16-polar', 5, 'seed', docs('d16-ame-delta-polar-loop'), goal('luna', 'moonlight-heralding-dawn')),
+        probe('d17-lisha', 2, 'exact', docs('lisha-attack-up-cycle'), goal('l', 'lightning-bolt', 2)),
+        probe('synthetic-coin', 1, 'exact', [{ file: 'seed-coin.battle',
+            source: await readFile(new URL('../../examples/analysis/seed-coin.battle', import.meta.url), 'utf8') }],
+        goal('a', 'toss', 2))
+    ];
+});
+
+if (values.export) await writeFile(values.export, JSON.stringify(fixtures));
+else await compareHosts(fixtures);
+
+function summary(rows) {
+    const result = {};
+    for (const key of Object.keys(rows[0])) {
+        const values = rows.map(row => row[key]).filter(Number.isFinite).sort((a, b) => a - b);
+        if (!values.length) continue;
+        const center = Math.floor(values.length / 2);
+        result[key] = { min: values[0], median: values.length % 2 ? values[center] : (values[center - 1] + values[center]) / 2,
+            max: values.at(-1) };
+    }
+    return result;
+}
+
+async function compareHosts(fixtures) {
+    const web = fileURLToPath(new URL('../', import.meta.url));
+    const server = await createServer({ root: web, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+    const native = nativeRuntime('Release');
+    let browser;
+    try {
+        await server.listen();
+        browser = await chromium.launch();
+        const page = await browser.newPage();
+        await page.goto(server.resolvedUrls.local[0]);
+        await page.evaluate(async () => {
+            const { BattleLabClient } = await import('/src/wasm/client.ts');
+            globalThis.analysisBenchmark = new BattleLabClient();
+            const result = await analysisBenchmark.initialize();
+            if (!result.response.ok) throw new Error('WASM initialization failed');
+        });
+        const results = [];
+        for (const { id, request } of fixtures) {
+            let expected;
+            const nativeRows = [], wasmRows = [];
+            for (let index = -warmup; index < samples; index++) {
+                async function onNative() {
+                    const start = performance.now();
+                    const response = await native.request(request);
+                    return { response, roundTripMs: performance.now() - start };
+                }
+                const onWasm = () => page.evaluate(input => analysisBenchmark.request(input), request);
+                let host, worker;
+                if (index % 2 === 0) { host = await onNative(); worker = await onWasm(); }
+                else { worker = await onWasm(); host = await onNative(); }
+                const data = response => {
+                    assert(response.ok, JSON.stringify(response.error));
+                    const { engine, ...comparable } = response.data;
+                    assert(engine);
+                    return comparable;
+                };
+                const actual = data(host.response);
+                assert.deepEqual(data(worker.response), actual, id);
+                if (expected) assert.deepEqual(actual, expected, id);
+                else expected = actual;
+                if (index < 0) continue;
+                nativeRows.push({ roundTripMs: host.roundTripMs, runtimeMs: host.response.runtimeMs,
+                    analysisMs: host.response.timings.analysisMs });
+                wasmRows.push({ roundTripMs: worker.roundTripMs, runtimeMs: worker.response.runtimeMs,
+                    analysisMs: worker.response.timings.analysisMs, interopMs: worker.interopMs,
+                    decodeMs: worker.decodeMs, bytes: worker.bytes });
+            }
+            results.push({ id, statistics: expected.statistics, counterexamples: expected.counterexamples.length,
+                native: summary(nativeRows), wasm: summary(wasmRows) });
+        }
+        console.log(JSON.stringify({ samples, warmup, browser: browser.version(),
+            platform: platform(), release: release(), cpu: cpus()[0]?.model, results }, null, 2));
+    } finally {
+        native.close();
+        await browser?.close();
+        await server.close();
+    }
+}

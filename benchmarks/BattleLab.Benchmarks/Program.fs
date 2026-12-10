@@ -77,11 +77,13 @@ type RelayBenchmarks() =
             | _ -> failwith "Expected branching decision"
         let c = scenario.Units |> List.find (fun unit -> unit.Input.Participant.Combatant.Id = "c")
         setupDefinition <-
-            { Id = c.DefinitionId; Defaults = None; Element = None; InnateImmunities = Set.empty
-              Skills = c.Skills |> Map.map (fun id skill ->
-                  { Base = skill; Levels = if id = "blitz" then [[SetSkillCooldown 3]] else [] })
-              Passive = c.Triggers
-              Unlocks = [Equipment "relay","blitz",[SetSkillCooldown 3]] }
+            { c.Definition with
+                Defaults = None
+                Element = None
+                InnateImmunities = Set.empty
+                Skills = c.Skills |> Map.map (fun id skill ->
+                    { Base = skill; Levels = if id = "blitz" then [[SetSkillCooldown 3]] else [] })
+                Unlocks = [Equipment "relay","blitz",[SetSkillCooldown 3]] }
         setupInput <- c.Input
 
     [<Benchmark>]
@@ -151,7 +153,7 @@ type ScheduleBenchmarks() =
         normal <-
             [ for i in 1 .. self.Units ->
                 { Combatant = { Id = string i; Name = string i; Speed = 90m + decimal i; InitialGauge = decimal (5*i) }
-                  MaxHp = 100; Team = if i = 1 then "a" else "b" } ]
+                  MaxHp = 100; Team = (if i = 1 then "a" else "b"); BattleType = None } ]
             |> Battle.initialize |> Fixtures.ok
         excess <- { normal with Units = Map.add "1" { normal.Units["1"] with Gauge = Rational.ofInt 150 } normal.Units }
         extra <- { normal with ExtraTurn = Some "1" }

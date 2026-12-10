@@ -14,7 +14,7 @@
 | 계정 Import | 로컬 JSON 정규화·스탯 조립, 브라우저 편성 연동, 부분 결과 진단 | 실제 계정과 계산의 대조, 매핑·전투 옵션 확대, 수집 및 갱신 |
 | UI·실행 | 브라우저 시나리오 빌더, 콘텐츠 라이브러리, 속도·게이지 비교, Native/WASM 실행 | 고급 분석 조건과 결과의 표현, 장시간 분석 UX, 중앙 저장·서버 운영 |
 | 검증 | NUnit·FsCheck, GitHub Actions의 Native 테스트·웹 빌드·Native/WASM/라이브러리 비교, 선택적 확장 UI 검증 | 게임 관측 회귀, 콘텐츠 의미 검증, 변경별 적정 검증 범위 |
-| 성능 | BenchmarkDotNet, 브라우저 Interpreter/AOT+Trimming 초기 비교 | 동일 조건 반복 측정, 할당 및 DTO/Interop 비용 분리, 탐색 프로파일 |
+| 성능 | BenchmarkDotNet, 브라우저 Interpreter/AOT+Trimming 초기 비교, A4 [분석 실행 비용](BENCHMARKS.md#분석-실행-비용-a4) | 분석 상태 복사와 정확 연산의 프로파일, 측정 근거가 있는 최적화 |
 
 관련 문서: [엔진](ENGINE_GUIDE.md), [DSL](DSL_GUIDE.md), [시뮬레이션](SIMULATION_GUIDE.md), [Import](OUTERPLANE_IMPORT.md), [UI](UI_GUIDE.md), [벤치마크](BENCHMARKS.md). [통합 검수](ENGINE_INTEGRATION_AUDIT.md)는 당시 테스트·호스트 비교 결과 및 미산정 피해/이벤트 경계 보정을 기록한다. 이는 현재 모든 게임 규칙이 검증됐다는 뜻이 아니다.
 

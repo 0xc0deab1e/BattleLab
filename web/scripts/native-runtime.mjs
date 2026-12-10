@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-export function nativeRuntime() {
-    const dll = fileURLToPath(new URL('../../src/BattleLab.Console/bin/Debug/net11.0/BattleLab.Console.dll', import.meta.url));
+export function nativeRuntime(configuration = 'Debug') {
+    const dll = fileURLToPath(new URL(`../../src/BattleLab.Console/bin/${configuration}/net11.0/BattleLab.Console.dll`, import.meta.url));
     const processHandle = spawn(process.env.BATTLELAB_DOTNET ?? 'dotnet', [dll, '--runtime-jsonl'],
         { stdio: ['pipe', 'pipe', 'inherit'] });
     const failures = new Promise((_, reject) => processHandle.once('error', reject));
