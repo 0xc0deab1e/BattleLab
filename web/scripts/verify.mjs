@@ -664,6 +664,24 @@ try {
         resolvedRequests: 1, unquantifiedContacts: 0, modeledHpLost: '0', totalHpLost: '0',
     });
     const contactSearch = await bothData({ ...contactBattle, op: 'analyze_prefix', prefix: 0, depth: 1 });
+    const namedAnalysis = { op: 'analyze_conditions', mode: 'exact', horizon: { maxDepth: 1 },
+        documents: diagnosticRequest.documents,
+        goals: [{ name: 'hit', condition: { kind: 'occurs', event: { kind: 'skill_used', actorId: 'a', skillId: 'hit' } } }] };
+    const markState = { kind: 'compare', operator: 'eq', value: 1,
+        metric: { kind: 'state', field: 'status_count', actorId: 'b', statusId: 'mark' } };
+    const filteredExact = await diagnostics({ ...namedAnalysis, constraints: [{ name: 'mark scope', condition: markState }] });
+    const halfMass = { numerator: '1', denominator: '2' };
+    const wholeMass = { numerator: '1', denominator: '1' };
+    assert.deepEqual(filteredExact.statistics.success, halfMass);
+    assert.deepEqual(filteredExact.statistics.constraintExcluded, halfMass);
+    assert.deepEqual(filteredExact.statistics.total, wholeMass);
+    const unavailableExact = await diagnostics({ ...namedAnalysis, constraints: [{ name: 'missing anchor',
+        checkpointAfter: { event: { kind: 'skill_used', actorId: 'b', skillId: 'wait' }, number: 1 }, condition: markState }] });
+    assert.deepEqual(unavailableExact.statistics.indeterminate, wholeMass);
+    assert.deepEqual(unavailableExact.statistics.constraintExcluded, { numerator: '0', denominator: '1' });
+    const stoppedExact = await diagnostics({ ...namedAnalysis, budget: { maxSplits: 0 } });
+    assert.deepEqual(stoppedExact.statistics.unexplored, wholeMass);
+    assert(stoppedExact.counterexamples.some(example => example.reason === 'limit_reached' && example.detail === 'splits'));
     assert.equal(contactSearch.pathsWithUnquantifiedDamage, 1);
     assert.deepEqual(await bothData(contactBattle), contact, 'Critical contact replay');
     const boundaryDocuments = Array.from({ length: maxDocuments + 1 }, (_, index) =>

@@ -65,6 +65,67 @@ export async function verifyLibrary(request, compare) {
             scenarios++;
         }
 
+        // Send the D16 order and state checks through the same Runtime in both hosts.
+        const analysisPack = packs.find(pack => pack.id === 'outerplane');
+        const skillEvent = (actorId, skillId, actionKind = 'selected') => ({ kind: 'skill_used', actorId, skillId, actionKind });
+        const first = event => ({ event, number: 1 });
+        const compareState = (field, fields, value) =>
+            ({ kind: 'compare', metric: { kind: 'state', field, ...fields }, operator: 'eq', value });
+        const countEvents = (event, range, value) =>
+            ({ kind: 'compare', metric: { kind: 'count', event, range }, operator: 'eq', value });
+        const named = (name, condition, checkpointAfter) =>
+            ({ name, condition, ...(checkpointAfter ? { checkpointAfter } : {}) });
+        async function analyzeLineup(id, horizon, goals, extra = {}) {
+            const entry = analysisPack.scenarios.find(scenario => scenario.id === id);
+            const requestBody = { op: 'analyze_conditions', mode: 'seed', horizon: { maxDepth: horizon }, goals,
+                documents: [...documents(entry.definitions), {
+                    file: schema.documentName(analysisPack, entry.file),
+                    source: files.get(schema.assetPath(analysisPack, entry.file)).toString('utf8')
+                }], ...extra };
+            const { engine, ...host } = data(await request(requestBody), id);
+            assert(engine);
+            assert.deepEqual(host.input, JSON.parse(JSON.stringify(requestBody)));
+            if (compare) {
+                const { engine: browserEngine, ...browser } = data(await compare(requestBody), id);
+                assert(browserEngine);
+                assert.deepEqual(browser, host);
+            }
+            return host;
+        }
+        const foeTurn = first(skillEvent('foe', 'wait'));
+        const swift = skillEvent('notia', 'swift-support', 'follow_up');
+        const beforeFoe = countEvents(swift, { kind: 'before', anchor: foeTurn }, 1);
+        const notiaGoal = named('finish before foe', { kind: 'and', items: [
+            beforeFoe, { kind: 'precedes', first: first(swift), last: foeTurn }
+        ] });
+        const notiaPassed = await analyzeLineup('d16-notia-mandala', 3, [notiaGoal]);
+        assert.equal(notiaPassed.statistics.successPaths, 1);
+        const notiaFailed = await analyzeLineup('d16-notia-enemy-first', 3, [notiaGoal]);
+        assert.equal(notiaFailed.statistics.failurePaths, 1);
+        const notiaUnknown = await analyzeLineup('d16-notia-mandala', 2, [named('strict cutoff', beforeFoe)]);
+        assert.equal(notiaUnknown.statistics.indeterminatePaths, 1);
+        assert.equal(notiaUnknown.counterexamples[0].conditions[0].verdict, 'Unknown');
+        const lS3 = skillEvent('luna', 'moonlight-heralding-dawn');
+        const polar = await analyzeLineup('d16-ame-delta-polar-loop', 7, [
+            named('another ultimate', countEvents(lS3, { kind: 'after', anchor: first(lS3) }, 1)),
+            named('ultimate between setup and reuse', countEvents(lS3, { kind: 'between',
+                first: first(skillEvent('luna', 'abraxas')), last: { event: lS3, number: 2 } }, 1)),
+            named('state after first ultimate', { kind: 'and', items: [
+                compareState('ap', { actorId: 'luna' }, 225),
+                compareState('gauge', { actorId: 'luna' }, { numerator: '125', denominator: '1' }),
+                { kind: 'or', items: [compareState('cooldown', { actorId: 'luna', skillId: 'moonlight-heralding-dawn' }, 0),
+                    { kind: 'not', item: { kind: 'occurs', event: skillEvent('luna', 'abraxas') } }] }
+            ] }, first(lS3))
+        ]);
+        assert.equal(polar.statistics.successPaths, 1);
+        const capped = await analyzeLineup('d16-notia-mandala', 3, [notiaGoal], { budget: { maxNodes: 1 } });
+        assert.equal(capped.statistics.complete, false);
+        assert(capped.counterexamples.some(example => example.reason === 'limit_reached' && example.detail === 'nodes'));
+        const excluded = await analyzeLineup('d16-notia-mandala', 3, [notiaGoal],
+            { constraints: [named('exclude wrong AP', compareState('ap', { actorId: 'notia' }, 999))] });
+        assert.equal(excluded.statistics.constraintExcludedPaths, 1);
+        assert.equal(excluded.counterexamples[0].reason, 'constraint_excluded');
+
         // D17: use existing Lisha content and an authored two-action plan, not the synthetic A2 fixture.
         const lishaPack = packs.find(pack => pack.id === 'outerplane');
         const lishaCycle = lishaPack.scenarios.find(scenario => scenario.id === 'lisha-attack-up-cycle');

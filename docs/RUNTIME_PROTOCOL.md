@@ -13,6 +13,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | `catalog` | `documents`의 콘텐츠를 검증하고 정의·원본 위치와 콘텐츠 문서를 조회한다 |
 | `analyze_turn_order` | `participants: [{id, team, speed, gauge}]`, `actionCount`로 단순 행동 순서를 분석한다 |
 | `analyze_prefix` | `documents`의 `act`에서 앞 `prefix`개 행동을 재제출하고 다음 결정에서 `depth`만큼 탐색한다 |
+| `analyze_conditions` | [선언적 조건과 실행 예산](ANALYSIS_RUNTIME_AST.md)을 받는다 |
 | `diagnose_analysis` | `documents`, `depth`, `mode`, `goals`로 조건 미충족 경로와 재현 정보를 조회한다 |
 | `validate` | `documents: [{file, source}]`의 DSL과 구성을 검사한다 |
 | `batch` | `documents`의 행동 계획 전체를 실행한다 |

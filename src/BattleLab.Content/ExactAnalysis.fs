@@ -117,7 +117,7 @@ module ExactAnalysis =
     let private add = Rational.add
     let private mul = Rational.multiply
 
-    let private traverse (observer: ExactObserver option) assess (request: ExactRequest) scenario =
+    let private traverse (observer: ExactObserver option) eligibility assess (request: ExactRequest) scenario =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
@@ -185,14 +185,17 @@ module ExactAnalysis =
                 let finish branch state depth path checkpoints reason =
                     let result = history state depth path checkpoints reason
                     let disposition =
-                        if Analysis.qualifies request.Constraints result then
+                        let eligible = if Analysis.qualifies request.Constraints result then eligibility result else Verdict.No
+                        match eligible with
+                        | Verdict.No -> ExactDisposition.ConstraintExcluded
+                        | Verdict.Unknown -> ExactDisposition.Indeterminate
+                        | Verdict.Yes ->
                             if single.IsSome && result.Path.DamageCoverage.UnquantifiedContacts > 0 then
                                 unknownDamage <- add unknownDamage branch.Weight
                             match assess result |> fst with
                             | Verdict.Yes -> ExactDisposition.Succeeded (Analysis.measurePath request.Metric result).Value
                             | Verdict.No -> ExactDisposition.Failed (Analysis.measurePath request.Metric result).Value
                             | Verdict.Unknown -> ExactDisposition.Indeterminate
-                        else ExactDisposition.ConstraintExcluded
                     record branch disposition (Some result)
 
                 let cut branch (state: BattleState) time depth path checkpoint choice events =
@@ -370,12 +373,14 @@ module ExactAnalysis =
                      MaxDepthReached = depthReached; AttemptLimitReached = attemptCap; NodeLimitReached = nodeCap
                      SplitLimitReached = splitCap; ErrorMessages = Set.toList errorMessages; Elapsed = timer.Elapsed }
 
-    let runAssessing assess request scenario = traverse None assess request scenario
+    let runWithEligibility eligibility assess request scenario = traverse None eligibility assess request scenario
+
+    let runAssessing assess request scenario = runWithEligibility (fun _ -> Verdict.Yes) assess request scenario
 
     let run (request: ExactRequest) scenario = runAssessing (Analysis.assessConstraint request.Goal) request scenario
 
     let internal observe observer request scenario =
-        traverse (Some observer) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
+        traverse (Some observer) (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
 
     let sweep variables maxInputs request scenario =
         Sweep.inputSpace variables maxInputs scenario

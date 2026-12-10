@@ -2,6 +2,7 @@
   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
   <ItemGroup>
     <Compile Include="Projection.fs" />
+    <Compile Include="AnalysisProtocol.fs" />
     <Compile Include="OuterplaneImport.fs" />
     <Compile Include="Runtime.fs" />
     <EmbeddedResource Include="../../contracts/dsl-limits.json" LogicalName="BattleLab.Runtime.dsl-limits.json" />
