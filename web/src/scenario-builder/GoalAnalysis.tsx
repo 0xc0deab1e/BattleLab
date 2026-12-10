@@ -7,11 +7,12 @@ export type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
 type Actor = { id: string; team: string; name: string; skills: Catalog['units'][number]['skills'] };
 type Kind = 'count' | 'order' | 'before-opponent' | 'until-goal' | 'checkpoint' | 'status';
 type Field = 'ap' | 'gauge' | 'cooldown';
+const statusFields = { status_count: '인스턴스 수', status_stacks: '내부 스택 합계' } as const;
 type Props = { actors: Actor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
     run: (request: GoalRequest) => Promise<GoalResult | undefined>; save: (file: string, source: string) => void };
 const labels: Record<Kind, string> = { count: '스킬 사용 횟수', order: '스킬 선후 관계', 'before-opponent': '지정 상대의 첫 직접 행동 이전',
     'until-goal': '목표 행동까지 상대가 행동하지 않음',
-    checkpoint: '스킬 정산 후 AP·게이지·쿨타임', status: '상태 인스턴스 수' };
+    checkpoint: '스킬 정산 후 AP·게이지·쿨타임', status: '상태 인스턴스·스택 수' };
 const reason = { condition_failed: '조건 불충족', no_valid_action: '유효 행동 없음', limit_reached: '탐색 제한',
     unquantified_damage: '미산정 피해', indeterminate: '미확정', constraint_excluded: '제약 제외', execution_error: '실행 오류' };
 const action = (actorId: string, skillId?: string, inclusive = false) => ({ kind: 'skill_used' as const, actorId,
@@ -37,6 +38,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
     const [selectedOtherSkill, setOtherSkill] = useState('');
     const otherSkill = other?.skills.find(s => s.id === selectedOtherSkill) ?? other?.skills[0];
     const [selectedStatus, setStatus] = useState('');
+    const [statusField, setStatusField] = useState<keyof typeof statusFields>('status_count');
     const status = statuses.find(s => s.id === selectedStatus) ?? statuses[0];
     const [scope, setScope] = useState<'selected' | 'all'>('selected');
     const [ordinal, setOrdinal] = useState('1');
@@ -71,7 +73,8 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
         let goal: GoalRequest['goals'][number] | undefined;
         const name = [labels[kind], actor.id, kind === 'status' ? status?.id : skill?.id].filter(Boolean).join(' · ');
         if (kind === 'status' && status && value !== undefined) {
-            goal = { name, condition: { kind: 'compare', metric: {kind: 'state', field: 'status_count', actorId: actor.id, statusId: status.id}, operator: op, value } };
+            goal = { name: [statusFields[statusField], actor.id, status.id].join(' · '), condition: { kind: 'compare',
+                metric: { kind: 'state', field: statusField, actorId: actor.id, statusId: status.id }, operator: op, value } };
         } else if (skill) {
             const event = action(actor.id, skill.id, scope === 'all');
             if (kind === 'count' && value !== undefined) {
@@ -118,6 +121,10 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                         {!statuses.length && <option value="">없음</option>}
                         {statuses.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
                     </select></label>}
+                    {kind === 'status' && <label>상태 집계 방식<select aria-label="상태 집계 방식" value={statusField}
+                        onChange={e => setStatusField(e.target.value as keyof typeof statusFields)}>
+                        {Object.entries(statusFields).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
+                    </select></label>}
                     {(kind === 'order' || opponentGoal || kind === 'checkpoint') && <label>{kind === 'before-opponent' ? '최소 사용 횟수' : '목표 스킬 순번'}
                         <input type="number" min="1" max="250" required value={ordinal} onChange={e => setOrdinal(e.target.value)}/></label>}
                     {kind === 'checkpoint' && <label>비교 수치<select aria-label="비교 수치" value={field} onChange={e => setField(e.target.value as Field)}>
@@ -140,7 +147,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                 </fieldset>
                 {kind === 'before-opponent' && <p className="muted">지정한 상대의 첫 직접 행동을 관측하지 못하면 미확정입니다. 적 행동이 없었다는 이유만으로 성공 처리하지 않습니다.</p>}
                 {kind === 'until-goal' && <p className="muted">목표 스킬의 지정 순번을 관측한 뒤, 그 사건 이전의 상대 행동이 0회인지 확인합니다. 목표 사건 자체가 없으면 미확정입니다.</p>}
-                {kind === 'status' && <p className="muted">상태 인스턴스 수와 내부 스택 수는 다릅니다. 이 Runtime에서는 내부 스택 목표를 지원하지 않습니다.</p>}
+                {kind === 'status' && <p className="muted">인스턴스 수는 대상이 가진 같은 상태의 개수입니다. 내부 스택 합계는 이 인스턴스들의 스택을 더합니다. 예를 들어 선물 상자 하나에 스택이 2개라면 두 값은 각각 1과 2입니다.</p>}
                 <p className="muted">실행 한도: 노드 1,200 · 정확 시도 1,000 · 확률 분기 64. 스탯 역탐색은 현재 Native F# API에서만 지원합니다.</p>
                 <Button type="submit" disabled={busy || running || !documents}>{running ? '목표 분석 중' : '목표 분석 실행'}</Button>
                 {validation && <p role="alert">{validation}</p>}
