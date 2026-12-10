@@ -48,7 +48,7 @@ class CoverageTests(unittest.TestCase):
         })
         self.assertIsNone(coverage.role_ids(None))
 
-    def test_runtime_link_does_not_prove_resolution_or_ingame_parity(self):
+    def test_runtime_link_does_not_prove_resolution(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / coverage.TEST_ROOT).mkdir(parents=True)
@@ -71,7 +71,7 @@ class CoverageTests(unittest.TestCase):
             (root / coverage.TEST_PROJECT).write_text("<Project />", encoding="utf-8")
             self.assertFalse(coverage.runtime_links(root, ledger)["summer-knights-dream-ember"][0]["test_declarations_present"])
 
-    def test_full_report_retains_legacy_and_does_not_promote_metadata_to_parity(self):
+    def test_full_report_retains_other_axes_and_leaves_game_parity_unmeasured(self):
         actual = coverage.report(HERE.parent)
         s = actual["summary"]
         ids = [row["unit"] for row in actual["characters"]]
@@ -82,8 +82,11 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(s["runtime_evidence"]["d7_scope_ids_with_linked_tests"], len(coverage.D7_WITNESSES))
         self.assertIsNone(s["known_original_effects"]["overall_character_completion"])
         self.assertIsNone(s["runtime_evidence"]["overall_effect_execution_completion"])
-        self.assertIsNone(s["real_game_evidence"]["overall_game_parity_completion"])
-        self.assertEqual(s["real_game_evidence"]["observations_with_normalized_game_trace_compared"], 0)
+        unmeasured = {"overall_game_parity_completion": None}
+        self.assertEqual(s["real_game_evidence"], unmeasured)
+        for row in actual["characters"]:
+            with self.subTest(unit=row["unit"]):
+                self.assertEqual(row["real_game_evidence"], unmeasured)
         self.assertEqual(actual["legacy_d7_snapshot"]["measures"]["manifest_partial"], 132)
 
 
