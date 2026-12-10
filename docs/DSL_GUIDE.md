@@ -334,6 +334,21 @@ WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직
 
 `(with_damage_policy PATCH ... OPERATION)`은 `targets`나 `each` 안에서 피해 또는 접촉 연산 하나를 감싼다. 기존 `if`·`when`과 조합하면 연산 시점의 상태나 대상을 참조할 수 있다. 예를 들어 `(each enemies (when (has_status target marked) (with_damage_policy (scope area) (damage 20))))`는 해당 요청의 범위만 변경한다. 피해·접촉의 `event_area`는 요청 정책을 읽고, `action_area`와 원인 행동 Trace는 시작 정책을 유지한다. [피해 정책의 실행 경계](ENGINE_GUIDE.md#피해-정책의-실행-경계)
 
+### 조건에 따른 우선 대상과 fallback
+
+효과 시점에 표식 후보를 세고, 후보가 있으면 콘텐츠에서 지정한 순서로 대상을 고른다. 예제는 HP가 가장 높은 생존 후보를 고르고, 후보가 비어 있으면 원래 입력인 `chosen`에 피해를 준다. `highest`는 같은 값에서 기존 후보 순서를 유지한다. 예제의 HP 순서는 작성자가 지정한 합성 규칙이다.
+
+```lisp
+(effect hit
+  (if (> (target_count (where enemies (has_status target mark))) 0)
+    (targets (highest (where enemies (has_status target mark)) hp)
+      (integer_damage 1000 normal (marked)))
+    (targets chosen (integer_damage 1000 normal))))
+(effect weaken (targets (contacts action) (wg_damage 2)))
+```
+
+`input_targets`는 입력 자격을 정하고, 위 분기는 실행 중 실제 피해 대상을 정한다. `chosen`은 원래 입력을 유지한다. WG는 이 예제처럼 실제 접촉을 따라가며, 피격 Trigger는 해당 피해 사건의 대상을 읽는다. 한 행동에서 여러 독립 공격이 있다면 `(contacts previous)`로 직전 효과만 참조할 수 있다. 표식 제거와 사망은 다음 선택 평가에 반영된다. 별도로 `enemies` 전체를 공격하는 광역 효과는 선언한 범위를 유지한다.
+
 ## 체인 공격
 
 `(skill chain (chain_cost 10) ...)`은 팀 CP가 10 이상일 때 직접 선택할 수 있다. 양수 비용은 선택한 행동의 첫 효과로 한 번 지불한다. `(chain_member SKILL)`은 참가자 자신의 스킬을 예약한다. `(chain_member SKILL SELECTOR)`는 참가자에게 별도 대상 선택자를 지정한다. `SELECTOR`는 실행 시 참가자 기준으로 평가하며, `chosen`은 언제나 개시 행동의 원래 선택 목록이다. 선택 결과는 참가 스킬의 `input_targets`를 만족해야 한다. 대상 선택자가 없으면 원래 대상을 계승한다. 대상 입력이 없는 참가 스킬은 `(input_targets none)`과 자체 대상 효과를 사용할 수 있다.

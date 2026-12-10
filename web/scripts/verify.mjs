@@ -155,6 +155,28 @@ try {
     assert.deepEqual(affinity.state.units.filter(unit => ['e', 'f', 'w'].includes(unit.id))
         .map(unit => [unit.id, unit.actionPoints]), [['e', 3], ['w', 1], ['f', 0]]);
 
+    const prioritySource = await readFile(
+        new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c8-target-priority.battle', import.meta.url), 'utf8');
+    for (const [mode, original, expected, damage] of [
+        ['none', 'x', ['x'], 20], ['one', 'x', ['y'], 23], ['one', 'y', ['y'], 23],
+        ['many', 'x', ['z'], 23], ['removed', 'x', ['x'], 20], ['dead', 'x', ['y'], 23],
+        ['area', 'x', ['x', 'y', 'z'], 20],
+    ]) {
+        const setup = { removed: '(targets enemies (force_remove mark))',
+            dead: '(targets (highest enemies hp) (defeat synthetic))' };
+        const source = prioritySource.replace('PREPARATION', setup[mode] ?? '(targets self (ap 0))')
+            .replace('FIRST', mode === 'none' ? 'dummy' : 'flagged')
+            .replace('SECOND', ['none', 'one'].includes(mode) ? 'dummy' : 'flagged')
+            .replace('ORIGINAL', original).replace('SKILL', mode === 'area' ? 'sweep' : 'direct');
+        const frame = await bothData({ op: 'batch', documents: [{ file: 'c8-target-priority.battle', source }] });
+        const hits = frame.events.filter(event => event.kind === 'attack_hit');
+        assert.deepEqual(hits.map(event => [event.data.context.targetId, event.data.hpLost]),
+            expected.map(id => [id, damage]), mode);
+        assert.deepEqual(frame.events.filter(event => event.kind === 'weakness_gauge_changed')
+            .map(event => event.data.unitId), expected, mode);
+        assert.deepEqual(frame.state.units.filter(unit => unit.actionPoints === 1).map(unit => unit.id), expected, mode);
+    }
+
     const targetedPierce = await bothData({ op: 'batch', documents: [{
         file: 'target-pierce.battle', source: `
         (unit a (stats (speed 120) (max_hp 100) (attack 100))

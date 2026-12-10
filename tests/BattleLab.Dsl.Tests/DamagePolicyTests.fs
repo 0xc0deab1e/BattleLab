@@ -5,6 +5,41 @@ open BattleLab.Dsl.Tests
 open BattleLab.Engine
 open NUnit.Framework
 
+[<TestCase("none", "x", "x", 20)>]
+[<TestCase("one", "x", "y", 23)>]
+[<TestCase("one", "y", "y", 23)>]
+[<TestCase("many", "x", "z", 23)>]
+[<TestCase("removed", "x", "x", 20)>]
+[<TestCase("dead", "x", "y", 23)>]
+[<TestCase("area", "x", "x y z", 20)>]
+let authoredTargetPriorityKeepsHitGaugeAndReactionOnActualTargets mode original (expected: string) damage =
+    let setup =
+        match mode with
+        | "removed" -> "(targets enemies (force_remove mark))"
+        | "dead" -> "(targets (highest enemies hp) (defeat synthetic))"
+        | _ -> "(targets self (ap 0))"
+    let source =
+        System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c8-target-priority.battle"))
+            .Replace("PREPARATION", setup)
+            .Replace("FIRST", if mode = "none" then "dummy" else "flagged")
+            .Replace("SECOND", if mode = "none" || mode = "one" then "dummy" else "flagged")
+            .Replace("ORIGINAL", original)
+            .Replace("SKILL", if mode = "area" then "sweep" else "direct")
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let targets = expected.Split(' ') |> Array.toList
+    let action = result.Events |> List.pick (function SkillUsed trace -> Some trace | _ -> None)
+    eq [original] action.Action.Choice.Targets
+    let hits = result.Events |> List.choose (function
+        | AttackHit info -> Some(info.TargetId, info.HpLost, info.Result.Context.Origin |> Option.map _.Id,
+                                 info.Result.Context.Profile.Policy.IsArea)
+        | _ -> None)
+    eq (targets |> List.map (fun id -> id, damage, Some action.Id, mode = "area")) hits
+    let weakened = result.Events |> List.choose (function
+        | WeaknessGaugeChanged(id, before, after, origin) -> Some(id, before - after, origin)
+        | _ -> None)
+    eq (targets |> List.map (fun id -> id, 2, Some action.Id)) weakened
+    eq targets (["x"; "y"; "z"] |> List.filter (fun id -> result.State.Units[id].ActionPoints = 1))
+
 [<Test>]
 let resolvedAffinityBelongsToTheDamageRequestAndItsOwnAction () =
     let result = System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c7-affinity.battle")) |> load |> ok |> Scenario.run |> ok
