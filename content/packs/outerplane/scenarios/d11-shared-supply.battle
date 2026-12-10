@@ -1,0 +1,22 @@
+; D11.2 composite C8.2 library fixture. The player expressly supplies
+; and activates these documents; the initial 30 CP is synthetic.
+(unit d11-supply-target
+  (stats (speed 5) (max_hp 90000) (defense 85))
+  (element earth)
+  (skill wait (input_targets none)))
+(scenario (seed 19) (max_turns 2)
+  (team_cp blue 30)
+  (enable_rule outerplane-natural-turn-ap (team blue))
+  (enable_rule outerplane-ranger-natural-turn-ap (team blue))
+  (enable_rule outerplane-striker-basic-finish-ap (team blue))
+  (enable_rule outerplane-pve-observed-isolated-color-cp (team blue))
+  (enable_chain outerplane-pve-chain-open (openers m) (members m a r k))
+  (fighter m maxwell blue (growth 3) (gauge 99))
+  (fighter a mystic-sage-ame blue (growth 3) (gauge 100))
+  (fighter r beth blue (growth 3))
+  (fighter k kanon blue (growth 3) (defense 100)
+    (equipment (talisman-prophets-charm (stars 6) (enhancement 10))))
+  (fighter x d11-supply-target red (weakness_gauge 35))
+  (fighter y d11-supply-target red (weakness_gauge 35))
+  (act a time-of-enlightenment)
+  (act m outerplane-pve-chain-open r a m k))

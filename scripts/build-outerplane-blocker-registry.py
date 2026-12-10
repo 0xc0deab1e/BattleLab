@@ -153,6 +153,20 @@ def ledger(directory):
         add(hold_keys[r["unit"]], 1, f"{D1}:row {n}", r["unit"], r["slot_holds"],
             "", "open", "source", "C5", "후속 원본 슬롯 매핑", "자원 정산 경로 테스트")
 
+    # C8.2 resolves supplying documents explicitly, not mode detection or opt-in policy.
+    d112_ref = "../../../../docs/OUTERPLANE_D112_SHARED_SUPPLY.md"
+    if (directory / d112_ref).is_file():
+        add("chain-opener-autoload", 12, d112_ref + ":공통 체인 개시", "공통 체인",
+            "빌더·Import의 명시 공급 및 활성화", "", "partial", "observation",
+            "C8.2 라이브러리 문서 / C6 enable_chain",
+            "카탈로그에서 선택 공급하는 경로와 수동 공급의 전체 실행이 동치. 모드별 자동 활성화 보류",
+            "d11-shared-supply: 개시 50 CP, 4인 순서, 실제 AP·CP·WG 사건")
+        add("equipment-doc-autoload", 12, d112_ref + ":공통 장비", "전체 탈리스만",
+            "빌더·Import의 명시 공급 및 조립 보존", "", "partial", "engine",
+            "C8.2 sharedEquipment / 라이브러리 의존성",
+            "기존 장비 ID와 조립을 보존하고 공통 장비 문서를 선택 공급; 미선택 문서는 자동 장착하지 않음",
+            "ImportTests의 sharedEquipment 출력과 Native/WASM 명시 문서 공급 비교")
+
     d2md = "chain-audit-gv1-11-801.md"
     for key, anchor, status, cause, contract, why in [
         ("chain-common-opener","정식 콘텐츠·일반 시나리오 빌더·계정 Import의 개시 미지원","resolved","none","C6 chain_opener / enable_chain","명시적으로 로드하는 PvE 공통 예제"),

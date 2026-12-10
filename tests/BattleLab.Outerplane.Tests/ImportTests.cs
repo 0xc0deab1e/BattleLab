@@ -30,12 +30,16 @@ public sealed class ImportTests
         var rows = ImportRows(files);
         var delta = rows[DeltaId];
         Assert.That(Equipment(delta), Is.EquivalentTo(new[] { "delta-ee", "delta-ee-plus10", Prophet }));
+        Assert.That(delta.GetProperty("sharedEquipment").EnumerateArray().Select(x => x.GetString()),
+            Is.EqualTo(new[] { Prophet }), "only the registered shared equipment needs an explicit document");
         var deltaRanks = delta.GetProperty("equipmentRanks");
         Assert.That(deltaRanks.GetProperty(Prophet).GetProperty("stars").GetInt32(), Is.EqualTo(6));
         Assert.That(deltaRanks.GetProperty(Prophet).GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
         Assert.That(deltaRanks.GetProperty("delta-ee").GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
         var ame = rows[MysticSageAmeId];
         Assert.That(Equipment(ame), Is.EqualTo(new[] { Mage }));
+        Assert.That(ame.GetProperty("sharedEquipment").EnumerateArray().Select(x => x.GetString()),
+            Is.EqualTo(new[] { Mage }));
         var mageRank = ame.GetProperty("equipmentRanks").GetProperty(Mage);
         Assert.That(mageRank.GetProperty("stars").GetInt32(), Is.EqualTo(6));
         Assert.That(mageRank.TryGetProperty("enhancement", out _), Is.False);
@@ -54,6 +58,7 @@ public sealed class ImportTests
         var row = ImportRows(files)[DeltaId];
         Assert.That(Equipment(row), Is.Empty);
         Assert.That(row.TryGetProperty("equipmentRanks", out _), Is.False);
+        Assert.That(row.TryGetProperty("sharedEquipment", out _), Is.False);
     }
 
     [TestCase("talisman")]

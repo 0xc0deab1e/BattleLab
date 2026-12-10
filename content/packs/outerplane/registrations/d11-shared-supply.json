@@ -1,0 +1,19 @@
+{
+  "scenarios": [
+    {
+      "id": "d11-shared-supply",
+      "file": "scenarios/d11-shared-supply.battle",
+      "definitions": [
+        "outerplane/maxwell",
+        "outerplane/mystic-sage-ame",
+        "outerplane/beth",
+        "outerplane/kanon",
+        "outerplane/class-ap-gv1.11.801",
+        "outerplane/pve-observed-cp-gv1.11.801",
+        "outerplane/outerplane-pve-chain-open",
+        "outerplane/talisman-prophets-charm"
+      ],
+      "description": "공통 장비·AP·CP·체인 개시 문서를 명시적으로 공급한 합성 PvE 회귀입니다. 게임 전투 모드 기본값이 아닙니다."
+    }
+  ]
+}
