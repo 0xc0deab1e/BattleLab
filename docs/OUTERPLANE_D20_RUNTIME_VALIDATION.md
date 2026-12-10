@@ -4,8 +4,8 @@
 
 | 검증 기준 커밋 | 도달한 계약 |
 | --- | --- |
-| `main` `ab759e81ff5d6520919d40090edb74b048b35e97` | A2.1 [#177](https://github.com/0xc0deab1e/BattleLab/pull/177), A2.2 [#178](https://github.com/0xc0deab1e/BattleLab/pull/178), D16–D18 |
-| A2.2 작업 브랜치 `fa4bb0b0a0a9cafb03744f2c0379ead9406e1ead` (별도 읽기 전용 체크아웃) | A2.3 [#179](https://github.com/0xc0deab1e/BattleLab/pull/179): 브랜치에는 병합됐지만 위 `main` 조상에는 없음 |
+| `main` `ebc33db43d700644201cc239b15b0a03fedaf032` | A2.1 [#177](https://github.com/0xc0deab1e/BattleLab/pull/177), A2.2 [#178](https://github.com/0xc0deab1e/BattleLab/pull/178), A2.3 복원 [#189](https://github.com/0xc0deab1e/BattleLab/pull/189), D16–D18 |
+| A2.2 작업 브랜치 `fa4bb0b0a0a9cafb03744f2c0379ead9406e1ead` (별도 읽기 전용 체크아웃) | A2.3 [#179](https://github.com/0xc0deab1e/BattleLab/pull/179): 원래 A2.2 작업 브랜치에만 병합됐으며 #189가 그 계약을 main에 복원함 |
 
 ## main의 회귀: 목표 달성과 경계 관측은 다르다
 
@@ -20,11 +20,11 @@
 
 [리샤 기존 회귀](OUTERPLANE_D17_ANALYSIS_VALIDATION.md#runtime-진단-실패-미산정-피해와-탐색-한도)의 같은 입력에서는 A2.1 이후 확률 질량이 달라졌다. 정량 피해를 요구한 미산정 접촉 3회는 `indeterminate=1`, `constraintExcluded=0`, `failure=0`, `unexplored=0`, 총량 1과 성공 범위 [0,1]이다. 정량 공격만 남긴 광역 입력의 분기 예산 부족은 `unexplored>0`으로 따로 남는다. 불가능한 AP를 명시 제약으로 넣었을 때의 `constraint_excluded`와도 구분한다.
 
-D16 `d16-notia-mandala`의 Seed 44에서 노티아 B3 정산 직후 적의 `laine-poison` 인스턴스는 2개다. 적의 원래 대기만 합성 정화로 바꾸면 노티아 체크포인트는 여전히 2개, 적 행동 정산 뒤에는 0개이며 제거 사건은 2개다. `main` 회귀가 검사하는 것은 인스턴스 수이고, 내부 스택이나 값이 아니다.
+D16 `d16-notia-mandala`의 Seed 44에서 노티아 B3 정산 직후 적의 `laine-poison` 인스턴스는 2개다. 적의 원래 대기만 합성 정화로 바꾸면 노티아 체크포인트는 여전히 2개, 적 행동 정산 뒤에는 0개이며 제거 사건은 2개다. 기존 인스턴스 회귀에 스택 합·부여자·개별 인스턴스 값 조건을 추가했다.
 
-## A2.3 작업 브랜치에서만 검증한 결과
+## A2.3 복원 이후의 상자·중독 회귀
 
-Native Console의 `--runtime-jsonl`을 빌드·실행해 아래를 확인했다. 브랜치를 main에 체리픽하거나 포팅하지 않았다. 아래 A2.3 항목은 main의 WASM/CI 통과로 보고하지 않는다.
+분리된 작업 브랜치에서 처음 확인한 산타·노티아 사례를 #189 병합 이후 공통 Runtime 검증에 편입했다. 마지막 행의 갱신 사건은 한계 재현이며, 지원되지 않는 동작을 회귀 기대값으로 고정하지 않는다.
 
 | 입력 | 결과 |
 | --- | --- |
@@ -38,8 +38,8 @@ Native Console의 `--runtime-jsonl`을 빌드·실행해 아래를 확인했다.
 ### 요청 재현
 
 1. `main`에서는 Console Debug 빌드 후 `npm --prefix web run verify:library`를 실행한다. 최종 Native/WASM은 기존 `npm --prefix web run verify`와 PR CI에서 실행한다.
-2. A2.3은 `fa4bb0b0a0a9cafb03744f2c0379ead9406e1ead`의 별도 체크아웃에서 Console을 빌드한다. 상자 시나리오 입력(정의와 합성 스탯), 의존성 및 목표는 [A2.3 고정 검증의 `santaSource`/`giftExact`](https://github.com/0xc0deab1e/BattleLab/blob/fa4bb0b0a0a9cafb03744f2c0379ead9406e1ead/web/scripts/verify-library.mjs#L129-L146) 그대로다. 동일 JSONL 요청을 두 번 보내 `counterexamples[0].replay`를 비교한다. 제외 대조군은 1인스턴스만 목표, 3스택만 제약으로 두고 2→3 사건 목표는 뺀다.
-3. 노티아는 해당 체크아웃의 `content/packs/outerplane/scenarios/d16-notia-mandala.battle`와 D16 등록 의존성을 `documents`로 보내고, [기존 Runtime AST 형식](ANALYSIS_RUNTIME_AST.md)의 `analyze_conditions`와 `horizon.maxDepth: 3`을 사용한다. 노티아 공격 앵커는 아래와 같다. 정화 변이에서는 적 대기의 `(skill wait (input_targets none))`를 `(skill wait (input_targets none) (effect clean (targets self (clear_debuffs all))))`로 바꾼다. 갱신 변이는 같은 위치에 `(effect refresh (targets self (apply_for notia-attack-down-short 3)))`를 넣는다. `op: "batch"`의 `state.units`에서 확인한 `instanceId`를 내부 값 조건에 사용한다.
+2. 상자는 [공통 검증의 `santaSource`와 `giftExact`](../web/scripts/verify-library.mjs)를 사용한다. 같은 입력으로 원래 작업 브랜치에서도 분석할 수 있다. 동일 JSONL 요청을 두 번 보내 `counterexamples[0].replay`를 비교한다. 제외 대조군은 1인스턴스만 목표, 3스택만 제약으로 두고 2→3 사건 목표는 뺀다.
+3. 노티아는 `content/packs/outerplane/scenarios/d16-notia-mandala.battle`와 D16 등록 의존성을 `documents`로 보내고, [기존 Runtime AST 형식](ANALYSIS_RUNTIME_AST.md)의 `analyze_conditions`와 `horizon.maxDepth: 3`을 사용한다. 노티아 공격 앵커는 아래와 같다. 정화 변이에서는 적 대기의 `(skill wait (input_targets none))`를 `(skill wait (input_targets none) (effect clean (targets self (clear_debuffs all))))`로 바꾼다. 갱신 변이는 같은 위치에 `(effect refresh (targets self (apply_for notia-attack-down-short 3)))`를 넣는다. `op: "batch"`의 `state.units`에서 확인한 `instanceId`를 내부 값 조건에 사용한다.
 
 ```json
 {
@@ -59,4 +59,4 @@ Native Console의 `--runtime-jsonl`을 빌드·실행해 아래를 확인했다.
 
 ## 인계
 
-A2.3이 실제 `main`에 들어온 후 상자·중독의 스택/값 목표를 공통 호스트 회귀에 넣을 수 있다. `status_refreshed`를 직접 경계로 삼는 분석이 필요한 경우 사건 필터 지원을 Codex에 인계한다. 정확 분기 기록과 입력으로 동일 탐색 결과는 재현되지만, 선택한 정확 반례만 강제로 재생하는 사용자 경로와는 구분한다.
+`status_refreshed`를 직접 경계로 삼는 분석이 필요한 경우 사건 필터 지원을 Codex에 인계한다. 정확 분기 기록과 입력으로 동일 탐색 결과는 재현되지만, 선택한 정확 반례만 강제로 재생하는 사용자 경로와는 구분한다.
