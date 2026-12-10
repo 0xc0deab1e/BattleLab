@@ -1,0 +1,24 @@
+; GV 1.11.801: BID_CEQUIP_MAIN_DMG_WATER, owner only, fire target, source level = enhancement + 1.
+(equipment summer-knights-dream-ember-ee
+ (damage_rate_modifier fire-target self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 170)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 1)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 175)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 2)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 180)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 3)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 185)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 4)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 191)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 5)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 197)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 6)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 203)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 7)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 209)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 8)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 216)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 9)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 223)
+ (damage_rate_modifier fire-target (equipment summer-knights-dream-ember-ee (enhancement 10)) self
+   (when (and (element_is target fire) (and (has_status actor summer-ember-ee-main-equipped) (not (has_status actor summer-ember-ee-main-legacy))))) 230))

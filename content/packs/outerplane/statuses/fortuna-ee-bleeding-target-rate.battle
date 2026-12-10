@@ -1,0 +1,3 @@
+(status fortuna-ee-bleeding-target-rate
+ (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+ (damage_rate_modifier bleeding-target (when (> (dot_count target bleed) 0)) 500))

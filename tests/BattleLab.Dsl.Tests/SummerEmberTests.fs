@@ -11,6 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private pack =
     [ "units/summer-knights-dream-ember.battle"; "statuses/summer-ember-azure-will.battle"
       "statuses/summer-ember-team-cover.battle"; "statuses/summer-ember-growth-guard.battle"; "statuses/summer-ember-ee-team-boss-damage.battle"
+      "statuses/summer-ember-ee-main-equipped.battle"; "statuses/summer-ember-ee-main-legacy.battle"; "equipment/summer-knights-dream-ember-ee.battle"
       "statuses/summer-ember-defense-short.battle"; "statuses/summer-ember-penetration-short.battle"
       "statuses/outerplane-defense-up.battle"; "statuses/outerplane-penetration-up.battle" ]
     |> List.map (fun file -> file, File.ReadAllText(Path.Combine(root, file)))
@@ -224,3 +225,43 @@ let equipmentBossRateIncludesWaterWearerButNotFixedDamage boss =
     else
         eq (hits ungeared) (hits geared)
         eq ungeared.State.Units["target"].Hp geared.State.Units["target"].Hp
+
+[<TestCase("", 0, false)>]
+[<TestCase("(equipment summer-knights-dream-ember-ee)", 170, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 0)))", 170, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 1)))", 175, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 2)))", 180, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 3)))", 185, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 4)))", 191, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 5)))", 197, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 6)))", 203, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 7)))", 209, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 8)))", 216, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 9)))", 223, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 10)))", 230, false)>]
+[<TestCase("(equipment summer-knights-dream-ember-ee-plus10)", 230, false)>]
+[<TestCase("(equipment summer-ember-ee-plus10)", 230, false)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 10)) summer-knights-dream-ember-ee-plus10 summer-ember-ee-plus10)", 230, true)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 4)) summer-ember-ee-plus10)", 230, false)>]
+let fireTargetGearUsesOneRankedRateWithoutAmplifyingFixedDamage gear bonus assembled =
+    let stats =
+        if assembled then
+            """(stat_source assembled) (speed 111) (attack 100) (defense 100) (effectiveness 0) (resilience 0)
+               (critical_damage 150%) (penetration 0%) (damage_reduction 0%) (critical_damage_reduction 0%)"""
+        else ""
+    let result = run (dummy + $"""
+(scenario (seed 17) (max_turns 1)
+ (fighter e summer-knights-dream-ember blue (growth 3) (gauge 100) (max_hp 1000)
+   (critical_rate 0%%) (damage_increase 0%%) {stats} {gear})
+ (fighter fire dummy red (element fire))
+ (fighter water dummy red (element water))
+ (act e sudden-strike))""")
+    let damage target kind =
+        result.Events |> List.choose (function DamageResolved row when row.Context.TargetId = target && row.Context.Profile.Kind = kind -> Some row.HpLost | _ -> None)
+    // Lv1: 1000 x 200‰ HP basis x 1175‰ clip, then damage rate and 1200‰ element rate.
+    let hit = 235 * (1000 + bonus) * 1200 / 1000000
+    eq [hit] (damage "fire" AttackDamageKind)
+    eq [235] (damage "water" AttackDamageKind)
+    eq [50] (damage "fire" AdditionalDamage)
+    eq [50] (damage "water" AdditionalDamage)
+    eq (950 - hit) result.State.Units["fire"].Hp

@@ -35,7 +35,7 @@
       },
       "file": "units/summer-knights-dream-ember.battle",
       "implementation": "Partial",
-      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); S3 Lv.4–5 CT 4, 적 보스 한정 공격 후 비살상 고정 피해; 전용장비 기본 효과: 수속성 아군(자신 포함)의 보스 대상 정수 피해율 +50%",
+      "scope": "푸른 열정, 선행 고정 피해, 팀 지원과 반응 게이지, 버스트 및 초월; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); S3 Lv.4–5 CT 4, 적 보스 한정 공격 후 비살상 고정 피해; 전용장비 기본 효과: 수속성 아군(자신 포함)의 보스 대상 정수 피해율 +50%; 전용장비 주옵션: 착용자의 화속성 대상 정수 피해율 +170~230‰",
       "dependencies": [
         "outerplane/summer-ember-azure-will",
         "outerplane/summer-ember-team-cover",
@@ -45,7 +45,10 @@
         "outerplane/outerplane-defense-up",
         "outerplane/outerplane-penetration-up",
         "outerplane/outerplane-chain-transcendent-wg",
-        "outerplane/summer-ember-ee-team-boss-damage"
+        "outerplane/summer-ember-ee-team-boss-damage",
+        "outerplane/summer-knights-dream-ember-ee",
+        "outerplane/summer-ember-ee-main-equipped",
+        "outerplane/summer-ember-ee-main-legacy"
       ],
       "evidence": [
         {
@@ -77,10 +80,10 @@
         },
         {
           "subject": "전용장비의 속성 조건 주 스탯",
-          "specification": "화속성 대상 주 스탯",
-          "missing": "조립·수동 경로와 적용 대상 대조",
-          "required": "장비의 조건부 주 스탯은 보류합니다.",
-          "impact": "고유 S3의 보스 추가 피해와 별개로 장비 보스·속성 효과는 보류합니다.",
+          "specification": "화속성 대상 주옵션 +170~230‰는 정수 피해에 구현.",
+          "missing": "비정수 피해 경계",
+          "required": "비정수 피해의 원본 적용 경계 추가 확인",
+          "impact": "고정 및 비정량 피해는 변경하지 않음.",
           "observation": "observations/summer-knights-dream-ember.md"
         },
         {
@@ -255,6 +258,87 @@
       "limitations": [
         "전투 진입 시의 편성에 부여. 장비 소유자 사망·후발 진입·복수 제공자 동작은 실게임 미관측."
       ],
+      "omissions": []
+    },
+    {
+      "id": "summer-knights-dream-ember-ee",
+      "kind": "equipment",
+      "name": "summer-knights-dream-ember-ee",
+      "file": "equipment/summer-knights-dream-ember-ee.battle",
+      "dependencies": [
+        "outerplane/summer-ember-ee-main-equipped",
+        "outerplane/summer-ember-ee-main-legacy"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "착용자의 화속성 대상 정수 피해율 주옵션",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV1.11.801 장비·강화·효과 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "summer-ember-ee-main-equipped",
+      "kind": "status",
+      "name": "summer-ember-ee-main-equipped",
+      "file": "statuses/summer-ember-ee-main-equipped.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "착용자의 화속성 대상 정수 피해율 주옵션",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV1.11.801 장비·강화·효과 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "summer-ember-ee-main-legacy",
+      "kind": "status",
+      "name": "summer-ember-ee-main-legacy",
+      "file": "statuses/summer-ember-ee-main-legacy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/pools.json",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "착용자의 화속성 대상 정수 피해율 주옵션",
+      "observations": [
+        "observations/summer-knights-dream-ember.md"
+      ],
+      "evidence": [
+        {
+          "rule": "고정 GV1.11.801 장비·강화·효과 대조",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
       "omissions": []
     }
   ],

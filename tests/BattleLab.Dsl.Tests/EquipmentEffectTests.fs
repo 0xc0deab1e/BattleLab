@@ -177,6 +177,11 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                                                     EquipmentRanks = rank |> Option.map (fun n -> Map.ofList [gear, { Stars = Some 6; Enhancement = Some n }]) |> Option.defaultValue Map.empty }
                             Content.configure definition cfg |> ok
                         let signature (x: ConfiguredUnit) =
+                            // Ember's canonical gear document and legacy fallback use different route markers.
+                            // SummerEmberTests verifies their equivalent HP results and simultaneous input.
+                            let existingTrigger (trigger: EffectAst.Trigger) =
+                                definition.Id <> "summer-knights-dream-ember"
+                                || (trigger.Id <> "ee-main-canonical" && trigger.Id <> "ee-main-legacy")
                             // These two exact operations are idempotent when repeated
                             // adjacently. Each also has a dedicated damage/response replay.
                             let normalize skillId (skill: Skill) =
@@ -191,8 +196,8 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                                     match active with
                                     | previous :: _ when previous = rule && collapsible rule -> active
                                     | _ -> rule :: active) [] |> List.rev
-                                { skill with DamagePolicyRules = rules }
-                            Map.map normalize x.Skills, x.Triggers, x.WeaknessBonuses,
+                                { skill with DamagePolicyRules = rules; Triggers = List.filter existingTrigger skill.Triggers }
+                            Map.map normalize x.Skills, List.filter existingTrigger x.Triggers, x.WeaknessBonuses,
                             x.WeaknessModifiers, x.DamagePolicyRules, x.EquippedHp, x.Input.Application
                         let check what expected current =
                             if signature current <> signature expected then

@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d15-ranked-gear-damage",
+      "file": "scenarios/d15-ranked-gear-damage.battle",
+      "definitions": ["outerplane/fortuna", "outerplane/beth-bleed", "outerplane/summer-knights-dream-ember"],
+      "description": "합성 전투: 타처 일반 출혈의 피해율·틱 증폭, 엠버의 화속성 주옵션과 +10 중복 입력을 확인합니다."
+    }
+  ]
+}

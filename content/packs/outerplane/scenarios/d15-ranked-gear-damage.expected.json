@@ -1,0 +1,7 @@
+{
+  "seed": "29",
+  "turns": "4",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"a": 1000, "f": 4158, "e": 1000, "b": 355, "w": 715},
+  "skills": ["mark", "sudden-strike", "wait", "wait"]
+}
