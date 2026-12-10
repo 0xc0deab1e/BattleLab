@@ -298,7 +298,7 @@ module SeedAnalysis =
                 { Seed = seed; Outcome = outcome; MinimumDifference = minimum; MaximumDifference = maximum })
             |> Ok
 
-    let sweep (request: SeedSweepRequest) scenario =
+    let sweepAssessing assess (request: SeedSweepRequest) scenario =
         let timer = Stopwatch.StartNew()
         if not (validQuantile request.Threshold) then Error "Threshold must be between 0 and 1."
         else
@@ -310,7 +310,7 @@ module SeedAnalysis =
                         selected |> Seq.map (fun values ->
                             { Values = values
                               Report = Sweep.configureScenario request.Variables values scenario
-                                       |> Result.map (runResolved (Analysis.assessConstraint request.Experiment.Goal) seeds request.Experiment) }) |> Seq.toList
+                                       |> Result.map (runResolved assess seeds request.Experiment) }) |> Seq.toList
                     let passes row =
                         match row.Report with
                         | Ok report when report.Complete ->
@@ -339,3 +339,6 @@ module SeedAnalysis =
                       Untested = Seq.skip rows.Length space; Passing = passing
                       Intervals = Sweep.candidateIntervals candidates accepted; BestObserved = best
                       VisitedNodes = nodes; Elapsed = timer.Elapsed }))
+
+    let sweep (request: SeedSweepRequest) scenario =
+        sweepAssessing (Analysis.assessConstraint request.Experiment.Goal) request scenario
