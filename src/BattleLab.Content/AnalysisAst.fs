@@ -7,16 +7,35 @@ type EventPattern =
     | SkillUsed of actorId: string * skillId: string option * kind: ActionKind option
     | StatusApplied of targetId: string * statusId: string
     | StatusRemoved of targetId: string * statusId: string
+    | HpChanged of targetId: string
+    | BreakEntered of targetId: string
+    | BreakRecovered of targetId: string
     | UnquantifiedContact
+
+type EventOccurrence = { Pattern: EventPattern; Number: int }
 
 [<RequireQualifiedAccess>]
 type EventRange =
     | ThroughCheckpoint
     | BeforeFirst of EventPattern
+    | Before of EventOccurrence
+    | After of EventOccurrence
+    | Between of first: EventOccurrence * last: EventOccurrence
+
+[<RequireQualifiedAccess>]
+type StateValue =
+    | Hp of actorId: string
+    | Ap of actorId: string
+    | Cp of team: TeamId
+    | Gauge of actorId: string
+    | Cooldown of actorId: string * skillId: string
+    | StatusCount of actorId: string * statusId: string
+    | Stat of actorId: string * ModifierStat
 
 [<RequireQualifiedAccess>]
 type MetricExpr =
     | Count of EventPattern * EventRange
+    | State of StateValue
 
 [<RequireQualifiedAccess>]
 type CountComparison =
@@ -25,9 +44,14 @@ type CountComparison =
     | AtMost of int
 
 [<RequireQualifiedAccess>]
+type NumericComparison = Equal | Less | LessOrEqual | Greater | GreaterOrEqual
+
+[<RequireQualifiedAccess>]
 type ConditionExpr =
     | Occurs of EventPattern
     | Compare of MetricExpr * CountComparison
+    | CompareValues of MetricExpr * NumericComparison * threshold: Rational
+    | Precedes of first: EventOccurrence * last: EventOccurrence
     | And of ConditionExpr list
     | Or of ConditionExpr list
     | Not of ConditionExpr
@@ -47,34 +71,150 @@ module AnalysisAst =
         | EventPattern.StatusApplied(target, status), StatusApplied(id, statusId, _)
         | EventPattern.StatusRemoved(target, status), StatusRemoved(id, statusId, _, _) ->
             target = id && status = statusId
+        | EventPattern.HpChanged target, HpChanged change -> target = change.TargetId
+        | EventPattern.BreakEntered target, BreakEntered id
+        | EventPattern.BreakRecovered target, BreakRecovered id -> target = id
         | EventPattern.UnquantifiedContact, event -> DamageCoverage.isUnquantified event
         | _ -> false
 
-    let private count (MetricExpr.Count(pattern, range)) events =
-        let included =
-            match range with
-            | EventRange.ThroughCheckpoint -> List.toSeq events
-            | EventRange.BeforeFirst anchor -> events |> Seq.takeWhile (matchesEvent anchor >> not)
-        included |> Seq.filter (matchesEvent pattern) |> Seq.length
+    let private occurrenceIndex occurrence events =
+        if occurrence.Number < 1 then invalidArg "occurrence" "Event occurrences start at one"
+        events |> Seq.indexed |> Seq.choose (fun (index, event) ->
+            if matchesEvent occurrence.Pattern event then Some index else None)
+        |> Seq.tryItem (occurrence.Number - 1)
 
-    let rec private test events = function
-        | ConditionExpr.Occurs pattern -> List.exists (matchesEvent pattern) events
+    let private rangeEvents range (events: BattleEvent list) =
+        let interval low high =
+            events |> Seq.indexed |> Seq.choose (fun (index, event) ->
+                if index > low && index < high then Some event else None)
+        let at occurrence = occurrenceIndex occurrence events
+        match range with
+        | EventRange.ThroughCheckpoint -> Some(List.toSeq events)
+        | EventRange.BeforeFirst anchor -> Some(events |> Seq.takeWhile (matchesEvent anchor >> not))
+        | EventRange.Before anchor -> at anchor |> Option.map (interval -1)
+        | EventRange.After anchor -> at anchor |> Option.map (fun index -> interval index events.Length)
+        | EventRange.Between(first, last) -> Option.map2 interval (at first) (at last)
+
+    let private stateValue (context: EvaluationContext) field =
+        let unit actor read = Map.tryFind actor context.State.Units |> Option.map read
+        let scalar actor read = unit actor (read >> Rational.ofInt)
+        match field with
+        // An event boundary retains the last settled state and an event prefix.
+        | _ when context.End = Some PathEnd.EventBoundary -> None
+        | StateValue.Hp _ when List.exists DamageCoverage.isUnquantified context.Events
+                               || List.exists DamageCoverage.isUnquantified context.PriorHistory.Events -> None
+        | StateValue.Hp actor -> scalar actor _.Hp
+        | StateValue.Ap actor -> scalar actor _.ActionPoints
+        | StateValue.Cp team ->
+            if context.State.Units |> Map.exists (fun _ unit -> unit.Team = team) then
+                Some(defaultArg (Map.tryFind team context.State.TeamChainPoints) 0 |> Rational.ofInt)
+            else None
+        | StateValue.Gauge actor -> unit actor _.Gauge
+        | StateValue.Cooldown(actor, skill) -> scalar actor (fun unit -> defaultArg (Map.tryFind skill unit.Cooldowns) 0)
+        | StateValue.StatusCount(actor, status) ->
+            scalar actor (fun unit -> Map.tryFind status unit.Statuses |> Option.map List.length |> Option.defaultValue 0)
+        | StateValue.Stat(actor, stat) -> unit actor (fun unit -> EffectiveStats.value context.State unit stat)
+
+    let tryValue expression (context: EvaluationContext) =
+        match expression with
+        | MetricExpr.Count(pattern, range) ->
+            rangeEvents range context.Events |> Option.map (Seq.filter (matchesEvent pattern) >> Seq.length >> Rational.ofInt)
+        | MetricExpr.State field -> stateValue context field
+
+    let private verdict passed = if passed then Verdict.Yes else Verdict.No
+
+    let rec assess expression (context: EvaluationContext) =
+        let compareValue metric comparison (threshold: Rational) =
+            match tryValue metric context with
+            | None -> Verdict.Unknown
+            | Some value ->
+                let order = compare (value.Numerator * threshold.Denominator) (threshold.Numerator * value.Denominator)
+                verdict (
+                    match comparison with
+                    | NumericComparison.Equal -> order = 0
+                    | NumericComparison.Less -> order < 0
+                    | NumericComparison.LessOrEqual -> order <= 0
+                    | NumericComparison.Greater -> order > 0
+                    | NumericComparison.GreaterOrEqual -> order >= 0)
+        match expression with
+        | ConditionExpr.Occurs pattern -> context.Events |> List.exists (matchesEvent pattern) |> verdict
+        | ConditionExpr.Precedes(first, last) ->
+            match occurrenceIndex first context.Events, occurrenceIndex last context.Events with
+            | Some earliest, Some latest -> verdict (earliest < latest)
+            | _ -> Verdict.No
         | ConditionExpr.Compare(metric, comparison) ->
-            let observed = count metric events
-            match comparison with
-            | CountComparison.Exactly threshold -> observed = threshold
-            | CountComparison.AtLeast threshold -> observed >= threshold
-            | CountComparison.AtMost threshold -> observed <= threshold
-        | ConditionExpr.And conditions -> List.forall (test events) conditions
-        | ConditionExpr.Or conditions -> List.exists (test events) conditions
-        | ConditionExpr.Not condition -> not (test events condition)
+            let operator, threshold =
+                match comparison with
+                | CountComparison.Exactly threshold -> NumericComparison.Equal, threshold
+                | CountComparison.AtLeast threshold -> NumericComparison.GreaterOrEqual, threshold
+                | CountComparison.AtMost threshold -> NumericComparison.LessOrEqual, threshold
+            compareValue metric operator (Rational.ofInt threshold)
+        | ConditionExpr.CompareValues(metric, comparison, threshold) -> compareValue metric comparison threshold
+        | ConditionExpr.And conditions ->
+            conditions |> List.fold (fun answer condition ->
+                if answer = Verdict.No then Verdict.No
+                else
+                    match answer, assess condition context with
+                    | _, Verdict.No -> Verdict.No
+                    | Verdict.Unknown, _ | _, Verdict.Unknown -> Verdict.Unknown
+                    | _ -> Verdict.Yes) Verdict.Yes
+        | ConditionExpr.Or conditions ->
+            conditions |> List.fold (fun answer condition ->
+                if answer = Verdict.Yes then Verdict.Yes
+                else
+                    match answer, assess condition context with
+                    | _, Verdict.Yes -> Verdict.Yes
+                    | Verdict.Unknown, _ | _, Verdict.Unknown -> Verdict.Unknown
+                    | _ -> Verdict.No) Verdict.No
+        | ConditionExpr.Not condition ->
+            match assess condition context with
+            | Verdict.Yes -> Verdict.No
+            | Verdict.No -> Verdict.Yes
+            | Verdict.Unknown -> Verdict.Unknown
 
-    let toPredicate expression : Predicate = fun context -> test context.Events expression
+    let toPredicate expression : Predicate = fun context -> assess expression context = Verdict.Yes
 
-    let toMetric expression : Metric = fun context -> decimal (count expression context.Events)
+    let toMetric expression : Metric =
+        let scale = pown 10I 27
+        fun context ->
+            match tryValue expression context with
+            | None -> invalidOp "Metric is unavailable at this checkpoint; use metricAvailable as an eligibility constraint"
+            | Some value ->
+                let whole = value.Numerator / value.Denominator
+                let remainder = value.Numerator % value.Denominator
+                decimal whole + decimal (remainder * scale / value.Denominator) / decimal scale
 
     let toConstraint scope inWindow expression : Constraint =
         { Scope = scope; InWindow = inWindow; Predicate = toPredicate expression }
 
     let toObjective (ObjectiveExpr.Optimize(direction, metric)) : Objective =
         { Metric = toMetric metric; Direction = direction }
+
+    let metricAvailable expression : Constraint =
+        { Scope = EvaluationScope.Final; InWindow = fun _ -> true
+          Predicate = fun context -> (tryValue expression context).IsSome }
+
+    let assessHistory scope inWindow expression (history: SearchHistory) =
+        let evaluate point = assess expression point, Some { Path = history.Path; At = point }
+        match scope with
+        | EvaluationScope.Final ->
+            let point = Analysis.finalContext history
+            if inWindow point then evaluate point else Verdict.No, None
+        | EvaluationScope.Ever | EvaluationScope.Always ->
+            let decisive = if scope = EvaluationScope.Always then Verdict.No else Verdict.Yes
+            let points = Analysis.checkpoints history |> Seq.filter inWindow
+            use candidates = points.GetEnumerator()
+            let mutable result = Verdict.No, None
+            let mutable found = false
+            while not found && candidates.MoveNext() do
+                let answer, point = evaluate candidates.Current
+                found <- answer = decisive
+                if found || fst result <> Verdict.Unknown then result <- answer, point
+            result
+
+    let findUsing settings retainMatches scope inWindow expression limits start =
+        Analysis.findAssessed settings retainMatches (assessHistory scope inWindow expression) limits start
+
+    let checkpointAfter occurrence history =
+        Analysis.checkpoints history
+        |> Seq.tryFind (fun context -> (occurrenceIndex occurrence context.Events).IsSome)

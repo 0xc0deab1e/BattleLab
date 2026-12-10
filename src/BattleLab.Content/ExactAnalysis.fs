@@ -27,6 +27,7 @@ type ExactCutoff =
 type ExactDisposition =
     | Succeeded of metric: decimal
     | Failed of metric: decimal
+    | Indeterminate
     | ConstraintExcluded
     | PolicyRejected
     | Unexplored of ExactCutoff
@@ -41,6 +42,7 @@ type ExactLeaf =
 type ExactSummary =
     { Success: Rational
       Failure: Rational
+      Indeterminate: Rational
       ConstraintExcluded: Rational
       PolicyRejected: Rational
       Unexplored: Rational
@@ -60,9 +62,10 @@ type ExactSummary =
       Maximum: decimal option }
     member summary.SuccessLowerBound = summary.Success
     member summary.IsComplete = summary.Unexplored.Numerator = 0I && summary.Error.Numerator = 0I
-    member summary.ConditionalSuccess = if summary.IsComplete then summary.ObservedConditionalSuccess else None
-    member summary.ConditionalMean = if summary.IsComplete then summary.ObservedConditionalMean else None
-    member summary.ConditionalVariance = if summary.IsComplete then summary.ObservedConditionalVariance else None
+    member summary.IsDeterminate = summary.IsComplete && summary.Indeterminate.Numerator = 0I
+    member summary.ConditionalSuccess = if summary.IsDeterminate then summary.ObservedConditionalSuccess else None
+    member summary.ConditionalMean = if summary.IsDeterminate then summary.ObservedConditionalMean else None
+    member summary.ConditionalVariance = if summary.IsDeterminate then summary.ObservedConditionalVariance else None
 
 type ExactRequest =
     { Settings: SearchSettings
@@ -114,7 +117,7 @@ module ExactAnalysis =
     let private add = Rational.add
     let private mul = Rational.multiply
 
-    let private traverse (observer: ExactObserver option) (request: ExactRequest) scenario =
+    let private traverse (observer: ExactObserver option) assess (request: ExactRequest) scenario =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
@@ -141,6 +144,7 @@ module ExactAnalysis =
                 let mutable running = true
                 let mutable success, failure, excluded, rejected, unexplored, errors = zero, zero, zero, zero, zero, zero
                 let mutable unknownDamage = zero
+                let mutable indeterminate = zero
                 let mutable distribution = Map.empty<decimal, Rational>
                 let latest = window |> Option.bind _.ThroughTime
                 let boundaries = SearchSemantics.boundaries window
@@ -159,6 +163,7 @@ module ExactAnalysis =
                         failure <- add failure weight
                         distribution <- distribution |> Map.change measured (fun prior -> Some(add (defaultArg prior zero) weight))
                     | ExactDisposition.ConstraintExcluded when single.IsSome -> excluded <- add excluded weight
+                    | ExactDisposition.Indeterminate when single.IsSome -> indeterminate <- add indeterminate weight
                     | ExactDisposition.PolicyRejected when single.IsSome -> rejected <- add rejected weight
                     | ExactDisposition.Unexplored _ when single.IsSome -> unexplored <- add unexplored weight
                     | ExactDisposition.ExecutionError message ->
@@ -183,9 +188,10 @@ module ExactAnalysis =
                         if Analysis.qualifies request.Constraints result then
                             if single.IsSome && result.Path.DamageCoverage.UnquantifiedContacts > 0 then
                                 unknownDamage <- add unknownDamage branch.Weight
-                            let value = (Analysis.measurePath request.Metric result).Value
-                            if (Analysis.evaluate request.Goal result).IsSome then ExactDisposition.Succeeded value
-                            else ExactDisposition.Failed value
+                            match assess result |> fst with
+                            | Verdict.Yes -> ExactDisposition.Succeeded (Analysis.measurePath request.Metric result).Value
+                            | Verdict.No -> ExactDisposition.Failed (Analysis.measurePath request.Metric result).Value
+                            | Verdict.Unknown -> ExactDisposition.Indeterminate
                         else ExactDisposition.ConstraintExcluded
                     record branch disposition (Some result)
 
@@ -348,10 +354,10 @@ module ExactAnalysis =
                                 Rational.tryDivide (moment (fun x -> mul x x)) evaluated
                                 |> Option.map (fun second -> Rational.subtract second (mul mean mean)))
                         let allDefined = evaluated = one
-                        { Success = success; Failure = failure; ConstraintExcluded = excluded; PolicyRejected = rejected
+                        { Success = success; Failure = failure; Indeterminate = indeterminate; ConstraintExcluded = excluded; PolicyRejected = rejected
                           Unexplored = unexplored; Error = errors; Evaluated = evaluated; UnquantifiedDamageMass = unknownDamage
-                          Total = [success; failure; excluded; rejected; unexplored; errors] |> List.fold add zero
-                          SuccessUpperBound = add success (add unexplored errors)
+                          Total = [success; failure; indeterminate; excluded; rejected; unexplored; errors] |> List.fold add zero
+                          SuccessUpperBound = [success; indeterminate; unexplored; errors] |> List.fold add zero
                           ObservedConditionalSuccess = Rational.tryDivide success evaluated
                           Distribution = values; ObservedWeightedSum = weighted
                           ObservedConditionalMean = mean; ObservedConditionalVariance = variance
@@ -364,10 +370,12 @@ module ExactAnalysis =
                      MaxDepthReached = depthReached; AttemptLimitReached = attemptCap; NodeLimitReached = nodeCap
                      SplitLimitReached = splitCap; ErrorMessages = Set.toList errorMessages; Elapsed = timer.Elapsed }
 
-    let run request scenario = traverse None request scenario
+    let runAssessing assess request scenario = traverse None assess request scenario
+
+    let run (request: ExactRequest) scenario = runAssessing (Analysis.assessConstraint request.Goal) request scenario
 
     let internal observe observer request scenario =
-        traverse (Some observer) { request with Mode = ExactMode.AllChoices } scenario
+        traverse (Some observer) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
 
     let sweep variables maxInputs request scenario =
         Sweep.inputSpace variables maxInputs scenario

@@ -46,13 +46,14 @@ type Verdict = Yes | No | Unknown
 type ConditionReport =
     { Matches: ConditionMatch list
       MatchCount: int
+      IndeterminatePaths: int
       FirstFound: ConditionMatch option
       MinimumDepth: ConditionMatch option
       Statistics: SearchStatistics }
     member report.Satisfied = report.MatchCount > 0
     member report.Exists =
         if report.Satisfied then Verdict.Yes
-        elif report.Statistics.IsComplete then Verdict.No
+        elif report.Statistics.IsComplete && report.IndeterminatePaths = 0 then Verdict.No
         else Verdict.Unknown
 
 type MetricReport =
@@ -93,7 +94,7 @@ module Analysis =
         yield! collect [] [] history.Checkpoints
     }
 
-    let private finalContext (history: SearchHistory) =
+    let internal finalContext (history: SearchHistory) =
         let last = List.tryLast history.Checkpoints
         { State = history.Path.FinalState
           Time = last |> Option.map _.Time |> Option.defaultValue history.Path.FinalState.Time
@@ -130,29 +131,41 @@ module Analysis =
         | Some best when not (improves candidate best) -> Some best
         | _ -> Some candidate
 
-    let private findWith visit retainMatches condition limits initial =
+    let private findWith visit retainMatches assess limits initial =
         let retained = ResizeArray<ConditionMatch>()
         let mutable count = 0
         let mutable first = None
         let mutable minimum = None
+        let mutable indeterminate = 0
         let inspect history =
-            evaluate condition history |> Option.iter (fun candidate ->
+            match assess history with
+            | Verdict.Unknown, _ -> indeterminate <- indeterminate + 1
+            | Verdict.Yes, Some candidate ->
                 count <- count + 1
                 if retainMatches then retained.Add candidate
                 if first.IsNone then first <- Some candidate
-                minimum <- prefer (fun left right -> left.At.Depth < right.At.Depth) candidate minimum)
+                minimum <- prefer (fun left right -> left.At.Depth < right.At.Depth) candidate minimum
+            | _ -> ()
         visit inspect limits initial
         |> Result.map (fun stats ->
-            { Matches = List.ofSeq retained; MatchCount = count; FirstFound = first
+            { Matches = List.ofSeq retained; MatchCount = count; IndeterminatePaths = indeterminate; FirstFound = first
               MinimumDepth = minimum; Statistics = stats })
 
-    let find retainMatches condition limits initial = findWith Search.visitHistories retainMatches condition limits initial
+    let internal assessConstraint condition history =
+        let evidence = evaluate condition history
+        (if evidence.IsSome then Verdict.Yes else Verdict.No), evidence
+
+    let find retainMatches condition limits initial =
+        findWith Search.visitHistories retainMatches (assessConstraint condition) limits initial
 
     let findWindow window retainMatches condition limits initial =
-        findWith (Search.visitWindow window) retainMatches condition limits initial
+        findWith (Search.visitWindow window) retainMatches (assessConstraint condition) limits initial
 
     let findUsing settings retainMatches condition limits start =
-        findWith (Search.visitWith settings) retainMatches condition limits start
+        findWith (Search.visitWith settings) retainMatches (assessConstraint condition) limits start
+
+    let internal findAssessed settings retainMatches assess limits start =
+        findWith (Search.visitWith settings) retainMatches assess limits start
 
     let internal qualifies constraints history = constraints |> List.forall (fun condition -> (findAt condition history).IsSome)
 

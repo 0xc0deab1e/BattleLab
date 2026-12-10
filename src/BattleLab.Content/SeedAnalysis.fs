@@ -39,6 +39,7 @@ type SeedEvaluation =
       SuccessPaths: int
       FailurePaths: int
       IneligiblePaths: int
+      IndeterminatePaths: int
       Success: ConditionMatch option
       Failure: SearchPath option
       Rejection: SearchPath option
@@ -187,7 +188,7 @@ module SeedAnalysis =
             let radius = z * sqrt (p * (1.0 - p) / n + z * z / (4.0 * n * n)) / scale
             max 0.0 (center - radius), min 1.0 (center + radius))
 
-    let private evaluate request scenario =
+    let private evaluate assess (request: SeedRequest) scenario =
         Scenario.prepare scenario |> Result.mapError SeedFailure.Input
         |> Result.bind (fun simulation ->
             let mutable success = None
@@ -196,17 +197,19 @@ module SeedAnalysis =
             let mutable successes = 0
             let mutable failures = 0
             let mutable ineligible = 0
+            let mutable indeterminate = 0
             let mutable minimum: Measurement option = None
             let mutable maximum: Measurement option = None
             let inspect (history: SearchHistory) =
                 if Analysis.qualifies request.Constraints history then
-                    match Analysis.evaluate request.Goal history with
-                    | Some matched ->
+                    match assess history with
+                    | Verdict.Yes, evidence ->
                         successes <- successes + 1
-                        if success.IsNone then success <- Some matched
-                    | None ->
+                        if success.IsNone then success <- evidence
+                    | Verdict.No, _ ->
                         failures <- failures + 1
                         if failure.IsNone then failure <- Some history.Path
+                    | Verdict.Unknown, _ -> indeterminate <- indeterminate + 1
                     let measured = Analysis.measurePath request.Objective.Metric history
                     if minimum |> Option.forall (fun item -> measured.Value < item.Value) then minimum <- Some measured
                     if maximum |> Option.forall (fun item -> measured.Value > item.Value) then maximum <- Some measured
@@ -221,10 +224,11 @@ module SeedAnalysis =
             |> Result.mapError SeedFailure.Search
             |> Result.map (fun stats ->
                 let complete = stats.IsComplete
+                let observed = complete && indeterminate = 0
                 { Executable = if stats.CompletedPaths > 0 then Verdict.Yes elif complete then Verdict.No else Verdict.Unknown
-                  Exists = if successes > 0 then Verdict.Yes elif complete then Verdict.No else Verdict.Unknown
-                  All = if failures > 0 then Verdict.No elif not complete then Verdict.Unknown elif successes > 0 then Verdict.Yes else Verdict.No
-                  SuccessPaths = successes; FailurePaths = failures; IneligiblePaths = ineligible
+                  Exists = if successes > 0 then Verdict.Yes elif observed then Verdict.No else Verdict.Unknown
+                  All = if failures > 0 then Verdict.No elif not observed then Verdict.Unknown elif successes > 0 then Verdict.Yes else Verdict.No
+                  SuccessPaths = successes; FailurePaths = failures; IneligiblePaths = ineligible; IndeterminatePaths = indeterminate
                   Success = success; Failure = failure; Rejection = rejection
                   Minimum = minimum; Maximum = maximum
                   Best = if request.Objective.Direction = OptimizationDirection.Maximize then maximum else minimum
@@ -235,11 +239,11 @@ module SeedAnalysis =
         elif not (List.forall validQuantile request.Quantiles) then Error "Quantiles must be between 0 and 1."
         else resolve request.Seeds
 
-    let private runResolved seeds request scenario =
+    let private runResolved assess seeds request scenario =
         let clock = Stopwatch.StartNew()
         let selected = request.MaxSeeds |> Option.map (fun cap -> List.truncate cap seeds) |> Option.defaultValue seeds
         let samples =
-            selected |> List.map (fun seed -> { Seed = seed; Evaluation = evaluate request { scenario with Seed = seed } })
+            selected |> List.map (fun seed -> { Seed = seed; Evaluation = evaluate assess request { scenario with Seed = seed } })
         let evaluations = samples |> List.choose (fun row -> Result.toOption row.Evaluation)
         let completed = evaluations |> List.filter (fun item -> item.Statistics.IsComplete)
         let exists = evaluations |> List.map _.Exists |> rate
@@ -261,7 +265,9 @@ module SeedAnalysis =
           VisitedNodes = evaluations |> List.sumBy (fun item -> bigint item.Statistics.VisitedNodes)
           Elapsed = clock.Elapsed }
 
-    let run request scenario = validate request |> Result.map (fun seeds -> runResolved seeds request scenario)
+    let runAssessing assess request scenario = validate request |> Result.map (fun seeds -> runResolved assess seeds request scenario)
+
+    let run (request: SeedRequest) scenario = runAssessing (Analysis.assessConstraint request.Goal) request scenario
 
     let compare (left: SeedReport) (right: SeedReport) =
         if Set.ofList left.Seeds <> Set.ofList right.Seeds || left.Scenario <> right.Scenario then
@@ -304,7 +310,7 @@ module SeedAnalysis =
                         selected |> Seq.map (fun values ->
                             { Values = values
                               Report = Sweep.configureScenario request.Variables values scenario
-                                       |> Result.map (runResolved seeds request.Experiment) }) |> Seq.toList
+                                       |> Result.map (runResolved (Analysis.assessConstraint request.Experiment.Goal) seeds request.Experiment) }) |> Seq.toList
                     let passes row =
                         match row.Report with
                         | Ok report when report.Complete ->

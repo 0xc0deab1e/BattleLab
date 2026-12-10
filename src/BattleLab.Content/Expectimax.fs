@@ -139,7 +139,7 @@ module Expectimax =
         | ExactDisposition.Failed value -> Some(match kind with ExpectimaxPurpose.GoalProbability -> 0m | _ -> value)
         | ExactDisposition.PolicyRejected -> Some rejected
         | ExactDisposition.ConstraintExcluded -> Some excluded
-        | ExactDisposition.Unexplored _ | ExactDisposition.ExecutionError _ -> None
+        | ExactDisposition.Indeterminate | ExactDisposition.Unexplored _ | ExactDisposition.ExecutionError _ -> None
 
     let private exactRequest (request: ExpectiminimaxRequest) mode =
         let metric, _, _, _, _ = purpose request.Purpose
@@ -157,7 +157,7 @@ module Expectimax =
             | ExactDisposition.Failed _ -> failure <- add failure weight
             | ExactDisposition.PolicyRejected -> rejected <- add rejected weight
             | ExactDisposition.ConstraintExcluded -> excluded <- add excluded weight
-            | ExactDisposition.Unexplored _ -> unexplored <- add unexplored weight
+            | ExactDisposition.Indeterminate | ExactDisposition.Unexplored _ -> unexplored <- add unexplored weight
             | ExactDisposition.ExecutionError _ -> error <- add error weight
 
             score kind leaf.Disposition |> Option.iter (fun value ->

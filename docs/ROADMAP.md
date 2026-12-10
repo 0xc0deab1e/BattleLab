@@ -35,11 +35,10 @@
 
 기존 [Analysis](../src/BattleLab.Content/Analysis.fs)의 함수형 Predicate/Metric과 제약·목적함수, [Search](../src/BattleLab.Content/Search.fs), [Sweep](../src/BattleLab.Content/Sweep.fs), [SeedAnalysis](../src/BattleLab.Content/SeedAnalysis.fs), [ExactAnalysis](../src/BattleLab.Content/ExactAnalysis.fs)를 재사용한다. 기존 실행·정책 모델을 중복 구현하지 않는다.
 
-첫 [Analysis AST](SIMULATION_GUIDE.md#선언적-사건-조건)는 사건 발생 여부와 횟수, 최초 일치 사건 이전의 횟수, AND/OR/NOT 및 횟수 지표의 최대화·최소화를 지원한다. 함수형 API에 연결해 기존 경로 집계를 사용하며, 완료 여부와 피해 산정 범위는 기존 메타데이터로 확인한다.
+[Analysis AST](SIMULATION_GUIDE.md#선언적-사건-조건)는 사건 순서와 N번째 사건 경계, 체크포인트 상태·수치 비교, AND/OR/NOT 및 수치 지표의 최대화·최소화를 지원한다. 기존 분석 경로에서 미산정 HP, 관측되지 않은 경계와 탐색 제한을 구분한다.
 
 | 작업 후보 | 최소 검증 가능한 결과 |
 | --- | --- |
-| 시간적 관계와 수치 비교 | N번째 사건 경계, 특정 사건 이후 범위, 상태·수치 비교를 사용 사례에 따라 확장. 가용하지 않은 피해량의 평가와 집계 계약 정의 |
 | 반례·실패 진단 | 실패한 조건, 관련 사건 및 입력, 재현 가능한 Seed 또는 정확 확률 경로를 출력. 탐색 제한·미완료·미산정 피해를 실패나 성공으로 단정하지 않음 |
 | 정규화된 자연어 표현 | 유효한 AST를 자연어로 표시해 대상, 스킬, 시간·확률 조건과 최적화 목적의 해석을 확인 |
 | 통제 자연어 파서 | Formatter가 생성하는 제한 문법부터 파싱. 캐릭터 별칭, 조사와 동의어, 모호성·오류 처리. parse(format(ast))의 구조적 또는 의미적 동치성 테스트 |

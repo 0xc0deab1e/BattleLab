@@ -39,6 +39,7 @@ type CombinationEvaluation =
       All: Verdict
       EligiblePaths: int
       MatchingPaths: int
+      IndeterminatePaths: int
       Witness: ConditionMatch option
       Minimum: Measurement option
       Maximum: Measurement option
@@ -154,18 +155,20 @@ module Sweep =
         gather configure scenario.Units
         |> Result.map (fun units -> { scenario with Units = units })
 
-    let private evaluate policies request initial =
+    let private evaluate policies assess request initial =
         let mutable eligible = 0
         let mutable matching = 0
+        let mutable indeterminate = 0
         let mutable witness = None
         let mutable minimum: Measurement option = None
         let mutable maximum: Measurement option = None
         let inspect history =
             if Analysis.qualifies request.Constraints history then
                 eligible <- eligible + 1
-                let match' = request.Goal |> Option.bind (fun condition -> Analysis.evaluate condition history)
-                if request.Goal.IsNone || match'.IsSome then matching <- matching + 1
-                if witness.IsNone then witness <- match'
+                let answer, evidence = assess history
+                if answer = Verdict.Yes then matching <- matching + 1
+                if answer = Verdict.Unknown then indeterminate <- indeterminate + 1
+                if answer = Verdict.Yes && witness.IsNone then witness <- evidence
                 let measurement = Analysis.measurePath request.Objective.Metric history
                 if minimum |> Option.forall (fun item -> measurement.Value < item.Value) then minimum <- Some measurement
                 if maximum |> Option.forall (fun item -> measurement.Value > item.Value) then maximum <- Some measurement
@@ -173,13 +176,14 @@ module Sweep =
         Search.visitWith settings inspect request.Limits (SearchStart.Simulation initial)
         |> Result.mapError (sprintf "%A")
         |> Result.map (fun stats ->
-            let exists = if matching > 0 then Verdict.Yes elif stats.IsComplete then Verdict.No else Verdict.Unknown
+            let complete = stats.IsComplete && indeterminate = 0
+            let exists = if matching > 0 then Verdict.Yes elif complete then Verdict.No else Verdict.Unknown
             let all =
-                if matching < eligible then Verdict.No
-                elif not stats.IsComplete then Verdict.Unknown
+                if matching + indeterminate < eligible then Verdict.No
+                elif not complete then Verdict.Unknown
                 elif eligible > 0 then Verdict.Yes
                 else Verdict.No
-            { Exists = exists; All = all; EligiblePaths = eligible; MatchingPaths = matching
+            { Exists = exists; All = all; EligiblePaths = eligible; MatchingPaths = matching; IndeterminatePaths = indeterminate
               Witness = witness; Minimum = minimum; Maximum = maximum; Statistics = stats })
 
     let internal inputSpace variables maxCombinations (scenario: Scenario) =
@@ -202,13 +206,13 @@ module Sweep =
                 let selected = maxCombinations |> Option.map (fun cap -> Seq.truncate cap space) |> Option.defaultValue space
                 resolved, total, space, selected)
 
-    let runWith policies (request: SweepRequest) (scenario: Scenario) =
+    let runAssessing policies assess (request: SweepRequest) (scenario: Scenario) =
         let timer = Stopwatch.StartNew()
         inputSpace request.Variables request.MaxCombinations scenario
         |> Result.map (fun (resolved, total, space, selected) ->
                 let results =
                     selected |> Seq.map (fun values ->
-                        { Values = values; Evaluation = configureScenario request.Variables values scenario |> Result.bind Scenario.prepare |> Result.bind (evaluate policies request) })
+                        { Values = values; Evaluation = configureScenario request.Variables values scenario |> Result.bind Scenario.prepare |> Result.bind (evaluate policies assess request) })
                     |> Seq.toList
                 let maximize = request.Objective.Direction = OptimizationDirection.Maximize
                 let best, nodes =
@@ -226,6 +230,10 @@ module Sweep =
                 timer.Stop()
                 { Candidates = resolved; Combinations = results; TotalCombinations = total
                   Untested = Seq.skip results.Length space; VisitedNodes = nodes; Elapsed = timer.Elapsed; Best = best })
+
+    let runWith policies request scenario =
+        let assess = request.Goal |> Option.map Analysis.assessConstraint |> Option.defaultValue (fun _ -> Verdict.Yes, None)
+        runAssessing policies assess request scenario
 
     let run request scenario = runWith [] request scenario
 
