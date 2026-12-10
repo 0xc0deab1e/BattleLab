@@ -42,12 +42,34 @@ type DiagnosticSearchReport =
 
 [<RequireQualifiedAccess>]
 module AnalysisDiagnostics =
-    let fromConstraint name requiresQuantifiedDamage related constraint' : DiagnosticCondition =
-        { Name = name; Related = related
+    let private condition name requiresQuantifiedDamage related assess : DiagnosticCondition =
+        { Name = name; Related = fun event -> related event || (requiresQuantifiedDamage && DamageCoverage.isUnquantified event)
           Assess = fun history ->
             if requiresQuantifiedDamage && history.Path.DamageCoverage.UnquantifiedContacts > 0 then Verdict.Unknown
-            elif (Analysis.evaluate constraint' history).IsSome then Verdict.Yes
-            else Verdict.No }
+            else assess history }
+
+    let fromConstraint name requiresQuantifiedDamage related constraint' =
+        condition name requiresQuantifiedDamage related (Analysis.assessConstraint constraint' >> fst)
+
+    let fromExpression name requiresQuantifiedDamage related scope inWindow expression =
+        let rec readsHp = function
+            | ConditionExpr.Compare(MetricExpr.State(StateValue.Hp _), _)
+            | ConditionExpr.CompareValues(MetricExpr.State(StateValue.Hp _), _, _) -> true
+            | ConditionExpr.And items | ConditionExpr.Or items -> List.exists readsHp items
+            | ConditionExpr.Not item -> readsHp item
+            | _ -> false
+        let tracksHp = readsHp expression
+        let relatedEvidence event = related event || (tracksHp && DamageCoverage.isUnquantified event)
+        condition name requiresQuantifiedDamage relatedEvidence (AnalysisAst.assessHistory scope inWindow expression >> fst)
+
+    let assess conditions history =
+        conditions |> List.fold (fun result item ->
+            if result = Verdict.No then result
+            else
+                match result, item.Assess history with
+                | _, Verdict.No -> Verdict.No
+                | Verdict.Unknown, _ | _, Verdict.Unknown -> Verdict.Unknown
+                | _ -> Verdict.Yes) Verdict.Yes
 
     let private events (history: SearchHistory) = history.Checkpoints |> List.collect _.Events
 
@@ -63,13 +85,14 @@ module AnalysisDiagnostics =
     let private reason checks history =
         let noSkill = events history |> List.exists (function ActionSkipped(_, NoAvailableSkill) -> true | _ -> false)
         let failed = checks |> List.exists (fun check -> check.Verdict = Verdict.No)
-        let unknown = checks |> List.exists (fun check -> check.Verdict = Verdict.Unknown)
         match history.Path.End with
         | PathEnd.PolicyRejected -> Some DiagnosticReason.NoValidAction
         | _ when checks.IsEmpty -> None
         | _ when noSkill -> Some DiagnosticReason.NoValidAction
         | _ when failed -> Some DiagnosticReason.ConditionFailed
-        | _ when unknown && history.Path.DamageCoverage.UnquantifiedContacts > 0 -> Some DiagnosticReason.UnquantifiedDamage
+        | _ when checks |> List.exists (fun check ->
+            check.Verdict = Verdict.Unknown && List.exists (snd >> DamageCoverage.isUnquantified) check.Events) ->
+            Some DiagnosticReason.UnquantifiedDamage
         | _ -> Some DiagnosticReason.Indeterminate
 
     let private counterexample scenario replay reason checks (history: SearchHistory option) =
@@ -100,9 +123,6 @@ module AnalysisDiagnostics =
                 Some(DiagnosticReason.LimitReached label)
             | ExactDisposition.ExecutionError message, _ -> Some(DiagnosticReason.ExecutionError message)
             | ExactDisposition.PolicyRejected, _ -> Some DiagnosticReason.NoValidAction
-            | ExactDisposition.ConstraintExcluded, Some history when
-                (checks |> List.exists (fun check -> check.Verdict = Verdict.Unknown))
-                && history.Path.DamageCoverage.UnquantifiedContacts > 0 -> Some DiagnosticReason.UnquantifiedDamage
             | ExactDisposition.ConstraintExcluded, _ -> Some DiagnosticReason.ConstraintExcluded
             | ExactDisposition.Failed _, Some history -> reason checks history |> Option.orElse (Some DiagnosticReason.ConditionFailed)
             | _, Some history -> reason checks history |> Option.orElse (Some DiagnosticReason.Indeterminate)

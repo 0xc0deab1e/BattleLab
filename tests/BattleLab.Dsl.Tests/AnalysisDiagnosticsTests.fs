@@ -116,10 +116,10 @@ let notiaMandalaDistinguishesFirstEnemyActionFromEqualTotalCounts gauge succeeds
         expect (StateValue.Cooldown("ame", "time-of-enlightenment")) 2
         eq 2 cp.Depth
     else
-        let goal = AnalysisAst.toConstraint selection inWindow notiaBeforeFoe
         let patterns = [notia; crystal; repent; foe]
-        let named = AnalysisDiagnostics.fromConstraint "Notia chain before foe" false
-                        (fun event -> patterns |> List.exists (fun p -> AnalysisAst.matchesEvent p event)) goal
+        let named = AnalysisDiagnostics.fromExpression "Notia chain before foe" false
+                        (fun event -> patterns |> List.exists (fun p -> AnalysisAst.matchesEvent p event))
+                        selection inWindow notiaBeforeFoe
         let diagnostic = AnalysisDiagnostics.search notiaSettings notiaLimits [named] scenario |> ok
         let counterexample = diagnostic.Counterexamples |> List.exactlyOne
         eq DiagnosticReason.ConditionFailed counterexample.Reason
@@ -128,6 +128,25 @@ let notiaMandalaDistinguishesFirstEnemyActionFromEqualTotalCounts gauge succeeds
         let replay = Scenario.run { counterexample.Input with Actions = actions } |> ok
         eq ([foe; notia; crystal; repent] |> List.map (fun p -> replay.Events |> List.findIndex (AnalysisAst.matchesEvent p)))
            (counterexample.Conditions.Head.Events |> List.map fst)
+
+[<Test>]
+let notiaMissingFoeAnchorRemainsUnknownInNamedDiagnostics () =
+    let scenario = { notiaLineup 80 with MaxTurns = 2 }
+    let expression =
+        ConditionExpr.Compare(MetricExpr.Count(crystal, EventRange.Before(first foe)), CountComparison.Exactly 1)
+    let matches = AnalysisAst.matchesEvent crystal
+    let everywhere = fun _ -> true
+    let named = AnalysisDiagnostics.fromExpression "strict foe boundary" false matches EvaluationScope.Final everywhere expression
+    let legacy =
+        AnalysisAst.toConstraint EvaluationScope.Final everywhere expression
+        |> AnalysisDiagnostics.fromConstraint "legacy Boolean boundary" false matches
+    let example condition =
+        let result = AnalysisDiagnostics.search notiaSettings notiaLimits [condition] scenario |> ok
+        result.Counterexamples |> List.exactlyOne
+    let result = example named
+    eq DiagnosticReason.Indeterminate result.Reason
+    eq Verdict.Unknown result.Conditions.Head.Verdict
+    eq DiagnosticReason.ConditionFailed (example legacy).Reason
 
 [<Test>]
 let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =

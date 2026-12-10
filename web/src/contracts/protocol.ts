@@ -140,7 +140,9 @@ const analysisDiagnostics = z.object({
         z.object({ complete: z.boolean(), visited: natural, completedPaths: z.int(), incompletePaths: z.int(),
             policyRejectedPaths: z.int(), pathsWithUnquantifiedDamage: z.int() }),
         z.object({ complete: z.boolean(), success: rationalSchema, failure: rationalSchema, unexplored: rationalSchema,
-            error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema })
+            error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,
+            indeterminate: rationalSchema.optional(), total: rationalSchema.optional(), determinate: z.boolean().optional(),
+            successLowerBound: rationalSchema.optional(), successUpperBound: rationalSchema.optional() })
     ]),
     counterexamples: z.array(z.object({
         reason: z.enum(['condition_failed', 'no_valid_action', 'limit_reached', 'unquantified_damage',
