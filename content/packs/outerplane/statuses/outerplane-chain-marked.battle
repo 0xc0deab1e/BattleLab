@@ -1,0 +1,3 @@
+; GV 1.11.801 tooltip 36 / BT_MARKING. D11.1 scoped consumers; not a global target or damage override.
+(status outerplane-chain-marked
+  (category debuff) (duration owner_turn_end 2) (stacking refresh_duration))

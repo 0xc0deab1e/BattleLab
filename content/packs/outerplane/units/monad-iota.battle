@@ -64,15 +64,20 @@
  (unlock (equipment monad-iota-ee (enhancement 10)) eradicate-creation (trigger monad-iota-gear-sun turn_ended ally unlimited (when (element_is event_source dark)) (sequence (each self (apply monad-iota-black-sun)))))
  (unlock (equipment monad-iota-ee-plus10) eradicate-creation (trigger monad-iota-gear-sun turn_ended ally unlimited (when (element_is event_source dark)) (sequence (each self (apply monad-iota-black-sun)))))
 
- ; chain-dependencies: outerplane-chain-transcendent-wg
+ ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-marked
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
-   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 250 1 reuse) (hit 150 5 reuse))))
+   (effect chain-contact (if (and (= (target_count enemies) 1) (= (target_count (where enemies (has_status target outerplane-chain-marked))) 1)) (targets enemies (integer_damage 1000 normal (hit 250 1 reuse) (hit 150 5 reuse) (marked))) (targets enemies (integer_damage 1000 normal (hit 250 1 reuse) (hit 150 5 reuse)))))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   ; 2000111_chain_1_1: 2-turn Marked after the Companion attack; a multi-contact recipient is unconfirmed.
+   (effect chain-marked
+     (when (and (> chain_position 0)
+                (and (= (target_count enemies) 1) (= (target_count (life (contacts action) any)) 1)))
+       (each (where (contacts action) (> (stat target hp) 0)) (attempt outerplane-chain-marked skip normal check (apply outerplane-chain-marked)))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
-   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 250 1 reuse) (hit 150 5 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
-   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 250 1 reuse) (hit 150 5 reuse)))))
-   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 250 1 reuse) (hit 150 5 reuse)))))
-   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 250 1 reuse) (hit 150 5 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
+   (level 2 (effect chain-contact (if (and (= (target_count enemies) 1) (= (target_count (where enemies (has_status target outerplane-chain-marked))) 1)) (targets enemies (integer_damage 1050 normal (hit 250 1 reuse) (hit 150 5 reuse) (marked))) (targets enemies (integer_damage 1050 normal (hit 250 1 reuse) (hit 150 5 reuse))))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
+   (level 3 (effect chain-contact (if (and (= (target_count enemies) 1) (= (target_count (where enemies (has_status target outerplane-chain-marked))) 1)) (targets enemies (integer_damage 1100 normal (hit 250 1 reuse) (hit 150 5 reuse) (marked))) (targets enemies (integer_damage 1100 normal (hit 250 1 reuse) (hit 150 5 reuse))))))
+   (level 4 (effect chain-contact (if (and (= (target_count enemies) 1) (= (target_count (where enemies (has_status target outerplane-chain-marked))) 1)) (targets enemies (integer_damage 1150 normal (hit 250 1 reuse) (hit 150 5 reuse) (marked))) (targets enemies (integer_damage 1150 normal (hit 250 1 reuse) (hit 150 5 reuse))))))
+   (level 5 (effect chain-contact (if (and (= (target_count enemies) 1) (= (target_count (where enemies (has_status target outerplane-chain-marked))) 1)) (targets enemies (integer_damage 1200 normal (hit 250 1 reuse) (hit 150 5 reuse) (marked))) (targets enemies (integer_damage 1200 normal (hit 250 1 reuse) (hit 150 5 reuse))))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))
  (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))

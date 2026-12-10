@@ -425,13 +425,27 @@ def ledger(directory):
                 amount + " 원본 보존, 타격 후/대상마다 지급하지 않음",
                 "자연 및 강제 우위, 광역 혼합, 자동 행동의 실제 지급량과 스킬 시작 경계")
 
+    # D11.1 preserves the unobserved multi-contact recipient and targeting policy.
+    d111_ref = "../../../../docs/OUTERPLANE_D111_MARKED.md"
+    if (directory / d111_ref).is_file():
+        for slug, raw in [
+            ("lily", "2000011_chain_1_1"), ("mero", "2000040_chain_1_1"),
+            ("monad-iota", "2000111_chain_1_1"), ("pesketh", "2000041_chain_1_1"),
+            ("tamara", "2000060_chain_1_1"),
+        ]:
+            add("chain-role-" + slug, 12, d111_ref + ":체인 역할", slug, "Companion 2턴 표식",
+                raw, "partial", "observation", "C8.1 선택 DSL / 기존 marked 피해 단계",
+                "유일한 생존·실접촉 대상에서만 부여; 요타 체인 및 페스케트 선택 S1만 소비",
+                "생존/복수/면역 조건과 실제 표적·피해·WG·반응의 귀속 비교",
+                "다중 접촉의 부여 수신자, 복수 표식 우선순위 및 전체 적용 행동을 실측")
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields
         if key.startswith("chain-role-") and key[11:] in FIND and e.priority < 10:
             c, dependencies = ("C4 per-target damage / active Break query",
                                "기존 브레이크 전이·잔여 수명과 독립된 읽기 조건")
-        elif key.startswith("chain-role-") and key[11:] in MARKED:
+        elif key.startswith("chain-role-") and key[11:] in MARKED and e.priority < 12:
             c, dependencies = ("C4 target policy + damage policy", "Marked 실제 대상 선택·동률·반응 우선순위 실측")
         elif key == "chain-role-anarky" and e.priority < 10:
             c, dependencies = ("C3/C6 effect targeting / current Ultimate", "장착/형태 변경 시 실제 궁극기 슬롯의 해석")

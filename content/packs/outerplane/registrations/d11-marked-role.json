@@ -1,0 +1,53 @@
+{
+  "entries": [
+    {
+      "id": "outerplane-chain-marked",
+      "kind": "status",
+      "name": "표식 (체인 일부 지원)",
+      "file": "statuses/outerplane-chain-marked.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801 BT_MARKING / CalcDamage 기존 표식 계층",
+      "scope": "다섯 Companion의 단일 실제 접촉 부여; 모나드 요타 체인 단일 생존 적 및 페스케트 선택 기본기의 명시적 피해 보정",
+      "observations": [
+        "observations/lily.md",
+        "observations/monad-iota.md",
+        "observations/pesketh.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BT_MARKING ENEMY CHAIN_STRIKER_FINISH, 2턴 지속; 일부 요청에서 피해 공식의 표식 1150‰ 사용",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "복수 표식 및 복수 접촉 선정 원본 미확인; 전역 피해/대상 강제 없음"
+      ],
+      "omissions": [
+        {
+          "subject": "일반적인 표식 동작",
+          "specification": "표식 대상 강제와 피해 증가",
+          "missing": "타격·상태 전역 연결 및 복수 대상 원본 선택 규칙",
+          "required": "원본 선택과 반응 우선순위 실측 및 별도의 일반 연동",
+          "impact": "미연결 공격과 협공은 기존 동작 유지",
+          "observation": "observations/pesketh.md"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "d11-marked-role",
+      "file": "scenarios/d11-marked-role.battle",
+      "definitions": [
+        "outerplane/lily",
+        "outerplane/monad-iota"
+      ],
+      "description": "D11.1 합성 회귀: 릴리의 단일 접촉 표식 부여 다음 요타의 정수 체인 피해와 WG 정산을 검증합니다."
+    }
+  ]
+}
