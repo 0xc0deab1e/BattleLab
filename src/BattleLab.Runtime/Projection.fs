@@ -262,6 +262,50 @@ module internal Projection =
             | Revived id -> "revived",obj ["targetId",str id]
         obj ["kind",str kind; "data", data]
 
+    let analysisCounterexample (example: AnalysisCounterexample) =
+        let selected (row: SearchAction) =
+            obj ["actorId",str row.ActorId; "skillId",str row.Choice.SkillId
+                 "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets]
+        let site (row: ProbabilitySite) =
+            let action (turnNumber, ordinal) = obj ["turn",str(string turnNumber); "ordinal",intNode ordinal]
+            obj ["kind",str row.Kind; "sourceId",str row.SourceId; "targetId",optional str row.TargetId
+                 "action",optional action row.Action; "triggerId",optional str row.TriggerId
+                 "statusInstanceId",optional (string >> str) row.StatusInstanceId]
+        let step = function
+            | ExactStep.Action row -> obj ["kind",str "action"; "action",selected row]
+            | ExactStep.Random(answer, weight) ->
+                let request =
+                    match answer.Request with
+                    | ProbabilityRequest.Bernoulli(location, chance) ->
+                        obj ["kind",str "bernoulli"; "site",site location; "probability",rational chance]
+                    | ProbabilityRequest.ChooseTarget(location, candidates) ->
+                        obj ["kind",str "target"; "site",site location; "candidates",array str candidates]
+                let outcome =
+                    match answer.Outcome with
+                    | ProbabilityOutcome.Pass passed -> flag passed
+                    | ProbabilityOutcome.Target target -> str target
+                obj ["kind",str "random"; "request",request; "outcome",outcome; "conditionalWeight",rational weight]
+        let replay =
+            match example.Replay with
+            | DiagnosticReplay.Seed seed -> obj ["kind",str "seed"; "seed",str(string seed)]
+            | DiagnosticReplay.Exact(weight, route) ->
+                obj ["kind",str "exact"; "weight",rational weight; "route",array step route]
+        let reason, detail =
+            match example.Reason with
+            | DiagnosticReason.ConditionFailed -> "condition_failed", None
+            | DiagnosticReason.NoValidAction -> "no_valid_action", None
+            | DiagnosticReason.LimitReached limit -> "limit_reached", Some limit
+            | DiagnosticReason.UnquantifiedDamage -> "unquantified_damage", None
+            | DiagnosticReason.Indeterminate -> "indeterminate", None
+            | DiagnosticReason.ConstraintExcluded -> "constraint_excluded", None
+            | DiagnosticReason.ExecutionError message -> "execution_error", Some message
+        let condition (row: ConditionEvidence) =
+            let observed (index, observed) = obj ["index",intNode index; "event",event observed]
+            obj ["name",str row.Name; "verdict",label row.Verdict; "events",array observed row.Events]
+        obj ["reason",str reason; "detail",optional str detail; "replay",replay
+             "end",optional label example.End; "actions",array selected example.Actions
+             "conditions",array condition example.Conditions; "damageCoverage",optional damageCoverage example.DamageCoverage]
+
     let outcome = function
         | Victory team -> obj ["kind",str "victory"; "team",str team]
         | Ongoing -> obj ["kind",str "ongoing"]

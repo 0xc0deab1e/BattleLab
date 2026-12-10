@@ -102,6 +102,49 @@ try {
         assert.deepEqual(browserData, data(await native(request)));
         return browserData;
     };
+    const diagnosticSource = `
+        (status mark (category debuff))
+        (unit actor (stats (speed 100) (max_hp 100))
+          (skill hit (input_targets enemies 1)
+            (effect contact (targets chosen (attack_contact)))
+            (effect apply (each chosen (chance 50% (apply mark) (ap 0))))))
+        (unit target (stats (speed 1) (max_hp 100)) (skill wait))
+        (scenario (seed 12) (max_turns 1)
+          (fighter a actor blue (gauge 100)) (fighter b target red) (act a hit b))
+    `;
+    const diagnosticRequest = { op: 'diagnose_analysis', mode: 'seed', depth: 1,
+        documents: [{ file: 'diagnostic.battle', source: diagnosticSource }],
+        goals: [{ name: 'second hit', event: 'skill_used', actorId: 'a', skillId: 'hit', minimum: 2 }] };
+    const diagnostics = async request => {
+        const { engine: browserEngine, ...browser } = data((await wasm(request)).response);
+        const { engine: nativeEngine, ...host } = data(await native(request));
+        assert(browserEngine && nativeEngine);
+        assert.deepEqual(browser, host);
+        assert.deepEqual(browser.input, request);
+        return browser;
+    };
+    const failedGoal = (await diagnostics(diagnosticRequest)).counterexamples[0];
+    assert.equal(failedGoal.reason, 'condition_failed');
+    assert.deepEqual(failedGoal.replay, { kind: 'seed', seed: '12' });
+    assert.deepEqual(failedGoal.actions, [{ actorId: 'a', skillId: 'hit', burstLevel: 0, targets: ['b'] }]);
+    assert.deepEqual(failedGoal.conditions.map(condition => [condition.name, condition.verdict,
+        ...condition.events.map(({ event }) => event.kind)]), [['second hit', 'No', 'skill_used']]);
+
+    const unquantifiedGoal = await diagnostics({ ...diagnosticRequest, mode: 'exact',
+        goals: [{ ...diagnosticRequest.goals[0], requireQuantifiedDamage: true }] });
+    assert.equal(unquantifiedGoal.counterexamples[0].reason, 'unquantified_damage');
+    assert.deepEqual(unquantifiedGoal.statistics.failure, { numerator: '0', denominator: '1' });
+    assert.deepEqual(unquantifiedGoal.statistics.constraintExcluded, { numerator: '1', denominator: '1' });
+    assert.deepEqual(unquantifiedGoal.counterexamples[0].replay.weight, { numerator: '1', denominator: '2' });
+
+    const failedExact = await diagnostics({ ...diagnosticRequest, mode: 'exact',
+        goals: [{ name: 'apply mark', event: 'status_applied', actorId: 'b', statusId: 'mark' }] });
+    assert.deepEqual(failedExact.statistics.failure, { numerator: '1', denominator: '2' });
+    assert.deepEqual(failedExact.counterexamples[0].replay.weight, failedExact.statistics.failure);
+    const roll = failedExact.counterexamples[0].replay.route.find(step => step.kind === 'random');
+    assert.equal(roll.outcome, false);
+    assert.deepEqual(roll.conditionalWeight, { numerator: '1', denominator: '2' });
+
     const weakness = await bothData({ op: 'batch', documents: [{
         file: 'weakness-gauge.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))
