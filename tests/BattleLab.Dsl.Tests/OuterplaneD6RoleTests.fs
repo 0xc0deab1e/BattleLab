@@ -148,9 +148,44 @@ let findWeaknessFormulaReadsOnlyActiveTargetAndExpiresAfterTwoHolderTurns () =
     eq 100 (loss baseline "d" "e")
     eq 150 (loss full "d" "e")
     eq 100 (loss full "d" "f")
-    eq 100 (loss full "u" "e") // status granted; this unrelated formula has no integration
+    // u and v have no local Find Weakness formulas; the shared status now reaches them.
+    eq 150 (loss full "u" "e")
+    eq 150 (loss full "v" "e")
+    eq 100 (loss full "u" "f")
+    eq 100 (loss baseline "u" "e")
     eq (Some 1) (status (findWeakness "dianne" "r d u v" 3) "d" findWeaknessId)
     eq None (status (findWeakness "dianne" "r d u v" 4) "d" findWeaknessId)
+
+[<Test>]
+let findWeaknessSharedRateStacksWithAuthoredRateOnceAndStopsAfterRecovery () =
+    let fixture = """
+(unit lead (stats (speed 100) (max_hp 2000) (attack 100))
+  (skill strike (input_targets enemies 1)
+    (effect grant (each self
+      (apply outerplane-chain-find-weakness-formula)
+      (apply outerplane-chain-find-weakness-formula)))
+    (effect weaken (targets chosen (wg_damage 1)))
+    (effect broken (targets enemies (integer_damage 1000 normal (damage_rate 200))))
+    (effect refill (targets chosen (restore_wg)))
+    (effect recovered (targets enemies (integer_damage 1000 normal (damage_rate 200))))))
+(unit dummy (stats (speed 1) (max_hp 2000) (defense 0))
+  (skill wait (input_targets none)))
+(scenario (seed 23) (max_turns 1)
+  (fighter a lead blue (gauge 100))
+  (fighter e dummy red (weakness_gauge 1))
+  (fighter f dummy red (weakness_gauge 5))
+  (act a strike e))
+"""
+    let definition = doc (Path.Combine(root, "statuses", findWeaknessId + ".battle"))
+    let result = [("d113-recovery.battle", fixture); definition] |> Dsl.loadMany |> ok |> Scenario.run |> ok
+    let loss target =
+        result.Events |> List.choose (function
+            | AttackHit h when h.TargetId = target -> Some h.HpLost
+            | _ -> None)
+    eq [170;120] (loss "e")
+    eq [120;120] (loss "f")
+    eq false result.State.Units["e"].IsBreakActive
+    eq 1 (result.State.Units["a"].Statuses[findWeaknessId].Length)
 
 let private markedId = "outerplane-chain-marked"
 let private markedDocs =

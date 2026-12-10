@@ -1,3 +1,4 @@
-; This scoped Find Weakness marker is consumed by the seven audited unit formulas only.
+; Find Weakness from the supported chain roles; consumed once by the holder's integer damage against active Break.
 (status outerplane-chain-find-weakness-formula
-  (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn) (stacking refresh_duration))
+  (category buff) (duration owner_turn_end 2) (duration_tick skip_holder_grant_turn) (stacking refresh_duration)
+  (damage_rate_modifier active-break (when (is_break_active target)) 500))

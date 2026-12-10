@@ -463,6 +463,20 @@ def ledger(directory):
                 "생존/복수/면역 조건과 실제 표적·피해·WG·반응의 귀속 비교",
                 "다중 접촉의 부여 수신자, 복수 표식 우선순위 및 전체 적용 행동을 실측")
 
+    d113_ref = "../../../../docs/OUTERPLANE_D113_FIND_WEAKNESS.md"
+    if (directory / d113_ref).is_file():
+        for slug, raw, timing in [
+            ("dianne", "2000074_chain_1_1", "첫 참가 공격 완료"),
+            ("viella", "2000108_chain_1_1", "첫 참가 공격 완료"),
+            ("eternal", "2000043_chain_1_1", "Companion 참가 공격 완료"),
+            ("sigma", "2000052_chain_1_1", "Companion 참가 공격 완료"),
+            ("hanbyul-lee", "2000021_chain_1_1", "마지막 Finisher 타격 완료"),
+        ]:
+            add("chain-role-" + slug, 13, d113_ref + ":공통 피해율", slug, timing,
+                raw, "resolved", "none", "C8.3 공통 상태 damage_rate_modifier + C7.1 is_break_active",
+                "정상 역할이 부여한 상태를 모든 보유자의 정수 피해에 적용. 부여 경계 유지",
+                "실제 상태 수신자·활성 Break·회복, 기존 7종과 신규 수신자의 피해, 중복 방지")
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields

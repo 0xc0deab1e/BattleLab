@@ -81,7 +81,7 @@
     {
       "id": "outerplane-chain-find-weakness-formula",
       "kind": "status",
-      "name": "Find Weakness (정수 피해 일부 지원)",
+      "name": "Find Weakness (활성 Break 정수 피해율)",
       "file": "statuses/outerplane-chain-find-weakness-formula.battle",
       "dependencies": [],
       "implementation": "Partial",
@@ -90,7 +90,7 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.801",
-      "scope": "확인된 역할 공격 후 2턴. 연결한 7종의 정수 피해 요청에서 활성 Break인 피해 대상의 피해율에 500‰ 가산.",
+      "scope": "확인된 역할 공격 후 2턴. 상태 보유자의 정수 피해 요청에서 활성 Break인 피해 대상의 피해율에 500‰ 가산.",
       "observations": [
         "observations/chain-audit-gv1-11-801.md"
       ],
@@ -101,15 +101,15 @@
         }
       ],
       "limitations": [
-        "다른 캐릭터, 고정 피해·DoT·공유 피해와 복합 중첩은 미지원이다. 달리아/엡실론의 자기 부여 시점은 자료 충돌로 보류."
+        "고정 피해·DoT·공유 피해와 게임의 복합 중첩은 미확인이다. 달리아/엡실론의 자기 부여 시점은 자료 충돌로 보류."
       ],
       "omissions": [
         {
-          "subject": "미연결 피해 요청",
+          "subject": "비정수 피해 및 여러 부여 출처",
           "specification": "활성 Break인 피해 대상에 대한 Find Weakness 보정",
-          "missing": "기존 정수 피해 요청을 연결한 7종 외의 공격과 비산식 피해",
-          "required": "출처 상태 및 활성 Break를 평가하는 공통 정수 피해율 계층, 비산식 범위 관측",
-          "impact": "미연결 요청은 기본 피해를 유지",
+          "missing": "비정수 피해에 적용되는지와 여러 원본 출처의 게임 중첩",
+          "required": "대상별 비정수 피해 및 복수 부여 출처의 실제 범위 관측",
+          "impact": "정수 피해 이외 요청은 기존 피해를 유지",
           "observation": "관측 전 여러 출처의 중첩 및 고정 피해/DoT 범위를 확정하지 않음"
         }
       ]

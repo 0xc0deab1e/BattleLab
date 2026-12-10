@@ -42,7 +42,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "Lv.120 6성 장비 없음 기준 참조 스탯, 초월 팀 효과는 별도",
-      "scope": "2인 공격·전체 약화·화상 피해·해제·버스트·초월·전용장비; 체인 Companion (Find Weakness 역할 부분 반영, 일반 타격 비정량); Find Weakness: 이 유닛 정수 피해만 소비 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
+      "scope": "2인 공격·전체 약화·화상 피해·해제·버스트·초월·전용장비; 체인 Companion (Find Weakness 역할 부분 반영, 일반 타격 비정량); Find Weakness: 상태 보유자의 정수 피해에 공통 적용 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
       "observations": [
         "observations/eternal.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -66,7 +66,7 @@
         }
       ],
       "limitations": [
-        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
+        "Find Weakness 피해율 보정은 상태 보유자의 정수 피해 요청에만 적용되며 고정 피해·DoT 등에는 적용되지 않습니다.",
         "명중과 전체 강화 강탈 순서, 체인은 미검증 또는 미지원입니다."
       ],
       "omissions": [
