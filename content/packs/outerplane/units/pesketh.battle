@@ -39,8 +39,11 @@
  (unlock (growth 6 manual) wire-bind (trigger pesketh-growth-attack-6 entered_battle owner 1 (targets self (apply pesketh-growth-attack))))
  (unlock (growth 6) wire-bind (trigger pesketh-entry-ap-6 entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment pesketh-ee) wire-blitz (effect gear-buff-theft (each chosen (attempt buff_dispel skip normal ignore (steal_random_buffs 1)))))
+ ; GV801 2100041 replaces the base theft count; the contextual option is separate.
+ (unlock (equipment pesketh-ee (enhancement 10)) wire-blitz (effect gear-buff-theft (each chosen (attempt buff_dispel skip normal ignore (steal_random_buffs 2)))))
  (unlock (equipment pesketh-ee-plus10) wire-blitz (effect gear-buff-theft (each chosen (attempt buff_dispel skip normal ignore (steal_random_buffs 2)))))
- (passive (equipment pesketh-ee-plus10) (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
+ (unlock (equipment pesketh-ee (enhancement 10)) wire-blitz (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
+ (unlock (equipment pesketh-ee-plus10) wire-blitz (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-marked
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
