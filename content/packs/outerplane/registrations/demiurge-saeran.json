@@ -48,7 +48,7 @@
         "observations/demiurge-saeran.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "전환 전 S1/버스트 정량 피해·해제·자해·추가 턴·초기화, S3 방어/치명 피해·팀 AP·자해, 죄업 중 일부 제약과 성장·장비; 체인 Companion (1개 원본 역할 효과, 일반 타격 비정량)",
+      "scope": "전환 전 S1/버스트 정량 피해·해제·자해·추가 턴·초기화, S3 방어/치명 피해·팀 AP·자해, 죄업 중 일부 제약과 성장·장비; 체인 Companion (전환 전 지상·공중 3타 정량 및 WG·역할 피해, 전환 후 미지원)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
@@ -59,10 +59,10 @@
       "omissions": [
         {
           "subject": "chain-wg",
-          "specification": "체인·협공 전용 클립·보조/약점 게이지",
-          "missing": "체인·WG 정산과 별도 지원 행동 계약",
-          "required": "체인·WG 정산과 별도 지원 행동 계약",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
+          "specification": "전환 후 체인 및 별도 협공 전용 타격",
+          "missing": "13005/13006 직접 타격 클립과 마신 전환 계약, 별도 협공 수치",
+          "required": "전환 후 형태 수명·별도 지원 행동 계약 및 확인된 원본",
+          "impact": "전환 전 체인만 정량화하고 확인되지 않은 형태·협공 수치는 적용하지 않음",
           "observation": "observations/demiurge-saeran.md"
         },
         {

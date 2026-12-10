@@ -2,11 +2,13 @@
 
 기준 BattleLab main `9ba43fc86b20bf18190e6e389785c0bc9268d0c0` ([D6 #145](https://github.com/0xc0deab1e/BattleLab/pull/145) 병합 이후). 이전 [D0 #130](https://github.com/0xc0deab1e/BattleLab/pull/130), [D1 #132](https://github.com/0xc0deab1e/BattleLab/pull/132), [D2 #135](https://github.com/0xc0deab1e/BattleLab/pull/135), [D3 #138](https://github.com/0xc0deab1e/BattleLab/pull/138), [D4 #140](https://github.com/0xc0deab1e/BattleLab/pull/140), [D4.1 #142](https://github.com/0xc0deab1e/BattleLab/pull/142), [D5 #144](https://github.com/0xc0deab1e/BattleLab/pull/144), D6의 근거를 보존한다. 현재 상태의 기준은 [통합 관리표](../content/packs/outerplane/observations/d7-blocker-registry.csv)다. 오래된 감사 문서의 ‘미지원’은 그 시점의 판단이며 현재 판정을 덮어쓰지 않는다.
 
-## 관리표 집계
+## D7 시점 관리표 집계
+
+이 표는 D7 완료 시점의 기준값이다. 이후 반영 결과는 [D8 재검토](OUTERPLANE_D8_CONTENT_REVIEW.md) 및 현재 통합 관리표를 참조한다.
 
 기존 **415개 감사 근거 연결 → 고유 항목 183개**(232개 겹치는 근거를 같은 항목으로 연결). 한 원본 행이 자기 피해 클립 미확인과 역할 효과 미지원처럼 독립적인 두 문제를 지적하면 두 근거 연결로 계산한다. 따라서 415는 CSV 물리 행 총수나 각각 독립적인 결함 개수가 아니다. 이미 해결된 C5의 부모·자동 WG, C6의 다섯 체인 수명과 공통 개시도 닫힌 항목으로 남겨 같은 엔진 작업을 재개하지 않는다.
 
-| 현재 상태 | 건수 |
+| D7 완료 시점 상태 | 건수 |
 | --- | ---: |
 | 해결 | 28 |
 | 부분 지원, 후속 작업 있음 | 32 |

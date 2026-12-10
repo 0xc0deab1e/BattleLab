@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d8-hanbyul-gear-rank",
+      "file": "scenarios/d8-hanbyul-gear-rank.battle",
+      "definitions": ["outerplane/hanbyul-lee", "outerplane/resonance-hanbyul-lee"],
+      "description": "D8 회귀 예제: 동일한 광역 2타에서 명시 강화 +10의 일반·레조넌스 이한별 장비 효과와 적 행동 게이지를 검증합니다."
+    }
+  ]
+}

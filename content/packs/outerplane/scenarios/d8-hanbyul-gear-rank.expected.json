@@ -1,0 +1,12 @@
+{
+  "seed": "17",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {"h": 900, "r": 900, "e": 1000, "witness": 1000},
+  "skills": ["double-sweep"],
+  "checks": {
+    "h": {"actionPoints": 0, "gauge": "15", "cooldowns": {}},
+    "r": {"actionPoints": 0, "gauge": "40", "cooldowns": {}},
+    "witness": {"actionPoints": 0, "gauge": "50", "cooldowns": {}}
+  }
+}

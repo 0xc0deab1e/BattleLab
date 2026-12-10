@@ -331,6 +331,52 @@ def ledger(directory):
         e = entries[key]
         e.sources.add(f"../registrations/summer-knights-dream-ember.json:{key}")
 
+    # D8 adds current dispositions without changing the historical D0–D7 anchors.
+    for key, name, anchor, target, scope, ids, state, cause, contract, dependencies, need, verify in [
+        ("ee-rank-stages", "hanbyul-lee.md", "D8 전용장비 강화 단계",
+         "전용장비", "+0~+9 / +10 및 기존 별칭", "2000021 / 2100021; 2700021 / 2710021",
+         "partial", "content", "C3.1 EquipmentAtLeast / 동일 Trigger ID 교체",
+         "다른 전용장비마다 원본 강화 교체/추가 및 Import 별칭·수동 스탯 경계를 대조",
+         "이한별·레조넌스 이한별의 명시 +10을 기존 별칭과 동치로 구성. 다른 전용장비는 미이식",
+         "HanbyulLeeTests: +0/+9/+10 및 별칭, 동시 장착과 조립 입력 게이지"),
+        ("ee-rank-stages", "resonance-hanbyul-lee.md", "D8 전용장비 강화 단계",
+         "전용장비", "+0~+9 / +10 및 기존 별칭", "",
+         "partial", "content", "C3.1 EquipmentAtLeast / 동일 Trigger ID 교체",
+         "다른 전용장비마다 원본 강화 교체/추가 및 Import 별칭·수동 스탯 경계를 대조",
+         "이한별·레조넌스 이한별의 명시 +10을 기존 별칭과 동치로 구성. 다른 전용장비는 미이식",
+         "HanbyulLeeTests: +0/+9/+10 및 별칭, 동시 장착과 조립 입력 게이지"),
+        ("chain-clip-demiurge-saeran", "demiurge-saeran.md", "12905/12906",
+         "demiurge-saeran", "변신 전/후 chain-strike", "12905/12906; 13005/13006",
+         "partial", "source", "integer_damage / C6 체인 실행", "OPB-chain-hit-selection",
+         "12905/12906의 공통 3타 정량화; 13005/13006 직접 타격 클립과 변신 상태는 보류",
+         "OuterplaneD6LunaTests: 5레벨, 복수 대상, HP·타격·WG·역할 피해"),
+        ("saeran-burst-wg", "demiurge-saeran.md", "12921",
+         "데미우르고스 세이란", "선택 S1 B1/B2 및 변신하지 않는 B3 WG", "12921 / 13021",
+         "partial", "observation", "C5 실제 행동·버스트 분기", "기존 HP 0 상태 전이 변경 금지",
+         "12921은 반동 후 생존 경로에서 WG 1/2/2/3/3; HP 0 및 별도 13021 형태의 정산은 보류",
+         "OuterplaneD5Tests: 5레벨 비치명 반동 및 기존 B0/B1/B2/HP 0 경계"),
+        ("vlada-punish-rate", "demiurge-vlada.md", "D8",
+         "demiurge-vlada", "선택 S1 및 B1–B3의 기존 징벌 중 피해 보정", "2000075_2_2",
+         "partial", "observation", "기존 상태 조건 / 피해 요청별 damage_rate",
+         "S3 신규 부여와 자동·체인 적용 경계 실측",
+         "이미 징벌인 선택 S1/B1–B3에 +100‰; D4.1 랩터 보존, 다른 자동·체인은 미확정",
+         "VladaTests: S1 및 3단계 버스트 실제 피해의 징벌 유무 비교"),
+        ("summer-ember-boss-ee", "summer-knights-dream-ember.md", "D8 전용장비 보스 피해 원본 확인",
+         "summer-knights-dream-ember", "전용장비 수속성 아군의 보스 피해율", "BID_CEQUIP_2000106",
+         "open", "engine", "아군 피해 요청별 대상 조건 및 출처별 피해율 가산",
+         "전용장비 기본 및 +10의 별도 효과와 구분",
+         "500‰ 및 수속성·보스 조건 확인; 피해율 정산 계층을 보존하는 공통 장비 계약이 필요",
+         "향후 미장착/기본/+10과 수속성·다른 속성, 보스·일반 적 실제 피해 비교"),
+        ("vlada-boss-pierce", "demiurge-vlada.md", "trancendent_8_2000075_1",
+         "demiurge-vlada", "5★+ S3 destruction-blade", "7503 / trancendent_8_2000075_1",
+         "resolved", "none", "C3 초월 / C4 피해 요청별 pierce_rate", "-",
+         "원본 SKT_ULTIMATE 및 TARGET_IS_BOSS 확인. S3 보스 관통 +30%p만 적용",
+         "VladaTests: 혼합 광역, 4/5/6★, 조립 입력, S1 B3와 징벌 랩터 분리"),
+    ]:
+        if anchor not in (directory / name).read_text(encoding="utf-8"):
+            raise ValueError(f"changed D8 observation anchor: {name}:{anchor}")
+        add(key, 9, f"{name}:{anchor}", target, scope, ids, state, cause, contract, need, verify, dependencies)
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields
@@ -341,7 +387,7 @@ def ledger(directory):
             c, dependencies = ("C4 target policy + damage policy", "Marked 실제 대상 선택·동률·반응 우선순위 실측")
         elif key == "chain-role-anarky":
             c, dependencies = ("C3/C6 effect targeting / current Ultimate", "장착/형태 변경 시 실제 궁극기 슬롯의 해석")
-        elif key in ENGINE_DEPENDENCIES:
+        elif key in ENGINE_DEPENDENCIES and e.priority < 9:
             c, dependencies = ENGINE_DEPENDENCIES[key]
         elif key.startswith("chain-clip-") and s!="resolved":
             dependencies = "OPB-chain-hit-selection"
