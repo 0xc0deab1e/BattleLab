@@ -126,6 +126,54 @@ export async function verifyLibrary(request, compare) {
         assert.equal(excluded.statistics.constraintExcludedPaths, 1);
         assert.equal(excluded.counterexamples[0].reason, 'constraint_excluded');
 
+        // D20: finishing in a finite trace is not proof of an unobserved strict event boundary.
+        const d20FirstEnemy = first(skillEvent('foe', 'hold'));
+        const d20Strict = named('two ultimates before first foe',
+            countEvents(lS3, { kind: 'before', anchor: d20FirstEnemy }, 2));
+        const d20Reached = named('two ultimates reached', countEvents(lS3, { kind: 'through_checkpoint' }, 2));
+        const d20EarlyId = 'd18-ame-delta-polar-early';
+        const d20LateId = 'd18-ame-delta-polar-late';
+        const d20Early = await analyzeLineup(d20EarlyId, 5, [d20Strict, d20Reached]);
+        assert.equal(d20Early.statistics.indeterminatePaths, 1);
+        const d20ReachedEarly = await analyzeLineup(d20EarlyId, 5, [d20Reached]);
+        assert.equal(d20ReachedEarly.statistics.successPaths, 1);
+        const [d20Missing] = d20Early.counterexamples;
+        assert.deepEqual(d20Missing.conditions.map(c => c.verdict), ['Unknown']);
+        const d20Late = await analyzeLineup(d20LateId, 6, [d20Strict, d20Reached]);
+        assert.equal(d20Late.statistics.failurePaths, 1);
+        const d20ReachedLate = await analyzeLineup(d20LateId, 6, [d20Reached]);
+        assert.equal(d20ReachedLate.statistics.successPaths, 1);
+        const [d20Failure] = d20Late.counterexamples;
+        assert.deepEqual(d20Failure.conditions.map(c => c.verdict), ['No']);
+        assert.deepEqual(d20Failure.replay, { kind: 'seed', seed: '35' });
+        const d20Replay = await run({ op: 'batch', documents: d20Late.input.documents }, 'D20 Seed 35 replay');
+        assert.deepEqual(d20Replay.events, results.get('outerplane/' + d20LateId).events);
+        const d20ReplaySkills = d20Replay.events.filter(event => event.kind === 'skill_used' &&
+            (event.data.action.skillId === 'hold' || event.data.action.skillId === 'moonlight-heralding-dawn'));
+        assert.deepEqual(d20ReplaySkills.map(event => event.data.action.skillId),
+            ['hold', 'moonlight-heralding-dawn', 'moonlight-heralding-dawn']);
+
+        const d20Selected = d20Replay.events.filter(event => event.kind === 'skill_used'
+            && event.data.action.actionKind === 'Selected').map(event => event.data.action.skillId);
+        assert.deepEqual(d20Failure.actions.map(action => action.skillId), d20Selected);
+
+        // Checkpoint snapshots distinguish the two independent DoTs from their removal.
+        const d20Poison = { actorId: 'foe', statusId: 'laine-poison' };
+        const d20NotiaAttack = first(skillEvent('notia', 'nimble-dance'));
+        const d20TwoPoison = named('two poison instances before foe', compareState('status_count', d20Poison, 2), d20NotiaAttack);
+        const d20Notia = await analyzeLineup('d16-notia-mandala', 3, [d20TwoPoison]);
+        assert.equal(d20Notia.statistics.successPaths, 1);
+        const d20CleanseDocuments = d20Notia.input.documents.map(doc =>
+            doc.file.endsWith('/d16-notia-mandala.battle') ? { ...doc,
+                source: doc.source.replace('(skill wait (input_targets none))',
+                    '(skill wait (input_targets none) (effect clean (targets self (clear_debuffs all))))')
+            } : doc);
+        const d20Cleanse = await analyzeLineup('d16-notia-mandala', 3, [d20TwoPoison,
+            named('no poison after cleanse', compareState('status_count', d20Poison, 0), foeTurn),
+            named('two removals', countEvents({ kind: 'status_removed', ...d20Poison }, { kind: 'through_checkpoint' }, 2))
+        ], { documents: d20CleanseDocuments });
+        assert.equal(d20Cleanse.statistics.successPaths, 1);
+
         // D17: use existing Lisha content and an authored two-action plan, not the synthetic A2 fixture.
         const lishaPack = packs.find(pack => pack.id === 'outerplane');
         const lishaCycle = lishaPack.scenarios.find(scenario => scenario.id === 'lisha-attack-up-cycle');
