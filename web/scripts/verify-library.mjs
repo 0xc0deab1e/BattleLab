@@ -98,10 +98,16 @@ export async function verifyLibrary(request, compare) {
 
         const lishaExact = await diagnoseLisha('exact', 2, [{ ...lightning, requireQuantifiedDamage: true }]);
         const zeroMass = { numerator: '0', denominator: '1' };
+        const oneMass = { numerator: '1', denominator: '1' };
         assert(lishaExact.statistics.complete);
+        assert.equal(lishaExact.statistics.determinate, false);
         assert.deepEqual(lishaExact.statistics.failure, zeroMass);
         assert.deepEqual(lishaExact.statistics.unexplored, zeroMass);
-        assert.deepEqual(lishaExact.statistics.constraintExcluded, { numerator: '1', denominator: '1' });
+        assert.deepEqual(lishaExact.statistics.constraintExcluded, zeroMass);
+        assert.deepEqual(lishaExact.statistics.indeterminate, oneMass);
+        assert.deepEqual(lishaExact.statistics.total, oneMass);
+        assert.deepEqual(lishaExact.statistics.successLowerBound, zeroMass);
+        assert.deepEqual(lishaExact.statistics.successUpperBound, oneMass);
         const lishaUnknown = lishaExact.counterexamples.find(example => example.reason === 'unquantified_damage');
         assert.equal(lishaUnknown.conditions[0].verdict, 'Unknown');
         assert.equal(lishaUnknown.conditions[0].events.filter(({ event }) => event.kind === 'unquantified_attack_hit').length, 3);
@@ -122,6 +128,10 @@ export async function verifyLibrary(request, compare) {
         assert.deepEqual(lishaLimited.statistics.failure, zeroMass);
         assert.deepEqual(lishaLimited.statistics.error, zeroMass);
         assert.deepEqual(lishaLimited.statistics.constraintExcluded, zeroMass);
+        assert.deepEqual(lishaLimited.statistics.indeterminate, zeroMass);
+        assert.deepEqual(lishaLimited.statistics.total, oneMass);
+        assert.deepEqual(lishaLimited.statistics.successLowerBound, lishaLimited.statistics.success);
+        assert.deepEqual(lishaLimited.statistics.successUpperBound, oneMass);
         assert.equal(lishaLimited.counterexamples[0].reason, 'limit_reached');
 
         // An explicitly composed D2 example, not a default action on the character catalog.

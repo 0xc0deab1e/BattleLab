@@ -172,12 +172,9 @@ type RuntimeSession() =
                     | _ -> fail "invalid_request" "Expected Boolean requireQuantifiedDamage."
                 | _ -> fail "invalid_request" "Expected Boolean requireQuantifiedDamage."
             let effect = ConditionExpr.Compare(MetricExpr.Count(pattern, EventRange.ThroughCheckpoint), CountComparison.AtLeast minimum)
-            let clause = AnalysisAst.toConstraint EvaluationScope.Final (fun _ -> true) effect
-            let matches event =
-                AnalysisAst.matchesEvent related event || (quantified && DamageCoverage.isUnquantified event)
-            AnalysisDiagnostics.fromConstraint name quantified matches clause, clause, quantified
-        let clauses = List.map read goals
-        let conditions = clauses |> List.map (fun (condition, _, _) -> condition)
+            AnalysisDiagnostics.fromExpression name quantified (AnalysisAst.matchesEvent related)
+                EvaluationScope.Final (fun _ -> true) effect
+        let conditions = List.map read goals
         if (conditions |> List.distinctBy _.Name |> List.length) <> conditions.Length then
             fail "invalid_request" "Diagnostic goal names must be distinct."
         let plan = RecordedPlan.binding PolicyScope.Battle scenario.Actions ActionPolicy.Exhaustive
@@ -199,31 +196,27 @@ type RuntimeSession() =
                                     "pathsWithUnquantifiedDamage",Projection.intNode stats.PathsWithUnquantifiedDamage])
                 report.Counterexamples
         | "exact" ->
-            let combined : Constraint =
-                { Scope = EvaluationScope.Final; InWindow = fun _ -> true
-                  Predicate = fun context -> clauses |> List.forall (fun (_, clause, _) -> clause.Predicate context) }
-            let constraints =
-                if clauses |> List.exists (fun (_, _, quantified) -> quantified) then
-                    let assessable (context: EvaluationContext) =
-                        context.DamageCoverage.UnquantifiedContacts = 0
-                        || (clauses |> List.exists (fun (_, clause, quantified) -> not quantified && not (clause.Predicate context)))
-                    [{ combined with Predicate = assessable }]
-                else []
+            let configured : Constraint =
+                { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
             let exact =
                 { Settings = settings; Mode = ExactMode.Single (fun view -> Seq.tryHead view.Choices)
                   Limits = limits; Budget = { MaxAttempts = Some 5000; MaxSplits = Some 128 }
-                  Goal = combined; Constraints = constraints; Metric = (fun _ -> 0m)
+                  Goal = configured; Constraints = []; Metric = (fun _ -> 0m)
                   RetainLeaves = true }
-            let report = ExactAnalysis.run exact scenario |> unwrap
+            let report = ExactAnalysis.runAssessing (fun history -> AnalysisDiagnostics.assess conditions history, None) exact scenario |> unwrap
             let summary = report.Summary.Value
             let examples =
                 report.Leaves |> Seq.choose (AnalysisDiagnostics.fromExactLeaf scenario conditions)
                 |> Seq.distinctBy _.Reason |> Seq.toList
             result (Projection.obj ["complete",Projection.flag summary.IsComplete
+                                    "determinate",Projection.flag summary.IsDeterminate
                                     "success",Projection.rational summary.Success; "failure",Projection.rational summary.Failure
                                     "unexplored",Projection.rational summary.Unexplored; "error",Projection.rational summary.Error
                                     "policyRejected",Projection.rational summary.PolicyRejected
-                                    "constraintExcluded",Projection.rational summary.ConstraintExcluded])
+                                    "constraintExcluded",Projection.rational summary.ConstraintExcluded
+                                    "indeterminate",Projection.rational summary.Indeterminate; "total",Projection.rational summary.Total
+                                    "successLowerBound",Projection.rational summary.SuccessLowerBound
+                                    "successUpperBound",Projection.rational summary.SuccessUpperBound])
                 examples
         | _ -> fail "invalid_request" "Diagnostic mode must be seed or exact."
 

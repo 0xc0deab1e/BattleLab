@@ -134,7 +134,10 @@ try {
         goals: [{ ...diagnosticRequest.goals[0], requireQuantifiedDamage: true }] });
     assert.equal(unquantifiedGoal.counterexamples[0].reason, 'unquantified_damage');
     assert.deepEqual(unquantifiedGoal.statistics.failure, { numerator: '0', denominator: '1' });
-    assert.deepEqual(unquantifiedGoal.statistics.constraintExcluded, { numerator: '1', denominator: '1' });
+    assert.deepEqual(unquantifiedGoal.statistics.constraintExcluded, { numerator: '0', denominator: '1' });
+    assert.deepEqual(unquantifiedGoal.statistics.indeterminate, { numerator: '1', denominator: '1' });
+    assert.deepEqual(unquantifiedGoal.statistics.successLowerBound, { numerator: '0', denominator: '1' });
+    assert.deepEqual(unquantifiedGoal.statistics.successUpperBound, { numerator: '1', denominator: '1' });
     assert.deepEqual(unquantifiedGoal.counterexamples[0].replay.weight, { numerator: '1', denominator: '2' });
 
     const failedExact = await diagnostics({ ...diagnosticRequest, mode: 'exact',

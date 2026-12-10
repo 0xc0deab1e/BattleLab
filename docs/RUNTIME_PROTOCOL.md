@@ -32,7 +32,9 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 
 `diagnose_analysis`의 `goals`는 고유한 `name`과 `event`를 가진 1~16개 조건이다. `skill_used`는 `actorId`와 선택적 `skillId`, `status_applied`와 `status_removed`는 `actorId`와 `statusId`를 받는다. `unquantified_contact`는 전체 비정량 접촉을 센다. 각 조건의 `minimum`은 기본 1이고 `requireQuantifiedDamage`는 기본 거짓이다. 모드는 `seed` 또는 `exact`다. 두 모드 모두 문서의 `act`를 우선 사용한다. 계획 이후 Seed는 선택지를 탐색하고 Exact는 첫 유효 선택을 사용한다. 깊이는 0~5이고 최대 5,000노드를 방문한다. Exact는 최대 5,000번의 시도와 128번의 확률 분기를 사용한다.
 
-응답 `analysis_diagnostics`에는 재현용 `input`, `engine`, 기존 분석 집계에 기반한 `statistics`, 원인별 첫 `counterexamples`가 들어 있다. 반례는 조건 이름·판정·관련 사건과 사건 인덱스, 선택 경로, Seed 또는 순서가 있는 정확 확률 분기를 포함한다. 사건 인덱스는 해당 경로의 접두부에서 0부터 센다. 정확 분기의 `weight`는 대표 경로 하나의 질량이다. `statistics.failure`는 Exact에서 조건을 평가해 실패한 모든 분기의 집계다. 정량 피해를 요구할 때 비정량 분기는 `constraintExcluded`에 집계되며 대표 사례는 `unquantified_damage`로 표시한다. 선택 한도에 도달한 접두부는 분석 범위 안에서 평가한다. 필요한 탐색이 중단된 경우에는 `limit_reached`를 반환한다.
+응답 `analysis_diagnostics`에는 재현용 `input`, `engine`, 기존 분석 집계에 기반한 `statistics`, 원인별 첫 `counterexamples`가 들어 있다. 반례는 조건 이름·판정·관련 사건과 사건 인덱스, 선택 경로, Seed 또는 순서가 있는 정확 확률 분기를 포함한다. 사건 인덱스는 해당 경로의 접두부에서 0부터 센다. 정확 분기의 `weight`는 대표 경로 하나의 질량이다.
+
+Exact에서 목표 판정이 불가능한 분기는 `indeterminate`에 집계한다. 정량 피해를 요구했을 때 미산정 피해는 `unquantified_damage` 반례로 표시한다. `constraintExcluded`는 명시적 제약에 의해 제외된 분기, `failure`는 판정 가능한 조건 실패다. `total`은 성공, 실패, 미확정, 제약 제외, 정책 거부, 미탐색 및 실행 오류의 질량을 합한다. `successLowerBound`는 확인한 성공 질량이며 상한에는 미확정·미탐색·오류 질량을 더한다. `complete`는 탐색과 실행의 완료, `determinate`는 완료와 미확정 질량 0을 뜻한다. 선택 한도에 도달한 접두부는 분석 범위 안에서 평가한다. 필요한 탐색이 중단된 경우에는 `limit_reached`를 반환한다.
 
 시뮬레이션과 결정은 변경하지 않고 새 값을 등록하므로, 같은 `decisionId`에 재제출하거나 다른 행동을 제출할 수 있다. 제출 오류도 기존 결정을 유지한다. ID는 Worker 또는 Native 프로세스 인스턴스에 묶이며 프로세스 밖 저장이나 재시작 후 재사용 대상에서 제외한다. 해제는 다른 분기에 영향을 주지 않는다. 최대 256개를 보관하므로 다 쓴 ID는 해제한다. 데모 실행 경계는 요청 200만 문자, 합산 DSL 25만 문자, 문서 1~256개, DSL 중첩 128단계, 전투 32개 객체와 250턴으로 제한한다. 문서 개수는 Runtime과 웹이 [공통 설정](../contracts/dsl-limits.json)에서 읽는다.
 
