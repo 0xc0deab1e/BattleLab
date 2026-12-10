@@ -45,7 +45,7 @@
         "observations/resonance-hanbyul-lee.md",
         "observations/chain-audit-gv1-11-801.md"
       ],
-      "scope": "S1 최대 HP 비례와 최고 공격력 협공 요청·아군 게이지, S2 해제·면역·중첩 저항·버스트 회복, S3 반응 차단·저항 무시 게이지/강화 불가, 성장 및 장비 발동; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
+      "scope": "S1 최대 HP 비례와 최고 공격력 협공 요청·아군 게이지, S2 해제·면역·중첩 저항·버스트 회복·B3 지속성 아군 궁극기 CT 감소, S3 반응 차단·저항 무시 게이지/강화 불가, 성장 및 장비 발동; 체인 Finisher (1개 원본 역할 효과, 일반 타격 비정량, 마무리 정량)",
       "evidence": [
         {
           "rule": "단계별 계수·타격 클립, 상태 적용 및 스킬 효과",
@@ -69,14 +69,7 @@
           "required": "장비 수치 조립·관측",
           "impact": "해당 효과는 시뮬레이션하지 않음",
           "observation": "observations/resonance-hanbyul-lee.md"
-        },
-        {
-          "subject": "dynamic-ultimate-cooldown",
-          "specification": "B3 지속성 아군 각자의 필살기 쿨타임 감소",
-          "missing": "대상 필살기 ID를 런타임으로 발견해 감소",
-          "required": "대상 필살기 ID를 런타임으로 발견해 감소",
-          "impact": "해당 효과는 시뮬레이션하지 않음",
-          "observation": "observations/resonance-hanbyul-lee.md"
+
         }
       ]
     },

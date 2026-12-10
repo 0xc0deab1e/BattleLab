@@ -1,4 +1,4 @@
-; GV 1.11.801: 10003/10103/10203, CP_4/5/6_03. The +10 broken-target damage modifier is unsupported.
+; GV 1.11.801: 10003/10103/10203, CP_4/5/6_03. The 6-star +10 active-Break +100‰ damage-rate bonus remains unsupported: no generic gear-to-formula target-conditional rate hook.
 ; Selected attacks only: a quantified critical attack_hit reserves one CP effect for after-action execution.
 ; No inference from contact-only attacks, chain criticals, or unverified automatic actions.
 (equipment talisman-rogues-charm

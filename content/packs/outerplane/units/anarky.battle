@@ -68,6 +68,8 @@
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300))))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   ; 2000116_chain_1_1: Companion, after the participant attack.
+   (effect chain-role-1 (when (> chain_position 0) (targets allies (lower_cooldown (equipped_ultimate) 1))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
    (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
    (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 200 2 reuse) (hit 200 1 reuse) (hit 400 1 reuse) (attack_rate (stat actor defense) 1300)))))

@@ -20,3 +20,8 @@ S1과 S3의 공격력 기반 피해율에 소유자의 유효 방어력 × 200�
 ## D8 전용장비 강화 단계
 
 GV 1.11.801의 [장비 2000021](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json)은 기본 패시브 `2000021`을 +10의 `2100021`로 교체한다. [패시브 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json)은 피격 시 자신 행동 게이지 +10%p/+15%p를 각각 명시한다. 기본 ID와 명시 강화 +10을 함께 입력해도 +10 별칭과 같은 단일 Trigger가 적용되며, 기본/+9의 +10%p와 중복되지 않는다. 이전 장착 ID와 기존 피격 문맥은 유지한다.
+
+
+## D9 Find Weakness 부분 반영
+
+GV 1.11.801 원본 `2000021_chain_1_1`의 피해율 500‰와 활성 Break 조건을 반영했다. 마지막 순번 Finisher의 참가 공격 및 해당 WG 정산 뒤 살아 있는 아군 전체에 2턴 효과를 부여한다. 소비는 이 유닛의 기존 정수 피해 요청에만 연결했다. 접촉만 구현된 공격, 고정 피해와 DoT, 미연결 아군의 정수 피해에는 증폭을 적용하지 않는다. 조건·지속시간은 합성 회귀로 확인했으며 실제 게임 동시 부여·중첩은 미확인이다.

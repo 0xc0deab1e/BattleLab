@@ -377,15 +377,53 @@ def ledger(directory):
             raise ValueError(f"changed D8 observation anchor: {name}:{anchor}")
         add(key, 9, f"{name}:{anchor}", target, scope, ids, state, cause, contract, need, verify, dependencies)
 
+    # D9: original role activation is distinct from the bounded damage consumers.
+    d9_ref = "../../../../docs/OUTERPLANE_D9_C7_CONTENT.md"
+    d9_doc = directory / d9_ref
+    if d9_doc.is_file():
+        add("chain-role-anarky", 10, d9_ref + ":구현/아나키", "anarky", "Companion",
+            "2000116_chain_1_1", "resolved", "none", "C7.2 equipped_ultimate",
+            "참가 공격 뒤 아군 각자의 등록 궁극기만 CT -1; 형태·사망 아군 게임 경계는 미확인",
+            "AnarkyGv801Tests: 슬롯이 다른 궁극기, 미정의 및 비참가 대조")
+        for slug, raw, timing in [
+            ("dianne", "2000074_chain_1_1", "첫 참가 공격 완료"),
+            ("viella", "2000108_chain_1_1", "첫 참가 공격 완료"),
+            ("eternal", "2000043_chain_1_1", "Companion 참가 공격 완료"),
+            ("sigma", "2000052_chain_1_1", "Companion 참가 공격 완료"),
+            ("hanbyul-lee", "2000021_chain_1_1", "마지막 Finisher 타격 완료"),
+        ]:
+            add("chain-role-" + slug, 10, d9_ref + ":구현/Find Weakness", slug, timing,
+                raw, "partial", "engine", "C7.1 is_break_active + 요청별 damage_rate",
+                "아군 2턴, 활성 Break 대상 +50%를 연결한 7종의 정량 공격에 적용; 미연결 아군 및 다른 피해 종류 보류",
+                "실제 활성 Break 진입 전·후, 체인 참가 위치와 피해 대상별 차이",
+                "공통 장비·아군 상태에서 모든 적용 대상의 피해율을 조건부 공급하는 계약 및 중첩 관측")
+        for slug, raw in [("dahlia", "2000068_chain_1_1"), ("epsilon", "2000070_chain_1_1")]:
+            add("chain-role-" + slug, 10, d9_ref + ":보류/달리아·엡실론", slug, "Starter 상태 부여",
+                raw, "open", "source_conflict", "C7.1 조회 가능 / 원본 시작과 공개 공격 후 충돌",
+                "다른 체인 역할로 받은 상태의 정량 소비만 지원. 자신의 부여 시점은 미구현",
+                "첫 참가자 본인 타격과 첫 후속 참가 타격의 활성 Break 피해를 각각 비교")
+        add("talisman-rogues-charm", 10, d9_ref + ":보류/도적", "talisman-rogues-charm", "6★ +10",
+            "BID_OOPART_CP_6_03_lv10", "open", "engine", "C7.1 조회 가능 / 공통 장비 피해율 미지원",
+            "활성 Break 대상 +10%를 기존 공식 피해율에 전달할 장비 계약이 필요. 치명 CP 별개",
+            "활성 Break 전·후와 미장착/6★ +9/+10의 실제 공식 피해 비교")
+        for key, name, amount in [
+            ("talisman-tacticians-charm", "전술가", "AP 10/15/20/30"),
+            ("talisman-sages-advantage", "현자", "CP 5/7/10"),
+        ]:
+            add(key, 10, d9_ref + ":보류/" + name, name, "상성 자원 지급", "", "open", "engine",
+                "C7.3 공식 피해 사건 조회 / SKILL_START 및 정산 단위 미확정",
+                amount + " 원본 보존, 타격 후/대상마다 지급하지 않음",
+                "자연 및 강제 우위, 광역 혼합, 자동 행동의 실제 지급량과 스킬 시작 경계")
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields
-        if key.startswith("chain-role-") and key[11:] in FIND:
+        if key.startswith("chain-role-") and key[11:] in FIND and e.priority < 10:
             c, dependencies = ("C4 per-target damage / active Break query",
                                "기존 브레이크 전이·잔여 수명과 독립된 읽기 조건")
         elif key.startswith("chain-role-") and key[11:] in MARKED:
             c, dependencies = ("C4 target policy + damage policy", "Marked 실제 대상 선택·동률·반응 우선순위 실측")
-        elif key == "chain-role-anarky":
+        elif key == "chain-role-anarky" and e.priority < 10:
             c, dependencies = ("C3/C6 effect targeting / current Ultimate", "장착/형태 변경 시 실제 궁극기 슬롯의 해석")
         elif key in ENGINE_DEPENDENCIES and e.priority < 9:
             c, dependencies = ENGINE_DEPENDENCIES[key]

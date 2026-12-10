@@ -197,3 +197,40 @@ let authoredEquipmentRankAndLegacyAliasAgree (slug: string) (equipment: string) 
         (act e hit h))"""
     eq (Rational.ofInt ownerGauge) result.State.Units["h"].Gauge
     eq (Rational.ofInt otherEnemyGauge) result.State.Units["witness"].Gauge
+
+[<TestCase(1, 0)>]
+[<TestCase(5, 1)>]
+[<TestCase(5, 2)>]
+[<TestCase(1, 3)>]
+[<TestCase(5, 3)>]
+let resonanceStarShineLowersEarthUltimatesOnlyAtBurstThree level burst =
+    let variant = if burst = 0 then "" else $" (burst {burst})"
+    let result = runCharacter "resonance-hanbyul-lee" $"""
+(unit earth-ally (element earth) (ultimate comet) (stats (speed 1) (max_hp 90000))
+  (skill basic (slot 1) (input_targets none))
+  (skill comet (slot 2) (input_targets none)))
+(unit water-ally (element water) (ultimate nova) (stats (speed 1) (max_hp 90000))
+  (skill basic (slot 1) (input_targets none))
+  (skill nova (slot 3) (input_targets none)))
+(unit earth-bare (element earth) (stats (speed 1) (max_hp 90000))
+  (skill basic (slot 1) (input_targets none)))
+(unit primer (element earth) (ultimate meteor) (stats (speed 1) (max_hp 90000))
+  (skill meteor (slot 3) (input_targets none))
+  (skill prime (input_targets none)
+    (effect mark (sequence
+      (targets enemies (set_cooldown (equipped_ultimate) 4))
+      (targets enemies (set_cooldown (skill_slot 1) 7))
+      (targets self (set_cooldown (equipped_ultimate) 4))))))
+(scenario (seed 17) (max_turns 2)
+  (fighter h resonance-hanbyul-lee blue (growth 5) (ap 140) (gauge 99) (levels (star-shine {level})))
+  (fighter a earth-ally blue) (fighter w water-ally blue)
+  (fighter b earth-bare blue) (fighter e primer red (gauge 100))
+  (act e prime) (act h star-shine{variant}))"""
+    let cooldowns id = result.State.Units[id].Cooldowns
+    let reduction = if burst = 3 then 1 else 0
+    eq (3 - reduction) (cooldowns "h").["sparkling-spectrum"]
+    eq 6 (cooldowns "h").["angel-attack"]
+    eq (Map ["basic", 7; "comet", 4 - reduction]) (cooldowns "a")
+    eq (Map ["basic", 7; "nova", 4]) (cooldowns "w")
+    eq (Map ["basic", 7]) (cooldowns "b")
+    eq (Map ["meteor", 3]) (cooldowns "e")

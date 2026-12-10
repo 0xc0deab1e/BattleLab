@@ -5,31 +5,31 @@
 
  (skill feast-of-the-dead (slot 1) (display_name 죽은 자의 연회)
    (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
-   (effect attack (targets chosen (integer_damage 830 roll (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse))))
+   (effect attack (targets chosen (integer_damage 830 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse))))
    (effect defense (each (contacts action) (attempt outerplane-defense-down 70% normal check (apply outerplane-defense-down))))
-   (level 2 (effect attack (targets chosen (integer_damage 930 roll (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse))))
+   (level 2 (effect attack (targets chosen (integer_damage 930 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse))))
      (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
      (targets (contacts action) (wg_damage 2)))))
    (level 3 (effect defense (each (contacts action) (attempt outerplane-defense-down 85% normal check (apply outerplane-defense-down)))))
-   (level 4 (effect attack (targets chosen (integer_damage 1080 roll (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse)))))
-   (level 5 (effect attack (targets chosen (integer_damage 1180 roll (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse)))) (effect defense (each (contacts action) (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down)))))
+   (level 4 (effect attack (targets chosen (integer_damage 1080 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1180 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 400 1 reuse) (hit 300 1 reuse)))) (effect defense (each (contacts action) (attempt outerplane-defense-down 100% normal check (apply outerplane-defense-down)))))
    (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
      (targets (contacts action) (wg_damage 1)))))
 
  (skill fools-paradise (slot 2) (display_name 어리석은 자의 낙원) (cooldown 4)
    (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
    (effect preattack (when (> burst_level 0) (targets self (apply outerplane-effectiveness-up))))
-   (effect attack (if (= burst_level 1) (targets chosen (integer_damage 1800 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 1800 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2430 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1200 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0))))))))))
+   (effect attack (if (= burst_level 1) (targets chosen (integer_damage 1800 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 1800 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2430 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1200 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0))))))))))
    (effect dispel (when (< burst_level 3) (each (contacts action)
      (attempt buff_dispel 85% normal check (clear_buffs 1)))))
    (effect burn (each (contacts action) (attempt eternal-burn-marker 85% normal check (apply eternal-burn-marker))))
    (effect earth (each (where (contacts action) (element_is target earth))
      (attempt outerplane-attack-down skip normal check (apply outerplane-attack-down))))
-   (level 2 (effect attack (if (= burst_level 1) (targets chosen (integer_damage 1900 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 1900 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2530 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1300 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
+   (level 2 (effect attack (if (= burst_level 1) (targets chosen (integer_damage 1900 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 1900 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2530 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1300 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))))))) (effect source-wg (targets (contacts action) (wg_damage 2))))
    (level 3 (cooldown 3))
    (level 4 (effect dispel (when (< burst_level 3) (each (contacts action)
      (attempt buff_dispel 85% normal check (clear_buffs 2))))))
-   (level 5 (effect attack (if (= burst_level 1) (targets chosen (integer_damage 2100 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 2100 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2730 roll (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1500 roll (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))))))) (effect dispel (when (< burst_level 3) (each (contacts action)
+   (level 5 (effect attack (if (= burst_level 1) (targets chosen (integer_damage 2100 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 2) (targets chosen (integer_damage 2100 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (if (= burst_level 3) (each chosen (attack_variant enhanced) (integer_damage 2730 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 1000 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))) (targets chosen (integer_damage 1500 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 450 1 reuse) (hit 550 1 reuse) (damage_rate (if (= burst_level 3) 300 (if (= burst_level 2) 800 (if (= burst_level 1) 500 0)))))))))) (effect dispel (when (< burst_level 3) (each (contacts action)
      (attempt buff_dispel 100% normal check (clear_buffs 2)))))
      (effect burn (each (contacts action) (attempt eternal-burn-marker 100% normal check (apply eternal-burn-marker)))))
    (burst 1 80 0 (input_targets enemies 1))
@@ -39,7 +39,7 @@
 
  (skill cannot-live-forever (slot 3) (display_name 영원히 살 수는 없어) (cooldown 5)
    (input_targets (if (>= (target_count enemies) 2) (targets enemies 2) (targets enemies 1)))
-   (effect attack (targets chosen (integer_damage 1570 roll (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse))))
+   (effect attack (targets chosen (integer_damage 1570 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse))))
    (effect debuffs (each enemies
      (chance 85% (sequence
        (attempt outerplane-defense-down skip normal check
@@ -49,7 +49,7 @@
        (sequence))
      (attempt outerplane-heal-block 85% normal check
        (sequence (apply outerplane-heal-block)))))
-   (level 2 (effect attack (targets chosen (integer_damage 1670 roll (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
+   (level 2 (effect attack (targets chosen (integer_damage 1670 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect debuffs (each enemies
      (chance 100% (sequence
        (attempt outerplane-defense-down skip normal check
@@ -60,7 +60,7 @@
      (attempt outerplane-heal-block 100% normal check
        (sequence (apply outerplane-heal-block))))))
    (level 4 (cooldown 4))
-   (level 5 (effect attack (targets chosen (integer_damage 1870 roll (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse)))) (effect debuffs (each enemies
+   (level 5 (effect attack (targets chosen (integer_damage 1870 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 300 1 reuse) (hit 47 3 reuse) (hit 140 3 reuse) (hit 140 1 reuse)))) (effect debuffs (each enemies
      (chance 100% (sequence
        (attempt outerplane-defense-down skip normal check
          (sequence (apply outerplane-defense-down) (extend_status outerplane-defense-down 1)))
@@ -103,12 +103,14 @@
  (unlock (equipment eternal-ee-plus10) feast-of-the-dead
    (trigger eternal-gear-effectiveness entered_battle owner 1
      (targets self (apply eternal-gear-effectiveness))))
- ; chain-dependencies: outerplane-chain-transcendent-wg
+ ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-find-weakness-formula
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))
    (effect chain-contact (targets enemies (attack_contact)))
    (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))
+   ; 2000043_chain_1_1: GV 1.11.801 role finish after attack and WG.
+   (effect chain-find-weakness (when (> chain_position 0) (targets allies (apply outerplane-chain-find-weakness-formula))))
    (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))
    (level 2 (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))
    (level 3)

@@ -24,7 +24,8 @@
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-speed-down",
         "outerplane/dahlia-burst-shield",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-chain-find-weakness-formula"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -38,7 +39,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
-      "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (시작/공격 후 자료 충돌로 자신의 부여는 보류)",
       "observations": [
         "observations/dahlia.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -58,6 +59,7 @@
         }
       ],
       "limitations": [
+        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
         "게임 실측 대조 없음. B2의 대상 적중·빙결 판정과 원본의 장비·성장 범위는 미확인."
       ],
       "omissions": [

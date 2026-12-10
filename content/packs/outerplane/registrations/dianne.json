@@ -23,7 +23,8 @@
         "outerplane/outerplane-debuff-immunity",
         "outerplane/dianne-growth-speed",
         "outerplane/outerplane-sustained-recovery",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/outerplane-chain-find-weakness-formula"
       ],
       "implementation": "Partial",
       "verification": "Untested",
@@ -37,7 +38,7 @@
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000074.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
-      "scope": "공격, AG, 대상 최대 HP 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP·지속 회복, 초월 속도·AP 및 전용장비 AG; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "공격, AG, 대상 최대 HP 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP·지속 회복, 초월 속도·AP 및 전용장비 AG; 체인 Starter (Find Weakness 역할 부분 반영, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
       "observations": [
         "observations/dianne.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -57,6 +58,7 @@
         }
       ],
       "limitations": [
+        "Find Weakness 피해율 보정은 이 유닛의 정수 산식에 연결했고 다른 미연결 유닛·고정 피해·DoT 등에는 적용되지 않습니다.",
         "실게임 대조 미실시. B3의 접촉당 AG는 별도 피해 발동 원본 행 없이 유지."
       ],
       "omissions": [

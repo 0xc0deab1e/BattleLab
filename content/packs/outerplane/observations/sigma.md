@@ -7,3 +7,8 @@
 - Tower Administrator is represented by its permanent marker; Tower-only boosts require an encounter tag and are not globally added. Team attack growth is +5% at 4–5 stars, replaced by +10% at 6, and 6 stars enter with +25 AP, with no assembled owner duplication. Chain, WG and the separate dual effect are not modeled.
 
 - Raw per-hit IDs and SKILL_FINISH display +10/+20 rows describe the same four-target total: Korean level text specifies 2.5/5%p per damaged target. The DSL counts distinct damage recipients rather than repeating the full amount for each clip or adding the fixed total again. Absorption/miss edge timing remains to be observed.
+
+
+## D9 Find Weakness 부분 반영
+
+GV 1.11.801 원본 `2000052_chain_1_1`의 피해율 500‰와 활성 Break 조건을 반영했다. 순번과 무관한 Companion의 참가 공격 및 해당 WG 정산 뒤 살아 있는 아군 전체에 2턴 효과를 부여한다. 소비는 이 유닛의 기존 정수 피해 요청에만 연결했다. 접촉만 구현된 공격, 고정 피해와 DoT, 미연결 아군의 정수 피해에는 증폭을 적용하지 않는다. 조건·지속시간은 합성 회귀로 확인했으며 실제 게임 동시 부여·중첩은 미확인이다.

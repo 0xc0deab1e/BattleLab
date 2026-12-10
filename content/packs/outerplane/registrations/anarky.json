@@ -42,7 +42,7 @@
         "https://annoucements.outerplane.major7.kr/2026/07/13/07-14tue-update-notice/"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 44ddcafa",
-      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Companion (0개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "단계별 스킬·공격·버스트 및 확인된 성장·전용장비; 체인 Companion (1개 원본 역할 효과: 아군별 궁극기 CT −1, 일반 타격 정량)",
       "evidence": [
         {
           "rule": "고정 원본 스킬·효과·장비 및 공개 툴팁 교차 대조",
@@ -52,11 +52,11 @@
       "limitations": [],
       "omissions": [
         {
-          "subject": "WG·CP·체인·연계 실행",
-          "specification": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
-          "missing": "WG·CP·체인·연계 실행",
-          "required": "범용 엔진 기능 또는 인게임 관측",
-          "impact": "WG·CP 변화와 체인 스킬은 전투 계약에 포함되지 않는다.",
+          "subject": "체인 모드별 자격과 자동 연계 순서",
+          "specification": "체인 참가 공격과 WG/CP 정산, 아군 각자의 궁극기 CT 1턴 감소",
+          "missing": "모드별 자격 및 사망 아군·형태 전환의 실제 처리",
+          "required": "인게임 관측",
+          "impact": "명시적으로 구성한 일반 체인에서만 확인된 범위를 실행한다.",
           "observation": "observations/anarky.md"
         },
         {

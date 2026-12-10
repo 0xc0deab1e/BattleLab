@@ -30,7 +30,9 @@
    (level 5 (effect cleanse (targets allies (clear_debuffs 2))))
    (burst 1 60 0)
    (burst 2 100 3)
-   (burst 3 140 5))
+   ; 2700021_U_3: Star Shine B3 finish, Earth allies including the caster.
+   (burst 3 140 5
+     (effect burst-earth-ultimate (targets (where allies (element_is target earth)) (lower_cooldown (equipped_ultimate) 1)))))
 
  (skill sparkling-spectrum (slot 3) (display_name "반짝반짝 ☆ 스펙트럼") (input_targets none) (skill_class attack)
    (cooldown 5) (damage_policy area allow_revival (suppress_responses counter revenge swift_response))

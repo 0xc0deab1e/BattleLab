@@ -1,0 +1,23 @@
+{
+  "seed": "23",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "r": 8489,
+    "d": 7326,
+    "u": 10000,
+    "v": 10000,
+    "e": 9550,
+    "f": 9600
+  },
+  "skills": [
+    "soften",
+    "d9-find",
+    "chain-strike",
+    "chain-strike",
+    "chain-strike",
+    "chain-strike"
+  ]
+}
