@@ -1,0 +1,16 @@
+{
+  "seed": "13",
+  "turns": "1",
+  "outcome": {"kind": "ongoing"},
+  "hp": {
+    "base": 692,
+    "explicit": 692,
+    "legacy": 692,
+    "both": 692,
+    "observer": 1000,
+    "defense-low": 4158,
+    "defense-ranked": 4158,
+    "defense-assembled": 4158
+  },
+  "skills": ["wait"]
+}

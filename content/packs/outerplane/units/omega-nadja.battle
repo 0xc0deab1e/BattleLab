@@ -58,7 +58,9 @@
  
    (effect source-wg (targets (contacts action) (wg_damage 2))))
  (passive (trigger infection-trigger attack_hit owner (per_action 1) (when (and (event_action_kind selected) (or (has_status event_target omega-nadja-infection) (has_status event_target omega-nadja-infection-deep)))) (targets enemies) (target_contract replace) (boundary after_action) (eligibility living true true) (use_skill species-extinction-protocol effect)))
- (equipment_max_hp omega-nadja-ee 35%)
+ (equipment_family omega-nadja-ee
+  (alias omega-nadja-ee-plus10 10)
+  (max_hp self-max-hp 0 35%))
  (unlock (growth 4) feeding-frenzy (trigger omega-nadja-growth-4 entered_battle owner 1 (sequence (each (where enemies (element_is target light)) (apply_for omega-nadja-infection 1)) (each (highest enemies speed) (apply_for omega-nadja-infection 1)))))
  (unlock (growth 4 manual) feeding-frenzy (trigger omega-nadja-growth-4manual entered_battle owner 1 (sequence (each self (apply omega-nadja-growth-effectiveness)))))
  (unlock (growth 5) feeding-frenzy (trigger omega-nadja-growth-5 entered_battle owner 1 (sequence (targets self (ap 50)) (each allies (apply omega-nadja-growth-resilience)))))

@@ -1,6 +1,8 @@
 (unit demiurge-drakhan
  (growth_range 3 6)
- (equipment_max_hp demiurge-drakhan-ee-plus10 35%)
+ (equipment_family demiurge-drakhan-ee
+  (alias demiurge-drakhan-ee-plus10 10)
+  (max_hp self-max-hp 10 35%))
  (stats (speed 111) (max_hp 9406) (attack 2033) (defense 1764)
    (critical_rate 15%) (critical_damage 180%) (damage_increase 6%)
    (effectiveness 80) (resilience 209))

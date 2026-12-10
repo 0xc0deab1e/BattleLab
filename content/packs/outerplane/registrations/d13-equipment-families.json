@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d13-equipment-families",
+      "file": "scenarios/d13-equipment-families.battle",
+      "definitions": ["outerplane/omega-nadja", "outerplane/gnosis-domine"],
+      "description": "D13 합성 회귀: 오메가 나쟈의 기본 HP와 그노시스 도미네의 +10 방어력 장비 계열을 비교합니다."
+    }
+  ]
+}
