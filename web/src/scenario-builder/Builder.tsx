@@ -6,6 +6,7 @@ import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '.
 import { mergeDocuments } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, ownedParticipant, saveDraft, statFields, type Draft, type Participant } from './draft';
+import { GoalAnalysis, type GoalRequest, type GoalResult } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
@@ -14,6 +15,7 @@ type Props = {
     documents: Document[]; busy: boolean;
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
+    analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
     accountRequest: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
     execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch', library?: LibraryUse) => void;
     openSource: (location: Catalog['units'][number]['location'], source?: Document) => void;
@@ -375,5 +377,10 @@ export function Builder(props: Props) {
                 <p className="muted">빌더 실행은 검증한 콘텐츠와 생성한 DSL을 사용합니다. DSL 편집기로 연 문서는 독립적으로 편집됩니다.</p>
             </div>
         </section>
+        <GoalAnalysis actors={draft.participants.map(row => ({ id: row.id, team: row.team, name: nameOf(row.definition),
+            skills: catalog?.units.find(unit => unit.id === row.definition)?.skills ?? [] }))} statuses={catalog?.statuses ?? []}
+            documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
+                ? planSet ?? executionSet : undefined}
+            planned={!!planSet} busy={busy} run={props.analyze} save={(file, source) => setWarning(download(file, source))}/>
     </div>;
 }

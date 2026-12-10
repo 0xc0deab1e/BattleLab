@@ -7,6 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
+import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 
@@ -1093,6 +1094,9 @@ try {
     await retry.locator('#batch').click();
     await retry.getByText('안전 한도 도달', { exact: true }).waitFor();
     await retry.close();
+
+    await verifyAnalysisUi(browser, url, native);
+    console.log('Chromium goal analysis workflow and Native replay verified');
 
     console.log(JSON.stringify({
         browser: browser.version(), os: platform() + ' ' + release(), cpu: cpus()[0].model,

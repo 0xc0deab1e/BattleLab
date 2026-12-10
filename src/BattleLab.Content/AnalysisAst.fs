@@ -2,11 +2,20 @@ namespace BattleLab.Content
 
 open BattleLab.Engine
 
+type StatusStackChangePattern =
+    { ActorId: string
+      StatusId: string
+      SourceId: string option
+      InstanceId: int64 option
+      Before: int option
+      After: int option }
+
 [<RequireQualifiedAccess>]
 type EventPattern =
     | SkillUsed of actorId: string * skillId: string option * kind: ActionKind option
     | StatusApplied of targetId: string * statusId: string
     | StatusRemoved of targetId: string * statusId: string
+    | StatusStacksChanged of StatusStackChangePattern
     | HpChanged of targetId: string
     | BreakEntered of targetId: string
     | BreakRecovered of targetId: string
@@ -23,6 +32,12 @@ type EventRange =
     | Between of first: EventOccurrence * last: EventOccurrence
 
 [<RequireQualifiedAccess>]
+type StatusValueSelection =
+    | Only
+    | Source of actorId: string
+    | Instance of instanceId: int64
+
+[<RequireQualifiedAccess>]
 type StateValue =
     | Hp of actorId: string
     | Ap of actorId: string
@@ -30,6 +45,9 @@ type StateValue =
     | Gauge of actorId: string
     | Cooldown of actorId: string * skillId: string
     | StatusCount of actorId: string * statusId: string
+    | StatusCountFrom of actorId: string * statusId: string * sourceId: string
+    | StatusStackSum of actorId: string * statusId: string * sourceId: string option
+    | StatusValue of actorId: string * statusId: string * selection: StatusValueSelection
     | Stat of actorId: string * ModifierStat
 
 [<RequireQualifiedAccess>]
@@ -71,6 +89,12 @@ module AnalysisAst =
         | EventPattern.StatusApplied(target, status), StatusApplied(id, statusId, _)
         | EventPattern.StatusRemoved(target, status), StatusRemoved(id, statusId, _, _) ->
             target = id && status = statusId
+        | EventPattern.StatusStacksChanged expected, StatusStacksChanged(id, status, before, after) ->
+            expected.ActorId = id && expected.StatusId = status
+            && Option.forall ((=) after.SourceId) expected.SourceId
+            && Option.forall ((=) after.InstanceId) expected.InstanceId
+            && Option.forall ((=) before.Stacks) expected.Before
+            && Option.forall ((=) after.Stacks) expected.After
         | EventPattern.HpChanged target, HpChanged change -> target = change.TargetId
         | EventPattern.BreakEntered target, BreakEntered id
         | EventPattern.BreakRecovered target, BreakRecovered id -> target = id
@@ -98,6 +122,10 @@ module AnalysisAst =
     let private stateValue (context: EvaluationContext) field =
         let unit actor read = Map.tryFind actor context.State.Units |> Option.map read
         let scalar actor read = unit actor (read >> Rational.ofInt)
+        let instances actor status =
+            unit actor (fun unit -> Map.tryFind status unit.Statuses |> Option.defaultValue [])
+        let fromSource source =
+            List.filter (fun (instance: StatusInstance) -> Option.forall ((=) instance.SourceId) source)
         match field with
         // An event boundary retains the last settled state and an event prefix.
         | _ when context.End = Some PathEnd.EventBoundary -> None
@@ -112,7 +140,21 @@ module AnalysisAst =
         | StateValue.Gauge actor -> unit actor _.Gauge
         | StateValue.Cooldown(actor, skill) -> scalar actor (fun unit -> defaultArg (Map.tryFind skill unit.Cooldowns) 0)
         | StateValue.StatusCount(actor, status) ->
-            scalar actor (fun unit -> Map.tryFind status unit.Statuses |> Option.map List.length |> Option.defaultValue 0)
+            instances actor status |> Option.map (List.length >> Rational.ofInt)
+        | StateValue.StatusCountFrom(actor, status, source) ->
+            instances actor status |> Option.map (fromSource (Some source) >> List.length >> Rational.ofInt)
+        | StateValue.StatusStackSum(actor, status, source) ->
+            instances actor status
+            |> Option.map (fromSource source >> List.sumBy (fun instance -> bigint instance.Stacks))
+            |> Option.bind (fun total -> Rational.tryCreate total 1I)
+        | StateValue.StatusValue(actor, status, selection) ->
+            instances actor status |> Option.bind (fun current ->
+                let selected =
+                    match selection with
+                    | StatusValueSelection.Only -> current
+                    | StatusValueSelection.Source source -> fromSource (Some source) current
+                    | StatusValueSelection.Instance id -> current |> List.filter (fun instance -> instance.InstanceId = id)
+                match selected with [instance] -> Some instance.Value | _ -> None)
         | StateValue.Stat(actor, stat) -> unit actor (fun unit -> EffectiveStats.value context.State unit stat)
 
     let tryValue expression (context: EvaluationContext) =
