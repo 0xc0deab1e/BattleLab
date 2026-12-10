@@ -1095,6 +1095,7 @@ module Dsl =
                 | "passive", [_] | "passive", [_;_] | "unlock", [_;_;_] | "stats", _ | "element", _
                 | "battle_type", [_] | "combat_tags", _ | "innate_immunity", _ | "ultimate", [_] | "growth_range", [ _; _ ]
                 | "assist_skill", [_] | "wg_bonus", [_;_] | "wg_modifier", ([_;_] | [_;_;_])
+                | "equipment_family", _ :: _
                 | "equipment_max_hp", [ _; _ ] | "equipment_defense", [ _; _ ] | "ally_growth_max_hp", [ _; _ ] -> None
                 | _ -> fail item "Expected skill, passive or unlock")
         let declarations = orderedSkills |> unique "skill"
@@ -1277,6 +1278,43 @@ module Dsl =
                     if bonus.Numerator < 0I then fail amount "Equipment bonus cannot be negative"
                     Some(atom id, id, bonus)
                 | _ -> None) |> unique field
+        let equipmentMaxHp = equipmentStat "equipment_max_hp"
+        let equipmentDefense = equipmentStat "equipment_defense"
+        let equipmentFamilies =
+            let read (baseId, rows) =
+                let aliases, stats = rows |> List.partition (fun row -> fst(parts row) = "alias")
+                let aliasRows =
+                    aliases |> List.map (fun row ->
+                        match parts row with
+                        | "alias", [id; rank] -> atom id, id, natural rank
+                        | _ -> fail row "Expected alias ID ENHANCEMENT")
+                let members = (atom baseId, baseId, 0) :: aliasRows
+                for legacy in [equipmentMaxHp; equipmentDefense] do
+                    members
+                    |> List.choose (fun (id, node, rank) ->
+                        Map.tryFind id legacy |> Option.map (fun bonus -> rank, node, bonus))
+                    |> unique "legacy equipment stat enhancement"
+                    |> ignore
+                let statStages =
+                    stats |> List.map (fun row ->
+                        match parts row with
+                        | (("max_hp" | "defense") as stat), [key; rank; amount] ->
+                            let kind = if stat = "max_hp" then EquipmentStaticStat.MaxHp else EquipmentStaticStat.Defense
+                            let bonus = ratio amount
+                            if bonus.Numerator < 0I then fail amount "Equipment bonus cannot be negative"
+                            (kind, atom key), (natural rank, rank, bonus)
+                        | _ -> fail row "Expected max_hp or defense KEY MIN_ENHANCEMENT RATE")
+                    |> List.groupBy fst
+                    |> List.map (fun (stat, stages) -> stat, stages |> List.map snd |> unique "equipment stat enhancement")
+                    |> Map.ofList
+                atom baseId, { Aliases = unique "equipment alias" aliasRows; StatStages = statStages }, members
+            let families =
+                children |> List.choose (fun row ->
+                    match parts row with
+                    | "equipment_family", id :: rows -> Some(read (id, rows))
+                    | _ -> None)
+            families |> List.collect (fun (_, _, members) -> members) |> unique "equipment family member" |> ignore
+            families |> List.map (fun (id, family, _) -> id, family) |> Map.ofList
         let allyGrowthMaxHp =
             children |> List.choose (fun row ->
                 match parts row with
@@ -1329,9 +1367,9 @@ module Dsl =
                 | "wg_modifier", [scope; amount] -> Some(None, weaknessModifier statuses scope amount)
                 | "wg_modifier", [gate; scope; amount] -> Some(Some(unlockCondition gate), weaknessModifier statuses scope amount)
                 | _ -> None)
-        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentStat "equipment_max_hp"; WeaknessBonuses = weaknessBonuses
+        { Id = id; GrowthRange = growthRange; EquipmentMaxHp = equipmentMaxHp; WeaknessBonuses = weaknessBonuses
           WeaknessModifiers = weaknessModifiers
-          EquipmentDefense = equipmentStat "equipment_defense"; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
+          EquipmentDefense = equipmentDefense; EquipmentFamilies = equipmentFamilies; AllyGrowthMaxHp = allyGrowthMaxHp; BasicSkill = basic
           SkillSlots = skillSlots
           AssistSkill = arg n "assist_skill" profile |> Option.map (reference skills)
           Defaults = defaults; Element = arg n "element" profile |> Option.map element
