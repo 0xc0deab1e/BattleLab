@@ -216,11 +216,12 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상태의 `(burst_cost_reduction 100%)`은 보유자의 버스트 비용 계산에 반영된다. 비용 감면은 스킬 해금이나 성장 조건을 대신하지 않는다. `effect_resisted` Trigger는 저항으로 거부된 적용 시도에 반응한다. 이런 확장은 [델타 관측 기록](../content/packs/outerplane/observations/demiurge-delta.md)의 가설 및 공개 자료 차이를 따른다.
 
-기본 스킬에 `(slot 1)`, `(slot 2)`, `(slot 3)`과 `(display_name 이름)`을 선택적으로 선언할 수 있다. 슬롯과 표시 이름은 기보 화면과 자동 선택의 우선순위에 쓰인다. 슬롯이 없는 스킬은 선언 순서로 표시한다. 두 메타데이터 필드는 스킬 효과나 런타임의 유효 행동 열거를 바꾸지 않는다.
+기본 스킬에 `(slot 1)`, `(slot 2)`, `(slot 3)`과 `(display_name 이름)`을 선택적으로 선언할 수 있다. 슬롯과 표시 이름은 기보 화면과 자동 선택의 우선순위에 쓰인다. 슬롯이 없는 스킬은 선언 순서로 표시한다. 명시된 슬롯은 쿨타임 효과에서 동적으로 참조할 수 있다. 슬롯과 표시 이름은 런타임의 유효 행동 열거를 바꾸지 않는다.
 
 ## 궁극기, 강화 효과 해제와 후속 공격
 
 - 유닛의 `(ultimate SKILL)`은 다른 스킬에서 `(raise_ultimate_cooldown TURNS)`으로 증가시킬 궁극기를 지정한다. 선언이 없는 대상은 쿨타임이 바뀌지 않는다.
+- `set_cooldown`, `raise_cooldown`, `lower_cooldown`, `clear_cooldown`은 스킬 ID 자리에 `(equipped_ultimate)` 또는 `(skill_slot 1|2|3)`도 받는다. 예를 들어 `(targets allies (lower_cooldown (equipped_ultimate) 1))`은 아군별 현재 궁극기만 1턴 줄인다. 이 참조는 효과 실행 시 **대상 유닛**에서 해석한다. 슬롯 미지정 또는 존재하지 않는 스킬이면 그 대상의 연산을 건너뛴다. 번호는 명시 슬롯을 사용하며 중복 시 먼저 선언한 스킬을 선택한다. 레벨과 버스트 변형은 해석된 스킬 ID의 쿨타임을 공유한다.
 - `(clear_buffs COUNT)`는 해제 가능한 강화 효과를 오래된 인스턴스부터 제거한다. `all`은 전부 제거한다. `(dispelled_enemy_buffs action)`은 같은 행동에서 실제로 해제된 적 강화 효과의 수를 반환하며 `previous`는 직전 효과의 결과만 센다.
 - 대상 선택자 `(contacts action)`과 `(contacts previous)`는 해당 범위에서 공격 접촉을 기록한 대상을 중복 없이 선택한다. 비정량 접촉도 포함한다.
 - 스킬의 `(selectable false)`는 직접 선택에서 제외한다. `(follow_up SKILL)`은 별도 입력 대상 없이 해당 스킬을 후속 예약하며 대상 계약, 행동 가능 여부, 쿨타임 검사를 사용한다. `attack_contact prevent_counter`는 공격 대상의 반격을 억제한다. `attack_contact prevent_responses`는 그 접촉에 대한 적의 반격·복수·신속 대응을 억제한다. `attempt`에서 `ap_reduction`은 AP 감소 판정 유형이며 감소는 `ap` 연산으로 명시한다.

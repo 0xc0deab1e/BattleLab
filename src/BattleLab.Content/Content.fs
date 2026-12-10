@@ -79,6 +79,7 @@ type UnitDefinition =
       BattleType: string option
       CombatTags: Set<CombatTag>
       UltimateSkill: string option
+      SkillSlots: Map<int, string>
       BasicSkill: string option
       AssistSkill: string option
       InnateImmunities: Set<ImmunityRule>
@@ -580,6 +581,7 @@ module Scenario =
                         if active then Some(DamagePolicy.apply (defaultArg current skill.DamagePolicy) rule.Patches) else current)
                 rules |> List.fold (fun result rule -> Result.bind (fun current -> resolve current rule) result) (Ok None)
                 |> Result.map (fun policy -> (defaultArg policy skill.DamagePolicy).IsArea, skill.Classification, policy)
+              SkillInSlot = fun actor slot -> Map.tryFind actor units |> Option.bind (fun unit -> Map.tryFind slot unit.Definition.SkillSlots)
               CooldownSkills = fun actor ->
                 let unit = units[actor]
                 unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->

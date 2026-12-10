@@ -12,6 +12,26 @@ let private limits = { MaxDepth = 1; MaxNodes = None }
 let private leadChoice = { SkillId = "start"; BurstLevel = 0; Targets = ["x"] }
 let private run source = source |> load |> ok |> Scenario.run |> ok
 
+[<Test>]
+let chainMemberAdjustsEachEquippedUltimateAndKeepsOtherCooldowns () =
+    let scenario = System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c7-slots.battle")) |> load |> ok
+    let result = Scenario.run scenario |> ok
+    let cooldowns id = result.State.Units[id].Cooldowns
+    eq [("p", ChainMember)] (members result.Events |> List.map (fun trace -> trace.Action.ActorId, trace.Action.Kind))
+    // Only the turn owner ticks cooldowns after the chain resolves.
+    eq (Map ["basic", 6; "nova", 3]) (cooldowns "a")
+    eq 2 result.State.Units["a"].ActionPoints
+    eq (Map ["basic", 7; "comet", 3]) (cooldowns "p")
+    eq (Map ["basic", 7; "aux", System.Int32.MaxValue; "bolt", 3]) (cooldowns "q")
+    eq (Map ["basic", 7]) (cooldowns "u")
+
+    let units = scenario.Units |> List.map (fun unit ->
+        if unit.Input.Participant.Combatant.Id = "u" then
+            { unit with UltimateSkill = Some "missing"; Definition = { unit.Definition with SkillSlots = Map [2, "missing"] } }
+        else unit)
+    let inconsistent = Scenario.run { scenario with Units = units } |> ok
+    eq (Map ["basic", 7]) inconsistent.State.Units["u"].Cooldowns
+
 // Synthetic coefficients and formation. The starter, two companions and finisher are declared explicitly.
 let private chain = """
 (status edge (category buff))

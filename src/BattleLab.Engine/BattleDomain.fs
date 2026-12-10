@@ -284,6 +284,8 @@ module StatusInstance =
 
 type CombatTag = Boss | Irregular
 
+type SkillSlot = UltimateSlot | NumberedSlot of int
+
 type WeaknessGauge = { Current: int; Maximum: int }
 
 type BattleUnit =
@@ -805,6 +807,7 @@ and EffectRuntime =
     internal
         { Roles: EffectRoles
           StatusPolicyOf: string -> StatusPolicy option
+          ResolveSkillSlot: BattleUnit -> SkillSlot -> string option
           NextApplicationOrdinal: int64 }
 
 and EffectBatch =
@@ -853,6 +856,7 @@ type ActionContract =
       BasicSkill: string -> string option
       AssistSkill: string -> string option
       SkillMetadata: BattleState -> PendingAction -> Result<bool * SkillClassification option * DamagePolicy option, EffectEvaluationError>
+      SkillInSlot: string -> int -> string option
       CooldownSkills: string -> string list
       PreventsEnemyResponses: string -> string -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
