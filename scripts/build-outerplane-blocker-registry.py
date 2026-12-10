@@ -306,6 +306,16 @@ def ledger(directory):
         add(key, 8, f"{D1}:unit {target}", target, scope, ids, "open", "source_conflict",
             "기존 레벨별 cooldown", need, "동일 버전 원본·공식 및 회귀 실행")
 
+    # D12 refines the same equipment blocker, leaving the D8 and D10 evidence intact.
+    d12_ref = "../../../../docs/OUTERPLANE_D12_EQUIPMENT_EXCEPTIONS.md"
+    if (directory / d12_ref).is_file():
+        add("ee-rank-stages", 13, d12_ref + ":보완", "전용장비",
+            "+0~+9 / +10 및 기존 별칭·Import 예외", "", "partial", "content",
+            "C3.1 EquipmentAtLeast / 동일 해금 키 / 제한된 Import 매핑",
+            "D10 보류 43종 검토, 27종의 장비 효과 연결·기본 복구; 키 없는 초기 스탯과 미확정 자료는 보류",
+            "EquipmentEffectTests, 대표 전투, ImportTests에서 중복·스탯·정책 검증",
+            "동일 장비 계열의 초기 스탯 키/순위 합성과 나머지 원본·실측")
+
     # D10 expands the scoped migration without redefining any historical audit evidence.
     d10_ref = "../../../../docs/OUTERPLANE_D10_EQUIPMENT_RANKS.md"
     if (directory / d10_ref).is_file():

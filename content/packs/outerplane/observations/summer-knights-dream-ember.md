@@ -32,3 +32,8 @@
 ## D8 전용장비 보스 피해 원본 확인
 
 Outerpedia GV 1.11.801 [효과 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)의 기본 `BID_CEQUIP_2000106`은 `BT_DMG_TO_BOSS`, `MY_TEAM`, 수속성 보유자 조건, 전 스킬, 피해율 +500‰다. [장비 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json)의 +10은 이 기본 효과를 교체하지 않는다. 별도의 +10 자원 효과, S3 비살상 고정 피해와 합산하지 않는다. 기존 공통 장비에는 아군 공격의 피해 요청 단계에서 피해자를 보스로 제한하고 수속성 아군의 피해율을 가산하는 계약이 없다. 최종 피해를 일괄 배율 보정하는 인터셉터로 근사하지 않았다.
+
+
+## D12 전용장비 입력 정합성
+
+[GV 1.11.801 장비 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json). 장비 2000106의 +10 패시브 2100106에 계정 Import의 정규 ID `summer-knights-dream-ember-ee` 명시 강화 10을 연결한다. 기존 수동 `summer-ember-ee-plus10`과 기존 Import 별칭도 지원하며 동일 Trigger로 한 번만 푸른 열정 2중첩을 지급한다. 기본 수속성 아군 보스 피해율의 적용은 별개다.

@@ -22,3 +22,7 @@
 [GV 1.11.702 추출 데이터](https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json) 스킬 3801의 공격계수는 레벨 1–5 순서로 1310/1410/1410/1510/1510‰다. 원본 타격 클립의 계수×회수 1000×1를 그대로 적용한다. 각 레벨을 동속성·방어 0·치명타 0% 합성 테스트로 검증한다. 기존 기타 공격 효과와 별도 WG/체인 제한은 건드리지 않는다.
 
 이미 지원하는 B1·B2 (3819–3820) 원본의 공격계수와 타격 클립도 기본과 같습니다. B3의 단계별 회복은 위 수치를 따릅니다.
+
+## D12 전용장비 강화 단계
+
+GV 1.11.801 [장비 2000038](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json)과 [패시브 2100038](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json)에 따라 기본 +1 WG를 유지하고, 명시 강화 +10에서도 기존 S1의 30% S3 CT -1 효과를 발동한다. 양쪽 표현을 동시 입력해도 같은 효과 키 하나만 구성된다. WG의 두 장착 ID와 선택 행동 조건은 바꾸지 않았다.

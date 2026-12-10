@@ -1,0 +1,9 @@
+(unit d12-frozen-target (element water) (stats (speed 1) (max_hp 10000) (defense 0))
+  (passive (trigger initially-frozen entered_battle owner 1
+    (targets self (apply outerplane-freeze))))
+  (skill wait (input_targets none)))
+(scenario (seed 9) (max_turns 1)
+  (fighter a dahlia blue (growth 3) (max_hp 5000) (gauge 100) (attack 1000) (critical_rate 0%)
+    (equipment (dahlia-ee (enhancement 10)) dahlia-ee-plus10))
+  (fighter x d12-frozen-target red)
+  (act a icicle-lance x))

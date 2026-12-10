@@ -77,6 +77,9 @@
  (unlock (growth 6) sacred-paw
    (damage_policy area allow_revival 30% (suppress_responses counter revenge swift_response)))
 
+ (unlock (equipment mystic-sage-ame-ee (enhancement 10)) repent
+   (effect mandala-equipment (when (has_status actor mystic-sage-ame-mandala)
+     (targets (highest allies attack) (gauge 25%p)))))
  (unlock (equipment mystic-sage-ame-ee-plus10) repent
    (effect mandala-equipment (when (has_status actor mystic-sage-ame-mandala)
      (targets (highest allies attack) (gauge 25%p)))))

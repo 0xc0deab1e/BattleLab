@@ -61,6 +61,9 @@
  (unlock (equipment dianne-ee) hubby-captured
    (trigger dianne-ee-gauge attack_contact owner (per_turns all 1 1)
      (targets allies (gauge 5%p))))
+ (unlock (equipment dianne-ee (enhancement 10)) hubby-captured
+   (trigger dianne-ee-gauge attack_contact owner (per_turns all 1 1)
+     (targets allies (gauge 8%p))))
  (unlock (equipment dianne-ee-plus10) hubby-captured
    (trigger dianne-ee-gauge attack_contact owner (per_turns all 1 1)
      (targets allies (gauge 8%p))))

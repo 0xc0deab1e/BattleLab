@@ -89,6 +89,10 @@ let fullResourceDoublesAndIsConsumed boss expectedHp =
 
 [<TestCase("", 0)>]
 [<TestCase("(equipment summer-ember-ee-plus10)", 2)>]
+[<TestCase("(equipment summer-knights-dream-ember-ee-plus10)", 2)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 10)))", 2)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 10)) summer-knights-dream-ember-ee-plus10 summer-ember-ee-plus10)", 2)>]
+[<TestCase("(equipment (summer-knights-dream-ember-ee (enhancement 9)))", 0)>]
 let equipmentCountsRepeatedContactsOnceThisTurn equipment expected =
     let result =
         [ dummy

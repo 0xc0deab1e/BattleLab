@@ -299,7 +299,8 @@ let private s3Witness = """
 let private runS3WithWitness polarNight equipped (level: int) enemyCount (talisman: (string * int) option) =
     let equipment =
         [ if equipped = 1 then "demiurge-luna-ee"
-          if equipped = 2 then "demiurge-luna-ee-plus10"
+          if equipped = 2 || equipped = 4 then "demiurge-luna-ee-plus10"
+          if equipped >= 3 then $"(demiurge-luna-ee (enhancement {if equipped = 5 then 9 else 10}))"
           match talisman with
           | Some (id, enhancement) -> $"({id} (stars 6) (enhancement {enhancement}))"
           | _ -> () ]
@@ -358,6 +359,11 @@ let private s3TraceAndHits (result: ScenarioResult) =
 [<TestCase(true, 5, 239, 2, 2)>]
 [<TestCase(true, 1, 179, 0, 1)>]
 [<TestCase(true, 1, 179, 2, 1)>]
+[<TestCase(false, 5, 360, 3, 2)>]
+[<TestCase(false, 5, 360, 4, 2)>]
+[<TestCase(true, 5, 239, 3, 2)>]
+[<TestCase(true, 5, 239, 4, 2)>]
+[<TestCase(true, 5, 239, 5, 2)>]
 let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage equipped enemyCount =
     let result = runS3WithWitness polarNight equipped level enemyCount None
     let trace, hits = s3TraceAndHits result
@@ -365,7 +371,7 @@ let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage 
     let targets = if polarNight then enemies else ["first"]
     eq (if polarNight then [] else ["first"]) trace.Action.Choice.Targets
     eq (List.map (fun target -> target, damage) targets) (hits |> List.map (fun (target, requested, _) -> target, requested))
-    let mask = if equipped = 2 then Set.singleton SuppressCounter else Set.empty
+    let mask = if equipped >= 2 && equipped <> 5 then Set.singleton SuppressCounter else Set.empty
     eq polarNight trace.IsArea
     hits |> List.iter (fun (_, _, policy) ->
         eq polarNight policy.IsArea
@@ -376,7 +382,7 @@ let s3KeepsFormTargetsAndDamageAndOnlySuppressesCounter polarNight level damage 
         eq ((if polarNight then 8 else 0) + (if hit then 6 + (if polarNight then 16 else 0) else 0)) result.State.Units[target].ActionPoints
         eq (10000 - (if not hit then 0 elif polarNight then damage / 2 else damage)) result.State.Units[target].Hp
     let counters = result.Events |> List.choose (function SkillUsed t when t.Action.Kind = Counter -> Some t.Action.ActorId | _ -> None)
-    eq (if equipped = 2 then [] else targets) (List.sort counters)
+    eq (if equipped >= 2 && equipped <> 5 then [] else targets) (List.sort counters)
     eq (if polarNight then 5 - enemyCount else 5) result.State.Units["l"].Cooldowns[s3]
 
 [<TestCase(false, 0, 0)>]

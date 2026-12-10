@@ -3,6 +3,7 @@
  (element light) (battle_type striker) (growth_range 3 6) (ultimate conquering-dragon-meteor-fist)
  (unlock (equipment drakhan-ee) dragon-tusk (trigger drakhan-ee-enabled entered_battle owner 1 (targets self (apply drakhan-ee-enabled))))
  (unlock (equipment drakhan-ee-plus10) dragon-tusk (trigger drakhan-ee-enabled entered_battle owner 1 (targets self (apply drakhan-ee-enabled))))
+ (unlock (equipment drakhan-ee (enhancement 10)) dragon-tusk (trigger drakhan-ee-curse-enabled entered_battle owner 1 (targets self (apply drakhan-ee-curse-enabled))))
  (unlock (equipment drakhan-ee-plus10) dragon-tusk (trigger drakhan-ee-curse-enabled entered_battle owner 1 (targets self (apply drakhan-ee-curse-enabled))))
  (skill dragon-tusk (slot 1) (display_name "드래곤 터스크") (input_targets enemies 1) (skill_class attack)
    (effect attack (targets chosen (integer_damage 1500 roll (hit 150 1 reuse) (hit 150 1 reuse) (hit 200 1 reuse) (hit 200 1 reuse) (hit 300 1 reuse) (damage_rate (* 70 (status_count target debuff))) (damage_rate (if (and (has_status actor outerplane-ee-target-damage-plus10) (element_is target dark)) 230 0)))))
@@ -49,7 +50,8 @@
  (unlock (growth 6 manual) dragon-tusk (trigger drakhan-growth-critical-damage-6 entered_battle owner 1 (targets self (apply drakhan-growth-critical-damage))))
  (unlock (growth 6) dragon-tusk (trigger drakhan-growth-critical-damage-allies-6 entered_battle owner 1 (targets other_allies (apply drakhan-growth-critical-damage))))
  (unlock (growth 6) dragon-tusk (trigger drakhan-entry-ap-6 entered_battle owner 1 (targets self (ap 25))))
- (passive (equipment drakhan-ee-plus10) (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
+ (unlock (equipment drakhan-ee (enhancement 10)) dragon-tusk (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
+ (unlock (equipment drakhan-ee-plus10) dragon-tusk (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
  ; chain-dependencies: outerplane-attack-up outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)

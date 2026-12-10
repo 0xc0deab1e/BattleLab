@@ -44,6 +44,9 @@
   (trigger shu-speed-extra entered_battle owner 1 (targets self (apply shu-growth-speed))))
  (unlock (growth 6) dropping-the-beat
   (trigger shu-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ ; GV1.11.801 2100038 adds the existing cooldown proc; 2000038 WG is unchanged.
+ (unlock (equipment shu-ee (enhancement 10)) dropping-the-beat
+  (effect gear-cooldown (chance 30% (targets self (lower_cooldown its-party-time 1)) (sequence))))
  (unlock (equipment shu-ee-plus10) dropping-the-beat
   (effect gear-cooldown (chance 30% (targets self (lower_cooldown its-party-time 1)) (sequence))))
  (unlock (equipment shu-ee) dropping-the-beat

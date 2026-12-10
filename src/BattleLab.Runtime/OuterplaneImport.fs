@@ -200,14 +200,15 @@ module internal OuterplaneImport =
                 |> Seq.toList
             let exclusiveEquipment, exclusiveRanks =
                 match mapping, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
-                | Some(id, _), [(item, definition, level)] when item.DefinitionId = character.EffectiveDefinitionId && level.HasValue ->
-                    let baseId = id + "-ee"
-                    let baseGate = if id = "mystic-sage-ame" then [] else [baseId]
-                    let gates = if level.Value >= 10 then baseGate @ [id + "-ee-plus10"] else baseGate
+                | Some(id, _), [(item, definition, level)] when level.HasValue &&
+                    (item.DefinitionId = character.EffectiveDefinitionId ||
+                     (id = "core-fusion-lisha" && item.DefinitionId = 2000005)) ->
+                    // Core Fusion Lisha may equip the original Cleaning Brush in the same exclusive slot.
+                    let baseId = if id = "core-fusion-lisha" && item.DefinitionId = 2000005 then "lisha-ee" else id + "-ee"
+                    let gates = if level.Value >= 10 then [baseId; baseId + "-plus10"] else [baseId]
                     let ranks =
-                        baseGate |> List.map (fun key ->
-                            key, obj ["enhancement",intNode level.Value
-                                      if definition.Stars > 0 then "stars",intNode definition.Stars])
+                        [baseId, obj ["enhancement",intNode level.Value
+                                      if definition.Stars > 0 then "stars",intNode definition.Stars]]
                     gates, ranks
                 | _ -> [], []
             let talismanEquipment, talismanRanks =

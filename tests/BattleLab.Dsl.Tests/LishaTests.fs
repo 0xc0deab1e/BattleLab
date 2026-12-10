@@ -186,6 +186,9 @@ let auditBurstPenetrationAttachesOnlyToEnhancedDamage tier cost (percent:int) =
 [<TestCase("(equipment lisha-ee)", 1, 0)>]
 [<TestCase("(equipment lisha-ee-plus10)", 1, 300)>]
 [<TestCase("(equipment lisha-ee-plus10)", 2, 0)>]
+[<TestCase("(equipment (lisha-ee (enhancement 10)))", 1, 300)>]
+[<TestCase("(equipment (lisha-ee (enhancement 10)) lisha-ee-plus10)", 1, 300)>]
+[<TestCase("(equipment (lisha-ee (enhancement 10)))", 2, 0)>]
 let brushPlusTenPiercesOnlyWhenMeteorHasExactlyOneLivingTarget gear enemies (pierce: int) =
     let extra = if enemies = 2 then "(fighter y foe red (weakness_gauge 10))" else ""
     let result = run $"""
