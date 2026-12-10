@@ -10,6 +10,20 @@ let eq (expected: 'T) (actual: 'T) = Assert.That<'T>(actual, Is.EqualTo(box expe
 let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
+[<Test>]
+let activeBreakReadFollowsEntryAndRecoveryWithoutTreatingRageOrZeroAsEntry () =
+    let result = System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c7-break.battle")) |> load |> ok |> Scenario.run |> ok
+    let hits = result.Events |> List.choose (function AttackHit info -> Some(info.TargetId, info.HpLost) | _ -> None)
+    eq [1; 3; 1] (hits |> List.choose (fun (id, hp) -> if id = "b" then Some hp else None))
+    eq [1; 1; 1] (hits |> List.choose (fun (id, hp) -> if id = "r" then Some hp else None))
+    eq true (Map.containsKey "rage" result.State.Units["r"].Statuses)
+    eq 3 result.State.Units["b"].ActionPoints
+    eq 5 result.State.Units["b"].WeaknessGauge.Value.Current
+    let zero = { result.State.Units["b"] with WeaknessGauge = Some { Current = 0; Maximum = 5 } }
+    let seeded = { result.State with Units = Map.add "b" zero result.State.Units }
+    let action = PendingAction.create "b" Selected { SkillId = "wait"; Targets = []; BurstLevel = 0 } ExecuteEffect
+    eq false (EffectEvaluator.matchesInput seeded action (IsBreakActive Actor) |> ok)
+
 let weaknessGaugeFixture = """
 (unit attacker (stats (speed 150) (max_hp 100))
  (skill clip (input_targets enemies 2)

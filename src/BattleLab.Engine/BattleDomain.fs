@@ -300,6 +300,7 @@ type BattleUnit =
       ActionPoints: int
       MaxActionPoints: int option
       WeaknessGauge: WeaknessGauge option
+      IsBreakActive: bool
       IsDead: bool
       RevivalProhibited: bool
       Speed: Rational
