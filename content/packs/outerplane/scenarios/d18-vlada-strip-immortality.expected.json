@@ -1,0 +1,28 @@
+{
+  "seed": "23",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "vlada": 2000,
+    "delta": 2000,
+    "ame": 0,
+    "foe": 9943
+  },
+  "skills": [
+    "destruction-blade",
+    "crush-gear",
+    "forbidden-technique"
+  ],
+  "checks": {
+    "ame": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-heal-block"
+      ]
+    }
+  }
+}

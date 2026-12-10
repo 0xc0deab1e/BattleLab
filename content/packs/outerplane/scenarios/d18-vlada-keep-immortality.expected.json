@@ -1,0 +1,27 @@
+{
+  "seed": "23",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "vlada": 2000,
+    "delta": 2000,
+    "ame": 1,
+    "foe": 9975
+  },
+  "skills": [
+    "twin-mega-cannon",
+    "forbidden-technique"
+  ],
+  "checks": {
+    "ame": {
+      "actionPoints": 0,
+      "gauge": "50",
+      "cooldowns": {},
+      "statuses": [
+        "outerplane-immortality"
+      ]
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "seed": "23",
+  "turns": "3",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "vlada": 0,
+    "helper": 7805,
+    "delta": 1961
+  },
+  "skills": [
+    "destruction-blade",
+    "crush-gear",
+    "machine-gun-fist",
+    "forbidden-technique",
+    "delta-burst"
+  ],
+  "checks": {
+    "vlada": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "crush-gear": 2,
+        "destruction-blade": 3
+      },
+      "statuses": []
+    },
+    "delta": {
+      "actionPoints": 0,
+      "gauge": "0",
+      "cooldowns": {
+        "forbidden-technique": 2,
+        "machine-gun-fist": 1
+      },
+      "statuses": [
+        "delta-retaliation"
+      ]
+    }
+  }
+}

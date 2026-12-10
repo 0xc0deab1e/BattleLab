@@ -1,0 +1,10 @@
+; D18: synthetic inputs, not a recorded battle or account.
+(scenario (seed 23) (max_turns 2)
+ (fighter vlada demiurge-vlada blue (speed 215) (max_hp 2000) (attack 20) (critical_rate 0%)
+   (effectiveness 999) (gauge 105) (growth 3) (levels (destruction-blade 5) (twin-mega-cannon 5)))
+ (fighter delta delta blue (speed 208) (max_hp 2000) (attack 650) (critical_rate 0%) (gauge 100)
+   (growth 3) (levels (forbidden-technique 5)))
+ (fighter ame mystic-sage-ame red (speed 150) (max_hp 2000) (hp 700) (attack 10) (gauge 50) (growth 3))
+ (fighter foe reserve red (speed 149) (max_hp 10000) (gauge 50))
+ (act vlada twin-mega-cannon foe)
+ (act delta forbidden-technique ame))
