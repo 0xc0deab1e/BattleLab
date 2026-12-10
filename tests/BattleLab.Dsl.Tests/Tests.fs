@@ -24,6 +24,44 @@ let activeBreakReadFollowsEntryAndRecoveryWithoutTreatingRageOrZeroAsEntry () =
     let action = PendingAction.create "b" Selected { SkillId = "wait"; Targets = []; BurstLevel = 0 } ExecuteEffect
     eq false (EffectEvaluator.matchesInput seeded action (IsBreakActive Actor) |> ok)
 
+[<Test>]
+let activeBreakSurvivesAResumedDecisionAndRevivalUntilGaugeRecovery () =
+    let scenario =
+        System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c84-break-boundaries.battle"))
+        |> load |> ok
+    let decision simulation =
+        match Scenario.advance simulation |> ok with
+        | InputRequired input -> input
+        | _ -> failwith "Expected a decision"
+    let completed = function
+        | TurnAdvanced(simulation, events) -> simulation, events
+        | _ -> failwith "Expected a completed turn"
+    let start = Scenario.prepare scenario |> ok
+    let broken, _ = Scenario.submit (snd scenario.Actions[0]) (decision start) |> ok |> completed
+    let restored = decision broken
+    let observesBreak state =
+        let action = PendingAction.create "b" Selected { SkillId = "wait"; Targets = []; BurstLevel = 0 } ExecuteEffect
+        EffectEvaluator.matchesInput state action (IsBreakActive Actor) |> ok
+    eq true (observesBreak restored.Action.State)
+    let observed = ResizeArray<_>()
+    let observe event (state: BattleState) =
+        match event with
+        | Died "b" | Revived "b" | BreakRecovered "b" ->
+            observed.Add(state.Units["b"].WeaknessGauge.Value.Current, observesBreak state)
+        | _ -> ()
+    let dead, _ = Scenario.submitObserved (Some observe) (snd scenario.Actions[1]) restored |> ok |> completed
+    let duringDeath = decision dead
+    let choice = snd scenario.Actions[2]
+    let finished, events = Scenario.submitObserved (Some observe) choice duringDeath |> ok |> completed
+    eq [0, false; 0, true; 5, false] (List.ofSeq observed)
+    eq ["b"] (events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
+    eq [("b", 0, 5); ("z", 2, 5)]
+        (events |> List.choose (function WeaknessGaugeChanged(id, before, after, _) -> Some(id, before, after) | _ -> None))
+    eq (50, 1) (finished.State.Units["b"].Hp, finished.State.Units["b"].ActionPoints)
+    let replay, replayEvents = Scenario.submit choice duringDeath |> ok |> completed
+    eq (finished.State, events) (replay.State, replayEvents)
+    eq finished.State (Scenario.run scenario |> ok).State
+
 let weaknessGaugeFixture = """
 (unit attacker (stats (speed 150) (max_hp 100))
  (skill clip (input_targets enemies 2)

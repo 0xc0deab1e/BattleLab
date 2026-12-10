@@ -126,6 +126,14 @@ try {
     assert.deepEqual(activeBreak.state.units.filter(unit => ['b', 'r'].includes(unit.id))
         .map(unit => [unit.id, unit.hp, unit.actionPoints]), [['b', 95, 3], ['r', 97, 0]]);
 
+    const revivedBreak = await bothData({ op: 'batch', documents: [{
+        file: 'c84-break-boundaries.battle',
+        source: await readFile(new URL('../../tests/BattleLab.Dsl.Tests/fixtures/c84-break-boundaries.battle', import.meta.url), 'utf8'),
+    }] });
+    assert.deepEqual(revivedBreak.events.filter(event => event.kind === 'break_recovered').map(event => event.data.unitId), ['b']);
+    const revivedUnit = revivedBreak.state.units.find(unit => unit.id === 'b');
+    assert.deepEqual([revivedUnit.hp, revivedUnit.actionPoints, revivedUnit.weaknessGauge.current], [50, 1, 5]);
+
     const dedicatedAssist = await bothData({ op: 'batch', documents: [{
         file: 'dedicated-assist.battle', source: `
         (unit a (stats (speed 120) (max_hp 100))
