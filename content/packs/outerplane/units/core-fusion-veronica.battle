@@ -76,6 +76,9 @@
    (trigger cf-veronica-reduction-6 entered_battle owner 1 (targets other_allies (apply cf-veronica-growth-reduction))))
  (unlock (growth 6) resolute-command
    (trigger cf-veronica-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment core-fusion-veronica-ee (enhancement 10)) sword-destroyer
+   (trigger asphodel-priority attack_contact enemy (per_turns owner 2 1) (target owner)
+     (targets self (gauge 30%p))))
  (unlock (equipment core-fusion-veronica-ee-plus10) sword-destroyer
    (trigger asphodel-priority attack_contact enemy (per_turns owner 2 1) (target owner)
      (targets self (gauge 30%p))))

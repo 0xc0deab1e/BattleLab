@@ -306,6 +306,16 @@ def ledger(directory):
         add(key, 8, f"{D1}:unit {target}", target, scope, ids, "open", "source_conflict",
             "기존 레벨별 cooldown", need, "동일 버전 원본·공식 및 회귀 실행")
 
+    # D10 expands the scoped migration without redefining any historical audit evidence.
+    d10_ref = "../../../../docs/OUTERPLANE_D10_EQUIPMENT_RANKS.md"
+    if (directory / d10_ref).is_file():
+        add("ee-rank-stages", 10, d10_ref + ":변경 대상 원본 ID", "전용장비",
+            "+0~+9 / +10 및 기존 별칭", "", "partial", "content",
+            "C3.1 EquipmentAtLeast / 동일 해금 키 교체",
+            "D8 2종 유지, +10 수치가 확인된 69종을 추가. 공유 장비·수동 스탯·패치 합성 등 예외 미이식",
+            "EquipmentEffectTests: 전체 연결 캐릭터의 성장·스킬 단계 구성 비교 및 대표 효과의 실제 실행",
+            "나머지 캐릭터의 원본 ID 및 별칭/조립/동시 장착 동치 검증")
+
     ember = "summer-knights-dream-ember.md"
     for key, anchor, scope, ids, status, cause, contract, need, test in [
         ("summer-ember-s3-cooldown", "10603", "S3 sudden-strike cooldown", "10603",

@@ -56,6 +56,8 @@
    (trigger skadi-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment skadi-ee) voltaic-arrowstorm
    (effect gear-ap (targets self (ap 35))))
+ (unlock (equipment skadi-ee (enhancement 10)) voltaic-arrowstorm
+   (effect gear-ap (targets self (ap 50))))
  (unlock (equipment skadi-ee-plus10) voltaic-arrowstorm
    (effect gear-ap (targets self (ap 50))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

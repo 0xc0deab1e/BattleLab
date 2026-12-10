@@ -39,6 +39,9 @@
  (unlock (equipment ritri-ee) triple-thump-smash
    (trigger ritri-gear attack_contact enemy unlimited (target owner)
      (chance 50% (targets self (lower_cooldown triple-thump-smash 1)) (sequence))))
+ (unlock (equipment ritri-ee (enhancement 10)) triple-thump-smash
+   (trigger ritri-gear attack_contact enemy unlimited (target owner)
+     (chance 80% (targets self (lower_cooldown triple-thump-smash 1)) (sequence))))
  (unlock (equipment ritri-ee-plus10) triple-thump-smash
    (trigger ritri-gear attack_contact enemy unlimited (target owner)
      (chance 80% (targets self (lower_cooldown triple-thump-smash 1)) (sequence))))

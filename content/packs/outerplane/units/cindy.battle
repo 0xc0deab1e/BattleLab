@@ -33,8 +33,12 @@
    (burst 3 120 5 (effect burst-speed (each self
      (apply_for outerplane-speed-up 2))))
    (effect source-wg (targets (contacts action) (wg_damage 2))))
+ (unlock (equipment cindy-ee (enhancement 10)) storm-crystal
+   (effect gear-damage-start (targets self (apply cindy-gear-speed-damage))))
  (unlock (equipment cindy-ee-plus10) storm-crystal
    (effect gear-damage-start (targets self (apply cindy-gear-speed-damage))))
+ (unlock (equipment cindy-ee (enhancement 10)) storm-crystal
+   (effect gear-damage-end (targets self (force_remove cindy-gear-speed-damage))))
  (unlock (equipment cindy-ee-plus10) storm-crystal
    (effect gear-damage-end (targets self (force_remove cindy-gear-speed-damage))))
  (unlock (growth 6) shooting-crystal

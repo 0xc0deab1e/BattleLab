@@ -59,6 +59,9 @@
  (unlock (equipment ais-wallenstein-ee) tempest
    (trigger ais-gear-priority attack_contact enemy (per_turns owner 2 1)
      (target owner) (targets self (gauge 25%p))))
+ (unlock (equipment ais-wallenstein-ee (enhancement 10)) tempest
+   (trigger ais-gear-priority attack_contact enemy (per_turns owner 2 1)
+     (target owner) (targets self (gauge 50%p))))
  (unlock (equipment ais-wallenstein-ee-plus10) tempest
    (trigger ais-gear-priority attack_contact enemy (per_turns owner 2 1)
      (target owner) (targets self (gauge 50%p))))

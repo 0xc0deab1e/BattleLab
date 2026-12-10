@@ -59,6 +59,8 @@
    (trigger eva-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment eva-ee) generating-boundary
    (effect gear-recovery (targets self (lower_cooldown healing 1))))
+ (unlock (equipment eva-ee (enhancement 10)) generating-boundary
+   (effect gear-recovery (targets self (clear_cooldown healing))))
  (unlock (equipment eva-ee-plus10) generating-boundary
    (effect gear-recovery (targets self (clear_cooldown healing))))
  ; chain-dependencies: eva-boundary-shield outerplane-chain-transcendent-wg

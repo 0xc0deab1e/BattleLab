@@ -62,6 +62,7 @@
  (unlock (growth 6) foxfire-in-bloom (trigger curse-attack attack_hit owner (per_action 1) (target enemy) (when (> (dot_count event_target curse) 0)) (targets self (apply eternal-tamamo-growth-damage))))
  (unlock (equipment kitsune-of-eternity-tamamo-no-mae-ee) foxfire-in-bloom (trigger gear-effectiveness-damage entered_battle owner 1 (targets self (apply eternal-tamamo-gear))))
  (unlock (equipment kitsune-of-eternity-tamamo-no-mae-ee-plus10) foxfire-in-bloom (trigger gear-effectiveness-damage entered_battle owner 1 (targets self (apply eternal-tamamo-gear))))
+ (unlock (equipment kitsune-of-eternity-tamamo-no-mae-ee (enhancement 10)) butterfly-bite (effect gear-lock (each enemies (attempt eternal-tamamo-buff-lock skip normal check (apply eternal-tamamo-buff-lock)))))
  (unlock (equipment kitsune-of-eternity-tamamo-no-mae-ee-plus10) butterfly-bite (effect gear-lock (each enemies (attempt eternal-tamamo-buff-lock skip normal check (apply eternal-tamamo-buff-lock)))))
  (unlock (growth 5) foxfire-in-bloom
    (damage_policy_patch (when (and (not (action_kind assist)) (not (action_kind chain_member))))

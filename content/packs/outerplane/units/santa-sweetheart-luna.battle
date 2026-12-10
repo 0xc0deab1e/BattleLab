@@ -86,6 +86,9 @@
    (effect gear-attack (when (< (status_stacks actor santa-luna-gear-attack) 3) (targets self (apply santa-luna-gear-attack)))))
  (unlock (equipment santa-sweetheart-luna-ee-plus10) gifty-holiday
    (effect gear-attack (when (< (status_stacks actor santa-luna-gear-attack) 3) (targets self (apply santa-luna-gear-attack)))))
+ (unlock (equipment santa-sweetheart-luna-ee (enhancement 10)) santa-cannon
+   (trigger gear-hit attack_hit enemy (per_turns owner 4 1) (target owner) (boundary after_action)
+     (targets self (gauge 60%p))))
  (unlock (equipment santa-sweetheart-luna-ee-plus10) santa-cannon
    (trigger gear-hit attack_hit enemy (per_turns owner 4 1) (target owner) (boundary after_action)
      (targets self (gauge 60%p))))

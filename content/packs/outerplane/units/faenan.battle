@@ -66,6 +66,8 @@
    (trigger faenan-growth-speed-extra entered_battle owner 1 (targets self (apply faenan-growth-speed))))
  (unlock (growth 6) luster-explosion
    (trigger faenan-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment faenan-ee (enhancement 10)) lunar-protection
+   (effect gear-prayer-cooldown (targets self (lower_cooldown healing-prayer 1))))
  (unlock (equipment faenan-ee-plus10) lunar-protection
    (effect gear-prayer-cooldown (targets self (lower_cooldown healing-prayer 1))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

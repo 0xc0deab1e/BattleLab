@@ -41,6 +41,8 @@
    (trigger lyla-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment lyla-ee) united-hearts
    (effect gear-shield (each allies (apply lyla-shield (* (stat target max_hp) 15%)))))
+ (unlock (equipment lyla-ee (enhancement 10)) united-hearts
+   (effect gear-shield (each allies (apply lyla-shield (* (stat target max_hp) 20%)))))
  (unlock (equipment lyla-ee-plus10) united-hearts
    (effect gear-shield (each allies (apply lyla-shield (* (stat target max_hp) 20%)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-sustained-recovery

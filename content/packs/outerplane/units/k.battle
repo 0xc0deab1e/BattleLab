@@ -61,6 +61,8 @@
    (trigger k-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment k-ee) sliding-uppercut
    (effect equipment-dispel (each chosen (attempt buff_dispel 100% normal check (clear_buffs 1)))))
+ (unlock (equipment k-ee (enhancement 10)) sliding-uppercut
+   (effect equipment-dispel (each chosen (attempt buff_dispel 100% normal check (clear_buffs 2)))))
  (unlock (equipment k-ee-plus10) sliding-uppercut
    (effect equipment-dispel (each chosen (attempt buff_dispel 100% normal check (clear_buffs 2)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

@@ -56,6 +56,7 @@
  (unlock (growth 6) magicians-choice (trigger regina-entry-ap-6 entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment regina-ee) its-checkmate (effect ee-clear (targets self (clear_debuffs 1))))
  (unlock (equipment regina-ee-plus10) its-checkmate (effect ee-clear (targets self (clear_debuffs 1))))
+ (unlock (equipment regina-ee (enhancement 10)) its-checkmate (effect ee-priority (targets self (gauge 20%p))))
  (unlock (equipment regina-ee-plus10) its-checkmate (effect ee-priority (targets self (gauge 20%p))))
  ; chain-dependencies: outerplane-attack-up outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

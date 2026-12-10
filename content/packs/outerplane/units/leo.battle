@@ -68,6 +68,11 @@
    (trigger leo-team-resilience-extra entered_battle owner 1 (targets other_allies (apply leo-growth-resilience))))
  (unlock (growth 6) justices-quad-strike
    (trigger leo-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment leo-ee (enhancement 10)) justices-quad-strike
+   (trigger leo-ee-revival death any (per_battle 1) (target owner) (kind death_reaction)
+     (eligibility dead false false true)
+     (targets (life self dead)
+       (revive (if (< (stat actor max_hp) 7) 1 (* (stat actor max_hp) 15%))))))
  (unlock (equipment leo-ee-plus10) justices-quad-strike
    (trigger leo-ee-revival death any (per_battle 1) (target owner) (kind death_reaction)
      (eligibility dead false false true)

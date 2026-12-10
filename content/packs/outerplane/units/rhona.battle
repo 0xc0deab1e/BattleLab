@@ -39,6 +39,7 @@
  (unlock (growth 6) rose-slash (trigger rhona-entry-ap entered_battle owner 1  (targets self (ap 25))))
  (unlock (equipment rhona-ee) rose-slash (trigger rhona-ee-active entered_battle owner 1  (targets self (apply rhona-ee-active))))
  (unlock (equipment rhona-ee-plus10) rose-slash (trigger rhona-ee-active entered_battle owner 1  (targets self (apply rhona-ee-active))))
+ (unlock (equipment rhona-ee (enhancement 10)) rose-slash (trigger rhona-ee-water entered_battle owner 1  (targets self (apply rhona-ee-water))))
  (unlock (equipment rhona-ee-plus10) rose-slash (trigger rhona-ee-water entered_battle owner 1  (targets self (apply rhona-ee-water))))
  (unlock (growth 3 manual) rose-slash (trigger rhona-gear-speed status_applied owner 1 (target owner) (when (event_status rhona-ee-active)) (targets self (apply rhona-ee-speed))))
  ; chain-dependencies: outerplane-chain-transcendent-wg rhona-ee-water rhona-chain-starter-damage

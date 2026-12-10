@@ -43,6 +43,8 @@
    (trigger sofia-growth-critical-6 entered_battle owner 1 (targets self (apply sofia-growth-critical))))
  (unlock (growth 6) lunge
    (trigger sofia-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ (unlock (equipment sofia-ee (enhancement 10)) lunge
+   (trigger sofia-tempest entered_battle owner 1 (targets self (apply sofia-tempest-priority))))
  (unlock (equipment sofia-ee-plus10) lunge
    (trigger sofia-tempest entered_battle owner 1 (targets self (apply sofia-tempest-priority))))
 

@@ -47,6 +47,8 @@
    (trigger saeran-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment saeran-ee) gaze-upon-us
    (effect equipment-gauge (targets allies (gauge 10%p))))
+ (unlock (equipment saeran-ee (enhancement 10)) gaze-upon-us
+   (effect equipment-gauge (targets allies (gauge 20%p))))
  (unlock (equipment saeran-ee-plus10) gaze-upon-us
    (effect equipment-gauge (targets allies (gauge 20%p))))
  ; chain-dependencies: outerplane-attack-up outerplane-chain-transcendent-wg

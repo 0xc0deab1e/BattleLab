@@ -43,6 +43,9 @@
  (unlock (equipment flamberge-ee-plus10) like-a-peaceful-forest
    (trigger flamberge-gear-heal damage_applied enemy unlimited (target owner) (when (event_critical))
      (targets self (heal (* (stat actor max_hp) 20%)))))
+ (unlock (equipment flamberge-ee (enhancement 10)) like-a-peaceful-forest
+   (trigger flamberge-gear-ap damage_applied enemy unlimited (target owner) (when (event_critical))
+     (targets self (ap 20))))
  (unlock (equipment flamberge-ee-plus10) like-a-peaceful-forest
    (trigger flamberge-gear-ap damage_applied enemy unlimited (target owner) (when (event_critical))
      (targets self (ap 20))))

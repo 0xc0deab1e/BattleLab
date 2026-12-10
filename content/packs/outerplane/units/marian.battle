@@ -44,6 +44,8 @@
    (effect gear-curse (each chosen (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
  (unlock (equipment marian-ee-plus10) welcome
    (effect gear-curse (each chosen (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
+ (unlock (equipment marian-ee (enhancement 10)) tea-service
+   (effect gear-curse (each enemies (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
  (unlock (equipment marian-ee-plus10) tea-service
    (effect gear-curse (each enemies (attempt marian-curse skip normal check (apply marian-curse)) (attempt marian-curse skip normal check (apply marian-curse)))))
  ; chain-dependencies: marian-curse outerplane-chain-transcendent-wg

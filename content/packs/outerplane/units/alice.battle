@@ -43,6 +43,7 @@
  (unlock (growth 6) dormouse-whiskers (trigger alice-entry-ap entered_battle owner 1  (targets self (ap 25))))
  (unlock (equipment alice-ee) dormouse-whiskers (trigger alice-ee-speed entered_battle owner 1  (targets self (apply_for outerplane-speed-up 1))))
  (unlock (equipment alice-ee-plus10) dormouse-whiskers (trigger alice-ee-speed entered_battle owner 1  (targets self (apply_for outerplane-speed-up 1))))
+ (unlock (equipment alice-ee (enhancement 10)) dormouse-whiskers (trigger alice-ee-powered entered_battle owner 1  (targets self (apply alice-ee-powered))))
  (unlock (equipment alice-ee-plus10) dormouse-whiskers (trigger alice-ee-powered entered_battle owner 1  (targets self (apply alice-ee-powered))))
  (unlock (growth 3 manual) dormouse-whiskers (trigger alice-gear-effectiveness-manual status_applied owner 1 (target owner) (when (event_status alice-ee-powered)) (targets self (apply alice-ee-effectiveness))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

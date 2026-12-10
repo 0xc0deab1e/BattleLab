@@ -72,6 +72,8 @@
    (trigger snow-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment snow-ee) frostblow
    (effect glacial-bow-priority (targets self (gauge 20%p))))
+ (unlock (equipment snow-ee (enhancement 10)) frostblow
+   (effect glacial-bow-priority (targets self (gauge 40%p))))
  (unlock (equipment snow-ee-plus10) frostblow
    (effect glacial-bow-priority (targets self (gauge 40%p))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

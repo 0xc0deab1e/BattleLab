@@ -45,6 +45,8 @@
    (trigger idith-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment idith-ee) antipathy
    (effect cleanse (targets self (clear_debuffs 1))))
+ (unlock (equipment idith-ee (enhancement 10)) antipathy
+   (effect cleanse (targets self (clear_debuffs 2))))
  (unlock (equipment idith-ee-plus10) antipathy
    (effect cleanse (targets self (clear_debuffs 2))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-defense-up

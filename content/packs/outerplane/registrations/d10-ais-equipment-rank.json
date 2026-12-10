@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d10-ais-equipment-rank",
+      "file": "scenarios/d10-ais-equipment-rank.battle",
+      "definitions": ["outerplane/ais-wallenstein"],
+      "description": "D10 회귀 예제: 아이즈 발렌슈타인의 +9, 명시 +10, 구 별칭, 두 표현 동시 입력의 피격 게이지를 비교합니다."
+    }
+  ]
+}

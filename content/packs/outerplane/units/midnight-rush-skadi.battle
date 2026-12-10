@@ -86,6 +86,8 @@
  (unlock (equipment midnight-rush-skadi-ee-plus10) hit-and-hit
    (trigger midnight-skadi-ee-priority attack_contact enemy (per_turns owner 3 1) (target owner)
      (targets self (gauge 30%p))))
+ (unlock (equipment midnight-rush-skadi-ee (enhancement 10)) hit-and-hit
+   (trigger midnight-skadi-ee-brief turn_started owner 1 (targets self (shorten_debuffs 1))))
  (unlock (equipment midnight-rush-skadi-ee-plus10) hit-and-hit
    (trigger midnight-skadi-ee-brief turn_started owner 1 (targets self (shorten_debuffs 1))))
  ; chain-dependencies: outerplane-chain-transcendent-wg

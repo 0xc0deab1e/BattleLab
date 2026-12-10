@@ -7,6 +7,7 @@
  (unlock (growth 5) sparkling-water-bomb (trigger entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment poolside-trickster-regina-ee) sparkling-water-bomb (trigger ee-marker entered_battle owner 1 (targets self (apply poolside-regina-gear))))
  (unlock (equipment poolside-trickster-regina-ee-plus10) sparkling-water-bomb (trigger ee-marker entered_battle owner 1 (targets self (apply poolside-regina-gear))))
+ (unlock (equipment poolside-trickster-regina-ee (enhancement 10)) sparkling-water-bomb (trigger boss-crit attack_hit owner (per_action 1) (target enemy) (when (combat_tag event_target boss)) (targets self (apply poolside-regina-gear-critical))))
  (unlock (equipment poolside-trickster-regina-ee-plus10) sparkling-water-bomb (trigger boss-crit attack_hit owner (per_action 1) (target enemy) (when (combat_tag event_target boss)) (targets self (apply poolside-regina-gear-critical))))
  (skill sparkling-water-bomb (slot 1)
    (display_name "스파클링 워터 밤")

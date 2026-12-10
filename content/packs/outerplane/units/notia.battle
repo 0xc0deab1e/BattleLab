@@ -67,6 +67,8 @@
    (trigger notia-entry-ee entered_battle owner 1 (targets self (apply notia-fierce-offensive))))
  (unlock (equipment notia-ee-plus10) nimble-dance
    (trigger notia-entry-ee entered_battle owner 1 (targets self (apply notia-fierce-offensive))))
+ (unlock (equipment notia-ee (enhancement 10)) swift-support
+   (effect gear-gauge (targets self (gauge 20%p))))
  (unlock (equipment notia-ee-plus10) swift-support
    (effect gear-gauge (targets self (gauge 20%p))))
 

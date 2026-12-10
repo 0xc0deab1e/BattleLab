@@ -40,6 +40,7 @@
  (unlock (growth 6 manual) swift-link (trigger grown-damage entered_battle owner 1  (targets self (apply bell-cranel-growth-damage))))
  (unlock (equipment bell-cranel-ee) hestias-cheer (trigger gear-bell-cranel-ee-argonaut entered_battle owner 1  (targets self (apply bell-cranel-ee-argonaut))))
  (unlock (equipment bell-cranel-ee-plus10) hestias-cheer (trigger gear-bell-cranel-ee-argonaut entered_battle owner 1  (targets self (apply bell-cranel-ee-argonaut))))
+ (unlock (equipment bell-cranel-ee (enhancement 10)) hestias-cheer (trigger gear-bell-cranel-ee-swift entered_battle owner 1  (targets self (apply bell-cranel-ee-swift))))
  (unlock (equipment bell-cranel-ee-plus10) hestias-cheer (trigger gear-bell-cranel-ee-swift entered_battle owner 1  (targets self (apply bell-cranel-ee-swift))))
  ; chain-dependencies: bell-cranel-unremovable-burn outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

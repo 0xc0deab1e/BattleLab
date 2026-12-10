@@ -45,6 +45,12 @@
      (sequence
        (chance 50% (targets self (apply_for outerplane-attack-up 1)) (sequence))
        (chance 50% (targets self (apply_for outerplane-defense-up 1)) (sequence)))))
+ (unlock (equipment iris-ee (enhancement 10)) elemental-burst
+   (trigger iris-equipment-burn attack_hit owner (per_action 1) (target enemy) (boundary after_action)
+     (when (and (event_skill elemental-burst) (or (has_status event_target iris-burn) (or (has_status event_target eternal-burn-marker) (has_status event_target maxie-burn)))))
+     (sequence
+       (chance 80% (targets self (apply_for outerplane-attack-up 1)) (sequence))
+       (chance 80% (targets self (apply_for outerplane-defense-up 1)) (sequence)))))
  (unlock (equipment iris-ee-plus10) elemental-burst
    (trigger iris-equipment-burn attack_hit owner (per_action 1) (target enemy) (boundary after_action)
      (when (and (event_skill elemental-burst) (or (has_status event_target iris-burn) (or (has_status event_target eternal-burn-marker) (has_status event_target maxie-burn)))))

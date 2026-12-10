@@ -68,6 +68,8 @@
    (trigger dolly-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment dolly-ee) still-drowsy
    (effect travel-buddy (targets self (apply outerplane-speed-up))))
+ (unlock (equipment dolly-ee (enhancement 10)) still-drowsy
+   (effect travel-buddy (each self (apply outerplane-speed-up) (extend_status outerplane-speed-up 1))))
  (unlock (equipment dolly-ee-plus10) still-drowsy
    (effect travel-buddy (each self (apply outerplane-speed-up) (extend_status outerplane-speed-up 1))))
  ; chain-dependencies: outerplane-attack-down outerplane-chain-transcendent-wg
