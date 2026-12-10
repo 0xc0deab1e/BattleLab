@@ -93,7 +93,11 @@ let report = Analysis.findWindow window true goal limits simulation
 
 `Compare`는 `Exactly`, `AtLeast`, `AtMost`로 정수 횟수를 비교한다. `And`와 `Or`는 순서대로 평가하고 결과가 결정되면 멈춘다. 빈 `And`는 참, 빈 `Or`는 거짓이다. `Not`은 해당 평가 지점에서의 조건을 반전한다. `toConstraint`는 기존 `Final`·`Ever`·`Always`와 `InWindow`를 그대로 사용한다. `InWindow`는 평가 지점을 고르며 그 지점의 누적 이력은 그대로 평가한다. `toPredicate`, `toMetric`, `toObjective`로 기존 함수형 값과 조합할 수 있다. 같은 `Constraint`는 `Sweep`·`SeedAnalysis`·`ExactAnalysis`의 목표와 제약에 전달할 수 있다.
 
-`ConditionReport.Exists`는 증인이 있으면 `Yes`, 완료한 탐색에서 증인이 없으면 `No`, 탐색이 미완료이고 증인이 없으면 `Unknown`이다. 기존 `Satisfied`는 증인 관측 여부를 반환한다. `BeforeFirst`는 사건을 세는 범위이며 탐색 종료 조건은 `SearchWindow`에서 정한다. 특정 사건을 기다리는 분석에는 명시적 구간을 지정해 깊이·노드·턴 한도에서 중단한 경로를 구분한다. 상태나 피해량 비교는 첫 AST의 표현 범위 밖이다. `UnquantifiedContact`의 횟수는 접촉 기록 수이며 피해량의 가용성은 기존 `DamageCoverage`에서 확인한다.
+`EventOccurrence.Number`는 1부터 센다. `Precedes`는 두 사건이 접두부에 있고 첫 사건이 앞서는지 검사한다. `Before`, `After`, `Between`은 지정한 경계 사건을 제외하고 센다. 이 구간에서 경계가 아직 관측되지 않으면 지표를 산출할 수 없다. 탐색 종료 조건은 `SearchWindow`에서 정한다.
+
+`MetricExpr.State`는 체크포인트의 HP·AP·CP·행동 게이지·쿨타임·상태 인스턴스 수 또는 유효 스탯을 읽는다. `CompareValues`는 정확 유리수로 비교하고 기존 최대화·최소화는 `toObjective`의 decimal 지표를 사용한다. `checkpointAfter`는 N번째 사건을 포함한 첫 체크포인트를 찾는다. 사건으로 중단한 접두부의 끝에는 마지막 정산 상태가 남으므로 그 지점의 상태 지표는 미확정이다. 미산정 접촉이 있는 접두부의 HP 지표도 미확정으로 처리한다. `UnquantifiedContact`는 접촉 기록을 세는 패턴이다.
+
+`AnalysisAst.findUsing`과 `assessHistory`는 기존 탐색 경로에서 `Yes`, `No`, `Unknown`을 평가한다. AND에서는 확정 거짓, OR에서는 확정 참이 결론을 정할 수 있다. NOT은 미확정을 유지한다. `ConditionReport.Exists`에서 증인이 있으면 `Yes`이고, 증인이 없으면 미완료 탐색과 `IndeterminatePaths`를 확인한다. `assessHistory`를 Sweep·Seed·Exact의 `runAssessing`에 넘기면 미확정 경로의 수나 확률 질량을 조건 실패 집계와 구분한다. 부분 수치 지표는 `metricAvailable`을 Constraints에 추가한다.
 
 ### Native 분석 사례
 

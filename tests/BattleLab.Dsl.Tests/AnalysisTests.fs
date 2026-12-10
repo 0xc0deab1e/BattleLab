@@ -194,14 +194,59 @@ let declarativePredicatesUseOnlyEventsThroughTheCurrentCheckpoint () =
     eq true (AnalysisAst.toPredicate (ConditionExpr.Compare(marksBeforeB, CountComparison.AtMost 0)) onlyWaits)
 
 [<Test>]
+let declarativeNthBoundsAndStateMetricsUseObservedCheckpoints () =
+    let nth pattern number = { Pattern = pattern; Number = number }
+    let first, second, third = nth mark 1, nth mark 2, nth mark 3
+    let atLeastOne range = ConditionExpr.Compare(MetricExpr.Count(mark, range), CountComparison.Exactly 1)
+    let state field value =
+        ConditionExpr.CompareValues(MetricExpr.State field, NumericComparison.Equal, Rational.ofInt value)
+    let condition =
+        ConditionExpr.And
+            [ ConditionExpr.Precedes(second, nth firstB 1)
+              atLeastOne (EventRange.Before second)
+              atLeastOne (EventRange.After second)
+              atLeastOne (EventRange.Between(first, third))
+              state (StateValue.Hp "a") 100
+              state (StateValue.Ap "a") 0
+              state (StateValue.Cp "blue") 0
+              state (StateValue.Cooldown("a", "mark")) 0
+              state (StateValue.StatusCount("a", "flash")) 0
+              state (StateValue.Stat("a", SpeedStat)) 100 ]
+    let initial = Scenario.prepare orderedScenario |> ok
+    let start = SearchStart.Simulation initial
+    let report = AnalysisAst.findUsing SearchSettings.Default true EvaluationScope.Final (fun _ -> true) condition orderedLimits start |> ok
+    eq [["mark"; "mark"; "watch"; "mark"]] (report.Matches |> List.map named)
+    eq 0 report.IndeterminatePaths
+    let partial =
+        AnalysisAst.findUsing SearchSettings.Default false EvaluationScope.Final (fun _ -> true)
+            (atLeastOne (EventRange.Between(first, third))) orderedLimits start |> ok
+    eq (1, 7) (partial.MatchCount, partial.IndeterminatePaths)
+    let gauge = MetricExpr.State(StateValue.Gauge "a")
+    let objective = ObjectiveExpr.Optimize(OptimizationDirection.Minimize, gauge) |> AnalysisAst.toObjective
+    let minimum = Analysis.optimize [AnalysisAst.metricAvailable gauge] objective orderedLimits initial |> ok
+    eq 0m minimum.Best.Value.Value
+    let history = ResizeArray<SearchHistory>()
+    Search.visitWith SearchSettings.Default history.Add orderedLimits start |> ok |> ignore
+    let full = history |> Seq.find (fun path -> path.Path = report.Matches.Head.Path)
+    let afterSecond = AnalysisAst.checkpointAfter second full |> Option.get
+    eq 2 afterSecond.Depth
+    eq (Some(Rational.ofInt 0)) (AnalysisAst.tryValue gauge afterSecond)
+
+[<Test>]
 let declarativeAdaptersShareSweepSeedAndExactCompletionRules () =
+    let bounded = MetricExpr.Count(mark, EventRange.Before { Pattern = firstB; Number = 1 })
+    let expression = ConditionExpr.Compare(bounded, CountComparison.Exactly 2)
+    let assess = AnalysisAst.assessHistory EvaluationScope.Final (fun _ -> true) expression
+    let orderedGoal = AnalysisAst.toConstraint EvaluationScope.Final (fun _ -> true) expression
+    let orderedObjective = AnalysisAst.toObjective (ObjectiveExpr.Optimize(OptimizationDirection.Maximize, bounded))
+    let constraints = [AnalysisAst.metricAvailable bounded]
     let sweep =
         { Variables = [{ ActorId = "a"; Field = InputField.InitialGauge; Values = InputValues.Discrete [100m] }]
           MaxCombinations = None; Limits = orderedLimits; Window = Some orderedWindow
-          Constraints = []; Goal = Some orderedGoal; Objective = orderedObjective }
+          Constraints = constraints; Goal = Some orderedGoal; Objective = orderedObjective }
     let seed =
         { Seeds = SeedSet.Explicit [12UL]; MaxSeeds = None; Mode = SeedMode.Paths; Policies = []
-          Window = Some orderedWindow; Limits = orderedLimits; Goal = orderedGoal; Constraints = []
+          Window = Some orderedWindow; Limits = orderedLimits; Goal = orderedGoal; Constraints = constraints
           Objective = orderedObjective; Quantiles = [] }
     let choose (view: PolicyContext) =
         let skill = if view.Turn.ActorId = "a" then "mark" else "watch"
@@ -209,10 +254,10 @@ let declarativeAdaptersShareSweepSeedAndExactCompletionRules () =
     let exact =
         { Settings = { SearchSettings.Default with Window = Some orderedWindow }
           Mode = ExactMode.Single choose; Limits = orderedLimits; Budget = { MaxAttempts = None; MaxSplits = None }
-          Goal = orderedGoal; Constraints = []; Metric = orderedObjective.Metric; RetainLeaves = true }
-    let sweepAt limits = (Sweep.run { sweep with Limits = limits } orderedScenario |> ok).Combinations.Head.Evaluation |> ok
-    let seedAt limits = (SeedAnalysis.run { seed with Limits = limits } orderedScenario |> ok).Samples.Head.Evaluation |> ok
-    let exactAt limits = (ExactAnalysis.run { exact with Limits = limits } orderedScenario |> ok).Summary.Value
+          Goal = orderedGoal; Constraints = constraints; Metric = orderedObjective.Metric; RetainLeaves = true }
+    let sweepAt limits = (Sweep.runAssessing [] assess { sweep with Limits = limits } orderedScenario |> ok).Combinations.Head.Evaluation |> ok
+    let seedAt limits = (SeedAnalysis.runAssessing assess { seed with Limits = limits } orderedScenario |> ok).Samples.Head.Evaluation |> ok
+    let exactAt limits = (ExactAnalysis.runAssessing assess { exact with Limits = limits } orderedScenario |> ok).Summary.Value
     eq (Verdict.Yes, Verdict.No) ((sweepAt orderedLimits).Exists, (seedAt orderedLimits).All)
     let complete = exactAt orderedLimits
     eq (Rational.ofInt 1) complete.Success
@@ -255,3 +300,32 @@ let declarativeContactCountLeavesDamageUnquantified () =
     let witness = report.FirstFound.Value.At
     eq 1m (measured witness)
     eq None witness.DamageCoverage.TotalHpLost
+    let hp = MetricExpr.State(StateValue.Hp "b")
+    let hpGoal = ConditionExpr.CompareValues(hp, NumericComparison.Equal, Rational.ofInt 100)
+    let negated = ConditionExpr.Not hpGoal
+    eq Verdict.Unknown (AnalysisAst.assess negated witness)
+    eq Verdict.Yes (AnalysisAst.assess (ConditionExpr.Or [negated; occurred contact]) witness)
+    let initial = Scenario.prepare scenario |> ok |> SearchStart.Simulation
+    let limits = { MaxDepth = 1; MaxNodes = None }
+    let assessed =
+        AnalysisAst.findUsing SearchSettings.Default true EvaluationScope.Final (fun _ -> true) negated limits initial |> ok
+    eq (Verdict.Unknown, 1, true) (assessed.Exists, assessed.IndeterminatePaths, assessed.Statistics.IsComplete)
+    let assess = AnalysisAst.assessHistory EvaluationScope.Final (fun _ -> true) negated
+    let objective = { Metric = measured; Direction = OptimizationDirection.Maximize }
+    let sweep =
+        { Variables = [{ ActorId = "a"; Field = InputField.InitialGauge; Values = InputValues.Discrete [100m] }]
+          MaxCombinations = None; Limits = limits; Window = None; Constraints = []; Goal = Some goal; Objective = objective }
+    let seed =
+        { Seeds = SeedSet.Explicit [0UL]; MaxSeeds = None; Mode = SeedMode.Paths; Policies = []
+          Window = None; Limits = limits; Goal = goal; Constraints = []; Objective = objective; Quantiles = [] }
+    let exact =
+        { Settings = SearchSettings.Default; Mode = ExactMode.Single(fun view -> Seq.tryHead view.Choices)
+          Limits = limits; Budget = { MaxAttempts = None; MaxSplits = None }; Goal = goal
+          Constraints = []; Metric = measured; RetainLeaves = true }
+    let candidate = (Sweep.runAssessing [] assess sweep scenario |> ok).Combinations.Head.Evaluation |> ok
+    let sample = (SeedAnalysis.runAssessing assess seed scenario |> ok).Samples.Head.Evaluation |> ok
+    let probability = (ExactAnalysis.runAssessing assess exact scenario |> ok).Summary.Value
+    eq (Verdict.Unknown, Verdict.Unknown, 1) (candidate.Exists, candidate.All, candidate.IndeterminatePaths)
+    eq (Verdict.Unknown, Verdict.Unknown, 1, 0) (sample.Exists, sample.All, sample.IndeterminatePaths, sample.FailurePaths)
+    eq (Rational.ofInt 0, Rational.ofInt 1, Rational.ofInt 1) (probability.Failure, probability.Indeterminate, probability.UnquantifiedDamageMass)
+    eq (true, false, None) (probability.IsComplete, probability.IsDeterminate, probability.ConditionalSuccess)
