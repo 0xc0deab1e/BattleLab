@@ -140,6 +140,16 @@ dotnet run --project $console -- --analyze potential blue 3 unlimited "$pack/sce
 
 `InputsComplete`는 후보 조합을 모두 방문했는지 표시한다. `PathsComplete`는 방문한 조합의 경로 검증을 표시하며, 구성 오류는 조합별로 보존한다. 확정 최적값에는 두 종류의 완료가 필요하다. `Sweep.matching`으로 유효한 조합 관계를, `Sweep.extrema`로 관측 최솟값·최댓값을 확인한다. 단일 수치 범위는 `Sweep.intervals`로 인접한 검증 후보끼리 묶는다. 구간 사이와 샘플 간의 미탐색 입력은 판정을 보장하지 않는다.
 
+### 목표에서 입력 스탯 역탐색
+
+`InverseSearch.paths`, `seeds`, `exact`는 각각 Sweep, Seed Sweep, Exact Sweep의 후보 결과를 분류한다. `AnalysisAst.assessHistory`로 동일 목표를 연결한다. 경로 모드는 선택 범위에서 목표를 만족하는 경로의 존재 또는 모든 경로의 성공을 사용한다. Seed 모드는 요청한 Seed 집합의 성공 비율을 평가한다. 미실행, 오류 및 미확정 Seed는 하한에서 제외하고 상한에 포함한다. Exact는 단일 행동 정책의 성공 질량 상·하한을 같은 임계값과 비교한다.
+
+`MinimumObserved`는 변수 선언 순서의 사전식 최솟값이다. 예를 들어 속도를 가장 먼저 선언하면 주어진 조합에서 속도가 우선이다. `IsProvenMinimumOnGrid`는 그 후보보다 작은 모든 조합의 실패가 확인됐을 때만 참이다. 이 증명은 선언된 격자와 선택한 경로·Seed 표본·정확 확률 모델에 한정한다. 결과는 확인한 후보, 미탐색 후보와 개수, 다른 변수를 고정했을 때 인접한 확정 성공·실패 쌍을 제공한다. 상태를 알 수 없는 후보를 뛰어넘어 경계를 연결하지 않는다.
+
+- 노티아·아메 만다라는 노티아 초기 게이지를 변수로 두고 첫 적 선택 전 `swift-support` 횟수와 사건 순서를 평가한다. D16의 70/80 게이지 격자에서는 80이 최소 성공 후보다.
+- 데미우르고스 루나 궁극기 재사용은 [D16 기보](OUTERPLANE_D16_LINEUP_ANALYSIS.md)의 두 번째 극야 궁극기를 목표로 두고 속도, 초기 AP, 초기 게이지를 변수로 사용할 수 있다. 같은 속도에서 AP·게이지에 따라 판정이 달라질 수 있으므로 후보별 결과와 축별 경계를 사용한다.
+- 최소 성공률을 만족하는 속도는 속도를 첫 변수로 놓고 Seed의 지정 표본 성공 비율 또는 Exact의 성공 확률을 비교한다. 중간 후보를 생략하거나 연속 구간으로 보간하지 않는다.
+
 ```powershell
 dotnet run --project $console -- --sweep order unlimited 3 unlimited examples/analysis/ame-order-sweep.battle @defs
 dotnet run --project $console -- --sweep intervals unlimited 1 unlimited examples/analysis/disjoint-ap.battle

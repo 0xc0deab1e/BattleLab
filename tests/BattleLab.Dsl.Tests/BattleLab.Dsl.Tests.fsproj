@@ -115,6 +115,7 @@
   <Compile Include="HanbyulLeeTests.fs" />
   <Compile Include="PolicyTests.fs" />
   <Compile Include="SeedAnalysisTests.fs" />
+  <Compile Include="InverseSearchTests.fs" />
   <Compile Include="ExactTests.fs" />
   <Compile Include="ExpectimaxTests.fs" />
   <Compile Include="LunaGv801Tests.fs" />

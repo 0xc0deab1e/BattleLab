@@ -9,6 +9,7 @@
     <Compile Include="Sweep.fs" />
     <Compile Include="SeedAnalysis.fs" />
     <Compile Include="ExactAnalysis.fs" />
+    <Compile Include="InverseSearch.fs" />
     <Compile Include="AnalysisDiagnostics.fs" />
     <Compile Include="Expectimax.fs" />
     <ProjectReference Include="../BattleLab.Engine/BattleLab.Engine.fsproj" />

@@ -130,6 +130,20 @@ let notiaMandalaDistinguishesFirstEnemyActionFromEqualTotalCounts gauge succeeds
            (counterexample.Conditions.Head.Events |> List.map fst)
 
 [<Test>]
+let notiaMandalaInverseFindsTheFirstPassingGaugeInTheDeclaredGrid () =
+    let variable =
+        { ActorId = "notia"; Field = InputField.InitialGauge
+          Values = InputValues.Discrete [70m; 80m] }
+    let request =
+        { Variables = [variable]; MaxCombinations = None; Limits = notiaLimits; Window = None
+          Constraints = []; Goal = None; Objective = { Metric = (fun _ -> 0m); Direction = OptimizationDirection.Minimize } }
+    let assess = AnalysisAst.assessHistory EvaluationScope.Final (fun _ -> true) notiaBeforeFoe
+    let result = InverseSearch.paths false notiaSettings.Policies assess request (notiaLineup 80) |> ok
+    eq [80m] result.MinimumObserved.Value.Values
+    eq true result.IsProvenMinimumOnGrid
+    eq [{ Variable = variable; Passing = [80m]; Failing = [70m] }] result.Boundaries
+
+[<Test>]
 let santaGiftIncrementSeparatesSeedSamplesFromExactMass () =
     let scenario =
         realContent ["units/santa-sweetheart-luna.battle"] """
