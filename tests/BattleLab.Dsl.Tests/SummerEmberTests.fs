@@ -10,7 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ "units/summer-knights-dream-ember.battle"; "statuses/summer-ember-azure-will.battle"
-      "statuses/summer-ember-team-cover.battle"; "statuses/summer-ember-growth-guard.battle"
+      "statuses/summer-ember-team-cover.battle"; "statuses/summer-ember-growth-guard.battle"; "statuses/summer-ember-ee-team-boss-damage.battle"
       "statuses/summer-ember-defense-short.battle"; "statuses/summer-ember-penetration-short.battle"
       "statuses/outerplane-defense-up.battle"; "statuses/outerplane-penetration-up.battle" ]
     |> List.map (fun file -> file, File.ReadAllText(Path.Combine(root, file)))
@@ -192,3 +192,35 @@ let ultimateBossFixedDamageFollowsOrdinaryDamageAndCannotDefeat () =
     eq true (fst hit < last)
     eq (80,44,FixedAmount,false,false,false)
         (added.Context.Requested,added.HpLost,added.Context.Basis,added.Context.Profile.IsAttackHit,added.Context.Profile.IsCritical,added.Context.Profile.CanKill)
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let equipmentBossRateIncludesWaterWearerButNotFixedDamage boss =
+    let targetUnit = if boss then dummy.Replace("(unit dummy ", "(unit dummy (combat_tags boss) ") else dummy
+    let cast gear =
+        run $"""
+        {targetUnit}
+        (scenario (seed 17) (max_turns 1)
+          (fighter ember summer-knights-dream-ember blue
+             (critical_rate 0%%) (damage_increase 0%%) (growth 3) (gauge 100) (max_hp 1000) {gear})
+          (fighter target dummy red)
+          (act ember sudden-strike))"""
+    let hits (result: ScenarioResult) =
+        result.Events |> List.choose (function
+          | DamageResolved row when row.Context.Profile.Kind = AttackDamageKind -> Some row.Context.Requested
+          | _ -> None)
+    let fixedDamage (result: ScenarioResult) =
+        result.Events |> List.choose (function
+          | DamageResolved row when row.Context.Profile.Kind = AdditionalDamage -> Some row.Context.Requested
+          | _ -> None)
+    let ungeared = cast ""
+    let geared = cast "(equipment summer-knights-dream-ember-ee)"
+    eq (fixedDamage ungeared) (fixedDamage geared)
+    eq (List.isEmpty (hits ungeared)) false
+    if boss then
+        let extra = List.sum (hits geared) - List.sum (hits ungeared)
+        Assert.That(extra, Is.GreaterThan(0))
+        eq extra (ungeared.State.Units["target"].Hp - geared.State.Units["target"].Hp)
+    else
+        eq (hits ungeared) (hits geared)
+        eq ungeared.State.Units["target"].Hp geared.State.Units["target"].Hp

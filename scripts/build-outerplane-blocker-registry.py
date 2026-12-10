@@ -365,6 +365,18 @@ def ledger(directory):
         e = entries[key]
         e.sources.add(f"../registrations/summer-knights-dream-ember.json:{key}")
 
+    d114_ref = "../../../../docs/OUTERPLANE_D114_DAMAGE_RATE_GEAR.md"
+    if (directory / d114_ref).is_file():
+        add("talisman-rogues-charm", 14, d114_ref + ":도적", "talisman-rogues-charm", "6★ +10",
+            "BID_OOPART_CP_6_03_lv10", "resolved", "none", "C8.3 장비 damage_rate_modifier",
+            "착용자 정수 피해의 활성 Break 대상에 +100‰. 별도 치명 CP 및 자동 자격은 유지",
+            "현재 활성 Break와 일반 대상, +9/+10, 기존 피해율 합성·고정 피해 제외")
+        add("summer-ember-boss-ee", 14, d114_ref + ":엠버", "summer-knights-dream-ember",
+            "전용장비 수속성 아군의 보스 피해율", "BID_CEQUIP_2000106", "resolved", "none",
+            "C8.3 상태 damage_rate_modifier / 동일 장착 Trigger ID",
+            "수속성 아군(조건에 맞는 착용자 포함)의 보스 정수 피해 +500‰; 별개 +10 열정 유지",
+            "혼합 속성·보스 대상, 미장착/장착과 장비 표현 동시 입력, 기존 피해율과 합성")
+
     # D8 adds current dispositions without changing the historical D0–D7 anchors.
     for key, name, anchor, target, scope, ids, state, cause, contract, dependencies, need, verify in [
         ("ee-rank-stages", "hanbyul-lee.md", "D8 전용장비 강화 단계",

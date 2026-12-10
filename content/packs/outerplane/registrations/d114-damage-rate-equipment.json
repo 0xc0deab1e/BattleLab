@@ -1,0 +1,15 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d114-damage-rate-equipment",
+      "file": "scenarios/d114-damage-rate-equipment.battle",
+      "definitions": [
+        "outerplane/talisman-rogues-charm",
+        "outerplane/summer-knights-dream-ember",
+        "outerplane/viella"
+      ],
+      "description": "Rogue, Ember and Viella effects compose with existing damage rates and resolve per actual AoE target; aliases do not stack."
+    }
+  ]
+}

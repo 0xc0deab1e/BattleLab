@@ -1,0 +1,5 @@
+; GV 1.11.801 BID_CEQUIP_2000106: MY_TEAM, OWNER_ELEMENT=1, BT_DMG_TO_BOSS 500‰.
+(status summer-ember-ee-team-boss-damage
+  (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+  (damage_rate_modifier water-vs-boss
+    (when (and (element_is actor water) (combat_tag target boss))) 500))

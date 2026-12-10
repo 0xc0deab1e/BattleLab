@@ -13,6 +13,7 @@ let private pack = [
     read "units/viella.battle"
     read "statuses/viella-growth-speed.battle"
     read "statuses/viella-barrier.battle"
+    read "statuses/viella-ee-team-poison-damage.battle"
     read "statuses/laine-poison.battle"
     read "statuses/outerplane-debuff-immunity.battle"
 ]

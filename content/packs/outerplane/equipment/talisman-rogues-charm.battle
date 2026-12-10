@@ -1,8 +1,10 @@
-; GV 1.11.801: 10003/10103/10203, CP_4/5/6_03. The 6-star +10 active-Break +100‰ damage-rate bonus remains unsupported: no generic gear-to-formula target-conditional rate hook.
+; GV 1.11.801: 10003/10103/10203, CP_4/5/6_03. BID_OOPART_CP_6_03_lv10 grants the wearer +100‰ damage rate vs active Break.
 ; Selected attacks only: a quantified critical attack_hit reserves one CP effect for after-action execution.
 ; No inference from contact-only attacks, chain criticals, or unverified automatic actions.
 (equipment talisman-rogues-charm
   (display_name Rogue's Charm)
+  (damage_rate_modifier active-break (equipment talisman-rogues-charm (stars 6) (enhancement 10)) self
+    (when (is_break_active target)) 100)
   (passive (equipment talisman-rogues-charm (stars 4))
     (trigger critical-cp attack_hit owner (per_action 1)
       (when (and (event_action_kind selected) (event_critical)))

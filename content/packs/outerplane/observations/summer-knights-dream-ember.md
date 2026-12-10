@@ -37,3 +37,7 @@ Outerpedia GV 1.11.801 [효과 원본](https://github.com/Sevih/outerpedia/blob/
 ## D12 전용장비 입력 정합성
 
 [GV 1.11.801 장비 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json). 장비 2000106의 +10 패시브 2100106에 계정 Import의 정규 ID `summer-knights-dream-ember-ee` 명시 강화 10을 연결한다. 기존 수동 `summer-ember-ee-plus10`과 기존 Import 별칭도 지원하며 동일 Trigger로 한 번만 푸른 열정 2중첩을 지급한다. 기본 수속성 아군 보스 피해율의 적용은 별개다.
+
+### D11.4: 전용장비 기본 보스 피해율
+
+GV 1.11.801 `BID_CEQUIP_2000106`의 `MY_TEAM`, `OWNER_ELEMENT=1`, `BT_DMG_TO_BOSS` +500‰를 정수 피해율에 연결한다. 정규 기본 ID(명시 강화 포함)와 두 +10 별칭은 같은 진입 효과를 공급한다. 수속성 실행자(자신 포함)와 보스 대상의 조합마다 판정하며, 화속성 대상의 주 스탯과 S3 고정 피해는 변경하지 않는다. 푸른 열정은 별도 +10 효과다.
