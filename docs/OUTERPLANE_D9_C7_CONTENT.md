@@ -22,3 +22,5 @@
 검증 시나리오: [지속성 궁극기](../content/packs/outerplane/scenarios/d9-earth-ultimate-cooldown.battle), [공통 체인 Find Weakness](../content/packs/outerplane/scenarios/d9-find-weakness.battle).
 
 [통합 blocker 표](../content/packs/outerplane/observations/d7-blocker-registry.csv)가 현재 상태의 기준이다. 엔진, 파서, 브레이크 상태 전이, 전술가·현자의 자원 효과와 기존 도적 치명 CP는 변경하지 않았다.
+
+> 위 7종·119개 연결은 D9 당시 범위입니다. 현재 소비 범위와 검증은 [D11.3 공통화](OUTERPLANE_D113_FIND_WEAKNESS.md)를 참조하세요.
