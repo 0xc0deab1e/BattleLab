@@ -31,15 +31,6 @@ D7_WITNESSES = {
         "ultimateBossFixedDamageFollowsOrdinaryDamageAndCannotDefeat", "fullResourceDoublesAndIsConsumed",
     )),
 }
-# Explicit reviewed observation sample, intentionally not an inventory inferred from prose or Confirmed labels.
-GAME_WITNESSES = {
-    "demiurge-luna": {
-        "observation": "content/packs/outerplane/observations/demiurge-luna.md#극야-s3-사용자-관측",
-        "scope": "극야 S3: 처치 수가 아니라 공격한 대상 수를 집계",
-        "normalized_game_trace_compared": False,
-        "limit": "게임 버전·대상과 처치 수별 상세 재현 입력 미제공",
-    },
-}
 
 
 def verifier():
@@ -148,9 +139,6 @@ def report(root):
     for slug in sorted(set(roster) | set(entries)):
         candidates = entries.get(slug, [])
         unit = candidates[0] if len(candidates) == 1 else {}
-        game = GAME_WITNESSES.get(slug)
-        if game and not (root / game["observation"].split("#", 1)[0]).is_file():
-            raise ValueError(f"Missing observation reference for {slug}")
         characters.append({
             "unit": slug,
             "hero_id": roster.get(slug, {}).get("hero_id"),
@@ -171,7 +159,6 @@ def report(root):
                 "overall_effect_execution_completion": None,
             },
             "real_game_evidence": {
-                "reviewed_scoped_observation": game,
                 "overall_game_parity_completion": None,
             },
         })
@@ -179,9 +166,8 @@ def report(root):
     role_rows = [row for c in only_roster if (row := c["known_original_effects"]["chain_role_audit"]) is not None]
     d7_rows = [w for c in only_roster for w in c["runtime_evidence"]["d7_effect_witnesses"]]
     d7_audit = [w for c in only_roster for w in c["known_original_effects"]["d7_scope_audit"]]
-    games = [g for c in only_roster if (g := c["real_game_evidence"]["reviewed_scoped_observation"]) is not None]
     orphan_roles = sorted(set(roles) - set(roster))
-    unpaired_witnesses = sorted((set(runtime) | set(GAME_WITNESSES)) - set(roster))
+    unpaired_witnesses = sorted(set(runtime) - set(roster))
     if unpaired_witnesses:
         raise ValueError(f"Witness references character absent from roster: {unpaired_witnesses}")
     legacy = json_file(observation / "d7-content-coverage-gv1.11.801.json")
@@ -218,9 +204,6 @@ def report(root):
             "overall_effect_execution_completion": None,
         },
         "real_game_evidence": {
-            "characters_with_observation_in_reviewed_sample": len(games),
-            "observations_with_normalized_game_trace_compared": sum(g["normalized_game_trace_compared"] for g in games),
-            "observation_sample_size": len(games),
             "overall_game_parity_completion": None,
         },
     }
