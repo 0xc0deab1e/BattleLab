@@ -272,10 +272,12 @@ let mandalaRanksLivingTargetsAndAppliesPerUseBonuses growth equipped bCooldown b
         | SkillUsed trace when trace.Action.Choice.SkillId = "repent" -> Some(trace.Action.Kind,trace.Action.Choice.Targets)
         | _ -> None))
 
-[<TestCase(false,0)>]
-[<TestCase(true,25)>]
-let directRepentUsesMandalaAndExpiresWithoutAutoGauge equipped expectedGauge =
-    let gear = if equipped then "(equipment mystic-sage-ame-ee-plus10)" else ""
+[<TestCase("", 0)>]
+[<TestCase("(equipment mystic-sage-ame-ee-plus10)", 25)>]
+[<TestCase("(equipment (mystic-sage-ame-ee (enhancement 10)))", 25)>]
+[<TestCase("(equipment (mystic-sage-ame-ee (enhancement 10)) mystic-sage-ame-ee-plus10)", 25)>]
+[<TestCase("(equipment (mystic-sage-ame-ee (enhancement 9)))", 0)>]
+let directRepentUsesMandalaAndExpiresWithoutAutoGauge gear expectedGauge =
     let sim = loadAme 2 (sprintf "(fighter a mystic-sage-ame blue (speed 100) (gauge 100) %s) (fighter b lab blue) (fighter e lab red)" gear)
     let first,_ = sim |> cast "a" "time-of-enlightenment" []
     let next = decision first

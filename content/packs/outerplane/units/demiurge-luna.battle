@@ -82,6 +82,7 @@
    (trigger luna-equipment-hit attack_contact enemy (per_turns owner 4 1)
      (target owner) (targets self (gauge 50%p))))
  ; +10 suppresses only counters without replacing the form-dependent range.
+ (unlock (equipment demiurge-luna-ee (enhancement 10)) moonlight-heralding-dawn (damage_policy_patch (suppress_responses counter)))
  (unlock (equipment demiurge-luna-ee-plus10) moonlight-heralding-dawn (damage_policy_patch (suppress_responses counter)))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)

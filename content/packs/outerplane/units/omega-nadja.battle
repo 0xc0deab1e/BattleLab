@@ -65,6 +65,8 @@
  (unlock (growth 6) feeding-frenzy (trigger omega-nadja-growth-6 entered_battle owner 1 (sequence (each self (apply omega-nadja-growth-deep-infection)) (each (where enemies (element_is target light)) (force_remove omega-nadja-infection) (apply_for omega-nadja-infection-deep 1)) (each (highest enemies speed) (force_remove omega-nadja-infection) (apply_for omega-nadja-infection-deep 1)))))
  (unlock (equipment omega-nadja-ee manual) feeding-frenzy (trigger nadja-equipment-effectiveness entered_battle owner 1 (sequence (each self (apply omega-nadja-ee-effectiveness)))))
  (unlock (equipment omega-nadja-ee-plus10 manual) feeding-frenzy (trigger nadja-equipment-effectiveness entered_battle owner 1 (sequence (each self (apply omega-nadja-ee-effectiveness)))))
+ (unlock (equipment omega-nadja-ee (enhancement 10)) feeding-frenzy (trigger nadja-equipment-dot entered_battle owner 1 (sequence (each allies (apply omega-nadja-ee-team-dot)))))
+
  (unlock (equipment omega-nadja-ee-plus10) feeding-frenzy (trigger nadja-equipment-dot entered_battle owner 1 (sequence (each allies (apply omega-nadja-ee-team-dot)))))
 
  ; chain-dependencies: outerplane-chain-transcendent-wg

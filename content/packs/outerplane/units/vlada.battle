@@ -1,5 +1,4 @@
 (unit vlada
- (passive (equipment vlada-ee-plus10 manual) (trigger vlada-static-ee-attack entered_battle owner 1 (targets self (apply vlada-static-ee-attack))))
  (stats (speed 134) (max_hp 4286) (attack 1216) (defense 320) (critical_rate 5%) (critical_damage 150%) (effectiveness 140) (resilience 110))
  (element fire) (battle_type striker) (growth_range 3 6) (ultimate apocalypse)
  (assist_skill cooperative-strike)
@@ -66,7 +65,10 @@
  (unlock (growth 6) soldiers-poem (trigger growth-entry-ap entered_battle owner 1 (targets self (ap 25))))
  (unlock (equipment vlada-ee) path-of-glory (effect gear-burn (each enemies (attempt vlada-burn skip ignore check (apply_for vlada-burn 1)))))
  (unlock (equipment vlada-ee-plus10) path-of-glory (effect gear-burn (each enemies (attempt vlada-burn skip ignore check (apply_for vlada-burn 1)))))
- (passive (equipment vlada-ee-plus10) (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
+ (unlock (equipment vlada-ee (enhancement 10) manual) path-of-glory (trigger vlada-static-ee-attack entered_battle owner 1 (targets self (apply vlada-static-ee-attack))))
+ (unlock (equipment vlada-ee-plus10 manual) path-of-glory (trigger vlada-static-ee-attack entered_battle owner 1 (targets self (apply vlada-static-ee-attack))))
+ (unlock (equipment vlada-ee (enhancement 10)) path-of-glory (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
+ (unlock (equipment vlada-ee-plus10) path-of-glory (trigger ee-plus10-contextual-damage entered_battle owner 1 (targets self (apply outerplane-ee-target-damage-plus10))))
  ; chain-dependencies: outerplane-chain-transcendent-wg vlada-burn
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)

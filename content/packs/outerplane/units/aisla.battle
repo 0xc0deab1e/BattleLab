@@ -59,6 +59,12 @@
    (trigger aisla-berg-emplaced entered_battle owner 1
      (targets (where enemies (element_is target fire)) (apply aisla-berg-penetration))))
  (unlock (equipment aisla-ee-plus10) fierce-introduction
+   (trigger aisla-berg-emplaced entered_battle owner 1
+     (targets (where enemies (element_is target fire)) (apply aisla-berg-penetration))))
+ (unlock (equipment aisla-ee (enhancement 10)) fierce-introduction
+   (trigger aisla-berg-counter attack_contact enemy (per_turns all 1 1) (target owner)
+     (when (not (has_status owner aisla-counter))) (counter_basic)))
+ (unlock (equipment aisla-ee-plus10) fierce-introduction
    (trigger aisla-berg-counter attack_contact enemy (per_turns all 1 1) (target owner)
      (when (not (has_status owner aisla-counter))) (counter_basic)))
  ; chain-dependencies: outerplane-chain-transcendent-wg

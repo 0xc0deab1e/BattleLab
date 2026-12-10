@@ -1,0 +1,11 @@
+{
+  "entries": [],
+  "scenarios": [
+    {
+      "id": "d12-dahlia-rank",
+      "file": "scenarios/d12-dahlia-rank.battle",
+      "definitions": ["outerplane/dahlia"],
+      "description": "D12 회귀 예제: 달리아의 명시 +10과 구 별칭을 함께 장착해도 빙결 대상 S1 피해율이 한 번만 적용됩니다."
+    }
+  ]
+}

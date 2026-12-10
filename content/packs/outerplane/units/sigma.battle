@@ -45,6 +45,8 @@
    (effect gear-stun (each (where enemies (or (has_status target sigma-shock) (has_status target philia-shocked-marker))) (attempt outerplane-stun 75% normal check (apply outerplane-stun)))))
  (unlock (equipment sigma-ee-plus10) launcher-strike
    (effect gear-stun (each (where enemies (or (has_status target sigma-shock) (has_status target philia-shocked-marker))) (attempt outerplane-stun 75% normal check (apply outerplane-stun)))))
+ (unlock (equipment sigma-ee (enhancement 10)) beam-sword
+   (trigger sigma-equipment-boss entered_battle owner 1 (targets self (apply sigma-gear-boss))))
  (unlock (equipment sigma-ee-plus10) beam-sword
    (trigger sigma-equipment-boss entered_battle owner 1 (targets self (apply sigma-gear-boss))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-find-weakness-formula

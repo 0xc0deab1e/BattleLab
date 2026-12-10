@@ -31,4 +31,4 @@
 - **암속 상대 장비 주옵션** (equipment-target-stat): 대상 속성별 장비 효과 적중 값 및 합산 경계를 확인하지 못했습니다.
 - **WG/체인** (chain-wg-cp): 약점 게이지와 체인 기술 및 CP는 실행하지 않습니다.
 
-- 전용장비 조립 경계: 장비 효과 적중 +100%는 수동 입력에만 더합니다. 기본 키로는 보정이 활성화된 강화 단계 1 이상을 나타냅니다. 수동 +10은 기본 및 +10 키를 함께 지정합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).
+- 전용장비 조립 경계: 장비 효과 적중 +100%는 수동 입력에만 더합니다. 기본 키로는 보정이 활성화된 강화 단계 1 이상을 나타냅니다. D12에서 기본 키의 명시 +10과 기존 +10 별칭을 동치로 구성하며 동시에 입력해도 동일 트리거를 한 번만 적용합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).

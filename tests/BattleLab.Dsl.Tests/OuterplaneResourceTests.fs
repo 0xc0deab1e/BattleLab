@@ -231,3 +231,28 @@ let shuFallbackAssistDoesNotInheritSelectedOrGearWg () =
     eq true (result.Events |> List.exists (function
         | SkillUsed trace when trace.Action.ActorId="s" && trace.Action.Kind=Assist -> true | _ -> false))
     eq ["b",3] (amounts result)
+
+[<Test>]
+let shuRankedTenReusesTheLegacyCooldownAndBaseWgWithoutAnotherProc () =
+    let simulate seed gear =
+        let result = run ["shu"] $"""
+          (unit primer (stats (speed 100) (max_hp 90000))
+            (skill prime (input_targets enemies 1)
+              (effect set (targets chosen (set_cooldown (equipped_ultimate) 5)))))
+          (scenario (seed {seed}) (max_turns 2)
+            (fighter s shu blue (growth 3) (gauge 99) (levels (dropping-the-beat 5)) (equipment {gear}))
+            (fighter e primer red (gauge 100) (weakness_gauge 10))
+            (act e prime s)
+            (act s dropping-the-beat e))"""
+        result.State.Units["s"].Cooldowns["its-party-time"], amounts result, result.Events
+    let ranks =
+        [ for seed in 1..12 do
+            let baseCt, baseWg, _ = simulate seed "(shu-ee (enhancement 9))"
+            let legacyCt, legacyWg, legacyEvents = simulate seed "shu-ee-plus10"
+            eq 4 baseCt
+            eq ["e",3] baseWg
+            eq baseWg legacyWg
+            for gear in ["(shu-ee (enhancement 10))"; "(shu-ee (enhancement 10)) shu-ee-plus10"] do
+                eq (legacyCt, legacyWg, legacyEvents) (simulate seed gear)
+            yield legacyCt ]
+    eq (set [3;4]) (set ranks)

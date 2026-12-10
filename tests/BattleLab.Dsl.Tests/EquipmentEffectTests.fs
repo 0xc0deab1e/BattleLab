@@ -145,7 +145,24 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                                                     Equipment = Set.ofList equipment
                                                     EquipmentRanks = rank |> Option.map (fun n -> Map.ofList [gear, { Stars = Some 6; Enhancement = Some n }]) |> Option.defaultValue Map.empty }
                             Content.configure definition cfg |> ok
-                        let signature (x: ConfiguredUnit) = x.Skills, x.Triggers, x.WeaknessBonuses, x.WeaknessModifiers, x.DamagePolicyRules, x.EquippedHp, x.Input.Application
+                        let signature (x: ConfiguredUnit) =
+                            // These two exact operations are idempotent when repeated
+                            // adjacently. Each also has a dedicated damage/response replay.
+                            let normalize skillId (skill: Skill) =
+                                let collapsible (rule: EffectAst.DamagePolicyRule) =
+                                    match definition.Id, skillId, rule.Patches with
+                                    | "demiurge-luna", "moonlight-heralding-dawn", [AddSuppressedResponses s] ->
+                                        s = Set.singleton SuppressCounter
+                                    | "lisha", "meowteor-shower", [SetPenetrationBonus v] ->
+                                        v = Rational.ofDecimal 0.30m
+                                    | _ -> false
+                                let rules = skill.DamagePolicyRules |> List.fold (fun active rule ->
+                                    match active with
+                                    | previous :: _ when previous = rule && collapsible rule -> active
+                                    | _ -> rule :: active) [] |> List.rev
+                                { skill with DamagePolicyRules = rules }
+                            Map.map normalize x.Skills, x.Triggers, x.WeaknessBonuses,
+                            x.WeaknessModifiers, x.DamagePolicyRules, x.EquippedHp, x.Input.Application
                         let check what expected current =
                             if signature current <> signature expected then
                                 differences.Add($"{definition.Id}: {what} (assembled={assembled})") |> ignore
@@ -153,11 +170,19 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                             check "unchanged lower/no-rank/legacy" (configure before items rank) (configure definition items rank)
                         let oldAlias = configure before [alias] None
                         let oldImport = configure before [gear;alias] (Some 10)
-                        check "legacy versus Import" oldAlias oldImport
-                        check "explicit +10" oldAlias (configure definition [gear] (Some 10))
-                        check "explicit +10 and alias" oldAlias (configure definition [gear;alias] (Some 10))
+                        // Omega Nadja's static HP is still keyed to the base ID only.
+                        // Check the documented difference separately; all other fields agree.
+                        let legacy =
+                            if definition.Id = "omega-nadja" && not assembled then
+                                eq (100, 100) oldAlias.EquippedHp
+                                eq (135, 135) oldImport.EquippedHp
+                                { oldAlias with EquippedHp = oldImport.EquippedHp }
+                            else oldAlias
+                        check "legacy versus Import" legacy oldImport
+                        check "explicit +10" legacy (configure definition [gear] (Some 10))
+                        check "explicit +10 and alias" legacy (configure definition [gear;alias] (Some 10))
     Assert.That(differences, Is.Empty, System.String.Join("\n", differences))
-    Assert.That(compared, Is.GreaterThanOrEqualTo(71), "The regression must exercise the broad OUTERPLANE rank cut, not only Hanbyul.")
+    Assert.That(compared, Is.GreaterThanOrEqualTo(97), "The regression must exercise the broad OUTERPLANE rank cut, not only Hanbyul.")
 
 let private runOuterplane slug source =
     let file = System.IO.Path.Combine(packRoot, "units", slug + ".battle")
@@ -214,3 +239,55 @@ let akariRankedManualEffectivenessDoesNotReapplyToAssembledStats assembled =
     let marker = result.State.Units["a"].Statuses |> Map.tryFind "akari-ee-effectiveness" |> Option.defaultValue []
     eq (if assembled then 0 else 1) marker.Length
     eq (Rational.ofInt 200) (EffectiveStats.value result.State result.State.Units["a"] EffectivenessStat)
+
+[<TestCase("", true, 1, 1250)>]
+[<TestCase("(equipment (dahlia-ee (enhancement 9)))", true, 1, 1250)>]
+[<TestCase("(equipment (dahlia-ee (enhancement 10)))", false, 1, 1250)>]
+[<TestCase("(equipment (dahlia-ee (enhancement 10)))", true, 1, 1625)>]
+[<TestCase("(equipment dahlia-ee-plus10)", true, 2, 1690)>]
+[<TestCase("(equipment (dahlia-ee (enhancement 10)) dahlia-ee-plus10)", true, 3, 1820)>]
+[<TestCase("(equipment (dahlia-ee (enhancement 10)))", true, 4, 1820)>]
+[<TestCase("(equipment (dahlia-ee (enhancement 10)))", true, 5, 2080)>]
+let dahliaRankedIceLanceBoostsOnlyFrozenTarget gear frozen level expected =
+    let ice = if frozen then "(passive (trigger frozen-at-entry entered_battle owner 1 (targets self (apply outerplane-freeze))))" else ""
+    let result = runOuterplane "dahlia" $"""
+        (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (element water)
+          {ice} (skill wait (input_targets none)))
+        (scenario (seed 9) (max_turns 1)
+           (fighter a dahlia blue (growth 3) (gauge 100) (attack 1000)
+             (critical_rate 0%%) (levels (icicle-lance {level})) {gear})
+           (fighter x dummy red)
+           (act a icicle-lance x))"""
+    eq (10000 - expected) result.State.Units["x"].Hp
+
+[<TestCase("(equipment (parti-ee (enhancement 9)))", 1)>]
+[<TestCase("(equipment (parti-ee (enhancement 10)))", 2)>]
+[<TestCase("(equipment parti-ee-plus10)", 2)>]
+[<TestCase("(equipment (parti-ee (enhancement 10)) parti-ee-plus10)", 2)>]
+let partiRankReplacesRatherThanStacksFineDiningAttackDuration gear duration =
+    let result = runOuterplane "parti" $"""
+        (unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+        (scenario (seed 9) (max_turns 1)
+           (fighter a parti blue (growth 3) (gauge 100) {gear})
+           (fighter x dummy red)
+           (act a fine-dining x))"""
+    let status = result.State.Units["a"].Statuses.["outerplane-attack-up"]
+    eq 1 status.Length
+    eq (Some duration) (List.head status).RemainingTurns
+    let markers =
+        result.State.Units["a"].Statuses
+        |> Map.toList |> List.map fst |> List.filter (fun id -> id.StartsWith("parti-ee-attack"))
+    eq 1 markers.Length
+
+[<TestCase("(equipment (dahlia-ee (enhancement 9)))")>]
+[<TestCase("(equipment (dahlia-ee (enhancement 10)) dahlia-ee-plus10)")>]
+let dahliaRankedIceLanceDoesNotModifyAbsoluteZero gear =
+    let result = runOuterplane "dahlia" $"""
+        (unit dummy (stats (speed 1) (max_hp 10000) (defense 0)) (element water)
+          (passive (trigger frozen-at-entry entered_battle owner 1 (targets self (apply outerplane-freeze))))
+          (skill wait (input_targets none)))
+        (scenario (seed 9) (max_turns 1)
+           (fighter a dahlia blue (growth 3) (gauge 100) (attack 1000) (critical_rate 0%%) {gear})
+           (fighter x dummy red)
+           (act a absolute-zero))"""
+    eq 8740 result.State.Units["x"].Hp

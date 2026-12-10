@@ -24,6 +24,7 @@
         "outerplane/outerplane-speed-up",
         "outerplane/outerplane-speed-down",
         "outerplane/dahlia-burst-shield",
+        "outerplane/dahlia-ee-frozen-damage",
         "outerplane/outerplane-chain-transcendent-wg",
         "outerplane/outerplane-chain-find-weakness-formula"
       ],
@@ -39,7 +40,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값; 전투 입장 효과 별도",
-      "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (시작/공격 후 자료 충돌로 자신의 부여는 보류)",
+      "scope": "S1 행동 게이지, S2 비빙결 대상 선해제·버스트 빙결, S3 빙결·감속·반응 차단, 6성 입장 AP, 전용장비 입장 속도 및 +10 S1의 빙결 대상 피해율; 체인 Starter (0개 원본 역할 효과, 일반 타격 정량); Find Weakness: 이 유닛 정수 피해만 소비 (시작/공격 후 자료 충돌로 자신의 부여는 보류)",
       "observations": [
         "observations/dahlia.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -89,6 +90,31 @@
       "evidence": [
         {
           "rule": "고정 BT_SHIELD_BASED_CASTER 700‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "dahlia-ee-frozen-damage",
+      "kind": "status",
+      "name": "Dahlia +10 Frozen Target Damage",
+      "file": "statuses/dahlia-ee-frozen-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "전용장비 +10 S1 빙결 대상 피해율 +300‰ 표지",
+      "observations": [
+        "observations/dahlia.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000068_ADD: SKT_FIRST / TARGET_HAS_BUFF 33 / OAT_RATE 300",
           "level": "SourceDerived"
         }
       ],

@@ -3,13 +3,13 @@
    (critical_rate 15%) (critical_damage 180%) (effectiveness 190) (resilience 130))
  (element water) (battle_type mage) (growth_range 3 6) (ultimate diamond-dust)
  (skill icicle-lance (slot 1) (display_name 아이시클 랜스) (input_targets enemies 1)
-   (effect attack (targets chosen (integer_damage 1250 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse))))
+   (effect attack (targets chosen (integer_damage 1250 roll (damage_rate (if (and (has_status actor dahlia-ee-frozen-damage) (has_status target outerplane-freeze)) 300 0)) (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse))))
    (effect priority (targets self (gauge 20%p)))
-   (level 2 (effect attack (targets chosen (integer_damage 1300 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse))))
+   (level 2 (effect attack (targets chosen (integer_damage 1300 roll (damage_rate (if (and (has_status actor dahlia-ee-frozen-damage) (has_status target outerplane-freeze)) 300 0)) (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse))))
      (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
-     (targets (contacts action) (wg_damage 2))))) (level 3 (effect attack (targets chosen (integer_damage 1400 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse)))))
+     (targets (contacts action) (wg_damage 2))))) (level 3 (effect attack (targets chosen (integer_damage 1400 roll (damage_rate (if (and (has_status actor dahlia-ee-frozen-damage) (has_status target outerplane-freeze)) 300 0)) (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse)))))
    (level 4 (effect priority (targets self (gauge 30%p))))
-   (level 5 (effect attack (targets chosen (integer_damage 1600 roll (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse)))))
+   (level 5 (effect attack (targets chosen (integer_damage 1600 roll (damage_rate (if (and (has_status actor dahlia-ee-frozen-damage) (has_status target outerplane-freeze)) 300 0)) (damage_rate (if (and (has_status actor outerplane-chain-find-weakness-formula) (is_break_active target)) 500 0)) (hit 600 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse) (hit 100 1 reuse)))))
    (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))
      (targets (contacts action) (wg_damage 1)))))
  (skill absolute-zero (slot 2) (display_name 앱솔루트 제로)
@@ -58,7 +58,11 @@
    (trigger dahlia-entry-speed entered_battle owner 1 (targets self (apply outerplane-speed-up))))
  (unlock (equipment dahlia-ee-plus10) icicle-lance
    (trigger dahlia-entry-speed entered_battle owner 1 (targets self (apply outerplane-speed-up))))
- ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-find-weakness-formula
+ (unlock (equipment dahlia-ee (enhancement 10)) icicle-lance
+   (trigger dahlia-ee-frozen-damage entered_battle owner 1 (targets self (apply dahlia-ee-frozen-damage))))
+ (unlock (equipment dahlia-ee-plus10) icicle-lance
+   (trigger dahlia-ee-frozen-damage entered_battle owner 1 (targets self (apply dahlia-ee-frozen-damage))))
+ ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-find-weakness-formula dahlia-ee-frozen-damage
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
    (effect chain-growth (sequence))

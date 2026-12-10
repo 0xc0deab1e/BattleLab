@@ -57,6 +57,8 @@
    (trigger epsilon-ee-gauge attack_hit enemy (per_turns owner 1 1)
      (target owner) (when (event_area)) (boundary after_turn_settlement)
      (targets self (gauge 50%p))))
+ (unlock (equipment epsilon-ee (enhancement 10)) the-world-is-ours
+   (effect gear-drain (each enemies (attempt ap_reduction skip normal check (ap -60)))))
  (unlock (equipment epsilon-ee-plus10) the-world-is-ours
    (effect gear-drain (each enemies (attempt ap_reduction skip normal check (ap -60)))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-find-weakness-formula

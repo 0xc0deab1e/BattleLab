@@ -60,6 +60,8 @@
  (unlock (growth 6) freedom-of-expression (trigger anarky-growth-6 entered_battle owner 1 (sequence (targets self (ap 25)))))
  (unlock (equipment anarky-ee) freedom-of-expression (trigger anarky-gear-ally entered_battle owner 1 (sequence (each other_allies (apply anarky-gear-defense)))))
  (unlock (equipment anarky-ee-plus10) freedom-of-expression (trigger anarky-gear-ally entered_battle owner 1 (sequence (each other_allies (apply anarky-gear-defense)))))
+ (unlock (equipment anarky-ee (enhancement 10)) freedom-of-expression (trigger anarky-gear-bonus entered_battle owner 1 (sequence (each self (apply anarky-gear-conditional-penetration)))))
+
  (unlock (equipment anarky-ee-plus10) freedom-of-expression (trigger anarky-gear-bonus entered_battle owner 1 (sequence (each self (apply anarky-gear-conditional-penetration)))))
 
  ; chain-dependencies: outerplane-chain-transcendent-wg

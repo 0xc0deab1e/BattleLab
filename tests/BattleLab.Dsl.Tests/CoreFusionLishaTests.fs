@@ -217,6 +217,9 @@ let walpurgisAddsTwentyPierceOnlyWhenNormalPenetrationIsAlreadyActive active (pi
 [<TestCase("", true, false, 300)>]
 [<TestCase("", true, true, 800)>]
 [<TestCase("(equipment lisha-ee-plus10)", true, true, 1100)>]
+[<TestCase("(equipment (lisha-ee (enhancement 10)))", true, true, 1100)>]
+[<TestCase("(equipment (lisha-ee (enhancement 10)) lisha-ee-plus10)", true, true, 1100)>]
+[<TestCase("(equipment (lisha-ee (enhancement 9)))", true, true, 800)>]
 [<TestCase("(equipment core-fusion-lisha-ee-plus10)", false, false, 0)>]
 let walpurgisCombinesEarthPierceWithTheExistingStatusAndOriginalBrush gear earth startsBuffed (pierce:int) =
     let element = if earth then "earth" else "fire"

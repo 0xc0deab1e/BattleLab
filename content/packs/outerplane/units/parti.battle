@@ -44,7 +44,8 @@
  (unlock (growth 6 manual) lunch-special (trigger parti-growth-6 entered_battle owner 1  (targets self (apply parti-growth-6))))
  (unlock (growth 6) lunch-special (trigger parti-entry-ap entered_battle owner 1  (targets self (ap 25))))
  (unlock (equipment parti-ee) lunch-special (trigger parti-ee-attack entered_battle owner 1  (targets self (apply parti-ee-attack))))
- (unlock (equipment parti-ee-plus10) lunch-special (trigger parti-ee-attack-long entered_battle owner 1  (targets self (apply parti-ee-attack-long))))
+ (unlock (equipment parti-ee (enhancement 10)) lunch-special (trigger parti-ee-attack entered_battle owner 1  (targets self (apply parti-ee-attack-long))))
+ (unlock (equipment parti-ee-plus10) lunch-special (trigger parti-ee-attack entered_battle owner 1  (targets self (apply parti-ee-attack-long))))
  ; chain-dependencies: outerplane-chain-transcendent-wg
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)

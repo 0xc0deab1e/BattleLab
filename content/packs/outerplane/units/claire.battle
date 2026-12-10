@@ -47,6 +47,11 @@
  (unlock (equipment claire-ee) piercing-tentacle
    (trigger claire-gear-refund attack_hit owner (per_action 1) (target enemy)
      (when (event_critical)) (targets self (lower_all_cooldowns 1))))
+ (unlock (equipment claire-ee-plus10) piercing-tentacle
+   (trigger claire-gear-refund attack_hit owner (per_action 1) (target enemy)
+     (when (event_critical)) (targets self (lower_all_cooldowns 1))))
+ (unlock (equipment claire-ee (enhancement 10)) quo-vadis
+   (effect gear-crit (targets self (apply_for outerplane-critical-up 1))))
  (unlock (equipment claire-ee-plus10) quo-vadis
    (effect gear-crit (targets self (apply_for outerplane-critical-up 1))))
  ; chain-dependencies: outerplane-attack-up outerplane-chain-transcendent-wg

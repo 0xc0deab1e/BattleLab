@@ -105,6 +105,12 @@
  (unlock (growth 6) dolphin-charge
    (trigger ember-hit-cd attack_contact enemy (per_turns all 1 1) (target owner)
      (targets self (lower_all_cooldowns 2))))
+ (unlock (equipment summer-knights-dream-ember-ee (enhancement 10)) dolphin-charge
+   (trigger ember-gear-will attack_contact enemy (per_turns all 1 1) (target ally)
+     (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
+ (unlock (equipment summer-knights-dream-ember-ee-plus10) dolphin-charge
+   (trigger ember-gear-will attack_contact enemy (per_turns all 1 1) (target ally)
+     (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))
  (unlock (equipment summer-ember-ee-plus10) dolphin-charge
    (trigger ember-gear-will attack_contact enemy (per_turns all 1 1) (target ally)
      (each self (apply summer-ember-azure-will) (apply summer-ember-azure-will))))

@@ -45,6 +45,45 @@ public sealed class ImportTests
         Assert.That(mageRank.TryGetProperty("enhancement", out _), Is.False);
     }
 
+    [TestCase(2000110, 0, 2000110, 9, "mystic-sage-ame-ee")]
+    [TestCase(2000110, 0, 2000110, 10, "mystic-sage-ame-ee")]
+    [TestCase(2000106, 0, 2000106, 10, "summer-knights-dream-ember-ee")]
+    [TestCase(2000005, 2700005, 2000005, 9, "lisha-ee")]
+    [TestCase(2000005, 2700005, 2000005, 10, "lisha-ee")]
+    [TestCase(2000005, 2700005, 2700005, 10, "core-fusion-lisha-ee")]
+    [TestCase(2000005, 2700005, 2000110, 10, "")]
+    public void ExclusiveImportPreservesCanonicalRankAndOnlySupportedSharedIdentity(
+        int hero, int fusion, int gearId, int enhancement, string expectedId)
+    {
+        var files = TalismanImportFiles();
+        var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
+        characters[hero.ToString()] = characters["1"]!.DeepClone();
+        if (fusion != 0) characters[fusion.ToString()] = characters["1"]!.DeepClone();
+        files["characters.json"] = characters.ToJsonString();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[gearId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = 5 });
+        files["equipment.json"] = gear.ToJsonString();
+        files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]
+        {
+            new { CharUID = 101, CharID = hero, FusionCharID = fusion, FusionLevel = 1,
+                Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
+        } });
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
+        {
+            Fixture.Item(301, gearId, 0, xp: enhancement * 100)
+        } });
+        var row = ImportRows(files).Values.Single();
+        if (expectedId.Length == 0)
+        {
+            Assert.That(Equipment(row), Is.Empty);
+            Assert.That(row.TryGetProperty("equipmentRanks", out _), Is.False);
+            return;
+        }
+        Assert.That(Equipment(row), Is.EqualTo(enhancement == 10 ? new[] { expectedId, expectedId + "-plus10" } : new[] { expectedId }));
+        var rank = row.GetProperty("equipmentRanks").GetProperty(expectedId);
+        Assert.That(rank.GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
+    }
+
     [TestCase("talisman", 5, false)]
     [TestCase("weapon", 6, false)]
     [TestCase("talisman", 6, true)]
