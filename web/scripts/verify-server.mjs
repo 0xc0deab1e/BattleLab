@@ -10,7 +10,11 @@ const inverse = JSON.parse(await fixture('examples/analysis/inverse-request.json
 const gear = JSON.parse(await fixture('examples/analysis/gear-request.json'));
 const native = nativeRuntime();
 const server = await startServer();
-const comparable = ({ timings, runtimeMs, ...result }) => result;
+const comparable = response => {
+    if (!response.ok) return { version: response.version, error: response.error };
+    const { engine, ...data } = response.data;
+    return { version: response.version, data };
+};
 const post = (path, data, headers = {}) => server.fetch(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data)
 });

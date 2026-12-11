@@ -71,6 +71,7 @@ jobs:
         run: |
           dotnet build src/BattleLab.Server/BattleLab.Server.csproj -c Debug --nologo
           node web/scripts/verify-server.mjs
+          node web/scripts/verify-storage.mjs
       - name: Install WASM workload
         run: dotnet workload install wasm-experimental
       - name: Publish WASM
