@@ -1,0 +1,323 @@
+{
+  "kind": "party_optimization",
+  "engine": "538e75236566a4802c6cc2786e90561a.e1167cd1728f6640522dd879bd075475.e4bdeb149eefce94d5c6669a8e8ef60c.c357e50227b0728498ae792c6a25ac8f",
+  "input": {
+    "op": "optimize_party",
+    "documents": [
+      {
+        "file": "party.battle",
+        "source": "; Synthetic party; score and order are intentionally controllable.\n(unit alpha (stats (speed 100) (max_hp 100) (attack 10)) (skill warm (input_targets none)))\n(unit beta (stats (speed 100) (max_hp 100)) (skill cool (input_targets none)))\n(unit reserve (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))\n(scenario (seed 42) (max_turns 1) (fighter a alpha blue (gauge 100)) (fighter b beta blue (gauge 100)) (fighter fixed reserve blue) (fighter foe reserve red))\n"
+      }
+    ],
+    "teamId": "blue",
+    "duplicates": "definition",
+    "slots": [
+      {
+        "actorId": "a",
+        "candidates": [
+          {
+            "id": "a-alpha",
+            "definitionId": "alpha",
+            "fighter": "(fighter a alpha blue (gauge 100) (attack 30))"
+          },
+          {
+            "id": "a-beta",
+            "definitionId": "beta",
+            "fighter": "(fighter a beta blue (gauge 100))"
+          }
+        ]
+      },
+      {
+        "actorId": "b",
+        "candidates": [
+          {
+            "id": "b-alpha",
+            "definitionId": "alpha",
+            "fighter": "(fighter b alpha blue (gauge 100))"
+          },
+          {
+            "id": "b-beta",
+            "definitionId": "beta",
+            "fighter": "(fighter b beta blue (gauge 100))"
+          }
+        ]
+      }
+    ],
+    "mode": "seed",
+    "seeds": [
+      "42"
+    ],
+    "policy": {
+      "kind": "first_legal"
+    },
+    "horizon": {
+      "maxDepth": 1
+    },
+    "budget": {
+      "maxNodes": 12,
+      "maxCombinations": 4
+    },
+    "goals": [
+      {
+        "name": "a selects warm first",
+        "condition": {
+          "kind": "occurs",
+          "event": {
+            "kind": "skill_used",
+            "actorId": "a",
+            "skillId": "warm",
+            "actionKind": "selected"
+          }
+        }
+      }
+    ],
+    "minSuccess": 1,
+    "objective": {
+      "kind": "attack",
+      "actorId": "a"
+    }
+  },
+  "baseline": {
+    "assignment": [
+      {
+        "actorId": "a",
+        "teamId": "blue",
+        "definitionId": "alpha",
+        "instanceId": null,
+        "candidateId": null
+      },
+      {
+        "actorId": "b",
+        "teamId": "blue",
+        "definitionId": "beta",
+        "instanceId": null,
+        "candidateId": null
+      },
+      {
+        "actorId": "fixed",
+        "teamId": "blue",
+        "definitionId": "reserve",
+        "instanceId": null,
+        "candidateId": null
+      },
+      {
+        "actorId": "foe",
+        "teamId": "red",
+        "definitionId": "reserve",
+        "instanceId": null,
+        "candidateId": null
+      }
+    ],
+    "changes": [],
+    "verdict": "success",
+    "objective": {
+      "numerator": "10",
+      "denominator": "1"
+    },
+    "evidence": {
+      "kind": "seed",
+      "complete": true,
+      "samples": [
+        {
+          "seed": "42",
+          "status": "success",
+          "error": null
+        }
+      ],
+      "unrunSeeds": [],
+      "successLowerBound": {
+        "numerator": "1",
+        "denominator": "1"
+      },
+      "successUpperBound": {
+        "numerator": "1",
+        "denominator": "1"
+      }
+    },
+    "goalObservations": [
+      {
+        "name": "a selects warm first",
+        "observed": [
+          "Yes"
+        ]
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "assignment": [
+        {
+          "actorId": "a",
+          "teamId": "blue",
+          "definitionId": "alpha",
+          "instanceId": null,
+          "candidateId": "a-alpha"
+        },
+        {
+          "actorId": "b",
+          "teamId": "blue",
+          "definitionId": "beta",
+          "instanceId": null,
+          "candidateId": "b-beta"
+        },
+        {
+          "actorId": "fixed",
+          "teamId": "blue",
+          "definitionId": "reserve",
+          "instanceId": null,
+          "candidateId": null
+        },
+        {
+          "actorId": "foe",
+          "teamId": "red",
+          "definitionId": "reserve",
+          "instanceId": null,
+          "candidateId": null
+        }
+      ],
+      "changes": [
+        {
+          "actorId": "a",
+          "beforeDefinitionId": "alpha",
+          "afterDefinitionId": "alpha",
+          "candidateId": "a-alpha",
+          "beforeInstanceId": null,
+          "afterInstanceId": null
+        },
+        {
+          "actorId": "b",
+          "beforeDefinitionId": "beta",
+          "afterDefinitionId": "beta",
+          "candidateId": "b-beta",
+          "beforeInstanceId": null,
+          "afterInstanceId": null
+        }
+      ],
+      "verdict": "success",
+      "objective": {
+        "numerator": "30",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "42",
+            "status": "success",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "1"
+        }
+      },
+      "goalObservations": [
+        {
+          "name": "a selects warm first",
+          "observed": [
+            "Yes"
+          ]
+        }
+      ]
+    },
+    {
+      "assignment": [
+        {
+          "actorId": "a",
+          "teamId": "blue",
+          "definitionId": "beta",
+          "instanceId": null,
+          "candidateId": "a-beta"
+        },
+        {
+          "actorId": "b",
+          "teamId": "blue",
+          "definitionId": "alpha",
+          "instanceId": null,
+          "candidateId": "b-alpha"
+        },
+        {
+          "actorId": "fixed",
+          "teamId": "blue",
+          "definitionId": "reserve",
+          "instanceId": null,
+          "candidateId": null
+        },
+        {
+          "actorId": "foe",
+          "teamId": "red",
+          "definitionId": "reserve",
+          "instanceId": null,
+          "candidateId": null
+        }
+      ],
+      "changes": [
+        {
+          "actorId": "a",
+          "beforeDefinitionId": "alpha",
+          "afterDefinitionId": "beta",
+          "candidateId": "a-beta",
+          "beforeInstanceId": null,
+          "afterInstanceId": null
+        },
+        {
+          "actorId": "b",
+          "beforeDefinitionId": "beta",
+          "afterDefinitionId": "alpha",
+          "candidateId": "b-alpha",
+          "beforeInstanceId": null,
+          "afterInstanceId": null
+        }
+      ],
+      "verdict": "failure",
+      "objective": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "42",
+            "status": "failure",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        }
+      },
+      "goalObservations": [
+        {
+          "name": "a selects warm first",
+          "observed": [
+            "No"
+          ]
+        }
+      ]
+    }
+  ],
+  "slotProduct": 4,
+  "legalAssignments": 2,
+  "evaluatedCount": 2,
+  "completedCount": 2,
+  "untestedCount": 0,
+  "untested": [],
+  "budgetExhausted": false,
+  "bestIndex": 0,
+  "isProvenOptimal": true
+}

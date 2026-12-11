@@ -1498,14 +1498,21 @@ module Dsl =
         let chainOpeners = named "chain_opener" |> Map.map (fun id (n,args) -> chainOpenerDefinition knownStatuses id n args, pos n)
         units, statuses, equipment, rules, chainOpeners
 
-    let private compile nodes =
+    let private compileWith readDefinitions (replacements: Map<string, Node>) nodes =
         let pick, named = topLevel nodes
         let scenarios = pick "scenario"
         match scenarios with
         | [] -> Result.Error "Missing scenario"
         | (_,_)::(n,_)::_ -> fail n "Duplicate scenario"
         | [loc, children] ->
-            let unitRows, statusRows, equipmentRows, rules, chainOpeners = definitions named
+            let unitRows, statusRows, equipmentRows, (rules: Map<string, SharedRule * Position>), chainOpeners =
+                readDefinitions named
+            let children =
+                if replacements.IsEmpty then children
+                else children |> List.map (fun node ->
+                    match parts node with
+                    | "fighter", id :: _ -> Map.tryFind (atom id) replacements |> Option.defaultValue node
+                    | _ -> node)
             let definitions = unitRows |> Map.map (fun _ -> fst)
             let equipmentDefinitions = equipmentRows |> Map.map (fun _ -> fst)
             let statuses = statusRows |> List.map fst
@@ -1736,10 +1743,40 @@ module Dsl =
 
     let loadMany documents =
         compileDocuments documents (fun groups ->
-            groups |> List.collect (fun (_,_,nodes) -> nodes) |> compile
+            groups |> List.collect (fun (_,_,nodes) -> nodes) |> compileWith definitions Map.empty
             |> Result.mapError (fun message ->
                 { File = documents |> List.tryHead |> Option.map fst |> Option.defaultValue ""; Line = 1L; Column = 1L
                   Stage = "semantic"; Code = "dsl_semantic"; Message = message }))
+
+    /// Reuse parsed definitions and replace only fighter forms, in their original positions.
+    let prepareParty documents =
+        let diagnostic file message =
+            { File = file; Line = 1L; Column = 1L; Stage = "semantic"; Code = "dsl_semantic"; Message = message }
+        let asResult file = Result.mapError (diagnostic file)
+        let semantic work =
+            try work ()
+            with Semantic(position,code,message) ->
+                Result.Error
+                    { File = position.StreamName; Line = position.Line; Column = position.Column
+                      Stage = "semantic"; Code = code; Message = message }
+        compileDocuments documents (fun groups ->
+            let nodes = groups |> List.collect (fun (_,_,items) -> items)
+            let _, named = topLevel nodes
+            let catalog = definitions named
+            let build replacements =
+                semantic (fun () -> compileWith (fun _ -> catalog) replacements nodes |> asResult "")
+            build Map.empty |> Result.map (fun baseline ->
+                let variant (choices: (string * string * string * string) list) =
+                    let collect parsed (actor, team, definition, source) =
+                        let file = $"party:{actor}"
+                        parsed |> Result.bind (fun replacements ->
+                            Syntax.parse file source |> Result.bind (function
+                                | [Form(_, Atom(_, "fighter") :: Atom(_, id) :: Atom(_, name) :: Atom(_, side) :: _) as fighter]
+                                    when id = actor && name = definition && side = team ->
+                                    Result.Ok(Map.add actor fighter replacements)
+                                | _ -> Result.Error(diagnostic file "Expected one fighter matching the slot, definition and team.")))
+                    choices |> List.fold collect (Result.Ok Map.empty) |> Result.bind build
+                baseline, variant))
 
     /// Presentation order is kept separately from the engine's ordered action contract.
     let skillPresentation documents =

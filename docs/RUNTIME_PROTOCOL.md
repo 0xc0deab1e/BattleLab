@@ -16,6 +16,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | `analyze_conditions` | [선언적 조건과 실행 예산](ANALYSIS_RUNTIME_AST.md)을 받는다 |
 | `inverse_search` | [유한 스탯 역탐색](INVERSE_RUNTIME.md)의 후보별 평가, 최소성 및 경계를 조회한다 |
 | `optimize_gear` | [장비 배정](GEAR_OPTIMIZATION.md)을 재조립하고 전투 목표와 목적함수로 평가한다 |
+| `optimize_party` | [유한 편성 후보](PARTY_OPTIMIZATION.md)를 조립하고 동일한 전투 목표와 목적함수로 평가한다 |
 | `diagnose_analysis` | `documents`, `depth`, `mode`, `goals`로 조건 미충족 경로와 재현 정보를 조회한다 |
 | `validate` | `documents: [{file, source}]`의 DSL과 구성을 검사한다 |
 | `batch` | `documents`의 행동 계획 전체를 실행한다 |

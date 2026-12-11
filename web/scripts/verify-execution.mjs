@@ -11,12 +11,13 @@ const documents = await Promise.all(['examples/scenarios/relay.battle', 'example
     .map(async file => ({ file, source: await fixture(file) })));
 const inverse = JSON.parse(await fixture('examples/analysis/inverse-request.json'));
 const gear = JSON.parse(await fixture('examples/analysis/gear-request.json'));
+const party = JSON.parse(await fixture('examples/analysis/party-request.json'));
 const { op, variables, minSuccess, policy, ...analysis } = inverse;
 const requests = [
     { op: 'batch', documents },
     { ...analysis, op: 'analyze_conditions', mode: 'exact' },
     { ...analysis, op: 'analyze_conditions', mode: 'seed', budget: { maxNodes: 30 } },
-    inverse, gear, { op: 'import_outerplane', ...gear.inventory, includeInventory: true }
+    inverse, gear, party, { op: 'import_outerplane', ...gear.inventory, includeInventory: true }
 ];
 const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true);
 const native = nativeRuntime();
@@ -86,7 +87,7 @@ try {
         await execution.wasm.close();
     });
     await verifyExecutionLocationUi(browser, host.resolvedUrls.local[0]);
-    console.log('Chromium WASM, HTTP Native and Console agree on six requests, Relay steps and SQLite replay.');
+    console.log('Chromium WASM, HTTP Native and Console agree on seven requests, Relay steps and SQLite replay.');
 } finally {
     native.close();
     await browser?.close();
