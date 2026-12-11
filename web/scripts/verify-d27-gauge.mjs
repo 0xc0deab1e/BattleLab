@@ -7,9 +7,9 @@ const roots = {
     'ame-split': ['mystic-sage-ame', 'luna', 'demiurge-luna'],
     'dianne-direct': ['dianne', 'luna', 'demiurge-luna'],
     'viella-reaction': ['dianne', 'viella', 'demiurge-luna', 'midnight-rush-skadi'],
-    'luna-revenge': ['luna', 'demiurge-stella', 'demiurge-luna'],
-    'ame-reorder': ['mystic-sage-ame', 'demiurge-stella', 'demiurge-luna'],
-    'skadi-drop': ['midnight-rush-skadi', 'delta', 'demiurge-luna'],
+    'luna-revenge': ['luna', 'demiurge-stella', 'demiurge-luna', 'demiurge-lambda'],
+    'ame-reorder': ['mystic-sage-ame', 'demiurge-stella', 'demiurge-luna', 'demiurge-lambda'],
+    'skadi-drop': ['midnight-rush-skadi', 'valentine', 'delta', 'demiurge-luna'],
     'snow-freeze': ['snow', 'delta', 'demiurge-luna'],
     'synthetic-freeze': ['outerplane-freeze'],
     'synthetic-reentry': []
@@ -46,6 +46,13 @@ const nonMirrorCounter = source => source
     .replace('(fighter blue demiurge-luna', '(fighter blue midnight-rush-skadi')
     .replace('(equipment demiurge-luna-ee)', '(equipment midnight-rush-skadi-ee)')
     .replace('(act blue heavens-fall red)', '(act blue hit-and-hit red)');
+const lambdaResponse = source => source.replace('fighter responder demiurge-stella', 'fighter responder demiurge-lambda');
+const ameSixWithLambda = source => lambdaResponse(source).replace('(growth 3)', '(growth 6)');
+const valentineDrop = source => source
+    .replace('fighter opener midnight-rush-skadi', 'fighter opener valentine')
+    .replace('(growth 5)', '(growth 5) (levels (my-bloody-valentine 5))')
+    .replace('(speed 270)', '(speed 285)').replace('(speed 225)', '(speed 204)')
+    .replace('(act opener sweetie-driver)', '(act opener my-bloody-valentine)');
 const highReentry = source => source
     .replace('(gauge 26%p)', '(gauge 40%p)')
     .replace('(act blue hold)\n (act red hold)', '(act red hold)\n (act blue hold)');
@@ -140,6 +147,11 @@ export async function verifyD27Gauge(native, wasm) {
     assert.equal(response(result, 'responder', 'merciless-god', 'Revenge').length, 1);
     expectNext(await run(batch(await docs('luna-revenge'))), 'blue');
 
+    result = await run(batch(await docs('luna-revenge', s => prefix(lambdaResponse(s), 1))));
+    expectGauge(result, 'blue', 140); expectGauge(result, 'red', 105);
+    assert.equal(response(result, 'responder', 'maximum-depth', 'Reaction').length, 1);
+    expectNext(await run(batch(await docs('luna-revenge', lambdaResponse))), 'blue');
+
     result = await opening('ame-reorder', 1);
     expectGauge(result, 'blue', 108); expectGauge(result, 'red', 120);
     assert.equal(response(result, 'responder', 'merciless-god', 'Revenge').length, 1);
@@ -147,11 +159,22 @@ export async function verifyD27Gauge(native, wasm) {
     expectGauge(result, 'blue', 133); expectGauge(result, 'red', 120);
     expectNext(await run(batch(await docs('ame-reorder'))), 'blue', 2);
 
+    result = await run(batch(await docs('ame-reorder', s => prefix(ameSixWithLambda(s), 1))));
+    expectGauge(result, 'blue', 108); expectGauge(result, 'red', 120);
+    assert.equal(response(result, 'responder', 'maximum-depth', 'Reaction').length, 1);
+    result = await run(batch(await docs('ame-reorder', s => prefix(ameSixWithLambda(s), 2))));
+    expectGauge(result, 'blue', 133); expectGauge(result, 'red', 120);
+    expectNext(await run(batch(await docs('ame-reorder', ameSixWithLambda))), 'blue', 2);
+
     result = await opening('skadi-drop', 1);
     expectGauge(result, 'blue', 90); expectGauge(result, 'red', 85);
     expectNext(await run(batch(await docs('skadi-drop'))), 'blue');
     result = await run(batch(await docs('skadi-drop', s => prefix(s.replace('(growth 5)', '(growth 4)'), 1))));
     expectGauge(result, 'red', 105);
+
+    result = await run(batch(await docs('skadi-drop', s => prefix(valentineDrop(s), 1))));
+    expectGauge(result, 'red', 93);
+    expectNext(await run(batch(await docs('skadi-drop', valentineDrop))), 'blue');
 
     result = await opening('synthetic-reentry', 1);
     expectGauge(result, 'red', 110);
@@ -194,6 +217,11 @@ export async function d27Request(name, variant = 'batch') {
     if (variant === 'at1' || variant === 'at2' || variant === 'at3')
         return batch(await docs(name, source => prefix(source, Number(variant.at(-1)))));
     if (variant === 'non-mirror' && name === 'viella-reaction') return batch(await docs(name, nonMirrorCounter));
+    if (variant === 'lambda' && name === 'luna-revenge') return batch(await docs(name, lambdaResponse));
+    if ((variant === 'ame-six' || variant === 'ame-six-at1' || variant === 'ame-six-at2') && name === 'ame-reorder')
+        return batch(await docs(name, s => variant === 'ame-six' ? ameSixWithLambda(s) :
+            prefix(ameSixWithLambda(s), Number(variant.at(-1)))));
+    if (variant === 'valentine' && name === 'skadi-drop') return batch(await docs(name, valentineDrop));
     if (variant === 'high' && name === 'synthetic-reentry') return batch(await docs(name, highReentry));
     if (variant === 'exact' && name === 'snow-freeze') return exactFreeze(await docs(name), 'Lv5 base freeze');
     if (variant === 'equipped-at1' && name === 'snow-freeze')
