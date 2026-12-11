@@ -321,6 +321,8 @@ type RuntimeSession() =
         | SimulationEnded(simulation,_) -> simulationFrame "simulation_ended" meta simulation automatic
         | TurnLimitReached simulation -> simulationFrame "turn_limit" meta simulation automatic
 
+    member _.EngineVersion = engineVersion
+
     member _.Handle(json: string) =
         let total = Stopwatch.StartNew()
         let timings = JsonObject()
