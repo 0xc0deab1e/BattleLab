@@ -1,15 +1,17 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { analyzeConditionsSchema, type Data, type Event, type Request, type State } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { compare, actionOf, fromBatch, fromKifu, near, stateDeltas, type Run, type Checkpoint } from './compare';
 import { lineFrom, planDocuments, type Kifu } from './kifu';
 import { exact, type Snapshot } from './model';
 import './run-comparison.css';
+import type { Comparison } from '../workspace/model';
 
 type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
 type Slots = [Run | undefined, Run | undefined];
 type Props = {
+    savedComparison?: Comparison; captureComparison?: (value: Comparison | undefined) => void;
     record: Kifu | null; path: string; snapshot: Snapshot | null; busy: boolean;
     entry: (documents: Run['documents']) => Promise<State | undefined>;
     analyze: (request: GoalRequest) => Promise<Data | undefined>;
@@ -76,7 +78,7 @@ function goalLabel(result?: GoalResult) {
     return '판정 없음';
 }
 
-export function RunComparison({ record, path, snapshot, busy, entry, analyze, open }: Props) {
+export function RunComparison({ record, path, snapshot, busy, entry, analyze, open, savedComparison, captureComparison }: Props) {
     const [runs, setRuns] = useState<Slots>([undefined, undefined]);
     const [group, setGroup] = useState<number>();
     const [limit, setLimit] = useState(20);
@@ -87,6 +89,16 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
     const [verdicts, setVerdicts] = useState<[GoalResult | undefined, GoalResult | undefined]>();
     const [left, right] = runs;
     const result = useMemo(() => left && right ? compare(left, right) : undefined, [left, right]);
+    useEffect(() => {
+        if (!savedComparison) return;
+        setRuns(savedComparison.runs);
+        setGoal(savedComparison.goal);
+        setVerdicts(savedComparison.verdicts?.map(item => item ?? undefined) as typeof verdicts);
+        setGroup(undefined); setLimit(20); setShow(true); setProblem('');
+    }, [savedComparison]);
+    useEffect(() => {
+        captureComparison?.(left && right ? { kind: 'comparison', runs: [left, right], goal, verdicts } : undefined);
+    }, [left, right, goal, verdicts, captureComparison]);
     const active = group !== undefined ? result?.groups[group] : undefined;
     const boundary = active?.events.find(row => row.changed) ?? active?.events[0];
     const aBoundary = left && near(left, boundary?.left?.index);

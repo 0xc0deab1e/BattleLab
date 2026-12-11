@@ -7,6 +7,7 @@ import { notifyFailure } from '../shared/FailureToasts';
 import { PathTimeline } from './PathTimeline';
 import { PolicySelect, type SetPolicy, type PolicyScope } from './PolicySelect';
 import { RunComparison } from './RunComparison';
+import type { Comparison } from '../workspace/model';
 import { KifuPanel } from './KifuPanel';
 import { chooseAutomatic } from './automatic';
 import { ActionChoices } from './ActionChoices';
@@ -21,8 +22,9 @@ const labels: Record<PlaybackFrame['kind'], string> = {
     entry: '전투 입장', decision: '행동 직전', action: '행동 완료', settled: '턴 정산', victory: '전투 종료', limit: '안전 한도 도달'
 };
 
-export function RecordedBattle({ store, active, start }: {
+export function RecordedBattle({ store, active, start, savedComparison, captureComparison }: {
     store: ReturnType<typeof makeStore>; active: boolean; start: (op: 'prepare' | 'batch') => void;
+    savedComparison?: Comparison; captureComparison?: (value: Comparison | undefined) => void;
 }) {
     const s = useStore(store);
     const { record, live } = s;
@@ -210,7 +212,7 @@ export function RecordedBattle({ store, active, start }: {
                         ? `접두부 ${prefix}개 · 다음 행동자 ${actorName(reply.actor)} · ${reply.paths}개 경로 · ${reply.visited}개 노드${reply.complete ? '' : ' · 한도 도달'}`
                         : undefined;
                 }} actorName={actorName}/>
-            <RunComparison record={record} path={pathId} snapshot={snapshot} busy={busy}
+            <RunComparison savedComparison={savedComparison} captureComparison={captureComparison} record={record} path={pathId} snapshot={snapshot} busy={busy}
                 entry={store.comparisonEntry} analyze={store.query} open={async run => {
                     pause();
                     if (run.kind === 'kifu') await store.restore(run.record);

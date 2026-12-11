@@ -1,0 +1,214 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { analyzeConditionsSchema, type Document, type Request } from '../contracts/protocol';
+import { Button } from '../shared/ui';
+import type { Run } from '../simulator/compare';
+import { comparableRun, exportEntry, imported, infoSchema, labels, maxBytes, safePayload, versionInfo,
+    type Comparison, type Entry, type Info, type Payload } from './model';
+import { localWorkspace, type WorkspaceRepository } from './repository';
+import './workspace.css';
+
+type Active = Partial<Record<Payload['kind'], Payload>>;
+type Props = {
+    active: Active; documents: Document[]; busy: boolean;
+    open: (value: Payload) => Promise<void>;
+    compare: (value: Comparison) => void;
+    replay: (value: Extract<Payload, { kind: 'batch' }>) => Promise<void>;
+    captureBatchEntry: (value: Extract<Payload, { kind: 'batch' }>) => Promise<Payload>;
+    analyze: (request: Extract<Request, { op: 'analyze_conditions' | 'inverse_search' }>) => Promise<Payload | undefined>;
+    repository?: WorkspaceRepository;
+};
+const kindList = Object.entries(labels) as Array<[Payload['kind'], string]>;
+const errorText = (error: unknown) => error instanceof Error ? error.message : '저장 공간이 부족하거나 브라우저 저장이 차단되었습니다.';
+const now = () => new Date().toISOString();
+
+function download(entry: Entry) {
+    const url = URL.createObjectURL(new Blob([exportEntry(entry)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'battlelab-workspace-' + entry.info.id + '.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function describe(value: Payload) {
+    if (value.kind === 'lineup') return '참가자 ' + (value.draft?.participants.length ?? 0) + '명 · 문서 ' + value.documents.length + '개';
+    if (value.kind === 'goal') return value.request.goals.map(x => x.name).join(', ');
+    if (value.kind === 'inverse') return '후보 ' + value.result.candidates.length + '개 · 격자 내 최소 증명 ' +
+        (value.result.isProvenMinimumOnGrid ? '됨' : '안 됨');
+    if (value.kind === 'gear') return '평가 ' + value.result.candidates.length + '개 · 합법 배정 ' + value.result.legalAssignments +
+        '개 · 최적성 ' + (value.result.isProvenOptimal ? '증명됨' : '미증명') + ' · 계정/장비 인스턴스 ID는 별칭';
+    if (value.kind === 'kifu') return 'Seed ' + value.record.seed + ' · 기록 행동 ' + Object.keys(value.record.nodes).length + '개';
+    if (value.kind === 'batch') return 'Seed ' + value.run.seed + ' · 사건 ' + value.run.events.length + '개';
+    if (value.kind === 'comparison') return value.runs.map(v => 'Seed ' + v.seed + ' (' + v.events.length + '개 사건)').join(' / ');
+    return value.result.input.goals.map(x => x.name).join(', ') + ' · ' + (value.result.statistics.complete ? '탐색 완료' : '탐색 불완전');
+}
+
+export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, repository = localWorkspace }: Props) {
+    const [rows, setRows] = useState<Info[]>([]);
+    const [opened, setOpened] = useState<Entry>();
+    const [source, setSource] = useState<Payload['kind']>('lineup');
+    const [name, setName] = useState('');
+    const [description, setDescription] = useState('');
+    const [edited, setEdited] = useState({ name: '', description: '' });
+    const [search, setSearch] = useState('');
+    const [filter, setFilter] = useState<Payload['kind'] | ''>('');
+    const [pair, setPair] = useState<[string, string]>(['', '']);
+    const [notice, setNotice] = useState('');
+    const [problem, setProblem] = useState('');
+    const [pending, setPending] = useState(false);
+    const [rerun, setRerun] = useState<Payload>();
+    const [goalText, setGoalText] = useState<string>();
+    useEffect(() => {
+        let cancelled = false;
+        void repository.list().then(value => { if (!cancelled) setRows(value); })
+            .catch(error => { if (!cancelled) setProblem(errorText(error)); });
+        return () => { cancelled = true; };
+    }, [repository]);
+    const locked = busy || pending;
+    const visible = rows.filter(row => (!filter || row.kind === filter)
+        && (row.name + ' ' + row.description).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+    const runs = rows.filter(row => row.kind === 'batch' || row.kind === 'kifu');
+
+    async function operation(work: () => Promise<void>) {
+        if (locked) return;
+        setPending(true); setProblem(''); setNotice('');
+        try { await work(); }
+        catch (error) { setProblem(errorText(error)); }
+        finally { setPending(false); }
+    }
+    function show(value: Entry) {
+        setOpened(value); setEdited({ name: value.info.name, description: value.info.description }); setRerun(undefined); setGoalText(undefined);
+    }
+    async function create(payload: Payload, title: string, details = '') {
+        const value = safePayload(payload);
+        const info = infoSchema.parse({ id: crypto.randomUUID(), name: title.trim() || labels[value.kind],
+            description: details, kind: value.kind, updatedAt: now(), versions: versionInfo(value) });
+        const item = { info, payload: value };
+        await repository.write(item);
+        setRows(await repository.list());
+        show(item); setNotice('이 브라우저에 저장했습니다.');
+    }
+    async function save(event: FormEvent) {
+        event.preventDefault();
+        const current = active[source];
+        if (current) await operation(async () => {
+            await create(current.kind === 'batch' ? await captureBatchEntry(current) : current, name, description);
+            setName(''); setDescription('');
+        });
+    }
+    async function readFile(event: ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0]; event.target.value = '';
+        if (!file) return;
+        await operation(async () => {
+            if (file.size > maxBytes) throw new Error('작업 JSON은 한 파일당 최대 20 MB입니다.');
+            const value = imported(JSON.parse(await file.text()), documents);
+            await create(value.payload, value.name ?? file.name.slice(0, 95), value.description);
+        });
+    }
+    function openSaved(item: Entry) {
+        return operation(async () => {
+            await open(item.payload);
+        });
+    }
+    function runSaved(item: Entry) {
+        return operation(async () => {
+            const value = item.payload;
+            if (value.kind === 'goal' || value.kind === 'analysis' || value.kind === 'inverse') {
+                const result = await analyze(value.kind === 'goal' ? value.request : value.result.input);
+                if (!result) throw new Error('저장된 입력을 실행할 수 없습니다. Runtime 오류를 확인하세요.');
+                setRerun(result); setNotice('저장된 원본 문서와 분석 조건으로 실행했습니다. 기존 결과는 변경하지 않았습니다.');
+            } else if (value.kind === 'batch') await replay(value);
+        });
+    }
+    async function compareSaved() {
+        await operation(async () => {
+            const values = await Promise.all(pair.map(id => repository.read(id)));
+            const left = comparableRun(values[0].payload), right = comparableRun(values[1].payload);
+            if (!left || !right) throw new Error('전체 관측이 없는 기보입니다. 상세 기보에서 경로를 복원하고 다시 저장하세요.');
+            compare({ kind: 'comparison', runs: [left, right] });
+        });
+    }
+
+    return <section className="panel workspace-shelf" aria-label="저장 작업공간">
+        <h2>로컬 작업공간</h2>
+        <p>이 브라우저에 수동으로 저장하며 서버와 동기화하지 않습니다. 계정 원본·전체 인벤토리는 이곳에 저장하지 않습니다.
+            내보낸 편성과 실행에는 스탯·선택한 장비 정보가 들어갈 수 있습니다.</p>
+        <form className="builder-fields" onSubmit={event => void save(event)}>
+            <label>저장할 자료<select aria-label="저장할 자료" value={source} onChange={event => setSource(event.target.value as Payload['kind'])}>
+                {kindList.map(([id, label]) => <option key={id} value={id} disabled={!active[id]}>{label}{!active[id] ? ' (현재 없음)' : ''}</option>)}
+            </select></label>
+            <label>새 작업 이름<input aria-label="새 작업 이름" value={name} maxLength={100} onChange={event => setName(event.target.value)}/></label>
+            <label>새 작업 설명<input aria-label="새 작업 설명" value={description} maxLength={1000} onChange={event => setDescription(event.target.value)}/></label>
+            <Button size="compact" type="submit" disabled={locked || !active[source]}>현재 작업 저장</Button>
+            <label>작업 JSON 가져오기<input aria-label="작업 JSON 가져오기" type="file" accept=".json,application/json"
+                disabled={locked} onChange={event => void readFile(event)}/></label>
+        </form>
+        {notice && <p role="status">{notice}</p>}
+        {problem && <p role="alert">{problem}</p>}
+        <div className="builder-fields">
+            <label>저장 작업 검색<input aria-label="저장 작업 검색" value={search} onChange={event => setSearch(event.target.value)}/></label>
+            <label>자료 분류<select aria-label="자료 분류" value={filter}
+                onChange={event => setFilter(event.target.value as Payload['kind'] | '')}>
+                <option value="">모든 종류</option>{kindList.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+        </div>
+        <ul aria-label="저장 작업 목록">
+            {visible.map(info => <li key={info.id}>
+                <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => show(await repository.read(info.id)))}>
+                    {info.name}
+                </Button>{' '}{labels[info.kind]} · <time dateTime={info.updatedAt}>{new Date(info.updatedAt).toLocaleString('ko-KR')}</time>
+                {info.description && <p>{info.description}</p>}
+            </li>)}
+        </ul>
+        {!visible.length && <p>조건에 맞는 저장 작업이 없습니다.</p>}
+        {opened && <section aria-label="선택한 저장 작업">
+            <h3>{opened.info.name}</h3>
+            <p>{describe(opened.payload)}</p>
+            <p>작업 형식 v{opened.info.versions.workspace} · Runtime 계약 v{opened.info.versions.protocol}
+                {' · 엔진 ' + (opened.info.versions.engine ?? '미기록') + ' · 데이터 ' + (opened.info.versions.content ?? '미기록')}</p>
+            <div className="builder-fields">
+                <label>저장 이름<input aria-label="저장 이름" value={edited.name} maxLength={100} onChange={e => setEdited({ ...edited, name: e.target.value })}/></label>
+                <label>저장 설명<input aria-label="저장 설명" value={edited.description} maxLength={1000} onChange={e => setEdited({ ...edited, description: e.target.value })}/></label>
+                <Button variant="outline" size="compact" disabled={locked || !edited.name.trim()} onClick={() => void operation(async () => {
+                    const info = infoSchema.parse({ ...opened.info, ...edited, updatedAt: now() });
+                    await repository.edit(info); setRows(await repository.list()); setOpened({ ...opened, info }); setNotice('이름과 설명을 저장했습니다.');
+                })}>이름·설명 저장</Button>
+                <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
+                    create(opened.payload, (opened.info.name + ' 복제').slice(0, 100), opened.info.description))}>복제</Button>
+                <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => download(opened))}>작업 JSON 내보내기</Button>
+                {opened.payload.kind !== 'gear' && <Button variant="outline" size="compact" disabled={locked}
+                    onClick={() => void openSaved(opened)}>원본 작업 열기</Button>}
+                {['goal','analysis','inverse','batch'].includes(opened.payload.kind)
+                    && <Button size="compact" disabled={locked} onClick={() => void runSaved(opened)}>저장 입력으로 재실행</Button>}
+            </div>
+            {opened.payload.kind === 'gear' && <p>장비 배정은 요약만 복구합니다. 재탐색하려면 계정 파일을 다시 선택하고 후보를 새로 지정하세요.</p>}
+            {(opened.payload.kind === 'goal' || opened.payload.kind === 'analysis') && <details>
+                <summary>목표·제약을 편집한 파생 작업 만들기</summary>
+                <p>기존 Runtime 분석 AST를 그대로 편집합니다. 원본 문서와 기존 결과는 변경하지 않습니다.</p>
+                <label>목표·제약 JSON<textarea aria-label="목표·제약 JSON" rows={10}
+                    value={goalText ?? JSON.stringify((({ goals, constraints, mode, horizon, budget }) =>
+                        ({ goals, constraints, mode, horizon, budget }))(opened.payload.kind === 'goal'
+                            ? opened.payload.request : opened.payload.result.input), null, 2)}
+                    onChange={event => setGoalText(event.target.value)}/></label>
+                <Button size="compact" disabled={locked || !goalText} onClick={() => void operation(async () => {
+                    const value = opened.payload;
+                    if (value.kind !== 'goal' && value.kind !== 'analysis') return;
+                    const base = value.kind === 'goal' ? value.request : value.result.input;
+                    const edit = JSON.parse(goalText!);
+                    const request = analyzeConditionsSchema.parse({ ...base, ...edit, op: 'analyze_conditions', documents: base.documents });
+                    await create({ kind: 'goal', request }, (opened.info.name + ' 목표 변형').slice(0, 100), opened.info.description);
+                })}>편집한 목표를 별도 저장</Button>
+            </details>}
+            {rerun && <p aria-label="재실행 결과">{describe(rerun)}</p>}
+            {['goal', 'analysis', 'inverse','gear'].includes(opened.payload.kind) && <details>
+                <summary>저장 분석 입력·결과</summary><pre>{JSON.stringify(opened.payload, null, 2)}</pre>
+            </details>}
+        </section>}
+        {!!runs.length && <div className="builder-fields">
+            {([0, 1] as const).map((i) => <label key={i}>저장 실행 {i === 0 ? 'A' : 'B'}
+                <select aria-label={'저장 실행 ' + (i === 0 ? 'A' : 'B')} value={pair[i]} onChange={event =>
+                    setPair(i === 0 ? [event.target.value, pair[1]] : [pair[0], event.target.value])}>
+                    <option value="">선택</option>{runs.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select>
+            </label>)}
+            <Button size="compact" disabled={locked || !pair[0] || !pair[1]} onClick={() => void compareSaved()}>저장된 두 실행 비교</Button>
+        </div>}
+    </section>;
+}

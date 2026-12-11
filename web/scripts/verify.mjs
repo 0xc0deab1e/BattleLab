@@ -13,6 +13,7 @@ import { verifyInverse } from './verify-inverse.mjs';
 import { verifyInverseUi } from './verify-inverse-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
+import { verifyWorkspace } from './verify-workspace.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
@@ -1099,6 +1100,9 @@ try {
     }
     await page.evaluate(async () => { testClient.terminate(); await testClient.initialize(); });
     assert.equal((await wasm({ op: 'inspect', id: prepare.a.simulationId })).response.error.code, 'unknown_handle');
+
+    await verifyWorkspace(browser, url, native);
+    console.log('Chromium workspace, restored comparison, and Native replay verified');
 
     const retry = await browser.newPage();
     const loader = '**/wasm/_framework/dotnet.js';

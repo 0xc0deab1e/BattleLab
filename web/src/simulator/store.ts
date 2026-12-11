@@ -350,6 +350,15 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 result = await send(request, token);
             }).then(() => result);
         },
+        openArchivedBatch(snapshot: Snapshot) {
+            return perform('저장 실행 열기', async token => {
+                const owned = ids(current());
+                set({ executed: snapshot.provenance?.documents ?? null,
+                    live: { snapshot }, retired: null, last: null, view: null, interrupted: false });
+                updateRecord(null);
+                await release(owned, token);
+            });
+        },
         comparisonEntry(documents: Document[]) {
             let state: Snapshot['state'] | undefined;
             return perform('비교용 입장 상태', async token => {
@@ -389,6 +398,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 updateRecord(null);
                 const live = frame(data);
                 const provenance: Provenance = { library: source, protocol: 1, mode: 'batch',
+                    engine: 'engine' in data ? data.engine : undefined,
                     seed: live.snapshot.state.seed, limit: live.snapshot.state.turnLimit, documents, actions: [] };
                 updateLive({ ...live, snapshot: { ...live.snapshot, provenance } });
                 await release(owned, token);

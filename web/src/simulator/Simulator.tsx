@@ -14,6 +14,10 @@ import { DslEditor } from './editor';
 import { Builder, download } from '../scenario-builder/Builder';
 import { FailureToasts, notifyFailure } from '../shared/FailureToasts';
 import { TurnOrder } from '../turn-analysis/TurnOrder';
+import { WorkspacePanel } from '../workspace/WorkspacePanel';
+import type { Comparison, Payload } from '../workspace/model';
+import type { Draft } from '../scenario-builder/draft';
+import { fromBatch } from './compare';
 
 function sessionStorageOrNone() {
     try { return window.sessionStorage; } catch { return undefined; }
@@ -37,7 +41,36 @@ export function Simulator() {
     const [name, setName] = useState<string>();
     const [jump, setJump] = useState(0);
     const [sourcePreview, setSourcePreview] = useState<{ document: Document; line: string; column: string }>();
-    const [view, setView] = useState<'battle' | 'builder' | 'analysis'>('battle');
+    const [view, setView] = useState<'battle' | 'builder' | 'analysis' | 'workspace'>('battle');
+    const [draft, captureDraft] = useState<Draft>();
+    const [workDraft, setWorkDraft] = useState<{ draft: Draft }>();
+    const [currentGoal, setCurrentGoal] = useState<Extract<Payload, { kind: 'goal' }>>();
+    const [currentAnalysis, setCurrentAnalysis] = useState<Extract<Payload, { kind: 'analysis' }>>();
+    const [currentInverse, setCurrentInverse] = useState<Extract<Payload, { kind: 'inverse' }>>();
+    const [comparison, setComparison] = useState<Comparison>();
+    const [savedComparison, setSavedComparison] = useState<Comparison>();
+    function openComparison(value: Comparison) {
+        setSavedComparison({ ...value }); setView('battle'); setSmallPane('battle');
+    }
+    const currentSnapshot = s.live?.snapshot ?? s.retired ?? s.last;
+    const batch = currentSnapshot && fromBatch(currentSnapshot);
+    async function openSaved(value: Payload) {
+        if (value.kind === 'comparison') return openComparison(value);
+        if (value.kind === 'kifu') {
+            setView('battle'); setSmallPane('battle'); await store.restore(value.record); return;
+        }
+        if (value.kind === 'batch') {
+            setView('battle'); setSmallPane('battle');
+            await store.openArchivedBatch(value.run.snapshot); return;
+        }
+        if (value.kind === 'gear') return;
+        const documents = value.kind === 'lineup' ? value.documents : value.kind === 'goal' ? value.request.documents : value.result.input.documents;
+        if (!window.confirm('현재 탭의 편집 문서를 저장된 작업의 문서로 바꾸시겠습니까? 저장 목록은 변경하지 않습니다.')) return;
+        await store.loadWorkspace('', documents);
+        if (value.kind === 'lineup' && value.draft) {
+            setWorkDraft({ draft: value.draft }); setView('builder');
+        } else { setView('battle'); setEditorOpen(true); setSmallPane('editor'); }
+    }
     const [navigation, setNavigation] = useState<Catalog['units'][number]['location']>();
     const [smallPane, setSmallPane] = useState<'editor' | 'battle' | 'timeline'>('battle');
     const [editorOpen, setEditorOpen] = useState(false);
@@ -107,7 +140,7 @@ export function Simulator() {
         <header className="topbar">
             <div className="brand"><span className="brand-icon"><Workflow size={20}/></span>Battle<span className="brand-accent">Lab</span></div>
             <nav className="mode-tabs" aria-label="도구 선택">
-                {([['battle','전투 시뮬레이터'], ['builder','시나리오 빌더'], ['analysis','행동 순서 분석']] as const).map(([key,label]) =>
+                {([['battle','전투 시뮬레이터'], ['builder','시나리오 빌더'], ['analysis','행동 순서 분석'], ['workspace','작업공간']] as const).map(([key,label]) =>
                     <Button key={key} variant={view === key ? 'default' : 'outline'} size="compact" aria-pressed={view === key}
                         onClick={() => setView(key)}>{label}</Button>)}
             </nav>
@@ -122,7 +155,7 @@ export function Simulator() {
         </header>
         <main className="workspace">
             <div className="workspace-head">
-                <h1>{({"battle":"전투 시뮬레이터","builder":"시나리오 빌더","analysis":"행동 순서 분석"})[view]}</h1>
+                <h1>{({"battle":"전투 시뮬레이터","builder":"시나리오 빌더","analysis":"행동 순서 분석","workspace":"작업공간"})[view]}</h1>
                 <div className="runtime-actions">
                     <Button id="initialize" variant="outline" size="compact" disabled={busy || s.worker === 'ready'} onClick={() => void store.initialize()}><Unplug/>Worker 시작</Button>
                     <Button variant="destructive" size="compact" disabled={s.worker === 'uninitialized' || s.worker === 'terminated'} onClick={store.terminate}><Square/>Worker 종료</Button>
@@ -153,14 +186,15 @@ export function Simulator() {
             {(notice || s.storageWarning) && <p className="notice" role="status">{notice || s.storageWarning}</p>}
             {s.interrupted && <p className="notice"><strong>Worker 중단</strong> · 기보에서 실행 상태를 복원할 수 있습니다.</p>}
             <div hidden={view !== 'builder'}>
-                <Builder documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
+                <Builder workDraft={workDraft} captureDraft={captureDraft} documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
                     analyze={async request => {
+                        setCurrentGoal({ kind: 'goal', request });
                         const result = await store.query(request);
-                        return result?.kind === 'analysis_conditions' ? result : undefined;
+                        if (result?.kind === 'analysis_conditions') { setCurrentAnalysis({ kind: 'analysis', result }); return result; }
                     }}
                     invert={async request => {
                         const result = await store.query(request);
-                        return result?.kind === 'inverse_search' ? result : undefined;
+                        if (result?.kind === 'inverse_search') { setCurrentInverse({ kind: 'inverse', result }); return result; }
                     }}
                     accountRequest={async request => {
                         const result = await store.query(request);
@@ -195,6 +229,25 @@ export function Simulator() {
                         setNavigation(location); setJump(jump + 1); setView('battle'); setSmallPane('editor');
                     }}/>
             </div>
+            {view === 'workspace' && <WorkspacePanel documents={s.documents} busy={busy}
+                active={{
+                    lineup: { kind: 'lineup', draft, documents: s.documents },
+                    goal: currentGoal, analysis: currentAnalysis, inverse: currentInverse, comparison,
+                    kifu: s.record ? { kind: 'kifu', record: s.record } : undefined,
+                    batch: batch?.kind === 'batch' ? { kind: 'batch', run: batch } : undefined
+                }}
+                open={openSaved} compare={openComparison} captureBatchEntry={async value => {
+                    const entry = await store.comparisonEntry(value.run.documents);
+                    const run = fromBatch(value.run.snapshot, entry);
+                    return run?.kind === 'batch' ? { kind: 'batch', run } : value;
+                }} replay={async value => {
+                    setView('battle'); setSmallPane('battle');
+                    await store.start('batch', value.run.documents, value.run.snapshot.provenance?.library);
+                }} analyze={async request => {
+                    const result = await store.query(request);
+                    if (result?.kind === 'analysis_conditions') { const value = { kind: 'analysis', result } as const; setCurrentAnalysis(value); return value; }
+                    if (result?.kind === 'inverse_search') { const value = { kind: 'inverse', result } as const; setCurrentInverse(value); return value; }
+                }}/>}
             <div hidden={view !== 'analysis'}>
                 <TurnOrder busy={busy} request={async (participants, actionCount) => {
                     const result = await store.query({ op: 'analyze_turn_order', participants, actionCount });
@@ -255,7 +308,7 @@ export function Simulator() {
                         <span title="이 탭에 DSL 작업을 임시 보존합니다.">DSL</span>
                     </div>
                 </section>
-                <RecordedBattle store={store} active={view === "battle"} start={op => void store.start(op)}/>
+                <RecordedBattle savedComparison={savedComparison} captureComparison={setComparison} store={store} active={view === "battle"} start={op => void store.start(op)}/>
             </div>
             </div>
         </main>

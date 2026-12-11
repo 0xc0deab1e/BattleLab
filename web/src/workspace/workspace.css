@@ -1,0 +1,5 @@
+.workspace-shelf { display: grid; gap: 0.75rem; padding: 1rem; }
+.workspace-shelf section { border-block-start: 1px solid var(--border); padding-block-start: 0.75rem; }
+.workspace-shelf ul { display: grid; gap: 0.5rem; }
+.workspace-shelf pre { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.workspace-shelf .builder-fields { align-items: end; }
