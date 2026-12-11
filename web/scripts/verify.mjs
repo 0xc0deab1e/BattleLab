@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
 import { verifyInverse } from './verify-inverse.mjs';
+import { verifyInverseUi } from './verify-inverse-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 
@@ -1110,6 +1111,7 @@ try {
     await retry.close();
 
     await verifyAnalysisUi(browser, url, native);
+    await verifyInverseUi(browser, url, native);
     console.log('Chromium goal analysis workflow and Native replay verified');
 
     console.log(JSON.stringify({
