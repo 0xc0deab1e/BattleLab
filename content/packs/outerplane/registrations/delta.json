@@ -3,6 +3,11 @@
     {
       "id": "delta",
       "kind": "unit",
+      "skillNames": {
+        "delta-burst": "델타 버스트",
+        "machine-gun-fist": "코드 : 머신건 피스트",
+        "forbidden-technique": "델타의 금지 기술"
+      },
       "name": "Delta",
       "file": "units/delta.battle",
       "dependencies": [

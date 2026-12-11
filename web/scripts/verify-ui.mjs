@@ -19,6 +19,10 @@ const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message));
 const button = (name, at = page) => at.getByRole('button', { name, exact: true });
 const record = (at = page) => at.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.kifu.v1')));
+// Older hydrated frames can omit an empty projection field. Keep every
+// populated value, action, event and branch checksum in the comparison.
+const observed = value => JSON.parse(JSON.stringify(value, (key, entry) =>
+    key === 'combatTags' && Array.isArray(entry) && entry.length === 0 ? undefined : entry));
 const readDownload = async (at, name) => {
     const download = at.waitForEvent('download');
     await button(name, at).click();
@@ -45,12 +49,28 @@ const decision = async (at = page) => {
     await at.locator('.skill-options input:enabled').first().waitFor();
 };
 
-async function checkFullLibraryWorkspace() {
+async function checkLargeLibraryWorkspace() {
     const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     try {
         const index = await (await at.request.get(new URL('library/index.json', url).href)).json();
-        const roots = index.packs.flatMap(pack => pack.entries.map(entry => `${pack.id}/${entry.id}`));
-        assert(roots.length > 32, 'Full library regression must exceed the old limit');
+        const { maxDocuments } = JSON.parse(await readFile(new URL('../../contracts/dsl-limits.json', import.meta.url), 'utf8'));
+        const entries = new Map(index.packs.flatMap(pack => pack.entries.map(entry => [`${pack.id}/${entry.id}`, entry])));
+        const roots = new Set();
+        const add = ref => {
+            if (roots.has(ref)) return;
+            roots.add(ref);
+            for (const dependency of entries.get(ref).dependencies) add(dependency);
+        };
+        add('outerplane/demiurge-astei');
+        add('outerplane/demiurge-drakhan');
+        // The global catalog is larger than a single execution document set.
+        // Exercise the upper boundary, preserving the mandatory dependency closure.
+        for (const [ref, entry] of entries) {
+            if (roots.size >= maxDocuments - 2) break;
+            if (!entry.dependencies.length) add(ref);
+        }
+        const selectedRoots = [...roots];
+        assert.equal(selectedRoots.length, maxDocuments - 2);
         await at.addInitScript(({ roots }) => {
             const key = 'battlelab.builder.v1';
             if (sessionStorage.getItem(key)) return;
@@ -64,7 +84,7 @@ async function checkFullLibraryWorkspace() {
                 version: 1, seed: '42', limit: '250', teams: ['blue', 'red'], actions: [], libraryRoots: roots,
                 participants: [fighter('astei', 'blue', 'demiurge-astei'), fighter('drakhan', 'red', 'demiurge-drakhan')]
             }));
-        }, { roots });
+        }, { roots: selectedRoots });
         await at.goto(url);
         await button('시나리오 빌더', at).click();
         await button('콘텐츠 검증', at).click();
@@ -74,8 +94,8 @@ async function checkFullLibraryWorkspace() {
         await at.getByTestId('unit-astei').waitFor();
         await decision(at);
         const saved = JSON.parse(await readDownload(at, '전체 기보 저장'));
-        assert.equal(saved.documents.length, roots.length + 1);
-        assert.equal(saved.library.entries.length, roots.length);
+        assert.equal(saved.documents.length, selectedRoots.length + 1);
+        assert.equal(saved.library.entries.length, selectedRoots.length);
         const source = saved.documents.at(-1).source;
         assert.match(source, /\(fighter astei demiurge-astei blue\)/);
         assert.match(source, /\(fighter drakhan demiurge-drakhan red\)/);
@@ -85,6 +105,7 @@ async function checkFullLibraryWorkspace() {
         await at.getByTestId('playback-position').filter({ hasText: /^행동 직전$/ }).waitFor();
         assert.equal(await at.getByTestId('runtime-error').count(), 0);
         await at.reload();
+        await button('전투 시뮬레이터', at).click();
         await at.getByTestId('unit-drakhan').waitFor();
         assert.deepEqual((await record(at)).documents, saved.documents);
 
@@ -97,10 +118,11 @@ async function checkFullLibraryWorkspace() {
             JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')).documents.length);
         assert.equal(await documentsInWorkspace(), saved.documents.length);
         await at.reload();
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
         assert.match(await at.getByRole('textbox', { name: 'DSL 원문' }).textContent(), /demiurge-drakhan/);
         assert.equal(await documentsInWorkspace(), saved.documents.length);
-        console.log(`Chromium loaded ${roots.length} registered definitions and prepared a ${saved.documents.length}-document battle`);
+        console.log(`Chromium loaded ${selectedRoots.length} registered definitions and prepared a ${saved.documents.length}-document battle`);
     } finally { await at.close(); }
 }
 
@@ -108,6 +130,7 @@ async function checkFullActionChoices() {
     const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     try {
         await at.goto(url);
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
         await at.getByRole('textbox', { name: 'DSL 원문' }).fill(fullActionChoices);
         await button('전투 준비', at).click();
@@ -165,19 +188,35 @@ async function checkFullActionChoices() {
     } finally { await at.close(); }
 }
 
+async function manualLibraryFixture(id, firstAction) {
+    const index = await (await fetch(new URL('library/index.json', url))).json();
+    const pack = index.packs.find(row => row.id === 'outerplane');
+    const scenario = pack.scenarios.find(row => row.id === id);
+    const entries = new Map(index.packs.flatMap(pack => pack.entries.map(entry => [`${pack.id}/${entry.id}`, { pack, entry }])));
+    const sources = new Set();
+    const add = ref => {
+        const { pack, entry } = entries.get(ref);
+        const path = `${pack.id}/${entry.file}`;
+        if (sources.has(path)) return;
+        sources.add(path);
+        for (const dependency of entry.dependencies) add(dependency);
+    };
+    scenario.definitions.forEach(add);
+    const read = path => readFile(new URL(`../../content/packs/${path}`, import.meta.url), 'utf8');
+    const fixture = await read(`${pack.id}/${scenario.file}`);
+    const boundary = fixture.indexOf(firstAction);
+    assert(boundary >= 0, 'Manual recording fixture must retain its scenario before the first planned action');
+    return [...await Promise.all([...sources].map(read)), fixture.slice(0, boundary) + ')'].join('\n');
+}
+
 async function checkAsteiRecording() {
     const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     try {
-        const files = ['units/demiurge-astei', 'statuses/demiurge-astei-caretaker', 'statuses/demiurge-astei-martyrdom',
-            'statuses/demiurge-astei-growth-critical', 'statuses/outerplane-speed-up', 'statuses/outerplane-debuff-immunity',
-            'scenarios/astei-martyrdom'];
-        const sources = await Promise.all(files.map(file =>
-            readFile(new URL(`../../content/packs/outerplane/${file}.battle`, import.meta.url), 'utf8')));
-        const fixture = sources.pop();
-        const scenario = fixture.slice(0, fixture.indexOf(' (act enemy')) + ')';
+        const source = await manualLibraryFixture('astei-martyrdom', ' (act enemy');
         await at.goto(url);
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
-        await at.getByRole('textbox', { name: 'DSL 원문' }).fill([...sources, scenario].join('\n'));
+        await at.getByRole('textbox', { name: 'DSL 원문' }).fill(source);
         await button('전투 준비', at).click();
         await at.getByTestId('unit-astei').waitFor();
         await decision(at);
@@ -219,27 +258,20 @@ async function checkAsteiRecording() {
         await at.locator(`[data-node-id="${failedNode.id}"] .kifu-action`).click();
         await at.getByText('red 승리', { exact: true }).waitFor();
         const restored = await record(at);
-        assert.deepEqual(restored.nodes, complete.nodes);
+        assert.deepEqual(observed(restored.nodes), observed(complete.nodes));
         const observedTransitions = tree => Object.entries(tree.transitions).filter(([, transition]) => transition.advances > 0);
-        assert.deepEqual(observedTransitions(restored), observedTransitions(complete));
+        assert.deepEqual(observed(observedTransitions(restored)), observed(observedTransitions(complete)));
     } finally { await at.close(); }
 }
 
 async function checkDrakhanRecording() {
     const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     try {
-        const files = ['units/demiurge-drakhan', 'units/demiurge-astei',
-            'statuses/demiurge-drakhan-loyalty', 'statuses/demiurge-drakhan-area-protection',
-            'statuses/demiurge-drakhan-growth-penetration', 'statuses/outerplane-penetration-up', 'statuses/outerplane-defense-up',
-            'statuses/demiurge-astei-caretaker', 'statuses/demiurge-astei-martyrdom', 'statuses/demiurge-astei-growth-critical',
-            'statuses/outerplane-speed-up', 'statuses/outerplane-debuff-immunity', 'scenarios/drakhan-extinction'];
-        const sources = await Promise.all(files.map(file =>
-            readFile(new URL(`../../content/packs/outerplane/${file}.battle`, import.meta.url), 'utf8')));
-        const fixture = sources.pop();
-        const scenario = fixture.slice(0, fixture.indexOf(' (act attacker')) + ')';
+        const source = await manualLibraryFixture('drakhan-extinction', ' (act attacker');
         await at.goto(url);
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
-        await at.getByRole('textbox', { name: 'DSL 원문' }).fill([...sources, scenario].join('\n'));
+        await at.getByRole('textbox', { name: 'DSL 원문' }).fill(source);
         await button('전투 준비', at).click();
         await at.getByTestId('unit-drakhan').waitFor();
         await decision(at);
@@ -280,18 +312,19 @@ async function checkDrakhanRecording() {
             }, cursor.parent);
             assert.equal(await at.getByTestId('runtime-error').count(), 0);
             const restored = await record(at);
-            assert.deepEqual(restored.nodes, saved.nodes);
-            assert.deepEqual(restored.transitions[parent], saved.transitions[parent]);
+            assert.deepEqual(observed(restored.nodes), observed(saved.nodes));
+            assert.deepEqual(observed(restored.transitions[parent]), observed(saved.transitions[parent]));
         }
     } finally { await at.close(); }
 }
 
 try {
-    await checkFullLibraryWorkspace();
+    await checkLargeLibraryWorkspace();
     await checkDrakhanRecording();
     await checkAsteiRecording();
     await checkFullActionChoices();
     await page.goto(url);
+    await button('전투 시뮬레이터').click();
     assert.equal(await page.getByRole('textbox', { name: 'DSL 원문' }).count(), 0);
     await button('고급 DSL 편집').click();
     const editor = page.getByRole('textbox', { name: 'DSL 원문' });
@@ -455,6 +488,7 @@ try {
     await button('Worker 종료').click();
     await page.getByLabel('상세 진단 사건').uncheck();
     await page.reload();
+    await button('전투 시뮬레이터').click();
     assert.equal(await page.getByLabel('타임라인 높이').inputValue(), 'auto');
     assert.equal(await page.getByLabel('상세 진단 사건').isChecked(), false);
     await page.locator(`[data-node-id="${opening.id}"] .kifu-action`).click();
@@ -482,6 +516,7 @@ try {
     const importPage = await browser.newPage();
     try {
         await importPage.goto(url);
+        await button('전투 시뮬레이터', importPage).click();
         await upload(wrongEngine, importPage);
         await button('현재 엔진에서 기록 재실행', importPage).click();
         await importPage.waitForFunction(() => {
@@ -524,12 +559,13 @@ try {
     const builder = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     await builder.goto(url);
     await button('시나리오 빌더', builder).click();
+    await button('도감에서 추가', builder).click();
     await builder.getByText('콘텐츠 라이브러리', { exact: true }).click();
     const search = builder.getByLabel('캐릭터 검색');
     await search.fill('mystic-sage-ame');
     const ameEntry = builder.locator('.library-entry').filter({ hasText: 'mystic-sage-ame' });
     await ameEntry.getByText('Partial', { exact: true }).waitFor();
-    assert.equal(await ameEntry.locator('details').getAttribute('open'), null);
+    assert.equal(await ameEntry.locator('details').filter({ hasText: '출처 및 구현 범위' }).getAttribute('open'), null);
     const add = count => builder.waitForFunction(count => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants.length === count, count);
     await button('라이브러리 참가 추가', builder).click(); await add(1);
     await builder.getByLabel('속도', { exact: false }).first().fill('210');
@@ -539,7 +575,8 @@ try {
     await builder.getByLabel('초기 AP', { exact: false }).first().fill('160');
     for (const count of [2, 3, 4]) { await button('객체 복제', builder).click(); await add(count); }
     assert(await button('객체 복제', builder).isDisabled());
-    await builder.getByLabel('추가할 진영').selectOption('1');
+    await button('도감에서 추가', builder).click();
+    await builder.getByRole('region', { name: '콘텐츠 정의' }).getByLabel('추가할 진영').selectOption('1');
     await search.fill('demiurge-luna');
     await button('라이브러리 참가 추가', builder).click(); await add(5);
     for (const count of [6, 7, 8]) { await button('객체 복제', builder).click(); await add(count); }
@@ -599,6 +636,7 @@ try {
     await invalidDraft.getByLabel('초안 파일').setInputFiles({
         name: 'legacy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imported))
     });
+    await invalidDraft.getByText(/초안을 열었습니다. 참가자/).waitFor();
     await button('콘텐츠 검증', invalidDraft).click();
     await invalidDraft.getByText(/missing-fighter의 캐릭터 정의 no-such-unit이 없습니다/).waitFor();
     await invalidDraft.getByText(/원래 팀과 참가자는 보존됩니다/).waitFor();

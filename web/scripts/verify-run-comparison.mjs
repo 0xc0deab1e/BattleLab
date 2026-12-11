@@ -77,6 +77,7 @@ export async function verifyRunComparison(browser, url, native, setup = async ()
         await button('시나리오 빌더').click();
         await page.getByLabel('초안 파일', { exact: true }).setInputFiles({ name:'d18-synthetic.json', mimeType:'application/json',
             buffer: Buffer.from(JSON.stringify(santa(high))) });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
@@ -86,6 +87,7 @@ export async function verifyRunComparison(browser, url, native, setup = async ()
     }
     try {
         await page.goto(url);
+        await button('전투 시뮬레이터').click();
         await button('고급 DSL 편집').click();
         await dsl(speedFixture(110, 'a'));
         await button('전투 실행 비교', area).click();

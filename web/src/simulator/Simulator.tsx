@@ -17,7 +17,8 @@ import { FailureToasts, notifyFailure } from '../shared/FailureToasts';
 import { TurnOrder } from '../turn-analysis/TurnOrder';
 import { WorkspacePanel, type WorkspacePlace } from '../workspace/WorkspacePanel';
 import type { Comparison, Payload } from '../workspace/model';
-import type { Draft } from '../scenario-builder/draft';
+import { openDraft, saveDraft, type Draft } from '../scenario-builder/draft';
+import type { GoalSheet } from '../scenario-builder/GoalAnalysis';
 import { fromBatch } from './compare';
 
 function sessionStorageOrNone() {
@@ -45,8 +46,12 @@ export function Simulator() {
     const [name, setName] = useState<string>();
     const [jump, setJump] = useState(0);
     const [sourcePreview, setSourcePreview] = useState<{ document: Document; line: string; column: string }>();
-    const [view, setView] = useState<'battle' | 'builder' | 'analysis' | 'workspace'>('battle');
-    const [draft, captureDraft] = useState<Draft>();
+    const [view, setView] = useState<'battle' | 'builder' | 'analysis' | 'workspace' | 'account' | 'catalog' | 'settings'>('builder');
+    const [initial] = useState(openDraft);
+    const [draft, setDraft] = useState(initial.draft);
+    const [draftWarning, setDraftWarning] = useState(initial.warning);
+    const [sheet, setSheet] = useState<GoalSheet>({ goals: [], constraints: [] });
+    useEffect(() => { const problem = saveDraft(draft); if (problem) setDraftWarning(problem); }, [draft]);
     const [workDraft, setWorkDraft] = useState<{ draft: Draft }>();
     const [currentGoal, setCurrentGoal] = useState<Extract<Payload, { kind: 'goal' }>>();
     const [currentAnalysis, setCurrentAnalysis] = useState<Extract<Payload, { kind: 'analysis' }>>();
@@ -75,7 +80,7 @@ export function Simulator() {
         if (!window.confirm('현재 탭의 편집 문서를 저장된 작업의 문서로 바꾸시겠습니까? 저장 목록은 변경하지 않습니다.')) return;
         await store.loadWorkspace('', documents);
         if (value.kind === 'lineup' && value.draft) {
-            setWorkDraft({ draft: value.draft }); setView('builder');
+            setDraft(value.draft); setWorkDraft({ draft: value.draft }); setView('builder');
         } else { setView('battle'); setEditorOpen(true); setSmallPane('editor'); }
     }
     const [navigation, setNavigation] = useState<Catalog['units'][number]['location']>();
@@ -101,7 +106,7 @@ export function Simulator() {
         document.documentElement.classList.toggle('dark', s.theme === 'dark');
     }, [s.theme]);
     useEffect(() => {
-        if (!s.pending && s.error) notifyFailure(`${errorLabels[s.error.code] ?? s.error.code} · ${s.error.message}`);
+        if (!s.pending && s.error) notifyFailure(`${errorLabels[s.error.code] ?? '실행하지 못했습니다'} · ${s.error.message}`);
     }, [s.pending, s.error]);
 
     function fileFailure(problem: string) {
@@ -149,9 +154,10 @@ export function Simulator() {
         <header className="topbar">
             <div className="brand"><span className="brand-icon"><Workflow size={20}/></span>Battle<span className="brand-accent">Lab</span></div>
             <nav className="mode-tabs" aria-label="도구 선택">
-                {([['battle','전투 시뮬레이터'], ['builder','시나리오 빌더'], ['analysis','행동 순서 분석'], ['workspace','작업공간']] as const).map(([key,label]) =>
-                    <Button key={key} variant={view === key ? 'default' : 'outline'} size="compact" aria-pressed={view === key}
-                        onClick={() => setView(key)}>{label}</Button>)}
+                {([['builder','편성','시나리오 빌더'], ['battle','전투','전투 시뮬레이터'], ['analysis','분석','분석'],
+                    ['workspace','작업공간','작업공간'], ['account','내 계정','내 계정'], ['catalog','도감','콘텐츠 도감'], ['settings','설정','설정']] as const)
+                    .map(([key,label,accessible]) => <Button key={key} variant={view === key ? 'default' : 'outline'} size="compact"
+                        aria-label={accessible} aria-pressed={view === key} onClick={() => setView(key)}>{label}</Button>)}
             </nav>
             <div className="top-controls">
                 <span className="environment"><Activity size={13}/> {executionNames[s.location]}</span>
@@ -162,21 +168,24 @@ export function Simulator() {
                     onClick={() => store.setTheme(s.theme === 'dark' ? 'light' : 'dark')}>{s.theme === 'dark' ? <Sun/> : <Moon/>}</Button>
             </div>
         </header>
-        <main className="workspace">
+        <main className="workspace" data-screen={view}>
             <div className="workspace-head">
-                <h1>{({"battle":"전투 시뮬레이터","builder":"시나리오 빌더","analysis":"행동 순서 분석","workspace":"작업공간"})[view]}</h1>
-                <div className="runtime-actions">
+                <h1>{({"battle":"전투 시뮬레이터","builder":"시나리오 빌더","analysis":"분석","workspace":"작업공간","account":"내 계정","catalog":"콘텐츠 도감","settings":"설정"})[view]}</h1>
+                <div className="runtime-actions" hidden={view !== 'settings' && view !== 'battle'}>
                     <Button id="initialize" variant="outline" size="compact" disabled={busy || s.worker === 'ready'} onClick={() => void store.initialize()}><Unplug/>{browser ? 'Worker 시작' : '서버 연결 확인'}</Button>
                     <Button variant="destructive" size="compact" disabled={busy || s.worker === 'uninitialized' || s.worker === 'terminated'} onClick={store.terminate}><Square/>{browser ? 'Worker 종료' : '서버 세션 종료'}</Button>
                 </div>
             </div>
 
-            <ExecutionSettings store={store} state={s}/>
+            <div hidden={view !== 'settings'}><ExecutionSettings store={store} state={s}/>
+                <p className="muted">저장 위치는 작업공간에서 선택합니다. 실행 위치를 바꿔도 저장 장소는 바뀌지 않습니다.</p>
+            </div>
 
             {s.error && <div className="alert" role="alert" data-testid="runtime-error">
-                <div><strong>{errorLabels[s.error.code] ?? s.error.code}</strong>
+                <div><strong>{errorLabels[s.error.code] ?? '실행하지 못했습니다'}</strong>
                     <span className="alert-location">{s.error.location && `${s.error.location.file}:${s.error.location.line}:${s.error.location.column}`}</span>
                     <p>{s.error.message}</p>
+                    <details><summary>개발자용 진단</summary><code>{s.error.code}</code></details>
                     {s.error.code === 'store_limit' && <p>실행 세션을 종료한 뒤 기보에서 실행 상태를 복원하세요.</p>}
                 </div>
                 {errorAction >= 0 ? <Button variant="outline" size="compact" onClick={goToError}>오류 위치 열기</Button> :
@@ -200,8 +209,13 @@ export function Simulator() {
                 {s.record?.engine && s.error?.code === 'incompatible_engine' && <Button size="compact" variant="outline" disabled={busy}
                     onClick={() => void store.resumeRecording(true)}>다른 빌드에서 모든 분기 검증 후 복원</Button>}
             </div>}
-            <div hidden={view !== 'builder'}>
-                <Builder workDraft={workDraft} captureDraft={captureDraft} documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
+            <div hidden={!['builder','analysis','account','catalog'].includes(view)}>
+                <Builder loadedWorkspace={workDraft} draft={draft} setDraft={setDraft} draftWarning={draftWarning}
+                    sheet={sheet} setSheet={setSheet} enterAnalysis={() => setView('analysis')}
+                    accountConsent={!browser && <label className="model-check"><input type="checkbox" checked={s.allowAccountTransfer}
+                        disabled={busy} onChange={event => store.setAccountTransfer(event.target.checked)}/>
+                        계정 원본 및 인벤토리를 실행 서버로 보내기 허용</label>}
+                    screen={view === 'builder' || view === 'analysis' || view === 'account' || view === 'catalog' ? view : 'none'} documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
                     analyze={async request => {
                         setCurrentGoal({ kind: 'goal', request });
                         const result = await store.query(request);
@@ -272,12 +286,12 @@ export function Simulator() {
                     if (result?.kind === 'party_optimization') { const value = { kind: 'party', result } as const; setCurrentParty(value); return value; }
                     if (result?.kind === 'inverse_search') { const value = { kind: 'inverse', result } as const; setCurrentInverse(value); return value; }
                 }}/>}
-            <div hidden={view !== 'analysis'}>
+            <details hidden={view !== 'analysis'} className="panel"><summary>행동 순서 분석</summary>
                 <TurnOrder busy={busy} request={async (participants, actionCount) => {
                     const result = await store.query({ op: 'analyze_turn_order', participants, actionCount });
                     return result?.kind === 'turn_analysis' ? result : undefined;
                 }}/>
-            </div>
+            </details>
             <div hidden={view !== 'battle'}>
             <div className="kifu-controls">
                 <Button size="compact" variant="outline" aria-pressed={editorOpen} onClick={() => {

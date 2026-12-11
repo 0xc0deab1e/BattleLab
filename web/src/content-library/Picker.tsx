@@ -53,7 +53,7 @@ export function LibraryPicker({ busy, selected, select, remove }: {
             <div className="library-rows">{rows.map(({ pack, entry }) => {
                 const ref = pack.id + '/' + entry.id;
                 return <article className="definition-detail library-entry" key={ref}>
-                    <strong>{entry.localizedNames?.ko ?? entry.name}</strong><p><code>{entry.id}</code> · {pack.id}@{pack.version}</p>
+                    <strong>{entry.localizedNames?.ko ?? entry.name}</strong><details><summary>정의 식별자 및 버전</summary><p><code>{entry.id}</code> · {pack.id}@{pack.version}</p></details>
                     {entry.profile && <p>{entry.profile.element} · {entry.profile.battleType} · {entry.profile.subclass} · {entry.profile.rarity}★ · 초월 {entry.profile.growth.join('~')} · {entry.profile.released}</p>}
                     <div className="builder-tools"><Badge tone={entry.implementation === 'Implemented' ? 'success' : 'warning'}>{entry.implementation}</Badge>
                         <Badge>{entry.verification}</Badge></div>

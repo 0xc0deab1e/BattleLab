@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -150,6 +151,7 @@ export async function verifyServerWorkspace(browser, publicDir, native, setup = 
         await a.button('콘텐츠 검증').click();
         await a.button('편성 검증').click();
         await a.page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(a.page);
         const panel = a.page.getByRole('region', { name: '편성 목표 분석' });
         await panel.getByLabel('목표 참가자', { exact: true }).selectOption('santa');
         await panel.getByLabel('목표 스킬', { exact: true }).selectOption('gifty-holiday');

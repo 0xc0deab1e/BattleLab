@@ -10,8 +10,20 @@ export const statFields = [
     ['critical_damage_reduction', '치명 피해 감소'], ['final_damage_increase', '최종 피해 증가'],
     ['final_damage_reduction', '최종 피해 감소'], ['growth', '초월 단계']
 ] as const;
-const stats = z.partialRecord(z.enum(statFields.map(([key]) => key)), z.string());
+export type StatField = typeof statFields[number][0];
+const statKeys = statFields.map(([key]) => key);
+const stats = z.partialRecord(z.enum(statKeys), z.string());
+// Optional marker distinguishes a complete snapshot from older v1 drafts that
+// preserved only speed, attack and HP. No change to the draft envelope version.
+const baseline = z.strictObject({
+    ...Object.fromEntries(statKeys.map(key => [key, z.string().optional()])) as Record<StatField, z.ZodOptional<z.ZodString>>,
+    version: z.literal(2).optional()
+});
 const participant = z.object({
+    preset: z.literal('training-dummy-v1').optional(),
+    assembledBaseline: baseline.optional(),
+    assembledSkillBaseline: z.record(z.string(), z.string()).optional(),
+    missingImportedSkillSlots: z.array(z.int().min(1).max(3)).max(3).optional(),
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),
     levels: z.record(z.string(), z.string()), equipment: z.array(z.string()),
     equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),
@@ -33,13 +45,15 @@ export const emptyParticipant = (id: string, definition: string, team: string): 
     ({ id, definition, team, stats: {}, element: '', levels: {}, equipment: [], immunity: [], restrictions: [] });
 
 export function ownedParticipant(row: OwnedCharacter, version: OuterplaneImport['version'], team: string, allowPartial: boolean): Participant {
-    if (!row.contentId || !row.progress || !row.stats || row.skillLevels.some(level => level === null || level < 1 || level > 5) ||
-        (!row.complete && !allowPartial))
+    const missingSkillSlots = row.skillLevels.flatMap((level, index) => level === null ? [index + 1] : []);
+    if (!row.contentId || !row.progress || !row.stats || row.skillLevels.some(level => level !== null && (level < 1 || level > 5)) ||
+        ((!row.complete || missingSkillSlots.length > 0) && !allowPartial))
         throw new Error('전투 콘텐츠, 계산 스탯 및 유효한 스킬 강화가 필요합니다. 부분 결과는 사용 동의를 확인하세요.');
     return {
         ...emptyParticipant('', row.contentId, team),
         stats: stats.parse({ ...row.stats, growth: String(row.progress.displayStars) }),
         levels: Object.fromEntries(Object.entries(row.levels).map(([id, level]) => [id, String(level)])),
+        ...(missingSkillSlots.length && { missingImportedSkillSlots: missingSkillSlots }),
         equipment: row.equipment,
         equipmentRanks: row.equipmentRanks, sharedEquipment: row.sharedEquipment,
         imported: { version, evidence: row.evidence, progress: row.progress, gear: row.gear, complete: row.complete,

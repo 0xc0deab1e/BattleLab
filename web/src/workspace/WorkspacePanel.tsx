@@ -222,8 +222,12 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
         {opened && <section aria-label="선택한 저장 작업">
             <h3>{opened.info.name}</h3>
             <p>{describe(opened.payload)}</p>
-            <p>{places[place]}{opened.revision ? ' · 서버 버전 ' + opened.revision.slice(1,-1) : ''} · 작업 형식 v{opened.info.versions.workspace} · Runtime 계약 v{opened.info.versions.protocol}
-                {' · 엔진 ' + (opened.info.versions.engine ?? '미기록') + ' · 데이터 ' + (opened.info.versions.content ?? '미기록')}</p>
+            <p>{places[place]} · 수정 <time dateTime={opened.info.updatedAt}>{new Date(opened.info.updatedAt).toLocaleString('ko-KR')}</time></p>
+            <details><summary>재현에 필요한 버전</summary>
+                <p>{opened.revision ? '서버 버전 ' + opened.revision.slice(1,-1) + ' · ' : ''}작업 형식 v{opened.info.versions.workspace}
+                    {' · Runtime 계약 v' + opened.info.versions.protocol + ' · 데이터 ' + (opened.info.versions.content ?? '미기록')}</p>
+                <p className="break-all">엔진 <code>{opened.info.versions.engine ?? '미기록'}</code></p>
+            </details>
             <div className="builder-fields">
                 <label>저장 이름<input disabled={locked} aria-label="저장 이름" value={edited.name} maxLength={100} onChange={e => setEdited({ ...edited, name: e.target.value })}/></label>
                 <label>저장 설명<input disabled={locked} aria-label="저장 설명" value={edited.description} maxLength={1000} onChange={e => setEdited({ ...edited, description: e.target.value })}/></label>

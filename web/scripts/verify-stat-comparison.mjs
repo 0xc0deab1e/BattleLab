@@ -84,7 +84,7 @@ export async function verifyStatComparison(browser, url, native, setup = async (
         ];
         await setup(page);
         await page.goto(url);
-        await page.getByRole('button', { name: '시나리오 빌더', exact: true }).click();
+        await page.getByRole('button', { name: '내 계정', exact: true }).click();
         await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
         for (const [label, scenario, expected] of cases) {
             try {

@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
@@ -24,6 +25,7 @@ export async function verifyWorkspace(browser, url, native, setup = async () => 
     async function building(success) {
         await button('시나리오 빌더').click();
         await page.getByLabel('초안 파일', {exact: true}).setInputFiles(file('d18.json', santaDraft(success)));
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
@@ -77,6 +79,7 @@ export async function verifyWorkspace(browser, url, native, setup = async () => 
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page);
         await goal.getByLabel('목표 참가자', {exact: true}).selectOption('santa');
         await goal.getByLabel('목표 스킬', {exact: true}).selectOption('gifty-holiday');
         await goal.getByLabel('기준값', {exact: true}).fill('2');

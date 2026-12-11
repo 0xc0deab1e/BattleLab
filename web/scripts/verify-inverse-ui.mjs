@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
@@ -16,12 +17,17 @@ export async function verifyInverseUi(browser, url, native, init) {
     const fill = (name, value, root) => field(name, root).fill(value);
     const search = () => button('역탐색 실행', inverse).click();
     async function load(draft) {
+        await button('시나리오 빌더').click();
         await field('초안 파일', page).setInputFiles({
             name: 'd26-synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(draft))
         });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page, '스탯 역탐색');
+        const summary = goal.locator('summary').getByText('스탯 역탐색', { exact: true });
+        if (!await summary.evaluate(el => el.parentElement.open)) await summary.click();
     }
     async function checkExport() {
         const pending = page.waitForEvent('download');
@@ -41,12 +47,34 @@ export async function verifyInverseUi(browser, url, native, init) {
         const draft = santaDraft(true);
         draft.participants[0].stats.ap = '149';
         await load(draft);
-        await page.getByText('스탯 역탐색', { exact: true }).click();
         await select('목표 참가자', 'santa', goal);
         await select('목표 스킬', 'gifty-holiday', goal);
         await select('비교 조건', 'eq', goal);
         await fill('기준값', '2', goal);
         await select('변수 1 스탯', 'initial_ap');
+        await inverse.getByText('변수 1 현재 입력: 149', { exact: true }).waitFor();
+        assert.equal(await field('변수 1 후보').inputValue(), '144, 149, 154');
+        await button('변수 추가', inverse).click();
+        assert.equal(await field('변수 2 스탯').inputValue(), 'speed');
+        assert(await field('변수 2 스탯').locator('option[value=initial_ap]').evaluate(option => option.disabled));
+        await fill('조합 한도', '6');
+        const preflight = inverse.getByRole('region', { name: '탐색 사전 확인' });
+        await preflight.getByText(/후보 3 × 3 = 9개.*평가 예산 6개.*미탐색 최소 3개/).waitFor();
+        await fill('변수 1 후보', '144, 144, 149, 154');
+        await preflight.getByText(/후보 3 × 3 = 9개/).waitFor();
+        await select('변수 2 입력 방식', 'range');
+        await fill('변수 2 최소', '100.1');
+        await fill('변수 2 최대', '100.3');
+        await fill('변수 2 간격', '0.1');
+        await preflight.getByText(/후보 3 × 3 = 9개/).waitFor();
+        await fill('변수 1 후보', Array.from({ length: 64 }, (_, i) => i + 1).join(', '));
+        await fill('변수 2 최대', '100.5');
+        await preflight.getByText(/후보 64 × 5 = 320개/).waitFor();
+        assert(await button('역탐색 실행', inverse).isDisabled());
+        await preflight.getByRole('alert').filter({ hasText: '전체 후보는 최대 256개입니다' }).waitFor();
+        await button('변수 2 현재값 기준으로 채우기', inverse).click();
+        assert(await button('역탐색 실행', inverse).isEnabled());
+        await button('변수 2 제거', inverse).click();
         await fill('변수 1 후보', '150,149');
         await select('행동 정책', 'priorities');
         await button('기존 행동 계획 복사', inverse).click();
@@ -66,11 +94,15 @@ export async function verifyInverseUi(browser, url, native, init) {
         await search();
         await button('149 · 실패', result).waitFor();
         await result.getByText(/요청 격자 내 최소성 증명/).waitFor();
+        await result.getByText('실행한 목표와 제약', { exact: true }).click();
+        await result.getByRole('list', { name: '실행한 분석 조건' }).getByText(/산타 걸프렌드 루나.*기프티 홀리데이/).waitFor();
         const ap = await checkExport();
+        assert.equal(ap.request.goals[0].condition.metric.event.actorId, 'santa');
+        assert.equal(ap.request.goals[0].condition.metric.event.skillId, 'gifty-holiday');
         assert.deepEqual(ap.result.minimumObserved, ['150']);
         assert.equal(ap.result.boundaries.length, 1);
         await button('150 · 성공', result).click();
-        await result.getByText('santa · 초기 AP: 149 → 150', { exact: true }).waitFor();
+        await result.getByText('산타 걸프렌드 루나 · 초기 AP: 149 → 150', { exact: true }).waitFor();
         await fill('직접 행동 깊이', '3', goal);
         assert(await button('선택 후보를 편성에 적용', result).isDisabled(), 'A changed goal horizon invalidates application');
         await result.getByText(/입력과 다릅니다/).waitFor();
@@ -80,6 +112,7 @@ export async function verifyInverseUi(browser, url, native, init) {
         await button('적용 편성으로 계획 재실행', inverse).click();
         await page.getByTestId('unit-santa').waitFor();
         await button('시나리오 빌더').click();
+        await openAnalysis(page, '스탯 역탐색');
         await button('기존 편성으로 복귀', inverse).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(ap 149\)/);
 
@@ -115,6 +148,7 @@ export async function verifyInverseUi(browser, url, native, init) {
         await result.getByText('두 변수 후보 격자', { exact: true }).click();
         await button('1 / 230 · 실패', result.getByRole('table', { name: '두 변수 후보 격자' })).waitFor();
         const exact = await checkExport();
+        assert.equal(exact.request.goals[0].condition.metric.statusId, 'santa-luna-gift-boxes');
         assert.deepEqual(exact.result.minimumObserved, ['3', '230']);
         assert.deepEqual(exact.request.variables[0].range, { start: 1, end: 5, step: 2 });
         await fill('성공 기준 (%)', '80.000001');

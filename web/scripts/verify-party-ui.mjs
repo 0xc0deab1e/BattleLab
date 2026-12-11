@@ -1,3 +1,4 @@
+import { openAdvancedGoals, openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
@@ -40,6 +41,8 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         await button('시나리오 빌더').click();
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
+        await openAnalysis(page, '파티 최적화');
+        await openAdvancedGoals(page);
         await goals.getByText('분석 조건 텍스트 (Analysis DSL)', { exact: true }).click();
         await goals.getByRole('textbox', { name: '분석 조건 텍스트', exact: true }).fill(
             'GOAL "산타 S3 두 번" AT FINAL: COUNT SKILL "santa" USING "gifty-holiday" AS selected >= 2');
@@ -52,7 +55,9 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
 
         // First candidate is the original Delta (explicitly included). Second is a
         // different stat configuration. The map positions remain santa/delta/foe.
-        await page.locator('.participant-order').getByRole('button').filter({ hasText: /delta$/ }).click();
+        await button('시나리오 빌더').click();
+        await page.locator('.participant-order button').filter({ has: page.locator('[title=delta]') }).click();
+        await openAnalysis(page, '파티 최적화');
         await button('선택한 참가자 설정을 후보로 복사', panel).click();
         await slot.getByLabel(/후보 1 ·/).check();
         await panel.getByLabel('후보 정의', { exact: true }).selectOption('delta');
@@ -65,21 +70,26 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
 
         // Same real Santa definition as the fixed DPS: build candidate via Import,
         // then show that a different opaque instance doesn't defeat definition dedupe.
+        await button('내 계정 자료 열기').click();
         await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
         await page.locator('input[name=tables]').setInputFiles(gear.inventory.files.filter(row => !/^(user_|synchro)/.test(row.file))
             .map(row => json(row.file, row.source)));
         await page.locator('input[name=account]').setInputFiles(gear.inventory.files.filter(row => /^(user_|synchro)/.test(row.file))
             .map(row => json(row.file, row.source)));
         await button('스탯 조립').click();
+        await page.getByLabel('보유 캐릭터', { exact: true }).waitFor();
+        await button('가져오기 닫기').click();
         await panel.getByLabel('파티용 보유 캐릭터', { exact: true }).selectOption('1');
         await button('보유 후보 추가', panel).click();
         await slot.getByLabel(/후보 3 ·/).check();
         await panel.getByLabel('편성 평가 예산', { exact: true }).fill('1');
+        await openAnalysis(page, '파티 최적화');
         await button('파티 최적화 실행', panel).click();
         await results.getByText(/전체 3 · 합법 2 · 평가 1 · 완료 1 · 미탐색 1/).waitFor();
         await results.getByText(/최적성 미증명/).waitFor();
 
         await panel.getByLabel('편성 평가 예산', { exact: true }).fill('4');
+        await openAnalysis(page, '파티 최적화');
         await button('파티 최적화 실행', panel).click();
         await results.getByText(/전체 3 · 합법 2 · 평가 2 · 완료 2 · 미탐색 0/).waitFor();
         await results.getByText(/확인된 최선: 후보 편성 2 · 최적성 증명됨/).waitFor();
@@ -107,12 +117,14 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         await button('적용한 파티로 전투', panel).click();
         await page.getByTestId('unit-delta').waitFor();
         await page.getByText('전투 기여도', { exact: true }).waitFor();
-        await button('시나리오 빌더').click();
+        await openAnalysis(page, '파티 최적화');
         await button('파티 적용 원복', panel).click();
         assert.deepEqual(await readDraft(), before);
 
+        await button('설정').click();
         await host.selectOption('server');
         assert.equal(await execution.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' }).isChecked(), false);
+        await openAnalysis(page, '파티 최적화');
         await button('파티 최적화 실행', panel).click();
         await waitIdle();
         assert.equal(requests.length, 1, 'server execution uses D33, with no raw-account transfer opt-in');
@@ -141,8 +153,9 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         assert.equal(saved.payload.kind, 'party');
         assert.equal(saved.payload.result.input.slots[0].actorId, 'delta');
 
-        await button('시나리오 빌더').click();
+        await openAnalysis(page, '파티 최적화');
         await panel.getByLabel('중복 정책', { exact: true }).selectOption('allow');
+        await openAnalysis(page, '파티 최적화');
         await button('파티 최적화 실행', panel).click();
         await results.getByText(/전체 3 · 합법 3 · 평가 3/).waitFor();
         await results.getByRole('button', { name: /후보 편성 3 · 실행 오류/ }).click();
@@ -153,6 +166,7 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         await goals.getByRole('textbox', { name: '분석 조건 텍스트', exact: true }).fill(
             'GOAL "관측 경계" AFTER 1 OF SKILL "santa" USING "gifty-holiday" AS selected: AP "santa" >= 0');
         await button('텍스트를 GUI에 적용', goals).click();
+        await openAnalysis(page, '파티 최적화');
         await button('파티 최적화 실행', panel).click();
         await results.getByRole('button', { name: /후보 편성 1 · 미확정/ }).waitFor();
         const exact = (await download('파티 요청과 결과 내보내기', panel)).result;
@@ -162,9 +176,11 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
 
         // Applying an imported Santa keeps the assembled source and all of its equipment.
         const noPlan = { ...before, actions: [] };
+        await button('시나리오 빌더').click();
         await page.getByLabel('초안 파일', { exact: true }).setInputFiles(json('party-no-plan.json', JSON.stringify(noPlan)));
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
+        await openAnalysis(page, '파티 최적화');
         await panel.getByLabel(/슬롯 delta 교체/).uncheck();
         await panel.getByLabel(/슬롯 santa 교체/).check();
         await panel.getByRole('group', { name: 'santa 슬롯 후보', exact: true }).getByLabel(/후보 3 ·/).check();
@@ -172,6 +188,7 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         await goals.getByRole('textbox', { name: '분석 조건 텍스트', exact: true }).fill(
             'GOAL "조립 속도" AT FINAL: STAT "santa" speed >= 0');
         await button('텍스트를 GUI에 적용', goals).click();
+        await openAnalysis(page, '파티 최적화');
         await button('파티 최적화 실행', panel).click();
         await results.getByText(/전체 1 · 합법 1 · 평가 1/).waitFor();
         await button('선택한 파티 적용', panel).click();
@@ -183,6 +200,20 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         assert(applied.equipment.includes('talisman-mages-charm'));
         await button('파티 적용 원복', panel).click();
         assert.deepEqual(await readDraft(), noPlan);
+        // The preset preserves slots, excludes the fixed Santa, and assigns the Delta
+        // and explicit current build in one operation without changing the draft.
+        await panel.getByText('보유 파티 후보 자동 제안', { exact: true }).click();
+        await panel.getByLabel(/\(delta\) 제안 슬롯/).check();
+        await panel.getByText(/고정 슬롯과 정의 중복 제외 1명/).waitFor();
+        const proposal = panel.getByRole('list', { name: '파티 제안 미리보기' });
+        assert.match(await proposal.textContent(), /현재 설정/);
+        await button('선택한 슬롯과 후보를 제안으로 교체', panel).click();
+        await panel.getByText(/선택한 슬롯에 후보를 배정했습니다/).waitFor();
+        assert.equal(await slot.locator('input:checked').count(), 2);
+        assert.deepEqual(await readDraft(), noPlan);
+        await button('파티 최적화 실행', panel).click();
+        await results.getByText(/전체 2 · 합법 2 · 평가 2/).waitFor();
+
         assert.deepEqual(errors, []);
     } finally { await page.close(); }
     console.log('D37 Santa/Delta: D36 goals, imported assembled candidates, fixed order, Seed parity, Exact Unknown, apply/undo and workspace replay verified.');

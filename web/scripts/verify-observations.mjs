@@ -8,7 +8,7 @@ export async function verifyObservations(browser, url, finished) {
         const result = await page.evaluate(async ({ finished, tactical }) => {
             const { adjacentObservation, observationsAt, lastObservation, lineFrom, root, validChoice, effectiveMode } = await import('/src/simulator/kifu.ts');
             const { makeStore } = await import('/src/simulator/store.ts');
-            const { BattleLabClient } = await import('/src/wasm/client.ts');
+            const { WasmExecutionClient } = await import('/src/execution/client.ts');
             const equal = (actual, expected) => {
                 if (JSON.stringify(actual) !== JSON.stringify(expected))
                     throw new Error(JSON.stringify({ actual, expected }));
@@ -34,33 +34,35 @@ export async function verifyObservations(browser, url, finished) {
                     if (frames.some(frame => frame.kind === 'decision')) equal(frames.at(-1).kind, 'decision');
                 }
             }
-            const client = new BattleLabClient();
             const handles = new Set();
             let maximum = 0, hold;
-            const runtime = {
-                get status() { return client.status; },
-                initialize: () => client.initialize(),
-                terminate: () => { handles.clear(); client.terminate(); },
-                request: async request => {
-                    if (request.op === 'release') {
-                        equal(handles.delete(request.id), true);
-                    } else if ('simulationId' in request || 'decisionId' in request) {
-                        equal(handles.has(request.simulationId ?? request.decisionId), true);
+            const factory = (location) => {
+                equal(location, 'wasm');
+                const client = new WasmExecutionClient();
+                return {
+                    location,
+                    close: async () => { handles.clear(); await client.close(); },
+                    request: async request => {
+                        if (request.op === 'release') {
+                            equal(handles.delete(request.id), true);
+                        } else if ('simulationId' in request || 'decisionId' in request) {
+                            equal(handles.has(request.simulationId ?? request.decisionId), true);
+                        }
+                        if (hold && request.op === 'advance') await hold;
+                        const reply = await client.request(request);
+                        if (reply.response.ok) {
+                            const data = reply.response.data;
+                            if (data.simulationId) handles.add(data.simulationId);
+                            if (data.decisionId) handles.add(data.decisionId);
+                            maximum = Math.max(maximum, handles.size);
+                        }
+                        return reply;
                     }
-                    if (hold && request.op === 'advance') await hold;
-                    const reply = await client.request(request);
-                    if (reply.response.ok) {
-                        const data = reply.response.data;
-                        if (data.simulationId) handles.add(data.simulationId);
-                        if (data.decisionId) handles.add(data.decisionId);
-                        maximum = Math.max(maximum, handles.size);
-                    }
-                    return reply;
-                }
+                };
             };
             const storage = new Map();
             const saved = { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
-            const store = makeStore(runtime, saved);
+            const store = makeStore(saved, factory);
             const view = () => store.position(store.getState().record);
             const point = () => observationsAt(store.getState().record, view().cursor.owner).at(view().cursor.index);
             await store.start('prepare', [{ file: 'tactics.battle', source: tactical }]);

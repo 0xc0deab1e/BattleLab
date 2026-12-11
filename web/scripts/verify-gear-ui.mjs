@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -35,15 +36,19 @@ export async function verifyGearUi(browser, url, native, init) {
         await page.goto(url);
         await buttons('시나리오 빌더').click();
         await field('초안 파일').setInputFiles({ name:'d29.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(draft)) });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await buttons('콘텐츠 검증').click();
         await buttons('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await buttons('보유에서 추가').click();
         await page.getByText('OUTERPLANE 계정 가져오기', {exact:true}).click();
         await field('정적 테이블').setInputFiles(payload(inventory.filter(doc => !/^(user_|synchro)/.test(doc.file))));
         await field('계정 JSON').setInputFiles(payload(inventory.filter(doc => /^(user_|synchro)/.test(doc.file))));
         await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
         await buttons('스탯 조립').click();
         await page.getByText('데이터 synthetic · test', {exact:true}).waitFor();
+        await buttons('가져오기 닫기').click();
+        await openAnalysis(page, '장비 최적화');
         const goal = page.getByRole('region', { name: '편성 목표 분석' });
         await field('분석 목표', goal).selectOption('count');
         await field('목표 참가자', goal).selectOption('santa');
@@ -63,6 +68,13 @@ export async function verifyGearUi(browser, url, native, init) {
         await buttons('교체 슬롯 추가', panel).click();
         await buttons('교체 슬롯 추가', panel).click();
         await field('슬롯 2 참가자', panel).selectOption('delta');
+        await panel.getByText('장비 후보 자동 제안', { exact: true }).click();
+        await field('장비 제안 상한', panel).fill('1');
+        await field('현재 장착자', panel).selectOption('unequipped');
+        const proposal = panel.getByRole('list', { name: '장비 제안 미리보기' });
+        assert.equal(await proposal.getByRole('listitem').count(), 1, 'The equipped baseline stays even when excluded by filters');
+        await buttons('이 슬롯의 선택을 제안으로 교체', panel).click();
+        await field('현재 장착자', panel).selectOption('');
         await field('장비 6 · 정의 201', panel).check();
         await buttons('슬롯 1 후보 1개', panel).click();
         await field('장비 1 · 정의 201', panel).check();
@@ -113,9 +125,23 @@ export async function verifyGearUi(browser, url, native, init) {
         await buttons('적용 편성으로 전투 실행', panel).click();
         await page.getByTestId('unit-santa').waitFor();
         await buttons('시나리오 빌더').click();
+        await page.locator('.participant-order button').filter({ has: page.locator('[title="santa"]') }).click();
+        await page.getByText('가상 스탯 변경', { exact: true }).click();
+        await page.getByText('고급 가상 스탯', { exact: true }).click();
+        await field('가상 관통력').fill('17%');
+        await openAnalysis(page, '장비 최적화');
+        await panel.getByText(/연결된 참가자에 가상 스탯이 있습니다/).waitFor();
+        assert(await buttons('장비 배정 탐색', panel).isDisabled());
+        await buttons('시나리오 빌더').click();
+        await buttons('가상 관통력 원복').click();
+        await openAnalysis(page, '장비 최적화');
+        assert(await buttons('장비 배정 탐색', panel).isEnabled());
         await buttons('원래 장비 편성으로 복귀', panel).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
         assert(!String(await page.getByTestId('generated-dsl').textContent()).includes(bigWeapon));
+        await buttons('슬롯 1 후보 2개', panel).click();
+        await field('장비 1 · 정의 201', panel).uncheck();
+        assert(await buttons('선택한 장비 배정 적용', panel).isDisabled(), 'An edited candidate set cannot apply a previous result');
         console.log('D29 Chromium gear allocation, optimization proof, privacy, Native parity, and apply/undo passed');
     } finally { await page.close(); }
 }

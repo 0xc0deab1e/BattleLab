@@ -3,6 +3,7 @@
     {
       "id": "outerplane-stun",
       "kind": "status",
+      "statusCategory": "Debuff",
       "name": "면역 및 행동 불가 검증용 상태",
       "file": "statuses/outerplane-stun.battle",
       "dependencies": [],

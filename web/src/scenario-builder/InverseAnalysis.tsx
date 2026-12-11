@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Document, InverseSearchRequest as Request, InverseSearchResult as Result, Rational } from '../contracts/protocol';
 import { Button } from '../shared/ui';
+import { AnalysisConditionSummary } from './GoalConditions';
+import type { AnalysisLabels } from './analysisLabels';
 import type { GoalActor, GoalRequest } from './GoalAnalysis';
 import type { Draft, Participant } from './draft';
+import { assembledStatBaseline, isVirtualStat, patchSkillLevels } from './training';
 
 type Goal = Pick<GoalRequest, 'goals' | 'horizon' | 'constraints'>;
 type Variable = Request['variables'][number];
@@ -15,13 +18,35 @@ const verdicts = { success: '성공', failure: '실패', undetermined: '미확�
     constraint_excluded: '제약 제외', untested: '미탐색' } as const;
 type Axis = { actorId: string; field: Field; skillId: string; input: 'values' | 'range';
     values: string; start: string; end: string; step: string };
-const newAxis = (actorId: string): Axis => ({ actorId, field: 'speed', skillId: '', input: 'values',
-    values: '', start: '', end: '', step: '1' });
+type AxisChoice = Pick<Axis, 'actorId' | 'field' | 'skillId'>;
+const axisKey = ({actorId, field, skillId}: AxisChoice) => JSON.stringify([actorId, field, field === 'skill_level' ? skillId : '']);
+function makeAxis(choice: AxisChoice, draft: Draft, units: Catalog['units'], input: Axis['input'] = 'values'): Axis {
+    const row = draft.participants.find(p => p.id === choice.actorId);
+    const definition = units.find(u => u.id === row?.definition);
+    const level = choice.field === 'skill_level';
+    const maximum = level ? definition?.skills.find(s => s.id === choice.skillId)?.maxLevel : 2147483647;
+    const stat = level ? undefined : statKeys[choice.field as keyof typeof statKeys];
+    const raw = level ? (row?.levels[choice.skillId] || (maximum !== undefined ? '1' : undefined))
+        : stat && (row?.stats[stat] || (stat === 'gauge' || stat === 'ap' ? '0' : definition?.defaults?.[stat]));
+    const minimum = choice.field === 'speed' ? 0.000001 : level ? 1 : 0;
+    const step = level ? 1 : 5;
+    const empty = { ...choice, input, values: '', start: '', end: '', step: String(step) };
+    if (!row || raw === undefined || maximum === undefined) return empty;
+    // Do not round unrepresentable input values or use settled battle stats as a baseline.
+    let current: number;
+    try {
+        current = finite(String(raw), minimum, maximum, level || !['speed', 'initial_gauge'].includes(choice.field));
+    } catch { return empty; }
+    const lower = current - step >= minimum ? current - step : current;
+    const upper = current + step <= maximum ? current + step : current;
+    const values = [...new Set([lower, current, upper])].map(n => String(Number(n.toFixed(6))));
+    return { ...empty, values: values.join(', '), start: values[0], end: values[values.length - 1] };
+}
 type PriorityRow = Choice & { actorId: string };
-export type InverseProps = { actors: GoalActor[]; documents?: Document[]; goal?: Goal; busy: boolean;
+export type InverseProps = { actors: GoalActor[]; display: AnalysisLabels; documents?: Document[]; goal?: Goal; busy: boolean;
     draft: Draft; units: Catalog['units']; run: (request: Request) => Promise<Result | undefined>;
     save: (file: string, source: string) => void; updateDraft: (draft: Draft) => void; runBattle: () => void };
-type Report = { result: Result; original: Draft; units: Catalog['units'] };
+type Report = { display: AnalysisLabels; result: Result; original: Draft; units: Catalog['units'] };
 const rational = ({ numerator, denominator }: Rational) => denominator === '1' ? numerator : numerator + '/' + denominator;
 const tuple = (row: string[]) => row.join(' / ');
 const key = (row: string[]) => JSON.stringify(row);
@@ -70,9 +95,38 @@ function parseVariables(axes: Axis[], actors: GoalActor[]): Variable[] {
     return variables;
 }
 
-function originalValue(row: Participant, variable: Variable, units: Catalog['units']) {
+function decimalTicks(value: number) {
+    // The input parser limits precision to 6 digits. Integer ticks avoid double
+    // rounding at inclusive range boundaries (e.g. 0.1..0.3 at 0.1).
+    return BigInt(value.toFixed(6).replace('.', ''));
+}
+
+function gridSize(variables: Variable[]) {
+    const counts = variables.map(v => {
+        const count = 'range' in v
+            ? (decimalTicks(v.range.end) - decimalTicks(v.range.start)) / decimalTicks(v.range.step) + 1n
+            : BigInt(new Set(v.values).size);
+        if (count > 64n) throw new Error('축마다 후보가 최대 64개입니다. 해당 축의 범위를 줄이거나 간격을 늘리세요.');
+        return count;
+    });
+    return { counts, total: counts.reduce((a, b) => a * b, 1n) };
+}
+
+function searchBudget(mode: 'seed' | 'exact', nodes: string, combinations: string, seedLimit: string,
+    seedCount: number, attempts: string, total: bigint) {
+    const maxNodes = finite(nodes, 1, 5000, true);
+    const maxCombinations = finite(combinations, 1, 256, true);
+    const planned = Number(total < BigInt(maxCombinations) ? total : BigInt(maxCombinations));
+    const repetitions = mode === 'seed' ? Math.min(seedCount, finite(seedLimit, 1, 64, true)) : finite(attempts, 1, 5000, true);
+    const maxWork = mode === 'seed' ? 2000000 : 20000000;
+    return { maxNodes, maxCombinations, planned, maxWork, work: planned * repetitions * maxNodes,
+        safeCombinations: Math.floor(maxWork / (Math.max(1, repetitions) * maxNodes)) };
+}
+
+function originalValue(row: Participant, variable: Pick<Axis, 'field' | 'skillId'> | Variable, units: Catalog['units']) {
     const defaults = units.find(u => u.id === row.definition)?.defaults;
-    if (variable.field === 'skill_level') return row.levels[variable.skillId] || '1 (기본)';
+    if (variable.field === 'skill_level' && 'skillId' in variable) return row.levels[variable.skillId] || '1 (기본)';
+    if (variable.field === 'skill_level') return '미확인';
     const field = statKeys[variable.field];
     return row.stats[field] || (field === 'gauge' || field === 'ap' ? '0 (기본)' :
         defaults?.[field] === undefined ? '미표시 (정의 기본값)' : String(defaults[field]) + ' (기본)');
@@ -83,9 +137,13 @@ function originalValue(row: Participant, variable: Variable, units: Catalog['uni
 function patchDraft(draft: Draft, variables: Variable[], values: string[]): Draft {
     return { ...draft, participants: draft.participants.map(original => {
         const row = { ...original, stats: { ...original.stats }, levels: { ...original.levels } };
+        if (original.imported && variables.some(v =>
+            v.actorId === original.id && v.field !== 'skill_level' && isVirtualStat(statKeys[v.field]))) {
+            row.assembledBaseline = assembledStatBaseline(original);
+        }
         variables.forEach((v, i) => {
             if (v.actorId !== row.id) return;
-            if (v.field === 'skill_level') row.levels[v.skillId] = values[i];
+            if (v.field === 'skill_level') Object.assign(row, patchSkillLevels(original, { ...row.levels, [v.skillId]: values[i] }));
             else row.stats[statKeys[v.field]] = values[i];
         });
         return row;
@@ -96,9 +154,18 @@ const sameDocuments = (a: Document[], b?: Document[]) => a.length === b?.length 
     a.every((d, i) => d.file === b[i].file && d.source === b[i].source);
 function changedDraft(a: Draft, b: Draft) { return JSON.stringify(a) !== JSON.stringify(b); }
 
-export function InverseAnalysis({ actors, documents, goal, busy, draft, units, run, save, updateDraft, runBattle }: InverseProps) {
+export function InverseAnalysis({ actors, display, documents, goal, busy, draft, units, run, save, updateDraft, runBattle }: InverseProps) {
     const [axes, setAxes] = useState<Axis[]>([]);
-    const visibleAxes = axes.length ? axes : [newAxis(actors[0]?.id ?? '')];
+    const choices = actors.flatMap(actor => [
+        ...(Object.keys(statKeys) as Exclude<Field, 'skill_level'>[]).map(field => ({ actorId: actor.id, field, skillId: '' })),
+        ...actor.skills.map(skill => ({ actorId: actor.id, field: 'skill_level' as const, skillId: skill.id }))
+    ]);
+    const visibleAxes = axes.length ? axes : [makeAxis(choices[0] ?? { actorId: '', field: 'speed', skillId: '' }, draft, units)];
+    const available = (index: number) => {
+        const used = new Set(visibleAxes.filter((_, i) => i !== index).map(axisKey));
+        return choices.filter(choice => !used.has(axisKey(choice)));
+    };
+    const nextChoice = available(-1)[0];
     const [mode, setMode] = useState<'seed' | 'exact'>('seed');
     const [seeds, setSeeds] = useState('');
     const [policy, setPolicy] = useState<Request['policy']['kind']>('first_legal');
@@ -118,12 +185,28 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
     const [selected, select] = useState<string[]>();
     const [applied, setApplied] = useState<{ before: Draft; after: Draft }>();
     const locked = busy || running;
+    const grid = (() => {
+        try {
+            return { data: gridSize(parseVariables(visibleAxes, actors)) };
+        } catch (error) { return { error: (error as Error).message }; }
+    })();
+    const budgetPreview = (() => {
+        if (!grid.data) return undefined;
+        try {
+            return searchBudget(mode, nodes, combinations, seedLimit, tokens(seeds || draft.seed).length, attempts, grid.data.total);
+        } catch { return undefined; }
+    })();
+    const overGrid = !!grid.data && grid.data.total > 256n;
+    const overBudget = !!budgetPreview && budgetPreview.work > budgetPreview.maxWork;
     const stale = !!report && (!sameDocuments(report.result.input.documents, documents) ||
         JSON.stringify(report.result.input.goals) !== JSON.stringify(goal?.goals) ||
         report.result.input.horizon.maxDepth !== goal?.horizon.maxDepth ||
         JSON.stringify(report.result.input.constraints ?? []) !== JSON.stringify(constraints));
     const canRestore = !!applied && !changedDraft(applied.after, draft);
     const axisPatch = (index: number, patch: Partial<Axis>) => setAxes(visibleAxes.map((v, i) => i === index ? { ...v, ...patch } : v));
+    const selectAxis = (index: number, choice?: AxisChoice) => {
+        if (choice) axisPatch(index, makeAxis(choice, draft, units, visibleAxes[index].input));
+    };
     const priorityPatch = (index: number, patch: Partial<PriorityRow>) => setPriorities(priorities.map((v, i) => i === index ? { ...v, ...patch } : v));
     const movePriority = (index: number, offset: number) => {
         const next = [...priorities];
@@ -146,12 +229,16 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
         let request: Request;
         try {
             const variables = parseVariables(visibleAxes, actors);
+            const { total } = gridSize(variables);
+            if (total > 256n) throw new Error('전체 후보는 256개까지입니다. 후보 목록이나 범위를 줄이세요.');
+            const preview = searchBudget(mode, nodes, combinations, seedLimit, tokens(seeds || draft.seed).length, attempts, total);
+            if (preview.work > preview.maxWork) throw new Error('실행 예산을 초과합니다. 조합·노드·Seed/시도 한도를 낮추세요.');
             const names = [...goal.goals,...constraints].map(row => row.name);
             if (constraints.length > 16 || new Set(names).size !== names.length)
                 throw new Error('역탐색 제약은 공통 제약을 포함해 최대 16개이며 이름이 중복될 수 없습니다.');
             const input = { op: 'inverse_search' as const, documents, variables, ...goal, constraints,
                 minSuccess: percentageThreshold(minSuccess) };
-            const budget = { maxNodes: finite(nodes, 1, 5000, true), maxCombinations: finite(combinations, 1, 256, true) };
+            const budget = { maxNodes: preview.maxNodes, maxCombinations: preview.maxCombinations };
             const common = { ...input, policy: policy === 'priorities' ? buildPriorities(priorities, actors) : { kind: policy } };
             request = mode === 'seed'
                 ? { ...common, mode, seeds: tokens(seeds || draft.seed).map(canonicalSeed),
@@ -165,7 +252,7 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
         setReport(undefined); select(undefined); setMessage(''); setRunning(true);
         try {
             const result = await run(request);
-            if (result) setReport({ result, original: draft, units });
+            if (result) setReport({ result, original: draft, units, display });
             else setMessage('역탐색 실행에 실패했습니다. Runtime 오류 메시지를 확인하세요.');
         } finally { setRunning(false); }
     }
@@ -184,18 +271,34 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
             <form onSubmit={submit}>
                 <fieldset aria-label="역탐색 입력" disabled={locked || !documents || !goal}>
                     {visibleAxes.map((axis, i) => {
-                        const skills = actors.find(a => a.id === axis.actorId)?.skills ?? [];
+                        const options = available(i);
+                        const fieldsForActor = options.filter(choice => choice.actorId === axis.actorId);
+                        const skills = fieldsForActor.filter(choice => choice.field === 'skill_level');
+                        const current = draft.participants.find(row => row.id === axis.actorId);
+                        const baseline = makeAxis(axis, draft, units, axis.input);
+                        const axisAvailable = options.some(choice => axisKey(choice) === axisKey(axis));
+                        const unit = axis.field === 'initial_gauge' ? ' (%p)' : '';
                         return <div className="builder-fields" key={i}>
-                            <label>변수 {i + 1} 참가자<select aria-label={`변수 ${i + 1} 참가자`} value={axis.actorId} onChange={e => axisPatch(i, { actorId: e.target.value, skillId: '' })}>
-                                <option value="" disabled>참가자 선택</option>
-                                {actors.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}
+                            <label>변수 {i + 1} 참가자<select aria-label={`변수 ${i + 1} 참가자`} value={axis.actorId} onChange={e => {
+                                const rows = options.filter(choice => choice.actorId === e.target.value);
+                                selectAxis(i, rows.find(choice => choice.field === axis.field) ?? rows[0]);
+                            }}>
+                                {!actors.some(actor => actor.id === axis.actorId) && <option value={axis.actorId} disabled>참가자 선택</option>}
+                                {actors.map(a => <option key={a.id} value={a.id} disabled={!options.some(c => c.actorId === a.id)} title={a.id}>{display.actor(a.id)}</option>)}
                             </select></label>
-                            <label>변수 {i + 1} 스탯<select aria-label={`변수 ${i + 1} 스탯`} value={axis.field} onChange={e => axisPatch(i, { field: e.target.value as Field })}>
-                                {Object.entries(fields).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
+                            <label>변수 {i + 1} 스탯<select aria-label={`변수 ${i + 1} 스탯`} value={axis.field} onChange={e => selectAxis(i, fieldsForActor.find(choice => choice.field === e.target.value))}>
+                                {Object.entries(fields).map(([field, label]) => <option key={field} value={field}
+                                    disabled={!fieldsForActor.some(choice => choice.field === field)}>{label}</option>)}
                             </select></label>
-                            {axis.field === 'skill_level' && <label>변수 {i + 1} 스킬<select aria-label={`변수 ${i + 1} 스킬`} value={axis.skillId} onChange={e => axisPatch(i, { skillId: e.target.value })}>
-                                <option value="">스킬 선택</option>{skills.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
+                            {axis.field === 'skill_level' && <label>변수 {i + 1} 스킬<select aria-label={`변수 ${i + 1} 스킬`} value={axis.skillId}
+                                onChange={e => selectAxis(i, skills.find(choice => choice.skillId === e.target.value))}>
+                                {!axisAvailable && <option value={axis.skillId} disabled>스킬 선택</option>}
+                                {skills.map(s => <option key={s.skillId} value={s.skillId}>{display.skill(axis.actorId, s.skillId)}</option>)}
                             </select></label>}
+                            <p className="muted">변수 {i + 1} 현재 입력: {current && axisAvailable
+                                ? originalValue(current, axis, units) + unit : '확인되지 않음'}</p>
+                            {baseline.values && axisAvailable && <Button type="button" variant="outline" size="compact"
+                                onClick={() => axisPatch(i, baseline)}>변수 {i + 1} 현재값 기준으로 채우기</Button>}
                             <label>변수 {i + 1} 입력 방식<select aria-label={`변수 ${i + 1} 입력 방식`} value={axis.input} onChange={e => axisPatch(i, { input: e.target.value as Axis['input'] })}>
                                 <option value="values">후보 목록</option><option value="range">최소·최대·간격</option>
                             </select></label>
@@ -208,8 +311,8 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
                         </div>;
                     })}
                     <div className="builder-tools">
-                        <Button type="button" variant="outline" size="compact" disabled={visibleAxes.length === 6}
-                            onClick={() => setAxes([...visibleAxes, newAxis(actors[0]?.id ?? '')])}>변수 추가</Button>
+                        <Button type="button" variant="outline" size="compact" disabled={visibleAxes.length === 6 || !nextChoice}
+                            onClick={() => nextChoice && setAxes([...visibleAxes, makeAxis(nextChoice, draft, units)])}>변수 추가</Button>
                         <Button type="button" variant="outline" size="compact" disabled={!goal || constraints.length === 16}
                             onClick={addConstraint}>현재 목표를 제약으로 복사</Button>
                     </div>
@@ -236,19 +339,39 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
                             <label>확률 분기 한도<input inputMode="numeric" value={splits} onChange={e => setSplits(e.target.value)}/></label>
                         </>}
                     </div>
+                    <section aria-label="탐색 사전 확인" className="my-3">
+                        <h4>탐색 사전 확인</h4>
+                        {grid.data ? <p aria-live="polite">후보 {grid.data.counts.join(' × ')} = {String(grid.data.total)}개
+                            {budgetPreview && <> · 평가 예산 {budgetPreview.maxCombinations}개 · 시작 가능 최대 {budgetPreview.planned}개
+                                {' · 예산 밖 미탐색 최소 ' + String(grid.data.total - BigInt(budgetPreview.planned)) + '개'}</>}</p>
+                            : <p role="status">{grid.error}</p>}
+                        {grid.data && !budgetPreview &&
+                            <p role="status">위 조합 한도(1~256), 노드 한도(1~5,000), {mode === 'seed' ? 'Seed 실행 한도(1~64)' : '정확 시도 한도(1~5,000)'}를 확인하세요.</p>}
+                        {overGrid && <p role="alert">전체 후보는 최대 256개입니다. 위 후보 목록을 줄이거나 범위 간격을 늘리세요.
+                            조합 한도만 줄여도 전체 후보 공간은 바뀌지 않습니다.</p>}
+                        {overBudget && <div role="alert">
+                            <p>실행 예산 {budgetPreview?.work.toLocaleString()} / {budgetPreview?.maxWork.toLocaleString()} 초과.
+                                위 조합·노드·Seed/시도 한도를 낮추세요.</p>
+                            {budgetPreview && budgetPreview.safeCombinations > 0 &&
+                                <Button type="button" variant="outline" size="compact"
+                                    onClick={() => setCombinations(String(budgetPreview.safeCombinations))}>
+                                    조합 한도를 {budgetPreview.safeCombinations}개로 낮추기
+                                </Button>}
+                        </div>}
+                    </section>
                     {policy === 'priorities' && <>
                         <p className="muted">참가자별로 위에서부터 첫 유효 행동을 선택합니다. 미등록 참가자는 엔진의 첫 유효 행동을 사용합니다.</p>
                         {priorities.map((row, i) => <div className="builder-fields" key={i}>
                             <label>우선순위 {i + 1} 참가자<select aria-label={`우선순위 ${i + 1} 참가자`} value={row.actorId} onChange={e => priorityPatch(i, { actorId: e.target.value, skillId: '' })}>
-                                {actors.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}</select></label>
+                                {actors.map(a => <option key={a.id} value={a.id}>{display.actor(a.id)}</option>)}</select></label>
                             <label>우선순위 {i + 1} 스킬<select aria-label={`우선순위 ${i + 1} 스킬`} value={row.skillId} onChange={e => priorityPatch(i, { skillId: e.target.value })}>
-                                <option value="">스킬 선택</option>{actors.find(a => a.id === row.actorId)?.skills.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
+                                <option value="">스킬 선택</option>{actors.find(a => a.id === row.actorId)?.skills.map(s => <option key={s.id} value={s.id}>{display.skill(row.actorId, s.id)}</option>)}
                             </select></label>
                             <label>우선순위 {i + 1} 버스트<select aria-label={`우선순위 ${i + 1} 버스트`} value={row.burstLevel} onChange={e => priorityPatch(i, { burstLevel: +e.target.value })}>
                                 {[0, 1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
                             <label>우선순위 {i + 1} 대상<select aria-label={`우선순위 ${i + 1} 대상`} multiple value={row.targets}
                                 onChange={e => priorityPatch(i, { targets: Array.from(e.target.selectedOptions, o => o.value) })}>
-                                {actors.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}</select></label>
+                                {actors.map(a => <option key={a.id} value={a.id}>{display.actor(a.id)}</option>)}</select></label>
                             <Button type="button" variant="ghost" size="compact" disabled={i === 0}
                                 onClick={() => movePriority(i, -1)}>우선 행동 {i + 1} 위로</Button>
                             <Button type="button" variant="ghost" size="compact" disabled={i === priorities.length - 1}
@@ -263,7 +386,7 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
                                     burstLevel: Number(a.burst), targets: tokens(a.targets) })))}>기존 행동 계획 복사</Button>
                         </div>
                     </>}
-                    <Button type="submit">{running ? '역탐색 중' : '역탐색 실행'}</Button>
+                    <Button type="submit" disabled={!grid.data || overGrid || overBudget || !budgetPreview}>{running ? '역탐색 중' : '역탐색 실행'}</Button>
                 </fieldset>
             </form>
             {message && <p role="alert">{message}</p>}
@@ -298,9 +421,9 @@ function buildPriorities(rows: PriorityRow[], actors: GoalActor[]): Request['pol
 
 function Results({ report, stale, selected, select, canApply, apply, save }: { report: Report; stale: boolean;
     selected?: string[]; select: (row: string[]) => void; canApply: boolean; apply: () => void; save: InverseProps['save'] }) {
-    const { result, original, units } = report;
+    const { result, original, units, display } = report;
     const axes = result.input.variables;
-    const names = axes.map(v => v.actorId + ' · ' + fields[v.field] + ('skillId' in v ? ' · ' + v.skillId : ''));
+    const names = axes.map(v => display.actor(v.actorId) + ' · ' + fields[v.field] + ('skillId' in v ? ' · ' + display.skill(v.actorId, v.skillId) : ''));
     const byValue = new Map(result.candidates.map(c => [key(c.values), c]));
     const rows = [...result.candidates.map(c => c.values), ...result.untested];
     const label = (v: string[]) => verdicts[byValue.get(key(v))?.verdict ?? 'untested'];
@@ -308,12 +431,13 @@ function Results({ report, stale, selected, select, canApply, apply, save }: { r
         size="compact" aria-pressed={key(v) === key(selected ?? [])} onClick={() => select(v)}>{tuple(v)} · {label(v)}</Button>;
     return <section aria-label="역탐색 결과">
         <h3>역탐색 결과 · {result.input.goals[0]?.name}</h3>
+        <AnalysisConditionSummary goals={result.input.goals} constraints={result.input.constraints} labels={display}/>
         {stale && <p role="note">현재 편성·목표·제약 또는 행동 깊이가 이 결과의 입력과 다릅니다. 후보를 적용하려면 다시 실행하세요.</p>}
         <p>{result.complete ? '탐색 완료' : '탐색 미완료'} · 평가 시작 {result.candidates.length}개 · 미탐색 {result.untestedCount}개</p>
         <p>{result.minimumObserved ? '확인된 최소 후보: ' + tuple(result.minimumObserved) : '확인된 성공 후보 없음'}</p>
         <p>{result.isProvenMinimumOnGrid ? '요청 격자 내 최소성 증명' : '요청 격자 내 최소성 미증명'}
             {' · 축 순서: ' + names.join(' → ')}. 최소성은 이 순서의 숫자 사전식 비교이며, 요청한 정책과 평가 모드에만 적용됩니다.</p>
-        <p>{result.input.mode === 'seed' ? 'Seed 결과는 지정한 표본에 대한 비율입니다.' :
+        <p>{result.input.mode === 'seed' ? 'Seed 성공률은 제약 제외를 포함한 요청 전체 Seed 기준입니다.' :
             '확률 범위는 지정한 행동 정책 아래 모델의 정확 확률 하한·상한입니다.'}</p>
         {result.axes.length === 2 && <details>
             <summary>두 변수 후보 격자</summary>
