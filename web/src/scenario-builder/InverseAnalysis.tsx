@@ -135,7 +135,7 @@ function patchDraft(draft: Draft, variables: Variable[], values: string[]): Draf
     return { ...draft, participants: draft.participants.map(original => {
         const row = { ...original, stats: { ...original.stats }, levels: { ...original.levels } };
         if (original.imported && !original.assembledBaseline && variables.some(v =>
-            v.actorId === original.id && ['speed', 'attack', 'max_hp', 'hp', 'initial_hp'].includes(v.field))) {
+            v.actorId === original.id && (v.field === 'speed' || v.field === 'attack'))) {
             const { speed, attack, max_hp, hp } = original.stats;
             row.assembledBaseline = { speed, attack, max_hp, hp };
         }

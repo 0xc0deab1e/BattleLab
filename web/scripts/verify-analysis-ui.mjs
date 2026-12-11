@@ -38,6 +38,7 @@ export async function verifyAnalysisUi(browser, url, native) {
         await page.getByLabel('초안 파일', {exact: true}).setInputFiles({
             name: 'd18-fixture.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input))
         });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
@@ -48,6 +49,9 @@ export async function verifyAnalysisUi(browser, url, native) {
         await button('분석 요청과 결과 내보내기', panel).click();
         return JSON.parse(await readFile(await (await download).path(), 'utf8'));
     }
+    await page.addInitScript(() => sessionStorage.setItem('battlelab.workspace.v1', JSON.stringify({
+        version: 1, fixture: '', documents: [{ file: 'empty.battle', source: '' }], active: 0, theme: 'dark', last: null, branches: []
+    })));
     try {
         await page.goto(url);
         await button('시나리오 빌더').click();

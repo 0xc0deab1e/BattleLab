@@ -72,6 +72,10 @@ export function Builder(props: Props) {
         });
     }
     function reportFailure(message: string) { setWarning(message); notifyFailure(message); }
+    function inspectSource(location: Catalog['units'][number]['location'], source?: Document) {
+        setDrawer(undefined);
+        props.openSource(location, source);
+    }
     const [roster, setRoster] = useState<OuterplaneImport>();
     const [gearSession, setGearSession] = useState<GearSession>();
     const [gearRevision, setGearRevision] = useState(0);
@@ -92,6 +96,7 @@ export function Builder(props: Props) {
     const [loadedRoots, setLoadedRoots] = useState('');
     const [loadedDummy, setLoadedDummy] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [opening, setOpening] = useState(false);
     const inFlight = useRef(false);
     const openAccount = () => openResource('account');
     const openCatalog = () => openResource('catalog');
@@ -101,7 +106,7 @@ export function Builder(props: Props) {
     latestDocuments.current = props.documents;
     const roots = draft.libraryRoots ?? [];
     const hasDummy = draft.participants.some(row => row.preset === 'training-dummy-v1');
-    const busy = props.busy || loading;
+    const busy = props.busy || loading || opening;
     const [definition, setDefinition] = useState('');
     const [selected, setSelected] = useState(0);
     const [side, setSide] = useState(0);
@@ -252,7 +257,35 @@ export function Builder(props: Props) {
         damage_reduction: exact(defaults?.damageReduction), critical_damage_reduction: exact(defaults?.criticalDamageReduction),
         final_damage_increase: exact(defaults?.finalDamageIncrease), final_damage_reduction: exact(defaults?.finalDamageReduction)
     };
+    const baselineFields = new Set(['speed', 'max_hp', 'hp', 'attack', 'defense', 'gauge', 'ap', 'growth']);
+    function statField([key, label]: typeof statFields[number]) {
+        if (!current) return null;
+        const inherited = defaultStats[key];
+        const required = !inherited && (key === 'speed' || key === 'max_hp');
+        if (key === 'growth' && config?.growthRange) {
+            const [minimum, maximum] = config.growthRange;
+            const value = current.stats.growth || String(minimum);
+            const chooseGrowth = (growth: string) => patch({ stats: { ...current.stats, growth } });
+            if (maximum - minimum > 30) {
+                return <label key={key}>{label}<input aria-label={label} type="number" min={minimum} max={maximum}
+                    disabled={!!current.imported} value={value} onChange={e => chooseGrowth(e.target.value)}/><small>편성 범위 {minimum}~{maximum}성</small></label>;
+            }
+            const choices = Array.from({ length: maximum - minimum + 1 }, (_, index) => String(minimum + index));
+            return <label key={key}>{label}<select aria-label={label} disabled={!!current.imported} value={value} aria-invalid={!choices.includes(value)}
+                onChange={e => chooseGrowth(e.target.value)}>
+                {!choices.includes(value) && <option value={value} disabled>{value} · 범위 초과</option>}
+                {choices.map(level => <option key={level} value={level}>{level}성</option>)}
+            </select><small>태생 {minimum}성</small></label>;
+        }
+        return <label key={key}>{label}<input required={required} value={current.stats[key] ?? ''} placeholder={required ? '필수' : inherited ?? '생략'}
+            disabled={!!current.imported && !['gauge', 'ap'].includes(key)}
+            onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/>
+            <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
+    }
     const sideLabel = (id: string) => (id === teams[0] ? '아군' : id === teams[1] ? '적군' : id);
+    const destinationPicker = <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
+        {teams.slice(0, 2).map((id, index) => <option key={id} value={index}>{sideLabel(id)}</option>)}
+    </select></label>;
     const nameOf = (id: string) => id === trainingDummyId ? trainingDummyName
         : publicNames?.get(id) ?? library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
     const actorName = (row: Participant) => nameOf(row.definition);
@@ -331,29 +364,10 @@ export function Builder(props: Props) {
                     </details> : <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>}
                     {current.preset === 'training-dummy-v1' && <p className="muted">실험용 중립 상대입니다. 기본 최대 HP 100,000, 속도 1, 대상 없는 대기 스킬을 사용합니다. 실제 보스, 무한 HP 또는 턴 건너뛰기가 아닙니다.</p>}
                     {current.imported && <VirtualStats participant={current} patch={patch}/>}
-                    <div className="builder-fields">{statFields.map(([key, label]) => {
-                        const inherited = defaultStats[key];
-                        const required = !inherited && (key === 'speed' || key === 'max_hp');
-                        if (key === 'growth' && config?.growthRange) {
-                            const [minimum, maximum] = config.growthRange;
-                            const value = current.stats.growth || String(minimum);
-                            const chooseGrowth = (growth: string) => patch({ stats: { ...current.stats, growth } });
-                            if (maximum - minimum > 30) {
-                                return <label key={key}>{label}<input aria-label={label} type="number" min={minimum} max={maximum}
-                                    disabled={!!current.imported} value={value} onChange={e => chooseGrowth(e.target.value)}/><small>편성 범위 {minimum}~{maximum}성</small></label>;
-                            }
-                            const choices = Array.from({ length: maximum - minimum + 1 }, (_, index) => String(minimum + index));
-                            return <label key={key}>{label}<select aria-label={label} disabled={!!current.imported} value={value} aria-invalid={!choices.includes(value)}
-                                onChange={e => chooseGrowth(e.target.value)}>
-                                {!choices.includes(value) && <option value={value} disabled>{value} · 범위 초과</option>}
-                                {choices.map(level => <option key={level} value={level}>{level}성</option>)}
-                            </select><small>태생 {minimum}성</small></label>;
-                        }
-                        return <label key={key}>{label}<input required={required} value={current.stats[key] ?? ''} placeholder={required ? '필수' : inherited ?? '생략'}
-                            disabled={!!current.imported && !['gauge', 'ap'].includes(key)}
-                            onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/>
-                            <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
-                    })}</div>
+                    <div className="builder-fields">{statFields.filter(([key]) => baselineFields.has(key)).map(statField)}</div>
+                    <details><summary>고급 전투 스탯</summary>
+                        <div className="builder-fields">{statFields.filter(([key]) => !baselineFields.has(key)).map(statField)}</div>
+                    </details>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
                         {config && <BulkSkillLevels key={current.id + ':' + config.id} participant={current} unit={config} apply={(levels, count) => {
@@ -419,14 +433,16 @@ export function Builder(props: Props) {
                     <Button variant="outline" size="compact" disabled={!generated || !canGenerate} onClick={() => generated && setWarning(download(generated.file, generated.source))}>DSL 내보내기</Button>
                     <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.importGenerated(planSet ?? executionSet, library)}>DSL 편집기로 열기</Button>
                     <Button variant="ghost" size="compact" onClick={() => setWarning(download('scenario-draft.json', JSON.stringify(draft, null, 2)) || '편성 초안 다운로드를 시작했습니다.')}>초안 저장</Button>
-                    <label className="builder-file">초안 열기<input aria-label="초안 파일" type="file" accept=".json" onChange={async e => {
+                    <label className="builder-file">초안 열기<input aria-label="초안 파일" type="file" accept=".json" disabled={busy} onChange={async e => {
                         const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
                         if (!file) return;
+                        setOpening(true); setWarning('');
                         try {
                             if (file.size > 1_000_000) throw new Error('oversized');
                             const opened = draftSchema.parse(JSON.parse(await file.text()));
                             setDraft(opened); setSelected(0); setWarning(`초안을 열었습니다. 참가자 ${opened.participants.length}명의 시작 조건을 확인하세요.`);
                         } catch { reportFailure('지원되는 빌더 초안 파일을 선택하세요.'); }
+                        finally { setOpening(false); }
                     }}/></label>
                 </div>
                 <p className="muted">빌더 실행은 검증한 콘텐츠와 생성한 DSL을 사용합니다. DSL 편집기로 연 문서는 독립적으로 편집됩니다.</p>
@@ -449,9 +465,7 @@ export function Builder(props: Props) {
                             } catch { reportFailure('콘텐츠 파일을 읽을 수 없습니다.'); }
                         }}/></label>
                     </div>
-                    <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
-                        <option value={0}>아군</option><option value={1}>적군</option>
-                    </select></label>
+                    {destinationPicker}
                     <LibraryPicker busy={busy} selected={roots} select={(ref, add) =>
                         void refresh([...new Set([...roots, ref])], ref, add && !unsupported).then(ok => { if (ok && add && drawer) closeResource(); })} remove={ref => {
                         const remaining = roots.filter(item => item !== ref);
@@ -469,7 +483,7 @@ export function Builder(props: Props) {
                         {catalog.units.filter(unit => !hasDummy || unit.id !== trainingDummyId)
                             .map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
                         {detail && <>
-                            <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location, catalog.documents.find(doc => doc.file === detail.location.file))}>원본 정의 열기</Button>
+                            <Button size="compact" variant="outline" disabled={stale} onClick={() => inspectSource(detail.location, catalog.documents.find(doc => doc.file === detail.location.file))}>원본 정의 열기</Button>
                             <div className="definition-detail">
                                 <strong title={detail.id}>{nameOf(detail.id)}</strong>
                                 <p>{detail.defaults ? `SPD ${detail.defaults.speed} · HP ${detail.defaults.maxHp} · ATK ${detail.defaults.attack} · DEF ${detail.defaults.defense}` : '기본 SPD·최대 HP 없음'}</p>
@@ -479,11 +493,12 @@ export function Builder(props: Props) {
                             <Button size="compact" disabled={busy || stale || atCapacity || unsupported} onClick={() => add()}><Plus/>{sideLabel(team)}에 추가</Button>
                         </>}
                         <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
-                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
+                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => inspectSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
                     </>}
                 </div>
             </section>} account={<div className="builder-body">
                     {props.accountConsent}
+                    {destinationPicker}
                     <details><summary>계정 파일을 어디서 구하나요?</summary>
                         <p>호환되는 정적 키트(version.json 포함)는 스탯 계산용입니다. user_character.json과 user_item.json은 적법하게 확보한 로컬 계정 스냅샷에서 선택하세요. 성장에 따라 선물·도감·동기화 자료가 더 필요할 수 있습니다.</p>
                         <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>

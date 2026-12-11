@@ -36,6 +36,7 @@ export async function verifyGearUi(browser, url, native, init) {
         await page.goto(url);
         await buttons('시나리오 빌더').click();
         await field('초안 파일').setInputFiles({ name:'d29.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(draft)) });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await buttons('콘텐츠 검증').click();
         await buttons('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();

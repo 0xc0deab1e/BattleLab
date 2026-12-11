@@ -108,6 +108,7 @@ async function checkFullActionChoices() {
     const at = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     try {
         await at.goto(url);
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
         await at.getByRole('textbox', { name: 'DSL 원문' }).fill(fullActionChoices);
         await button('전투 준비', at).click();
@@ -176,6 +177,7 @@ async function checkAsteiRecording() {
         const fixture = sources.pop();
         const scenario = fixture.slice(0, fixture.indexOf(' (act enemy')) + ')';
         await at.goto(url);
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
         await at.getByRole('textbox', { name: 'DSL 원문' }).fill([...sources, scenario].join('\n'));
         await button('전투 준비', at).click();
@@ -238,6 +240,7 @@ async function checkDrakhanRecording() {
         const fixture = sources.pop();
         const scenario = fixture.slice(0, fixture.indexOf(' (act attacker')) + ')';
         await at.goto(url);
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
         await at.getByRole('textbox', { name: 'DSL 원문' }).fill([...sources, scenario].join('\n'));
         await button('전투 준비', at).click();
@@ -531,7 +534,7 @@ try {
     await search.fill('mystic-sage-ame');
     const ameEntry = builder.locator('.library-entry').filter({ hasText: 'mystic-sage-ame' });
     await ameEntry.getByText('Partial', { exact: true }).waitFor();
-    assert.equal(await ameEntry.locator('details').getAttribute('open'), null);
+    assert.equal(await ameEntry.locator('details').filter({ hasText: '출처 및 구현 범위' }).getAttribute('open'), null);
     const add = count => builder.waitForFunction(count => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants.length === count, count);
     await button('라이브러리 참가 추가', builder).click(); await add(1);
     await builder.getByLabel('속도', { exact: false }).first().fill('210');
@@ -541,6 +544,7 @@ try {
     await builder.getByLabel('초기 AP', { exact: false }).first().fill('160');
     for (const count of [2, 3, 4]) { await button('객체 복제', builder).click(); await add(count); }
     assert(await button('객체 복제', builder).isDisabled());
+    await button('도감에서 추가', builder).click();
     await builder.getByLabel('추가할 진영').selectOption('1');
     await search.fill('demiurge-luna');
     await button('라이브러리 참가 추가', builder).click(); await add(5);
@@ -601,6 +605,7 @@ try {
     await invalidDraft.getByLabel('초안 파일').setInputFiles({
         name: 'legacy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imported))
     });
+    await invalidDraft.getByText(/초안을 열었습니다. 참가자/).waitFor();
     await button('콘텐츠 검증', invalidDraft).click();
     await invalidDraft.getByText(/missing-fighter의 캐릭터 정의 no-such-unit이 없습니다/).waitFor();
     await invalidDraft.getByText(/원래 팀과 참가자는 보존됩니다/).waitFor();

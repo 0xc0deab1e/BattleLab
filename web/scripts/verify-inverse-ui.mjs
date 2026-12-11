@@ -21,6 +21,7 @@ export async function verifyInverseUi(browser, url, native, init) {
         await field('초안 파일', page).setInputFiles({
             name: 'd26-synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(draft))
         });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
