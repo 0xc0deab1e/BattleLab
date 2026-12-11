@@ -211,7 +211,7 @@ export const analyzeConditionsSchema = z.object({
         maxSplits: z.int().nonnegative().optional() }).optional(),
     goals: z.array(namedCondition).min(1).max(16), constraints: z.array(namedCondition).max(16).optional()
 });
-const analysisConditionsResult = analysisDiagnostics.extend({
+export const analysisConditionsResult = analysisDiagnostics.extend({
     kind: z.literal('analysis_conditions'), input: analyzeConditionsSchema,
     statistics: z.union([
         z.object({ complete: z.boolean(), visited: natural, completedPaths: z.int(), incompletePaths: z.int(),
@@ -268,7 +268,7 @@ const inverseEvidence = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('error'), complete: z.literal(false), message: z.string() })
 ]);
 const inverseValues = z.array(z.string());
-const inverseResult = z.object({ kind: z.literal('inverse_search'), engine: z.string(), input: inverseRequest,
+export const inverseResult = z.object({ kind: z.literal('inverse_search'), engine: z.string(), input: inverseRequest,
     axes: z.array(inverseValues), candidates: z.array(z.object({
         values: inverseValues, verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
         evidence: inverseEvidence
@@ -308,7 +308,7 @@ const gearCandidate = z.object({
     objective: rationalSchema.nullable(), evidence: inverseEvidence,
     deferred: z.record(z.string(), z.array(z.string()))
 });
-const gearResult = z.object({
+export const gearResult = z.object({
     kind: z.literal('gear_optimization'), engine: z.string(), input: gearInput, inventoryVersion: importVersionSchema,
     baseline: gearCandidate, candidates: z.array(gearCandidate), slotProduct: natural,
     legalAssignments: z.int().nonnegative(), assignmentNodes: z.int().positive(), duplicateAssignmentsExcluded: z.int().nonnegative(),

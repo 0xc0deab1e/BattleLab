@@ -14,6 +14,8 @@ import { notifyFailure } from '../shared/FailureToasts';
 
 type Props = {
     documents: Document[]; busy: boolean;
+    workDraft?: { draft: Draft };
+    captureDraft?: (draft: Draft) => void;
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
@@ -93,6 +95,12 @@ export function Builder(props: Props) {
         row.file === props.validated?.[i].file && row.source === props.validated?.[i].source);
 
     useEffect(() => { const result = saveDraft(draft); if (result) setWarning(result); }, [draft]);
+
+    const { workDraft, captureDraft } = props;
+    useEffect(() => {
+        if (workDraft) { setDraft(workDraft.draft); setSelected(0); setSide(0); setWarning(''); }
+    }, [workDraft]);
+    useEffect(() => { captureDraft?.(draft); }, [draft, captureDraft]);
 
     async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant) {
         if (inFlight.current || props.busy) return;

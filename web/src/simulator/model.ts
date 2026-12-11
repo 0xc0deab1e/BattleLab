@@ -5,7 +5,7 @@ import { documentListSchema, documentSchema, eventSchema, outcomeSchema, stateSc
 export const submittedSchema = z.object({ actor: z.string(), turn: z.string(), skill: z.string(), burstLevel: z.int().min(0).max(3).default(0), targets: z.array(z.string()) });
 export const provenanceSchema = z.object({
     library: libraryUseSchema.optional(),
-    protocol: z.literal(1), mode: z.enum(['batch', 'step']), seed: z.string(), limit: z.int(),
+    engine: z.string().optional(), protocol: z.literal(1), mode: z.enum(['batch', 'step']), seed: z.string(), limit: z.int(),
     documents: z.array(documentSchema).optional(), actions: z.array(submittedSchema).optional()
 });
 export type Provenance = z.infer<typeof provenanceSchema>;
