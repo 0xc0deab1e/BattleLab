@@ -1,0 +1,9 @@
+.run-compare { min-width: 0; display: grid; gap: .55rem; }
+.run-compare > p, .run-compare h3 { margin: 0; }
+.run-compare-panes { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.run-compare-panes > * { overflow-wrap: anywhere; }
+.run-compare-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: start; }
+.run-compare-table td, .run-compare-table th { padding: .35rem; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.run-compare-table th { text-align: start; }
+.run-compare-table tr[data-different="true"] { background-color: color-mix(in srgb, currentColor 8%, transparent); }
+.run-compare-table button { text-decoration: underline; text-align: start; }
