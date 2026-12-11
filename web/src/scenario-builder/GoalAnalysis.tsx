@@ -278,11 +278,11 @@ function Results({result, changed, save, labels: display}: {labels: AnalysisLabe
             {example.replay.kind === 'seed' ? <p>재현 Seed {example.replay.seed}</p> :
                 <><p>대표 정확 분기 질량 {rational(example.replay.weight)} · Exact 분기를 강제로 재실행할 수는 없습니다.</p>
                 <details><summary>확률 분기 경로</summary><ol>{example.replay.route.map((step,j) => <li key={j}>
-                    {step.kind === 'action' ? step.action.actorId + ' · ' + step.action.skillId :
+                    {step.kind === 'action' ? display.actor(step.action.actorId) + ' · ' + display.skill(step.action.actorId, step.action.skillId) :
                         step.request.site.kind + ' · ' + step.request.site.sourceId + ' → ' + String(step.outcome) + ' (조건부 ' + rational(step.conditionalWeight) + ')'}
                 </li>)}</ol></details></>}
             {!!example.actions.length && <ol aria-label="선택 행동">{example.actions.map((a,j) => <li key={j}>
-                {a.actorId} · {a.skillId}{a.burstLevel > 0 && ' B'+a.burstLevel}{a.targets.length ? ' → '+a.targets.join(', ') : ''}
+                {display.actor(a.actorId)} · {display.skill(a.actorId, a.skillId)}{a.burstLevel > 0 && ' B'+a.burstLevel}{a.targets.length ? ' → '+a.targets.map(display.actor).join(', ') : ''}
             </li>)}</ol>}
             {example.conditions.map(condition => <div key={condition.name}>
                 <p>{condition.name} · {condition.verdict === 'Unknown' ? '미확정 (Unknown)' : '충족하지 않음 (No)'}</p>
