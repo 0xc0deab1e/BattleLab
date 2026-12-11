@@ -18,6 +18,7 @@ import { tactical } from './kifu-fixture.mjs';
 import { verifyWorkspace } from './verify-workspace.mjs';
 import { verifyServerWorkspace } from './verify-server-workspace.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
+import { verifyCombatContributions } from './verify-combat-contributions.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 const { maxDocuments } = JSON.parse(await readFile(new URL('../../contracts/dsl-limits.json', import.meta.url), 'utf8'));
@@ -1113,6 +1114,7 @@ try {
     const loader = '**/wasm/_framework/dotnet.js';
     await retry.route(loader, route => route.abort());
     await verifyRunComparison(browser, url, native);
+    await verifyCombatContributions(browser, url, native);
     console.log('Chromium execution comparison workflow and Native replay verified');
 
     await retry.goto(url);

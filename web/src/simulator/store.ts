@@ -414,6 +414,13 @@ export function makeStore(client: Runtime, storage?: Storage) {
             const cursor = observationComplete(record, owner) ? lastObservation(record, owner) : { owner, index: -1 };
             set({ view: { cursor, path: path ?? (onPath ? selected : owner) }, error: null });
         },
+        seekObservation(cursor: Observation) {
+            const record = current().record;
+            if (!record || cursor.index < 0 || !observationsAt(record, cursor.owner)[cursor.index]) return;
+            const { path } = readView(record);
+            if (cursor.owner !== root && !lineFrom(record, path).some(node => node.id === cursor.owner)) return;
+            set({ view: { cursor, path }, error: null });
+        },
         move(direction: -1 | 1) {
             const record = current().record;
             if (!record) return;

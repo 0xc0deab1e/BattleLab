@@ -10,6 +10,7 @@ import { RunComparison } from './RunComparison';
 import type { Comparison } from '../workspace/model';
 import { KifuPanel } from './KifuPanel';
 import { chooseAutomatic } from './automatic';
+import { CombatContributions } from './CombatContributions';
 import { ActionChoices } from './ActionChoices';
 import { adjacentObservation, effectiveMode, lineFrom, observationsAt, root, validChoice, type Choice, type PlaybackFrame } from './kifu';
 import { decimal, exact } from './model';
@@ -212,6 +213,8 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
                         ? `접두부 ${prefix}개 · 다음 행동자 ${actorName(reply.actor)} · ${reply.paths}개 경로 · ${reply.visited}개 노드${reply.complete ? '' : ' · 한도 도달'}`
                         : undefined;
                 }} actorName={actorName}/>
+            {state && <CombatContributions state={state} record={record} cursor={cursor} path={pathId} snapshot={snapshot}
+                busy={busy} name={actorName} onSeek={observation => { pause(); store.seekObservation(observation); }}/>}
             <RunComparison savedComparison={savedComparison} captureComparison={captureComparison} record={record} path={pathId} snapshot={snapshot} busy={busy}
                 entry={store.comparisonEntry} analyze={store.query} open={async run => {
                     pause();
