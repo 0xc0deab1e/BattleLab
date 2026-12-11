@@ -22,6 +22,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RuntimeExecutor>();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SessionStore>());
+builder.Services.AddSingleton<ArtifactStore>();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
@@ -47,4 +48,6 @@ app.Use(async (context, next) =>
 
 app.MapOpenApi();
 RuntimeApi.Map(app);
+ArtifactApi.Map(app);
+app.Services.GetRequiredService<ArtifactStore>().Migrate();
 app.Run();

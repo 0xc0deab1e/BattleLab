@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdtemp, readdir, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export async function startServer(options = {}, configuration = 'Debug') {
+    const temporary = options.DatabasePath ? null : await mkdtemp(path.join(tmpdir(), 'battlelab-http-'));
+    const cleanup = async () => {
+        if (!temporary) return;
+        for (const file of await readdir(temporary)) await rm(path.join(temporary, file), { force: true });
+        await rmdir(temporary);
+    };
+    if (temporary) options = { ...options, DatabasePath: path.join(temporary, 'test.sqlite3') };
     const dll = fileURLToPath(new URL(`../../src/BattleLab.Server/bin/${configuration}/net11.0/BattleLab.Server.dll`, import.meta.url));
     const args = Object.entries(options).flatMap(([key, value]) => [`--BattleLab:${key}`, String(value)]);
     const child = spawn(process.env.BATTLELAB_DOTNET ?? 'dotnet', [dll, '--BattleLab:Port', '0', ...args],
@@ -33,10 +43,12 @@ export async function startServer(options = {}, configuration = 'Debug') {
                 assert.equal(response.status, 200, await response.clone().text());
                 return response.json();
             },
-            async close() { child.kill(); await exited; }
+            async close() { child.kill(); await exited; await cleanup(); }
         };
     } catch (error) {
         child.kill();
+        await exited.catch(() => {});
+        await cleanup();
         throw error;
     }
 }
