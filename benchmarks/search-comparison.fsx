@@ -227,15 +227,27 @@ printfn "Reference choices=%d random splits=%d Seed-path nodes=%d fixed-opponent
 if fsi.CommandLineArgs.Length = 2 then
     use data = JsonDocument.Parse(IO.File.ReadAllText fsi.CommandLineArgs[1])
     let result = data.RootElement
-    let scores =
-        result.GetProperty("candidates").EnumerateArray() |> Seq.indexed |> Seq.choose (fun (index, row) ->
-            if row.GetProperty("verdict").GetString() = "success" then
-                let objective = row.GetProperty("objective")
-                let value = Decimal.Parse(objective.GetProperty("numerator").GetString()) /
-                            Decimal.Parse(objective.GetProperty("denominator").GetString())
-                Some(index, value)
-            else None) |> Seq.toArray
-    let best = scores |> Array.maxBy snd |> fst
+    let original = result.GetProperty("input").GetProperty("objective")
+    assert (original.GetProperty("kind").GetString() = "attack")
+    let rows =
+        result.GetProperty("candidates").EnumerateArray() |> Seq.indexed |> Seq.map (fun (index, row) ->
+            let objective = row.GetProperty("objective")
+            let attack = Decimal.Parse(objective.GetProperty("numerator").GetString()) /
+                         Decimal.Parse(objective.GetProperty("denominator").GetString())
+            index, attack, row) |> Seq.toArray
+    let passes (_, _, row: JsonElement) =
+        match row.GetProperty("verdict").GetString() with
+        | "success" -> true
+        | "failure" | "constraint_excluded" -> false
+        | status -> failwithf "Incomplete gear oracle (%s)" status
+    let order (index, attack, _) = -attack, index
+    let exhaustive = rows |> Array.filter passes |> Array.sortBy order
+    let best, _, _ = exhaustive[0]
+    assert (rows.Length = result.GetProperty("legalAssignments").GetInt32())
     assert (result.GetProperty("isProvenOptimal").GetBoolean() && result.GetProperty("bestIndex").GetInt32() = best)
-    printfn "A5 oracle: %s raw tuples, %d feasible for inventory, %d goal passes"
-        (result.GetProperty("slotProduct").GetString()) (result.GetProperty("legalAssignments").GetInt32()) scores.Length
+    let sorted = rows |> Array.sortBy order
+    let boundedChecks = sorted |> Array.findIndex passes |> (+) 1
+    let boundedBest, _, _ = sorted[boundedChecks - 1]
+    assert (boundedBest = best)
+    printfn "A5 oracle: %s raw tuples, %d legal, %d goal passes, %d/%d goal checks with exact assembled attack bound"
+        (result.GetProperty("slotProduct").GetString()) rows.Length exhaustive.Length boundedChecks rows.Length
