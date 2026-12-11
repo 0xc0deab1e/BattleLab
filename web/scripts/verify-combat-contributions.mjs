@@ -13,7 +13,8 @@ const fixture = `
     (effect take-extra-turn (targets self (extra_turn))))
   (skill spare (slot 2) (input_targets none))
   (skill aid (slot 3) (input_targets none)
-    (effect heal (targets self (heal 50)))))
+    (effect heal (targets other_allies (heal 50)))
+    (effect revive (targets (life enemies dead) (revive 30)))))
 (unit victim (stats (speed 70) (max_hp 100))
   (skill wait (input_targets none))
   (passive (trigger defend entered_battle owner 1 (targets self (apply shield 3)))))
@@ -23,6 +24,7 @@ const fixture = `
   (passive (trigger restore skill_used enemy 1 (targets self (heal 9)))))
 (scenario (seed 42) (max_turns 2)
     (fighter a lead blue (gauge 95) (hp 80))
+    (fighter d lead blue (hp 95))
     (fighter b victim red (hp 8))
     (fighter c protector red (hp 70))
     (act a strike b)
@@ -41,9 +43,10 @@ export async function verifyCombatContributions(browser, url, native, setup = as
     assert.equal(resolved[0].overkill, 19);
     assert(resolved[1].context.transfer);
     assert.deepEqual(events.filter(event => event.kind === 'healed').map(({data}) => [data.targetId,data.after-data.before]), [
-        ['a',20],['c',9],['a',5]
+        ['a',20],['c',9],['d',5]
     ]);
     assert(events.some(event => event.kind === 'hp_cost_paid'));
+    assert(events.some(event => event.kind === 'revived' && event.data.targetId === 'b'));
     assert(events.some(event => event.kind === 'effect_activated' && event.data.action.actorId === 'c'));
 
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -114,6 +117,7 @@ export async function verifyCombatContributions(browser, url, native, setup = as
 
         await metric.selectOption('healed');
         assert.equal(await total('a'), '≥ 25', '20 effective, then 5 effective; no duplicate from hp_changed or cost');
+        assert.equal(await total('d'), '≥ 0', 'attribute ally healing to the caster, not the recipient');
         assert.equal(await total('c'), '≥ 0', 'non-skill healing cannot be credited speculatively');
         await area.getByText(/출처 미확정 회복 9 HP/).waitFor();
         await seek(/행동 완료 · a \/ strike/);
@@ -133,5 +137,5 @@ export async function verifyCombatContributions(browser, url, native, setup = as
         assert.equal(await total('a'), '≥ 18');
     } finally { await page.close(); }
     assert.deepEqual(errors, []);
-    console.log('Combat contributions: capped HP, transfer, shield, overkill, unknown damage, scoped healing, and exact kifu cursor verified');
+    console.log('Combat contributions: capped HP, transfer, shield, overkill, unknown damage, scoped ally healing, non-healing revival/HP cost, and exact kifu cursor verified');
 }
