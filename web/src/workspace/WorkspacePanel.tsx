@@ -101,7 +101,9 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
         setNotice(''); setProblem(''); setListing(true);
     }
     function addRow({ info }: StoredEntry) {
-        setRows(previous => sortRows([...previous.filter(item => item.id !== info.id), info]));
+        const row: WorkspaceRow = place === 'server' && (info.kind === 'gear' || info.kind === 'comparison')
+            ? { ...info, kind: 'archive' } : info;
+        setRows(previous => sortRows([...previous.filter(item => item.id !== info.id), row]));
     }
     async function create(payload: Payload, title: string, details = '', destination = place) {
         const value = safePayload(payload);
@@ -171,7 +173,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
 
     return <section className="panel workspace-shelf" aria-label="저장 작업공간">
         <h2>저장 작업공간</h2>
-        <p>선택한 위치에만 저장합니다. 다른 위치로는 새 작업으로 복사되며 자동 동기화하지 않습니다.</p>
+        <p>선택한 위치에만 저장합니다. 다른 위치로는 새 작업으로 복사되며 자동 동기화하지 않습니다.
+            편성과 실행에는 스탯·선택한 장비 정보가 남지만 계정 원본과 전체 인벤토리는 저장 대상이 아닙니다.</p>
         <div className="builder-fields">
             <label>저장 위치<select aria-label="저장 위치" value={place} disabled={busy || pending}
                 onChange={event => selectPlace(event.target.value as WorkspacePlace)}>

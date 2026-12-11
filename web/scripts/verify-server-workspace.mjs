@@ -185,6 +185,9 @@ export async function verifyServerWorkspace(browser, publicDir, native, setup = 
         gear.baseline.assignment[0].itemId = privateId;
         await a.upload('장비 요약.json', { format: 'battlelab-gear-optimization', version: 1, result: gear,
             request: { inventory: { files: [{file: 'user_item.json', source: 'D32_PRIVATE_SENTINEL'}] } } });
+        await a.shelf.getByLabel('자료 분류').selectOption('archive');
+        await a.row('장비 요약.json').waitFor();
+        await a.shelf.getByLabel('자료 분류').selectOption('');
         const gearStored = (await get()).items.find(item => item.name === '장비 요약.json');
         const raw = await get('/' + gearStored.id);
         assert.equal(raw.metadata.kind, 'content');
