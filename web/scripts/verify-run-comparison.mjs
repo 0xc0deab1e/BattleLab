@@ -86,6 +86,7 @@ export async function verifyRunComparison(browser, url, native, setup = async ()
     }
     try {
         await page.goto(url);
+        await button('전투 시뮬레이터').click();
         await button('고급 DSL 편집').click();
         await dsl(speedFixture(110, 'a'));
         await button('전투 실행 비교', area).click();

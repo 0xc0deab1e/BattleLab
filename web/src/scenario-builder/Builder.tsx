@@ -5,8 +5,8 @@ import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, readIndex, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { mergeDocuments, registry } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
-import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, ownedParticipant, saveDraft, statFields, type Draft, type Participant } from './draft';
-import { GoalAnalysis, type GoalRequest, type GoalResult } from './GoalAnalysis';
+import { draftSchema, emptyDraft, emptyParticipant, generateScenario, ownedParticipant, statFields, type Draft, type Participant } from './draft';
+import { GoalAnalysis, type GoalRequest, type GoalResult, type GoalSheet, type AnalysisTool } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
 import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { PartyAnalysis } from './PartyAnalysis';
@@ -16,11 +16,14 @@ import { StatusRules } from './StatusRules';
 import { trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
 import { VirtualStats } from './VirtualStats';
 import { BulkSkillLevels } from './BulkSkillLevels';
+import { WorkbenchDrawer, type Resource } from './WorkbenchDrawer';
 
 type Props = {
     documents: Document[]; busy: boolean;
-    workDraft?: { draft: Draft };
-    captureDraft?: (draft: Draft) => void;
+    draft: Draft; setDraft: React.Dispatch<React.SetStateAction<Draft>>; draftWarning?: string;
+    screen: 'builder' | 'analysis' | Resource | 'none'; loadedWorkspace?: { draft: Draft };
+    sheet: GoalSheet; setSheet: React.Dispatch<React.SetStateAction<GoalSheet>>;
+    enterAnalysis: () => void; accountConsent?: React.ReactNode;
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
@@ -52,9 +55,22 @@ function checkValue(values: string[], value: string, active: boolean) {
 const labels = { none: '대상 입력 없음', select: '대상 선택', unrestricted: '자유 선택', conditional: '전투 상태에 따라 결정' } as const;
 
 export function Builder(props: Props) {
-    const [saved] = useState(openDraft);
-    const [draft, setDraft] = useState(saved.draft);
-    const [warning, setWarning] = useState(saved.warning);
+    const { draft, setDraft, screen, loadedWorkspace } = props;
+    const [warning, setWarning] = useState(props.draftWarning ?? '');
+    const [drawer, setDrawer] = useState<Resource>();
+    const [tool, setTool] = useState<AnalysisTool>('goal');
+    const origin = useRef<HTMLElement | null>(null);
+    function openResource(resource: Resource) {
+        origin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setDrawer(resource);
+    }
+    function closeResource() {
+        setDrawer(undefined);
+        requestAnimationFrame(() => {
+            if (origin.current?.isConnected) origin.current.focus();
+            else document.querySelector<HTMLElement>('.analysis-workbench nav [aria-pressed="true"]')?.focus();
+        });
+    }
     function reportFailure(message: string) { setWarning(message); notifyFailure(message); }
     const [roster, setRoster] = useState<OuterplaneImport>();
     const [gearSession, setGearSession] = useState<GearSession>();
@@ -77,21 +93,12 @@ export function Builder(props: Props) {
     const [loadedDummy, setLoadedDummy] = useState(false);
     const [loading, setLoading] = useState(false);
     const inFlight = useRef(false);
-    const accountAnchor = useRef<HTMLDivElement>(null);
-    const catalogAnchor = useRef<HTMLElement>(null);
-    function openAccount() {
-        const section = accountAnchor.current?.querySelector<HTMLDetailsElement>('details[data-account-import]') ?? accountAnchor.current?.querySelector<HTMLDetailsElement>(':scope > details:last-child');
-        if (!section) return;
-        section.open = true;
-        section.querySelector('summary')?.focus();
-        section.scrollIntoView({ block: 'nearest' });
-    }
-    function openCatalog() {
-        catalogAnchor.current?.focus();
-        catalogAnchor.current?.scrollIntoView({ block: 'nearest' });
-    }
+    const openAccount = () => openResource('account');
+    const openCatalog = () => openResource('catalog');
     const latest = useRef(draft);
     latest.current = draft;
+    const latestDocuments = useRef(props.documents);
+    latestDocuments.current = props.documents;
     const roots = draft.libraryRoots ?? [];
     const hasDummy = draft.participants.some(row => row.preset === 'training-dummy-v1');
     const busy = props.busy || loading;
@@ -126,15 +133,12 @@ export function Builder(props: Props) {
     const isValidated = executionSet && props.validated?.length === executionSet.length && executionSet.every((row, i) =>
         row.file === props.validated?.[i].file && row.source === props.validated?.[i].source);
 
-    useEffect(() => { const result = saveDraft(draft); if (result) setWarning(result); }, [draft]);
-
-    const { workDraft, captureDraft } = props;
     useEffect(() => {
-        if (workDraft) { setDraft(workDraft.draft); setSelected(0); setSide(0); setWarning('저장한 편성을 열었습니다. 참가자와 시작 조건을 확인하세요.'); }
-    }, [workDraft]);
-    useEffect(() => { captureDraft?.(draft); }, [draft, captureDraft]);
+        if (loadedWorkspace) { setSelected(0); setSide(0); setWarning('저장한 편성을 열었습니다. 참가자와 시작 조건을 확인하세요.'); }
+    }, [loadedWorkspace]);
+    useEffect(() => { if (props.draftWarning) setWarning(props.draftWarning); }, [props.draftWarning]);
 
-    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false, synthetic?: Participant) {
+    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false, synthetic?: Participant, ready?: (catalog: Catalog, provenance?: LibraryUse) => void) {
         if (inFlight.current || props.busy) return false;
         inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
@@ -168,6 +172,7 @@ export function Builder(props: Props) {
                 append(base, synthetic.definition, synthetic);
                 setWarning(trainingDummyName + '를 적군에 추가했습니다.');
             } else if (retainRoots) setDraft({ ...latest.current, libraryRoots: nextRoots });
+            ready?.(reply, resolved && libraryUse(resolved.index, resolved.entries));
             return true;
         } catch (error) { reportFailure(error instanceof Error ? error.message : String(error)); return false; }
         finally { inFlight.current = false; setLoading(false); }
@@ -190,6 +195,16 @@ export function Builder(props: Props) {
             return entry.ref;
         });
         return refresh([...new Set([...roots, ...refs])], undefined, false, undefined, true);
+    }
+    function startBattle() {
+        if (executionSet) { props.execute(executionSet, 'prepare', library); return; }
+        const captured = draft;
+        void refresh(roots, undefined, false, undefined, false, undefined, (compiled, provenance) => {
+            if (latest.current !== captured || latestDocuments.current !== props.documents) { reportFailure('편성 또는 콘텐츠가 바뀌었습니다. 현재 입력으로 다시 시작하세요.'); return; }
+            const scenario = generateScenario({ ...captured, actions: [] }, compiled, props.documents.map(doc => doc.file));
+            if (compiled.documents.length + 1 > maxDslDocuments) throw new Error('전투에 사용할 콘텐츠 문서가 너무 많습니다.');
+            props.execute([...compiled.documents, scenario], 'prepare', provenance);
+        });
     }
     function runPartyBattle() {
         if (planSet) props.execute(planSet, 'batch', library);
@@ -247,73 +262,21 @@ export function Builder(props: Props) {
         ...(current?.equipment ?? []), ...sharedEquipment])];
     const supplied = stale ? [] : libraryDocuments.filter(doc => !props.documents.some(row => row.file === doc.file));
     return <div className="builder">
+        <div hidden={screen === 'none' || !!drawer}>
+            {warning && <p className="notice" role="status">{warning}</p>}
+        </div>
+        <div hidden={screen !== 'builder'}>
         <div className="kifu-controls"><Button size="compact" variant="outline" disabled={busy} onClick={() => {
             if (draft.participants.length && !window.confirm('현재 편성을 지우고 새 편성을 시작하시겠습니까?')) return;
             setDraft(emptyDraft); setSelected(0); setSide(0); setWarning('');
-        }}>새 편성</Button></div>
-        {warning && <p className="notice" role="status">{warning}</p>}
+        }}>새 편성</Button>
+            <Button size="compact" variant="outline" onClick={openCatalog}>도감에서 추가</Button>
+            <Button size="compact" variant="outline" onClick={openAccount}>보유에서 추가</Button>
+            <Button size="compact" variant="outline" disabled={busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
+            <Button size="compact" variant="outline" onClick={props.enterAnalysis}>현재 편성 분석</Button>
+        </div>
         {unsupported && <p className="notice" role="alert">기본 편성은 두 진영과 진영당 최대 네 명을 지원합니다. 원래 팀과 참가자는 보존됩니다.</p>}
         <div className="builder-grid">
-            <section className="panel" ref={catalogAnchor} tabIndex={-1}>
-                <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
-                <div className="builder-body">
-                    <div className="builder-tools">
-                        <Button size="compact" disabled={busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
-                        <label className="builder-file">콘텐츠 불러오기<input aria-label="콘텐츠 파일" type="file" multiple accept=".battle,.txt" onChange={async e => {
-                            const files = Array.from(e.currentTarget.files ?? []);
-                            e.currentTarget.value = '';
-                            if (files.reduce((sum, f) => sum + f.size, 0) > 1_000_000) { reportFailure('콘텐츠 파일 합계는 1 MB까지 가져올 수 있습니다.'); return; }
-                            try {
-                                const problem = props.importContent(await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() }))));
-                                if (problem) reportFailure(problem); else setWarning(`콘텐츠 파일 ${files.length}개를 열었습니다. 콘텐츠 검증으로 편성에 사용할 수 있는지 확인하세요.`);
-                            } catch { reportFailure('콘텐츠 파일을 읽을 수 없습니다.'); }
-                        }}/></label>
-                    </div>
-                    <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
-                        <option value={0}>아군</option><option value={1}>적군</option>
-                    </select></label>
-                    <LibraryPicker busy={busy} selected={roots} select={(ref, add) =>
-                        void refresh([...new Set([...roots, ref])], ref, add && !unsupported)} remove={ref => {
-                        const remaining = roots.filter(item => item !== ref);
-                        setDraft({ ...draft, libraryRoots: remaining });
-                        void refresh(remaining);
-                    }}/>
-                    {supplied.length > 0 && <Button size="compact" variant="outline" disabled={busy} onClick={() => {
-                        const problem = props.importContent(supplied);
-                        if (problem) reportFailure(problem);
-                        else setFrom(mergeDocuments(props.documents, supplied));
-                    }}>선택한 문서를 DSL 편집기에 추가</Button>}
-                    <div ref={accountAnchor}>
-                    <details><summary>계정 파일을 어디서 구하나요?</summary>
-                        <p>호환되는 정적 키트(version.json 포함)는 스탯 계산용입니다. user_character.json과 user_item.json은 적법하게 확보한 로컬 계정 스냅샷에서 선택하세요. 성장에 따라 선물·도감·동기화 자료가 더 필요할 수 있습니다.</p>
-                        <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>
-                    </details>
-                    <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
-                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
-                            try {
-                                const source = ownedParticipant(row, version, team, allowPartial);
-                                const ref = 'outerplane/' + source.definition;
-                                void refresh([...new Set([...roots, ref])], ref, true, source);
-                            } catch (error) { reportFailure((error as Error).message); }
-                        }}/></div>
-                    {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
-                    {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
-                        {catalog.units.filter(unit => !hasDummy || unit.id !== trainingDummyId).map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
-                        {detail && <>
-                            <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location, catalog.documents.find(doc => doc.file === detail.location.file))}>원본 정의 열기</Button>
-                            <div className="definition-detail">
-                                <strong>{detail.id}</strong>
-                                <p>{detail.defaults ? `SPD ${detail.defaults.speed} · HP ${detail.defaults.maxHp} · ATK ${detail.defaults.attack} · DEF ${detail.defaults.defense}` : '기본 SPD·최대 HP 없음'}</p>
-                                {detail.skills.map(skill => <div key={skill.id}><code>{skill.id}</code> · 쿨타임 {skill.cooldown} · 최대 Lv {skill.maxLevel} · {labels[skill.policy]}{skill.policy === 'select' ? ' ' + skill.count : ''}</div>)}
-                                {detail.unlocks.map((gate, i) => <div key={i}>{gate.kind === 'growth' ? '성장' : '장비 조건'} <code>{gate.value} → {gate.skillId}</code></div>)}
-                            </div>
-                            <Button size="compact" disabled={busy || stale || atCapacity || unsupported} onClick={() => add()}><Plus/>{sideLabel(team)}에 추가</Button>
-                        </>}
-                        <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
-                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
-                    </>}
-                </div>
-            </section>
             <section className="panel">
                 <div className="panel-head"><h2><ListChecks/>전투 편성</h2><Badge>{draft.participants.length}명</Badge></div>
                 <div className="builder-body">
@@ -450,12 +413,12 @@ export function Builder(props: Props) {
                 {generated && <details><summary>생성 DSL 보기</summary><pre data-testid="generated-dsl">{generated.source}</pre></details>}
                 <div className="builder-tools">
                     <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.execute(executionSet, 'validate', library)}>편성 검증</Button>
-                    <Button size="compact" disabled={busy || !executionSet || unsupported || new Set(draft.participants.map(row => row.team)).size !== 2}
-                        onClick={() => executionSet && props.execute(executionSet, 'prepare', library)}>전투 시작</Button>
+                    <Button size="compact" disabled={busy || (!stale && !executionSet) || unsupported || new Set(draft.participants.map(row => row.team)).size !== 2}
+                        onClick={startBattle}>전투 시작</Button>
                     <Button variant="outline" size="compact" disabled={busy || !planSet} onClick={() => planSet && props.execute(planSet, 'batch', library)}>계획 일괄 실행</Button>
                     <Button variant="outline" size="compact" disabled={!generated || !canGenerate} onClick={() => generated && setWarning(download(generated.file, generated.source))}>DSL 내보내기</Button>
                     <Button variant="outline" size="compact" disabled={busy || !executionSet} onClick={() => executionSet && props.importGenerated(planSet ?? executionSet, library)}>DSL 편집기로 열기</Button>
-                    <Button variant="ghost" size="compact" onClick={() => setWarning(download('scenario-draft.json', JSON.stringify(draft, null, 2)))}>초안 저장</Button>
+                    <Button variant="ghost" size="compact" onClick={() => setWarning(download('scenario-draft.json', JSON.stringify(draft, null, 2)) || '편성 초안 다운로드를 시작했습니다.')}>초안 저장</Button>
                     <label className="builder-file">초안 열기<input aria-label="초안 파일" type="file" accept=".json" onChange={async e => {
                         const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
                         if (!file) return;
@@ -469,25 +432,102 @@ export function Builder(props: Props) {
                 <p className="muted">빌더 실행은 검증한 콘텐츠와 생성한 DSL을 사용합니다. DSL 편집기로 연 문서는 독립적으로 편집됩니다.</p>
             </div>
         </section>
-        <GoalAnalysis actors={draft.participants.map(row => ({ id: row.id, team: row.team, name: nameOf(row.definition),
+        </div>
+        <WorkbenchDrawer notice={drawer ? warning : undefined} screen={screen === 'account' || screen === 'catalog' ? screen : undefined} request={drawer} close={closeResource}
+            catalog={<section className="panel" aria-label="콘텐츠 정의">
+                <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
+                <div className="builder-body">
+                    <div className="builder-tools">
+                        <Button size="compact" disabled={busy} onClick={() => void refresh()}>선택 정의 검증</Button>
+                        <label className="builder-file">콘텐츠 불러오기<input aria-label="콘텐츠 파일" type="file" multiple accept=".battle,.txt" onChange={async e => {
+                            const files = Array.from(e.currentTarget.files ?? []);
+                            e.currentTarget.value = '';
+                            if (files.reduce((sum, f) => sum + f.size, 0) > 1_000_000) { reportFailure('콘텐츠 파일 합계는 1 MB까지 가져올 수 있습니다.'); return; }
+                            try {
+                                const problem = props.importContent(await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() }))));
+                                if (problem) reportFailure(problem); else setWarning(`콘텐츠 파일 ${files.length}개를 열었습니다. 콘텐츠 검증으로 편성에 사용할 수 있는지 확인하세요.`);
+                            } catch { reportFailure('콘텐츠 파일을 읽을 수 없습니다.'); }
+                        }}/></label>
+                    </div>
+                    <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
+                        <option value={0}>아군</option><option value={1}>적군</option>
+                    </select></label>
+                    <LibraryPicker busy={busy} selected={roots} select={(ref, add) =>
+                        void refresh([...new Set([...roots, ref])], ref, add && !unsupported).then(ok => { if (ok && add && drawer) closeResource(); })} remove={ref => {
+                        const remaining = roots.filter(item => item !== ref);
+                        setDraft({ ...draft, libraryRoots: remaining });
+                        void refresh(remaining);
+                    }}/>
+                    {supplied.length > 0 && <Button size="compact" variant="outline" disabled={busy} onClick={() => {
+                        const problem = props.importContent(supplied);
+                        if (problem) reportFailure(problem);
+                        else setFrom(mergeDocuments(props.documents, supplied));
+                    }}>선택한 문서를 DSL 편집기에 추가</Button>}
+
+                    {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
+                    {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
+                        {catalog.units.filter(unit => !hasDummy || unit.id !== trainingDummyId)
+                            .map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
+                        {detail && <>
+                            <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location, catalog.documents.find(doc => doc.file === detail.location.file))}>원본 정의 열기</Button>
+                            <div className="definition-detail">
+                                <strong title={detail.id}>{nameOf(detail.id)}</strong>
+                                <p>{detail.defaults ? `SPD ${detail.defaults.speed} · HP ${detail.defaults.maxHp} · ATK ${detail.defaults.attack} · DEF ${detail.defaults.defense}` : '기본 SPD·최대 HP 없음'}</p>
+                                {detail.skills.map(skill => <div key={skill.id}><code>{skill.id}</code> · 쿨타임 {skill.cooldown} · 최대 Lv {skill.maxLevel} · {labels[skill.policy]}{skill.policy === 'select' ? ' ' + skill.count : ''}</div>)}
+                                {detail.unlocks.map((gate, i) => <div key={i}>{gate.kind === 'growth' ? gate.value + '성 스킬 효과 조건' : '장비 효과 조건: ' + gate.value} <code>{gate.skillId}</code></div>)}
+                            </div>
+                            <Button size="compact" disabled={busy || stale || atCapacity || unsupported} onClick={() => add()}><Plus/>{sideLabel(team)}에 추가</Button>
+                        </>}
+                        <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
+                            <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => props.openSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
+                    </>}
+                </div>
+            </section>} account={<div className="builder-body">
+                    {props.accountConsent}
+                    <details><summary>계정 파일을 어디서 구하나요?</summary>
+                        <p>호환되는 정적 키트(version.json 포함)는 스탯 계산용입니다. user_character.json과 user_item.json은 적법하게 확보한 로컬 계정 스냅샷에서 선택하세요. 성장에 따라 선물·도감·동기화 자료가 더 필요할 수 있습니다.</p>
+                        <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>
+                    </details>
+                    <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
+                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
+                            try {
+                                const source = ownedParticipant(row, version, team, allowPartial);
+                                const ref = 'outerplane/' + source.definition;
+                                const sharedRefs = (source.sharedEquipment ?? []).map(id => 'outerplane/' + id);
+                                void refresh([...new Set([...roots, ref, ...sharedRefs])], ref, true, source)
+                                    .then(ok => { if (ok && drawer) closeResource(); });
+                            } catch (error) { reportFailure((error as Error).message); }
+                        }}/></div>}/>
+        <div hidden={screen !== 'analysis'} className="analysis-workbench">
+        {stale && <div className="builder-tools"><p>분석에 사용할 편성의 전투 정의를 확인하세요.</p>
+            <Button size="compact" variant="outline" disabled={busy} onClick={() => void refresh()}>분석용 콘텐츠 검증</Button>
+            <Button size="compact" variant="outline" onClick={openCatalog}>콘텐츠 정의 가져오기</Button></div>}
+        <nav aria-label="분석 도구" className="builder-tools">
+            {([['goal','목표 분석'],['inverse','스탯 역탐색'],['gear','장비 최적화'],['party','파티 최적화']] as const)
+                .map(([key, label]) => <Button size="compact" key={key} variant={tool === key ? 'default' : 'outline'}
+                    aria-pressed={tool === key} onClick={() => setTool(key)}>{label}</Button>)}
+            <Button size="compact" variant="ghost" onClick={openAccount}>내 계정 자료 열기</Button>
+        </nav>
+        <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={draft.participants.map(row => ({ id: row.id, team: row.team, name: nameOf(row.definition),
             skills: catalog?.units.find(unit => unit.id === row.definition)?.skills ?? [] }))} statuses={catalog?.statuses ?? []}
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
-            afterAnalysis={(goal, documents, disabled) => <><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
+            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
                     if (planSet) props.execute(planSet, 'batch', library);
                     else if (executionSet) props.execute(executionSet, 'prepare', library);
-                }}/>
-                <PartyAnalysis goal={goal} documents={documents} busy={disabled} catalog={catalog} draft={draft}
+                }}/></div>
+                <div hidden={tool !== 'party'}><PartyAnalysis goal={goal} documents={documents} busy={disabled} catalog={catalog} draft={draft}
                     source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} loadPresetContent={loadPartyPresetContent} updateDraft={setDraft}
-                    run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/>
+                    run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
             </>}
             inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
                 runBattle: () => {
                     if (planSet) props.execute(planSet, 'batch', library);
                     else if (executionSet) props.execute(executionSet, 'prepare', library);
                 } }} run={props.analyze} save={(file, source) => setWarning(download(file, source))}/>
+        </div>
     </div>;
 }

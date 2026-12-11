@@ -292,6 +292,7 @@ try {
     await checkAsteiRecording();
     await checkFullActionChoices();
     await page.goto(url);
+    await button('전투 시뮬레이터').click();
     assert.equal(await page.getByRole('textbox', { name: 'DSL 원문' }).count(), 0);
     await button('고급 DSL 편집').click();
     const editor = page.getByRole('textbox', { name: 'DSL 원문' });
@@ -524,6 +525,7 @@ try {
     const builder = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     await builder.goto(url);
     await button('시나리오 빌더', builder).click();
+    await button('도감에서 추가', builder).click();
     await builder.getByText('콘텐츠 라이브러리', { exact: true }).click();
     const search = builder.getByLabel('캐릭터 검색');
     await search.fill('mystic-sage-ame');

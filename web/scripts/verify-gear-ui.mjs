@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -38,12 +39,15 @@ export async function verifyGearUi(browser, url, native, init) {
         await buttons('콘텐츠 검증').click();
         await buttons('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await buttons('보유에서 추가').click();
         await page.getByText('OUTERPLANE 계정 가져오기', {exact:true}).click();
         await field('정적 테이블').setInputFiles(payload(inventory.filter(doc => !/^(user_|synchro)/.test(doc.file))));
         await field('계정 JSON').setInputFiles(payload(inventory.filter(doc => /^(user_|synchro)/.test(doc.file))));
         await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
         await buttons('스탯 조립').click();
         await page.getByText('데이터 synthetic · test', {exact:true}).waitFor();
+        await buttons('가져오기 닫기').click();
+        await openAnalysis(page, '장비 최적화');
         const goal = page.getByRole('region', { name: '편성 목표 분석' });
         await field('분석 목표', goal).selectOption('count');
         await field('목표 참가자', goal).selectOption('santa');
@@ -119,7 +123,7 @@ export async function verifyGearUi(browser, url, native, init) {
         assert.match(await page.getByTestId('generated-dsl').textContent(), /talisman-mages-charm/);
         await buttons('적용 편성으로 전투 실행', panel).click();
         await page.getByTestId('unit-santa').waitFor();
-        await buttons('시나리오 빌더').click();
+        await openAnalysis(page, '장비 최적화');
         await buttons('원래 장비 편성으로 복귀', panel).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
         assert(!String(await page.getByTestId('generated-dsl').textContent()).includes(bigWeapon));

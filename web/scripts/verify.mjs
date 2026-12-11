@@ -859,7 +859,7 @@ try {
     const supplyPicker = await browser.newPage();
     try {
         await supplyPicker.goto(url);
-        await supplyPicker.getByRole('button', { name: '시나리오 빌더', exact: true }).click();
+        await supplyPicker.getByRole('button', { name: '콘텐츠 도감', exact: true }).click();
         await supplyPicker.getByText('콘텐츠 라이브러리', { exact: true }).click();
         await supplyPicker.getByLabel('콘텐츠 유형').selectOption('rules');
         await supplyPicker.getByLabel('자원 규칙 검색').fill('class-ap-gv1.11.801');
@@ -1118,6 +1118,7 @@ try {
     console.log('Chromium execution comparison workflow and Native replay verified');
 
     await retry.goto(url);
+    await retry.getByRole('button', { name: '전투 시뮬레이터', exact: true }).click();
     await retry.locator('#initialize').click();
     await retry.waitForFunction(() => document.querySelector('#status').textContent === 'Worker 오류');
     assert.match(await retry.getByTestId('runtime-error').textContent(), /fetch|module/i);

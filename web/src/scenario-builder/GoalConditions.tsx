@@ -63,8 +63,8 @@ export function formatCondition(row: Named) {
 }
 
 type Role = '목표' | '제약';
-type GroupProps = { rows: Named[]; role: Role; current?: Named; update: (rows: Named[]) => void };
-export function GoalConditions({ rows, role, current, update }: GroupProps) {
+type GroupProps = { addLabel?: string; rows: Named[]; role: Role; current?: Named; update: (rows: Named[]) => void };
+export function GoalConditions({ rows, role, current, update, addLabel }: GroupProps) {
     const list = role === '목표' ? 'goals' : 'constraints';
     const replace = (i: number, row: Named) => update(rows.map((old,j) => i === j ? row : old));
     return <div aria-label={'추가된 ' + role}>
@@ -84,11 +84,11 @@ export function GoalConditions({ rows, role, current, update }: GroupProps) {
             <Button type="button" size="compact" variant="ghost" onClick={() => update(rows.filter((_, n) => n !== i))}>{role} {i + 1} 제거</Button>
         </div>)}
         <Button type="button" size="compact" variant="outline" disabled={!current || rows.length >= 16}
-            onClick={() => {
+            aria-label={`현재 양식을 ${role === '목표' ? '목표로' : '제약으로'} 추가`} onClick={() => {
                 if (!current) return;
                 const n = Array.from({length:17}, (_,i) => i+1).find(i => !rows.some(x => x.name.startsWith(role + ' ' + i + ' · ')));
                 update([...rows, {...current, name: role + ' ' + n + ' · ' + current.name}]);
-            }}>현재 양식을 {role === '목표' ? '목표로' : '제약으로'} 추가</Button>
+            }}>{addLabel ?? `현재 양식을 ${role === '목표' ? '목표로' : '제약으로'} 추가`}</Button>
     </div>;
 }
 

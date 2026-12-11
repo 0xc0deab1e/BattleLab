@@ -134,6 +134,11 @@ function originalValue(row: Participant, variable: Pick<Axis, 'field' | 'skillId
 function patchDraft(draft: Draft, variables: Variable[], values: string[]): Draft {
     return { ...draft, participants: draft.participants.map(original => {
         const row = { ...original, stats: { ...original.stats }, levels: { ...original.levels } };
+        if (original.imported && !original.assembledBaseline && variables.some(v =>
+            v.actorId === original.id && ['speed', 'attack', 'max_hp', 'hp', 'initial_hp'].includes(v.field))) {
+            const { speed, attack, max_hp, hp } = original.stats;
+            row.assembledBaseline = { speed, attack, max_hp, hp };
+        }
         variables.forEach((v, i) => {
             if (v.actorId !== row.id) return;
             if (v.field === 'skill_level') row.levels[v.skillId] = values[i];

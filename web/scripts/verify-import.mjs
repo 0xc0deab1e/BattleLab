@@ -65,6 +65,7 @@ try {
     assert.deepEqual((await wasm(limit)).error, limited.error);
 
     await page.getByRole('button', { name: '시나리오 빌더', exact: true }).click();
+    await page.getByRole('button', { name: '보유에서 추가', exact: true }).click();
     await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
     await page.locator('input[name=tables]').setInputFiles(tables);
     await page.locator('input[name=account]').setInputFiles(account);

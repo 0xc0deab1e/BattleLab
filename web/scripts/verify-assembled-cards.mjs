@@ -36,7 +36,12 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         const requests = [];
         page.on('request', request => { if (request.method() === 'POST') requests.push(request.url()); });
         await page.goto(url);
-        if (nativeHttp) await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
+        if (nativeHttp) {
+            await button('설정').click();
+            await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
+            await page.getByRole('region', { name: '실행 위치 설정' })
+                .getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' }).check();
+        }
         await button('시나리오 빌더').click();
         return { page, button, requests, close: async () => { await page.close(); assert.deepEqual(errors, []); } };
     }
@@ -44,11 +49,7 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
     let card;
     try {
         const { page, button } = imported;
-        if (nativeHttp) {
-            const consent = page.getByRole('region', { name: '실행 위치 설정' });
-            await consent.locator('summary').click();
-            await consent.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' }).check();
-        }
+        await button('보유에서 추가').click();
         await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
         for (const [name, fromAccount] of [['tables', false], ['account', true]]) {
             await page.locator(`input[name=${name}]`).setInputFiles(importFiles
@@ -81,6 +82,7 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
     const portable = await open();
     try {
         const { page, button, requests } = portable;
+        await button('보유에서 추가').click();
         await page.getByText('조립된 카드 가져오기', { exact: true }).click();
         const input = page.getByLabel('조립 카드 JSON', { exact: true });
         const info = page.getByRole('region', { name: '조립 카드 정보', exact: true });

@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
@@ -77,6 +78,7 @@ export async function verifyWorkspace(browser, url, native, setup = async () => 
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page);
         await goal.getByLabel('목표 참가자', {exact: true}).selectOption('santa');
         await goal.getByLabel('목표 스킬', {exact: true}).selectOption('gifty-holiday');
         await goal.getByLabel('기준값', {exact: true}).fill('2');

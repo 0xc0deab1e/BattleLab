@@ -1,3 +1,4 @@
+import { openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
@@ -16,12 +17,16 @@ export async function verifyInverseUi(browser, url, native, init) {
     const fill = (name, value, root) => field(name, root).fill(value);
     const search = () => button('역탐색 실행', inverse).click();
     async function load(draft) {
+        await button('시나리오 빌더').click();
         await field('초안 파일', page).setInputFiles({
             name: 'd26-synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(draft))
         });
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page, '스탯 역탐색');
+        const summary = goal.locator('summary').getByText('스탯 역탐색', { exact: true });
+        if (!await summary.evaluate(el => el.parentElement.open)) await summary.click();
     }
     async function checkExport() {
         const pending = page.waitForEvent('download');
@@ -41,7 +46,6 @@ export async function verifyInverseUi(browser, url, native, init) {
         const draft = santaDraft(true);
         draft.participants[0].stats.ap = '149';
         await load(draft);
-        await page.getByText('스탯 역탐색', { exact: true }).click();
         await select('목표 참가자', 'santa', goal);
         await select('목표 스킬', 'gifty-holiday', goal);
         await select('비교 조건', 'eq', goal);
@@ -103,6 +107,7 @@ export async function verifyInverseUi(browser, url, native, init) {
         await button('적용 편성으로 계획 재실행', inverse).click();
         await page.getByTestId('unit-santa').waitFor();
         await button('시나리오 빌더').click();
+        await openAnalysis(page, '스탯 역탐색');
         await button('기존 편성으로 복귀', inverse).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(ap 149\)/);
 

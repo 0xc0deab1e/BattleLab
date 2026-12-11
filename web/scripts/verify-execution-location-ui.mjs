@@ -1,3 +1,4 @@
+import { openAdvancedGoals, openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
@@ -15,7 +16,11 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
     page.on('dialog', dialog => void dialog.accept());
     const button = (name, scope = page) => scope.getByRole('button', { name, exact: true });
     const location = page.getByLabel('실행 위치', { exact: true });
-    const select = value => location.selectOption(value);
+    const select = async (value, back = '전투 시뮬레이터') => {
+        await button('설정').click();
+        await location.selectOption(value);
+        if (back) await button(back).click();
+    };
     const opts = page.getByRole('region', { name: '실행 위치 설정' });
     const record = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.kifu.v1')));
     const problem = () => page.getByTestId('runtime-error');
@@ -43,12 +48,13 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
     try {
         await page.goto(url);
         assert.equal(await location.inputValue(), 'wasm');
+        await button('전투 시뮬레이터').click();
         await button('고급 DSL 편집').click();
         await page.locator('#validate').click();
         await page.getByText(/검증 완료 · 8개 객체/).waitFor();
         assert.equal(http.length, 0, 'browser is the default, with no Native traffic');
 
-        await select('server');
+        await select('server', null);
         await opts.locator('summary').click();
         await button('서버 연결 확인').click();
         await opts.getByTestId('execution-metrics').getByText('ping', { exact: true }).waitFor();
@@ -56,6 +62,7 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         await button('두 위치에서 일괄 실행 비교', opts).click();
         await opts.getByTestId('execution-comparison').getByText('Runtime 응답 일치', { exact: true }).waitFor();
         assert.equal(await opts.getByTestId('execution-comparison').getByText('성공', { exact: false }).count(), 2);
+        await button('전투 시뮬레이터').click();
         // The same real Native output with a different build ID ensures this test exercises
         // strict rejection + the explicit full-branch verification on any build layout.
         const prepare = '**/api/v1/sessions/*/execute/prepare';
@@ -125,7 +132,7 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         };
         await save('local', 'D33 WASM·로컬');
         await save('server', 'D33 WASM·서버');
-        await select('server');
+        await select('server', '작업공간');
         assert.equal(await place.inputValue(), 'server');
         await save('server', 'D33 Native·서버');
         await save('local', 'D33 Native·로컬');
@@ -175,6 +182,8 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         await page.getByLabel('초안 파일', { exact: true }).setInputFiles(payloadFile('d33-santa.json', JSON.stringify(santaDraft(true))));
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
+        await openAnalysis(page);
+        await openAdvancedGoals(page);
         const goals = page.getByRole('region', { name: '편성 목표 분석' });
         await goals.getByText('분석 조건 텍스트 (Analysis DSL)', { exact: true }).click();
         await goals.getByRole('textbox', { name: '분석 조건 텍스트', exact: true })
@@ -183,6 +192,7 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         await button('목표 분석 실행', goals).click();
         await goals.getByText('성공 1 경로', { exact: true }).waitFor();
         assert(http.some(r => r.url().endsWith('/execute/analyze_conditions')));
+        await button('내 계정').click();
         await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
         await page.locator('input[name=tables]').setInputFiles(gear.inventory.files.filter(row => !/^(user_|synchro)/.test(row.file))
             .map(row => payloadFile(row.file, row.source)));
@@ -191,13 +201,13 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         await button('스탯 조립').click();
         await problem().getByText('계정 전송 허용 필요', { exact: true }).waitFor();
         assert(!http.some(r => r.url().endsWith('/execute/import_outerplane')));
-        const transfer = opts.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' });
+        const transfer = page.getByRole('dialog', { name: '내 계정' }).getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' });
         await transfer.check();
         await button('스탯 조립').click();
         await page.getByLabel('보유 캐릭터', { exact: true }).selectOption('1');
         assert(http.some(r => r.url().endsWith('/execute/import_outerplane')));
         await select('wasm');
-        await select('server');
+        await select('server', '내 계정');
         assert.equal(await transfer.isChecked(), false);
         assert.deepEqual(errors, []);
     } finally { await page.close(); }

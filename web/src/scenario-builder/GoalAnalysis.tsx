@@ -13,7 +13,9 @@ type Kind = 'count' | 'order' | 'before-opponent' | 'until-goal' | 'checkpoint' 
 type Field = 'ap' | 'gauge' | 'cooldown';
 const statusFields = { status_count: '인스턴스 수', status_stacks: '내부 스택 합계' } as const;
 export type GearGoal = Pick<GoalRequest, 'goals' | 'constraints' | 'horizon'>;
-type Props = { afterAnalysis?: (goal: GearGoal | undefined, documents: Document[] | undefined, busy: boolean) => ReactNode; actors: GoalActor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
+export type AnalysisTool = 'goal' | 'inverse' | 'gear' | 'party';
+export type GoalSheet = { goals: Named[]; constraints: Named[] };
+type Props = { tool: AnalysisTool; sheet: GoalSheet; setSheet: React.Dispatch<React.SetStateAction<GoalSheet>>; afterAnalysis?: (goal: GearGoal | undefined, documents: Document[] | undefined, busy: boolean) => ReactNode; actors: GoalActor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
     run: (request: GoalRequest) => Promise<GoalResult | undefined>; save: (file: string, source: string) => void; inverse: Omit<InverseProps, 'actors' | 'documents' | 'goal' | 'busy' | 'save'> };
 const labels: Record<Kind, string> = { count: '스킬 사용 횟수', order: '스킬 선후 관계', 'before-opponent': '지정 상대의 첫 직접 행동 이전',
     'until-goal': '목표 행동까지 상대가 행동하지 않음',
@@ -31,7 +33,7 @@ function decimal(value: string) {
     return { numerator: BigInt(whole + fraction).toString(), denominator: (10 ** fraction.length).toString() };
 }
 
-export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, save, inverse, afterAnalysis }: Props) {
+export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, save, inverse, afterAnalysis, sheet, setSheet, tool }: Props) {
     const [kind, setKind] = useState<Kind>('count');
     const [selectedActor, setActor] = useState('');
     const actor = actors.find(a => a.id === selectedActor) ?? actors[0];
@@ -48,8 +50,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
     const status = statuses.find(s => s.id === selectedStatus) ?? statuses[0];
     const [scope, setScope] = useState<keyof typeof actionKinds>('selected');
     const [anySkill, setAnySkill] = useState(false);
-    const [goals, setGoals] = useState<Named[]>([]);
-    const [constraints, setConstraints] = useState<Named[]>([]);
+    const { goals, constraints } = sheet;
     const [ordinal, setOrdinal] = useState('1');
     const [lastOrdinal, setLastOrdinal] = useState('1');
     const [range, setRange] = useState<'through_checkpoint' | 'before' | 'after'>('through_checkpoint');
@@ -120,11 +121,11 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
         ...(constraints.length ? {constraints: constraints.map(row => ({...row,name:row.name.trim()}))} : {}),
         horizon: {maxDepth}
     } : undefined;
-    const updateGoals = (rows: Named[]) => { setGoals(rows); setAnswer(undefined); };
-    const updateConstraints = (rows: Named[]) => { setConstraints(rows); setAnswer(undefined); };
+    const updateGoals = (rows: Named[]) => { setSheet(old => ({ ...old, goals: rows })); setAnswer(undefined); };
+    const updateConstraints = (rows: Named[]) => { setSheet(old => ({ ...old, constraints: rows })); setAnswer(undefined); };
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (busy || running || !documents) return;
+        if (tool !== 'goal' || busy || running || !documents) return;
         if (!goal) { setValidation('목표에 필요한 참가자, 스킬, 상태 또는 수치 범위를 확인하세요.'); return; }
         const maxNodes = int(nodes, 1, 50000), maxAttempts = int(attempts, 1, 50000), maxSplits = int(splits, 0, 5000);
         if (maxNodes === undefined || mode === 'exact' && (maxAttempts === undefined || maxSplits === undefined)) {
@@ -139,7 +140,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
         } finally { setRunning(false); }
     }
     return <section className="panel builder-output" aria-label="편성 목표 분석">
-        <div className="panel-head"><h2>편성 목표 분석</h2></div>
+        <div className="panel-head"><h2>이 전투가 성공하려면 무엇이 필요한가요?</h2></div>
         <div className="builder-body">
             <p>현재 편성의 {planned ? '작성된 행동 계획을 우선 실행한 뒤' : '가능한 행동을 대상으로'} 목표를 평가합니다. 시드는 고정된 한 시드의 경로 탐색이고, 정확 모드는 계획 밖에서 첫 유효 행동의 확률 분기를 평가합니다.</p>
             {!documents && <p className="muted">콘텐츠 검증 후 유효한 양쪽 편성과 행동 계획을 준비하세요.</p>}
@@ -198,18 +199,21 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                 {kind === 'checkpoint' && <p className="muted">지정 스킬을 처음 포함한 정산 상태입니다. 사건 직전/직후의 내부 상태나 추가 턴 여부 자체는 이 분석 계약의 지표가 아닙니다. 사건 전후의 반응·협공 횟수는 집계 구간과 행동 종류로 비교할 수 있습니다.</p>}
                 <div aria-label="현재 조건 미리 보기">{current && formatCondition(current)}</div>
                 <fieldset disabled={busy || running || !documents}>
-                    <legend>복합 목표와 제약</legend>
-                    <p className="muted">추가한 목표는 모두 충족해야 합니다. 제약이 거짓인 경로는 제외되며 미확정인 경로는 판정할 수 없습니다. 목표를 추가하지 않으면 위 양식 하나가 목표입니다.</p>
-                    <GoalConditions rows={goals} role="목표" current={current} update={updateGoals}/>
+                    <legend>성공 조건</legend>
+                    <p className="muted">성공에 필요한 조건을 모두 추가하세요. 별도로 추가하지 않으면 위 양식 한 가지를 사용합니다.</p>
+                    <GoalConditions rows={goals} role="목표" addLabel="성공 조건 추가" current={current} update={updateGoals}/>
+                    <details><summary>고급: 경로 제외 제약 및 분석 텍스트</summary>
+                    <p className="muted">경로 제외는 실패와 별도로 표시합니다. 역탐색에서 성공 60건, 실패 20건, 제약 제외 20건이면 성공률은 전체 100개 Seed 기준 60%입니다.</p>
                     <GoalConditions rows={constraints} role="제약" current={current} update={updateConstraints}/>
                     <AnalysisTextPanel goals={activeGoals} constraints={constraints} actors={actors} statuses={statuses}
                         apply={conditions => {
                             updateGoals(conditions.goals);
                             updateConstraints(conditions.constraints);
                             setValidation('');
-                        }}/>
+                        }}/></details>
                     {namingError && <p role="alert">목표와 제약의 이름을 비워 두거나 중복할 수 없습니다.</p>}
                 </fieldset>
+                <div hidden={tool !== 'goal'}>
                 <details><summary>실행 한도</summary>
                     <label>최대 노드<input aria-label="최대 노드" value={nodes} onChange={e => setNodes(e.target.value)}/></label>
                     {mode === 'exact' && <>
@@ -218,10 +222,10 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                     </>}
                 </details>
                 <Button type="submit" disabled={busy || running || !documents}>{running ? '목표 분석 중' : '목표 분석 실행'}</Button>
-                {validation && <p role="alert">{validation}</p>}
+                {validation && <p role="alert">{validation}</p>}</div>
             </form>
-            {answer && <Results result={answer} changed={!!changed} save={save}/>}
-            <InverseAnalysis {...inverse} actors={actors} documents={documents} goal={goal} busy={busy || running} save={save}/>
+            <div hidden={tool !== 'goal'}>{answer && <Results result={answer} changed={!!changed} save={save}/>}</div>
+            <div hidden={tool !== 'inverse'}><InverseAnalysis {...inverse} actors={actors} documents={documents} goal={goal} busy={busy || running} save={save}/></div>
             {afterAnalysis?.(goal, documents, busy || running)}
         </div>
     </section>;

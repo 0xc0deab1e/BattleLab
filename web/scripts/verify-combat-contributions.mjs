@@ -70,6 +70,7 @@ export async function verifyCombatContributions(browser, url, native, setup = as
     }
     try {
         await page.goto(url);
+        await page.getByRole('button', { name: '전투 시뮬레이터', exact: true }).click();
         await button('고급 DSL 편집').click();
         await page.locator('#batch').click();
         await workerIdle();

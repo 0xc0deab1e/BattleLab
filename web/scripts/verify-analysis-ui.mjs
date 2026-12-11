@@ -1,3 +1,4 @@
+import { openAdvancedGoals, openAnalysis } from './workbench-nav.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -33,12 +34,14 @@ export async function verifyAnalysisUi(browser, url, native) {
     const panel = page.getByRole('region', {name: '편성 목표 분석'});
     const result = () => panel.getByRole('region', {name: '목표 분석 결과'});
     async function load(input) {
+        await button('시나리오 빌더').click();
         await page.getByLabel('초안 파일', {exact: true}).setInputFiles({
             name: 'd18-fixture.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input))
         });
         await button('콘텐츠 검증').click();
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page);
     }
     async function exportResult() {
         const download = page.waitForEvent('download');
@@ -146,6 +149,7 @@ export async function verifyAnalysisUi(browser, url, native) {
         await panel.getByLabel('분석 목표', {exact: true}).selectOption('count');
         await panel.getByLabel('목표 스킬', {exact: true}).selectOption('santa-cannon');
         await panel.getByLabel('기준값', {exact: true}).fill('1');
+        await openAdvancedGoals(page);
         await button('현재 양식을 제약으로 추가', constraints).click();
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 확률 범위 3/5 ~ 3/5', {exact: true}).waitFor();
@@ -182,6 +186,7 @@ export async function verifyAnalysisUi(browser, url, native) {
         const multi = await exportResult();
         assert.equal(multi.request.goals.length,2);
 
+        await button('시나리오 빌더').click();
         await button('계획 일괄 실행').click();
         await page.getByTestId('unit-santa').waitFor();
         const comparison = page.getByRole('region', {name:'전투 실행 비교'});
@@ -190,6 +195,7 @@ export async function verifyAnalysisUi(browser, url, native) {
         await button('상세 기보 A 열기', comparison).waitFor();
         await button('시나리오 빌더').click();
         await load(santaDraft(false));
+        await button('시나리오 빌더').click();
         await button('계획 일괄 실행').click();
         await page.getByTestId('unit-santa').waitFor();
         // If the tab was recreated, re-open its panel. The comparison slots are
@@ -206,6 +212,7 @@ export async function verifyAnalysisUi(browser, url, native) {
         await load(santaDraft(true));
         await panel.getByLabel('분석 방식', {exact: true}).selectOption('seed');
         await panel.getByLabel('직접 행동 깊이', {exact: true}).fill('4');
+        await openAdvancedGoals(page);
         await panel.getByText('분석 조건 텍스트 (Analysis DSL)', {exact: true}).click();
         const text = panel.getByLabel('분석 조건 텍스트', {exact: true});
         assert.match(await text.inputValue(), /^GOAL /);

@@ -19,10 +19,12 @@ export async function verifyTrainingUi(browser, url, location = 'wasm') {
         });
         await page.goto(url);
         if (location === 'server') {
+            await button('설정').click();
             await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
             await page.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' }).check();
         }
         await button('시나리오 빌더').click();
+        await button('도감에서 추가').click();
         await page.getByText('콘텐츠 라이브러리', { exact: true }).click();
         await page.getByLabel('캐릭터 검색', { exact: true }).fill('santa-sweetheart-luna');
         await button('라이브러리 참가 추가').click();
@@ -48,6 +50,7 @@ export async function verifyTrainingUi(browser, url, location = 'wasm') {
         await page.getByTestId('unit-fighter-2').getByText(/100000/).first().waitFor();
         await button('시나리오 빌더').click();
         await button('콘텐츠 검증').click();
+        await button('보유에서 추가').click();
         await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
         await page.locator('input[name=tables]').setInputFiles(gear.inventory.files.filter(row => !/^(user_|synchro)/.test(row.file))
             .map(row => json(row.file, row.source)));
@@ -59,13 +62,8 @@ export async function verifyTrainingUi(browser, url, location = 'wasm') {
         await page.waitForFunction(key => JSON.parse(sessionStorage.getItem(key))?.participants.length === 3, draftKey);
         const imported = (await readDraft()).participants[2];
         assert(imported.imported);
-        // Import's shared equipment reference is loaded through the existing library path.
-        if (await page.locator('.library-picker').getAttribute('open') === null)
-            await page.getByText('콘텐츠 라이브러리', { exact: true }).click();
-        await page.locator('.library-picker select').filter({ has: page.locator('option[value=equipment]') }).selectOption('equipment');
-        await page.getByLabel('공통 장비 검색', { exact: true }).fill('talisman-mages-charm');
-        await button('문서 선택').click();
-        await page.waitForFunction(key => JSON.parse(sessionStorage.getItem(key))?.libraryRoots.includes('outerplane/talisman-mages-charm'), draftKey);
+        // The shared account entry loads the unit and referenced talisman together.
+        assert((await readDraft()).libraryRoots.includes('outerplane/talisman-mages-charm'));
         await page.getByText('가상 스탯 변경', { exact: true }).click();
         await page.getByRole('textbox', { name: '가상 속도', exact: true }).fill('233');
         await page.getByRole('textbox', { name: '가상 공격력', exact: true }).fill('330');
