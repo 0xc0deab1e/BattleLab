@@ -9,7 +9,8 @@ import { loadLibrary, withManifest } from './library-assets.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 
 const { values } = parseArgs({ options: {
-    samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' }, export: { type: 'string' }
+    samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' },
+    export: { type: 'string' }, extended: { type: 'boolean' }
 } });
 const samples = Number(values.samples), warmup = Number(values.warmup);
 assert(Number.isInteger(samples) && samples >= 3 && samples <= 40, 'Expected 3–40 samples');
@@ -42,6 +43,13 @@ const fixtures = await withManifest(async schema => {
     ];
 });
 
+if (values.extended) {
+    for (const [id, file] of [['inverse-grid', 'inverse-request.json'], ['gear-assignment', 'gear-request.json']]) {
+        const request = JSON.parse(await readFile(new URL(`../../examples/analysis/${file}`, import.meta.url), 'utf8'));
+        fixtures.push({ id, request });
+    }
+}
+
 if (values.export) await writeFile(values.export, JSON.stringify(fixtures));
 else await compareHosts(fixtures);
 
@@ -51,8 +59,10 @@ function summary(rows) {
         const values = rows.map(row => row[key]).filter(Number.isFinite).sort((a, b) => a - b);
         if (!values.length) continue;
         const center = Math.floor(values.length / 2);
+        const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+        const stddev = Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1));
         result[key] = { min: values[0], median: values.length % 2 ? values[center] : (values[center - 1] + values[center]) / 2,
-            max: values.at(-1) };
+            max: values.at(-1), stddev };
     }
     return result;
 }
@@ -60,18 +70,22 @@ function summary(rows) {
 async function compareHosts(fixtures) {
     const web = fileURLToPath(new URL('../', import.meta.url));
     const server = await createServer({ root: web, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+    const nativeStart = performance.now();
     const native = nativeRuntime('Release');
     let browser;
     try {
+        assert((await native.request({ op: 'ping' })).ok);
+        const nativeInitMs = performance.now() - nativeStart;
         await server.listen();
         browser = await chromium.launch();
         const page = await browser.newPage();
         await page.goto(server.resolvedUrls.local[0]);
-        await page.evaluate(async () => {
+        const workerInit = await page.evaluate(async () => {
             const { BattleLabClient } = await import('/src/wasm/client.ts');
             globalThis.analysisBenchmark = new BattleLabClient();
             const result = await analysisBenchmark.initialize();
             if (!result.response.ok) throw new Error('WASM initialization failed');
+            return { roundTripMs: result.roundTripMs, workerInitMs: result.workerInitMs, workerCreateMs: result.workerCreateMs };
         });
         const results = [];
         for (const { id, request } of fixtures) {
@@ -99,16 +113,21 @@ async function compareHosts(fixtures) {
                 else expected = actual;
                 if (index < 0) continue;
                 nativeRows.push({ roundTripMs: host.roundTripMs, runtimeMs: host.response.runtimeMs,
-                    analysisMs: host.response.timings.analysisMs });
+                    ...host.response.timings });
                 wasmRows.push({ roundTripMs: worker.roundTripMs, runtimeMs: worker.response.runtimeMs,
-                    analysisMs: worker.response.timings.analysisMs, interopMs: worker.interopMs,
+                    ...worker.response.timings, interopMs: worker.interopMs,
                     decodeMs: worker.decodeMs, bytes: worker.bytes });
             }
-            results.push({ id, statistics: expected.statistics, counterexamples: expected.counterexamples.length,
+            const work = expected.candidates?.map(({ evidence }) => ({
+                kind: evidence.kind, samples: evidence.samples?.length, attempts: evidence.attempts,
+                choiceNodes: evidence.choiceNodes, splits: evidence.splits
+            }));
+            results.push({ id, statistics: expected.statistics, counterexamples: expected.counterexamples?.length,
+                assignmentNodes: expected.assignmentNodes, work,
                 native: summary(nativeRows), wasm: summary(wasmRows) });
         }
         console.log(JSON.stringify({ samples, warmup, browser: browser.version(),
-            platform: platform(), release: release(), cpu: cpus()[0]?.model, results }, null, 2));
+            platform: platform(), release: release(), cpu: cpus()[0]?.model, nativeInitMs, workerInit, results }, null, 2));
     } finally {
         native.close();
         await browser?.close();

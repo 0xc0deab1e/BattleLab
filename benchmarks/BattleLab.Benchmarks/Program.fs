@@ -2,6 +2,7 @@ namespace BattleLab.Benchmarks
 
 open System
 open System.IO
+open System.Reflection
 open BattleLab.Engine
 open BattleLab.Engine.EffectAst
 open BattleLab.Content
@@ -240,6 +241,55 @@ type FormulaBenchmarks() =
 
     [<Benchmark>]
     member _.Calculate() = DamageFormula.calculate true input
+
+[<MemoryDiagnoser>]
+type AnalysisComponentBenchmarks() =
+    let mutable state = Unchecked.defaultof<BattleState>
+    let mutable unit = Unchecked.defaultof<BattleUnit>
+    let mutable events = []
+    let mutable nextHp = 0
+    let mutable add = Unchecked.defaultof<Func<Rational, Rational, Rational>>
+    let mutable compare = Unchecked.defaultof<Func<Rational, Rational, int>>
+    let fraction = Rational.tryCreate 23701I 9973I |> Option.get
+    let rate = Rational.tryCreate 19331I 4943I |> Option.get
+
+    [<GlobalSetup>]
+    member _.Setup() =
+        let scenario = Dsl.loadMany Fixtures.lines.Value |> Fixtures.ok
+        let prepared = Scenario.prepare scenario |> Fixtures.ok
+        state <- prepared.State
+        let id = state.Order.Head
+        unit <- state.Units[id]
+        nextHp <- unit.Hp - 1
+        events <- (Scenario.run scenario |> Fixtures.ok).Events
+        let rationalModule = typeof<Rational>.Assembly.GetType("BattleLab.Engine.RationalModule", true)
+        let binding = BindingFlags.Static ||| BindingFlags.NonPublic ||| BindingFlags.Public
+        add <- rationalModule.GetMethod("add", binding).CreateDelegate<Func<Rational, Rational, Rational>>()
+        compare <- rationalModule.GetMethod("compare", binding).CreateDelegate<Func<Rational, Rational, int>>()
+        if add.Invoke(fraction, rate).Denominator <= 1I || compare.Invoke(fraction, rate) >= 0 then
+            failwith "Unexpected rational probe operands."
+
+    [<Benchmark>]
+    member _.RecordCopy() = { unit with Hp = nextHp }
+
+    [<Benchmark>]
+    member _.MapLookup() = state.Units[unit.Id]
+
+    [<Benchmark>]
+    member _.StateAndUnitCopy() = { state with Units = Map.add unit.Id { unit with Hp = nextHp } state.Units }
+
+    [<Benchmark(OperationsPerInvoke = 2)>]
+    member _.ListQueueTwoPops() =
+        match events with _ :: _ :: tail -> tail | _ -> failwith "Expected an event trace."
+
+    [<Benchmark>]
+    member _.ReverseTrace() = List.rev events
+
+    [<Benchmark>]
+    member _.RationalAddAndNormalize() = add.Invoke(fraction, rate)
+
+    [<Benchmark>]
+    member _.RationalCompare() = compare.Invoke(fraction, rate)
 
 module Program =
     [<EntryPoint>]

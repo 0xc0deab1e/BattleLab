@@ -30,7 +30,9 @@ let quantiles (values: float array) =
     let sorted = Array.sort values
     let middle = sorted.Length / 2
     let median = if sorted.Length % 2 = 0 then (sorted[middle - 1] + sorted[middle]) / 2.0 else sorted[middle]
-    {| Min = sorted[0]; Median = median; Max = sorted[sorted.Length - 1] |}
+    let mean = Array.average sorted
+    let deviation = sqrt ((sorted |> Array.sumBy (fun value -> (value - mean) ** 2.0)) / float (sorted.Length - 1))
+    {| Min = sorted[0]; Median = median; Max = sorted[sorted.Length - 1]; StdDev = deviation |}
 
 // Bind the existing internal projection once. Reflection is outside every timed operation.
 let projection =
@@ -40,6 +42,8 @@ let projection =
 
 let measure name execute =
     for _ in 1 .. 2 do execute () |> GC.KeepAlive
+    let collections () = Array.init (GC.MaxGeneration + 1) GC.CollectionCount
+    let gcBefore = collections ()
     let readings =
         Array.init samples (fun _ ->
             let beforeBytes = GC.GetAllocatedBytesForCurrentThread()
@@ -49,7 +53,23 @@ let measure name execute =
             let allocated = GC.GetAllocatedBytesForCurrentThread() - beforeBytes
             GC.KeepAlive value
             elapsed, float allocated)
-    {| Name = name; Ms = readings |> Array.map fst |> quantiles; Bytes = readings |> Array.map snd |> quantiles |}
+    {| Name = name; Ms = readings |> Array.map fst |> quantiles; Bytes = readings |> Array.map snd |> quantiles
+       Collections = Array.map2 (-) (collections ()) gcBefore |}
+
+let inspectRuntime id (request: JsonElement) =
+    let run = RuntimeSession().Handle
+    let payload = request.GetRawText()
+    let parse () = JsonNode.Parse(run payload)
+    let initial = parse ()
+    check true (initial["ok"].GetValue<bool>())
+    let data = initial["data"]
+    let after = parse ()
+    check true (JsonNode.DeepEquals(data, after["data"]))
+    {| Id = id; Samples = samples; Warmup = 2
+       JsonBytes = Encoding.UTF8.GetByteCount(initial.ToJsonString())
+       Measurements =
+         [ measure "Runtime JSON request and response" (fun () -> run payload)
+           measure "Runtime result JSON serialization" data.ToJsonString ] |}
 
 let inspect (fixture: JsonElement) =
     let id = fixture.GetProperty("id").GetString()
@@ -140,5 +160,10 @@ let inspect (fixture: JsonElement) =
 
 let results =
     use fixtures = JsonDocument.Parse(File.ReadAllText file)
-    fixtures.RootElement.EnumerateArray() |> Seq.map inspect |> Seq.toArray
+    fixtures.RootElement.EnumerateArray() |> Seq.map (fun fixture ->
+        let id = fixture.GetProperty("id").GetString()
+        let request = fixture.GetProperty "request"
+        match request.GetProperty("op").GetString() with
+        | "diagnose_analysis" -> JsonSerializer.SerializeToNode(inspect fixture)
+        | _ -> JsonSerializer.SerializeToNode(inspectRuntime id request)) |> Seq.toArray
 printfn "%s" (JsonSerializer.Serialize results)
