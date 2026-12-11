@@ -366,7 +366,7 @@ module internal AnalysisProtocol =
 
     let private inverseValues = Projection.array (fun (value: decimal) -> Projection.str (value.ToString(Globalization.CultureInfo.InvariantCulture)))
 
-    let private inverseEvidence = function
+    let inverseEvidence = function
         | InverseEvidence.SeedResults report ->
             let samples =
                 report.Samples |> List.map (fun (seed, outcome) ->
@@ -400,7 +400,19 @@ module internal AnalysisProtocol =
             Projection.obj ["kind",Projection.str "error"; "complete",Projection.flag false; "message",Projection.str message]
         | _ -> invalidOp "Expected detailed inverse search evidence."
 
-    let invert engineVersion (scenario: Scenario) (request: JsonObject) =
+    let verdictLabel verdict evidence =
+        if InverseSearch.isConstraintExcluded { Values = []; Verdict = verdict; Evidence = evidence } then "constraint_excluded"
+        else
+            match verdict with
+            | Verdict.Yes -> "success"
+            | Verdict.No -> "failure"
+            | Verdict.Unknown -> "undetermined"
+
+    type Evaluation =
+        | SeedEvaluation of SeedRequest
+        | ExactEvaluation of ExactRequest
+
+    let readEvaluation scenario (request: JsonObject) combinations =
         let goals, constraints = readConditions request
         let horizon = objectValue request["horizon"]
         let cap = if request["budget"] = null then JsonObject() else objectValue request["budget"]
@@ -408,24 +420,15 @@ module internal AnalysisProtocol =
         let depth = integer 0 250 "maxDepth" horizon
         let nodes = budget "maxNodes" 1 5000 500
         let limits = { MaxDepth = depth; MaxNodes = Some nodes }
-        let variables = rows "variables" 1 6 request |> List.map variable
-        let gridCount =
-            variables |> List.fold (fun count variable ->
-                match variable.Values with
-                | InputValues.Discrete values -> count * bigint (List.distinct values).Length
-                | _ -> invalidOp "Expected bounded candidates.") 1I
-        if gridCount > 256I then invalid "The full inverse grid supports at most 256 combinations."
-        let combinations = min (int gridCount) (budget "maxCombinations" 1 256 32)
         let threshold = rational request["minSuccess"]
         if threshold.Numerator <= 0I || threshold.Numerator > threshold.Denominator then
             invalid "minSuccess must be greater than zero and at most one."
         let policies, select = inversePolicy scenario request["policy"]
-        let assess history = assessAll goals history, None
         let eligible = assessAll constraints
         let goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
         let metric = fun _ -> 0m
         let mode = text "mode" request
-        let report =
+        let evaluation =
             match mode with
             | "seed" ->
                 if cap["maxAttempts"] <> null || cap["maxSplits"] <> null then invalid "Exact budgets require exact mode."
@@ -448,10 +451,7 @@ module internal AnalysisProtocol =
                     { Seeds = SeedSet.Explicit seeds; MaxSeeds = Some maxSeeds; Mode = SeedMode.Single select
                       Policies = policies; Window = None; Limits = limits; Goal = goal; Constraints = []
                       Objective = { Direction = OptimizationDirection.Minimize; Metric = metric }; Quantiles = [] }
-                let sweep =
-                    { Variables = variables; MaxCombinations = Some combinations; Experiment = experiment
-                      Threshold = 0.0; Direction = OptimizationDirection.Minimize; Score = (fun _ -> None) }
-                InverseSearch.seedsWithEligibility threshold eligible assess sweep scenario
+                SeedEvaluation experiment
             | "exact" ->
                 if request["seeds"] <> null || cap["maxSeeds"] <> null then invalid "Seed inputs require Seed mode."
                 let attempts = budget "maxAttempts" 1 5000 500
@@ -461,18 +461,59 @@ module internal AnalysisProtocol =
                     { Settings = { SearchSettings.Default with Policies = policies }; Mode = ExactMode.Single select; Limits = limits
                       Budget = { MaxAttempts = Some attempts; MaxSplits = Some(budget "maxSplits" 0 1000 128) }
                       Goal = goal; Constraints = []; Metric = metric; RetainLeaves = false }
-                InverseSearch.exactWithEligibility threshold eligible assess variables (Some combinations) exact scenario
+                ExactEvaluation exact
             | _ -> invalid "Inverse search mode must be seed or exact."
+        threshold, goals, eligible, evaluation
+
+    let evaluate scenario threshold (goals: DiagnosticCondition list) eligible evaluation =
+        let observed = Collections.Generic.Dictionary<string, Set<Verdict>>()
+        let assess history =
+            let outcomes = goals |> List.map (fun goal ->
+                let result = goal.Assess history
+                let previous = match observed.TryGetValue goal.Name with true, data -> data | _ -> Set.empty
+                observed[goal.Name] <- Set.add result previous
+                result)
+            let verdict =
+                if List.contains Verdict.No outcomes then Verdict.No
+                elif List.contains Verdict.Unknown outcomes then Verdict.Unknown
+                else Verdict.Yes
+            verdict, None
+        let result =
+            match evaluation with
+            | SeedEvaluation seed -> InverseSearch.evaluateSeeds threshold eligible assess seed scenario
+            | ExactEvaluation exact -> InverseSearch.evaluateExact threshold eligible assess exact scenario
+        result |> Result.map (fun (verdict, evidence) ->
+            let labels =
+                goals |> List.map (fun goal ->
+                    let seen = match observed.TryGetValue goal.Name with true, data -> Set.toList data | _ -> []
+                    Projection.obj ["name",Projection.str goal.Name; "observed",Projection.array Projection.label seen])
+            verdict, evidence, Projection.array id labels)
+
+    let invert engineVersion (scenario: Scenario) (request: JsonObject) =
+        let variables = rows "variables" 1 6 request |> List.map variable
+        let gridCount =
+            variables |> List.fold (fun count variable ->
+                match variable.Values with
+                | InputValues.Discrete values -> count * bigint (List.distinct values).Length
+                | _ -> invalidOp "Expected bounded candidates.") 1I
+        if gridCount > 256I then invalid "The full inverse grid supports at most 256 combinations."
+        let cap = if request["budget"] = null then JsonObject() else objectValue request["budget"]
+        let combinations = min (int gridCount) (optional "maxCombinations" (integer 1 256) cap |> Option.defaultValue 32)
+        let threshold, goals, eligible, evaluation = readEvaluation scenario request combinations
+        let assess history = assessAll goals history, None
+        let report =
+            match evaluation with
+            | SeedEvaluation experiment ->
+                let sweep =
+                    { Variables = variables; MaxCombinations = Some combinations; Experiment = experiment
+                      Threshold = 0.0; Direction = OptimizationDirection.Minimize; Score = (fun _ -> None) }
+                InverseSearch.seedsWithEligibility threshold eligible assess sweep scenario
+            | ExactEvaluation exact ->
+                InverseSearch.exactWithEligibility threshold eligible assess variables (Some combinations) exact scenario
             |> function Ok report -> report | Error message -> invalid message
         let candidate (row: InverseCandidate) =
-            let verdict =
-                if InverseSearch.isConstraintExcluded row then "constraint_excluded"
-                else
-                    match row.Verdict with
-                    | Verdict.Yes -> "success"
-                    | Verdict.No -> "failure"
-                    | Verdict.Unknown -> "undetermined"
-            Projection.obj ["values",inverseValues row.Values; "verdict",Projection.str verdict; "evidence",inverseEvidence row.Evidence]
+            Projection.obj ["values",inverseValues row.Values; "verdict",Projection.str (verdictLabel row.Verdict row.Evidence)
+                            "evidence",inverseEvidence row.Evidence]
         let axisIndex variable = variables |> List.findIndex ((=) variable)
         let boundary row =
             Projection.obj ["axis",Projection.intNode (axisIndex row.Variable)

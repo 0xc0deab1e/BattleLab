@@ -19,7 +19,10 @@ public sealed record SubOption(int Id, int? Level, int? BaseLevel);
 public sealed record ItemInstance(ulong Id, int DefinitionId, ItemKind Kind, ulong? EquippedTo, int? Experience,
     int? Breakthrough, int? Quantity, int? Smelting, int? Lock, int? SelectedSubOption,
     int? SingularityStep, int? SingularityLevel, int? SingularityOption, IReadOnlyList<int>? MainOptions,
-    IReadOnlyList<SubOption>? SubOptions);
+    IReadOnlyList<SubOption>? SubOptions)
+{
+    public ItemInstance WithOwner(ulong? owner) => this with { EquippedTo = owner };
+}
 public sealed record ArchiveState(IReadOnlyList<int> ItemIds, IReadOnlyDictionary<int, IReadOnlyList<int>> CharacterRewards,
     IReadOnlyDictionary<int, int> ItemRewards, IReadOnlyList<int> Relations, IReadOnlyList<(int Area, int Dungeon)> Events)
 {

@@ -105,6 +105,132 @@ public sealed class D24GearCandidateTests
     }
 
     [Test]
+    public void OptInImportListsEquippedAndUnassignedInstances()
+    {
+        var request = GearRequest("seed", 90, 8, new { kind = "attack", actorId = "santa" }, []);
+        var inventory = request["inventory"]!.DeepClone();
+        var files = inventory["files"]!.AsArray();
+        var itemFile = files.Single(file => file!["file"]!.GetValue<string>() == "user_item.json")!;
+        var source = JsonNode.Parse(itemFile["source"]!.GetValue<string>())!;
+        source["ItemList"]!.AsArray().Single(item => item!["ItemUID"]!.GetValue<int>() == 302)!["CharUID"] = 0;
+        itemFile["source"] = source.ToJsonString();
+        inventory["op"] = "import_outerplane";
+        Assert.That(Send(inventory).TryGetProperty("inventory", out _), Is.False);
+        inventory["includeInventory"] = true;
+        var result = Send(inventory).GetProperty("inventory");
+        var characters = result.GetProperty("characters").EnumerateArray().ToArray();
+        Assert.That(characters.Select(row => row.GetProperty("characterId").GetString()), Is.EqualTo(new[] { "101", "102" }));
+        var items = result.GetProperty("items").EnumerateArray().ToDictionary(row => row.GetProperty("itemId").GetString()!);
+        Assert.That(items.Count, Is.EqualTo(6));
+        Assert.That(items["301"].GetProperty("equippedTo").GetString(), Is.EqualTo("101"));
+        Assert.That(items["302"].GetProperty("equippedTo").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(items["301"].GetProperty("set").GetString(), Is.EqualTo("speed"));
+    }
+
+    [Test]
+    public void RuntimeOptimizesD24AssignmentsUnderDuplicateAndBudgetConstraints()
+    {
+        var selected = new { kind = "skill_used", actorId = "santa", skillId = SantaSkill, actionKind = "selected" };
+        var request = GearRequest("seed", 90, 4, new { kind = "attack", actorId = "santa" }, [
+            new { name = "Santa acts first", condition = (object)new { kind = "occurs", @event = selected },
+                checkpointAfter = (object?)null },
+            new { name = "AP after area attack", condition = (object)new { kind = "compare",
+                metric = new { kind = "state", field = "ap", actorId = "santa" }, @operator = "gte", value = 200 },
+                checkpointAfter = (object)new { @event = selected, number = 1 } }
+        ]);
+        var report = Send(request);
+        Assert.That(report.GetProperty("slotProduct").GetString(), Is.EqualTo("16"));
+        Assert.That(report.GetProperty("duplicateAssignmentsExcluded").GetInt32(), Is.EqualTo(10));
+        Assert.That(report.GetProperty("legalAssignments").GetInt32(), Is.EqualTo(6));
+        Assert.That(report.GetProperty("untested").GetArrayLength(), Is.EqualTo(2));
+        Assert.That(report.GetProperty("isProvenOptimal").GetBoolean(), Is.False);
+        var rows = report.GetProperty("candidates");
+        Assert.That(rows[0].GetProperty("stats").GetProperty("santa").GetProperty("speed").GetString(), Is.EqualTo("230"));
+        Assert.That(rows[0].GetProperty("changes").GetArrayLength(), Is.Zero);
+        Assert.That(rows[0].GetProperty("verdict").GetString(), Is.EqualTo("success"));
+        Assert.That(rows[1].GetProperty("verdict").GetString(), Is.EqualTo("failure"));
+        request["budget"]!["maxCombinations"] = 8;
+        var complete = Send(request);
+        Assert.That(complete.GetProperty("bestIndex").GetInt32(), Is.Zero);
+        Assert.That(complete.GetProperty("isProvenOptimal").GetBoolean(), Is.True);
+    }
+
+    [Test]
+    public void RuntimeRanksGearByAttackAndExactCombatProbability()
+    {
+        object[] santaActs = [new { name = "Santa uses area attack", condition = new
+        {
+            kind = "occurs", @event = new { kind = "skill_used", actorId = "santa", skillId = SantaSkill }
+        } }];
+        var attack = Send(GearRequest("seed", 100, 8, new { kind = "attack", actorId = "santa" }, santaActs));
+        var bestAttack = attack.GetProperty("candidates")[attack.GetProperty("bestIndex").GetInt32()];
+        Assert.That(bestAttack.GetProperty("objective").GetProperty("numerator").GetString(), Is.EqualTo("173"));
+        Assert.That(attack.GetProperty("isProvenOptimal").GetBoolean(), Is.True);
+
+        object[] damage = [new { name = "Santa deals at least 350 HP of damage", condition = new
+        {
+            kind = "compare", metric = new { kind = "state", field = "hp", actorId = "foe" }, @operator = "lte", value = 19650
+        } }];
+        var request = GearRequest("exact", 100, 8, new { kind = "success_probability" }, damage);
+        request["minSuccess"] = 0.01m;
+        var exact = Send(request);
+        var candidates = exact.GetProperty("candidates");
+        Assert.That(candidates[0].GetProperty("objective").GetProperty("numerator").GetString(), Is.EqualTo("3"));
+        Assert.That(candidates[0].GetProperty("objective").GetProperty("denominator").GetString(), Is.EqualTo("40"));
+        Assert.That(candidates[3].GetProperty("objective").GetProperty("denominator").GetString(), Is.EqualTo("20"));
+        Assert.That(exact.GetProperty("bestIndex").GetInt32(), Is.Zero);
+        Assert.That(exact.GetProperty("isProvenOptimal").GetBoolean(), Is.True);
+    }
+
+    [Test]
+    public void RuntimeChecksTheEntireAllySequenceBeforeTheOpponent()
+    {
+        var santaAction = new { @event = new { kind = "skill_used", actorId = "santa", skillId = SantaSkill, actionKind = "selected" }, number = 1 };
+        var deltaAction = new { @event = new { kind = "skill_used", actorId = "delta", actionKind = "selected" }, number = 1 };
+        var foeAction = new { kind = "skill_used", actorId = "foe", actionKind = "selected" };
+        object[] goals =
+        [
+            new { name = "Santa then Delta", condition = new { kind = "precedes", first = santaAction, last = deltaAction } },
+            new { name = "No foe selection through ally sequence", condition = new
+                { kind = "compare", metric = new { kind = "count", @event = foeAction }, @operator = "eq", value = 0 } }
+        ];
+        var result = Send(GearRequest("seed", 100, 8, new { kind = "speed", actorId = "delta" }, goals, maxDepth: 2, deltaGauge: 91));
+        // Delta needs 9/200 or 9/212 to acquire the turn. The foe needs 10/224.
+        Assert.That(result.GetProperty("candidates")[0].GetProperty("verdict").GetString(), Is.EqualTo("failure"));
+        Assert.That(result.GetProperty("candidates")[3].GetProperty("verdict").GetString(), Is.EqualTo("success"));
+    }
+
+    private static JsonObject GearRequest(string mode, int gauge, int cap, object objective, object[] goals,
+        int maxDepth = 1, int deltaGauge = 90)
+    {
+        var (files, _) = Assignment(fastOnSanta: true, charmOnSanta: true);
+        static object Slot(string actorId, string slot, params string?[] candidates) => new { actorId, slot, candidates };
+        var request = JsonSerializer.SerializeToNode(new
+        {
+            op = "optimize_gear", mode, minSuccess = 1, horizon = new { maxDepth },
+            budget = new { maxNodes = 12, maxCombinations = cap }, goals, objective,
+            policy = new
+            {
+                kind = "priorities", actors = new[] { new { actorId = "santa",
+                    choices = new[] { new { skillId = SantaSkill, burstLevel = 0, targets = Array.Empty<string>() } } } }
+            },
+            actors = new[] { new { actorId = "santa", characterId = "101" }, new { actorId = "delta", characterId = "102" } },
+            slots = new[] { Slot("santa", "weapon", "301", "302"), Slot("delta", "weapon", "302", "301"),
+                Slot("santa", "talisman", "306", null), Slot("delta", "talisman", null, "306") },
+            inventory = new { version = new { schema = 2, resource = "synthetic", hash = "test" },
+                files = files.Select(x => new { file = x.Key, source = x.Value }) },
+            documents = Documents().Append(("candidate.battle", $$"""
+                (scenario (seed 77) (max_turns {{maxDepth}})
+                  (fighter santa santa-sweetheart-luna blue (gauge {{gauge}}) (ap 120))
+                  (fighter delta delta blue (gauge {{deltaGauge}}))
+                  (fighter foe reserve red (speed 224) (max_hp 20000) (gauge 90)))
+                """)).Select(Document)
+        })!.AsObject();
+        if (mode == "seed") request["seeds"] = new JsonArray("77");
+        return request;
+    }
+
+    [Test]
     public void SameInstanceForTwoCharactersIsRejectedEvenWhenDefinitionsMayBeShared()
     {
         var (files, items) = Assignment(fastOnSanta: true, charmOnSanta: true);
