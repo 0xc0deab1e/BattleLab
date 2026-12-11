@@ -317,8 +317,35 @@ export const gearResult = z.object({
 export type GearOptimizationRequest = z.infer<typeof gearInput> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };
 export type GearOptimizationResult = z.infer<typeof gearResult>;
 
+const partyFields = {
+    op: z.literal('optimize_party'), teamId: z.string(), duplicates: z.enum(['definition', 'instance', 'allow']),
+    baselineInstances: z.record(z.string(), z.string()).optional(), objective: gearObjective,
+    slots: z.array(z.object({ actorId: z.string(), candidates: z.array(z.object({
+        id: z.string(), definitionId: z.string(), instanceId: z.string().optional(), fighter: z.string().min(1).max(8192)
+    })).min(1).max(16) })).min(1).max(6)
+};
+const partyRequest = z.discriminatedUnion('mode', [
+    gearModes.seed.omit({ actors: true }).extend(partyFields),
+    gearModes.exact.omit({ actors: true }).extend(partyFields)
+]);
+const partyAssignment = z.array(z.object({ actorId: z.string(), teamId: z.string(), definitionId: z.string(),
+    instanceId: z.string().nullable(), candidateId: z.string().nullable() }));
+const partyCandidate = gearCandidate.omit({ assignment: true, changes: true, stats: true, deferred: true }).extend({
+    assignment: partyAssignment,
+    changes: z.array(z.object({ actorId: z.string(), beforeDefinitionId: z.string(), afterDefinitionId: z.string(),
+        candidateId: z.string(), beforeInstanceId: z.string().nullable(), afterInstanceId: z.string().nullable() })),
+    verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded', 'execution_error'])
+});
+const partyResult = z.object({ kind: z.literal('party_optimization'), engine: z.string(), input: partyRequest,
+    baseline: partyCandidate, candidates: z.array(partyCandidate), slotProduct: z.int(), legalAssignments: z.int(),
+    evaluatedCount: z.int(), completedCount: z.int(), untestedCount: z.int(), untested: z.array(partyAssignment),
+    budgetExhausted: z.boolean(), bestIndex: z.int().nullable(), isProvenOptimal: z.boolean()
+});
+export type PartyOptimizationRequest = z.infer<typeof partyRequest>;
+export type PartyOptimizationResult = z.infer<typeof partyResult>;
+
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult,
+    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
@@ -355,6 +382,7 @@ export type Request =
     | ImportRequest
     | InverseSearchRequest
     | GearOptimizationRequest
+    | PartyOptimizationRequest
     | z.infer<typeof diagnosticRequest>
     | z.infer<typeof analyzeConditionsSchema>
     | { op: 'ping' }

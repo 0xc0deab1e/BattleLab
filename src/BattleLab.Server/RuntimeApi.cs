@@ -36,7 +36,7 @@ internal static class RuntimeApi
     internal const long ImportBytes = 24 * 1024 * 1024;
     private const long StandardBytes = 2_000_000;
     internal static readonly string[] Stateless = ["ping", "validate", "catalog", "batch", "analyze_turn_order",
-        "analyze_prefix", "diagnose_analysis", "analyze_conditions", "inverse_search", "optimize_gear", "import_outerplane"];
+        "analyze_prefix", "diagnose_analysis", "analyze_conditions", "inverse_search", "optimize_gear", "optimize_party", "import_outerplane"];
     private static readonly string[] Stateful = ["prepare", "advance", "submit", "inspect", "release"];
 
     public static void Map(WebApplication app)
