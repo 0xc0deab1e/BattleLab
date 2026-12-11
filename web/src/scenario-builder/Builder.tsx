@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
-import { maxDslDocuments, type Catalog, type Document, type GearOptimizationRequest, type GearOptimizationResult, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document, type GearOptimizationRequest, type GearOptimizationResult, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport, type PartyOptimizationRequest, type PartyOptimizationResult } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
-import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
-import { mergeDocuments } from '../content-library/manifest';
+import { checkDefinitions, libraryUse, readIndex, resolveLibrary, type LibraryUse } from '../content-library/library';
+import { mergeDocuments, registry } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, ownedParticipant, saveDraft, statFields, type Draft, type Participant } from './draft';
 import { GoalAnalysis, type GoalRequest, type GoalResult } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
 import { GearAnalysis, type GearSession } from './GearAnalysis';
+import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
 
@@ -21,6 +22,7 @@ type Props = {
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
     invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
     optimizeGear: (request: GearOptimizationRequest) => Promise<GearOptimizationResult | undefined>;
+    optimizeParty: (request: PartyOptimizationRequest) => Promise<PartyOptimizationResult | undefined>;
     accountRequest: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
     execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch', library?: LibraryUse) => void;
     openSource: (location: Catalog['units'][number]['location'], source?: Document) => void;
@@ -50,6 +52,7 @@ export function Builder(props: Props) {
     const [draft, setDraft] = useState(saved.draft);
     const [warning, setWarning] = useState(saved.warning);
     function reportFailure(message: string) { setWarning(message); notifyFailure(message); }
+    const [roster, setRoster] = useState<OuterplaneImport>();
     const [gearSession, setGearSession] = useState<GearSession>();
     const [gearRevision, setGearRevision] = useState(0);
     const [catalog, setCatalog] = useState<Catalog>();
@@ -102,15 +105,15 @@ export function Builder(props: Props) {
     }, [workDraft]);
     useEffect(() => { captureDraft?.(draft); }, [draft, captureDraft]);
 
-    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant) {
-        if (inFlight.current || props.busy) return;
+    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false) {
+        if (inFlight.current || props.busy) return false;
         inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
         try {
             const resolved = nextRoots.length ? await resolveLibrary(nextRoots) : undefined;
             const combined = resolved ? mergeDocuments(documents, resolved.documents) : documents;
             const reply = await props.catalogRequest(combined);
-            if (!reply) return;
+            if (!reply) return false;
             if (resolved) checkDefinitions(reply, resolved.entries);
             const selectedUnit = resolved?.entries.find(item => item.ref === selectedRef && item.entry.kind === 'unit');
             setCatalog(reply);
@@ -124,9 +127,29 @@ export function Builder(props: Props) {
                 if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id, source,
                     reply.units.find(unit => unit.id === selectedUnit.entry.id)?.growthRange?.[0]);
                 else setDraft(updated);
-            }
-        } catch (error) { reportFailure(error instanceof Error ? error.message : String(error)); }
+            } else if (retainRoots) setDraft({ ...latest.current, libraryRoots: nextRoots });
+            return true;
+        } catch (error) { reportFailure(error instanceof Error ? error.message : String(error)); return false; }
         finally { inFlight.current = false; setLoading(false); }
+    }
+    async function loadPartyContent(definition: string, gear: string[] = []) {
+        const missing = gear.filter(id => !catalog?.equipment.some(row => row.id === id));
+        const haveUnit = catalog?.units.some(unit => unit.id === definition);
+        if (!stale && haveUnit && !missing.length) return true;
+        if (haveUnit && !missing.length) return refresh();
+        const index = await readIndex();
+        const entries = [...registry(index.packs).registered.values()];
+        const refs = [...(haveUnit ? [] : [{ kind: 'unit', id: definition }]), ...missing.map(id => ({ kind: 'equipment', id }))]
+            .map(row => {
+                const entry = entries.find(found => found.entry.kind === row.kind && found.entry.id === row.id);
+                if (!entry) throw new Error(`콘텐츠 라이브러리에 ${row.id} 정의가 없습니다.`);
+                return entry.ref;
+            });
+        return refresh([...new Set([...roots, ...refs])], undefined, false, undefined, true);
+    }
+    function runPartyBattle() {
+        if (planSet) props.execute(planSet, 'batch', library);
+        else if (executionSet) props.execute(executionSet, 'prepare', library);
     }
     function patch(next: Partial<Participant>) {
         setDraft(old => ({ ...old, participants: old.participants.map((p, i) => i === selected ? { ...p, ...next } : p) }));
@@ -215,7 +238,7 @@ export function Builder(props: Props) {
                         else setFrom(mergeDocuments(props.documents, supplied));
                     }}>선택한 문서를 DSL 편집기에 추가</Button>}
                     <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
-                        request={props.accountRequest} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
+                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
                             try {
                                 const source = ownedParticipant(row, version, team, allowPartial);
                                 const ref = 'outerplane/' + source.definition;
@@ -395,12 +418,16 @@ export function Builder(props: Props) {
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
-            afterAnalysis={(goal, documents, disabled) => <GearAnalysis key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
+            afterAnalysis={(goal, documents, disabled) => <><GearAnalysis key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
                     if (planSet) props.execute(planSet, 'batch', library);
                     else if (executionSet) props.execute(executionSet, 'prepare', library);
-                }}/> }
+                }}/>
+                <PartyAnalysis goal={goal} documents={documents} busy={disabled} catalog={catalog} draft={draft}
+                    source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} updateDraft={setDraft}
+                    run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/>
+            </>}
             inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
                 runBattle: () => {
                     if (planSet) props.execute(planSet, 'batch', library);

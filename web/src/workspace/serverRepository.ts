@@ -6,7 +6,7 @@ import type { StoredEntry, WorkspaceRepository, WorkspaceRow } from './repositor
 const resourcePath = '/api/v1/resources';
 const resourceKinds = {
     lineup: 'lineup', goal: 'analysis-definition', analysis: 'analysis', inverse: 'inverse-search',
-    kifu: 'kifu', batch: 'scenario', gear: 'content', comparison: 'content'
+    kifu: 'kifu', batch: 'scenario', gear: 'content', party: 'content', comparison: 'content'
 } as const;
 const browserKinds: Record<string, WorkspaceRow['kind']> = {
     lineup: 'lineup', 'analysis-definition': 'goal', analysis: 'analysis', 'inverse-search': 'inverse',

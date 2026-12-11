@@ -61,6 +61,59 @@ const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
 const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
+export function generateFighter(p: Participant, catalog: Catalog, includeNote = false): string {
+    const def = catalog.units.find(unit => unit.id === p.definition);
+    if (!def) throw new Error(`${p.id}의 캐릭터 정의 ${p.definition}이 없습니다. 라이브러리에서 추가하거나 콘텐츠 파일을 가져오세요.`);
+    if (def.growthRange && p.stats.growth) {
+        const [minimum, maximum] = def.growthRange;
+        if (!nat.test(p.stats.growth) || Number(p.stats.growth) < minimum || Number(p.stats.growth) > maximum)
+            throw new Error(`${p.id}의 초월 단계는 ${minimum}~${maximum} 중에서 선택하세요.`);
+    }
+    const maxHp = p.stats.max_hp || def.defaults?.maxHp;
+    if (!maxHp || Number(maxHp) <= 0) throw new Error(`${p.id}의 최대 HP에 양수를 입력하세요.`);
+    if (Number(p.stats.hp || maxHp) < 1 || Number(p.stats.hp || maxHp) > Number(maxHp))
+        throw new Error(`${p.id}의 초기 HP는 1에서 최대 HP 사이여야 합니다.`);
+    if (Number(p.stats.speed || def.defaults?.speed || 0) <= 0)
+        throw new Error(`${p.id}의 속도에 양수를 입력하세요.`);
+    const fields = statFields.flatMap(([key]) => {
+        const raw = p.stats[key];
+        if (raw === undefined || raw === '') return [];
+        try {
+            return ['(' + key + ' ' + number(raw, integerFields.has(key) || key === 'ap' ? nat : decimalFields.has(key) ? decimal : ratio) + ')'];
+        } catch { throw new Error(`${p.id}의 ${statFields.find(([field]) => field === key)?.[1]} 입력을 확인하세요 · ${raw}`); }
+    });
+    if (p.imported) fields.push('(stat_source assembled)');
+    if (p.element) {
+        if (!['neutral', 'fire', 'water', 'earth', 'light', 'dark'].includes(p.element)) throw new Error('정의되지 않은 속성입니다.');
+        fields.push('(element ' + p.element + ')');
+    }
+    const levels = ordered(p.levels).map(skill => {
+        const configured = def.skills.find(row => row.id === skill);
+        const level = number(p.levels[skill], nat);
+        if (!configured || Number(level) < 1 || Number(level) > configured.maxLevel)
+            throw new Error(`${p.id}의 ${skill} 강화가 유효하지 않습니다. 스킬 강화 값을 다시 선택하세요.`);
+        return '(' + word(skill) + ' ' + level + ')';
+    });
+    if (levels.length) fields.push('(levels ' + levels.join(' ') + ')');
+    const equipment = p.equipment.map(id => {
+        if (p.sharedEquipment?.includes(id) && !catalog.equipment.some(row => row.id === id))
+            throw new Error(`${p.id}에 장착된 ${id}의 공통 장비 문서를 선택하거나 해당 장비 효과를 비활성화하세요.`);
+        const rank = p.equipmentRanks?.[id];
+        const qualifiers = [rank?.stars === undefined ? '' : `(stars ${number(String(rank.stars), nat)})`,
+            rank?.enhancement === undefined ? '' : `(enhancement ${number(String(rank.enhancement), nat)})`].filter(Boolean);
+        return qualifiers.length ? `(${word(id)} ${qualifiers.join(' ')})` : word(id);
+    });
+    if (equipment.length) fields.push('(equipment ' + equipment.join(' ') + ')');
+    for (const [name, values] of [['immunity', p.immunity], ['restriction', p.restrictions]] as const) {
+        if (values.length) fields.push('(' + name + ' ' + values.map(word).join(' ') + ')');
+    }
+    const fighter = '(fighter ' + [word(p.id), word(p.definition), word(p.team), ...fields].join(' ') + ')';
+    if (!includeNote) return fighter;
+    if (!p.imported) return '  ' + fighter;
+    const { progress, version, complete } = p.imported;
+    const safe = (value: string) => value.replace(/[^A-Za-z0-9._-]/g, '_');
+    return `  ; OUTERPLANE ${safe(version.resource)} / ${safe(version.hash)} · Lv ${progress.effectiveLevel} · TransStar ${progress.transcendence} · ${complete ? 'FormulaDerived' : 'FormulaDerived partial'}\n  ${fighter}`;
+}
 export function generateScenario(draft: Draft, catalog: Catalog, reserved: string[] = []): Document {
     if (!draft.participants.length) throw new Error('참가 객체를 추가하세요.');
     const teams = new Set(draft.teams.map(word));
@@ -70,57 +123,8 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     const seed = number(draft.seed, nat), limit = number(draft.limit, nat);
     if (BigInt(seed) > 18446744073709551615n || BigInt(limit) > 250n) throw new Error('Seed 또는 턴 한도를 확인하세요.');
     const fighters = draft.participants.map(p => {
-        const def = catalog.units.find(unit => unit.id === p.definition);
-        if (!def) throw new Error(`${p.id}의 캐릭터 정의 ${p.definition}이 없습니다. 라이브러리에서 추가하거나 콘텐츠 파일을 가져오세요.`);
-        if (def.growthRange && p.stats.growth) {
-            const [minimum, maximum] = def.growthRange;
-            if (!nat.test(p.stats.growth) || Number(p.stats.growth) < minimum || Number(p.stats.growth) > maximum)
-                throw new Error(`${p.id}의 초월 단계는 ${minimum}~${maximum} 중에서 선택하세요.`);
-        }
         if (!teams.has(p.team)) throw new Error(`${p.id}의 진영 ${p.team}을 찾을 수 없습니다. 편성의 진영 설정을 확인하세요.`);
-        const maxHp = p.stats.max_hp || def.defaults?.maxHp;
-        if (!maxHp || Number(maxHp) <= 0) throw new Error(`${p.id}의 최대 HP에 양수를 입력하세요.`);
-        if (Number(p.stats.hp || maxHp) < 1 || Number(p.stats.hp || maxHp) > Number(maxHp))
-            throw new Error(`${p.id}의 초기 HP는 1에서 최대 HP 사이여야 합니다.`);
-        if (Number(p.stats.speed || def.defaults?.speed || 0) <= 0)
-            throw new Error(`${p.id}의 속도에 양수를 입력하세요.`);
-        const fields = statFields.flatMap(([key]) => {
-            const raw = p.stats[key];
-            if (raw === undefined || raw === '') return [];
-            try {
-                return ['(' + key + ' ' + number(raw, integerFields.has(key) || key === 'ap' ? nat : decimalFields.has(key) ? decimal : ratio) + ')'];
-            } catch { throw new Error(`${p.id}의 ${statFields.find(([field]) => field === key)?.[1]} 입력을 확인하세요 · ${raw}`); }
-        });
-        if (p.imported) fields.push('(stat_source assembled)');
-        if (p.element) {
-            if (!['neutral', 'fire', 'water', 'earth', 'light', 'dark'].includes(p.element)) throw new Error('정의되지 않은 속성입니다.');
-            fields.push('(element ' + p.element + ')');
-        }
-        const levels = ordered(p.levels).map(skill => {
-            const configured = def.skills.find(row => row.id === skill);
-            const level = number(p.levels[skill], nat);
-            if (!configured || Number(level) < 1 || Number(level) > configured.maxLevel)
-                throw new Error(`${p.id}의 ${skill} 강화가 유효하지 않습니다. 스킬 강화 값을 다시 선택하세요.`);
-            return '(' + word(skill) + ' ' + level + ')';
-        });
-        if (levels.length) fields.push('(levels ' + levels.join(' ') + ')');
-        const equipment = p.equipment.map(id => {
-            if (p.sharedEquipment?.includes(id) && !catalog.equipment.some(row => row.id === id))
-                throw new Error(`${p.id}에 장착된 ${id}의 공통 장비 문서를 선택하거나 해당 장비 효과를 비활성화하세요.`);
-            const rank = p.equipmentRanks?.[id];
-            const qualifiers = [rank?.stars === undefined ? '' : `(stars ${number(String(rank.stars), nat)})`,
-                rank?.enhancement === undefined ? '' : `(enhancement ${number(String(rank.enhancement), nat)})`].filter(Boolean);
-            return qualifiers.length ? `(${word(id)} ${qualifiers.join(' ')})` : word(id);
-        });
-        if (equipment.length) fields.push('(equipment ' + equipment.join(' ') + ')');
-        for (const [name, values] of [['immunity', p.immunity], ['restriction', p.restrictions]] as const) {
-            if (values.length) fields.push('(' + name + ' ' + values.map(word).join(' ') + ')');
-        }
-        const fighter = '  (fighter ' + [word(p.id), word(p.definition), word(p.team), ...fields].join(' ') + ')';
-        if (!p.imported) return fighter;
-        const { progress, version, complete } = p.imported;
-        const safe = (value: string) => value.replace(/[^A-Za-z0-9._-]/g, '_');
-        return `  ; OUTERPLANE ${safe(version.resource)} / ${safe(version.hash)} · Lv ${progress.effectiveLevel} · TransStar ${progress.transcendence} · ${complete ? 'FormulaDerived' : 'FormulaDerived partial'}\n${fighter}`;
+        return generateFighter(p, catalog, true);
     });
     if (new Set(draft.participants.map(row => row.team)).size !== 2)
         throw new Error('전투를 구성하려면 참가자가 있는 진영이 정확히 두 개여야 합니다.');

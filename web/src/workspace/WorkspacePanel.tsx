@@ -19,7 +19,7 @@ type Props = {
     compare: (value: Comparison) => void;
     replay: (value: Extract<Payload, { kind: 'batch' }>) => Promise<void>;
     captureBatchEntry: (value: Extract<Payload, { kind: 'batch' }>) => Promise<Payload>;
-    analyze: (request: Extract<Request, { op: 'analyze_conditions' | 'inverse_search' }>) => Promise<Payload | undefined>;
+    analyze: (request: Extract<Request, { op: 'analyze_conditions' | 'inverse_search' | 'optimize_party' }>) => Promise<Payload | undefined>;
     repository?: WorkspaceRepository;
     place: WorkspacePlace;
     setPlace: (value: WorkspacePlace) => void;
@@ -40,6 +40,8 @@ function describe(value: Payload) {
     if (value.kind === 'goal') return value.request.goals.map(x => x.name).join(', ');
     if (value.kind === 'inverse') return '후보 ' + value.result.candidates.length + '개 · 격자 내 최소 증명 ' +
         (value.result.isProvenMinimumOnGrid ? '됨' : '안 됨');
+    if (value.kind === 'party') return '평가 ' + value.result.evaluatedCount + '개 · 미탐색 ' + value.result.untestedCount +
+        '개 · 최적성 ' + (value.result.isProvenOptimal ? '증명됨' : '미증명');
     if (value.kind === 'gear') return '평가 ' + value.result.candidates.length + '개 · 합법 배정 ' + value.result.legalAssignments +
         '개 · 최적성 ' + (value.result.isProvenOptimal ? '증명됨' : '미증명') + ' · 계정/장비 인스턴스 ID는 별칭';
     if (value.kind === 'kifu') return 'Seed ' + value.record.seed + ' · 기록 행동 ' + Object.keys(value.record.nodes).length + '개';
@@ -101,7 +103,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
         setNotice(''); setProblem(''); setListing(true);
     }
     function addRow({ info }: StoredEntry) {
-        const row: WorkspaceRow = place === 'server' && (info.kind === 'gear' || info.kind === 'comparison')
+        const row: WorkspaceRow = place === 'server' && (info.kind === 'gear' || info.kind === 'party' || info.kind === 'comparison')
             ? { ...info, kind: 'archive' } : info;
         setRows(previous => sortRows([...previous.filter(item => item.id !== info.id), row]));
     }
@@ -155,7 +157,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     function runSaved(item: Entry) {
         return operation(async () => {
             const value = item.payload;
-            if (value.kind === 'goal' || value.kind === 'analysis' || value.kind === 'inverse') {
+            if (value.kind === 'goal' || value.kind === 'analysis' || value.kind === 'inverse' || value.kind === 'party') {
                 const result = await analyze(value.kind === 'goal' ? value.request : value.result.input);
                 if (!result) throw new Error('저장된 입력을 실행할 수 없습니다. Runtime 오류를 확인하세요.');
                 setRerun(result); setNotice('저장된 원본 문서와 분석 조건으로 실행했습니다. 기존 결과는 변경하지 않았습니다.');
@@ -233,9 +235,9 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
                     create(opened.payload, (opened.info.name + ' 복제').slice(0, 100), opened.info.description))}>복제</Button>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => download(opened))}>작업 JSON 내보내기</Button>
-                {opened.payload.kind !== 'gear' && <Button variant="outline" size="compact" disabled={locked}
+                {opened.payload.kind !== 'gear' && opened.payload.kind !== 'party' && <Button variant="outline" size="compact" disabled={locked}
                     onClick={() => void openSaved(opened)}>원본 작업 열기</Button>}
-                {['goal','analysis','inverse','batch'].includes(opened.payload.kind)
+                {['goal','analysis','inverse','party','batch'].includes(opened.payload.kind)
                     && <Button size="compact" disabled={locked} onClick={() => void runSaved(opened)}>저장 입력으로 재실행</Button>}
             </div>
             {conflict && <div className="builder-fields" aria-label="서버 저장 충돌 해결">
@@ -269,7 +271,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 })}>편집한 목표를 별도 저장</Button>
             </details>}
             {rerun && <p aria-label="재실행 결과">{describe(rerun)}</p>}
-            {['goal', 'analysis', 'inverse','gear'].includes(opened.payload.kind) && <details>
+            {['goal', 'analysis', 'inverse','gear','party'].includes(opened.payload.kind) && <details>
                 <summary>저장 분석 입력·결과</summary><pre>{JSON.stringify(opened.payload, null, 2)}</pre>
             </details>}
         </section>}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { analyzeConditionsSchema, analysisConditionsResult, inverseResult, gearResult, documentListSchema, eventSchema, outcomeSchema, stateSchema,
+import { analyzeConditionsSchema, analysisConditionsResult, inverseResult, gearResult, partyResult, documentListSchema, eventSchema, outcomeSchema, stateSchema,
     type Document, type GearOptimizationResult } from '../contracts/protocol';
+import { redactParty } from '../scenario-builder/partyModel';
 import { draftSchema } from '../scenario-builder/draft';
 import { fromBatch, fromKifu, type Run } from '../simulator/compare';
 import { kifuSchema } from '../simulator/kifu';
@@ -9,7 +10,7 @@ import { snapshotSchema } from '../simulator/model';
 export const maxBytes = 20_000_000;
 export const workspaceFormat = 'battlelab-local-workspace';
 export const labels = { lineup: '편성 및 문서', goal: '목표·제약', analysis: '목표 분석', inverse: '스탯 역탐색',
-    gear: '장비 최적화 요약', kifu: '전투 기보', batch: '일괄 실행', comparison: '실행 비교' } as const;
+    gear: '장비 최적화 요약', party: '파티 최적화', kifu: '전투 기보', batch: '일괄 실행', comparison: '실행 비교' } as const;
 const kind = z.enum(Object.keys(labels) as [keyof typeof labels, ...(keyof typeof labels)[]]);
 const versions = z.object({ workspace: z.literal(1), protocol: z.literal(1), engine: z.string().optional(), content: z.string().optional() });
 export const infoSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(100),
@@ -29,6 +30,7 @@ const payload = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('analysis'), result: analysisConditionsResult }),
     z.object({ kind: z.literal('inverse'), result: inverseResult }),
     z.object({ kind: z.literal('gear'), result: gearResult }),
+    z.object({ kind: z.literal('party'), result: partyResult }),
     z.object({ kind: z.literal('kifu'), record: kifuSchema }),
     z.object({ kind: z.literal('batch'), run: batchRun }),
     comparison
@@ -93,6 +95,7 @@ export function safePayload(value: unknown): Payload {
     const checked = payload.safeParse(value);
     if (!checked.success) fail('지원하는 작업 자료 형식이 아니거나 필수 필드가 손상되었습니다.');
     const parsed = checked.data!;
+    if (parsed.kind === 'party') return { ...parsed, result: redactParty(parsed.result) };
     if (parsed.kind === 'gear') return { ...parsed, result: redactGear(parsed.result) };
     if (parsed.kind === 'comparison') return { ...parsed, runs: parsed.runs.map(canonicalRun) as [Run, Run] };
     if (parsed.kind === 'batch') return { ...parsed, run: canonicalRun(parsed.run) as typeof parsed.run };
@@ -133,9 +136,10 @@ export function imported(value: unknown, documents: Document[]): { payload: Payl
             documents: selected[0].documents, goals: result.goals, constraints: result.constraints, horizon: { maxDepth: 0 } }) : undefined;
         return { payload: safePayload({ kind: 'comparison', runs: selected, goal, verdicts: result.verdicts }) };
     }
-    if (source.format === 'battlelab-gear-optimization') supportedVersion(source);
+    if (source.format === 'battlelab-gear-optimization' || source.format === 'battlelab-party-optimization') supportedVersion(source);
     // Never persist the supplied request copy with a result. A5's validated response input omits inventory.
     const result = object(source.result ?? source);
+    if (result.kind === 'party_optimization') return { payload: safePayload({ kind: 'party', result }) };
     if (result.kind === 'gear_optimization') return { payload: safePayload({ kind: 'gear', result }) };
     if (result.kind === 'analysis_conditions') return { payload: safePayload({ kind: 'analysis', result }) };
     if (result.kind === 'inverse_search') return { payload: safePayload({ kind: 'inverse', result }) };

@@ -1,0 +1,7 @@
+.party-analysis > section { display: grid; gap: .7rem; padding-block: .6rem; }
+.party-analysis fieldset { min-width: 0; border: 1px solid var(--border); border-radius: .4rem; padding: .65rem; margin-block: .4rem; }
+.party-slot { padding-block: .4rem; }
+.party-slot input, .party-analysis input[type='checkbox'] { margin-inline-end: .35rem; }
+.party-results { max-height: 14rem; overflow: auto; }
+.party-results button { text-align: start; padding: .3rem; }
+.party-results button[aria-pressed='true'] { font-weight: bold; text-decoration: underline; }
