@@ -3,6 +3,7 @@ import { Button } from '../shared/ui';
 import { exact } from '../simulator/model';
 import type { Catalog, Document, GearOptimizationRequest as Request, GearOptimizationResult as Result, ImportRequest, OuterplaneImport } from '../contracts/protocol';
 import { ownedParticipant, type Draft } from './draft';
+import { activeAssembledOverrides } from './training';
 import { assignedInventory, type GearCandidate } from './gearApply';
 import type { GearGoal } from './GoalAnalysis';
 
@@ -34,6 +35,8 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
     const [editor, setEditor] = useState(0);
     const [reassign, setReassign] = useState(false);
     const [fixed, setFixed] = useState<string[]>([]);
+    const [presetLimit, setPresetLimit] = useState('8');
+    const [preserveSet, setPreserveSet] = useState(true);
     const [filter, setFilter] = useState({ set: '', stars: '', rank: '', option: '', owner: '' });
     const [policy, setPolicy] = useState<'first_legal' | 'recorded' | 'priorities'>('first_legal');
     const [extraConstraints, setExtraConstraints] = useState<GearGoal['goals']>([]);
@@ -69,6 +72,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
         const id = mapping[actor.id];
         return id && byId(id)?.contentId === actor.definition ? [{ actorId: actor.id, characterId: id }] : [];
     });
+    const overriddenActors = draft.participants.filter(actor => mapping[actor.id] && activeAssembledOverrides(actor).length);
     const ownerName = (id: string | null) => id ? byId(id)?.name ?? '보유 캐릭터' : '미장착';
     const itemLabel = (id: string | null) => {
         if (!id) return '빈 슬롯';
@@ -83,12 +87,30 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
             (byId(owner(slot))?.contentId === 'core-fusion-lisha' && item.definitionId === 2000005)) &&
         (!item.equippedTo || item.equippedTo === owner(slot) || (reassign && equippedInMovableSlot(item)));
     const target = slots[editor];
-    const filtered = target ? items.filter(item => eligible(item, target) && (!filter.set || item.set === filter.set) &&
+    const inFilter = (item: Item) => (!filter.set || item.set === filter.set) &&
         (!filter.stars || String(item.stars) === filter.stars) && (!filter.rank || String(item.enhancement) === filter.rank) &&
         (!filter.option || item.mainOptions?.some(id => optionLabel(id).toLowerCase().includes(filter.option.trim().toLowerCase()))) &&
-        (!filter.owner || (filter.owner === 'unequipped' ? !item.equippedTo : item.equippedTo === filter.owner))) : [];
+        (!filter.owner || (filter.owner === 'unequipped' ? !item.equippedTo : item.equippedTo === filter.owner));
+    const filtered = target ? items.filter(item => eligible(item, target) && inFilter(item)) : [];
+    const currentGear = target && installed(target);
+    const targetItems = target ? items.filter(item => normalize(item.slot) === target.slot) : [];
+    const eligibleItems = target ? targetItems.filter(item => eligible(item, target)) : [];
+    const setAllowed = (item: Item) => !preserveSet || !currentGear?.set || item.set === currentGear.set;
+    const matched = filtered.filter(item => item !== currentGear && setAllowed(item)).sort((a, b) =>
+        Number(!!a.equippedTo) - Number(!!b.equippedTo) || (b.stars ?? 0) - (a.stars ?? 0) ||
+        (b.enhancement ?? 0) - (a.enhancement ?? 0));
+    const presetBaseline = currentGear ? [currentGear.itemId] : [null];
+    const fixedTarget = !!currentGear && fixed.includes(currentGear.itemId);
+    const permittedLimit = /^([1-9]|[1-2][0-9]|3[0-2])$/.test(presetLimit) ? Number(presetLimit) : 0;
+    const othersProduct = slots.reduce((count, slot, i) => count * (i === editor ? 1 : Math.max(slot.candidates.length, 1)), 1);
+    const previewLimit = Math.min(permittedLimit, Math.floor(4096 / othersProduct));
+    const preset = target && !fixedTarget && previewLimit > 0
+        ? [...presetBaseline, ...matched.slice(0, previewLimit - 1).map(item => item.itemId)] : [];
+    const product = slots.length ? slots.reduce((count, slot) => count * BigInt(slot.candidates.length), 1n) : 0n;
     const chosen = result && index !== undefined ? result.response.candidates[index] : undefined;
     const stale = !!result && (result.session !== session || JSON.stringify(result.before) !== JSON.stringify(draft) ||
+        JSON.stringify(result.request.actors) !== JSON.stringify(actors) ||
+        JSON.stringify(result.request.slots) !== JSON.stringify(slots) ||
         JSON.stringify(result.request.documents) !== JSON.stringify(documents) ||
         JSON.stringify(result.request.goals) !== JSON.stringify(goal?.goals) ||
         JSON.stringify(result.request.constraints) !== JSON.stringify(activeConstraints) ||
@@ -114,7 +136,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
 
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (!goal || !documents || !session || disabled) return;
+        if (!goal || !documents || !session || disabled || overriddenActors.length) return;
         setMessage(''); setResult(undefined); pick(undefined); setExportRaw(false);
         try {
             if (!actors.length || new Set(actors.map(row => row.characterId)).size !== actors.length)
@@ -176,7 +198,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                 const beforeMax = Number(actor.stats.max_hp || units.find(unit => unit.id === actor.definition)?.defaults?.maxHp);
                 const afterMax = Number(assembled.stats.max_hp);
                 const hp = actor.stats.hp && Number(actor.stats.hp) !== beforeMax ? String(Math.min(Number(actor.stats.hp), afterMax)) : undefined;
-                return { ...actor, stats: { ...actor.stats, ...assembled.stats, hp }, equipment: assembled.equipment,
+                return { ...actor, assembledBaseline: undefined, stats: { ...actor.stats, ...assembled.stats, hp }, equipment: assembled.equipment,
                     equipmentRanks: assembled.equipmentRanks, sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };
             });
             const after = { ...draft, participants };
@@ -250,10 +272,26 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                             <label>성급<input type="number" min={1} value={filter.stars} onChange={event => setFilter({ ...filter, stars: event.target.value })}/></label>
                             <label>강화<input type="number" min={0} value={filter.rank} onChange={event => setFilter({ ...filter, rank: event.target.value })}/></label>
                             <label>주옵션 스탯·ID<input type="search" value={filter.option} onChange={event => setFilter({ ...filter, option: event.target.value })}/></label>
-                            <label>현재 장착자<select value={filter.owner} onChange={event => setFilter({ ...filter, owner: event.target.value })}>
+                            <label>현재 장착자<select aria-label="현재 장착자" value={filter.owner} onChange={event => setFilter({ ...filter, owner: event.target.value })}>
                                 <option value="">전체</option><option value="unequipped">미장착</option>
                                 {characters.map(row => <option key={row.characterId} value={row.characterId}>{ownerName(row.characterId)} · {row.position}번</option>)}</select></label>
                         </div>
+                        <details>
+                            <summary>장비 후보 자동 제안</summary>
+                            <p>현재 장착 또는 빈 슬롯을 포함합니다. 필터를 통과한 미장착 장비부터, 같은 우선순위에서는 성급·강화 높은 순으로 제안합니다. 실제 스탯은 평가 전에는 알 수 없습니다.</p>
+                            <label>장비 제안 상한<input type="number" min={1} max={32} value={presetLimit} onChange={event => setPresetLimit(event.target.value)}/></label>
+                            <label><input type="checkbox" checked={preserveSet} onChange={event => setPreserveSet(event.target.checked)}/>현재 장착 장비의 세트 종류 유지</label>
+                            <p>같은 슬롯 {targetItems.length}개 · 고정/소유/전용 조건 제외 {targetItems.length - eligibleItems.length}개 · 세트·필터 제외 {eligibleItems.filter(item => item !== currentGear).length - matched.length}개 · 상한 밖 {Math.max(0, matched.length - Math.max(0, previewLimit - 1))}개</p>
+                            {fixedTarget ? <p>현재 장비가 고정되어 있습니다. 이 슬롯을 제거하거나 장비 고정을 해제하세요.</p> : null}
+                            {!permittedLimit ? <p>제안 상한은 1~32개입니다.</p> : null}
+                            {permittedLimit > 0 && !previewLimit ? <p>다른 슬롯의 후보를 줄여야 이 슬롯을 포함해 4096개 이하가 됩니다.</p> : null}
+                            {!!preset.length && <ul aria-label="장비 제안 미리보기">{preset.map(id => <li key={id ?? 'empty'}>{itemLabel(id)}</li>)}</ul>}
+                            <Button type="button" variant="outline" size="compact" disabled={!preset.length}
+                                onClick={() => setSlots(rows => rows.map((row, i) => i === editor ? { ...row, candidates: preset } : row))}>
+                                이 슬롯의 선택을 제안으로 교체
+                            </Button>
+                            <p className="muted">적용 뒤에도 자유롭게 선택·해제할 수 있습니다. 같은 세트 종류는 세트 효과를 보장하지 않습니다. 최적성은 실제 선택한 후보와 평가 설정에만 해당합니다.</p>
+                        </details>
                         <p className="muted">필터로 숨겨진 선택은 유지됩니다. 실제 탐색 후보는 아래 선택 목록으로 확인하세요. 정적 테이블에 표시명이 없는 주옵션은 원본 ID로 표시합니다.</p>
                         <ul>{target.candidates.map(id => <li key={id ?? 'empty'}>{itemLabel(id)}{' '}
                             <Button type="button" size="compact" variant="ghost" onClick={() => toggle(id, false)}>선택 해제</Button></li>)}</ul>
@@ -267,6 +305,8 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                 </fieldset>
                 <fieldset disabled={disabled || !inventory}>
                     <legend>분석 설정</legend>
+                    <p>후보 곱 {product.toString()}/4096 · 평가 예산 {limit}/128 (합법 배정 수와 미탐색 수는 실행 후 표시)</p>
+                    {product > 4096n && <p role="status">후보 선택을 해제하거나 슬롯별 제안 상한을 줄이세요.</p>}
                     <Button type="button" size="compact" variant="outline" disabled={!goal || activeConstraints.length >= 16}
                         onClick={() => goal && setExtraConstraints([...extraConstraints, ...goal.goals.map((row, i) => ({
                             ...row, name: `장비 제약 ${extraConstraints.length+i+1} · ${row.name}`
@@ -290,7 +330,8 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                     {mode === 'seed' ? <label>장비 Seed 목록<input value={seedList} placeholder={draft.seed} onChange={event => setSeeds(event.target.value)}/></label> :
                         <><label>정확 시도 한도<input value={attempts} onChange={event => setAttempts(event.target.value)}/></label>
                         <label>확률 분기 한도<input value={splits} onChange={event => setSplits(event.target.value)}/></label></>}
-                    <Button type="submit" disabled={!goal || !documents || !slots.length}>장비 배정 탐색</Button>
+                    {overriddenActors.length > 0 && <p className="notice" role="status">연결된 참가자에 가상 스탯이 있습니다. 장비 탐색은 조립값을 다시 계산하므로, 편성에서 가상값을 원복하거나 해당 참가자의 보유 캐릭터 연결을 해제하세요.</p>}
+                    <Button type="submit" disabled={!goal || !documents || !slots.length || overriddenActors.length > 0}>장비 배정 탐색</Button>
                 </fieldset>
             </form>
             {message && <p role="alert">{message}</p>}
@@ -307,7 +348,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                 {chosen && <Candidate candidate={chosen} baseline={result.response.baseline} itemLabel={itemLabel} ownerName={ownerName}/>}
                 <Button size="compact" disabled={disabled || stale || !!applied || !chosen || !Object.keys(chosen.stats).length}
                     onClick={() => void apply()}>선택한 장비 배정 적용</Button>
-                {stale && !applied && <p>편성 또는 목표가 바뀌었습니다. 적용하려면 다시 탐색하세요.</p>}
+                {stale && !applied && <p>편성, 목표 또는 후보가 바뀌었습니다. 적용하려면 다시 탐색하세요.</p>}
                 <Button size="compact" variant="outline" disabled={disabled || !canUndo} onClick={runBattle}>적용 편성으로 전투 실행</Button>
                 <Button size="compact" variant="outline" disabled={disabled || !canUndo} onClick={() => {
                     if (applied) { updateDraft(applied.before); setApplied(undefined); }

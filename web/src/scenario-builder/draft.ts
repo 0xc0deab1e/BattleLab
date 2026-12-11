@@ -12,6 +12,9 @@ export const statFields = [
 ] as const;
 const stats = z.partialRecord(z.enum(statFields.map(([key]) => key)), z.string());
 const participant = z.object({
+    preset: z.literal('training-dummy-v1').optional(),
+    assembledBaseline: z.object({ speed: z.string().optional(), attack: z.string().optional(), max_hp: z.string().optional(),
+        hp: z.string().optional() }).strict().optional(),
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),
     levels: z.record(z.string(), z.string()), equipment: z.array(z.string()),
     equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),

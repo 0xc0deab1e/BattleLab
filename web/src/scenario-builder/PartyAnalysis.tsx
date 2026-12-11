@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../shared/ui';
 import { exact } from '../simulator/model';
 import { readIndex } from '../content-library/library';
+import type { Entry } from '../content-library/manifest';
 import { partyRequest, type Catalog, type Document, type OuterplaneImport, type PartyOptimizationRequest as Request,
     type PartyOptimizationResult as Result } from '../contracts/protocol';
 import { emptyParticipant, generateFighter, ownedParticipant, statFields, type Draft, type Participant } from './draft';
@@ -14,6 +15,7 @@ type Props = {
     goal?: GearGoal; documents?: Document[]; catalog?: Catalog; draft: Draft; busy: boolean;
     source?: Participant; roster?: OuterplaneImport;
     loadContent: (definition: string, gear?: string[]) => Promise<boolean>;
+    loadPresetContent?: (entries: { definition: string; gear?: string[] }[]) => Promise<boolean>;
     run: (request: Request) => Promise<Result | undefined>; updateDraft: (draft: Draft) => void;
     runBattle: () => void; save: (file: string, source: string) => void; name: (id: string) => string;
 };
@@ -54,7 +56,7 @@ function Evidence({ row }: { row: CandidateResult }) {
     </>;
 }
 
-export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, roster, loadContent, run, updateDraft, runBattle, save, name }: Props) {
+export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, roster, loadContent, loadPresetContent, run, updateDraft, runBattle, save, name }: Props) {
     const [open, setOpen] = useState(false);
     const [searchTeam, setSearchTeam] = useState('');
     const team = draft.teams.includes(searchTeam) ? searchTeam : draft.teams[0];
@@ -63,9 +65,18 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
     const [assignments, setAssignments] = useState<Record<string, string[]>>({});
     const [pool, setPool] = useState<Candidate[]>([]);
     const [manual, editManual] = useState<Participant>();
-    const [library, setLibrary] = useState<{ id: string; name: string }[]>([]);
+    const [library, setLibrary] = useState<{ id: string; name: string; profile?: Entry['profile'] }[]>([]);
+    const [libraryGear, setLibraryGear] = useState<string[]>([]);
     const [libraryChoice, setLibraryChoice] = useState('');
     const [ownerPosition, setOwnerPosition] = useState('');
+    const [presetSlots, choosePresetSlots] = useState<string[]>([]);
+    const [presetCurrent, setPresetCurrent] = useState(true);
+    const [presetLimit, setPresetLimit] = useState('4');
+    const previousPreset = useRef(new Set<string>());
+    const [presetSearch, setPresetSearch] = useState('');
+    const [presetElement, setPresetElement] = useState('');
+    const [presetRole, setPresetRole] = useState('');
+    const [presetSkill, setPresetSkill] = useState('');
     const [partial, setPartial] = useState(false);
     const [identities, setIdentities] = useState<Record<string, string>>({});
     const [duplicates, setDuplicates] = useState<Request['duplicates']>('definition');
@@ -112,8 +123,11 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
         if (!open) return;
         let current = true;
         readIndex().then(index => {
-            if (current) setLibrary(index.packs.flatMap(pack => pack.entries.filter(row => row.kind === 'unit')
-                .map(row => ({ id: row.id, name: row.localizedNames?.ko ?? row.name }))));
+            if (!current) return;
+            const entries = index.packs.flatMap(pack => pack.entries);
+            setLibrary(entries.filter(row => row.kind === 'unit')
+                .map(row => ({ id: row.id, name: row.localizedNames?.ko ?? row.name, profile: row.profile })));
+            setLibraryGear(entries.filter(row => row.kind === 'equipment').map(row => row.id));
         }).catch(() => { /* Locally loaded catalog candidates still work. */ });
         return () => { current = false; };
     }, [open]);
@@ -156,6 +170,65 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
             .map(id => `${slot.actorId} → ${row.label}: 목표·제약 스킬 ${id} 없음`);
         return [...missingRecords, ...missingGoals];
     }));
+
+    const presetTargets = allies.filter(row => presetSlots.includes(row.id));
+    const fixedDefinitions = new Set(allies.filter(row => !presetSlots.includes(row.id)).map(row => row.definition));
+    const slotsCap = /^[1-9]$|^1[0-6]$/.test(presetLimit) && presetTargets.length > 0
+        ? Math.min(Number(presetLimit), Math.floor(256 ** (1 / presetTargets.length) + 1e-10)) : 0;
+    const complete = rosterRows.filter(row => row.complete);
+    const requirements = (row: typeof complete[number]) =>
+        (row.sharedEquipment ?? []).filter(id => row.equipment.includes(id));
+    const loadedUnits = new Set(catalog?.units.map(unit => unit.id));
+    const loadedGear = new Set(catalog?.equipment.map(item => item.id));
+    const libraryProfiles = new Map(library.map(row => [row.id, row]));
+    const gearIndex = new Set(libraryGear);
+    const ready = complete.filter(row => (loadedUnits.has(row.contentId!) || (loadPresetContent && libraryProfiles.has(row.contentId!))) &&
+        requirements(row).every(id => loadedGear.has(id) || (loadPresetContent && gearIndex.has(id))));
+    const elements = [...new Set(library.flatMap(row => row.profile ? [row.profile.element] : []))].sort();
+    const roles = [...new Set(library.flatMap(row => row.profile ? [row.profile.battleType] : []))].sort();
+    const profileOf = (row: typeof complete[number]) => libraryProfiles.get(row.contentId!)?.profile;
+    const searchKey = presetSearch.trim().toLocaleLowerCase('ko');
+    const baseMatches = ready.filter(row => (!searchKey || (row.name ?? row.contentId ?? '').toLocaleLowerCase('ko').includes(searchKey)) &&
+        (!presetElement || profileOf(row)?.element === presetElement) &&
+        (!presetRole || profileOf(row)?.battleType === presetRole) &&
+        (!presetSkill || catalog?.units.find(unit => unit.id === row.contentId)?.skills.some(skill => skill.id === presetSkill)));
+    const available = baseMatches.filter(row => duplicates !== 'definition' || !fixedDefinitions.has(row.contentId!));
+    const sortedOptions = [...available].sort((a, b) => (a.name ?? a.contentId ?? '').localeCompare(b.name ?? b.contentId ?? '', 'ko') ||
+        a.position - b.position);
+    const presetRows = presetTargets.map(row => ({ row, options: sortedOptions.slice(0, Math.max(0, slotsCap - Number(presetCurrent))) }));
+    const presetCounts = presetRows.map(({ options }) => options.length + Number(presetCurrent));
+    const presetProduct = presetCounts.length ? presetCounts.reduce((a, b) => a * b, 1) : 0;
+
+    async function assignPreset() {
+        if (!roster || !presetProduct || !slotsCap || !complete.length || disabled) return;
+        setPending(true);
+        setMessage('');
+        try {
+            const unique = [...new Map(presetRows.flatMap(({ options }) =>
+                options.map(row => [row.position, row] as const))).values()];
+            const builds = unique.map(row => ({ row, participant: ownedParticipant(row, roster.version, team, false) }));
+            if (loadPresetContent && !await loadPresetContent(builds.map(({ row, participant }) =>
+                ({ definition: participant.definition, gear: requirements(row) })))) throw new Error('후보 콘텐츠를 불러올 수 없습니다.');
+            if (latestRoster.current !== roster) throw new Error('보유 캐릭터 자료가 바뀌었습니다. 후보를 다시 제안하세요.');
+            const byPosition = new Map(builds.map(({ row, participant }) => [row.position, {
+                id: 'candidate-' + crypto.randomUUID(), instance: ownedAlias(row.position), participant,
+                label: `${row.name ?? name(participant.definition)} · 보유 ${ownedAlias(row.position).slice(6)}`
+            }]));
+            const kept = presetCurrent ? presetTargets.map(row => ({
+                id: 'candidate-' + crypto.randomUUID(), instance: 'copy:' + row.id, participant: structuredClone(row),
+                label: name(row.definition) + ' · 현재 설정'
+            })) : [];
+            const previous = previousPreset.current;
+            const next = [...byPosition.values(), ...kept];
+            previousPreset.current = new Set(next.map(row => row.id));
+            setPool(list => [...list.filter(row => !previous.has(row.id)), ...next]);
+            setReplace(presetTargets.map(row => row.id));
+            setAssignments(Object.fromEntries(presetRows.map(({ row, options }, index) =>
+                [row.id, [...(kept[index] ? [kept[index].id] : []), ...options.map(option => byPosition.get(option.position)!.id)]])));
+            setMessage('선택한 슬롯에 후보를 배정했습니다. 후보를 추가하거나 제외한 뒤 실행하세요.');
+        } catch (error) { setMessage((error as Error).message); }
+        finally { setPending(false); }
+    }
 
     async function submit(event: FormEvent) {
         event.preventDefault();
@@ -247,6 +320,41 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
                     <Button type="button" size="compact" variant="outline" disabled={!owned || !owned.complete && !partial}
                         onClick={() => void useOwned()}>보유 후보 추가</Button>
                 </div>
+                <details>
+                    <summary>보유 파티 후보 자동 제안</summary>
+                    <p>교체할 슬롯만 선택하세요. 나머지는 고정합니다. 완전 조립된 보유 캐릭터만 이름순으로 제안하며 목표와 행동 계획은 바꾸지 않습니다.</p>
+                    {!roster && <p>계정 가져오기에서 보유 캐릭터의 스탯을 먼저 조립하세요.</p>}
+                    <div className="builder-tools">
+                        {allies.map(row => <label key={row.id}><input type="checkbox" checked={presetSlots.includes(row.id)}
+                            onChange={event => choosePresetSlots(list => event.target.checked ? [...list, row.id] : list.filter(id => id !== row.id))}/>
+                            {name(row.definition)} ({row.id}) 제안 슬롯</label>)}
+                    </div>
+                    <div className="builder-tools">
+                        <label><input type="checkbox" checked={presetCurrent} onChange={event => setPresetCurrent(event.target.checked)}/>현재 편성을 후보에 포함</label>
+                        <label>후보 이름<input type="search" value={presetSearch} onChange={event => setPresetSearch(event.target.value)}/></label>
+                        <label>후보 속성<select value={presetElement} onChange={event => setPresetElement(event.target.value)}>
+                            <option value="">전체</option>{elements.map(value => <option key={value}>{value}</option>)}
+                        </select></label>
+                        <label>후보 역할<select value={presetRole} onChange={event => setPresetRole(event.target.value)}>
+                            <option value="">전체</option>{roles.map(value => <option key={value}>{value}</option>)}
+                        </select></label>
+                        <label>후보 보유 스킬<select value={presetSkill} onChange={event => setPresetSkill(event.target.value)}>
+                            <option value="">전체</option>
+                            {[...new Set(catalog?.units.flatMap(unit => unit.skills.map(skill => skill.id)) ?? [])].sort()
+                                .map(skill => <option key={skill}>{skill}</option>)}
+                        </select></label>
+                        <label>슬롯별 파티 제안 상한<input type="number" min={1} max={16} value={presetLimit} onChange={event => setPresetLimit(event.target.value)}/></label>
+                    </div>
+                    {presetSkill && <p className="muted">보유 스킬은 불러온 콘텐츠 정의에서만 확인합니다. 현재 편성 후보에는 이 필터를 적용하지 않습니다.</p>}
+                    <p>보유 {roster?.characters.length ?? 0}명 · 불완전/미지원 제외 {(roster?.characters.length ?? 0) - complete.length}명 · 정의 미등록/미로딩 제외 {complete.length - ready.length}명 · 필터 제외 {ready.length - baseMatches.length}명 · 고정 슬롯과 정의 중복 제외 {baseMatches.length - available.length}명</p>
+                    <p>제안 후보 곱 {presetProduct}/256 · 슬롯당 최대 {slotsCap}개 · 평가 예산 {combinations}/128</p>
+                    {!!presetRows.length && <ul aria-label="파티 제안 미리보기">{presetRows.map(({ row, options }) =>
+                        <li key={row.id}>{name(row.definition)} ({row.id}): {[...(presetCurrent ? ['현재 설정'] : []),
+                            ...options.map(option => option.name ?? option.contentId)].join(', ') || '후보 없음'} · 상한 밖 {available.length - options.length}명</li>)}</ul>}
+                    <Button type="button" variant="outline" size="compact" disabled={!presetProduct || !complete.length}
+                        onClick={() => void assignPreset()}>선택한 슬롯과 후보를 제안으로 교체</Button>
+                    <p className="muted">제안 적용 뒤 개별 후보를 수정할 수 있습니다. 장비·스탯의 조립값을 유지합니다. 합법 배정 수와 최적성은 선택한 후보의 실행 결과에만 해당합니다.</p>
+                </details>
                 {candidates.length > 0 && <ul>{candidates.map((row, i) => <li key={row.id}>
                     <span>후보 {i + 1} · {row.label} · SPD {row.participant.stats.speed || '기본값'} · 성장 {row.participant.stats.growth || '기본값'}</span>{' '}
                     <Button type="button" size="compact" variant="ghost" onClick={() => setPool(list => list.filter(candidate => candidate.id !== row.id))}>후보 {i + 1} 제거</Button>
@@ -256,7 +364,7 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
                 <fieldset disabled={disabled}>
                     <legend>교체 슬롯과 탐색 설정</legend>
                     <div className="builder-tools">
-                        <label>탐색 진영<select aria-label="탐색 진영" value={team} onChange={event => { setSearchTeam(event.target.value); setReplace([]); setAssignments({}); }}>
+                        <label>탐색 진영<select aria-label="탐색 진영" value={team} onChange={event => { setSearchTeam(event.target.value); setReplace([]); setAssignments({}); choosePresetSlots([]); }}>
                             {draft.teams.map(side => <option key={side}>{side}</option>)}
                         </select></label>
                         <label>중복 정책<select aria-label="중복 정책" value={duplicates} onChange={event => setDuplicates(event.target.value as Request['duplicates'])}>

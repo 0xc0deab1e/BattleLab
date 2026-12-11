@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyPartyUi } from './verify-party-ui.mjs';
+import { verifyAssembledCards } from './verify-assembled-cards.mjs';
 import { verifyExecutionLocationUi } from './verify-execution-location-ui.mjs';
+import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { browserHost } from './execution-hosts.mjs';
 
 const fixture = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -87,7 +89,10 @@ try {
         await execution.server.close();
         await execution.wasm.close();
     });
+    await verifyAssembledCards(browser, host.resolvedUrls.local[0]);
     await verifyExecutionLocationUi(browser, host.resolvedUrls.local[0]);
+    await verifyTrainingUi(browser, host.resolvedUrls.local[0]);
+    await verifyTrainingUi(browser, host.resolvedUrls.local[0], 'server');
     await verifyPartyUi(browser, host.resolvedUrls.local[0], input => native.request(input));
     console.log('Chromium WASM, HTTP Native and Console agree on seven requests, Relay steps and SQLite replay.');
 } finally {
