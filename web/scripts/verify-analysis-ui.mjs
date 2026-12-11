@@ -18,7 +18,11 @@ export function santaDraft(success) {
     return {
         version: 1, seed: '77', limit: '4', teams: ['blue', 'red'],
         libraryRoots: ['outerplane/santa-sweetheart-luna', 'outerplane/delta', 'synthetic/reserve'],
-        participants: actors.map(a => a.id !== 'santa' || success ? a : { ...a, stats: { ...a.stats, ap: '149' } }),
+        participants: actors.map(template => {
+            const actor = structuredClone(template);
+            if (!success && actor.id === 'santa') actor.stats.ap = '149';
+            return actor;
+        }),
         actions: [
             ['santa', 'gifty-holiday', '0'], ['delta', 'forbidden-technique', '0'],
             ['santa', 'santa-cannon', success ? '3' : '0'], success ? ['santa', 'gifty-holiday', '0'] : ['delta', 'delta-burst', '0']
