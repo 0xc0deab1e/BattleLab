@@ -38,6 +38,13 @@ function finite(s: string, min: number, max: number, integral = false) {
     return n;
 }
 
+function percentageThreshold(raw: string): Rational {
+    finite(raw, 0.000001, 100);
+    const [whole, fraction = ''] = raw.trim().split('.');
+    return { numerator: BigInt(whole + fraction).toString(),
+        denominator: (100n * 10n ** BigInt(fraction.length)).toString() };
+}
+
 function parseVariables(axes: Axis[], actors: GoalActor[]): Variable[] {
     const variables = axes.map(axis => {
         const actor = actors.find(a => a.id === axis.actorId);
@@ -136,7 +143,7 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
         try {
             const variables = parseVariables(visibleAxes, actors);
             const input = { op: 'inverse_search' as const, documents, variables, ...goal, constraints,
-                minSuccess: finite(minSuccess, 0.000001, 100) / 100 };
+                minSuccess: percentageThreshold(minSuccess) };
             const budget = { maxNodes: finite(nodes, 1, 5000, true), maxCombinations: finite(combinations, 1, 256, true) };
             const common = { ...input, policy: policy === 'priorities' ? buildPriorities(priorities, actors) : { kind: policy } };
             request = mode === 'seed'

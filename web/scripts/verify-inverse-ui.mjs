@@ -117,6 +117,11 @@ export async function verifyInverseUi(browser, url, native, init) {
         const exact = await checkExport();
         assert.deepEqual(exact.result.minimumObserved, ['3', '230']);
         assert.deepEqual(exact.request.variables[0].range, { start: 1, end: 5, step: 2 });
+        await fill('성공 기준 (%)', '80.000001');
+        await search();
+        await result.getByText(/확인된 최소 후보: 5 \/ 230/).waitFor();
+        const narrow = await checkExport();
+        assert.deepEqual(narrow.request.minSuccess, { numerator: '80000001', denominator: '100000000' });
         await fill('기준값', '4', goal);
         await button('현재 목표를 제약으로 복사', inverse).click();
         await fill('기준값', '3', goal);
