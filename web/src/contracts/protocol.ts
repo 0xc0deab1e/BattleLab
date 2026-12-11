@@ -324,7 +324,7 @@ const partyFields = {
         id: z.string(), definitionId: z.string(), instanceId: z.string().optional(), fighter: z.string().min(1).max(8192)
     })).min(1).max(16) })).min(1).max(6)
 };
-const partyRequest = z.discriminatedUnion('mode', [
+export const partyRequest = z.discriminatedUnion('mode', [
     gearModes.seed.omit({ actors: true }).extend(partyFields),
     gearModes.exact.omit({ actors: true }).extend(partyFields)
 ]);
@@ -336,7 +336,7 @@ const partyCandidate = gearCandidate.omit({ assignment: true, changes: true, sta
         candidateId: z.string(), beforeInstanceId: z.string().nullable(), afterInstanceId: z.string().nullable() })),
     verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded', 'execution_error'])
 });
-const partyResult = z.object({ kind: z.literal('party_optimization'), engine: z.string(), input: partyRequest,
+export const partyResult = z.object({ kind: z.literal('party_optimization'), engine: z.string(), input: partyRequest,
     baseline: partyCandidate, candidates: z.array(partyCandidate), slotProduct: z.int(), legalAssignments: z.int(),
     evaluatedCount: z.int(), completedCount: z.int(), untestedCount: z.int(), untested: z.array(partyAssignment),
     budgetExhausted: z.boolean(), bestIndex: z.int().nullable(), isProvenOptimal: z.boolean()

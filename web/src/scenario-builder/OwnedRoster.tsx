@@ -10,11 +10,12 @@ type Props = {
     side: string;
     request: (input: ImportRequest) => Promise<OuterplaneImport | undefined>;
     add: (row: OwnedCharacter, version: OuterplaneImport['version'], allowPartial: boolean) => void;
+    rosterChanged?: (value: OuterplaneImport) => void;
     inventoryChanged: (value?: { input: ImportRequest; result: OuterplaneImport }) => void;
     fail: (message: string) => void;
 };
 
-export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged, fail }: Props) {
+export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged, rosterChanged, fail }: Props) {
     const [result, setResult] = useState<OuterplaneImport>();
     const [selected, setSelected] = useState<number>();
     const [pending, setPending] = useState(false);
@@ -42,6 +43,7 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
             setRevision(++currentRevision.current);
             latest.current = input;
             setResult(response);
+            rosterChanged?.(response);
             inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
             if (replace) {
                 setObservations({});

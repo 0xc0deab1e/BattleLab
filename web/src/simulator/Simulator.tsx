@@ -51,6 +51,7 @@ export function Simulator() {
     const [currentGoal, setCurrentGoal] = useState<Extract<Payload, { kind: 'goal' }>>();
     const [currentAnalysis, setCurrentAnalysis] = useState<Extract<Payload, { kind: 'analysis' }>>();
     const [workspacePlace, setWorkspacePlace] = useState<WorkspacePlace>('local');
+    const [currentParty, setCurrentParty] = useState<Extract<Payload, { kind: 'party' }>>();
     const [currentGear, setCurrentGear] = useState<Extract<Payload, { kind: 'gear' }>>();
     const [currentInverse, setCurrentInverse] = useState<Extract<Payload, { kind: 'inverse' }>>();
     const [comparison, setComparison] = useState<Comparison>();
@@ -69,7 +70,7 @@ export function Simulator() {
             setView('battle'); setSmallPane('battle');
             await store.openArchivedBatch(value.run.snapshot); return;
         }
-        if (value.kind === 'gear') return;
+        if (value.kind === 'gear' || value.kind === 'party') return;
         const documents = value.kind === 'lineup' ? value.documents : value.kind === 'goal' ? value.request.documents : value.result.input.documents;
         if (!window.confirm('현재 탭의 편집 문서를 저장된 작업의 문서로 바꾸시겠습니까? 저장 목록은 변경하지 않습니다.')) return;
         await store.loadWorkspace('', documents);
@@ -210,6 +211,10 @@ export function Simulator() {
                         const result = await store.query(request);
                         if (result?.kind === 'inverse_search') { setCurrentInverse({ kind: 'inverse', result }); return result; }
                     }}
+                    optimizeParty={async request => {
+                        const result = await store.query(request);
+                        if (result?.kind === 'party_optimization') { setCurrentParty({ kind: 'party', result }); return result; }
+                    }}
                     optimizeGear={async request => {
                         const result = await store.query(request);
                         if (result?.kind === 'gear_optimization') { setCurrentGear({ kind: 'gear', result }); return result; }
@@ -250,7 +255,7 @@ export function Simulator() {
             {view === 'workspace' && <WorkspacePanel documents={s.documents} busy={busy} place={workspacePlace} setPlace={setWorkspacePlace}
                 active={{
                     lineup: { kind: 'lineup', draft, documents: s.documents },
-                    goal: currentGoal, analysis: currentAnalysis, inverse: currentInverse, gear: currentGear, comparison,
+                    goal: currentGoal, analysis: currentAnalysis, inverse: currentInverse, gear: currentGear, party: currentParty, comparison,
                     kifu: s.record ? { kind: 'kifu', record: s.record } : undefined,
                     batch: batch?.kind === 'batch' ? { kind: 'batch', run: batch } : undefined
                 }}
@@ -264,6 +269,7 @@ export function Simulator() {
                 }} analyze={async request => {
                     const result = await store.query(request);
                     if (result?.kind === 'analysis_conditions') { const value = { kind: 'analysis', result } as const; setCurrentAnalysis(value); return value; }
+                    if (result?.kind === 'party_optimization') { const value = { kind: 'party', result } as const; setCurrentParty(value); return value; }
                     if (result?.kind === 'inverse_search') { const value = { kind: 'inverse', result } as const; setCurrentInverse(value); return value; }
                 }}/>}
             <div hidden={view !== 'analysis'}>
