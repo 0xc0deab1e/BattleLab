@@ -96,6 +96,17 @@ type RuntimeSession() =
         { Definitions = scenario.Units |> List.map (fun u -> u.Input.Participant.Combatant.Id,u.DefinitionId) |> Map.ofList
           Seed = scenario.Seed; Limit = scenario.MaxTurns; Presentation = presentation }
 
+    let validateDepth (source: string) =
+        let mutable depth = 0
+        let mutable comment = false
+        for c in source do
+            if c = '\n' || c = '\r' then comment <- false
+            elif c = ';' then comment <- true
+            elif not comment && c = '(' then
+                depth <- depth + 1
+                if depth > 128 then fail "document_limit" "DSL nesting exceeds 128 levels."
+            elif not comment && c = ')' then depth <- max (depth - 1) 0
+
     let documents (request: JsonObject) =
         let documents = items "documents" request
         if documents.IsEmpty || documents.Length > DslLimits.maxDocuments then
@@ -106,16 +117,7 @@ type RuntimeSession() =
                 text "file" node, text "source" node)
         if sources |> List.sumBy (snd >> String.length) > maxSourceChars then
             fail "document_limit" "Combined document text exceeds 250,000 characters."
-        for _,source in sources do
-            let mutable depth = 0
-            let mutable comment = false
-            for c in source do
-                if c = '\n' || c = '\r' then comment <- false
-                elif c = ';' then comment <- true
-                elif not comment && c = '(' then
-                    depth <- depth + 1
-                    if depth > 128 then fail "document_limit" "DSL nesting exceeds 128 levels."
-                elif not comment && c = ')' then depth <- max (depth - 1) 0
+        for _,source in sources do validateDepth source
         sources
 
     let compile result =
@@ -127,11 +129,13 @@ type RuntimeSession() =
             raise(RequestError(d.Code,d.Message,location))
         | Ok output -> output
 
-    let load request =
-        match documents request |> Dsl.loadMany |> compile with
+    let checkScenario (scenario: Scenario) =
+        match scenario with
         | scenario when scenario.MaxTurns > maxTurns || scenario.Units.Length > maxUnits ->
             fail "scenario_limit" "Runtime supports at most 250 turns and 32 units."
         | scenario -> scenario
+
+    let load request = documents request |> Dsl.loadMany |> compile |> checkScenario
 
     let diagnose (request: JsonObject) =
         let count (key: string) minimum maximum (node: JsonObject) =
@@ -352,6 +356,12 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "optimize_party" ->
+                        let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
+                        let scenario = checkScenario scenario
+                        measure "analysisMs" (fun () ->
+                            try PartyProtocol.run engineVersion validateDepth scenario assemble request
+                            with AnalysisProtocolError message -> fail "invalid_analysis" message)
                     | "optimize_gear" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         measure "analysisMs" (fun () ->
