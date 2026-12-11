@@ -2,7 +2,7 @@
 
 `BattleLab.Outerplane`은 정적 정의, 보유·성장·장착 상태, 계산 결과를 분리한다. Native Runtime과 WASM은 같은 모듈에 JSON 문자열과 기대 버전을 전달한다. 브라우저 시나리오 빌더의 **OUTERPLANE 계정 가져오기**에서 로컬 정적 테이블과 계정 JSON을 선택할 수 있다.
 
-[Gear Solver 로컬 스냅샷의 호환 범위와 검증](OUTERPLANE_D25_LOCAL_SNAPSHOT.md)은 별도로 기록한다.
+[Gear Solver 로컬 스냅샷의 호환 범위와 검증](OUTERPLANE_D25_LOCAL_SNAPSHOT.md)은 별도로 기록한다. 스탯 조립 후에는 [게임 화면 스탯 대조](OUTERPLANE_D34_STAT_COMPARISON.md)에서 수동 관측이나 별도 관측 JSON과 비교할 수 있다.
 
 가져온 계정 자료와 전체 보유 목록은 현재 탭 메모리에 둔다. 편성에 추가한 참가자는 조립된 스탯, 유효 레벨, 내부 초월 단계, 실제 표시 성급, 스킬 강화, 장착 정보와 계산 근거를 초안에 복사한다. 기보의 실행 원본은 생성된 DSL과 사용한 콘텐츠 문서로 재현한다. 실행 원본에는 계정 파일, 인스턴스 ID, 전체 인벤토리가 들어가지 않는다.
 
