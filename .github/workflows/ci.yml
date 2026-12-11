@@ -67,6 +67,10 @@ jobs:
       # native-runtime.mjs expects the Debug net11.0 output.
       - name: Build Native console
         run: dotnet build src/BattleLab.Console/BattleLab.Console.fsproj -c Debug --nologo
+      - name: Verify HTTP Runtime and OpenAPI
+        run: |
+          dotnet build src/BattleLab.Server/BattleLab.Server.csproj -c Debug --nologo
+          node web/scripts/verify-server.mjs
       - name: Install WASM workload
         run: dotnet workload install wasm-experimental
       - name: Publish WASM
