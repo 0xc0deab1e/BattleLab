@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
+import { verifyD27Gauge } from './verify-d27-gauge.mjs';
 import { verifyInverse } from './verify-inverse.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
@@ -99,6 +100,7 @@ try {
     const grouping = { op: 'analyze_turn_order', actionCount: 3,
         participants: ['expedition', 'sentinels', 'reinforcements'].map((team, id) => ({ id: String(id), team, speed: '100', gauge: '0' })) };
     assert.deepEqual(data((await wasm(grouping)).response), data(await native(grouping)));
+    console.log('D27 Native/WASM gauge witnesses', await verifyD27Gauge(native, async request => (await wasm(request)).response));
     console.log('Library Native/WASM comparisons', await verifyLibrary(native, async request => (await wasm(request)).response));
     const bothData = async request => {
         const browserData = data((await wasm(request)).response);

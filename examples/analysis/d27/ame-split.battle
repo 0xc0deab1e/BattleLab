@@ -1,0 +1,10 @@
+; Normal low-gauge start. Synthetic stats, real content.
+(scenario (seed 35) (max_turns 3)
+ (fighter opener mystic-sage-ame blue (speed 300) (attack 100) (max_hp 30000) (growth 3)
+   (critical_rate 0%) (levels (sacred-paw 5) (time-of-enlightenment 5)))
+ (fighter blue luna blue (speed 270) (attack 200) (max_hp 30000) (growth 3))
+ (fighter red demiurge-luna red (speed 171) (max_hp 30000) (growth 3)
+   (equipment demiurge-luna-ee))
+ (act opener sacred-paw)
+ (act opener time-of-enlightenment)
+ (act blue moonlight-slash red))
