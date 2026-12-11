@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { importVersionSchema, outerplaneImportLimits, type ImportRequest, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
+import { StatComparison } from './StatComparison';
+import { newObservation, type ObservationDraft } from './statObservation';
 
 type Props = {
     busy: boolean;
@@ -17,6 +19,9 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
     const [selected, setSelected] = useState<number>();
     const [pending, setPending] = useState(false);
     const [partial, setPartial] = useState(false);
+    const [revision, setRevision] = useState(0);
+    const currentRevision = useRef(0);
+    const [observations, setObservations] = useState<Record<number, ObservationDraft>>({});
     const [level, setLevel] = useState('');
     const latest = useRef<ImportRequest>(undefined);
     const inFlight = useRef(false);
@@ -34,11 +39,20 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
             const input = await makeRequest();
             const response = await request(input);
             if (!response) { fail('계정 데이터를 가져오지 못했습니다. 파일과 오류 내용을 확인하세요.'); return; }
+            setRevision(++currentRevision.current);
             latest.current = input;
             setResult(response);
             inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
-            if (replace) select(response.characters.find(character => character.contentId)?.position ?? response.characters[0]?.position);
-            else setPartial(false);
+            if (replace) {
+                setObservations({});
+                select(response.characters.find(character => character.contentId)?.position ?? response.characters[0]?.position);
+            } else {
+                // An override changes the comparison configuration for the selected row.
+                if (selected !== undefined) setObservations(current => {
+                    const next = { ...current }; delete next[selected]; return next;
+                });
+                setPartial(false);
+            }
         } catch (error) { fail(error instanceof Error ? error.message : '파일을 읽지 못했습니다.'); }
         finally { inFlight.current = false; setPending(false); }
     }
@@ -101,12 +115,17 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
                     }}>유효 레벨 적용</Button>
                 </div>
             </>}
+            <StatComparison key={revision + ':' + row.position} character={row} version={result.version}
+                observation={observations[row.position] ?? newObservation()}
+                change={observation => {
+                    if (revision === currentRevision.current) setObservations(current => ({ ...current, [row.position]: observation }));
+                }}/>
             <details><summary>계산 근거 및 장착 장비</summary>
                 <p>{row.evidence} · 스킬 {row.skillLevels.map(value => value ?? '미확인').join(' / ')}</p>
                 {row.stats && <p>ATK {row.stats.attack} · DEF {row.stats.defense} · HP {row.stats.max_hp} · SPD {row.stats.speed}</p>}
                 {row.gear.map((gear, index) => <p key={index}>{gear.name ?? gear.slot ?? gear.definitionId} · 강화 {gear.enhancement ?? '미확인'}
                     {' · 돌파 '}{gear.breakthrough ?? '미확인'}{gear.singularity ? ` · 특이점 ${gear.singularity}` : ''}</p>)}
-                {row.diagnostics.map((diagnostic, index) => <p key={index}>{diagnostic.code}</p>)}
+                {row.diagnostics.map((diagnostic, index) => <p key={index}>{diagnostic.code} · {diagnostic.impact}</p>)}
                 {row.assumptions.map(assumption => <p key={assumption}>{assumption}</p>)}
                 {!!row.unsupported.length && <p>전투 효과 미지원 또는 별도 모델 필요 · {row.unsupported.join(' · ')}</p>}
             </details>
