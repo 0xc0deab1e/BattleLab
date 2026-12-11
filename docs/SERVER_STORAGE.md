@@ -36,3 +36,5 @@ node web/scripts/verify-storage.mjs
 ```
 
 기본 DB 경로는 OS 사용자 로컬 애플리케이션 자료 폴더의 `BattleLab/battlelab.sqlite3`다. 개발 DB와 SQLite 보조 파일은 Git의 추적 범위 밖이다. 시작할 때 `PRAGMA user_version`을 읽고 트랜잭션에서 버전 1 테이블과 버전 2 엔진·콘텐츠 열을 순서대로 적용한다. 다음 스키마 버전도 기존 행을 유지하는 SQL과 검증 Fixture를 함께 추가한다. 이전에는 서버를 정지하고 DB를 일관된 스냅샷으로 백업한다. CI는 v1에서 시작해 이전, 재시작, 동일 DB의 공간 격리, 경쟁 갱신, 참조 제약 및 재실행을 검증한다.
+
+브라우저에서 서버 저장을 선택하고 IndexedDB와 개별 작업을 복사하려면 [D32 작업공간 연결](OUTERPLANE_D32_SERVER_WORKSPACE.md)을 참고한다.

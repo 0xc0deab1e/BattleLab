@@ -1,10 +1,14 @@
 import { encoded, infoSchema, safePayload, type Entry, type Info, type Payload } from './model';
 
+export type StoredEntry = Entry & { revision?: string };
+export type WorkspaceRow = Pick<Info, 'id' | 'name' | 'description' | 'updatedAt'> & { kind: Info['kind'] | 'archive' };
+
 export interface WorkspaceRepository {
-    list(): Promise<Info[]>;
-    read(id: string): Promise<Entry>;
-    write(entry: Entry): Promise<void>;
-    edit(info: Info): Promise<void>;
+    list(): Promise<WorkspaceRow[]>;
+    read(id: string): Promise<StoredEntry>;
+    write(entry: Entry): Promise<StoredEntry>;
+    edit(current: StoredEntry, info: Info): Promise<StoredEntry>;
+    remove(current: StoredEntry): Promise<void>;
 }
 let database: Promise<IDBDatabase> | undefined;
 function connect() {
@@ -55,15 +59,29 @@ export const localWorkspace: WorkspaceRepository = {
         const db = await connect();
         const tx = db.transaction(['index', 'payloads'], 'readwrite');
         const committed = done(tx);
-        tx.objectStore('index').put(metadata);
-        tx.objectStore('payloads').put(content, metadata.id);
+        tx.objectStore('index').add(metadata);
+        tx.objectStore('payloads').add(content, metadata.id);
         await committed;
+        return { info: metadata, payload: content };
     },
-    async edit(info) {
+    async edit(current, info) {
         const db = await connect();
         const tx = db.transaction('index', 'readwrite');
         const committed = done(tx);
-        tx.objectStore('index').put(infoSchema.parse(info));
+        const metadata = infoSchema.parse(info);
+        const index = tx.objectStore('index');
+        const existing = await read(index.get(current.info.id));
+        if (existing) index.put(metadata);
+        await committed;
+        if (!existing) throw new Error('다른 탭에서 이미 삭제한 작업입니다.');
+        return { ...current, info: metadata };
+    },
+    async remove(current) {
+        const db = await connect();
+        const tx = db.transaction(['index', 'payloads'], 'readwrite');
+        const committed = done(tx);
+        tx.objectStore('index').delete(current.info.id);
+        tx.objectStore('payloads').delete(current.info.id);
         await committed;
     }
 };

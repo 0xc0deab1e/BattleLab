@@ -3,8 +3,13 @@ import { analyzeConditionsSchema, type Document, type Request } from '../contrac
 import { Button } from '../shared/ui';
 import type { Run } from '../simulator/compare';
 import { comparableRun, exportEntry, imported, infoSchema, labels, maxBytes, safePayload, versionInfo,
-    type Comparison, type Entry, type Info, type Payload } from './model';
-import { localWorkspace, type WorkspaceRepository } from './repository';
+    type Comparison, type Entry, type Payload } from './model';
+import { localWorkspace, type StoredEntry, type WorkspaceRepository, type WorkspaceRow } from './repository';
+import { serverWorkspace, WorkspaceServerError } from './serverRepository';
+
+const places = { local: '이 브라우저', server: '로컬 서버' } as const;
+export type WorkspacePlace = keyof typeof places;
+const sortRows = (rows: WorkspaceRow[]) => [...rows].sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
 import './workspace.css';
 
 type Active = Partial<Record<Payload['kind'], Payload>>;
@@ -16,6 +21,8 @@ type Props = {
     captureBatchEntry: (value: Extract<Payload, { kind: 'batch' }>) => Promise<Payload>;
     analyze: (request: Extract<Request, { op: 'analyze_conditions' | 'inverse_search' }>) => Promise<Payload | undefined>;
     repository?: WorkspaceRepository;
+    place: WorkspacePlace;
+    setPlace: (value: WorkspacePlace) => void;
 };
 const kindList = Object.entries(labels) as Array<[Payload['kind'], string]>;
 const errorText = (error: unknown) => error instanceof Error ? error.message : '저장 공간이 부족하거나 브라우저 저장이 차단되었습니다.';
@@ -41,15 +48,20 @@ function describe(value: Payload) {
     return value.result.input.goals.map(x => x.name).join(', ') + ' · ' + (value.result.statistics.complete ? '탐색 완료' : '탐색 불완전');
 }
 
-export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, repository = localWorkspace }: Props) {
-    const [rows, setRows] = useState<Info[]>([]);
-    const [opened, setOpened] = useState<Entry>();
+export function WorkspacePanel({ active, documents, busy, open, compare, analyze, replay, captureBatchEntry, repository: local = localWorkspace, place, setPlace }: Props) {
+    const repository = place === 'local' ? local : serverWorkspace;
+    const other = place === 'local' ? 'server' : 'local';
+    const [rows, setRows] = useState<WorkspaceRow[]>([]);
+    const [opened, setOpened] = useState<StoredEntry>();
+    const [conflict, setConflict] = useState(false);
+    const [listing, setListing] = useState(true);
+    const [refresh, setRefresh] = useState(0);
     const [source, setSource] = useState<Payload['kind']>('lineup');
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [edited, setEdited] = useState({ name: '', description: '' });
     const [search, setSearch] = useState('');
-    const [filter, setFilter] = useState<Payload['kind'] | ''>('');
+    const [filter, setFilter] = useState<WorkspaceRow['kind'] | ''>('');
     const [pair, setPair] = useState<[string, string]>(['', '']);
     const [notice, setNotice] = useState('');
     const [problem, setProblem] = useState('');
@@ -60,32 +72,63 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     useEffect(() => {
         let cancelled = false;
         void repository.list().then(value => { if (!cancelled) setRows(value); })
-            .catch(error => { if (!cancelled) setProblem(errorText(error)); });
+            .catch(error => { if (!cancelled) setProblem(errorText(error)); })
+            .finally(() => { if (!cancelled) setListing(false); });
         return () => { cancelled = true; };
-    }, [repository]);
-    const locked = busy || pending;
+    }, [repository, refresh]);
+    const locked = busy || pending || listing;
     const visible = rows.filter(row => (!filter || row.kind === filter)
         && (row.name + ' ' + row.description).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
     const runs = rows.filter(row => row.kind === 'batch' || row.kind === 'kifu');
 
     async function operation(work: () => Promise<void>) {
-        if (busy || inFlight.current) return;
+        if (busy || listing || inFlight.current) return;
         inFlight.current = true; setPending(true); setProblem(''); setNotice('');
         try { await work(); }
-        catch (error) { setProblem(errorText(error)); }
+        catch (error) {
+            if (error instanceof WorkspaceServerError && error.status === 412) setConflict(true);
+            setProblem(errorText(error));
+        }
         finally { inFlight.current = false; setPending(false); }
     }
-    function show(value: Entry) {
+    function show(value: StoredEntry) {
         setOpened(value); setEdited({ name: value.info.name, description: value.info.description }); setRerun(undefined); setGoalText(undefined);
+        setConflict(false);
     }
-    async function create(payload: Payload, title: string, details = '') {
+    function selectPlace(value: WorkspacePlace) {
+        if (value === place || pending || inFlight.current) return;
+        setPlace(value); setRows([]); setOpened(undefined); setPair(['', '']); setConflict(false); setFilter('');
+        setNotice(''); setProblem(''); setListing(true);
+    }
+    function addRow({ info }: StoredEntry) {
+        const row: WorkspaceRow = place === 'server' && (info.kind === 'gear' || info.kind === 'comparison')
+            ? { ...info, kind: 'archive' } : info;
+        setRows(previous => sortRows([...previous.filter(item => item.id !== info.id), row]));
+    }
+    async function create(payload: Payload, title: string, details = '', destination = place) {
         const value = safePayload(payload);
         const info = infoSchema.parse({ id: crypto.randomUUID(), name: title.trim() || labels[value.kind],
             description: details, kind: value.kind, updatedAt: now(), versions: versionInfo(value) });
-        const item = { info, payload: value };
-        await repository.write(item);
-        setRows(await repository.list());
-        show(item); setNotice('이 브라우저에 저장했습니다.');
+        const item = await (destination === 'local' ? local : serverWorkspace).write({ info, payload: value });
+        if (destination === place) { addRow(item); show(item); }
+        setNotice(places[destination] + '에 ' + (destination === place ? '저장' : '복사') + '했습니다.');
+    }
+    function saveMetadata(current: StoredEntry, retry: boolean) {
+        return operation(async () => {
+            const latest = retry ? await repository.read(current.info.id) : current;
+            const info = infoSchema.parse({ ...latest.info, ...edited, updatedAt: now() });
+            const result = await repository.edit(latest, info);
+            addRow(result); show(result); setNotice('이름과 설명을 저장했습니다.');
+        });
+    }
+    function remove(current: StoredEntry) {
+        if (!window.confirm(places[place] + '에서만 “' + current.info.name + '” 작업을 삭제할까요?')) return;
+        return operation(async () => {
+            await repository.remove(current);
+            setRows(previous => previous.filter(item => item.id !== current.info.id));
+            setPair(previous => previous.map(id => id === current.info.id ? '' : id) as [string, string]);
+            setOpened(undefined); setConflict(false); setNotice('선택한 저장 위치의 작업을 삭제했습니다.');
+        });
     }
     async function save(event: FormEvent) {
         event.preventDefault();
@@ -129,9 +172,22 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     }
 
     return <section className="panel workspace-shelf" aria-label="저장 작업공간">
-        <h2>로컬 작업공간</h2>
-        <p>이 브라우저에 수동으로 저장하며 서버와 동기화하지 않습니다. 계정 원본·전체 인벤토리는 이곳에 저장하지 않습니다.
-            내보낸 편성과 실행에는 스탯·선택한 장비 정보가 들어갈 수 있습니다.</p>
+        <h2>저장 작업공간</h2>
+        <p>선택한 위치에만 저장합니다. 다른 위치로는 새 작업으로 복사되며 자동 동기화하지 않습니다.
+            편성과 실행에는 스탯·선택한 장비 정보가 남지만 계정 원본과 전체 인벤토리는 저장 대상이 아닙니다.</p>
+        <div className="builder-fields">
+            <label>저장 위치<select aria-label="저장 위치" value={place} disabled={busy || pending}
+                onChange={event => selectPlace(event.target.value as WorkspacePlace)}>
+                {Object.entries(places).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+            <Button variant="outline" size="compact" disabled={locked} onClick={() => {
+                setProblem(''); setListing(true); setRefresh(value => value + 1);
+            }}>목록 새로고침</Button>
+        </div>
+        {place === 'server' && <p>별도로 설정한 이 컴퓨터의 SQLite 서버를 사용합니다. 로그인이나 원격 접근을 제공하지 않습니다.
+            서버를 공유하면 같은 로컬 환경에서 작업을 볼 수 있습니다. 계정 원본·전체 인벤토리·인증 정보는 저장하지 마세요.
+            문서와 설명에는 개인 정보를 넣지 마세요.</p>}
+        {listing && <p role="status">저장 목록을 불러오는 중입니다.</p>}
         <form className="builder-fields" onSubmit={event => void save(event)}>
             <label>저장할 자료<select disabled={locked} aria-label="저장할 자료" value={source} onChange={event => setSource(event.target.value as Payload['kind'])}>
                 {kindList.map(([id, label]) => <option key={id} value={id} disabled={!active[id]}>{label}{!active[id] ? ' (현재 없음)' : ''}</option>)}
@@ -147,31 +203,33 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
         <div className="builder-fields">
             <label>저장 작업 검색<input aria-label="저장 작업 검색" value={search} onChange={event => setSearch(event.target.value)}/></label>
             <label>자료 분류<select aria-label="자료 분류" value={filter}
-                onChange={event => setFilter(event.target.value as Payload['kind'] | '')}>
-                <option value="">모든 종류</option>{kindList.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                onChange={event => setFilter(event.target.value as WorkspaceRow['kind'] | '')}>
+                <option value="">모든 종류</option>{kindList.filter(([id]) => place === 'local' || !['gear','comparison'].includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                {place === 'server' && <option value="archive">저장 자료 (장비 요약·실행 비교)</option>}
             </select></label>
         </div>
         <ul aria-label="저장 작업 목록">
             {visible.map(info => <li key={info.id}>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => show(await repository.read(info.id)))}>
                     {info.name}
-                </Button>{' '}{labels[info.kind]} · <time dateTime={info.updatedAt}>{new Date(info.updatedAt).toLocaleString('ko-KR')}</time>
+                </Button>{' '}{(info.kind === 'archive' ? '저장 자료' : labels[info.kind])} · {places[place]} · <time dateTime={info.updatedAt}>{new Date(info.updatedAt).toLocaleString('ko-KR')}</time>
                 {info.description && <p>{info.description}</p>}
             </li>)}
         </ul>
-        {!visible.length && <p>조건에 맞는 저장 작업이 없습니다.</p>}
+        {!listing && !problem && !visible.length && <p>조건에 맞는 저장 작업이 없습니다.</p>}
         {opened && <section aria-label="선택한 저장 작업">
             <h3>{opened.info.name}</h3>
             <p>{describe(opened.payload)}</p>
-            <p>작업 형식 v{opened.info.versions.workspace} · Runtime 계약 v{opened.info.versions.protocol}
+            <p>{places[place]}{opened.revision ? ' · 서버 버전 ' + opened.revision.slice(1,-1) : ''} · 작업 형식 v{opened.info.versions.workspace} · Runtime 계약 v{opened.info.versions.protocol}
                 {' · 엔진 ' + (opened.info.versions.engine ?? '미기록') + ' · 데이터 ' + (opened.info.versions.content ?? '미기록')}</p>
             <div className="builder-fields">
                 <label>저장 이름<input disabled={locked} aria-label="저장 이름" value={edited.name} maxLength={100} onChange={e => setEdited({ ...edited, name: e.target.value })}/></label>
                 <label>저장 설명<input disabled={locked} aria-label="저장 설명" value={edited.description} maxLength={1000} onChange={e => setEdited({ ...edited, description: e.target.value })}/></label>
-                <Button variant="outline" size="compact" disabled={locked || !edited.name.trim()} onClick={() => void operation(async () => {
-                    const info = infoSchema.parse({ ...opened.info, ...edited, updatedAt: now() });
-                    await repository.edit(info); setRows(await repository.list()); setOpened({ ...opened, info }); setNotice('이름과 설명을 저장했습니다.');
-                })}>이름·설명 저장</Button>
+                <Button variant="outline" size="compact" disabled={locked || conflict || !edited.name.trim()}
+                    onClick={() => void saveMetadata(opened, false)}>이름·설명 저장</Button>
+                <Button variant="outline" size="compact" disabled={locked || conflict} onClick={() => void remove(opened)}>삭제</Button>
+                <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
+                    create(opened.payload, opened.info.name, opened.info.description, other))}>{places[other]}에 복사</Button>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
                     create(opened.payload, (opened.info.name + ' 복제').slice(0, 100), opened.info.description))}>복제</Button>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => download(opened))}>작업 JSON 내보내기</Button>
@@ -180,6 +238,18 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 {['goal','analysis','inverse','batch'].includes(opened.payload.kind)
                     && <Button size="compact" disabled={locked} onClick={() => void runSaved(opened)}>저장 입력으로 재실행</Button>}
             </div>
+            {conflict && <div className="builder-fields" aria-label="서버 저장 충돌 해결">
+                <p>편집한 이름과 설명은 아직 저장되지 않았습니다. 최신본을 열면 이 편집은 사라집니다.</p>
+                <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(async () => {
+                    const latest = await repository.read(opened.info.id); addRow(latest); show(latest);
+                })}>서버 최신본 열기</Button>
+                <Button variant="outline" size="compact" disabled={locked || !edited.name.trim()} onClick={() => void operation(() =>
+                    create(opened.payload, (edited.name.trim().slice(0, 94) + ' 복제'), edited.description))}>내 편집을 별도 복제로 저장</Button>
+                <Button variant="outline" size="compact" disabled={locked || !edited.name.trim()} onClick={() => {
+                    if (window.confirm('서버 최신 내용은 그대로 두고, 이름과 설명에만 내 편집을 적용할까요?'))
+                        void saveMetadata(opened, true);
+                }}>최신본에 이름·설명 다시 저장</Button>
+            </div>}
             {opened.payload.kind === 'gear' && <p>장비 배정은 요약만 복구합니다. 재탐색하려면 계정 파일을 다시 선택하고 후보를 새로 지정하세요.</p>}
             {(opened.payload.kind === 'goal' || opened.payload.kind === 'analysis') && <details>
                 <summary>목표·제약을 편집한 파생 작업 만들기</summary>
