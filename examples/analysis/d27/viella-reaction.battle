@@ -1,0 +1,10 @@
+; Two different actors acquire AG through the same enemy-hit equipment, from primary vs response.
+(scenario (seed 35) (max_turns 2)
+ (fighter opener dianne blue (speed 300) (attack 100) (max_hp 30000) (growth 3) (critical_rate 0%))
+ (fighter blue demiurge-luna blue (speed 270) (attack 200) (max_hp 30000) (growth 3)
+   (equipment demiurge-luna-ee))
+ (fighter red demiurge-luna red (speed 165) (max_hp 30000) (growth 3)
+   (equipment demiurge-luna-ee))
+ (fighter responder viella red (speed 110) (attack 10) (max_hp 30000) (growth 3) (critical_rate 0%))
+ (act opener blessed-wedding-road)
+ (act blue heavens-fall red))

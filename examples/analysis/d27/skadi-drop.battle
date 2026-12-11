@@ -1,0 +1,8 @@
+; A contact gain and a gauge reduction in the same selection. Use B0, not fabricated opening AP.
+(scenario (seed 35) (max_turns 2)
+ (fighter opener midnight-rush-skadi blue (speed 300) (attack 100) (max_hp 30000) (growth 5) (critical_rate 0%))
+ (fighter blue delta blue (speed 270) (attack 100) (max_hp 30000) (growth 3))
+ (fighter red demiurge-luna red (speed 225) (max_hp 30000) (growth 3)
+   (equipment demiurge-luna-ee))
+ (act opener sweetie-driver)
+ (act blue delta-burst red))
