@@ -3,6 +3,7 @@ import { Button } from '../shared/ui';
 import { exact } from '../simulator/model';
 import type { Catalog, Document, GearOptimizationRequest as Request, GearOptimizationResult as Result, ImportRequest, OuterplaneImport } from '../contracts/protocol';
 import { ownedParticipant, type Draft } from './draft';
+import { activeAssembledOverrides } from './training';
 import { assignedInventory, type GearCandidate } from './gearApply';
 import type { GearGoal } from './GoalAnalysis';
 
@@ -69,6 +70,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
         const id = mapping[actor.id];
         return id && byId(id)?.contentId === actor.definition ? [{ actorId: actor.id, characterId: id }] : [];
     });
+    const overriddenActors = draft.participants.filter(actor => mapping[actor.id] && activeAssembledOverrides(actor).length);
     const ownerName = (id: string | null) => id ? byId(id)?.name ?? '보유 캐릭터' : '미장착';
     const itemLabel = (id: string | null) => {
         if (!id) return '빈 슬롯';
@@ -114,7 +116,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
 
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (!goal || !documents || !session || disabled) return;
+        if (!goal || !documents || !session || disabled || overriddenActors.length) return;
         setMessage(''); setResult(undefined); pick(undefined); setExportRaw(false);
         try {
             if (!actors.length || new Set(actors.map(row => row.characterId)).size !== actors.length)
@@ -176,7 +178,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                 const beforeMax = Number(actor.stats.max_hp || units.find(unit => unit.id === actor.definition)?.defaults?.maxHp);
                 const afterMax = Number(assembled.stats.max_hp);
                 const hp = actor.stats.hp && Number(actor.stats.hp) !== beforeMax ? String(Math.min(Number(actor.stats.hp), afterMax)) : undefined;
-                return { ...actor, stats: { ...actor.stats, ...assembled.stats, hp }, equipment: assembled.equipment,
+                return { ...actor, assembledBaseline: undefined, stats: { ...actor.stats, ...assembled.stats, hp }, equipment: assembled.equipment,
                     equipmentRanks: assembled.equipmentRanks, sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };
             });
             const after = { ...draft, participants };
@@ -289,7 +291,8 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                     {mode === 'seed' ? <label>장비 Seed 목록<input value={seedList} placeholder={draft.seed} onChange={event => setSeeds(event.target.value)}/></label> :
                         <><label>정확 시도 한도<input value={attempts} onChange={event => setAttempts(event.target.value)}/></label>
                         <label>확률 분기 한도<input value={splits} onChange={event => setSplits(event.target.value)}/></label></>}
-                    <Button type="submit" disabled={!goal || !documents || !slots.length}>장비 배정 탐색</Button>
+                    {overriddenActors.length > 0 && <p className="notice" role="status">연결된 참가자에 가상 스탯이 있습니다. 장비 탐색은 조립값을 다시 계산하므로, 편성에서 가상값을 원복하거나 해당 참가자의 보유 캐릭터 연결을 해제하세요.</p>}
+                    <Button type="submit" disabled={!goal || !documents || !slots.length || overriddenActors.length > 0}>장비 배정 탐색</Button>
                 </fieldset>
             </form>
             {message && <p role="alert">{message}</p>}

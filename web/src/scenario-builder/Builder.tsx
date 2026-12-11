@@ -12,6 +12,8 @@ import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
+import { bulkSkillLevels, trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
+import { VirtualStats } from './VirtualStats';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -60,11 +62,13 @@ export function Builder(props: Props) {
     const [library, setLibrary] = useState<LibraryUse>();
     const [libraryDocuments, setLibraryDocuments] = useState<Document[]>([]);
     const [loadedRoots, setLoadedRoots] = useState('');
+    const [loadedDummy, setLoadedDummy] = useState(false);
     const [loading, setLoading] = useState(false);
     const inFlight = useRef(false);
     const latest = useRef(draft);
     latest.current = draft;
     const roots = draft.libraryRoots ?? [];
+    const hasDummy = draft.participants.some(row => row.preset === 'training-dummy-v1');
     const busy = props.busy || loading;
     const [definition, setDefinition] = useState('');
     const [selected, setSelected] = useState(0);
@@ -78,7 +82,7 @@ export function Builder(props: Props) {
     const detail = catalog?.units.find(unit => unit.id === definition);
     const config = catalog?.units.find(unit => unit.id === current?.definition);
     const stale = !from || from.length !== props.documents.length || !from.every((doc, index) =>
-        doc.file === props.documents[index].file && doc.source === props.documents[index].source) || loadedRoots !== JSON.stringify(roots);
+        doc.file === props.documents[index].file && doc.source === props.documents[index].source) || loadedRoots !== JSON.stringify(roots) || loadedDummy !== hasDummy;
     const projection = useMemo(() => {
         if (!catalog) return {};
         try {
@@ -105,13 +109,15 @@ export function Builder(props: Props) {
     }, [workDraft]);
     useEffect(() => { captureDraft?.(draft); }, [draft, captureDraft]);
 
-    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false) {
+    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false, synthetic?: Participant) {
         if (inFlight.current || props.busy) return false;
         inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
         try {
             const resolved = nextRoots.length ? await resolveLibrary(nextRoots) : undefined;
-            const combined = resolved ? mergeDocuments(documents, resolved.documents) : documents;
+            const includeDummy = hasDummy || synthetic?.preset === 'training-dummy-v1';
+            const suppliedDocuments = [...(resolved?.documents ?? []), ...(includeDummy ? [trainingDummyDocument] : [])];
+            const combined = mergeDocuments(documents, suppliedDocuments);
             const reply = await props.catalogRequest(combined);
             if (!reply) return false;
             if (resolved) checkDefinitions(reply, resolved.entries);
@@ -119,14 +125,23 @@ export function Builder(props: Props) {
             setCatalog(reply);
             setFrom(documents);
             setLoadedRoots(JSON.stringify(nextRoots));
+            setLoadedDummy(includeDummy);
             setLibrary(resolved && libraryUse(resolved.index, resolved.entries));
             setLibraryDocuments(resolved?.documents ?? []);
-            setDefinition(selectedUnit?.entry.id ?? (reply.units.some(unit => unit.id === definition) ? definition : reply.units[0]?.id ?? ''));
+            setDefinition(selectedUnit?.entry.id ?? (reply.units.some(unit => unit.id === definition) ? definition :
+                reply.units.find(unit => !includeDummy || unit.id !== trainingDummyId)?.id ?? ''));
             if (selectedRef) {
                 const updated = { ...latest.current, libraryRoots: nextRoots };
                 if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id, source,
                     reply.units.find(unit => unit.id === selectedUnit.entry.id)?.growthRange?.[0]);
                 else setDraft(updated);
+            } else if (synthetic) {
+                const base = latest.current;
+                if (base.participants.filter(row => row.team === synthetic.team).length >= 4) {
+                    reportFailure('진영마다 최대 네 명까지 편성할 수 있습니다.'); return false;
+                }
+                append(base, synthetic.definition, synthetic);
+                setWarning(trainingDummyName + '를 적군에 추가했습니다.');
             } else if (retainRoots) setDraft({ ...latest.current, libraryRoots: nextRoots });
             return true;
         } catch (error) { reportFailure(error instanceof Error ? error.message : String(error)); return false; }
@@ -194,7 +209,7 @@ export function Builder(props: Props) {
         final_damage_increase: exact(defaults?.finalDamageIncrease), final_damage_reduction: exact(defaults?.finalDamageReduction)
     };
     const sideLabel = (id: string) => (id === teams[0] ? '아군' : id === teams[1] ? '적군' : id);
-    const nameOf = (id: string) => library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
+    const nameOf = (id: string) => id === trainingDummyId ? trainingDummyName : library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
     const sharedEquipment = new Set([...(current?.sharedEquipment ?? []),
         ...(!current?.imported ? catalog?.equipment.map(row => row.id) ?? [] : [])]);
     const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []),
@@ -247,7 +262,7 @@ export function Builder(props: Props) {
                         }}/>
                     {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
                     {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
-                        {catalog.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
+                        {catalog.units.filter(unit => !hasDummy || unit.id !== trainingDummyId).map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
                         {detail && <>
                             <Button size="compact" variant="outline" disabled={stale} onClick={() => props.openSource(detail.location, catalog.documents.find(doc => doc.file === detail.location.file))}>원본 정의 열기</Button>
                             <div className="definition-detail">
@@ -268,6 +283,8 @@ export function Builder(props: Props) {
                 <div className="builder-body">
                     {[...new Set([...teams, ...draft.participants.map(row => row.team)])].map((id, index) => <section className="roster-side" key={id}>
                     <div className="builder-tools"><h3>{sideLabel(id)} · {draft.participants.filter(row => row.team === id).length}/4</h3>
+                        {index === 1 && <Button size="compact" variant="outline" disabled={busy || unsupported || draft.participants.filter(row => row.team === id).length >= 4}
+                            onClick={() => void refresh(roots, undefined, false, undefined, false, trainingDummy(id))}>고체력 더미 추가</Button>}
                         {index < 2 && <Button size="compact" variant="outline" aria-pressed={side === index}
                             onClick={() => setSide(index)}>{sideLabel(id)} 편성</Button>}</div>
                     <ol className="participant-order">{draft.participants.map((p, i) => p.team === id && <li key={i}>
@@ -296,9 +313,9 @@ export function Builder(props: Props) {
                             const destination = e.target.value;
                             setDraft({ ...draft, teams, participants: draft.participants.map((row, i) => i === selected ? { ...row, team: destination } : row) });
                         }}>{teams.map(id => <option key={id} value={id} disabled={id !== current.team && draft.participants.filter(row => row.team === id).length >= 4}>{sideLabel(id)}</option>)}</select></label>
-                        <label>캐릭터 (필수)<select disabled={!!current.imported} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
+                        <label>캐릭터 (필수)<select disabled={!!current.imported || !!current.preset} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
                             {!config && <option>{current.definition}</option>}
-                            {catalog?.units.map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
+                            {catalog?.units.filter(unit => !!current.preset || !hasDummy || unit.id !== trainingDummyId).map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
                             <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
                     </div>
@@ -308,6 +325,8 @@ export function Builder(props: Props) {
                         {current.imported.gear.map((gear, i) => <p key={i}>{gear.name ?? gear.slot ?? gear.definitionId} · 강화 {gear.enhancement ?? '미확인'}</p>)}
                         {[...current.imported.diagnostics, ...current.imported.assumptions, ...current.imported.unsupported].map((note, i) => <p key={i}>{note}</p>)}
                     </details> : <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>}
+                    {current.preset === 'training-dummy-v1' && <p className="muted">실험용 중립 상대입니다. 기본 최대 HP 100,000, 속도 1, 대상 없는 대기 스킬을 사용합니다. 실제 보스, 무한 HP 또는 턴 건너뛰기가 아닙니다.</p>}
+                    {current.imported && <VirtualStats participant={current} patch={patch}/>}
                     <div className="builder-fields">{statFields.map(([key, label]) => {
                         const inherited = defaultStats[key];
                         const required = !inherited && (key === 'speed' || key === 'max_hp');
@@ -327,12 +346,22 @@ export function Builder(props: Props) {
                             </select><small>태생 {minimum}성</small></label>;
                         }
                         return <label key={key}>{label}<input required={required} value={current.stats[key] ?? ''} placeholder={required ? '필수' : inherited ?? '생략'}
-                            disabled={!!current.imported && !['hp', 'gauge', 'ap'].includes(key)}
+                            disabled={!!current.imported && !['gauge', 'ap'].includes(key)}
                             onChange={e => patch({ stats: { ...current.stats, [key]: e.target.value } })}/>
                             <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
                     })}</div>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
+                        {!current.imported && config?.skills.some(skill => skill.maxLevel > 1) && <div className="builder-tools">
+                            <Button size="compact" variant="outline" onClick={() => {
+                                patch({ levels: bulkSkillLevels(current, config.skills, 'max') });
+                                setWarning('이 참가자의 강화 가능한 스킬을 각각 최대값으로 설정했습니다.');
+                            }}>스킬 모두 최대 강화</Button>
+                            <Button size="compact" variant="outline" onClick={() => {
+                                patch({ levels: bulkSkillLevels(current, config.skills, 'base') });
+                                setWarning('이 참가자의 스킬 강화를 기본값으로 복원했습니다.');
+                            }}>스킬 강화 기본값 복원</Button>
+                        </div>}
                         <div className="builder-fields">{config?.skills.filter(skill => skill.maxLevel > 1).map(skill => <label key={skill.id}>{skill.id} 강화
                             <select aria-label={skill.id + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
                                 <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
