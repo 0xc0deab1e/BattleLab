@@ -20,11 +20,23 @@ const ownedCharacter = z.object({
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
     assumptions: z.array(z.string()), unsupported: z.array(z.string())
 });
+const inventoryId = z.string().regex(/^\d+$/);
+const importedInventory = z.object({
+    characters: z.array(z.object({ position: z.int().positive(), characterId: inventoryId })),
+    items: z.array(z.object({
+        itemId: inventoryId, definitionId: z.int(), equippedTo: inventoryId.nullable(),
+        slot: z.string().nullable(), set: z.string().nullable(), stars: z.int().nullable(),
+        enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable(),
+        mainOptions: z.array(z.int()).nullable(), subOptions: z.array(z.object({
+            id: z.int(), level: z.int().nullable(), baseLevel: z.int().nullable()
+        })).nullable()
+    }))
+});
 const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), version: importVersionSchema,
-    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic) });
+    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic), inventory: importedInventory.optional() });
 export type OuterplaneImport = z.infer<typeof outerplaneImport>;
 export type OwnedCharacter = z.infer<typeof ownedCharacter>;
-export type ImportRequest = { op: 'import_outerplane'; files: Document[];
+export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean;
     version: z.infer<typeof importVersionSchema>; overrides?: { position: number; level: number }[] };
 
 const decimal = z.string().regex(/^-?\d+$/);
@@ -191,7 +203,7 @@ const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUn
     z.object({ kind: z.literal('not'), item: expression })
 ]));
 const namedCondition = z.object({ name: z.string(), condition: expression,
-    scope: z.enum(['final', 'ever', 'always']).optional(), checkpointAfter: occurrence.optional() });
+    scope: z.enum(['final', 'ever', 'always']).nullish(), checkpointAfter: occurrence.optional() });
 export const analyzeConditionsSchema = z.object({
     op: z.literal('analyze_conditions'), mode: z.enum(['seed', 'exact']), documents: documentListSchema,
     horizon: z.object({ maxDepth: z.int().min(0).max(250) }),
@@ -267,8 +279,46 @@ const inverseResult = z.object({ kind: z.literal('inverse_search'), engine: z.st
 export type InverseSearchRequest = z.infer<typeof inverseRequest>;
 export type InverseSearchResult = z.infer<typeof inverseResult>;
 
+const gearObjective = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('success_probability') }),
+    z.object({ kind: z.enum(['attack', 'speed']), actorId: z.string() })
+]);
+const gearBase = inverseBase.omit({ op: true, variables: true }).extend({
+    op: z.literal('optimize_gear'),
+    actors: z.array(z.object({ actorId: z.string(), characterId: natural })).min(1).max(8),
+    slots: z.array(z.object({ actorId: z.string(), slot: z.string(), candidates: z.array(natural.nullable()).min(1).max(32) })).min(1).max(12),
+    objective: gearObjective
+});
+const gearBudget = inverseBudget.extend({ maxCombinations: z.int().min(1).max(128).optional() });
+const gearModes = {
+    seed: gearBase.extend({ mode: z.literal('seed'), seeds: z.array(natural).min(1).max(64),
+        budget: gearBudget.extend({ maxSeeds: z.int().min(1).max(64).optional() }).optional() }),
+    exact: gearBase.extend({ mode: z.literal('exact'), budget: gearBudget.extend({
+        maxAttempts: z.int().min(1).max(5000).optional(), maxSplits: z.int().min(0).max(1000).optional()
+    }).optional() })
+};
+const gearInput = z.discriminatedUnion('mode', [gearModes.seed, gearModes.exact]);
+const gearAssignment = z.object({ characterId: natural, slot: z.string(), itemId: natural.nullable() });
+const gearCandidate = z.object({
+    assignment: z.array(gearAssignment),
+    changes: z.array(gearAssignment.omit({ itemId: true }).extend({ before: natural.nullable(), after: natural.nullable() })),
+    stats: z.record(z.string(), z.record(z.string(), z.string())),
+    verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
+    goalObservations: z.array(z.object({ name: z.string(), observed: z.array(z.enum(['Yes', 'No', 'Unknown'])) })),
+    objective: rationalSchema.nullable(), evidence: inverseEvidence,
+    deferred: z.record(z.string(), z.array(z.string()))
+});
+const gearResult = z.object({
+    kind: z.literal('gear_optimization'), engine: z.string(), input: gearInput, inventoryVersion: importVersionSchema,
+    baseline: gearCandidate, candidates: z.array(gearCandidate), slotProduct: natural,
+    legalAssignments: z.int().nonnegative(), assignmentNodes: z.int().positive(), duplicateAssignmentsExcluded: z.int().nonnegative(),
+    untested: z.array(z.array(gearAssignment)), bestIndex: z.int().nonnegative().nullable(), isProvenOptimal: z.boolean()
+});
+export type GearOptimizationRequest = z.infer<typeof gearInput> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };
+export type GearOptimizationResult = z.infer<typeof gearResult>;
+
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult,
+    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.enum(['ready', 'released']) }),
@@ -303,6 +353,7 @@ export type Handle = string;
 export type Request =
     | ImportRequest
     | InverseSearchRequest
+    | GearOptimizationRequest
     | z.infer<typeof diagnosticRequest>
     | z.infer<typeof analyzeConditionsSchema>
     | { op: 'ping' }

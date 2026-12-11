@@ -341,11 +341,12 @@ export function makeStore(client: Runtime, storage?: Storage) {
             clearRuntime(Boolean(live?.simulation || live?.input || pending));
             set({ worker: client.status, error: null });
         },
-        query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' | 'analyze_conditions' | 'import_outerplane' }> | { op: 'catalog'; documents: Document[] }) {
+        query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' | 'analyze_conditions' | 'inverse_search' | 'import_outerplane' }> | { op: 'catalog'; documents: Document[] }) {
             let result: Data | undefined;
             return perform(request.op === 'catalog' ? '콘텐츠 검증' :
                 request.op === 'import_outerplane' ? 'OUTERPLANE 스탯 조립' :
-                request.op === 'analyze_conditions' ? '편성 목표 분석' : '행동 순서 분석', async token => {
+                request.op === 'analyze_conditions' ? '편성 목표 분석' :
+                request.op === 'inverse_search' ? '스탯 역탐색' : '행동 순서 분석', async token => {
                 result = await send(request, token);
             }).then(() => result);
         },

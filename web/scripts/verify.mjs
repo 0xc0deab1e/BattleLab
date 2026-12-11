@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
 import { verifyInverse } from './verify-inverse.mjs';
+import { verifyInverseUi } from './verify-inverse-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
@@ -67,6 +68,18 @@ try {
     assert(init.response.ok);
     const wasm = request => page.evaluate(request => testClient.request(request), request);
     await verifyInverse(native, async request => (await wasm(request)).response);
+    const gearRequest = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
+    const { engine: nativeGearEngine, ...nativeGear } = data(await native(gearRequest));
+    const { engine: wasmGearEngine, ...wasmGear } = data((await wasm(gearRequest)).response);
+    const { engine: exampleGearEngine, ...exampleGear } = JSON.parse(await readFile(
+        new URL('../../examples/analysis/gear-result.json', import.meta.url), 'utf8'));
+    assert(nativeGearEngine && wasmGearEngine && exampleGearEngine);
+    assert.deepEqual(wasmGear, nativeGear);
+    assert.deepEqual(nativeGear, exampleGear);
+    const inventoryRequest = { ...gearRequest.inventory, op: 'import_outerplane', includeInventory: true };
+    const importedGear = data(await native(inventoryRequest));
+    assert.deepEqual(data((await wasm(inventoryRequest)).response), importedGear);
+    assert.deepEqual(importedGear.inventory.items.map(item => item.itemId), ['301', '302', '303', '304', '305', '306']);
     console.log('Chromium WASM initialized');
     const coldAssets = [...resources.keys()];
     assert(coldAssets.some(name => name.endsWith('.wasm')), 'Browser did not load WASM');
@@ -1102,6 +1115,7 @@ try {
     await retry.close();
 
     await verifyAnalysisUi(browser, url, native);
+    await verifyInverseUi(browser, url, native);
     console.log('Chromium goal analysis workflow and Native replay verified');
 
     console.log(JSON.stringify({

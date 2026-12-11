@@ -32,6 +32,10 @@
 
 응답의 `input`은 재현용 요청이며 `engine`은 호스트 빌드 식별자다. 후보별 실행 오류는 증거에 남고 잘못된 요청은 공통 오류 응답으로 반환된다. Runtime에는 실행 핸들이 생기지 않는다.
 
+## 편성 빌더에서 사용
+
+[스탯 역탐색 UI 사용 및 재현 안내](OUTERPLANE_D26_INVERSE_UI.md)를 참고한다.
+
 ## 호출 예제와 검증
 
 합성 동전 사례의 [JSON 요청](../examples/analysis/inverse-request.json)과 [Native 결과 데이터](../examples/analysis/inverse-result.json)를 제공한다. 다음 명령은 요청을 JSON Lines로 전달하고 `ok`, `data` 또는 `error`, 타이밍이 포함된 전체 응답을 출력한다.

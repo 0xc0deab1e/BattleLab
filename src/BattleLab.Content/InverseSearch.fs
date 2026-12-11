@@ -117,28 +117,32 @@ module InverseSearch =
             | Verdict.No -> InverseSampleOutcome.Failure
             | Verdict.Unknown -> InverseSampleOutcome.Undetermined
 
+    let private seedEvidence detailed threshold (measured: SeedReport) =
+        let outcomes = measured.Samples |> List.choose (fun sample -> Result.toOption sample.Evaluation |> Option.map _.Exists)
+        let successes = outcomes |> List.filter ((=) Verdict.Yes) |> List.length
+        let failures = outcomes |> List.filter ((=) Verdict.No) |> List.length
+        let requested = measured.Seeds.Length
+        let ratio n = Rational.tryCreate (bigint (n: int)) (bigint requested) |> Option.get
+        let lower, upper = ratio successes, ratio (requested - failures)
+        let evidence =
+            if detailed then
+                InverseEvidence.SeedResults
+                    { Samples = measured.Samples |> List.map (fun sample -> sample.Seed, sampleOutcome sample)
+                      UnrunSeeds = measured.UnrunSeeds; Complete = measured.Complete
+                      SuccessLowerBound = lower; SuccessUpperBound = upper }
+            else InverseEvidence.SeedSample(measured.Samples.Length, successes, failures, requested)
+        classifyInterval threshold lower upper, evidence
+
+    let private candidate values evaluate result =
+        let verdict, evidence =
+            match result with
+            | Ok measured -> evaluate measured
+            | Error message -> Verdict.Unknown, InverseEvidence.Error message
+        { Values = values; Verdict = verdict; Evidence = evidence }
+
     let private seedReport detailed threshold eligibility assess request scenario =
         SeedAnalysis.sweepWithEligibility eligibility assess request scenario |> Result.map (fun report ->
-            let rows =
-                report.Combinations |> List.map (fun row ->
-                    match row.Report with
-                    | Error message ->
-                        { Values = row.Values; Verdict = Verdict.Unknown; Evidence = InverseEvidence.Error message }
-                    | Ok measured ->
-                        let outcomes = measured.Samples |> List.choose (fun sample -> Result.toOption sample.Evaluation |> Option.map _.Exists)
-                        let successes = outcomes |> List.filter ((=) Verdict.Yes) |> List.length
-                        let failures = outcomes |> List.filter ((=) Verdict.No) |> List.length
-                        let requested = measured.Seeds.Length
-                        let ratio n = Rational.tryCreate (bigint (n: int)) (bigint requested) |> Option.get
-                        let lower, upper = ratio successes, ratio (requested - failures)
-                        let evidence =
-                            if detailed then
-                                InverseEvidence.SeedResults
-                                    { Samples = measured.Samples |> List.map (fun sample -> sample.Seed, sampleOutcome sample)
-                                      UnrunSeeds = measured.UnrunSeeds; Complete = measured.Complete
-                                      SuccessLowerBound = lower; SuccessUpperBound = upper }
-                            else InverseEvidence.SeedSample(measured.Samples.Length, successes, failures, requested)
-                        { Values = row.Values; Verdict = classifyInterval threshold lower upper; Evidence = evidence })
+            let rows = report.Combinations |> List.map (fun row -> candidate row.Values (seedEvidence detailed threshold) row.Report)
             finish report.Candidates report.TotalCombinations report.Untested rows)
 
     let seeds assess (request: SeedSweepRequest) scenario =
@@ -150,6 +154,11 @@ module InverseSearch =
     let seedsWithEligibility threshold eligibility assess request scenario =
         seedReport true threshold eligibility assess request scenario
 
+    let private exactEvidence detailed threshold (exact: ExactReport) =
+        let summary = exact.Summary.Value
+        classifyInterval threshold summary.SuccessLowerBound summary.SuccessUpperBound,
+        (if detailed then InverseEvidence.ExactResult exact else InverseEvidence.ExactProbability summary)
+
     let private exactReport detailed threshold eligibility assess variables maxCombinations (request: ExactRequest) scenario =
         match request.Mode with
         | ExactMode.AllChoices -> Error "An exact probability threshold requires one action policy."
@@ -158,17 +167,7 @@ module InverseSearch =
         | _ ->
             ExactAnalysis.sweepWithEligibility eligibility assess variables maxCombinations request scenario |> Result.map (fun report ->
                 let rows =
-                    report.Combinations |> List.map (fun (values, result) ->
-                        match result with
-                        | Error message ->
-                            { Values = values; Verdict = Verdict.Unknown; Evidence = InverseEvidence.Error message }
-                        | Ok exact ->
-                            let summary = exact.Summary.Value
-                            { Values = values
-                              Verdict = classifyInterval threshold summary.SuccessLowerBound summary.SuccessUpperBound
-                              Evidence =
-                                  if detailed then InverseEvidence.ExactResult exact
-                                  else InverseEvidence.ExactProbability summary })
+                    report.Combinations |> List.map (fun (values, result) -> candidate values (exactEvidence detailed threshold) result)
                 finish report.Candidates report.TotalCombinations report.Untested rows)
 
     let exact threshold assess variables maxCombinations request scenario =
@@ -176,5 +175,16 @@ module InverseSearch =
 
     let exactWithEligibility threshold eligibility assess variables maxCombinations request scenario =
         exactReport true threshold eligibility assess variables maxCombinations request scenario
+
+    let evaluateSeeds threshold eligibility assess request scenario =
+        SeedAnalysis.runWithEligibility eligibility assess request scenario
+        |> Result.map (seedEvidence true threshold)
+
+    let evaluateExact threshold eligibility assess (request: ExactRequest) scenario =
+        match request.Mode with
+        | ExactMode.AllChoices -> Error "An exact probability threshold requires one action policy."
+        | ExactMode.Single _ ->
+            ExactAnalysis.runWithEligibility eligibility assess request scenario
+            |> Result.map (exactEvidence true threshold)
 
     let isConstraintExcluded candidate = excluded candidate.Evidence

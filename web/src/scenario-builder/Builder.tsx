@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
-import { maxDslDocuments, type Catalog, type Document, type ImportRequest, type OuterplaneImport } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { mergeDocuments } from '../content-library/manifest';
@@ -16,6 +16,7 @@ type Props = {
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
+    invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
     accountRequest: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
     execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch', library?: LibraryUse) => void;
     openSource: (location: Catalog['units'][number]['location'], source?: Document) => void;
@@ -381,6 +382,11 @@ export function Builder(props: Props) {
             skills: catalog?.units.find(unit => unit.id === row.definition)?.skills ?? [] }))} statuses={catalog?.statuses ?? []}
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
-            planned={!!planSet} busy={busy} run={props.analyze} save={(file, source) => setWarning(download(file, source))}/>
+            planned={!!planSet} busy={busy}
+            inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
+                runBattle: () => {
+                    if (planSet) props.execute(planSet, 'batch', library);
+                    else if (executionSet) props.execute(executionSet, 'prepare', library);
+                } }} run={props.analyze} save={(file, source) => setWarning(download(file, source))}/>
     </div>;
 }

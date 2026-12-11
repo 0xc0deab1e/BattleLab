@@ -1,0 +1,986 @@
+{
+  "kind": "gear_optimization",
+  "engine": "492e6b2295bb973688f40adb8e62c9b1.f4d65962956fc83e5832e023725af303.a5281daf123c870d729e028113d88827.690515c223097e39c371c09580c9178e",
+  "input": {
+    "op": "optimize_gear",
+    "mode": "seed",
+    "minSuccess": 1,
+    "horizon": {
+      "maxDepth": 1
+    },
+    "budget": {
+      "maxNodes": 12,
+      "maxCombinations": 8
+    },
+    "goals": [
+      {
+        "name": "Santa acts first",
+        "condition": {
+          "kind": "occurs",
+          "event": {
+            "kind": "skill_used",
+            "actorId": "santa",
+            "skillId": "santas-spree",
+            "actionKind": "selected"
+          }
+        },
+        "checkpointAfter": null
+      },
+      {
+        "name": "AP after area attack",
+        "condition": {
+          "kind": "compare",
+          "metric": {
+            "kind": "state",
+            "field": "ap",
+            "actorId": "santa"
+          },
+          "operator": "gte",
+          "value": 200
+        },
+        "checkpointAfter": {
+          "event": {
+            "kind": "skill_used",
+            "actorId": "santa",
+            "skillId": "santas-spree",
+            "actionKind": "selected"
+          },
+          "number": 1
+        }
+      }
+    ],
+    "objective": {
+      "kind": "attack",
+      "actorId": "santa"
+    },
+    "policy": {
+      "kind": "priorities",
+      "actors": [
+        {
+          "actorId": "santa",
+          "choices": [
+            {
+              "skillId": "santas-spree",
+              "burstLevel": 0,
+              "targets": []
+            }
+          ]
+        }
+      ]
+    },
+    "actors": [
+      {
+        "actorId": "santa",
+        "characterId": "101"
+      },
+      {
+        "actorId": "delta",
+        "characterId": "102"
+      }
+    ],
+    "slots": [
+      {
+        "actorId": "santa",
+        "slot": "weapon",
+        "candidates": [
+          "301",
+          "302"
+        ]
+      },
+      {
+        "actorId": "delta",
+        "slot": "weapon",
+        "candidates": [
+          "302",
+          "301"
+        ]
+      },
+      {
+        "actorId": "santa",
+        "slot": "talisman",
+        "candidates": [
+          "306",
+          null
+        ]
+      },
+      {
+        "actorId": "delta",
+        "slot": "talisman",
+        "candidates": [
+          null,
+          "306"
+        ]
+      }
+    ],
+    "documents": [
+      {
+        "file": "units/santa-sweetheart-luna.battle",
+        "source": "(unit santa-sweetheart-luna\n (stats (speed 134) (max_hp 4286) (attack 1216) (defense 320)\n   (critical_rate 5%) (critical_damage 150%) (damage_increase 6%) (effectiveness 140) (resilience 110))\n (element earth) (battle_type striker) (growth_range 3 6) (ultimate gifty-holiday)\n (innate_immunity outerplane-freeze outerplane-petrify outerplane-stun outerplane-silence)\n (passive (trigger entry-gifts entered_battle owner 1 (each self (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes))))\n\n (assist_skill cooperative-strike)\n (skill cooperative-strike (display_name \"협공\") (selectable false) (input_targets enemies 1) (skill_class attack)\n   (effect attack (targets chosen (integer_damage 1000 roll (hit 400 1 reuse) (hit 200 3 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)))))\n   (effect gift (each self (apply santa-luna-gift-boxes)))\n   (effect festive-damage (when (>= (status_stacks actor santa-luna-gift-boxes) 5) (each (hits action) (additional_damage (* (stat target max_hp) 3%)))))\n   (effect gift-team (when (>= (status_stacks actor santa-luna-gift-boxes) 10) (targets other_allies (apply santa-luna-team-gift))))\n   (effect priority (targets self (gauge 10%p)))\n   (level 2 (effect attack (targets chosen (integer_damage 1050 roll (hit 400 1 reuse) (hit 200 3 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200))))) (effect source-wg (targets (contacts action) (wg_damage 1))))\n   (level 3 (effect attack (targets chosen (integer_damage 1100 roll (hit 400 1 reuse) (hit 200 3 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200))))))\n   (level 4 (effect attack (targets chosen (integer_damage 1150 roll (hit 400 1 reuse) (hit 200 3 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200))))))\n   (level 5 (effect attack (targets chosen (integer_damage 1200 roll (hit 400 1 reuse) (hit 200 3 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200))))) (effect source-wg (targets (contacts action) (wg_damage 2))))\n   (effect source-wg (sequence)))\n\n (skill santa-cannon (slot 1) (display_name \"산타 캐논\") (input_targets enemies 1) (skill_class attack)\n   (effect dispel (when (>= burst_level 2) (each chosen (attempt buff_dispel skip ignore ignore (clear_buffs 2)))))\n   (effect attack (if (= burst_level 3) (targets chosen (integer_damage 1687 roll (hit 90 4 reuse) (hit 160 1 reuse) (hit 60 8 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))) (targets chosen (integer_damage 1250 roll (hit 250 1 reuse) (hit 250 1 reuse) (hit 100 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0))))))\n   (effect ordinary-gift (chance 60% (each self (apply santa-luna-gift-boxes)) (sequence)))\n   (effect burst-gift (sequence))\n   (effect burst-reset (sequence))\n   (effect festive-damage (when (>= (status_stacks actor santa-luna-gift-boxes) 5) (each (hits action) (additional_damage (* (stat target max_hp) 3%)))))\n   (effect gift-team (when (>= (status_stacks actor santa-luna-gift-boxes) 10) (targets other_allies (apply santa-luna-team-gift))))\n   (effect priority (targets self (gauge 10%p)))\n   (level 2 (effect attack (if (= burst_level 3) (targets chosen (integer_damage 1787 roll (hit 90 4 reuse) (hit 160 1 reuse) (hit 60 8 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))) (targets chosen (integer_damage 1350 roll (hit 250 1 reuse) (hit 250 1 reuse) (hit 100 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 3))))\n     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))\n     (targets (contacts action) (wg_damage 2)))))\n   (level 3 (effect ordinary-gift (chance 80% (each self (apply santa-luna-gift-boxes)) (sequence))))\n   (level 4 (effect attack (if (= burst_level 3) (targets chosen (integer_damage 1887 roll (hit 90 4 reuse) (hit 160 1 reuse) (hit 60 8 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))) (targets chosen (integer_damage 1450 roll (hit 250 1 reuse) (hit 250 1 reuse) (hit 100 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))))))\n   (level 5 (effect attack (if (= burst_level 3) (targets chosen (integer_damage 1987 roll (hit 90 4 reuse) (hit 160 1 reuse) (hit 60 8 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))) (targets chosen (integer_damage 1550 roll (hit 250 1 reuse) (hit 250 1 reuse) (hit 100 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (if (>= (status_stacks actor santa-luna-gift-boxes) 10) 500 0)))))) (effect ordinary-gift (chance 100% (each self (apply santa-luna-gift-boxes)) (sequence))))\n   (burst 1 100 0 (effect burst-gift (each self (apply santa-luna-gift-boxes))))\n   (burst 2 150 3)\n   (burst 3 200 5 (effect burst-reset (each self (clear_cooldown gifty-holiday) (extra_turn))))\n   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage 2))))\n   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))\n     (targets (contacts action) (wg_damage 1)))))\n\n (skill santas-spree (slot 2) (display_name \"산타스 프리\") (input_targets none) (skill_class attack) (damage_policy area allow_revival) (cooldown 4)\n   (effect attack (targets enemies (integer_damage 1430 roll (hit 200 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)))))\n   (effect gift (each self (apply santa-luna-gift-boxes)))\n   (effect festive-damage (when (>= (status_stacks actor santa-luna-gift-boxes) 5) (each (hits action) (additional_damage (* (stat target max_hp) 3%)))))\n   (effect gift-team (when (>= (status_stacks actor santa-luna-gift-boxes) 10) (targets other_allies (apply santa-luna-team-gift))))\n   (effect attack-up (targets self (apply_for outerplane-attack-up 2)))\n   (level 2 (effect attack (targets enemies (integer_damage 1530 roll (hit 200 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200))))) (effect source-wg (targets (contacts action) (wg_damage 2))))\n   (level 3 (cooldown 3))\n   (level 4 (effect attack (targets enemies (integer_damage 1630 roll (hit 200 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200))))) (effect source-wg (targets (contacts action) (wg_damage 3))))\n   (level 5 (effect attack-up (targets self (apply_for outerplane-attack-up 3))))\n   (effect source-wg (targets (contacts action) (wg_damage 1))))\n\n (skill gifty-holiday (slot 3) (display_name \"기프티 홀리데이\") (input_targets enemies 1) (skill_class attack) (damage_policy single block_revival) (cooldown 5)\n   (effect gift (each self (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes)))\n   (effect gift-team (when (>= (status_stacks actor santa-luna-gift-boxes) 10) (targets other_allies (apply santa-luna-team-gift))))\n   (effect attack (targets chosen (integer_damage 2100 roll (hit 100 5 reuse) (hit 250 2 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (* (status_stacks actor santa-luna-holiday-master) 250)))))\n   (effect festive-damage (when (>= (status_stacks actor santa-luna-gift-boxes) 5) (each (hits action) (additional_damage (* (stat target max_hp) 3%)))))\n   (effect build (targets self (apply santa-luna-holiday-master)))\n   (effect recovery (when (<= (hp_ratio actor) 40%) (targets self (heal (* (stat actor max_hp) 20%)))))\n   (level 2 (effect attack (targets chosen (integer_damage 2200 roll (hit 100 5 reuse) (hit 250 2 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (* (status_stacks actor santa-luna-holiday-master) 250))))) (effect source-wg (targets (contacts action) (wg_damage 4))))\n   (level 3 (cooldown 4))\n   (level 4 (effect attack (targets chosen (integer_damage 2400 roll (hit 100 5 reuse) (hit 250 2 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (* (status_stacks actor santa-luna-holiday-master) 250))))))\n   (level 5 (effect attack (targets chosen (integer_damage 2500 roll (hit 100 5 reuse) (hit 250 2 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)) (damage_rate (* (status_stacks actor santa-luna-holiday-master) 250)))))\n     (trigger victory-guard death owner (per_action 1) (target enemy)\n       (when (and (event_skill gifty-holiday) (event_attack_defeat)))\n       (targets self (apply outerplane-invincibility))))\n   (effect source-wg (targets (contacts action) (wg_damage 3))))\n\n (unlock (growth 4) santa-cannon (trigger entry-ap entered_battle owner 1 (targets self (ap 50))))\n (unlock (growth 4) santa-cannon (trigger debuff-tick turn_started owner unlimited (targets self (shorten_debuffs 1))))\n (unlock (growth 5) santa-cannon\n   (trigger growth-light-dark-advantage entered_battle owner 1 (targets self (apply santa-luna-light-dark-advantage))))\n (unlock (growth 5 manual) santa-cannon (trigger growth-penetration entered_battle owner 1 (targets self (apply santa-luna-growth-pierce))))\n (unlock (growth 6) santa-cannon\n   (trigger turn-gift turn_started owner unlimited\n     (sequence (each self (apply santa-luna-gift-boxes)) (when (>= (status_stacks actor santa-luna-gift-boxes) 10) (targets other_allies (apply santa-luna-team-gift))))))\n (unlock (growth 6) santas-spree\n   (effect festive-follow-up (when (and (>= (status_stacks actor santa-luna-gift-boxes) 10) (= (target_count enemies) 1))\n     (targets self (follow_up santa-cannon enemies)))))\n (unlock (growth 6) gifty-holiday\n   (effect festive-follow-up (when (and (>= (status_stacks actor santa-luna-gift-boxes) 10) (not (empty chosen)))\n     (targets self (follow_up santa-cannon chosen)))))\n (unlock (equipment santa-sweetheart-luna-ee) gifty-holiday\n   (effect gear-attack (when (< (status_stacks actor santa-luna-gear-attack) 3) (targets self (apply santa-luna-gear-attack)))))\n (unlock (equipment santa-sweetheart-luna-ee-plus10) gifty-holiday\n   (effect gear-attack (when (< (status_stacks actor santa-luna-gear-attack) 3) (targets self (apply santa-luna-gear-attack)))))\n (unlock (equipment santa-sweetheart-luna-ee (enhancement 10)) santa-cannon\n   (trigger gear-hit attack_hit enemy (per_turns owner 4 1) (target owner) (boundary after_action)\n     (targets self (gauge 60%p))))\n (unlock (equipment santa-sweetheart-luna-ee-plus10) santa-cannon\n   (trigger gear-hit attack_hit enemy (per_turns owner 4 1) (target owner) (boundary after_action)\n     (targets self (gauge 60%p))))\n ; chain-dependencies: outerplane-chain-transcendent-wg\n (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)\n   (damage_policy area allow_revival)\n   (effect chain-growth (sequence))\n   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 400 1 reuse) (hit 200 3 reuse))))\n   (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0)))))\n   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))\n   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 400 1 reuse) (hit 200 3 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0))))))\n   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 400 1 reuse) (hit 200 3 reuse)))))\n   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 400 1 reuse) (hit 200 3 reuse)))))\n   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 400 1 reuse) (hit 200 3 reuse)))) (effect chain-wg (targets (contacts action) (wg_damage (+ (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)) (if (> chain_position 0) 3 0)))))))\n (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))\n"
+      },
+      {
+        "file": "statuses/santa-luna-gift-boxes.battle",
+        "source": "(status santa-luna-gift-boxes (category unique) (dispellable false) (duration permanent)\n (stacking add_stacks 10) (ends_on_holder_death true))\n"
+      },
+      {
+        "file": "statuses/santa-luna-team-gift.battle",
+        "source": "(status santa-luna-team-gift (category unique) (dispellable false) (duration permanent)\n (stacking replace) (ends_on_source_death true) (modifier damage_increase flat 1/2 always dynamic))\n"
+      },
+      {
+        "file": "statuses/santa-luna-holiday-master.battle",
+        "source": "(status santa-luna-holiday-master (category unique) (dispellable false) (duration permanent) (stacking add_stacks 4))\n"
+      },
+      {
+        "file": "statuses/santa-luna-gear-attack.battle",
+        "source": "(status santa-luna-gear-attack (category unique) (dispellable false) (duration permanent)\n (stacking independent) (modifier attack rate 15% always dynamic))\n"
+      },
+      {
+        "file": "statuses/santa-luna-growth-pierce.battle",
+        "source": "(status santa-luna-growth-pierce (category unique) (dispellable false) (duration permanent)\n (stacking replace) (modifier penetration flat 3/10 always dynamic))\n"
+      },
+      {
+        "file": "statuses/santa-luna-light-dark-advantage.battle",
+        "source": "(status santa-luna-light-dark-advantage (category unique) (dispellable false) (duration permanent)\n (attack_element_advantage light dark))\n"
+      },
+      {
+        "file": "statuses/outerplane-attack-up.battle",
+        "source": "(status outerplane-attack-up\n (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)\n (stacking refresh_duration)\n (modifier attack rate 30% always dynamic))\n"
+      },
+      {
+        "file": "statuses/outerplane-invincibility.battle",
+        "source": "(status outerplane-invincibility\n (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn)\n (stacking refresh_duration)\n (interceptor incoming 0 (block)))\n"
+      },
+      {
+        "file": "statuses/outerplane-freeze.battle",
+        "source": "(status outerplane-freeze\n (category debuff) (duration owner_turn_end 1) (stacking refresh_duration)\n (blocks_action true))\n"
+      },
+      {
+        "file": "statuses/outerplane-petrify.battle",
+        "source": "(status outerplane-petrify\n (category debuff) (duration owner_turn_end 1)\n (stacking refresh_duration) (blocks_action true))\n"
+      },
+      {
+        "file": "statuses/outerplane-stun.battle",
+        "source": "(status outerplane-stun\n (category debuff)\n (duration owner_turn_end 1)\n (stacking refresh_duration)\n (blocks_action true))\n"
+      },
+      {
+        "file": "statuses/outerplane-silence.battle",
+        "source": "(status outerplane-silence\n (category debuff) (duration owner_turn_end 1) (stacking refresh_duration)\n (basic_skill_only true))\n"
+      },
+      {
+        "file": "statuses/outerplane-chain-transcendent-wg.battle",
+        "source": "(status outerplane-chain-transcendent-wg (category unique) (dispellable false) (stacking refresh_duration))\n"
+      },
+      {
+        "file": "units/delta.battle",
+        "source": "; GV1.11.801 / 2000099. Manual default stats are max base plus evolution.\n(unit delta\n (stats (max_hp 5623) (attack 1081) (defense 655) (speed 98) (effectiveness 120) (resilience 190) (critical_rate 5%) (critical_damage 150%))\n (element earth) (battle_type striker) (growth_range 3 6) (ultimate forbidden-technique)\n (skill delta-burst (slot 1) (display_name \"델타 버스트\") (input_targets enemies 1) (skill_class attack)\n   (effect clean (when (= burst_level 3) (targets self (clear_debuffs all))))\n   (effect pen (when (<= (stat (single chosen) max_hp) (stat actor max_hp)) (targets self (apply delta-action-pierce))))\n   (effect damage (if (= burst_level 3) (targets chosen (integer_damage 2106 roll (hit 300 1 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))) (targets chosen (integer_damage 1560 roll (hit 400 1 reuse) (hit 120 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0)))))))\n   (effect clear (targets self (force_remove delta-action-pierce)))\n   (level 2 (effect damage (if (= burst_level 3) (targets chosen (integer_damage 2206 roll (hit 300 1 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))) (targets chosen (integer_damage 1660 roll (hit 400 1 reuse) (hit 120 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))))) (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage (if (= burst_level 1) 2 (if (= burst_level 2) 3 (if (= burst_level 3) 3 2)))))))\n     (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))\n     (targets (contacts action) (wg_damage 2)))))\n   (level 3 (effect damage (if (= burst_level 3) (targets chosen (integer_damage 2306 roll (hit 300 1 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))) (targets chosen (integer_damage 1760 roll (hit 400 1 reuse) (hit 120 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))))))\n   (level 4 (effect damage (if (= burst_level 3) (targets chosen (integer_damage 2406 roll (hit 300 1 reuse) (hit 200 1 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))) (targets chosen (integer_damage 1860 roll (hit 400 1 reuse) (hit 120 5 reuse) (attack_rate (stat actor max_hp) 250) (damage_rate (if (= burst_level 3) 700 (if (> burst_level 0) 300 0))))))))\n   (level 5 (effect pen (when (or (<= (stat (single chosen) max_hp) (stat actor max_hp)) (combat_tag (single chosen) boss)) (targets self (apply delta-action-pierce)))))\n   (burst 1 60 0)\n   (burst 2 90 3)\n   (burst 3 120 5)\n   (effect source-wg (when (> burst_level 0) (targets (contacts action) (wg_damage (if (= burst_level 1) 1 (if (= burst_level 2) 2 (if (= burst_level 3) 2 1)))))))\n   (effect d5-selected-wg (when (and (action_kind selected) (= burst_level 0))\n     (targets (contacts action) (wg_damage 1)))))\n (skill machine-gun-fist (slot 2) (display_name \"코드 : 머신건 피스트\") (input_targets enemies 1) (skill_class attack) (selectable false) (cooldown 4)\n   (effect damage (targets chosen (integer_damage 1900 roll (hit 100 5 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250))))\n   (effect counter (each allies (attempt delta-retaliation 70% normal check (apply delta-retaliation))))\n   (trigger revenge-debuff debuff_applied enemy (per_action 1) (target ally) (targets (role event_source)) (kind revenge) (boundary after_action) (use_skill machine-gun-fist effect))\n   (level 2 (effect damage (targets chosen (integer_damage 2000 roll (hit 100 5 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250)))) (effect source-wg (targets (contacts action) (wg_damage 2))))\n   (level 3 (effect counter (each allies (attempt delta-retaliation 85% normal check (apply delta-retaliation)))))\n   (level 4 (effect damage (targets chosen (integer_damage 2200 roll (hit 100 5 reuse) (hit 100 5 reuse) (attack_rate (stat actor max_hp) 250)))))\n   (level 5 (cooldown 3) (effect counter (each allies (attempt delta-retaliation skip normal check (apply delta-retaliation)))))\n   (effect source-wg (targets (contacts action) (wg_damage 1))))\n (skill forbidden-technique (slot 3) (display_name \"델타의 금지 기술\") (input_targets enemies 1) (skill_class attack) (cooldown 5)\n   (effect pen (when (or (<= (stat (single chosen) max_hp) (stat actor max_hp)) (combat_tag (single chosen) boss)) (targets self (apply delta-action-pierce))))\n   (effect damage (targets chosen (integer_damage 2530 roll (hit 80 1 reuse) (hit 80 4 reuse) (hit 100 5 reuse) (hit 100 1 reuse) (attack_rate (stat actor max_hp) 250))))\n   (effect clear (targets self (force_remove delta-action-pierce)))\n   (effect counter (targets self (apply_for delta-retaliation 1)))\n   (level 2 (effect damage (targets chosen (integer_damage 2630 roll (hit 80 1 reuse) (hit 80 4 reuse) (hit 100 5 reuse) (hit 100 1 reuse) (attack_rate (stat actor max_hp) 250)))) (effect source-wg (targets (contacts action) (wg_damage 3))))\n   (level 3 (cooldown 4))\n   (level 4 (effect counter (targets self (apply_for delta-retaliation 2))))\n   (level 5 (effect damage (targets chosen (integer_damage 2830 roll (hit 80 1 reuse) (hit 80 4 reuse) (hit 100 5 reuse) (hit 100 1 reuse) (attack_rate (stat actor max_hp) 250)))) (effect source-wg (targets (contacts action) (wg_damage 4))))\n   (effect source-wg (targets (contacts action) (wg_damage 2))))\n (unlock (growth 4) delta-burst (trigger team-defense entered_battle owner 1  (targets allies (apply delta-team-def-four))))\n (unlock (growth 6) delta-burst (trigger team-defense entered_battle owner 1  (targets allies (apply delta-team-def-six))))\n (unlock (growth 6) delta-burst (trigger entry-ap entered_battle owner 1  (targets self (ap 25))))\n ; chain-dependencies: delta-retaliation outerplane-chain-transcendent-wg\n (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)\n   (damage_policy area allow_revival)\n   (effect chain-growth (sequence))\n   (effect chain-contact (targets enemies (integer_damage 1000 normal (hit 200 5 reuse) (attack_rate (stat actor max_hp) 250))))\n   (effect chain-wg (targets (contacts action) (wg_damage (+ 3 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))\n   (effect chain-role-1 (when (> chain_position 0) (targets self (apply_for delta-retaliation 1))))\n   (effect chain-growth-cleanup (when (has_status actor outerplane-chain-transcendent-wg) (targets self (force_remove outerplane-chain-transcendent-wg))))\n   (level 2 (effect chain-contact (targets enemies (integer_damage 1050 normal (hit 200 5 reuse) (attack_rate (stat actor max_hp) 250)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 4 (if (has_status actor outerplane-chain-transcendent-wg) 1 0))))))\n   (level 3 (effect chain-contact (targets enemies (integer_damage 1100 normal (hit 200 5 reuse) (attack_rate (stat actor max_hp) 250)))))\n   (level 4 (effect chain-contact (targets enemies (integer_damage 1150 normal (hit 200 5 reuse) (attack_rate (stat actor max_hp) 250)))))\n   (level 5 (effect chain-contact (targets enemies (integer_damage 1200 normal (hit 200 5 reuse) (attack_rate (stat actor max_hp) 250)))) (effect chain-wg (targets (contacts action) (wg_damage (+ 5 (if (has_status actor outerplane-chain-transcendent-wg) 1 0)))))))\n (unlock (growth 4) chain-strike (effect chain-growth (targets self (apply outerplane-chain-transcendent-wg)))))\n"
+      },
+      {
+        "file": "statuses/delta-action-pierce.battle",
+        "source": "(status delta-action-pierce (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier penetration flat 0.30 always dynamic))\n"
+      },
+      {
+        "file": "statuses/delta-retaliation.battle",
+        "source": "(status delta-retaliation (category buff) (duration owner_turn_end 1) (duration_tick skip_holder_grant_turn) (stacking refresh_duration) (trigger self-counter attack_contact enemy (per_action 1) (target owner) (counter_basic)))\n"
+      },
+      {
+        "file": "statuses/delta-team-def-four.battle",
+        "source": "(status delta-team-def-four (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier defense rate 5% always dynamic))\n"
+      },
+      {
+        "file": "statuses/delta-team-def-six.battle",
+        "source": "(status delta-team-def-six (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (modifier defense rate 10% always dynamic))\n"
+      },
+      {
+        "file": "units/reserve.battle",
+        "source": "(unit reserve\n (stats (speed 90) (max_hp 100)) (skill hold (input_targets none)))\n"
+      },
+      {
+        "file": "equipment/talisman-mages-charm.battle",
+        "source": "; GV 1.11.801: BID_OOPART_AP_{4,5,6}_03; SKILL_FINISH / CASTER_SKILL_RANGE_ALL.\n; Limit to selected skills with positive area metadata. C4/D4 and automated\n; attack eligibility are tracked separately; no target-count inference.\n(equipment talisman-mages-charm\n  (display_name Mage's Charm)\n  (passive (equipment talisman-mages-charm (stars 4))\n    (trigger aoe-ap action_finished owner (per_action 1)\n      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 15))))\n  (passive (equipment talisman-mages-charm (stars 5))\n    (trigger aoe-ap action_finished owner (per_action 1)\n      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 22))))\n  (passive (equipment talisman-mages-charm (stars 6))\n    (trigger aoe-ap action_finished owner (per_action 1)\n      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 30))))\n  (passive (equipment talisman-mages-charm (stars 6) (enhancement 10))\n    (trigger aoe-ap action_finished owner (per_action 1)\n      (when (and (event_action_kind selected) (and (event_area) (not (event_skill_class non_attack))))) (targets self (ap 39)))))\n"
+      },
+      {
+        "file": "candidate.battle",
+        "source": "(scenario (seed 77) (max_turns 1)\n  (fighter santa santa-sweetheart-luna blue (gauge 90) (ap 120))\n  (fighter delta delta blue (gauge 90))\n  (fighter foe reserve red (speed 224) (max_hp 20000) (gauge 90)))"
+      }
+    ],
+    "seeds": [
+      "77"
+    ]
+  },
+  "inventoryVersion": {
+    "schema": 2,
+    "resource": "synthetic",
+    "hash": "test"
+  },
+  "baseline": {
+    "assignment": [
+      {
+        "characterId": "101",
+        "slot": "weapon",
+        "itemId": "301"
+      },
+      {
+        "characterId": "102",
+        "slot": "weapon",
+        "itemId": "302"
+      },
+      {
+        "characterId": "101",
+        "slot": "talisman",
+        "itemId": "306"
+      },
+      {
+        "characterId": "102",
+        "slot": "talisman",
+        "itemId": null
+      }
+    ],
+    "changes": [],
+    "stats": {
+      "delta": {
+        "max_hp": "501",
+        "attack": "173",
+        "defense": "11",
+        "speed": "200",
+        "effectiveness": "10",
+        "resilience": "10",
+        "critical_rate": "0.05",
+        "critical_damage": "1.5",
+        "penetration": "0",
+        "damage_increase": "0",
+        "damage_reduction": "0",
+        "critical_damage_reduction": "0"
+      },
+      "santa": {
+        "max_hp": "501",
+        "attack": "141",
+        "defense": "11",
+        "speed": "230",
+        "effectiveness": "10",
+        "resilience": "10",
+        "critical_rate": "0.075",
+        "critical_damage": "1.5",
+        "penetration": "0",
+        "damage_increase": "0",
+        "damage_reduction": "0",
+        "critical_damage_reduction": "0"
+      }
+    },
+    "verdict": "success",
+    "goalObservations": [
+      {
+        "name": "Santa acts first",
+        "observed": [
+          "Yes"
+        ]
+      },
+      {
+        "name": "AP after area attack",
+        "observed": [
+          "Yes"
+        ]
+      }
+    ],
+    "objective": {
+      "numerator": "141",
+      "denominator": "1"
+    },
+    "evidence": {
+      "kind": "seed",
+      "complete": true,
+      "samples": [
+        {
+          "seed": "77",
+          "status": "success",
+          "error": null
+        }
+      ],
+      "unrunSeeds": [],
+      "successLowerBound": {
+        "numerator": "1",
+        "denominator": "1"
+      },
+      "successUpperBound": {
+        "numerator": "1",
+        "denominator": "1"
+      }
+    },
+    "deferred": {
+      "delta": [],
+      "santa": []
+    }
+  },
+  "candidates": [
+    {
+      "assignment": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "itemId": "301"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "itemId": "302"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "itemId": "306"
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "itemId": null
+        }
+      ],
+      "changes": [],
+      "stats": {
+        "delta": {
+          "max_hp": "501",
+          "attack": "173",
+          "defense": "11",
+          "speed": "200",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.05",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        },
+        "santa": {
+          "max_hp": "501",
+          "attack": "141",
+          "defense": "11",
+          "speed": "230",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.075",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        }
+      },
+      "verdict": "success",
+      "goalObservations": [
+        {
+          "name": "Santa acts first",
+          "observed": [
+            "Yes"
+          ]
+        },
+        {
+          "name": "AP after area attack",
+          "observed": [
+            "Yes"
+          ]
+        }
+      ],
+      "objective": {
+        "numerator": "141",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "77",
+            "status": "success",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "1"
+        }
+      },
+      "deferred": {
+        "delta": [],
+        "santa": []
+      }
+    },
+    {
+      "assignment": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "itemId": "301"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "itemId": "302"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "itemId": null
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "itemId": null
+        }
+      ],
+      "changes": [
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "before": "306",
+          "after": null
+        }
+      ],
+      "stats": {
+        "delta": {
+          "max_hp": "501",
+          "attack": "173",
+          "defense": "11",
+          "speed": "200",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.05",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        },
+        "santa": {
+          "max_hp": "501",
+          "attack": "141",
+          "defense": "11",
+          "speed": "230",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.075",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        }
+      },
+      "verdict": "failure",
+      "goalObservations": [
+        {
+          "name": "Santa acts first",
+          "observed": [
+            "Yes"
+          ]
+        },
+        {
+          "name": "AP after area attack",
+          "observed": [
+            "No"
+          ]
+        }
+      ],
+      "objective": {
+        "numerator": "141",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "77",
+            "status": "failure",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        }
+      },
+      "deferred": {
+        "delta": [],
+        "santa": []
+      }
+    },
+    {
+      "assignment": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "itemId": "301"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "itemId": "302"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "itemId": null
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "itemId": "306"
+        }
+      ],
+      "changes": [
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "before": "306",
+          "after": null
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "before": null,
+          "after": "306"
+        }
+      ],
+      "stats": {
+        "delta": {
+          "max_hp": "501",
+          "attack": "173",
+          "defense": "11",
+          "speed": "200",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.05",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        },
+        "santa": {
+          "max_hp": "501",
+          "attack": "141",
+          "defense": "11",
+          "speed": "230",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.075",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        }
+      },
+      "verdict": "failure",
+      "goalObservations": [
+        {
+          "name": "Santa acts first",
+          "observed": [
+            "Yes"
+          ]
+        },
+        {
+          "name": "AP after area attack",
+          "observed": [
+            "No"
+          ]
+        }
+      ],
+      "objective": {
+        "numerator": "141",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "77",
+            "status": "failure",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        }
+      },
+      "deferred": {
+        "delta": [],
+        "santa": []
+      }
+    },
+    {
+      "assignment": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "itemId": "302"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "itemId": "301"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "itemId": "306"
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "itemId": null
+        }
+      ],
+      "changes": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "before": "301",
+          "after": "302"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "before": "302",
+          "after": "301"
+        }
+      ],
+      "stats": {
+        "delta": {
+          "max_hp": "501",
+          "attack": "141",
+          "defense": "11",
+          "speed": "212",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.075",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        },
+        "santa": {
+          "max_hp": "501",
+          "attack": "173",
+          "defense": "11",
+          "speed": "218",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.05",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        }
+      },
+      "verdict": "failure",
+      "goalObservations": [
+        {
+          "name": "Santa acts first",
+          "observed": [
+            "No"
+          ]
+        },
+        {
+          "name": "AP after area attack",
+          "observed": [
+            "Unknown"
+          ]
+        }
+      ],
+      "objective": {
+        "numerator": "173",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "77",
+            "status": "failure",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        }
+      },
+      "deferred": {
+        "delta": [],
+        "santa": []
+      }
+    },
+    {
+      "assignment": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "itemId": "302"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "itemId": "301"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "itemId": null
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "itemId": null
+        }
+      ],
+      "changes": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "before": "301",
+          "after": "302"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "before": "302",
+          "after": "301"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "before": "306",
+          "after": null
+        }
+      ],
+      "stats": {
+        "delta": {
+          "max_hp": "501",
+          "attack": "141",
+          "defense": "11",
+          "speed": "212",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.075",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        },
+        "santa": {
+          "max_hp": "501",
+          "attack": "173",
+          "defense": "11",
+          "speed": "218",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.05",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        }
+      },
+      "verdict": "failure",
+      "goalObservations": [
+        {
+          "name": "Santa acts first",
+          "observed": [
+            "No"
+          ]
+        },
+        {
+          "name": "AP after area attack",
+          "observed": [
+            "Unknown"
+          ]
+        }
+      ],
+      "objective": {
+        "numerator": "173",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "77",
+            "status": "failure",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        }
+      },
+      "deferred": {
+        "delta": [],
+        "santa": []
+      }
+    },
+    {
+      "assignment": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "itemId": "302"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "itemId": "301"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "itemId": null
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "itemId": "306"
+        }
+      ],
+      "changes": [
+        {
+          "characterId": "101",
+          "slot": "weapon",
+          "before": "301",
+          "after": "302"
+        },
+        {
+          "characterId": "102",
+          "slot": "weapon",
+          "before": "302",
+          "after": "301"
+        },
+        {
+          "characterId": "101",
+          "slot": "talisman",
+          "before": "306",
+          "after": null
+        },
+        {
+          "characterId": "102",
+          "slot": "talisman",
+          "before": null,
+          "after": "306"
+        }
+      ],
+      "stats": {
+        "delta": {
+          "max_hp": "501",
+          "attack": "141",
+          "defense": "11",
+          "speed": "212",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.075",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        },
+        "santa": {
+          "max_hp": "501",
+          "attack": "173",
+          "defense": "11",
+          "speed": "218",
+          "effectiveness": "10",
+          "resilience": "10",
+          "critical_rate": "0.05",
+          "critical_damage": "1.5",
+          "penetration": "0",
+          "damage_increase": "0",
+          "damage_reduction": "0",
+          "critical_damage_reduction": "0"
+        }
+      },
+      "verdict": "failure",
+      "goalObservations": [
+        {
+          "name": "Santa acts first",
+          "observed": [
+            "No"
+          ]
+        },
+        {
+          "name": "AP after area attack",
+          "observed": [
+            "Unknown"
+          ]
+        }
+      ],
+      "objective": {
+        "numerator": "173",
+        "denominator": "1"
+      },
+      "evidence": {
+        "kind": "seed",
+        "complete": true,
+        "samples": [
+          {
+            "seed": "77",
+            "status": "failure",
+            "error": null
+          }
+        ],
+        "unrunSeeds": [],
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        }
+      },
+      "deferred": {
+        "delta": [],
+        "santa": []
+      }
+    }
+  ],
+  "slotProduct": "16",
+  "legalAssignments": 6,
+  "assignmentNodes": 15,
+  "duplicateAssignmentsExcluded": 10,
+  "untested": [],
+  "bestIndex": 0,
+  "isProvenOptimal": true
+}

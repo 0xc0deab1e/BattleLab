@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Data, Document, Rational, Request } from '../contracts/protocol';
 import { Button } from '../shared/ui';
+import { InverseAnalysis, type InverseProps } from './InverseAnalysis';
 
 export type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 export type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
-type Actor = { id: string; team: string; name: string; skills: Catalog['units'][number]['skills'] };
+export type GoalActor = { id: string; team: string; name: string; skills: Catalog['units'][number]['skills'] };
 type Kind = 'count' | 'order' | 'before-opponent' | 'until-goal' | 'checkpoint' | 'status';
 type Field = 'ap' | 'gauge' | 'cooldown';
 const statusFields = { status_count: '인스턴스 수', status_stacks: '내부 스택 합계' } as const;
-type Props = { actors: Actor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
-    run: (request: GoalRequest) => Promise<GoalResult | undefined>; save: (file: string, source: string) => void };
+type Props = { actors: GoalActor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
+    run: (request: GoalRequest) => Promise<GoalResult | undefined>; save: (file: string, source: string) => void; inverse: Omit<InverseProps, 'actors' | 'documents' | 'goal' | 'busy' | 'save'> };
 const labels: Record<Kind, string> = { count: '스킬 사용 횟수', order: '스킬 선후 관계', 'before-opponent': '지정 상대의 첫 직접 행동 이전',
     'until-goal': '목표 행동까지 상대가 행동하지 않음',
     checkpoint: '스킬 정산 후 AP·게이지·쿨타임', status: '상태 인스턴스·스택 수' };
@@ -25,7 +26,7 @@ function decimal(value: string) {
     return { numerator: BigInt(whole + fraction).toString(), denominator: (10 ** fraction.length).toString() };
 }
 
-export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, save }: Props) {
+export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, save, inverse }: Props) {
     const [kind, setKind] = useState<Kind>('count');
     const [selectedActor, setActor] = useState('');
     const actor = actors.find(a => a.id === selectedActor) ?? actors[0];
@@ -53,19 +54,18 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
     const [running, setRunning] = useState(false);
     const changed = answer && (!documents || answer.input.documents.length !== documents.length ||
         answer.input.documents.some((doc, i) => doc.file !== documents[i].file || doc.source !== documents[i].source));
-    const actorSelect = (label: string, rows: Actor[], value: string, setter: (value: string) => void) => <label>{label}
+    const actorSelect = (label: string, rows: GoalActor[], value: string, setter: (value: string) => void) => <label>{label}
         <select aria-label={label} value={value} onChange={e => setter(e.target.value)}>
             {!rows.length && <option value="">없음</option>}
             {rows.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}
         </select></label>;
-    const skillSelect = (label: string, forActor: Actor | undefined, value: string, setter: (value: string) => void) => <label>{label}
+    const skillSelect = (label: string, forActor: GoalActor | undefined, value: string, setter: (value: string) => void) => <label>{label}
         <select aria-label={label} value={value} onChange={e => setter(e.target.value)}>
             {!forActor?.skills.length && <option value="">없음</option>}
             {forActor?.skills.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
         </select></label>;
-    async function submit(event: FormEvent) {
-        event.preventDefault();
-        if (busy || running || !documents || !actor) return;
+    function goalForForm() {
+        if (!actor) return;
         const maxDepth = int(depth, 0, 250);
         const n = int(ordinal, 1, 250);
         const m = int(lastOrdinal, 1, 250);
@@ -93,11 +93,17 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                     operator: op, value } };
             }
         }
-        if (!goal || maxDepth === undefined) { setValidation('목표에 필요한 참가자, 스킬, 상태 또는 수치 범위를 확인하세요.'); return; }
+        if (goal && maxDepth !== undefined) return { goals: [goal], horizon: { maxDepth } };
+    }
+    const goal = goalForForm();
+    async function submit(event: FormEvent) {
+        event.preventDefault();
+        if (busy || running || !documents) return;
+        if (!goal) { setValidation('목표에 필요한 참가자, 스킬, 상태 또는 수치 범위를 확인하세요.'); return; }
         setValidation(''); setAnswer(undefined); setRunning(true);
         try {
-            const result = await run({ op: 'analyze_conditions', mode, documents, horizon: {maxDepth},
-                budget: mode === 'seed' ? {maxNodes: 1200} : {maxNodes: 1200, maxAttempts: 1000, maxSplits: 64}, goals: [goal] });
+            const result = await run({ op: 'analyze_conditions', mode, documents, ...goal,
+                budget: mode === 'seed' ? {maxNodes: 1200} : {maxNodes: 1200, maxAttempts: 1000, maxSplits: 64} });
             if (result) setAnswer(result);
             else setValidation('분석에 실패했습니다. 실행 오류 메시지를 확인하세요.');
         } finally { setRunning(false); }
@@ -148,11 +154,12 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                 {kind === 'before-opponent' && <p className="muted">지정한 상대의 첫 직접 행동을 관측하지 못하면 미확정입니다. 적 행동이 없었다는 이유만으로 성공 처리하지 않습니다.</p>}
                 {kind === 'until-goal' && <p className="muted">목표 스킬의 지정 순번을 관측한 뒤, 그 사건 이전의 상대 행동이 0회인지 확인합니다. 목표 사건 자체가 없으면 미확정입니다.</p>}
                 {kind === 'status' && <p className="muted">인스턴스 수는 대상이 가진 같은 상태의 개수입니다. 내부 스택 합계는 이 인스턴스들의 스택을 더합니다. 예를 들어 선물 상자 하나에 스택이 2개라면 두 값은 각각 1과 2입니다.</p>}
-                <p className="muted">실행 한도: 노드 1,200 · 정확 시도 1,000 · 확률 분기 64. 스탯 역탐색은 현재 Native F# API에서만 지원합니다.</p>
+                <p className="muted">실행 한도: 노드 1,200 · 정확 시도 1,000 · 확률 분기 64.</p>
                 <Button type="submit" disabled={busy || running || !documents}>{running ? '목표 분석 중' : '목표 분석 실행'}</Button>
                 {validation && <p role="alert">{validation}</p>}
             </form>
             {answer && <Results result={answer} changed={!!changed} save={save}/>}
+            <InverseAnalysis {...inverse} actors={actors} documents={documents} goal={goal} busy={busy || running} save={save}/>
         </div>
     </section>;
 }
