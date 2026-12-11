@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Data, Document, Rational, Request } from '../contracts/protocol';
 import { Button } from '../shared/ui';
+import { actionKinds, formatCondition, GoalConditions } from './GoalConditions';
 import { InverseAnalysis, type InverseProps } from './InverseAnalysis';
 
 export type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
@@ -14,10 +15,11 @@ type Props = { actors: GoalActor[]; statuses: Catalog['statuses']; documents?: D
 const labels: Record<Kind, string> = { count: '스킬 사용 횟수', order: '스킬 선후 관계', 'before-opponent': '지정 상대의 첫 직접 행동 이전',
     'until-goal': '목표 행동까지 상대가 행동하지 않음',
     checkpoint: '스킬 정산 후 AP·게이지·쿨타임', status: '상태 인스턴스·스택 수' };
+type Named = GoalRequest['goals'][number];
 const reason = { condition_failed: '조건 불충족', no_valid_action: '유효 행동 없음', limit_reached: '탐색 제한',
     unquantified_damage: '미산정 피해', indeterminate: '미확정', constraint_excluded: '제약 제외', execution_error: '실행 오류' };
-const action = (actorId: string, skillId?: string, inclusive = false) => ({ kind: 'skill_used' as const, actorId,
-    ...(skillId ? { skillId } : {}), ...(!inclusive ? {actionKind: 'selected'} : {}) });
+const action = (actorId: string, skillId?: string, scope: keyof typeof actionKinds = 'selected') => ({ kind: 'skill_used' as const, actorId,
+    ...(skillId ? { skillId } : {}), ...(scope !== 'all' ? {actionKind: scope} : {}) });
 const rational = (value: Rational) => value.denominator === '1' ? value.numerator : value.numerator + '/' + value.denominator;
 const int = (value: string, lo: number, hi: number) => /^\d+$/.test(value) && +value >= lo && +value <= hi ? +value : undefined;
 function decimal(value: string) {
@@ -41,15 +43,22 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
     const [selectedStatus, setStatus] = useState('');
     const [statusField, setStatusField] = useState<keyof typeof statusFields>('status_count');
     const status = statuses.find(s => s.id === selectedStatus) ?? statuses[0];
-    const [scope, setScope] = useState<'selected' | 'all'>('selected');
+    const [scope, setScope] = useState<keyof typeof actionKinds>('selected');
+    const [anySkill, setAnySkill] = useState(false);
+    const [goals, setGoals] = useState<Named[]>([]);
+    const [constraints, setConstraints] = useState<Named[]>([]);
     const [ordinal, setOrdinal] = useState('1');
     const [lastOrdinal, setLastOrdinal] = useState('1');
+    const [range, setRange] = useState<'through_checkpoint' | 'before' | 'after'>('through_checkpoint');
     const [field, setField] = useState<Field>('ap');
-    const [op, setOp] = useState<'eq' | 'gte' | 'lte'>('gte');
+    const [op, setOp] = useState<'eq' | 'gte' | 'lte' | 'lt' | 'gt'>('gte');
     const [threshold, setThreshold] = useState('1');
     const [mode, setMode] = useState<GoalRequest['mode']>('seed');
     const [depth, setDepth] = useState('4');
     const [answer, setAnswer] = useState<GoalResult>();
+    const [nodes, setNodes] = useState('1200');
+    const [attempts, setAttempts] = useState('1000');
+    const [splits, setSplits] = useState('64');
     const [validation, setValidation] = useState('');
     const [running, setRunning] = useState(false);
     const changed = answer && (!documents || answer.input.documents.length !== documents.length ||
@@ -66,21 +75,24 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
         </select></label>;
     function goalForForm() {
         if (!actor) return;
-        const maxDepth = int(depth, 0, 250);
         const n = int(ordinal, 1, 250);
         const m = int(lastOrdinal, 1, 250);
         const value = kind === 'checkpoint' && field === 'gauge' ? decimal(threshold) : int(threshold, 0, 1_000_000);
         let goal: GoalRequest['goals'][number] | undefined;
-        const name = [labels[kind], actor.id, kind === 'status' ? status?.id : skill?.id].filter(Boolean).join(' · ');
+        const name = [labels[kind], actor.id, kind === 'status' ? status?.id : kind === 'count' && anySkill ? '모든 스킬' : skill?.id].filter(Boolean).join(' · ');
         if (kind === 'status' && status && value !== undefined) {
             goal = { name: [statusFields[statusField], actor.id, status.id].join(' · '), condition: { kind: 'compare',
                 metric: { kind: 'state', field: statusField, actorId: actor.id, statusId: status.id }, operator: op, value } };
-        } else if (skill) {
-            const event = action(actor.id, skill.id, scope === 'all');
+        } else if (skill || anySkill && kind === 'count') {
+            const event = action(actor.id, anySkill && kind === 'count' ? undefined : skill?.id, scope);
             if (kind === 'count' && value !== undefined) {
-                goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event }, operator: op, value } };
+                if (range === 'through_checkpoint' || other && otherSkill && m !== undefined) {
+                    const interval = range === 'through_checkpoint' || !other || !otherSkill || m === undefined ? undefined :
+                        { kind: range, anchor: { event: action(other.id, otherSkill.id), number: m } };
+                    goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event, ...(interval ? {range:interval} : {}) }, operator: op, value } };
+                }
             } else if (kind === 'order' && n !== undefined && m !== undefined && other && otherSkill) {
-                goal = { name, condition: { kind: 'precedes', first: {event, number: n}, last: {event: action(other.id, otherSkill.id, scope === 'all'), number: m} } };
+                goal = { name, condition: { kind: 'precedes', first: {event, number: n}, last: {event: action(other.id, otherSkill.id, scope), number: m} } };
             } else if (kind === 'before-opponent' && n !== undefined && other) {
                 goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event, range: { kind: 'before', anchor: {
                     event: action(other.id), number: 1 } } }, operator: 'gte', value: n } };
@@ -93,17 +105,32 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                     operator: op, value } };
             }
         }
-        if (goal && maxDepth !== undefined) return { goals: [goal], horizon: { maxDepth } };
+        return goal;
     }
-    const goal = goalForForm();
+    const current = goalForForm();
+    const activeGoals = goals.length ? goals : current ? [current] : [];
+    const names = [...activeGoals, ...constraints].map(row => row.name.trim());
+    const maxDepth = int(depth, 0, 250);
+    const namingError = names.some(name => !name) || new Set(names).size !== names.length;
+    const goal = activeGoals.length && !namingError && maxDepth !== undefined ? {
+        goals: activeGoals.map(row => ({...row, name:row.name.trim()})),
+        ...(constraints.length ? {constraints: constraints.map(row => ({...row,name:row.name.trim()}))} : {}),
+        horizon: {maxDepth}
+    } : undefined;
+    const updateGoals = (rows: Named[]) => { setGoals(rows); setAnswer(undefined); };
+    const updateConstraints = (rows: Named[]) => { setConstraints(rows); setAnswer(undefined); };
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (busy || running || !documents) return;
         if (!goal) { setValidation('목표에 필요한 참가자, 스킬, 상태 또는 수치 범위를 확인하세요.'); return; }
+        const maxNodes = int(nodes, 1, 50000), maxAttempts = int(attempts, 1, 50000), maxSplits = int(splits, 0, 5000);
+        if (maxNodes === undefined || mode === 'exact' && (maxAttempts === undefined || maxSplits === undefined)) {
+            setValidation('실행 한도를 확인하세요.'); return;
+        }
         setValidation(''); setAnswer(undefined); setRunning(true);
         try {
             const result = await run({ op: 'analyze_conditions', mode, documents, ...goal,
-                budget: mode === 'seed' ? {maxNodes: 1200} : {maxNodes: 1200, maxAttempts: 1000, maxSplits: 64} });
+                budget: mode === 'seed' ? {maxNodes} : {maxNodes, maxAttempts, maxSplits} });
             if (result) setAnswer(result);
             else setValidation('분석에 실패했습니다. 실행 오류 메시지를 확인하세요.');
         } finally { setRunning(false); }
@@ -119,10 +146,21 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                         {Object.entries(labels).map(([key,label]) => <option value={key} key={key}>{label}</option>)}
                     </select></label>
                     {actorSelect('목표 참가자', actors, actor?.id ?? '', setActor)}
-                    {kind !== 'status' && skillSelect('목표 스킬', actor, skill?.id ?? '', setSkill)}
+                    {kind !== 'status' && !(kind === 'count' && anySkill) && skillSelect('목표 스킬', actor, skill?.id ?? '', setSkill)}
                     {kind !== 'status' && <label>스킬 집계 범위<select aria-label="스킬 집계 범위" value={scope} onChange={e => setScope(e.target.value as typeof scope)}>
-                        <option value="selected">직접 선택만</option><option value="all">자동 행동 포함</option>
+                        {Object.entries(actionKinds).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
                     </select></label>}
+                    {kind === 'count' && <>
+                        <label><input type="checkbox" checked={anySkill} onChange={e => setAnySkill(e.target.checked)}/> 스킬 무관</label>
+                        <label>사건 집계 구간<select aria-label="사건 집계 구간" value={range} onChange={e => setRange(e.target.value as typeof range)}>
+                            <option value="through_checkpoint">평가 시점까지</option><option value="before">지정 사건 이전</option><option value="after">지정 사건 이후</option>
+                        </select></label>
+                        {range !== 'through_checkpoint' && <>
+                            {actorSelect('경계 참가자', actors, other?.id ?? '', setOther)}
+                            {skillSelect('경계 스킬', other, otherSkill?.id ?? '', setOtherSkill)}
+                            <label>경계 스킬 순번<input type="number" min="1" max="250" value={lastOrdinal} onChange={e => setLastOrdinal(e.target.value)}/></label>
+                        </>}
+                    </>}
                     {kind === 'status' && <label>상태<select aria-label="상태" value={status?.id ?? ''} onChange={e => setStatus(e.target.value)}>
                         {!statuses.length && <option value="">없음</option>}
                         {statuses.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
@@ -142,7 +180,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                         onChange={e => setLastOrdinal(e.target.value)}/></label>}
                     {['count','checkpoint','status'].includes(kind) && <>
                         <label>비교 조건<select aria-label="비교 조건" value={op} onChange={e => setOp(e.target.value as typeof op)}>
-                            <option value="gte">이상</option><option value="eq">같음</option><option value="lte">이하</option>
+                            <option value="gte">이상</option><option value="eq">같음</option><option value="lte">이하</option><option value="gt">초과</option><option value="lt">미만</option>
                         </select></label>
                         <label>기준값<input required inputMode={field === 'gauge' && kind === 'checkpoint' ? 'decimal' : 'numeric'}
                             value={threshold} onChange={e => setThreshold(e.target.value)}/></label></>}
@@ -154,7 +192,22 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                 {kind === 'before-opponent' && <p className="muted">지정한 상대의 첫 직접 행동을 관측하지 못하면 미확정입니다. 적 행동이 없었다는 이유만으로 성공 처리하지 않습니다.</p>}
                 {kind === 'until-goal' && <p className="muted">목표 스킬의 지정 순번을 관측한 뒤, 그 사건 이전의 상대 행동이 0회인지 확인합니다. 목표 사건 자체가 없으면 미확정입니다.</p>}
                 {kind === 'status' && <p className="muted">인스턴스 수는 대상이 가진 같은 상태의 개수입니다. 내부 스택 합계는 이 인스턴스들의 스택을 더합니다. 예를 들어 선물 상자 하나에 스택이 2개라면 두 값은 각각 1과 2입니다.</p>}
-                <p className="muted">실행 한도: 노드 1,200 · 정확 시도 1,000 · 확률 분기 64.</p>
+                {kind === 'checkpoint' && <p className="muted">지정 스킬을 처음 포함한 정산 상태입니다. 사건 직전/직후의 내부 상태나 추가 턴 여부 자체는 이 분석 계약의 지표가 아닙니다. 사건 전후의 반응·협공 횟수는 집계 구간과 행동 종류로 비교할 수 있습니다.</p>}
+                <div aria-label="현재 조건 미리 보기">{current && formatCondition(current)}</div>
+                <fieldset disabled={busy || running || !documents}>
+                    <legend>복합 목표와 제약</legend>
+                    <p className="muted">추가한 목표는 모두 충족해야 합니다. 제약이 거짓인 경로는 제외되며 미확정인 경로는 판정할 수 없습니다. 목표를 추가하지 않으면 위 양식 하나가 목표입니다.</p>
+                    <GoalConditions rows={goals} role="목표" current={current} update={updateGoals}/>
+                    <GoalConditions rows={constraints} role="제약" current={current} update={updateConstraints}/>
+                    {namingError && <p role="alert">목표와 제약의 이름을 비워 두거나 중복할 수 없습니다.</p>}
+                </fieldset>
+                <details><summary>실행 한도</summary>
+                    <label>최대 노드<input aria-label="최대 노드" value={nodes} onChange={e => setNodes(e.target.value)}/></label>
+                    {mode === 'exact' && <>
+                        <label>최대 시도<input value={attempts} onChange={e => setAttempts(e.target.value)}/></label>
+                        <label>최대 확률 분기<input value={splits} onChange={e => setSplits(e.target.value)}/></label>
+                    </>}
+                </details>
                 <Button type="submit" disabled={busy || running || !documents}>{running ? '목표 분석 중' : '목표 분석 실행'}</Button>
                 {validation && <p role="alert">{validation}</p>}
             </form>
@@ -167,7 +220,19 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
 function Results({result, changed, save}: {result: GoalResult; changed: boolean; save: Props['save']}) {
     const s = result.statistics;
     return <section aria-label="목표 분석 결과">
-        <h3>목표 분석 결과 · {result.input.goals[0]?.name}</h3>
+        <h3>목표 분석 결과 · {result.input.goals.length === 1 ? result.input.goals[0].name : result.input.goals.length + '개 목표'}</h3>
+        <ul aria-label="조건별 확인된 판정">
+            {[...result.input.goals, ...(result.input.constraints ?? [])].map((row, index) => {
+                const reported = new Set(result.counterexamples.flatMap(example => example.conditions)
+                    .filter(e => e.name === row.name).map(e => e.verdict));
+                const success = 'successPaths' in s ? s.successPaths > 0 : s.success.numerator !== '0';
+                const labels = [success && '충족 (성공 경로)', reported.has('No') && '불충족 (대표 경로)',
+                    reported.has('Unknown') && '미확정 (대표 경로)'].filter(Boolean);
+                return <li key={row.name}>{index < result.input.goals.length ? '목표' : '제약'} · {row.name} · {labels.join(' / ') || '경로별 판정 증거 없음'}
+                    <div className="muted">{formatCondition(row)}</div></li>;
+            })}
+        </ul>
+        <p className="muted">조건별 표시는 성공 경로와 Runtime이 반환한 대표 반례의 증거입니다. 조건별 전체 경로 수는 아닙니다.</p>
         {changed && <p role="note">아래 결과는 변경 전 편성에서 실행했습니다.</p>}
         <p>{result.input.mode === 'seed' ? '고정 Seed' : '정확 확률'} · 직접 행동 깊이 {result.input.horizon.maxDepth}</p>
         <p>{s.complete ? '지정한 범위를 평가했습니다.' : '탐색을 완료하지 못했습니다.'}</p>
@@ -189,7 +254,11 @@ function Results({result, changed, save}: {result: GoalResult; changed: boolean;
             <summary>대표 사례 {i+1} · {reason[example.reason]}</summary>
             {example.detail && <p>{example.detail}</p>}
             {example.replay.kind === 'seed' ? <p>재현 Seed {example.replay.seed}</p> :
-                <p>대표 정확 분기 질량 {rational(example.replay.weight)} · 분기 경로는 JSON에서 확인할 수 있습니다.</p>}
+                <><p>대표 정확 분기 질량 {rational(example.replay.weight)} · Exact 분기를 강제로 재실행할 수는 없습니다.</p>
+                <details><summary>확률 분기 경로</summary><ol>{example.replay.route.map((step,j) => <li key={j}>
+                    {step.kind === 'action' ? step.action.actorId + ' · ' + step.action.skillId :
+                        step.request.site.kind + ' · ' + step.request.site.sourceId + ' → ' + String(step.outcome) + ' (조건부 ' + rational(step.conditionalWeight) + ')'}
+                </li>)}</ol></details></>}
             {!!example.actions.length && <ol aria-label="선택 행동">{example.actions.map((a,j) => <li key={j}>
                 {a.actorId} · {a.skillId}{a.burstLevel > 0 && ' B'+a.burstLevel}{a.targets.length ? ' → '+a.targets.join(', ') : ''}
             </li>)}</ol>}
@@ -200,6 +269,7 @@ function Results({result, changed, save}: {result: GoalResult; changed: boolean;
                 </li>)}</ul>}
             </div>)}
         </details>)}
+        <p className="muted">같은 목표로 두 실행을 비교하려면 분석 JSON을 내보내고 시뮬레이터의 전투 실행 비교에서 기보 A/B에 담은 뒤 목표 분석 JSON을 가져오세요.</p>
         <Button variant="outline" size="compact" onClick={() => save('battlelab-analysis.json',
             JSON.stringify({request: result.input, result}, null, 2))}>분석 요청과 결과 내보내기</Button>
     </section>;
