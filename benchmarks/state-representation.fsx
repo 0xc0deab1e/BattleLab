@@ -73,6 +73,20 @@ let ringQueue () =
     assert (count = 0)
     output
 
+let linkedDeque () =
+    let queue = LinkedList<BattleEvent>()
+    let output = Array.zeroCreate<BattleEvent> events.Length
+    let dequeue () =
+        let event = queue.First.Value
+        queue.RemoveFirst()
+        event
+    for i = 0 to events.Length - 1 do
+        queue.AddLast events[i] |> ignore
+        if i % 2 = 1 then output[i / 2] <- dequeue ()
+    for i = events.Length / 2 to events.Length - 1 do output[i] <- dequeue ()
+    assert (queue.Count = 0)
+    output
+
 let reads = Array.init 64 (fun i -> initial[i % initial.Length].Hp)
 let activeBits () =
     (0UL, reads) ||> Array.fold (fun mask hp -> (mask <<< 1) ||| (if hp > 0 then 1UL else 0UL))
@@ -94,7 +108,7 @@ let sequentialBatch () = snapshotJobs |> Array.map (fun () -> indexed ())
 let parallelBatch () = snapshotJobs |> Array.Parallel.map (fun () -> indexed ())
 
 assert (recordMap () = indexed ())
-assert (listQueue () = events && ringQueue () = events)
+assert (listQueue () = events && ringQueue () = events && linkedDeque () = events)
 assert (BitOperations.PopCount(activeBits ()) = countArray ())
 assert (vectorHp () = Array.sum reads)
 assert (sequentialBatch () = parallelBatch ())
@@ -117,6 +131,7 @@ measure "Record/Map" recordMap
 measure "Indexed mutable Array/Struct, immutable output" indexed
 measure "List FIFO workload" listQueue
 measure "Array Ring FIFO workload" ringQueue
+measure "Linked Deque FIFO workload" linkedDeque
 measure "Scalar HP sum" (fun () -> Array.sum reads)
 measure "SIMD HP sum" vectorHp
 measure "Scalar live count" countArray
