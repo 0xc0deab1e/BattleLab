@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { nativeRuntime } from './native-runtime.mjs';
+import { browserHost } from './execution-hosts.mjs';
+
+const fixture = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+const documents = await Promise.all(['examples/scenarios/relay.battle', 'examples/content/relay.battle']
+    .map(async file => ({ file, source: await fixture(file) })));
+const inverse = JSON.parse(await fixture('examples/analysis/inverse-request.json'));
+const gear = JSON.parse(await fixture('examples/analysis/gear-request.json'));
+const { op, variables, minSuccess, policy, ...analysis } = inverse;
+const requests = [
+    { op: 'batch', documents },
+    { ...analysis, op: 'analyze_conditions', mode: 'exact' },
+    { ...analysis, op: 'analyze_conditions', mode: 'seed', budget: { maxNodes: 30 } },
+    inverse, gear, { op: 'import_outerplane', ...gear.inventory, includeInventory: true }
+];
+const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true);
+const native = nativeRuntime();
+let browser;
+try {
+    await host.listen();
+    browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(host.resolvedUrls.local[0]);
+    await page.evaluate(async () => {
+        const { WasmExecutionClient, ServerExecutionClient, compareExecution, comparableResponse } =
+            await import('/src/execution/client.ts');
+        const { BattleLabStorageClient } = await import('/src/execution/storage.ts');
+        const wasm = new WasmExecutionClient(), server = new ServerExecutionClient();
+        globalThis.execution = { wasm, server, compareExecution, comparableResponse, storage: new BattleLabStorageClient() };
+    });
+    for (const request of requests) {
+        const compare = await page.evaluate(input => execution.compareExecution(input, [execution.wasm, execution.server]), request);
+        assert.equal(compare.equal, true, JSON.stringify(compare.outcomes.map(result => result.transportError ?? result.location)));
+        const expected = await native.request(request);
+        const clean = await page.evaluate(input => execution.comparableResponse(input), expected);
+        for (const outcome of compare.outcomes) {
+            assert(outcome.reply.engine && outcome.reply.response.ok, request.op);
+            const actual = await page.evaluate(input => execution.comparableResponse(input), outcome.reply.response);
+            assert.deepEqual(actual, clean, request.op);
+            if (outcome.location === 'server') {
+                assert(outcome.reply.timing.httpRuntimeMs >= outcome.reply.timing.runtimeMs - 0.001);
+                if (request.documents) assert.match(outcome.reply.contentHash, /^[0-9a-f]{64}$/);
+            }
+        }
+    }
+    const stepped = await page.evaluate(async documents => {
+        const { wasm, server, comparableResponse } = execution;
+        const prepare = client => client.request({ op: 'prepare', documents, observe: true });
+        const [w, h] = await Promise.all([prepare(wasm), prepare(server)]);
+        const wId = w.response.data.simulationId, hId = h.response.data.simulationId;
+        const invalid = await server.request({ op: 'advance', simulationId: wId });
+        const advance = (client, simulationId) => client.request({ op: 'advance', simulationId, observe: true });
+        const [wa, ha] = await Promise.all([advance(wasm, wId), advance(server, hId)]);
+        const submit = (client, reply) => client.request({
+            op: 'submit', decisionId: reply.response.data.decisionId, skillId: 'focus', targets: ['c'], observe: true
+        });
+        const [ws, hs] = await Promise.all([submit(wasm, wa), submit(server, ha)]);
+        const strip = reply => {
+            const comparable = comparableResponse(reply.response);
+            delete comparable.data.simulationId;
+            delete comparable.data.decisionId;
+            return comparable;
+        };
+        const saved = await execution.storage.create({ kind: 'scenario', name: 'Relay', request: { op: 'batch', documents } });
+        const run = await execution.storage.rerun(saved.metadata.id);
+        return { wId, hId, invalid: invalid.response.error.code, prepared: [strip(w), strip(h)],
+            advanced: [strip(wa), strip(ha)], submitted: [strip(ws), strip(hs)], replayed: run.artifact.result };
+    }, documents);
+    assert.notEqual(stepped.wId, stepped.hId);
+    assert.equal(stepped.invalid, 'unknown_handle');
+    for (const key of ['prepared', 'advanced', 'submitted']) assert.deepEqual(...stepped[key]);
+    const localPrepared = await native.request({ op: 'prepare', documents, observe: true });
+    const localAdvanced = await native.request({ op: 'advance', simulationId: localPrepared.data.simulationId, observe: true });
+    const localSubmitted = await native.request({ op: 'submit', decisionId: localAdvanced.data.decisionId,
+        skillId: 'focus', targets: ['c'], observe: true });
+    const { engine, simulationId, decisionId, ...localData } = localSubmitted.data;
+    assert.deepEqual(stepped.submitted[0].data, localData);
+    assert.deepEqual(stepped.replayed.data, (await native.request({ op: 'batch', documents })).data);
+    await page.evaluate(async () => {
+        await execution.server.close();
+        await execution.wasm.close();
+    });
+    console.log('Chromium WASM, HTTP Native and Console agree on six requests, Relay steps and SQLite replay.');
+} finally {
+    native.close();
+    await browser?.close();
+    await host.close();
+}

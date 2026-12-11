@@ -1,0 +1,14 @@
+{
+  "kind": "scenario",
+  "name": "Warmup drill",
+  "description": "Synthetic one-turn scenario",
+  "request": {
+    "op": "batch",
+    "documents": [
+      {
+        "file": "server-example.battle",
+        "source": "(unit apprentice (stats (speed 100) (max_hp 100))\n  (skill warmup (input_targets none) (effect gain (targets self (ap 1)))))\n(unit reserve (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))\n(scenario (seed 42) (max_turns 1) (fighter a apprentice blue (gauge 100))\n  (fighter b reserve red) (act a warmup))\n"
+      }
+    ]
+  }
+}

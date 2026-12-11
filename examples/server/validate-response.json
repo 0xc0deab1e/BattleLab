@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "kind": "validated",
+    "seed": "42",
+    "turnLimit": 1,
+    "unitCount": 2
+  },
+  "timings": {
+    "parseMs": 181.2023
+  },
+  "runtimeMs": 220.1717
+}

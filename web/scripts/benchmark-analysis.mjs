@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { createServer } from 'vite';
 import { loadLibrary, withManifest } from './library-assets.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
+import { browserHost } from './execution-hosts.mjs';
 
 const { values } = parseArgs({ options: {
     samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' },
-    export: { type: 'string' }, extended: { type: 'boolean' }
+    export: { type: 'string' }, extended: { type: 'boolean' }, http: { type: 'boolean' }
 } });
 const samples = Number(values.samples), warmup = Number(values.warmup);
 assert(Number.isInteger(samples) && samples >= 3 && samples <= 40, 'Expected 3–40 samples');
@@ -69,7 +69,7 @@ function summary(rows) {
 
 async function compareHosts(fixtures) {
     const web = fileURLToPath(new URL('../', import.meta.url));
-    const server = await createServer({ root: web, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+    const server = await browserHost(web, values.http, 'Release');
     const nativeStart = performance.now();
     const native = nativeRuntime('Release');
     let browser;
@@ -87,10 +87,15 @@ async function compareHosts(fixtures) {
             if (!result.response.ok) throw new Error('WASM initialization failed');
             return { roundTripMs: result.roundTripMs, workerInitMs: result.workerInitMs, workerCreateMs: result.workerCreateMs };
         });
+        const httpPing = values.http ? await page.evaluate(async () => {
+            const { ServerExecutionClient } = await import('/src/execution/client.ts');
+            globalThis.httpBenchmark = new ServerExecutionClient();
+            return (await httpBenchmark.request({ op: 'ping' })).timing;
+        }) : undefined;
         const results = [];
         for (const { id, request } of fixtures) {
             let expected;
-            const nativeRows = [], wasmRows = [];
+            const nativeRows = [], wasmRows = [], httpRows = [];
             for (let index = -warmup; index < samples; index++) {
                 async function onNative() {
                     const start = performance.now();
@@ -98,9 +103,16 @@ async function compareHosts(fixtures) {
                     return { response, roundTripMs: performance.now() - start };
                 }
                 const onWasm = () => page.evaluate(input => analysisBenchmark.request(input), request);
-                let host, worker;
-                if (index % 2 === 0) { host = await onNative(); worker = await onWasm(); }
-                else { worker = await onWasm(); host = await onNative(); }
+                const runners = [
+                    ['native', onNative], ['wasm', onWasm]
+                ];
+                if (values.http) runners.push(['http', () => page.evaluate(input => httpBenchmark.request(input), request)]);
+                const replies = {};
+                for (let j = 0; j < runners.length; j++) {
+                    const [name, execute] = runners[(j + index + warmup) % runners.length];
+                    replies[name] = await execute();
+                }
+                const { native: host, wasm: worker, http } = replies;
                 const data = response => {
                     assert(response.ok, JSON.stringify(response.error));
                     const { engine, ...comparable } = response.data;
@@ -109,6 +121,7 @@ async function compareHosts(fixtures) {
                 };
                 const actual = data(host.response);
                 assert.deepEqual(data(worker.response), actual, id);
+                if (http) assert.deepEqual(data(http.response), actual, id);
                 if (expected) assert.deepEqual(actual, expected, id);
                 else expected = actual;
                 if (index < 0) continue;
@@ -117,6 +130,7 @@ async function compareHosts(fixtures) {
                 wasmRows.push({ roundTripMs: worker.roundTripMs, runtimeMs: worker.response.runtimeMs,
                     ...worker.response.timings, interopMs: worker.interopMs,
                     decodeMs: worker.decodeMs, bytes: worker.bytes });
+                if (http) httpRows.push({ ...http.timing, ...http.response.timings });
             }
             const work = expected.candidates?.map(({ evidence }) => ({
                 kind: evidence.kind, samples: evidence.samples?.length, attempts: evidence.attempts,
@@ -124,10 +138,10 @@ async function compareHosts(fixtures) {
             }));
             results.push({ id, statistics: expected.statistics, counterexamples: expected.counterexamples?.length,
                 assignmentNodes: expected.assignmentNodes, work,
-                native: summary(nativeRows), wasm: summary(wasmRows) });
+                native: summary(nativeRows), wasm: summary(wasmRows), http: httpRows.length ? summary(httpRows) : undefined });
         }
         console.log(JSON.stringify({ samples, warmup, browser: browser.version(),
-            platform: platform(), release: release(), cpu: cpus()[0]?.model, nativeInitMs, workerInit, results }, null, 2));
+            platform: platform(), release: release(), cpu: cpus()[0]?.model, nativeInitMs, workerInit, httpPing, results }, null, 2));
     } finally {
         native.close();
         await browser?.close();

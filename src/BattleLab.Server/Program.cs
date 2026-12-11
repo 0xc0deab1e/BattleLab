@@ -1,5 +1,6 @@
 using System.Net;
 using BattleLab.Server;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 var port = builder.Configuration.GetValue("BattleLab:Port", 5080);
@@ -49,5 +50,12 @@ app.Use(async (context, next) =>
 app.MapOpenApi();
 RuntimeApi.Map(app);
 ArtifactApi.Map(app);
+if (builder.Configuration["BattleLab:StaticRoot"] is { Length: > 0 } staticRoot)
+{
+    var webRoot = new PhysicalFileProvider(Path.GetFullPath(staticRoot));
+    app.Lifetime.ApplicationStopped.Register(webRoot.Dispose);
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = webRoot });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = webRoot });
+}
 app.Services.GetRequiredService<ArtifactStore>().Migrate();
 app.Run();

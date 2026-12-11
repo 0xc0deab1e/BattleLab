@@ -343,7 +343,7 @@ type RuntimeSession() =
                     fail "request_limit" "Request exceeds the JSON limit."
                 let data =
                     match operation with
-                    | "ping" -> Projection.obj ["kind",Projection.str "ready"]
+                    | "ping" -> Projection.obj ["kind",Projection.str "ready"; "engine",Projection.str engineVersion]
                     | "import_outerplane" ->
                         measure "importMs" (fun () ->
                             try OuterplaneImport.run request

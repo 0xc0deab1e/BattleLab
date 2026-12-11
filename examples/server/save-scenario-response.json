@@ -1,0 +1,26 @@
+{
+  "metadata": {
+    "id": "ed530b54-9125-4eeb-9317-498db4de932f",
+    "kind": "scenario",
+    "name": "Warmup drill",
+    "description": "Synthetic one-turn scenario",
+    "createdAt": "2026-12-11T01:44:51.3347223+00:00",
+    "updatedAt": "2026-12-11T01:44:51.3347223+00:00",
+    "version": 1,
+    "sourceId": null,
+    "sourceVersion": null,
+    "engine": null,
+    "contentHash": "7192a3271eacff3cae8660953724b0d563d79a56f6c70cee7556daedd7e103db"
+  },
+  "body": null,
+  "request": {
+    "op": "batch",
+    "documents": [
+      {
+        "file": "server-example.battle",
+        "source": "(unit apprentice (stats (speed 100) (max_hp 100))\n  (skill warmup (input_targets none) (effect gain (targets self (ap 1)))))\n(unit reserve (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))\n(scenario (seed 42) (max_turns 1) (fighter a apprentice blue (gauge 100))\n  (fighter b reserve red) (act a warmup))\n"
+      }
+    ]
+  },
+  "result": null
+}

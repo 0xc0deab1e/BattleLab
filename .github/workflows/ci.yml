@@ -92,6 +92,8 @@ jobs:
       - name: Verify Native/WASM and content library
         working-directory: web
         run: npm run verify
+      - name: Verify the Web HTTP and WASM clients
+        run: node web/scripts/verify-execution.mjs
       - name: Extended UI regression
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_ui }}
         working-directory: web
