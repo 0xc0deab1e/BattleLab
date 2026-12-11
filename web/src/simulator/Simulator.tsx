@@ -101,7 +101,7 @@ export function Simulator() {
         document.documentElement.classList.toggle('dark', s.theme === 'dark');
     }, [s.theme]);
     useEffect(() => {
-        if (!s.pending && s.error) notifyFailure(`${errorLabels[s.error.code] ?? s.error.code} · ${s.error.message}`);
+        if (!s.pending && s.error) notifyFailure(`${errorLabels[s.error.code] ?? '실행하지 못했습니다'} · ${s.error.message}`);
     }, [s.pending, s.error]);
 
     function fileFailure(problem: string) {
@@ -174,9 +174,10 @@ export function Simulator() {
             <ExecutionSettings store={store} state={s}/>
 
             {s.error && <div className="alert" role="alert" data-testid="runtime-error">
-                <div><strong>{errorLabels[s.error.code] ?? s.error.code}</strong>
+                <div><strong>{errorLabels[s.error.code] ?? '실행하지 못했습니다'}</strong>
                     <span className="alert-location">{s.error.location && `${s.error.location.file}:${s.error.location.line}:${s.error.location.column}`}</span>
                     <p>{s.error.message}</p>
+                    <details><summary>개발자용 진단</summary><code>{s.error.code}</code></details>
                     {s.error.code === 'store_limit' && <p>실행 세션을 종료한 뒤 기보에서 실행 상태를 복원하세요.</p>}
                 </div>
                 {errorAction >= 0 ? <Button variant="outline" size="compact" onClick={goToError}>오류 위치 열기</Button> :

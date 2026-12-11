@@ -10,7 +10,7 @@ export type GearSession = { input: ImportRequest; result: OuterplaneImport };
 type Item = NonNullable<OuterplaneImport['inventory']>['items'][number];
 type Slot = Request['slots'][number];
 type Report = { response: Result; request: Request; session: GearSession; before: Draft };
-type Props = { session?: GearSession; goal?: GearGoal; documents?: Document[]; draft: Draft; units: Catalog['units']; busy: boolean;
+type Props = { openAccount?: () => void; session?: GearSession; goal?: GearGoal; documents?: Document[]; draft: Draft; units: Catalog['units']; busy: boolean;
     updateDraft: (draft: Draft) => void; run: (request: Request) => Promise<Result | undefined>;
     account: (request: ImportRequest) => Promise<OuterplaneImport | undefined>; runBattle: () => void;
     save: (file: string, source: string) => void };
@@ -28,7 +28,7 @@ function percentage(value: string) {
     return { numerator: BigInt(whole + decimals).toString(), denominator: (100n * 10n ** BigInt(decimals.length)).toString() };
 }
 
-export function GearAnalysis({ session, goal, documents, draft, units, busy, updateDraft, run, account, runBattle, save }: Props) {
+export function GearAnalysis({ session, goal, documents, draft, units, busy, updateDraft, run, account, runBattle, save, openAccount }: Props) {
     const [mapping, map] = useState<Record<string, string>>({});
     const [slots, setSlots] = useState<Slot[]>([]);
     const [editor, setEditor] = useState(0);
@@ -214,7 +214,8 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
         <section aria-label="장비 배정 최적화">
             <p>기존 분석 목표와 제약을 재사용합니다. 계정 기준 장착과 비교하며, 적용하면 수동으로 수정한 조립 스탯도 다시 조립합니다. 선택한 후보만 조립·평가하며, 필터로 제외한 전체 장비의 최적성은 보장하지 않습니다.</p>
             <p>장비 추천은 이 편성에서만 적용됩니다. 게임이나 원본 계정 파일은 바뀌지 않습니다.</p>
-            {!inventory && <p>계정 가져오기에서 ‘이 탭에서 장비 인벤토리도 불러오기’를 선택하세요.</p>}
+            {!inventory && <div className="builder-tools"><p>장비 인벤토리가 없습니다. 가져올 때 장비 인벤토리도 선택하세요.</p>
+                {openAccount && <Button size="compact" variant="outline" onClick={openAccount}>장비 가져오기</Button>}</div>}
             <form onSubmit={submit}>
                 <fieldset disabled={disabled || !inventory}>
                     <legend>최적화 참가자</legend>

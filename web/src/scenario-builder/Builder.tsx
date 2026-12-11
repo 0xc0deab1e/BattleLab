@@ -12,6 +12,7 @@ import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
+import { StatusRules } from './StatusRules';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -56,12 +57,35 @@ export function Builder(props: Props) {
     const [gearSession, setGearSession] = useState<GearSession>();
     const [gearRevision, setGearRevision] = useState(0);
     const [catalog, setCatalog] = useState<Catalog>();
+    const [publicNames, setPublicNames] = useState<Map<string,string>>();
+    useEffect(() => {
+        let active = true;
+        void readIndex().then(index => {
+            if (active) setPublicNames(new Map([...registry(index.packs).registered.values()]
+                .filter(row => row.entry.kind === 'unit')
+                .map(({entry}) => [entry.id, entry.localizedNames?.ko ?? entry.name])));
+        }).catch(() => { /* The picker reports discovery failures; manual definitions still work. */ });
+        return () => { active = false; };
+    }, []);
     const [from, setFrom] = useState<Document[]>();
     const [library, setLibrary] = useState<LibraryUse>();
     const [libraryDocuments, setLibraryDocuments] = useState<Document[]>([]);
     const [loadedRoots, setLoadedRoots] = useState('');
     const [loading, setLoading] = useState(false);
     const inFlight = useRef(false);
+    const accountAnchor = useRef<HTMLDivElement>(null);
+    const catalogAnchor = useRef<HTMLElement>(null);
+    function openAccount() {
+        const section = accountAnchor.current?.querySelector<HTMLDetailsElement>('details[data-account-import]') ?? accountAnchor.current?.querySelector<HTMLDetailsElement>(':scope > details:last-child');
+        if (!section) return;
+        section.open = true;
+        section.querySelector('summary')?.focus();
+        section.scrollIntoView({ block: 'nearest' });
+    }
+    function openCatalog() {
+        catalogAnchor.current?.focus();
+        catalogAnchor.current?.scrollIntoView({ block: 'nearest' });
+    }
     const latest = useRef(draft);
     latest.current = draft;
     const roots = draft.libraryRoots ?? [];
@@ -101,7 +125,7 @@ export function Builder(props: Props) {
 
     const { workDraft, captureDraft } = props;
     useEffect(() => {
-        if (workDraft) { setDraft(workDraft.draft); setSelected(0); setSide(0); setWarning(''); }
+        if (workDraft) { setDraft(workDraft.draft); setSelected(0); setSide(0); setWarning('저장한 편성을 열었습니다. 참가자와 시작 조건을 확인하세요.'); }
     }, [workDraft]);
     useEffect(() => { captureDraft?.(draft); }, [draft, captureDraft]);
 
@@ -194,7 +218,8 @@ export function Builder(props: Props) {
         final_damage_increase: exact(defaults?.finalDamageIncrease), final_damage_reduction: exact(defaults?.finalDamageReduction)
     };
     const sideLabel = (id: string) => (id === teams[0] ? '아군' : id === teams[1] ? '적군' : id);
-    const nameOf = (id: string) => library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
+    const nameOf = (id: string) => publicNames?.get(id) ?? library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
+    const actorName = (row: Participant) => nameOf(row.definition);
     const sharedEquipment = new Set([...(current?.sharedEquipment ?? []),
         ...(!current?.imported ? catalog?.equipment.map(row => row.id) ?? [] : [])]);
     const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []),
@@ -208,7 +233,7 @@ export function Builder(props: Props) {
         {warning && <p className="notice" role="status">{warning}</p>}
         {unsupported && <p className="notice" role="alert">기본 편성은 두 진영과 진영당 최대 네 명을 지원합니다. 원래 팀과 참가자는 보존됩니다.</p>}
         <div className="builder-grid">
-            <section className="panel">
+            <section className="panel" ref={catalogAnchor} tabIndex={-1}>
                 <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
                 <div className="builder-body">
                     <div className="builder-tools">
@@ -219,7 +244,7 @@ export function Builder(props: Props) {
                             if (files.reduce((sum, f) => sum + f.size, 0) > 1_000_000) { reportFailure('콘텐츠 파일 합계는 1 MB까지 가져올 수 있습니다.'); return; }
                             try {
                                 const problem = props.importContent(await Promise.all(files.map(async file => ({ file: file.name, source: await file.text() }))));
-                                if (problem) reportFailure(problem); else setWarning('');
+                                if (problem) reportFailure(problem); else setWarning(`콘텐츠 파일 ${files.length}개를 열었습니다. 콘텐츠 검증으로 편성에 사용할 수 있는지 확인하세요.`);
                             } catch { reportFailure('콘텐츠 파일을 읽을 수 없습니다.'); }
                         }}/></label>
                     </div>
@@ -237,6 +262,11 @@ export function Builder(props: Props) {
                         if (problem) reportFailure(problem);
                         else setFrom(mergeDocuments(props.documents, supplied));
                     }}>선택한 문서를 DSL 편집기에 추가</Button>}
+                    <div ref={accountAnchor}>
+                    <details><summary>계정 파일을 어디서 구하나요?</summary>
+                        <p>호환되는 정적 키트(version.json 포함)는 스탯 계산용입니다. user_character.json과 user_item.json은 적법하게 확보한 로컬 계정 스냅샷에서 선택하세요. 성장에 따라 선물·도감·동기화 자료가 더 필요할 수 있습니다.</p>
+                        <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>
+                    </details>
                     <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
                         request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
                             try {
@@ -244,7 +274,7 @@ export function Builder(props: Props) {
                                 const ref = 'outerplane/' + source.definition;
                                 void refresh([...new Set([...roots, ref])], ref, true, source);
                             } catch (error) { reportFailure((error as Error).message); }
-                        }}/>
+                        }}/></div>
                     {catalog && stale && <Badge tone="warning">편집 이후 콘텐츠 재검증 필요</Badge>}
                     {catalog && <><label>객체 정의<select aria-label="객체 정의" value={definition} onChange={e => setDefinition(e.target.value)}>
                         {catalog.units.map(unit => <option key={unit.id}>{unit.id}</option>)}</select></label>
@@ -272,7 +302,7 @@ export function Builder(props: Props) {
                             onClick={() => setSide(index)}>{sideLabel(id)} 편성</Button>}</div>
                     <ol className="participant-order">{draft.participants.map((p, i) => p.team === id && <li key={i}>
                         <button type="button" data-current={selected === i} onClick={() => setSelected(i)}>
-                            <span>{nameOf(p.definition)} <small>{p.id}</small></span>
+                            <span title={p.id}>{actorName(p)}</span>
                             {catalog && !catalog.units.some(unit => unit.id === p.definition) && <Badge tone="danger">정의 누락</Badge>}
                         </button>
                     </li>)}</ol></section>)}
@@ -288,10 +318,10 @@ export function Builder(props: Props) {
                 </div>
             </section>
             <section className="panel">
-                <div className="panel-head"><h2>참가 객체 설정</h2>{current && <Badge>{current.id}</Badge>}</div>
+                <div className="panel-head"><h2>참가 객체 설정</h2>{current && <Badge>{actorName(current)}</Badge>}</div>
                 <div className="builder-body">{!current ? <p className="muted">참가 객체를 선택하세요.</p> : <>
                     <div className="builder-fields">
-                        <label>참가자 ID (필수)<input required value={current.id} onChange={e => patch({ id: e.target.value })}/></label>
+
                         <label>진영<select value={current.team} disabled={unsupported} onChange={e => {
                             const destination = e.target.value;
                             setDraft({ ...draft, teams, participants: draft.participants.map((row, i) => i === selected ? { ...row, team: destination } : row) });
@@ -302,6 +332,11 @@ export function Builder(props: Props) {
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
                             <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
                     </div>
+                    <details><summary>참가자 식별자와 고급 입력</summary>
+                        <label>참가자 ID (필수)<input required value={current.id} onChange={e => patch({ id: e.target.value })}/></label>
+                    </details>
+                    {!config && <div className="builder-tools"><p className="muted">이 참가자에 사용할 전투 정의가 필요합니다.</p>
+                        <Button size="compact" variant="outline" disabled={busy} onClick={openCatalog}>정의 불러오기</Button></div>}
                     {current.imported ? <details><summary>가져온 스탯과 성장 정보</summary>
                         <p>데이터 {current.imported.version.resource} · {current.imported.evidence} · {current.imported.complete ? '계산 완료' : '부분 결과 사용'}</p>
                         <p>Lv. {current.imported.progress.effectiveLevel} · {current.imported.progress.displayStars}성 · 내부 단계 {current.imported.progress.transcendence}</p>
@@ -346,22 +381,14 @@ export function Builder(props: Props) {
                                     equipment: checkValue(current.equipment, id, e.target.checked),
                                     ...(shared && { sharedEquipment: [...new Set([...(current.sharedEquipment ?? []), id])] })
                                 })}/>
-                                {id} {shared ? '공통 장비 효과' : '장비 조건'}
+                                {catalog?.equipment.find(row => row.id === id)?.displayName || id} {shared ? '공통 장비 효과' : '장비 조건'}
                                 {missing && current.equipment.includes(id) && <small>문서 선택 필요</small>}
                             </label>;
                         })}
-                        {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>성장 {gate.value} → {gate.skillId}</p>)}
+                        {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>{gate.value}성 스킬 효과 조건 <span title="내부 스킬 식별자">({gate.skillId})</span></p>)}
                     </details>
-                    <details><summary>면역 및 적용 제한</summary>
-                        <label className="model-check"><input type="checkbox" checked={current.immunity.includes('debuff')}
-                            onChange={e => patch({ immunity: checkValue(current.immunity, 'debuff', e.target.checked) })}/>약화 효과 면역</label>
-                        {catalog?.statuses.map(status => <div className="builder-tools" key={status.id}><span>{status.id}</span>
-                            <label className="model-check"><input type="checkbox" checked={current.immunity.includes(status.id)}
-                                onChange={e => patch({ immunity: checkValue(current.immunity, status.id, e.target.checked) })}/>면역</label>
-                            <label className="model-check"><input type="checkbox" checked={current.restrictions.includes(status.id)}
-                                onChange={e => patch({ restrictions: checkValue(current.restrictions, status.id, e.target.checked) })}/>적용 제한</label>
-                        </div>)}
-                    </details>
+                    <StatusRules key={current.id} statuses={catalog?.statuses ?? []} immunity={current.immunity}
+                        restrictions={current.restrictions} change={patch}/>
                 </>}</div>
             </section>
         </div>
@@ -372,7 +399,7 @@ export function Builder(props: Props) {
                 <details><summary>일괄 실행용 행동 계획 {draft.actions.length}개</summary>
                     {draft.actions.map((action,i) => <div className="builder-tools" key={i}>
                         <select aria-label={`행동 ${i + 1} 객체`} value={action.actor} onChange={e => updateAction(i, 'actor', e.target.value)}>
-                            <option value="">행동자</option>{draft.participants.map((p,index) => <option key={index}>{p.id}</option>)}</select>
+                            <option value="">행동자</option>{draft.participants.map((p,index) => <option key={index} value={p.id}>{actorName(p)} · {sideLabel(p.team)}</option>)}</select>
                         <input aria-label={`행동 ${i + 1} 스킬`} placeholder="스킬 ID" value={action.skill} onChange={e => updateAction(i, 'skill', e.target.value)}/>
                         <select aria-label={`행동 ${i + 1} 버스트 단계`} value={action.burst} onChange={e => updateAction(i, 'burst', e.target.value)}>
                             <option value="0">일반</option><option value="1">버스트 1</option><option value="2">버스트 2</option><option value="3">버스트 3</option>
@@ -406,7 +433,8 @@ export function Builder(props: Props) {
                         if (!file) return;
                         try {
                             if (file.size > 1_000_000) throw new Error('oversized');
-                            setDraft(draftSchema.parse(JSON.parse(await file.text()))); setSelected(0); setWarning('');
+                            const opened = draftSchema.parse(JSON.parse(await file.text()));
+                            setDraft(opened); setSelected(0); setWarning(`초안을 열었습니다. 참가자 ${opened.participants.length}명의 시작 조건을 확인하세요.`);
                         } catch { reportFailure('지원되는 빌더 초안 파일을 선택하세요.'); }
                     }}/></label>
                 </div>
@@ -418,7 +446,7 @@ export function Builder(props: Props) {
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
-            afterAnalysis={(goal, documents, disabled) => <><GearAnalysis key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
+            afterAnalysis={(goal, documents, disabled) => <><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
                     if (planSet) props.execute(planSet, 'batch', library);

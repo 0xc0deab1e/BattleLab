@@ -69,7 +69,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
     const actorSelect = (label: string, rows: GoalActor[], value: string, setter: (value: string) => void) => <label>{label}
         <select aria-label={label} value={value} onChange={e => setter(e.target.value)}>
             {!rows.length && <option value="">없음</option>}
-            {rows.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}
+            {rows.map(a => <option key={a.id} value={a.id}>{a.name}{actors.filter(row => row.name === a.name).length > 1 ? ` · ${a.id}` : ''}</option>)}
         </select></label>;
     const skillSelect = (label: string, forActor: GoalActor | undefined, value: string, setter: (value: string) => void) => <label>{label}
         <select aria-label={label} value={value} onChange={e => setter(e.target.value)}>
@@ -82,9 +82,9 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
         const m = int(lastOrdinal, 1, 250);
         const value = kind === 'checkpoint' && field === 'gauge' ? decimal(threshold) : int(threshold, 0, 1_000_000);
         let goal: GoalRequest['goals'][number] | undefined;
-        const name = [labels[kind], actor.id, kind === 'status' ? status?.id : kind === 'count' && anySkill ? '모든 스킬' : skill?.id].filter(Boolean).join(' · ');
+        const name = [labels[kind], actor.name, kind === 'status' ? status?.id : kind === 'count' && anySkill ? '모든 스킬' : skill?.id].filter(Boolean).join(' · ');
         if (kind === 'status' && status && value !== undefined) {
-            goal = { name: [statusFields[statusField], actor.id, status.id].join(' · '), condition: { kind: 'compare',
+            goal = { name: [statusFields[statusField], actor.name, status.id].join(' · '), condition: { kind: 'compare',
                 metric: { kind: 'state', field: statusField, actorId: actor.id, statusId: status.id }, operator: op, value } };
         } else if (skill || anySkill && kind === 'count') {
             const event = action(actor.id, anySkill && kind === 'count' ? undefined : skill?.id, scope);
