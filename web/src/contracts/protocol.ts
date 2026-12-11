@@ -204,7 +204,7 @@ const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUn
 ]));
 const namedCondition = z.object({ name: z.string(), condition: expression,
     scope: z.enum(['final', 'ever', 'always']).nullish(), checkpointAfter: occurrence.nullish() });
-const analyzeConditions = z.object({
+export const analyzeConditionsSchema = z.object({
     op: z.literal('analyze_conditions'), mode: z.enum(['seed', 'exact']), documents: documentListSchema,
     horizon: z.object({ maxDepth: z.int().min(0).max(250) }),
     budget: z.object({ maxNodes: z.int().positive().optional(), maxAttempts: z.int().positive().optional(),
@@ -212,7 +212,7 @@ const analyzeConditions = z.object({
     goals: z.array(namedCondition).min(1).max(16), constraints: z.array(namedCondition).max(16).optional()
 });
 const analysisConditionsResult = analysisDiagnostics.extend({
-    kind: z.literal('analysis_conditions'), input: analyzeConditions,
+    kind: z.literal('analysis_conditions'), input: analyzeConditionsSchema,
     statistics: z.union([
         z.object({ complete: z.boolean(), visited: natural, completedPaths: z.int(), incompletePaths: z.int(),
             policyRejectedPaths: z.int(), pathsWithUnquantifiedDamage: z.int(), successPaths: z.int(),
@@ -239,7 +239,7 @@ const inverseVariable = z.intersection(
         z.object({ range: z.object({ start: z.number(), end: z.number(), step: z.number().positive() }) })
     ]))
 );
-const inverseBase = analyzeConditions.omit({ op: true, mode: true, budget: true }).extend({
+const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true }).extend({
     op: z.literal('inverse_search'),
     variables: z.array(inverseVariable).min(1).max(6),
     minSuccess: z.union([z.number(), rationalSchema]),
@@ -355,7 +355,7 @@ export type Request =
     | InverseSearchRequest
     | GearOptimizationRequest
     | z.infer<typeof diagnosticRequest>
-    | z.infer<typeof analyzeConditions>
+    | z.infer<typeof analyzeConditionsSchema>
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }

@@ -6,6 +6,7 @@ import { Timeline, ActionSummary, TimelineDisplaySettings, useTimelineDisplay } 
 import { notifyFailure } from '../shared/FailureToasts';
 import { PathTimeline } from './PathTimeline';
 import { PolicySelect, type SetPolicy, type PolicyScope } from './PolicySelect';
+import { RunComparison } from './RunComparison';
 import { KifuPanel } from './KifuPanel';
 import { chooseAutomatic } from './automatic';
 import { ActionChoices } from './ActionChoices';
@@ -209,6 +210,12 @@ export function RecordedBattle({ store, active, start }: {
                         ? `접두부 ${prefix}개 · 다음 행동자 ${actorName(reply.actor)} · ${reply.paths}개 경로 · ${reply.visited}개 노드${reply.complete ? '' : ' · 한도 도달'}`
                         : undefined;
                 }} actorName={actorName}/>
+            <RunComparison record={record} path={pathId} snapshot={snapshot} busy={busy}
+                entry={store.comparisonEntry} analyze={store.query} open={async run => {
+                    pause();
+                    if (run.kind === 'kifu') await store.restore(run.record);
+                    else await store.start('batch', run.documents, run.snapshot.provenance?.library);
+                }}/>
             {!record && !snapshot && <Button size="compact" variant="ghost" disabled={busy} onClick={() => start('prepare')}>DSL 문서로 전투 준비</Button>}
         </section>
         <aside className="panel timeline-panel" aria-label="사건 이력">

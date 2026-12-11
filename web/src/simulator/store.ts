@@ -127,8 +127,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
         set({ live, retired: null, ...(completed ? { last: live.snapshot } : {}), interrupted: false });
         if (completed) persist();
     }
-    function updateRecord(record: Kifu | null) {
-        set({ record });
+    function updateRecord(record: Kifu | null, view = current().view) {
+        set({ record, view });
         set({ storageWarning: saveKifu(storage, record) });
     }
     async function prepareRecord(documents: Document[], token: number): Promise<SourceFrame> {
@@ -226,7 +226,12 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 set({ executed: restored.documents, last: null });
                 updateLive(live);
             }
-            updateRecord({ ...restored, settings: current().record?.documents === record.documents ? current().record!.settings : restored.settings });
+            // Opening a different recording can replace its node IDs before the
+            // caller positions the cursor. Never publish a cursor into that old tree.
+            const view = current().view;
+            const exists = (id: string) => id === root || Object.hasOwn(restored.nodes, id);
+            updateRecord({ ...restored, settings: current().record?.documents === record.documents ? current().record!.settings : restored.settings },
+                view && exists(view.path) && exists(view.cursor.owner) ? view : null);
             return true;
         } finally {
             await release(owned, token);
@@ -344,6 +349,15 @@ export function makeStore(client: Runtime, storage?: Storage) {
                 request.op === 'inverse_search' ? '스탯 역탐색' : '행동 순서 분석', async token => {
                 result = await send(request, token);
             }).then(() => result);
+        },
+        comparisonEntry(documents: Document[]) {
+            let state: Snapshot['state'] | undefined;
+            return perform('비교용 입장 상태', async token => {
+                const data = await send({ op: 'prepare', documents, observe: true }, token);
+                if (data?.kind !== 'prepared') return;
+                state = data.state;
+                await release(new Set([data.simulationId]), token);
+            }).then(() => state);
         },
         start(op: 'validate' | 'batch' | 'prepare', inputDocuments?: Document[], library?: LibraryUse) {
             return perform({ validate: 'DSL 검증', batch: '일괄 실행', prepare: '전투 준비' }[op], async token => {

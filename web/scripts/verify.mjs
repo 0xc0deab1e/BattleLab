@@ -12,6 +12,7 @@ import { verifyInverse } from './verify-inverse.mjs';
 import { verifyInverseUi } from './verify-inverse-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
+import { verifyRunComparison } from './verify-run-comparison.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 const { maxDocuments } = JSON.parse(await readFile(new URL('../../contracts/dsl-limits.json', import.meta.url), 'utf8'));
@@ -1100,6 +1101,9 @@ try {
     const retry = await browser.newPage();
     const loader = '**/wasm/_framework/dotnet.js';
     await retry.route(loader, route => route.abort());
+    await verifyRunComparison(browser, url, native);
+    console.log('Chromium execution comparison workflow and Native replay verified');
+
     await retry.goto(url);
     await retry.locator('#initialize').click();
     await retry.waitForFunction(() => document.querySelector('#status').textContent === 'Worker 오류');
