@@ -14,7 +14,7 @@ import { DslEditor } from './editor';
 import { Builder, download } from '../scenario-builder/Builder';
 import { FailureToasts, notifyFailure } from '../shared/FailureToasts';
 import { TurnOrder } from '../turn-analysis/TurnOrder';
-import { WorkspacePanel } from '../workspace/WorkspacePanel';
+import { WorkspacePanel, type WorkspacePlace } from '../workspace/WorkspacePanel';
 import type { Comparison, Payload } from '../workspace/model';
 import type { Draft } from '../scenario-builder/draft';
 import { fromBatch } from './compare';
@@ -46,6 +46,8 @@ export function Simulator() {
     const [workDraft, setWorkDraft] = useState<{ draft: Draft }>();
     const [currentGoal, setCurrentGoal] = useState<Extract<Payload, { kind: 'goal' }>>();
     const [currentAnalysis, setCurrentAnalysis] = useState<Extract<Payload, { kind: 'analysis' }>>();
+    const [workspacePlace, setWorkspacePlace] = useState<WorkspacePlace>('local');
+    const [currentGear, setCurrentGear] = useState<Extract<Payload, { kind: 'gear' }>>();
     const [currentInverse, setCurrentInverse] = useState<Extract<Payload, { kind: 'inverse' }>>();
     const [comparison, setComparison] = useState<Comparison>();
     const [savedComparison, setSavedComparison] = useState<Comparison>();
@@ -198,7 +200,7 @@ export function Simulator() {
                     }}
                     optimizeGear={async request => {
                         const result = await store.query(request);
-                        return result?.kind === 'gear_optimization' ? result : undefined;
+                        if (result?.kind === 'gear_optimization') { setCurrentGear({ kind: 'gear', result }); return result; }
                     }}
                     accountRequest={async request => {
                         const result = await store.query(request);
@@ -233,10 +235,10 @@ export function Simulator() {
                         setNavigation(location); setJump(jump + 1); setView('battle'); setSmallPane('editor');
                     }}/>
             </div>
-            {view === 'workspace' && <WorkspacePanel documents={s.documents} busy={busy}
+            {view === 'workspace' && <WorkspacePanel documents={s.documents} busy={busy} place={workspacePlace} setPlace={setWorkspacePlace}
                 active={{
                     lineup: { kind: 'lineup', draft, documents: s.documents },
-                    goal: currentGoal, analysis: currentAnalysis, inverse: currentInverse, comparison,
+                    goal: currentGoal, analysis: currentAnalysis, inverse: currentInverse, gear: currentGear, comparison,
                     kifu: s.record ? { kind: 'kifu', record: s.record } : undefined,
                     batch: batch?.kind === 'batch' ? { kind: 'batch', run: batch } : undefined
                 }}

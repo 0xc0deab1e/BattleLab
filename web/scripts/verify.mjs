@@ -15,6 +15,7 @@ import { verifyGearUi } from './verify-gear-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 import { verifyWorkspace } from './verify-workspace.mjs';
+import { verifyServerWorkspace } from './verify-server-workspace.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
@@ -1103,6 +1104,8 @@ try {
     assert.equal((await wasm({ op: 'inspect', id: prepare.a.simulationId })).response.error.code, 'unknown_handle');
 
     await verifyWorkspace(browser, url, native);
+    await verifyServerWorkspace(browser, publicDir, native);
+    console.log("Chromium WASM and SQLite server workspace verified");
     console.log('Chromium workspace, restored comparison, and Native replay verified');
 
     const retry = await browser.newPage();
