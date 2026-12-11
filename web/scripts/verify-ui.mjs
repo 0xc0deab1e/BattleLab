@@ -576,7 +576,7 @@ try {
     for (const count of [2, 3, 4]) { await button('객체 복제', builder).click(); await add(count); }
     assert(await button('객체 복제', builder).isDisabled());
     await button('도감에서 추가', builder).click();
-    await builder.getByRole('dialog', { name: '콘텐츠 도감' }).getByLabel('추가할 진영').selectOption('1');
+    await builder.getByRole('region', { name: '콘텐츠 정의' }).getByLabel('추가할 진영').selectOption('1');
     await search.fill('demiurge-luna');
     await button('라이브러리 참가 추가', builder).click(); await add(5);
     for (const count of [6, 7, 8]) { await button('객체 복제', builder).click(); await add(count); }
