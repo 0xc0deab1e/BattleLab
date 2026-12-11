@@ -132,3 +132,66 @@ Runtime 시간은 응답 JSON 직렬화 전에 기록된다. WASM Interop에는 
 | Relay 10분기 중 분기당 | 1.180 ms | 0.0085 ms | 610.85 KB |
 
 이 측정은 변경 전후 최적화 실험의 기준선이다. 상태·사건·분기 연산을 바꾸는 효과는 동일 조건의 재측정으로 판정해야 한다.
+
+## 분석 비용 분해 A4.1
+
+최신 `main` 기준 `6515fa3`에 A3.1과 A5를 적용한 `7b1649c25b2def051c948fe8df75f8170400556a`에서 측정했다. Ryzen 3 3200G, Windows 빌드 19045, .NET 11.0.100, Node 24.12.0, Chromium 145.0.7632.6에서 Native Release와 WASM Release Interpreter를 사용했다. A4와 같은 D17 리샤 진단 입력을 재구성했다. 이전 측정에 저장된 요청과 비교해 두 상태 문서의 줄바꿈만 CRLF에서 LF로 달랐다.
+
+```powershell
+dotnet build src/BattleLab.Console -c Release
+dotnet publish src/BattleLab.Wasm -c Release
+npm.cmd --prefix web run stage
+node web/scripts/benchmark-analysis.mjs --extended --export .local/a41-fixtures.json
+node web/scripts/benchmark-analysis.mjs --extended --samples 7 --warmup 2
+dotnet fsi benchmarks/analysis-cost.fsx .local/a41-fixtures.json 7
+dotnet run -c Release --project benchmarks/BattleLab.Benchmarks -- --job short --inProcess --filter '*AnalysisComponentBenchmarks*' '*ExecutePrepared*'
+```
+
+### 호스트 비용
+
+워밍업 2회 뒤 7개 표본의 중앙값과 표본 표준편차다. 호스트 순서를 번갈아 실행했고 응답 데이터는 빌드 식별자를 제외한 전체가 일치했다.
+
+| 요청 | Native Runtime 중앙값 / 표준편차 (ms) | WASM Runtime 중앙값 / 표준편차 (ms) | WASM Interop / 디코드 중앙값 (ms) |
+| --- | ---: | ---: | ---: |
+| D16 노티아 반응 | 13.68 / 2.00 | 130.8 / 35.5 | 137.3 / 0.1 |
+| D16 루나 추가 턴 접두부 | 13.21 / 2.39 | 201.8 / 136.9 | 207.8 / 0.1 |
+| D17 리샤 Exact | 8.67 / 1.28 | 193.7 / 47.7 | 196.0 / 0.1 |
+| 동전 Exact | 0.97 / 0.47 | 11.7 / 9.2 | 13.3 / 0.0 |
+| 동전 AP 역탐색 | 1.05 / 0.30 | 10.9 / 2.7 | 13.1 / 0.0 |
+| D24 장비 배정 | 12.70 / 0.81 | 209.6 / 55.7 | 215.4 / 0.2 |
+
+첫 Native `ping` 왕복은 330 ms였고, WASM 초기 `ping` 왕복은 1,539 ms였다. Worker가 보고한 런타임 초기화는 1,285 ms였다. 각 값은 한 번 관측한 시동 비용으로 OS 프로세스, 스크립트 로딩 및 호스트의 시간 기준이 서로 다르다.
+
+A4의 리샤 Runtime 중앙값 7.08 / 89.0 ms에 비해 이번 값은 8.67 / 193.7 ms였다. 이번 WASM 범위는 141.9–263.0 ms였다. 표본 편차와 별도 실행 세션을 감안해야 한다. WASM Interop 196 ms 구간 안에 이미 Runtime 193.7 ms가 포함되어 있으므로 두 환경의 전체 실행 차이에는 관리 실행, 런타임 구현, 호스트와 시동 이후 상태가 함께 작용한다. 각 단계 중앙값의 차를 독립 전송 시간으로 해석할 수 없다.
+
+### Native 할당과 실행량
+
+FSI는 같은 스레드에서 워밍업 2회 후 7회씩 실행했다. 결과 경로와 사건 순서, RNG 소비, 정확 확률 질량의 동치성을 검사했다. 순수 Native D16 루나는 7선택 전체이고 호스트 진단은 5선택 접두부다. 순수 Native 리샤는 호스트와 동일 조건에서 리프 보존 비용을 별도 조작한다.
+
+| 작업 | 선택 노드 / 사건 또는 Exact 시도·분할 | 중앙값 (ms) | 중앙 할당 | 측정 7회 GC 0/1/2 |
+| --- | --- | ---: | ---: | ---: |
+| 노티아 경로 | 4 / 118 | 7.75 | 1,783,960 B | 0/0/0 |
+| 루나 경로 | 8 / 288 | 24.17 | 6,989,944 B | 2/1/1 |
+| 리샤 Exact 집계 | 10 / 42·7 | 17.75 | 4,528,856 B | 1/0/0 |
+| 리샤 Exact 리프 보존 | 10 / 42·7 | 13.39 | 4,530,960 B | 0/0/0 |
+| 역탐색 Runtime JSON 전체 | 2후보 × 2노드·6시도·1분할 | 1.27 | 375,832 B | 0/0/0 |
+| 장비 배정 Runtime JSON 전체 | 접두부 15, 합법 6 | 23.80 | 5,775,064 B | 0/0/0 |
+
+리샤 이력을 미리 확보한 상태에서 조건 평가 0.0075 ms, 반례 한 건 DTO 투영 0.642 ms, 기존 JSON 데이터 직렬화 0.097 ms였다. 역탐색과 장비 배정의 결과 데이터 직렬화는 0.035 / 0.348 ms였다. 경로 이동과 조건 평가를 함께 수행할 때의 비용에는 이력 생성이 포함된다. 장비 Runtime에는 파일 문자열 파싱, Import, 스탯 조립, 평가와 DTO 작성이 모두 들어간다.
+
+### 자료구조와 계산 마이크로벤치마크
+
+BenchmarkDotNet 0.15.8 ShortRun InProcess에서 워밍업·측정 각 3회다. Relay의 실제 입력에서 잘라낸 작업이다. 숫자는 중앙값 / 표준편차이며 각 작업을 독립 실행한다.
+
+| 작업 | 중앙값 / 표준편차 | 할당 |
+| --- | ---: | ---: |
+| 전투 유닛 Record 복사 | 48.0 / 2.37 ns | 160 B |
+| 기존 Map에서 유닛 조회 | 10.8 / 0.13 ns | 0 B |
+| 상태·유닛 Record 및 Map 경로 갱신 | 117.3 / 1.26 ns | 448 B |
+| List 꼬리로 진행 | 약 0.5 / 0.007 ns | 0 B |
+| Relay 사건 List 역순 정렬 | 955.9 / 22.7 ns | 4,512 B |
+| Rational 덧셈과 GCD 정규화 | 194.4 / 3.07 ns | 112 B |
+| Rational 비교 | 83.7 / 0.72 ns | 64 B |
+| 준비 후 Relay 실행 | 2.344 / 0.052 ms | 1.66 MiB |
+
+두 List 링크를 읽는 측정은 프리미티브 접근 비용이고 예약·취소나 반응 큐 전체를 포함하지 않는다. Rational 덧셈은 정규화를 포함하며 별도의 실전 비중은 측정하지 않았다. Relay는 5턴과 7행동, 133사건에서 상태 정산, AST 해석, 효과 실행, 반응 처리와 기록을 합친다. AST 디스패치, 실제 큐 조작, 객체 복사의 실전 비율과 WASM 할당·GC는 이 실험에서 독립 분리하지 못했다. R1과 R2에서는 단계 경계를 보존하는 효과 변환과 불변 입력에서 제한된 배열 표현을 우선 비교할 수 있다.
