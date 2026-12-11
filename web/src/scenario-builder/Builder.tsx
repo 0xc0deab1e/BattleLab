@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
-import { maxDslDocuments, type Catalog, type Document, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport } from '../contracts/protocol';
+import { maxDslDocuments, type Catalog, type Document, type GearOptimizationRequest, type GearOptimizationResult, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { mergeDocuments } from '../content-library/manifest';
@@ -8,6 +8,7 @@ import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyDraft, emptyParticipant, generateScenario, openDraft, ownedParticipant, saveDraft, statFields, type Draft, type Participant } from './draft';
 import { GoalAnalysis, type GoalRequest, type GoalResult } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
+import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
 
@@ -17,6 +18,7 @@ type Props = {
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
     invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
+    optimizeGear: (request: GearOptimizationRequest) => Promise<GearOptimizationResult | undefined>;
     accountRequest: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
     execute: (documents: Document[], op: 'validate' | 'prepare' | 'batch', library?: LibraryUse) => void;
     openSource: (location: Catalog['units'][number]['location'], source?: Document) => void;
@@ -46,6 +48,8 @@ export function Builder(props: Props) {
     const [draft, setDraft] = useState(saved.draft);
     const [warning, setWarning] = useState(saved.warning);
     function reportFailure(message: string) { setWarning(message); notifyFailure(message); }
+    const [gearSession, setGearSession] = useState<GearSession>();
+    const [gearRevision, setGearRevision] = useState(0);
     const [catalog, setCatalog] = useState<Catalog>();
     const [from, setFrom] = useState<Document[]>();
     const [library, setLibrary] = useState<LibraryUse>();
@@ -203,7 +207,7 @@ export function Builder(props: Props) {
                         else setFrom(mergeDocuments(props.documents, supplied));
                     }}>선택한 문서를 DSL 편집기에 추가</Button>}
                     <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
-                        request={props.accountRequest} fail={reportFailure} add={(row, version, allowPartial) => {
+                        request={props.accountRequest} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
                             try {
                                 const source = ownedParticipant(row, version, team, allowPartial);
                                 const ref = 'outerplane/' + source.definition;
@@ -383,6 +387,12 @@ export function Builder(props: Props) {
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
+            afterAnalysis={(goal, documents, disabled) => <GearAnalysis key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
+                draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
+                save={(file, source) => setWarning(download(file, source))} runBattle={() => {
+                    if (planSet) props.execute(planSet, 'batch', library);
+                    else if (executionSet) props.execute(executionSet, 'prepare', library);
+                }}/> }
             inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
                 runBattle: () => {
                     if (planSet) props.execute(planSet, 'batch', library);

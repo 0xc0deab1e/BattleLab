@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Data, Document, Rational, Request } from '../contracts/protocol';
 import { Button } from '../shared/ui';
@@ -9,7 +10,8 @@ export type GoalActor = { id: string; team: string; name: string; skills: Catalo
 type Kind = 'count' | 'order' | 'before-opponent' | 'until-goal' | 'checkpoint' | 'status';
 type Field = 'ap' | 'gauge' | 'cooldown';
 const statusFields = { status_count: '인스턴스 수', status_stacks: '내부 스택 합계' } as const;
-type Props = { actors: GoalActor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
+export type GearGoal = Pick<GoalRequest, 'goals' | 'constraints' | 'horizon'>;
+type Props = { afterAnalysis?: (goal: GearGoal | undefined, documents: Document[] | undefined, busy: boolean) => ReactNode; actors: GoalActor[]; statuses: Catalog['statuses']; documents?: Document[]; planned: boolean; busy: boolean;
     run: (request: GoalRequest) => Promise<GoalResult | undefined>; save: (file: string, source: string) => void; inverse: Omit<InverseProps, 'actors' | 'documents' | 'goal' | 'busy' | 'save'> };
 const labels: Record<Kind, string> = { count: '스킬 사용 횟수', order: '스킬 선후 관계', 'before-opponent': '지정 상대의 첫 직접 행동 이전',
     'until-goal': '목표 행동까지 상대가 행동하지 않음',
@@ -26,7 +28,7 @@ function decimal(value: string) {
     return { numerator: BigInt(whole + fraction).toString(), denominator: (10 ** fraction.length).toString() };
 }
 
-export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, save, inverse }: Props) {
+export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, save, inverse, afterAnalysis }: Props) {
     const [kind, setKind] = useState<Kind>('count');
     const [selectedActor, setActor] = useState('');
     const actor = actors.find(a => a.id === selectedActor) ?? actors[0];
@@ -160,6 +162,7 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
             </form>
             {answer && <Results result={answer} changed={!!changed} save={save}/>}
             <InverseAnalysis {...inverse} actors={actors} documents={documents} goal={goal} busy={busy || running} save={save}/>
+            {afterAnalysis?.(goal, documents, busy || running)}
         </div>
     </section>;
 }

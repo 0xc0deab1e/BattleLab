@@ -11,6 +11,7 @@ import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
 import { verifyD27Gauge } from './verify-d27-gauge.mjs';
 import { verifyInverse } from './verify-inverse.mjs';
 import { verifyInverseUi } from './verify-inverse-ui.mjs';
+import { verifyGearUi } from './verify-gear-ui.mjs';
 import { verifyLibrary } from './verify-library.mjs';
 import { tactical } from './kifu-fixture.mjs';
 import { verifyRunComparison } from './verify-run-comparison.mjs';
@@ -1119,6 +1120,7 @@ try {
     await verifyAnalysisUi(browser, url, native);
     await verifyInverseUi(browser, url, native);
     console.log('Chromium goal analysis workflow and Native replay verified');
+    await verifyGearUi(browser, url, native);
 
     console.log(JSON.stringify({
         browser: browser.version(), os: platform() + ' ' + release(), cpu: cpus()[0].model,

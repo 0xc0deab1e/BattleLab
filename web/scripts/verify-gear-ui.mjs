@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const fixture = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
+// Numeric (not quoted) account IDs intentionally exceed JS safe integer limits.
+const bigWeapon = '18446744073709551610';
+const bigOwner = '18446744073709551611';
+const inventory = fixture.inventory.files.map(doc => ({ ...doc, source: doc.source
+    .replace(/("ItemUID":)301(?=[,}])/g, (_all, key) => key + bigWeapon)
+    .replace(/("CharUID":)101(?=[,}])/g, (_all, key) => key + bigOwner) }));
+
+const participant = (id, definition, team, stats, levels = {}) =>
+    ({ id, definition, team, stats, element: '', levels, equipment: [], immunity: [], restrictions: [] });
+const draft = { version: 1, seed: '77', limit: '1', teams: ['blue', 'red'],
+    libraryRoots: ['outerplane/santa-sweetheart-luna', 'outerplane/delta', 'synthetic/reserve', 'outerplane/talisman-mages-charm'],
+    participants: [
+        participant('santa', 'santa-sweetheart-luna', 'blue', { speed: '200', gauge: '90', ap: '120', growth: '5' }),
+        participant('delta', 'delta', 'blue', { gauge: '90' }),
+        participant('foe', 'reserve', 'red', { speed: '224', max_hp: '20000', gauge: '90' })
+    ], actions: [{ actor: 'santa', skill: 'santas-spree', burst: '0', targets: '' }] };
+
+export async function verifyGearUi(browser, url, native, init) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    if (init) await init(page);
+    const buttons = (name, root = page) => root.getByRole('button', {name, exact:true});
+    const field = (name, root = page) => root.getByLabel(name, {exact:true});
+    const panel = page.getByRole('region', { name:'장비 배정 최적화' });
+    const payload = rows => rows.map(doc => ({ name:doc.file, mimeType:'application/json', buffer:Buffer.from(doc.source) }));
+    async function download(name) {
+        const pending = page.waitForEvent('download');
+        await buttons(name, panel).click();
+        return JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+    }
+    try {
+        await page.goto(url);
+        await buttons('시나리오 빌더').click();
+        await field('초안 파일').setInputFiles({ name:'d29.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(draft)) });
+        await buttons('콘텐츠 검증').click();
+        await buttons('편성 검증').click();
+        await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await page.getByText('OUTERPLANE 계정 가져오기', {exact:true}).click();
+        await field('정적 테이블').setInputFiles(payload(inventory.filter(doc => !/^(user_|synchro)/.test(doc.file))));
+        await field('계정 JSON').setInputFiles(payload(inventory.filter(doc => /^(user_|synchro)/.test(doc.file))));
+        await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
+        await buttons('스탯 조립').click();
+        await page.getByText('데이터 synthetic · test', {exact:true}).waitFor();
+        const goal = page.getByRole('region', { name: '편성 목표 분석' });
+        await field('분석 목표', goal).selectOption('count');
+        await field('목표 참가자', goal).selectOption('santa');
+        await field('목표 스킬', goal).selectOption('santas-spree');
+        await field('비교 조건', goal).selectOption('gte');
+        await field('기준값', goal).fill('1');
+        await field('직접 행동 깊이', goal).fill('1');
+        await page.getByText('장비 배정 최적화', {exact:true}).click();
+        await buttons('현재 목표를 장비 제약으로 복사', panel).click();
+        await field('분석 목표', goal).selectOption('checkpoint');
+        await field('비교 참가자', goal).selectOption('santa');
+        await field('비교 수치', goal).selectOption('ap');
+        await field('기준값', goal).fill('200');
+        await field('santa 보유 캐릭터', panel).selectOption(bigOwner);
+        await field('delta 보유 캐릭터', panel).selectOption('102');
+        await field('다른 캐릭터의 장착 장비 재배정 허용', panel).check();
+        await buttons('교체 슬롯 추가', panel).click();
+        await buttons('교체 슬롯 추가', panel).click();
+        await field('슬롯 2 참가자', panel).selectOption('delta');
+        await field('장비 6 · 정의 201', panel).check();
+        await buttons('슬롯 1 후보 1개', panel).click();
+        await field('장비 1 · 정의 201', panel).check();
+        await buttons('교체 슬롯 추가', panel).click();
+        await field('슬롯 3 종류', panel).selectOption('talisman');
+        await field('빈 슬롯 후보', panel).check();
+        await buttons('교체 슬롯 추가', panel).click();
+        await field('슬롯 4 참가자', panel).selectOption('delta');
+        await field('슬롯 4 종류', panel).selectOption('talisman');
+        await field('장비 5 · 정의 95083', panel).check();
+        await field('장비 목적함수', panel).selectOption('attack');
+        await field('장비 행동 정책', panel).selectOption('priorities');
+        await field('배정 평가 한도', panel).fill('1');
+        await buttons('장비 배정 탐색', panel).click();
+        await panel.getByText(/합법 배정 6 · 평가 1 · 미탐색 5 · 중복 배정 제외 10/).waitFor();
+        await panel.getByText(/최적성 미증명/).waitFor();
+        await field('배정 평가 한도', panel).fill('6');
+        await buttons('장비 배정 탐색', panel).click();
+        await panel.getByText(/선택한 후보 범위에서 최적성 증명/).waitFor();
+        const summary = await download('장비 결과 JSON 내보내기');
+        assert.equal(summary.redacted, true);
+        assert.equal(summary.request.inventory, undefined);
+        for (const secret of [bigWeapon,bigOwner,'user_character.json','user_item.json'])
+            assert(!JSON.stringify(summary).includes(secret), 'Default export excludes ' + secret);
+        assert.equal(summary.result.candidates[summary.result.bestIndex].stats.santa.speed,'230');
+        assert(summary.result.candidates.some(candidate => candidate.verdict !== 'success' && candidate.objective?.numerator === '173'),
+            'Greater attack does not override failure of the AP/initiative goal');
+        await field(/계정 원본·전체 인벤토리/, panel).check();
+        const full = await download('계정 원본 포함 재현 JSON 내보내기');
+        assert.equal(full.redacted, false);
+        const replay = await native(full.request);
+        assert(replay.ok, JSON.stringify(replay.error));
+        const stripEngine = ({engine, ...value}) => { assert(engine); return value; };
+        assert.deepEqual(stripEngine(replay.data), stripEngine(full.result));
+        const transfer = full.result.candidates.findIndex(row => row.assignment.some(assignment =>
+            assignment.slot === 'weapon' && assignment.characterId === '102' && assignment.itemId === bigWeapon));
+        assert(transfer >= 0);
+        await field('평가 배정', panel).selectOption(String(transfer));
+        await buttons('선택한 장비 배정 적용', panel).click();
+        await page.waitForFunction(() => document.querySelector('[data-testid=generated-dsl]')?.textContent.includes('(speed 218)'));
+        await buttons('원래 장비 편성으로 복귀', panel).click();
+        assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
+        await field('평가 배정', panel).selectOption(String(full.result.bestIndex));
+
+        await buttons('선택한 장비 배정 적용', panel).click();
+        await page.waitForFunction(() => document.querySelector('[data-testid=generated-dsl]')?.textContent.includes('(speed 230)'));
+        assert.match(await page.getByTestId('generated-dsl').textContent(), /talisman-mages-charm/);
+        await buttons('적용 편성으로 전투 실행', panel).click();
+        await page.getByTestId('unit-santa').waitFor();
+        await buttons('시나리오 빌더').click();
+        await buttons('원래 장비 편성으로 복귀', panel).click();
+        assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
+        assert(!String(await page.getByTestId('generated-dsl').textContent()).includes(bigWeapon));
+        console.log('D29 Chromium gear allocation, optimization proof, privacy, Native parity, and apply/undo passed');
+    } finally { await page.close(); }
+}
