@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { santaDraft } from './verify-analysis-ui.mjs';
+
+const gear = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
+// Keep Santa's synthetic equipment and leave Delta's weapon unassigned.
+const importFiles = gear.inventory.files.map(row => {
+    if (row.file !== 'user_item.json') return row;
+    const items = JSON.parse(row.source);
+    items.ItemList[1].CharUID = 0;
+    return { ...row, source: JSON.stringify(items) };
+});
+const json = (name, object) => ({
+    name, mimeType: 'application/json', buffer: Buffer.from(typeof object === 'string' ? object : JSON.stringify(object))
+});
+
+export async function verifyAssembledCards(browser, url, { nativeHttp = false } = {}) {
+    const draft = santaDraft(true);
+    draft.participants = draft.participants.filter(actor => actor.id === 'foe');
+    draft.actions = [];
+    draft.libraryRoots = ['synthetic/reserve', 'outerplane/talisman-mages-charm'];
+    const storageKey = 'battlelab.builder.v1';
+    async function open() {
+        const page = await browser.newPage({ acceptDownloads: true });
+        const errors = [];
+        page.setDefaultTimeout(10_000);
+        page.on('pageerror', error => errors.push(error.message));
+        await page.addInitScript(({ key, draft }) => {
+            sessionStorage.setItem('battlelab.workspace.v1', JSON.stringify({
+                version: 1, fixture: '', documents: [{ file: 'empty.battle', source: '' }], active: 0,
+                theme: 'dark', last: null, branches: []
+            }));
+            sessionStorage.setItem(key, JSON.stringify(draft));
+        }, { key: storageKey, draft });
+        const button = name => page.getByRole('button', { name, exact: true });
+        const requests = [];
+        page.on('request', request => { if (request.method() === 'POST') requests.push(request.url()); });
+        await page.goto(url);
+        if (nativeHttp) await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
+        await button('시나리오 빌더').click();
+        return { page, button, requests, close: async () => { await page.close(); assert.deepEqual(errors, []); } };
+    }
+    const imported = await open();
+    let card;
+    try {
+        const { page, button } = imported;
+        if (nativeHttp) {
+            const consent = page.getByRole('region', { name: '실행 위치 설정' });
+            await consent.locator('summary').click();
+            await consent.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용' }).check();
+        }
+        await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
+        for (const [name, fromAccount] of [['tables', false], ['account', true]]) {
+            await page.locator(`input[name=${name}]`).setInputFiles(importFiles
+                .filter(row => /^(user_|synchro)/.test(row.file) === fromAccount).map(row => json(row.file, row.source)));
+        }
+        await button('스탯 조립').click();
+        await page.getByLabel('보유 캐릭터', { exact: true }).selectOption('1');
+        await page.getByText('장착·미장착 장비 인벤토리', { exact: true }).click();
+        const inventory = page.getByRole('region', { name: '보유 장비 인벤토리', exact: true });
+        assert.equal(await inventory.count(), 0, 'inventory is opt-in');
+        await button('이 계정의 장비 목록 가져오기').click();
+        await inventory.getByText('보유 장비 6개 · 장착 5개 · 미장착 1개').waitFor();
+        await inventory.getByLabel('장착 상태', { exact: true }).selectOption('free');
+        assert((await inventory.locator('[data-slot=badge]').filter({ hasText: /^미장착$/ }).count()) > 0);
+        await inventory.getByLabel('장착 상태', { exact: true }).selectOption('equipped');
+        assert.equal(await inventory.locator('[data-slot=badge]').filter({ hasText: /^미장착$/ }).count(), 0);
+        const pending = page.waitForEvent('download');
+        await button('선택 캐릭터 조립 카드 내보내기').click();
+        card = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+        assert.equal(card.stats.speed, '230');
+        assert.equal(card.stats.attack, '141');
+        assert.equal(card.content.definition, 'santa-sweetheart-luna');
+        assert.equal(card.dataVersion.resource, 'synthetic');
+        assert.deepEqual(card.effects, [{ id: 'talisman-mages-charm', rank: { stars: 6, enhancement: 0 }, shared: true }]);
+        assert(!/(itemId|characterId|inventory|user_item|files|position|account)/i.test(Object.keys(card).join(' ')));
+        assert(!/(ItemUID|CharUID|user_item|user_character)/.test(JSON.stringify(card)));
+    } finally { await imported.close(); }
+
+    // A completely new browser context, with no account files and no Native consent.
+    const portable = await open();
+    try {
+        const { page, button, requests } = portable;
+        await page.getByText('조립된 카드 가져오기', { exact: true }).click();
+        const input = page.getByLabel('조립 카드 JSON', { exact: true });
+        const info = page.getByRole('region', { name: '조립 카드 정보', exact: true });
+        await input.setInputFiles(json('not-a-card.json', { format: 'battlelab-outerplane-stat-observation', version: 1 }));
+        await page.getByRole('alert').filter({ hasText: /조립 카드 파일이 아닙니다/ }).waitFor();
+        await input.setInputFiles(json('newer.json', { ...card, version: 2 }));
+        await page.getByRole('alert').filter({ hasText: /지원하지 않는 조립 카드 버전/ }).waitFor();
+        await input.setInputFiles(json('private.json', { ...card, inventory: [] }));
+        await page.getByRole('alert').filter({ hasText: /지원 필드를 확인/ }).waitFor();
+        await input.setInputFiles(json('malformed.json', { ...card, stats: { ...card.stats, speed: '0' } }));
+        await page.getByRole('alert').filter({ hasText: /stats.speed/ }).waitFor();
+        await input.setInputFiles(json('old-content.json', { ...card, content: { ...card.content, version: '0.0.1' } }));
+        await info.getByText(/동일한 실행 결과가 보장되지/).waitFor();
+        assert(await button('이 탭에 카드 추가').isDisabled());
+        await button('미리보기 취소').click();
+        await input.setInputFiles(json('partial.json', { ...card, complete: false, diagnosticCount: 1 }));
+        await info.getByText('부분 계산', { exact: true }).waitFor();
+        await button('이 탭에 카드 추가').click();
+        assert(await button('아군에 조립 카드 추가').isDisabled());
+        await info.getByRole('checkbox', { name: '이 카드의 부분 계산 사용', exact: true }).check();
+        assert(await button('아군에 조립 카드 추가').isEnabled());
+        await input.setInputFiles(json('portable.json', card));
+        await info.getByText(/속도 230 · 공격력 141/).waitFor();
+        await button('이 탭에 카드 추가').click();
+        await button('아군에 조립 카드 추가').click();
+        await page.getByText('생성 DSL 보기', { exact: true }).click();
+        const generated = await page.getByTestId('generated-dsl').textContent();
+        assert.match(generated, /\(speed 230\)/);
+        assert.match(generated, /\(stat_source assembled\)/);
+        assert.match(generated, /\(talisman-mages-charm \(stars 6\) \(enhancement 0\)\)/);
+        const draft = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), storageKey);
+        assert.equal(draft.participants.find(actor => actor.definition === card.content.definition)?.imported.evidence, 'ImportedAssembledCard');
+        await button('편성 검증').click();
+        await page.getByText(/검증 완료 · 2개 객체/).waitFor();
+        await button('전투 시작').click();
+        await page.getByRole('heading', { name: '전투 시뮬레이터' }).waitFor();
+        assert(!requests.some(url => url.includes('import_outerplane') || url.includes('optimize_gear')));
+    } finally { await portable.close(); }
+    console.log('Chromium account inventory and portable assembled card: export, rejected malformed/private formats, source-preserving battle.');
+}
