@@ -4,7 +4,7 @@ import { Button } from '../shared/ui';
 import type { GoalActor, GoalRequest } from './GoalAnalysis';
 import type { Draft, Participant } from './draft';
 
-type Goal = Pick<GoalRequest, 'goals' | 'horizon'>;
+type Goal = Pick<GoalRequest, 'goals' | 'horizon' | 'constraints'>;
 type Variable = Request['variables'][number];
 type Field = Variable['field'];
 type Choice = Extract<Request['policy'], { kind: 'priorities' }>['actors'][number]['choices'][number];
@@ -103,7 +103,9 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
     const [seeds, setSeeds] = useState('');
     const [policy, setPolicy] = useState<Request['policy']['kind']>('first_legal');
     const [priorities, setPriorities] = useState<PriorityRow[]>([]);
-    const [constraints, setConstraints] = useState<GoalRequest['goals']>([]);
+    const [extraConstraints, setConstraints] = useState<GoalRequest['goals']>([]);
+    const sharedConstraints = goal?.constraints ?? [];
+    const constraints = [...sharedConstraints, ...extraConstraints];
     const [minSuccess, setMinSuccess] = useState('100');
     const [nodes, setNodes] = useState('100');
     const [combinations, setCombinations] = useState('32');
@@ -132,8 +134,10 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
     };
     const addConstraint = () => {
         const constraint = goal?.goals[0];
-        if (constraint && constraints.length < 16)
-            setConstraints([...constraints, { ...constraint, name: `제약 ${constraints.length + 1} · ${constraint.name}` }]);
+        if (constraint && constraints.length < 16) {
+            const n = Array.from({length:17}, (_,i) => i+1).find(i => !constraints.some(c => c.name.startsWith('역탐색 추가 제약 ' + i + ' · ')));
+            setConstraints([...extraConstraints, {...constraint, name: '역탐색 추가 제약 ' + n + ' · ' + constraint.name}]);
+        }
     };
 
     async function submit(event: FormEvent) {
@@ -142,6 +146,9 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
         let request: Request;
         try {
             const variables = parseVariables(visibleAxes, actors);
+            const names = [...goal.goals,...constraints].map(row => row.name);
+            if (constraints.length > 16 || new Set(names).size !== names.length)
+                throw new Error('역탐색 제약은 공통 제약을 포함해 최대 16개이며 이름이 중복될 수 없습니다.');
             const input = { op: 'inverse_search' as const, documents, variables, ...goal, constraints,
                 minSuccess: percentageThreshold(minSuccess) };
             const budget = { maxNodes: finite(nodes, 1, 5000, true), maxCombinations: finite(combinations, 1, 256, true) };

@@ -124,6 +124,83 @@ export async function verifyAnalysisUi(browser, url, native) {
         assert(nativeChance.ok, JSON.stringify(nativeChance.error));
         const { engine: __, ...nativeOut } = nativeChance.data;
         assert.deepEqual(out, nativeOut);
+
+        // Compare (three boxes OR 99 boxes) and (three boxes AND NOT(99 boxes)).
+        // The known Lv1 +1 effect is 60%.
+        const goals = panel.getByLabel('추가된 목표');
+        const constraints = panel.getByLabel('추가된 제약');
+        const evidence = () => result().getByLabel('조건별 확인된 판정');
+        await panel.getByLabel('비교 조건', {exact:true}).selectOption('gte');
+        await button('현재 양식을 목표로 추가', goals).click();
+        await panel.getByLabel('기준값', {exact:true}).fill('99');
+        await panel.getByLabel('비교 조건', {exact:true}).selectOption('eq');
+        await button('현재 양식과 묶기 (AND/OR)', goals).click();
+        await goals.getByLabel('그룹 연산').selectOption('or');
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 확률 범위 3/5 ~ 3/5', {exact: true}).waitFor();
+        const disjunction = await exportResult();
+        assert.equal(disjunction.request.goals[0].condition.kind,'or');
+        await button('반전 (NOT)', goals.getByRole('listitem').last()).click();
+        await goals.getByLabel('그룹 연산').selectOption('and');
+
+        await panel.getByLabel('분석 목표', {exact: true}).selectOption('count');
+        await panel.getByLabel('목표 스킬', {exact: true}).selectOption('santa-cannon');
+        await panel.getByLabel('기준값', {exact: true}).fill('1');
+        await button('현재 양식을 제약으로 추가', constraints).click();
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 확률 범위 3/5 ~ 3/5', {exact: true}).waitFor();
+        await evidence().getByText('충족 (성공 경로)', {exact: false}).first().waitFor();
+        const compound = await exportResult();
+        assert.equal(compound.request.goals[0].condition.kind,'and');
+        assert.equal(compound.request.goals[0].condition.items[1].kind,'not');
+        assert.equal(compound.request.constraints[0].condition.metric.event.skillId,'santa-cannon');
+        const {engine: compoundEngine, ...compoundResult} = compound.result;
+        const compoundReplay = await native(compound.request);
+        assert(compoundReplay.ok, JSON.stringify(compoundReplay.error));
+        const {engine: compoundNativeEngine, ...compoundNative} = compoundReplay.data;
+        assert(compoundEngine && compoundNativeEngine);
+        assert.deepEqual(compoundResult, compoundNative);
+        await goals.getByLabel('목표 1 이름').fill(compound.request.constraints[0].name);
+        await panel.getByText('목표와 제약의 이름을 비워 두거나 중복할 수 없습니다.').waitFor();
+
+        // Send the same authored compound AST to D28. Two observed Seed 77 paths
+        // differ at the existing D18 AP 199/200 boundary, not by forcing Exact.
+        await goals.getByLabel('목표 1 이름').fill(compound.request.goals[0].name);
+        await button('목표 1 제거', goals).click();
+        await button('제약 1 제거', constraints).click();
+        await load(santaDraft(true));
+        await panel.getByLabel('분석 방식', {exact: true}).selectOption('seed');
+        await panel.getByLabel('직접 행동 깊이', {exact: true}).fill('4');
+        await panel.getByLabel('목표 스킬', {exact: true}).selectOption('gifty-holiday');
+        await panel.getByLabel('기준값', {exact: true}).fill('2');
+        await button('현재 양식을 목표로 추가', goals).click();
+        await panel.getByLabel('분석 목표', {exact: true}).selectOption('until-goal');
+        // Use the first S3 as an anchored witness that the opponent did not act.
+        await button('현재 양식을 목표로 추가', goals).click();
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 1 경로',{exact:true}).waitFor();
+        const multi = await exportResult();
+        assert.equal(multi.request.goals.length,2);
+
+        await button('계획 일괄 실행').click();
+        await page.getByTestId('unit-santa').waitFor();
+        const comparison = page.getByRole('region', {name:'전투 실행 비교'});
+        await button('전투 실행 비교', comparison).click();
+        await button('현재 실행을 A에 담기', comparison).click();
+        await button('상세 기보 A 열기', comparison).waitFor();
+        await button('시나리오 빌더').click();
+        await load(santaDraft(false));
+        await button('계획 일괄 실행').click();
+        await page.getByTestId('unit-santa').waitFor();
+        // If the tab was recreated, re-open its panel. The comparison slots are
+        // held at the simulator boundary and survive a change in scenario input.
+        if (!await button('현재 실행을 B에 담기', comparison).isVisible())
+            await button('전투 실행 비교', comparison).click();
+        await button('현재 실행을 B에 담기', comparison).click();
+        await comparison.getByLabel('목표 분석 JSON').setInputFiles({name:'compound.json', mimeType:'application/json',
+            buffer:Buffer.from(JSON.stringify(multi))});
+        await button('두 실행의 목표 다시 평가', comparison).click();
+        await comparison.getByText('목표 재평가: A 충족 / B 불충족', {exact:true}).waitFor();
         assert.deepEqual(errors, []);
     } finally {
         await page.close();
