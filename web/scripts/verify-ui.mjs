@@ -85,6 +85,7 @@ async function checkFullLibraryWorkspace() {
         await at.getByTestId('playback-position').filter({ hasText: /^행동 직전$/ }).waitFor();
         assert.equal(await at.getByTestId('runtime-error').count(), 0);
         await at.reload();
+        await button('전투 시뮬레이터', at).click();
         await at.getByTestId('unit-drakhan').waitFor();
         assert.deepEqual((await record(at)).documents, saved.documents);
 
@@ -97,6 +98,7 @@ async function checkFullLibraryWorkspace() {
             JSON.parse(sessionStorage.getItem('battlelab.workspace.v1')).documents.length);
         assert.equal(await documentsInWorkspace(), saved.documents.length);
         await at.reload();
+        await button('전투 시뮬레이터', at).click();
         await button('고급 DSL 편집', at).click();
         assert.match(await at.getByRole('textbox', { name: 'DSL 원문' }).textContent(), /demiurge-drakhan/);
         assert.equal(await documentsInWorkspace(), saved.documents.length);
@@ -459,6 +461,7 @@ try {
     await button('Worker 종료').click();
     await page.getByLabel('상세 진단 사건').uncheck();
     await page.reload();
+    await button('전투 시뮬레이터').click();
     assert.equal(await page.getByLabel('타임라인 높이').inputValue(), 'auto');
     assert.equal(await page.getByLabel('상세 진단 사건').isChecked(), false);
     await page.locator(`[data-node-id="${opening.id}"] .kifu-action`).click();
@@ -486,6 +489,7 @@ try {
     const importPage = await browser.newPage();
     try {
         await importPage.goto(url);
+        await button('전투 시뮬레이터', importPage).click();
         await upload(wrongEngine, importPage);
         await button('현재 엔진에서 기록 재실행', importPage).click();
         await importPage.waitForFunction(() => {

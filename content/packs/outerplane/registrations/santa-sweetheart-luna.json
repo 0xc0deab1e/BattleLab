@@ -3,6 +3,11 @@
     {
       "id": "santa-sweetheart-luna",
       "kind": "unit",
+      "skillNames": {
+        "santa-cannon": "산타 캐논",
+        "santas-spree": "산타스 프리",
+        "gifty-holiday": "기프티 홀리데이"
+      },
       "name": "Santa Sweetheart Luna",
       "file": "units/santa-sweetheart-luna.battle",
       "dependencies": [
@@ -89,6 +94,10 @@
     {
       "id": "santa-luna-gift-boxes",
       "kind": "status",
+      "localizedNames": {
+        "ko": "기프트 박스"
+      },
+      "statusCategory": "Unique",
       "name": "기프트 박스 10개 상한",
       "file": "statuses/santa-luna-gift-boxes.battle",
       "dependencies": [],

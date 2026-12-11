@@ -94,11 +94,15 @@ export async function verifyInverseUi(browser, url, native, init) {
         await search();
         await button('149 · 실패', result).waitFor();
         await result.getByText(/요청 격자 내 최소성 증명/).waitFor();
+        await result.getByText('실행한 목표와 제약', { exact: true }).click();
+        await result.getByRole('list', { name: '실행한 분석 조건' }).getByText(/산타 걸프렌드 루나.*기프티 홀리데이/).waitFor();
         const ap = await checkExport();
+        assert.equal(ap.request.goals[0].condition.metric.event.actorId, 'santa');
+        assert.equal(ap.request.goals[0].condition.metric.event.skillId, 'gifty-holiday');
         assert.deepEqual(ap.result.minimumObserved, ['150']);
         assert.equal(ap.result.boundaries.length, 1);
         await button('150 · 성공', result).click();
-        await result.getByText('santa · 초기 AP: 149 → 150', { exact: true }).waitFor();
+        await result.getByText('산타 걸프렌드 루나 · 초기 AP: 149 → 150', { exact: true }).waitFor();
         await fill('직접 행동 깊이', '3', goal);
         assert(await button('선택 후보를 편성에 적용', result).isDisabled(), 'A changed goal horizon invalidates application');
         await result.getByText(/입력과 다릅니다/).waitFor();
@@ -144,6 +148,7 @@ export async function verifyInverseUi(browser, url, native, init) {
         await result.getByText('두 변수 후보 격자', { exact: true }).click();
         await button('1 / 230 · 실패', result.getByRole('table', { name: '두 변수 후보 격자' })).waitFor();
         const exact = await checkExport();
+        assert.equal(exact.request.goals[0].condition.metric.statusId, 'santa-luna-gift-boxes');
         assert.deepEqual(exact.result.minimumObserved, ['3', '230']);
         assert.deepEqual(exact.request.variables[0].range, { start: 1, end: 5, step: 2 });
         await fill('성공 기준 (%)', '80.000001');

@@ -3,6 +3,7 @@
     {
       "id": "outerplane-freeze",
       "kind": "status",
+      "statusCategory": "Debuff",
       "name": "Freeze",
       "localizedNames": {
         "ko": "빙결"

@@ -1,17 +1,19 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Button } from '../shared/ui';
+import { AnalysisConditionSummary } from './GoalConditions';
+import type { AnalysisLabels } from './analysisLabels';
 import { exact } from '../simulator/model';
 import type { Catalog, Document, GearOptimizationRequest as Request, GearOptimizationResult as Result, ImportRequest, OuterplaneImport } from '../contracts/protocol';
 import { ownedParticipant, type Draft } from './draft';
-import { activeAssembledOverrides } from './training';
+import { activeAssembledOverrides, hasAssembledSkillOverrides } from './training';
 import { assignedInventory, type GearCandidate } from './gearApply';
 import type { GearGoal } from './GoalAnalysis';
 
 export type GearSession = { input: ImportRequest; result: OuterplaneImport };
 type Item = NonNullable<OuterplaneImport['inventory']>['items'][number];
 type Slot = Request['slots'][number];
-type Report = { response: Result; request: Request; session: GearSession; before: Draft };
-type Props = { openAccount?: () => void; session?: GearSession; goal?: GearGoal; documents?: Document[]; draft: Draft; units: Catalog['units']; busy: boolean;
+type Report = { display: AnalysisLabels; response: Result; request: Request; session: GearSession; before: Draft };
+type Props = { display: AnalysisLabels; openAccount?: () => void; session?: GearSession; goal?: GearGoal; documents?: Document[]; draft: Draft; units: Catalog['units']; busy: boolean;
     updateDraft: (draft: Draft) => void; run: (request: Request) => Promise<Result | undefined>;
     account: (request: ImportRequest) => Promise<OuterplaneImport | undefined>; runBattle: () => void;
     save: (file: string, source: string) => void };
@@ -29,7 +31,7 @@ function percentage(value: string) {
     return { numerator: BigInt(whole + decimals).toString(), denominator: (100n * 10n ** BigInt(decimals.length)).toString() };
 }
 
-export function GearAnalysis({ session, goal, documents, draft, units, busy, updateDraft, run, account, runBattle, save, openAccount }: Props) {
+export function GearAnalysis({ session, goal, display, documents, draft, units, busy, updateDraft, run, account, runBattle, save, openAccount }: Props) {
     const [mapping, map] = useState<Record<string, string>>({});
     const [slots, setSlots] = useState<Slot[]>([]);
     const [editor, setEditor] = useState(0);
@@ -73,6 +75,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
         return id && byId(id)?.contentId === actor.definition ? [{ actorId: actor.id, characterId: id }] : [];
     });
     const overriddenActors = draft.participants.filter(actor => mapping[actor.id] && activeAssembledOverrides(actor).length);
+    const experimentalSkills = draft.participants.some(actor => mapping[actor.id] && hasAssembledSkillOverrides(actor));
     const ownerName = (id: string | null) => id ? byId(id)?.name ?? '보유 캐릭터' : '미장착';
     const itemLabel = (id: string | null) => {
         if (!id) return '빈 슬롯';
@@ -175,7 +178,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
             setPending(true);
             const response = await run(request);
             if (!response) throw new Error('최적화 요청을 실행하지 못했습니다. Runtime 오류를 확인하세요.');
-            setResult({ response, request, before: draft, session });
+            setResult({ response, request, before: draft, session, display });
             pick(response.bestIndex ?? (response.candidates.length ? 0 : undefined));
         } catch (error) { setMessage((error as Error).message); }
         finally { setPending(false); }
@@ -331,11 +334,13 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                         <><label>정확 시도 한도<input value={attempts} onChange={event => setAttempts(event.target.value)}/></label>
                         <label>확률 분기 한도<input value={splits} onChange={event => setSplits(event.target.value)}/></label></>}
                     {overriddenActors.length > 0 && <p className="notice" role="status">연결된 참가자에 가상 스탯이 있습니다. 장비 탐색은 조립값을 다시 계산하므로, 편성에서 가상값을 원복하거나 해당 참가자의 보유 캐릭터 연결을 해제하세요.</p>}
+                    {experimentalSkills && <p className="muted">실험용 스킬 강화는 전투 효과에만 사용합니다. 장비 재조립은 계정 원본의 강화 정보를 사용하며, 실험 강화에 따른 상시 스탯을 다시 계산하지 않습니다.</p>}
                     <Button type="submit" disabled={!goal || !documents || !slots.length || overriddenActors.length > 0}>장비 배정 탐색</Button>
                 </fieldset>
             </form>
             {message && <p role="alert">{message}</p>}
             {result && <>
+                <AnalysisConditionSummary goals={result.request.goals} constraints={result.request.constraints} labels={result.display}/>
                 <p>합법 배정 {result.response.legalAssignments} · 평가 {result.response.candidates.length} · 미탐색 {result.response.untested.length}
                     {' · '}중복 배정 제외 {result.response.duplicateAssignmentsExcluded}</p>
                 <p>{result.response.isProvenOptimal ? '선택한 후보 범위에서 최적성 증명' : '최적성 미증명'} · {result.response.bestIndex === null ?

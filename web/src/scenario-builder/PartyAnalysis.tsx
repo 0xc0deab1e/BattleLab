@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../shared/ui';
+import { AnalysisConditionSummary } from './GoalConditions';
+import type { AnalysisLabels } from './analysisLabels';
 import { exact } from '../simulator/model';
 import { readIndex } from '../content-library/library';
 import type { Entry } from '../content-library/manifest';
@@ -12,14 +14,14 @@ import { actionPolicy, applyParty, integer, parseSeeds, partySlots, probability,
 import './party-analysis.css';
 
 type Props = {
-    goal?: GearGoal; documents?: Document[]; catalog?: Catalog; draft: Draft; busy: boolean;
+    goal?: GearGoal; display: AnalysisLabels; documents?: Document[]; catalog?: Catalog; draft: Draft; busy: boolean;
     source?: Participant; roster?: OuterplaneImport;
     loadContent: (definition: string, gear?: string[]) => Promise<boolean>;
     loadPresetContent?: (entries: { definition: string; gear?: string[] }[]) => Promise<boolean>;
     run: (request: Request) => Promise<Result | undefined>; updateDraft: (draft: Draft) => void;
     runBattle: () => void; save: (file: string, source: string) => void; name: (id: string) => string;
 };
-type Report = { result: Result; before: Draft; slots: Slot[]; signature: string; catalog: Catalog };
+type Report = { display: AnalysisLabels; result: Result; before: Draft; slots: Slot[]; signature: string; catalog: Catalog };
 type CandidateResult = Result['baseline'];
 const labels = { success: '충족', failure: '불충족', undetermined: '미확정', constraint_excluded: '제약 제외', execution_error: '실행 오류' };
 const verdicts = { Yes: '예', No: '아니요', Unknown: '미확정' };
@@ -56,7 +58,7 @@ function Evidence({ row }: { row: CandidateResult }) {
     </>;
 }
 
-export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, roster, loadContent, loadPresetContent, run, updateDraft, runBattle, save, name }: Props) {
+export function PartyAnalysis({ goal, display, documents, catalog, draft, busy, source, roster, loadContent, loadPresetContent, run, updateDraft, runBattle, save, name }: Props) {
     const [open, setOpen] = useState(false);
     const [searchTeam, setSearchTeam] = useState('');
     const team = draft.teams.includes(searchTeam) ? searchTeam : draft.teams[0];
@@ -249,7 +251,7 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
                 : { ...common, mode, budget: { ...budget, maxAttempts: integer(attempts, 1, 5000), maxSplits: integer(splits, 0, 1000) } });
             const result = await run(request);
             if (!result) throw new Error('파티 최적화 요청이 실패했습니다. Runtime 메시지를 확인하세요.');
-            setReport({ result, before: draft, slots, signature, catalog });
+            setReport({ result, before: draft, slots, signature, catalog, display });
             choose(result.bestIndex ?? (result.candidates.length ? 0 : undefined));
         } catch (error) { setMessage((error as Error).message); }
         finally { setPending(false); }
@@ -419,6 +421,8 @@ export function PartyAnalysis({ goal, documents, catalog, draft, busy, source, r
             </form>
             {message && <p role="status">{message}</p>}
             {report && <section aria-label="파티 최적화 결과">
+                <p className="muted">조건의 참가자 이름은 탐색을 시작한 기준 편성입니다. 실제 교체 결과는 후보별로 확인하세요.</p>
+                <AnalysisConditionSummary goals={report.result.input.goals} constraints={report.result.input.constraints} labels={report.display}/>
                 <h3>파티 최적화 결과</h3>
                 <p>전체 {report.result.slotProduct} · 합법 {report.result.legalAssignments} · 평가 {report.result.evaluatedCount}
                     {' · 완료 '}{report.result.completedCount} · 미탐색 {report.result.untestedCount}

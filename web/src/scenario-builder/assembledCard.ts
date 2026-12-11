@@ -39,7 +39,7 @@ export const assembledCardSchema = z.strictObject({
     progress: z.strictObject({ earnedLevel: id, effectiveLevel: id, maximumLevel: id, transcendence: z.int().nonnegative(),
         displayStars: id, plusSteps: z.int().min(0).max(10) }),
     stats: statsSchema,
-    skillLevels: z.tuple([level, level, level]),
+    skillLevels: z.tuple([level.nullable(), level.nullable(), level.nullable()]),
     levels: z.record(token, level),
     effects: z.array(z.strictObject({ id: token, rank: rankSchema.optional(), shared: z.boolean() })).max(32),
     complete: z.boolean(),
@@ -47,7 +47,7 @@ export const assembledCardSchema = z.strictObject({
 }).superRefine((card, context) => {
     if (new Set(card.effects.map(effect => effect.id)).size !== card.effects.length)
         context.addIssue({ code: 'custom', path: ['effects'], message: '효과 ID 중복' });
-    if (JSON.stringify(Object.values(card.levels).sort()) !== JSON.stringify([...card.skillLevels].sort()))
+    if (JSON.stringify(Object.values(card.levels).sort()) !== JSON.stringify(card.skillLevels.filter(level => level !== null).sort()))
         context.addIssue({ code: 'custom', path: ['levels'], message: '스킬 강화 요약과 스킬별 강화가 다릅니다.' });
     if (card.progress.effectiveLevel > card.progress.maximumLevel || card.progress.earnedLevel > card.progress.maximumLevel)
         context.addIssue({ code: 'custom', path: ['progress'], message: '최대 레벨 초과' });
@@ -66,7 +66,7 @@ export function assembleCard(row: OwnedCharacter, version: OuterplaneImport['ver
         skillLevels: row.skillLevels, levels: row.levels, complete: row.complete, diagnosticCount: row.diagnostics.length,
         effects: row.equipment.map(id => ({ id, rank: row.equipmentRanks?.[id], shared: row.sharedEquipment?.includes(id) ?? false }))
     });
-    if (!answer.success) throw new Error('등록된 캐릭터 정의, 계산 스탯, 성장 및 확인된 스킬 강화가 있어야 카드로 내보낼 수 있습니다.');
+    if (!answer.success) throw new Error('등록된 캐릭터 정의, 계산 스탯, 성장 및 일관된 스킬 강화 정보가 있어야 카드로 내보낼 수 있습니다.');
     return answer.data;
 }
 

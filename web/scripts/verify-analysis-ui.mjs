@@ -30,6 +30,25 @@ export function santaDraft(success) {
     };
 }
 
+export async function verifyStatusSearch(page) {
+    await page.getByText('면역 및 적용 제한', { exact: true }).click();
+    const status = page.getByRole('searchbox', { name: '상태 검색' });
+    const category = page.getByRole('combobox', { name: '상태 종류' });
+    await status.fill('기프트 박스');
+    const immunity = page.getByRole('checkbox', { name: 'santa-luna-gift-boxes 면역', exact: true });
+    await immunity.waitFor();
+    await category.selectOption('Debuff');
+    await page.getByText('일치하는 상태가 없습니다.', { exact: true }).waitFor();
+    await category.selectOption('Unique');
+    await immunity.check();
+    await page.getByRole('button', { name: '기프트 박스 면역 해제' }).click();
+    assert.equal(await immunity.isChecked(), false);
+    await category.selectOption('');
+    await status.fill('OUTERPLANE-STUN');
+    await page.getByRole('checkbox', { name: 'outerplane-stun 면역', exact: true }).waitFor();
+    await page.getByText('outerplane-stun · 약화 효과', { exact: true }).waitFor();
+}
+
 export async function verifyAnalysisUi(browser, url, native) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const errors = [];
@@ -37,13 +56,14 @@ export async function verifyAnalysisUi(browser, url, native) {
     const button = (name, root = page) => root.getByRole('button', {name, exact: true});
     const panel = page.getByRole('region', {name: '편성 목표 분석'});
     const result = () => panel.getByRole('region', {name: '목표 분석 결과'});
-    async function load(input) {
+    async function load(input, statusSearch = false) {
         await button('시나리오 빌더').click();
         await page.getByLabel('초안 파일', {exact: true}).setInputFiles({
             name: 'd18-fixture.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input))
         });
         await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
         await button('콘텐츠 검증').click();
+        if (statusSearch) await verifyStatusSearch(page);
         await button('편성 검증').click();
         await page.getByText(/검증 완료 · 3개 객체/).waitFor();
         await openAnalysis(page);
@@ -59,10 +79,11 @@ export async function verifyAnalysisUi(browser, url, native) {
     try {
         await page.goto(url);
         await button('시나리오 빌더').click();
-        await load(santaDraft(true));
+        await load(santaDraft(true), true);
         await panel.getByLabel('목표 참가자', {exact: true}).selectOption('santa');
         await panel.getByLabel('목표 스킬', {exact: true}).selectOption('gifty-holiday');
         await panel.getByLabel('기준값', {exact: true}).fill('2');
+        assert.match(await panel.getByLabel('현재 조건 미리 보기').textContent(), /산타 걸프렌드 루나.*기프티 홀리데이/);
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 1 경로', {exact: true}).waitFor();
 
@@ -105,7 +126,10 @@ export async function verifyAnalysisUi(browser, url, native) {
         await result().getByText('성공 확률 범위 0 ~ 0', {exact: true}).waitFor();
         // At entry the original Santa status has one instance with two internal stacks.
         await panel.getByLabel('분석 목표', {exact: true}).selectOption('status');
+        await panel.getByLabel('목표 상태 검색', {exact: true}).fill('기프트 박스');
         await panel.getByLabel('상태', {exact: true}).selectOption('santa-luna-gift-boxes');
+        assert.match(await panel.getByLabel('현재 조건 미리 보기').textContent(), /산타 걸프렌드 루나.*기프트 박스/);
+        await panel.getByLabel('목표 상태 검색', {exact: true}).fill('');
         await panel.getByLabel('기준값', {exact: true}).fill('2');
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 확률 범위 0 ~ 0', {exact: true}).waitFor();
@@ -262,6 +286,12 @@ export async function verifyAnalysisUi(browser, url, native) {
         const { engine: d36NativeEngine, ...d36NativeResult } = d36Replay.data;
         assert(d36BrowserEngine && d36NativeEngine);
         assert.deepEqual(d36BrowserResult, d36NativeResult);
+        const duplicates = santaDraft(true);
+        duplicates.participants[2].definition = 'santa-sweetheart-luna';
+        await load(duplicates);
+        const participants = panel.getByLabel('목표 참가자', {exact: true});
+        assert.equal(await participants.locator('option[value=santa]').textContent(), '산타 걸프렌드 루나 (아군 1번)');
+        assert.equal(await participants.locator('option[value=foe]').textContent(), '산타 걸프렌드 루나 (적군 1번)');
         assert.deepEqual(errors, []);
     } finally {
         await page.close();

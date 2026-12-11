@@ -13,7 +13,6 @@ export function BulkSkillLevels({ participant, unit, apply }: {
     const selected = new Set(unit.skills.filter(skill => skill.maxLevel > 1 && !excluded.includes(skill.id)).map(skill => skill.id));
     const maximum = Math.max(1, ...unit.skills.map(skill => skill.maxLevel));
     if (maximum <= 1) return null;
-    if (participant.imported) return <p className="muted">가져온 스킬 강화는 계정값을 유지합니다. 일괄 변경은 수동 편성에서 사용할 수 있습니다.</p>;
     const preview = bulkSkillPreview(participant, unit.skills, selected, setting);
     // Bound the menu irrespective of a custom definition's maximum level.
     const groupLevels = Array.from({ length: Math.min(20, maximum - 1) }, (_, i) => i + 2);

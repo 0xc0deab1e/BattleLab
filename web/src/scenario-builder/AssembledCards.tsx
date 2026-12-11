@@ -41,6 +41,8 @@ export function AssembledCards({ busy, canAdd, side, add }: {
     const [loading, setLoading] = useState(false);
     const selectedCard = cards[selected];
     const current = preview ?? selectedCard;
+    const missingSkills = current?.card.skillLevels.some(level => level === null);
+    const partial = !!current && (!current.card.complete || missingSkills);
 
     async function read(file: File) {
         setLoading(true); setError(''); setMessage(''); setPreview(undefined);
@@ -79,7 +81,7 @@ export function AssembledCards({ busy, canAdd, side, add }: {
             <div className="builder-tools"><strong>{current.name}</strong><Badge>계산값</Badge>
                 <Badge tone={current.card.complete ? 'success' : 'warning'}>{current.card.complete ? '계산 완료' : '부분 계산'}</Badge></div>
             <p>Lv. {current.card.progress.effectiveLevel} · {current.card.progress.displayStars}성{'+'.repeat(current.card.progress.plusSteps)}
-                {' · '}스킬 강화 {current.card.skillLevels.join(' / ')}</p>
+                {' · '}스킬 강화 {current.card.skillLevels.map(level => level ?? '미확인').join(' / ')}</p>
             <p>속도 {current.card.stats.speed} · 공격력 {current.card.stats.attack} · 최대 HP {current.card.stats.max_hp} · 방어력 {current.card.stats.defense}</p>
             <p className="muted">게임 데이터 {current.card.dataVersion.resource} · 콘텐츠 버전 {current.card.content.version}
                 {' · '}원 조립 단계의 진단 {current.card.diagnosticCount}건</p>
@@ -106,11 +108,11 @@ export function AssembledCards({ busy, canAdd, side, add }: {
                 <Button size="compact" variant="outline" onClick={() => choose(selected)}>미리보기 취소</Button>
                 {cards.length >= 100 && <span>카드는 탭당 100개까지 보관할 수 있습니다.</span>}
             </div> : <>
-                {!current.card.complete && <label className="model-check">
-                    <input type="checkbox" checked={allowPartial} onChange={event => setAllowPartial(event.target.checked)}/>이 카드의 부분 계산 사용
+                {partial && <label className="model-check">
+                    <input type="checkbox" checked={allowPartial} onChange={event => setAllowPartial(event.target.checked)}/>이 카드의 부분 계산 사용{missingSkills ? ' · 미확인 스킬은 편성에서 실험용으로 설정할 수 있습니다.' : ''}
                 </label>}
                 <div className="builder-tools">
-                    <Button size="compact" disabled={busy || !canAdd || (!current.card.complete && !allowPartial) ||
+                    <Button size="compact" disabled={busy || !canAdd || (partial && !allowPartial) ||
                         (current.card.content.version !== current.contentVersion && !allowVersion)}
                         onClick={() => add(cardCharacter(current.card, current.name), current.card.dataVersion, allowPartial)}>
                         {side}에 조립 카드 추가

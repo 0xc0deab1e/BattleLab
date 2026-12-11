@@ -11,6 +11,9 @@ export const entryKind = z.enum(['unit', 'status', 'equipment', 'rules', 'chain_
 const entry = z.object({
     id: atom.regex(/^[^/\\]+$/), kind: entryKind, name: text,
     localizedNames: z.record(z.string(), text).optional(),
+    // Optional, source-backed display metadata only, never part of the execution model.
+    skillNames: z.record(atom, text).optional(),
+    statusCategory: z.enum(['Buff', 'Debuff', 'Unique']).optional(),
     profile: z.object({ element: text, battleType: text, subclass: text, rarity: z.int().positive(),
         growth: z.tuple([z.int().positive(), z.int().positive()]), released: z.iso.date() }).strict().optional(),
     file: relativePath, dependencies: z.array(reference),
@@ -22,6 +25,10 @@ const entry = z.object({
     limitations: z.array(text),
     omissions: z.array(z.object({ subject: text, specification: text, missing: text, required: text, impact: text, observation: text }).strict())
 }).strict().superRefine((row, context) => {
+    if (row.skillNames && row.kind !== 'unit')
+        context.addIssue({ code: 'custom', path: ['skillNames'], message: 'Skill names belong on unit entries.' });
+    if (row.statusCategory && row.kind !== 'status')
+        context.addIssue({ code: 'custom', path: ['statusCategory'], message: 'Status categories belong on status entries.' });
     if (row.verification === 'Observed' && !row.observations?.length)
         context.addIssue({ code: 'custom', path: ['observations'], message: 'Observed entries must cite an observation record.' });
     if (row.implementation === 'Partial' && row.omissions.length === 0)

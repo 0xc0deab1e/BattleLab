@@ -3,6 +3,7 @@
     {
       "id": "outerplane-attack-up",
       "kind": "status",
+      "statusCategory": "Buff",
       "name": "Increased Attack",
       "localizedNames": {
         "ko": "공격력 증가"

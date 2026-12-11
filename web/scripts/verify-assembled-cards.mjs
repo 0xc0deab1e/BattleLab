@@ -3,11 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
 
 const gear = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
-// Keep Santa's synthetic equipment and leave Delta's weapon unassigned.
+// Two versions of the same weapon, plus definitions that occur only in inventory.
 const importFiles = gear.inventory.files.map(row => {
+    if (row.file === 'equipment.json') {
+        const definitions = JSON.parse(row.source);
+        definitions[201].name = '합성 검증 무기';
+        definitions[207].name = '합성 미장착 장신구';
+        return { ...row, source: JSON.stringify(definitions) };
+    }
     if (row.file !== 'user_item.json') return row;
     const items = JSON.parse(row.source);
-    items.ItemList[1].CharUID = 0;
+    const spare = items.ItemList[1];
+    spare.CharUID = 0;
+    items.ItemList.push({ ...spare, ItemUID: 307, ItemID: 207 }, { ...spare, ItemUID: 308, ItemID: 205 });
     return { ...row, source: JSON.stringify(items) };
 });
 const json = (name, object) => ({
@@ -61,10 +69,20 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         const inventory = page.getByRole('region', { name: '보유 장비 인벤토리', exact: true });
         assert.equal(await inventory.count(), 0, 'inventory is opt-in');
         await button('이 계정의 장비 목록 가져오기').click();
-        await inventory.getByText('보유 장비 6개 · 장착 5개 · 미장착 1개').waitFor();
+        await inventory.getByText('보유 장비 8개 · 장착 5개 · 미장착 3개').waitFor();
+        assert.equal(await inventory.getByText('합성 검증 무기', { exact: true }).count(), 2);
+        await inventory.getByText('합성 미장착 장신구', { exact: true }).waitFor();
+        const search = inventory.getByLabel('이름·세트·장착 캐릭터·공개 번호 검색', { exact: true });
+        await search.fill('#205');
+        await inventory.getByText('이름 미확인 장비 · 정의 #205', { exact: true }).waitFor();
+        await inventory.getByText(/주옵션 #11 · 부옵션 #12 단계 0/).waitFor();
+        assert.equal(await inventory.getByText('합성 검증 무기', { exact: true }).count(), 0);
+        await search.fill('합성 검증 무기');
         await inventory.getByLabel('장착 상태', { exact: true }).selectOption('free');
-        assert((await inventory.locator('[data-slot=badge]').filter({ hasText: /^미장착$/ }).count()) > 0);
+        assert.equal(await inventory.getByText('합성 검증 무기', { exact: true }).count(), 1);
+        assert.equal(await inventory.locator('[data-slot=badge]').filter({ hasText: /^미장착$/ }).count(), 1);
         await inventory.getByLabel('장착 상태', { exact: true }).selectOption('equipped');
+        assert.equal(await inventory.getByText('합성 검증 무기', { exact: true }).count(), 1);
         assert.equal(await inventory.locator('[data-slot=badge]').filter({ hasText: /^미장착$/ }).count(), 0);
         const pending = page.waitForEvent('download');
         await button('선택 캐릭터 조립 카드 내보내기').click();
@@ -103,6 +121,14 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         await button('이 탭에 카드 추가').click();
         assert(await button('아군에 조립 카드 추가').isDisabled());
         await info.getByRole('checkbox', { name: '이 카드의 부분 계산 사용', exact: true }).check();
+        assert(await button('아군에 조립 카드 추가').isEnabled());
+        const missingSkill = { ...card, skillLevels: [null, ...card.skillLevels.slice(1)], levels: { ...card.levels } };
+        delete missingSkill.levels['santa-cannon'];
+        await input.setInputFiles(json('missing-skill.json', missingSkill));
+        await info.getByText(/스킬 강화 미확인/).waitFor();
+        await button('이 탭에 카드 추가').click();
+        assert(await button('아군에 조립 카드 추가').isDisabled());
+        await info.getByRole('checkbox', { name: /이 카드의 부분 계산 사용/ }).check();
         assert(await button('아군에 조립 카드 추가').isEnabled());
         await input.setInputFiles(json('portable.json', card));
         await info.getByText(/속도 230 · 공격력 141/).waitFor();

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { browserHost } from './execution-hosts.mjs';
-import { santaDraft } from './verify-analysis-ui.mjs';
+import { santaDraft, verifyStatusSearch } from './verify-analysis-ui.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await browserHost(root, true, process.env.BATTLELAB_CONFIGURATION ?? 'Debug');
@@ -26,12 +26,7 @@ try {
     await page.getByRole('dialog', {name:'콘텐츠 도감'}).waitFor();
     await page.keyboard.press('Escape');
     await button('콘텐츠 검증').click();
-    await page.getByText('면역 및 적용 제한', { exact: true }).click();
-    await page.getByRole('searchbox', { name: '상태 검색' }).fill('gift');
-    const immunity = page.getByRole('checkbox', { name: /gift.*면역/ }).first();
-    await immunity.check();
-    await page.getByRole('button', { name: /gift.*면역 해제/ }).click();
-    assert.equal(await immunity.isChecked(), false);
+    await verifyStatusSearch(page);
     await openAnalysis(page, '장비 최적화');
     await page.getByText('장비 배정 최적화', { exact: true }).click();
     await button('장비 가져오기').click();

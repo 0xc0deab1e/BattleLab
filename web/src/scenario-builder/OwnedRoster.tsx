@@ -130,7 +130,8 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
         </>}
         {result && <details>
             <summary>장착·미장착 장비 인벤토리</summary>
-            {result.inventory ? <AccountInventory result={result} key={revision} characterName={characterLabel}/> :
+            {result.inventory ? <AccountInventory result={result} key={revision} characterName={characterLabel}
+                equipmentDefinitions={latest.current?.files.find(file => file.file === 'equipment.json')?.source}/> :
                 <>
                     <p>아직 장비 목록을 불러오지 않았습니다. 계속하면 현재 계정 자료에서 장비 목록도 읽어서 이 탭에만 보관합니다.</p>
                     <Button size="compact" variant="outline" disabled={disabled} onClick={() => {
@@ -170,14 +171,18 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
                 {row.assumptions.map(assumption => <p key={assumption}>{assumption}</p>)}
                 {!!row.unsupported.length && <p>전투 효과 미지원 또는 별도 모델 필요 · {row.unsupported.join(' · ')}</p>}
             </details>
-            {!row.complete && row.stats && <label className="model-check"><input type="checkbox" checked={partial}
+            {(!row.complete || row.skillLevels.some(value => value === null)) && row.stats && <label className="model-check"><input type="checkbox" checked={partial}
                 onChange={event => setPartial(event.target.checked)}/>이 캐릭터의 부분 결과 사용</label>}
+            {row.stats && row.skillLevels.some(value => value === null) && <p className="notice">
+                미확인 스킬 단계는 편성에서 실험값으로 정할 수 있습니다. 입력하지 않은 스킬의 기본 Lv 1은 계정 단계가 아닙니다.
+            </p>}
             <div className="builder-tools">
             <Button size="compact" variant="outline" disabled={disabled || exporting || !row.contentId || !row.progress || !row.stats ||
                 row.skillLevels.some(value => value === null || value < 1 || value > 5)}
                 onClick={() => void exportCard()}>선택 캐릭터 조립 카드 내보내기</Button>
             <Button size="compact" disabled={disabled || !canAdd || !row.contentId || !row.progress || !row.stats ||
-                row.skillLevels.some(value => value === null || value < 1 || value > 5) || (!row.complete && !partial)}
+                row.skillLevels.some(value => value !== null && (value < 1 || value > 5)) ||
+                ((!row.complete || row.skillLevels.some(value => value === null)) && !partial)}
                 onClick={() => add(row, result.version, partial)}>{side}에 보유 캐릭터 추가</Button>
             </div>
         </>}

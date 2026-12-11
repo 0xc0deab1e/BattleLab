@@ -3,6 +3,11 @@
     {
       "id": "demiurge-luna",
       "kind": "unit",
+      "skillNames": {
+        "heavens-fall": "헤븐즈 폴",
+        "abraxas": "아브락사스",
+        "moonlight-heralding-dawn": "문라이트 헤럴딩 던"
+      },
       "name": "Demiurge Luna",
       "localizedNames": {
         "ko": "데미우르고스 루나"

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'l
 import { maxDslDocuments, type Catalog, type Document, type GearOptimizationRequest, type GearOptimizationResult, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport, type PartyOptimizationRequest, type PartyOptimizationResult } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, readIndex, resolveLibrary, type LibraryUse } from '../content-library/library';
-import { mergeDocuments, registry } from '../content-library/manifest';
+import { documentName, mergeDocuments, registry, type Registered } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyDraft, emptyParticipant, generateScenario, ownedParticipant, statFields, type Draft, type Participant } from './draft';
 import { GoalAnalysis, type GoalRequest, type GoalResult, type GoalSheet, type AnalysisTool } from './GoalAnalysis';
@@ -13,8 +13,10 @@ import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
 import { StatusRules } from './StatusRules';
+import { analysisLabels, type StatusCategory } from './analysisLabels';
 import { trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
 import { VirtualStats } from './VirtualStats';
+import { ExperimentalSkills } from './ExperimentalSkills';
 import { BulkSkillLevels } from './BulkSkillLevels';
 import { WorkbenchDrawer, type Resource } from './WorkbenchDrawer';
 
@@ -80,13 +82,12 @@ export function Builder(props: Props) {
     const [gearSession, setGearSession] = useState<GearSession>();
     const [gearRevision, setGearRevision] = useState(0);
     const [catalog, setCatalog] = useState<Catalog>();
-    const [publicNames, setPublicNames] = useState<Map<string,string>>();
+    const [publicEntries, setPublicEntries] = useState<Map<string, Registered>>();
     useEffect(() => {
         let active = true;
         void readIndex().then(index => {
-            if (active) setPublicNames(new Map([...registry(index.packs).registered.values()]
-                .filter(row => row.entry.kind === 'unit')
-                .map(({entry}) => [entry.id, entry.localizedNames?.ko ?? entry.name])));
+            if (active) setPublicEntries(new Map([...registry(index.packs).registered.values()]
+                .map(record => [record.entry.kind + '/' + record.entry.id, record])));
         }).catch(() => { /* The picker reports discovery failures; manual definitions still work. */ });
         return () => { active = false; };
     }, []);
@@ -287,8 +288,29 @@ export function Builder(props: Props) {
         {teams.slice(0, 2).map((id, index) => <option key={id} value={index}>{sideLabel(id)}</option>)}
     </select></label>;
     const nameOf = (id: string) => id === trainingDummyId ? trainingDummyName
-        : publicNames?.get(id) ?? library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
+        : publicEntries?.get('unit/' + id)?.entry.localizedNames?.ko ?? publicEntries?.get('unit/' + id)?.entry.name ?? library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
     const actorName = (row: Participant) => nameOf(row.definition);
+    // Require the loaded registered document as well as the validated definition and ID.
+    // A custom document reusing a public ID must not inherit its presentation metadata.
+    const publicDefinition = (kind: 'unit' | 'status', id: string, file?: string) => {
+        const record = publicEntries?.get(kind + '/' + id);
+        return record && documentName(record.pack, record.entry.file) === file
+            && libraryDocuments.some(source => source.file === file) ? record.entry : undefined;
+    };
+    const statusNames = new Map<string, string>();
+    const statusCategories = new Map<string, StatusCategory>();
+    for (const status of catalog?.statuses ?? []) {
+        const entry = publicDefinition('status', status.id, status.location.file);
+        const name = entry?.localizedNames?.ko;
+        if (name) statusNames.set(status.id, name);
+        if (entry?.statusCategory) statusCategories.set(status.id, entry.statusCategory);
+    }
+    const goalActors = draft.participants.map(row => {
+        const unit = catalog?.units.find(unit => unit.id === row.definition);
+        return { id: row.id, team: row.team, name: nameOf(row.definition), skills: unit?.skills ?? [],
+            skillNames: publicDefinition('unit', row.definition, unit?.location.file)?.skillNames };
+    });
+    const goalLabels = analysisLabels(goalActors, statusNames, draft.teams);
     const sharedEquipment = new Set([...(current?.sharedEquipment ?? []),
         ...(!current?.imported ? catalog?.equipment.map(row => row.id) ?? [] : [])]);
     const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []),
@@ -370,6 +392,8 @@ export function Builder(props: Props) {
                     </details>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
+                        {current.imported ? (config && <ExperimentalSkills key={current.id + ':' + config.id} participant={current} unit={config}
+                            patch={patch} notify={setWarning}/>) : <>
                         {config && <BulkSkillLevels key={current.id + ':' + config.id} participant={current} unit={config} apply={(levels, count) => {
                             patch({ levels }); setWarning(`스킬 강화 ${count}개를 변경했습니다.`);
                         }}/>}
@@ -377,6 +401,7 @@ export function Builder(props: Props) {
                             <select aria-label={skill.id + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
                                 <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
                             </select></label>)}</div>
+                        </>}
                         {equipment.map(id => {
                             const shared = sharedEquipment.has(id);
                             const missing = shared && !catalog?.equipment.some(row => row.id === id);
@@ -392,7 +417,7 @@ export function Builder(props: Props) {
                         })}
                         {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>{gate.value}성 스킬 효과 조건 <span title="내부 스킬 식별자">({gate.skillId})</span></p>)}
                     </details>
-                    <StatusRules key={current.id} statuses={catalog?.statuses ?? []} immunity={current.immunity}
+                    <StatusRules key={current.id} statuses={catalog?.statuses ?? []} names={statusNames} categories={statusCategories} immunity={current.immunity}
                         restrictions={current.restrictions} change={patch}/>
                 </>}</div>
             </section>
@@ -523,18 +548,17 @@ export function Builder(props: Props) {
                     aria-pressed={tool === key} onClick={() => setTool(key)}>{label}</Button>)}
             <Button size="compact" variant="ghost" onClick={openAccount}>내 계정 자료 열기</Button>
         </nav>
-        <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={draft.participants.map(row => ({ id: row.id, team: row.team, name: nameOf(row.definition),
-            skills: catalog?.units.find(unit => unit.id === row.definition)?.skills ?? [] }))} statuses={catalog?.statuses ?? []}
+        <GoalAnalysis sheet={props.sheet} setSheet={props.setSheet} tool={tool} actors={goalActors} statuses={catalog?.statuses ?? []} statusNames={statusNames} display={goalLabels}
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
-            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} documents={documents} busy={disabled}
+            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} display={goalLabels} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
                     if (planSet) props.execute(planSet, 'batch', library);
                     else if (executionSet) props.execute(executionSet, 'prepare', library);
                 }}/></div>
-                <div hidden={tool !== 'party'}><PartyAnalysis goal={goal} documents={documents} busy={disabled} catalog={catalog} draft={draft}
+                <div hidden={tool !== 'party'}><PartyAnalysis goal={goal} display={goalLabels} documents={documents} busy={disabled} catalog={catalog} draft={draft}
                     source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} loadPresetContent={loadPartyPresetContent} updateDraft={setDraft}
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
             </>}

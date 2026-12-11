@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Document, InverseSearchRequest as Request, InverseSearchResult as Result, Rational } from '../contracts/protocol';
 import { Button } from '../shared/ui';
+import { AnalysisConditionSummary } from './GoalConditions';
+import type { AnalysisLabels } from './analysisLabels';
 import type { GoalActor, GoalRequest } from './GoalAnalysis';
 import type { Draft, Participant } from './draft';
+import { assembledStatBaseline, isVirtualStat, patchSkillLevels } from './training';
 
 type Goal = Pick<GoalRequest, 'goals' | 'horizon' | 'constraints'>;
 type Variable = Request['variables'][number];
@@ -40,10 +43,10 @@ function makeAxis(choice: AxisChoice, draft: Draft, units: Catalog['units'], inp
     return { ...empty, values: values.join(', '), start: values[0], end: values[values.length - 1] };
 }
 type PriorityRow = Choice & { actorId: string };
-export type InverseProps = { actors: GoalActor[]; documents?: Document[]; goal?: Goal; busy: boolean;
+export type InverseProps = { actors: GoalActor[]; display: AnalysisLabels; documents?: Document[]; goal?: Goal; busy: boolean;
     draft: Draft; units: Catalog['units']; run: (request: Request) => Promise<Result | undefined>;
     save: (file: string, source: string) => void; updateDraft: (draft: Draft) => void; runBattle: () => void };
-type Report = { result: Result; original: Draft; units: Catalog['units'] };
+type Report = { display: AnalysisLabels; result: Result; original: Draft; units: Catalog['units'] };
 const rational = ({ numerator, denominator }: Rational) => denominator === '1' ? numerator : numerator + '/' + denominator;
 const tuple = (row: string[]) => row.join(' / ');
 const key = (row: string[]) => JSON.stringify(row);
@@ -134,14 +137,13 @@ function originalValue(row: Participant, variable: Pick<Axis, 'field' | 'skillId
 function patchDraft(draft: Draft, variables: Variable[], values: string[]): Draft {
     return { ...draft, participants: draft.participants.map(original => {
         const row = { ...original, stats: { ...original.stats }, levels: { ...original.levels } };
-        if (original.imported && !original.assembledBaseline && variables.some(v =>
-            v.actorId === original.id && (v.field === 'speed' || v.field === 'attack'))) {
-            const { speed, attack, max_hp, hp } = original.stats;
-            row.assembledBaseline = { speed, attack, max_hp, hp };
+        if (original.imported && variables.some(v =>
+            v.actorId === original.id && v.field !== 'skill_level' && isVirtualStat(statKeys[v.field]))) {
+            row.assembledBaseline = assembledStatBaseline(original);
         }
         variables.forEach((v, i) => {
             if (v.actorId !== row.id) return;
-            if (v.field === 'skill_level') row.levels[v.skillId] = values[i];
+            if (v.field === 'skill_level') Object.assign(row, patchSkillLevels(original, { ...row.levels, [v.skillId]: values[i] }));
             else row.stats[statKeys[v.field]] = values[i];
         });
         return row;
@@ -152,7 +154,7 @@ const sameDocuments = (a: Document[], b?: Document[]) => a.length === b?.length 
     a.every((d, i) => d.file === b[i].file && d.source === b[i].source);
 function changedDraft(a: Draft, b: Draft) { return JSON.stringify(a) !== JSON.stringify(b); }
 
-export function InverseAnalysis({ actors, documents, goal, busy, draft, units, run, save, updateDraft, runBattle }: InverseProps) {
+export function InverseAnalysis({ actors, display, documents, goal, busy, draft, units, run, save, updateDraft, runBattle }: InverseProps) {
     const [axes, setAxes] = useState<Axis[]>([]);
     const choices = actors.flatMap(actor => [
         ...(Object.keys(statKeys) as Exclude<Field, 'skill_level'>[]).map(field => ({ actorId: actor.id, field, skillId: '' })),
@@ -250,7 +252,7 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
         setReport(undefined); select(undefined); setMessage(''); setRunning(true);
         try {
             const result = await run(request);
-            if (result) setReport({ result, original: draft, units });
+            if (result) setReport({ result, original: draft, units, display });
             else setMessage('역탐색 실행에 실패했습니다. Runtime 오류 메시지를 확인하세요.');
         } finally { setRunning(false); }
     }
@@ -282,7 +284,7 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
                                 selectAxis(i, rows.find(choice => choice.field === axis.field) ?? rows[0]);
                             }}>
                                 {!actors.some(actor => actor.id === axis.actorId) && <option value={axis.actorId} disabled>참가자 선택</option>}
-                                {actors.map(a => <option key={a.id} value={a.id} disabled={!options.some(c => c.actorId === a.id)} title={a.id}>{a.name}</option>)}
+                                {actors.map(a => <option key={a.id} value={a.id} disabled={!options.some(c => c.actorId === a.id)} title={a.id}>{display.actor(a.id)}</option>)}
                             </select></label>
                             <label>변수 {i + 1} 스탯<select aria-label={`변수 ${i + 1} 스탯`} value={axis.field} onChange={e => selectAxis(i, fieldsForActor.find(choice => choice.field === e.target.value))}>
                                 {Object.entries(fields).map(([field, label]) => <option key={field} value={field}
@@ -291,7 +293,7 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
                             {axis.field === 'skill_level' && <label>변수 {i + 1} 스킬<select aria-label={`변수 ${i + 1} 스킬`} value={axis.skillId}
                                 onChange={e => selectAxis(i, skills.find(choice => choice.skillId === e.target.value))}>
                                 {!axisAvailable && <option value={axis.skillId} disabled>스킬 선택</option>}
-                                {skills.map(s => <option key={s.skillId} value={s.skillId}>{s.skillId}</option>)}
+                                {skills.map(s => <option key={s.skillId} value={s.skillId}>{display.skill(axis.actorId, s.skillId)}</option>)}
                             </select></label>}
                             <p className="muted">변수 {i + 1} 현재 입력: {current && axisAvailable
                                 ? originalValue(current, axis, units) + unit : '확인되지 않음'}</p>
@@ -361,15 +363,15 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
                         <p className="muted">참가자별로 위에서부터 첫 유효 행동을 선택합니다. 미등록 참가자는 엔진의 첫 유효 행동을 사용합니다.</p>
                         {priorities.map((row, i) => <div className="builder-fields" key={i}>
                             <label>우선순위 {i + 1} 참가자<select aria-label={`우선순위 ${i + 1} 참가자`} value={row.actorId} onChange={e => priorityPatch(i, { actorId: e.target.value, skillId: '' })}>
-                                {actors.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}</select></label>
+                                {actors.map(a => <option key={a.id} value={a.id}>{display.actor(a.id)}</option>)}</select></label>
                             <label>우선순위 {i + 1} 스킬<select aria-label={`우선순위 ${i + 1} 스킬`} value={row.skillId} onChange={e => priorityPatch(i, { skillId: e.target.value })}>
-                                <option value="">스킬 선택</option>{actors.find(a => a.id === row.actorId)?.skills.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
+                                <option value="">스킬 선택</option>{actors.find(a => a.id === row.actorId)?.skills.map(s => <option key={s.id} value={s.id}>{display.skill(row.actorId, s.id)}</option>)}
                             </select></label>
                             <label>우선순위 {i + 1} 버스트<select aria-label={`우선순위 ${i + 1} 버스트`} value={row.burstLevel} onChange={e => priorityPatch(i, { burstLevel: +e.target.value })}>
                                 {[0, 1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
                             <label>우선순위 {i + 1} 대상<select aria-label={`우선순위 ${i + 1} 대상`} multiple value={row.targets}
                                 onChange={e => priorityPatch(i, { targets: Array.from(e.target.selectedOptions, o => o.value) })}>
-                                {actors.map(a => <option key={a.id} value={a.id}>{a.name} ({a.id})</option>)}</select></label>
+                                {actors.map(a => <option key={a.id} value={a.id}>{display.actor(a.id)}</option>)}</select></label>
                             <Button type="button" variant="ghost" size="compact" disabled={i === 0}
                                 onClick={() => movePriority(i, -1)}>우선 행동 {i + 1} 위로</Button>
                             <Button type="button" variant="ghost" size="compact" disabled={i === priorities.length - 1}
@@ -419,9 +421,9 @@ function buildPriorities(rows: PriorityRow[], actors: GoalActor[]): Request['pol
 
 function Results({ report, stale, selected, select, canApply, apply, save }: { report: Report; stale: boolean;
     selected?: string[]; select: (row: string[]) => void; canApply: boolean; apply: () => void; save: InverseProps['save'] }) {
-    const { result, original, units } = report;
+    const { result, original, units, display } = report;
     const axes = result.input.variables;
-    const names = axes.map(v => v.actorId + ' · ' + fields[v.field] + ('skillId' in v ? ' · ' + v.skillId : ''));
+    const names = axes.map(v => display.actor(v.actorId) + ' · ' + fields[v.field] + ('skillId' in v ? ' · ' + display.skill(v.actorId, v.skillId) : ''));
     const byValue = new Map(result.candidates.map(c => [key(c.values), c]));
     const rows = [...result.candidates.map(c => c.values), ...result.untested];
     const label = (v: string[]) => verdicts[byValue.get(key(v))?.verdict ?? 'untested'];
@@ -429,6 +431,7 @@ function Results({ report, stale, selected, select, canApply, apply, save }: { r
         size="compact" aria-pressed={key(v) === key(selected ?? [])} onClick={() => select(v)}>{tuple(v)} · {label(v)}</Button>;
     return <section aria-label="역탐색 결과">
         <h3>역탐색 결과 · {result.input.goals[0]?.name}</h3>
+        <AnalysisConditionSummary goals={result.input.goals} constraints={result.input.constraints} labels={display}/>
         {stale && <p role="note">현재 편성·목표·제약 또는 행동 깊이가 이 결과의 입력과 다릅니다. 후보를 적용하려면 다시 실행하세요.</p>}
         <p>{result.complete ? '탐색 완료' : '탐색 미완료'} · 평가 시작 {result.candidates.length}개 · 미탐색 {result.untestedCount}개</p>
         <p>{result.minimumObserved ? '확인된 최소 후보: ' + tuple(result.minimumObserved) : '확인된 성공 후보 없음'}</p>

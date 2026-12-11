@@ -124,7 +124,18 @@ export async function verifyGearUi(browser, url, native, init) {
         assert.match(await page.getByTestId('generated-dsl').textContent(), /talisman-mages-charm/);
         await buttons('적용 편성으로 전투 실행', panel).click();
         await page.getByTestId('unit-santa').waitFor();
+        await buttons('시나리오 빌더').click();
+        await page.locator('.participant-order button').filter({ has: page.locator('[title="santa"]') }).click();
+        await page.getByText('가상 스탯 변경', { exact: true }).click();
+        await page.getByText('고급 가상 스탯', { exact: true }).click();
+        await field('가상 관통력').fill('17%');
         await openAnalysis(page, '장비 최적화');
+        await panel.getByText(/연결된 참가자에 가상 스탯이 있습니다/).waitFor();
+        assert(await buttons('장비 배정 탐색', panel).isDisabled());
+        await buttons('시나리오 빌더').click();
+        await buttons('가상 관통력 원복').click();
+        await openAnalysis(page, '장비 최적화');
+        assert(await buttons('장비 배정 탐색', panel).isEnabled());
         await buttons('원래 장비 편성으로 복귀', panel).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
         assert(!String(await page.getByTestId('generated-dsl').textContent()).includes(bigWeapon));
