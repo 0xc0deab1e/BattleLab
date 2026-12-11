@@ -1,21 +1,24 @@
 # 브라우저와 서버 실행 클라이언트
 
-기존 시나리오 빌더는 Web Worker의 WASM Runtime을 계속 사용한다. 후속 UI는 같은 [TypeScript Runtime 요청·응답](../web/src/contracts/protocol.ts)으로 브라우저 또는 HTTP Native를 선택할 수 있다. [클라이언트](../web/src/execution/client.ts)는 실행 위치, 엔진 버전, Runtime 응답, 전달과 실행 시간 정보를 공통 형식으로 제공한다.
+## 화면에서 사용하기
 
-```ts
-const wasm = new WasmExecutionClient();
-const server = new ServerExecutionClient();
-const result = await compareExecution({ op: 'batch', documents }, [wasm, server]);
-await Promise.all([wasm.close(), server.close()]);
-```
+화면 상단의 **실행 위치**에서 브라우저 WASM(기본값) 또는 서버 Native를 선택한다. 서버 설정이 없거나 서버 실행에 실패하면 오류를 표시한다. 요청을 다른 위치로 자동 전달하지 않는다. 새 탭이나 새로고침에서는 브라우저가 기본값이다. 콘텐츠·편성 검증, 일괄·단계 전투, 기보 복원/분기, 접두부·행동 순서·목표/제약 분석, 스탯 역탐색, 장비 배정 및 계정 Import가 모두 선택한 실행 위치를 사용한다.
 
-비교 실행은 상태 없는 작업을 두 위치에 전달한다. 계산 결과의 동치 비교에는 결정적 Runtime 데이터와 오류를 사용하고, 엔진 빌드 식별자와 타이밍은 각 실행의 메타데이터로 표시한다. HTTP Problem Details, 네트워크 오류와 Worker 전송 오류는 Runtime의 `ok: false`와 구분된다. 타이밍의 `headersMs`에는 네트워크·프록시·서버 실행이 함께 포함된다. `bodyMs`는 헤더 이후 본문 읽기이며 `decodeMs`는 클라이언트의 JSON 해석과 계약 검사를 포함한다. `httpRuntimeMs`는 서버 Runtime 호출의 JSON 직렬화까지 포함한다. 전체 전달 시간의 차를 엔진 성능 차이로 추정할 수 없다.
+**작업공간 → 저장 위치**는 별도 선택이다. 브라우저 실행과 서버 저장, 서버 실행과 로컬 저장을 포함한 네 조합을 사용할 수 있다. 실행만으로 작업공간에 저장하지 않는다. 서버 실행에서는 현재 문서와 분석 요청이 같은 주소의 서버로 전송된다. 계정 Import와 장비 배정은 **계정 원본 및 인벤토리를 실행 서버로 보내기 허용**을 선택해야 전송된다. 이 선택은 현재 탭에서 서버 실행을 사용하는 동안만 유지되며 저장 동의가 아니다.
 
-단계 실행은 위치별 별도 클라이언트를 만들고 각 위치에서 `prepare` → `advance` → `submit`을 실행한다. 서버 클라이언트는 처음 단계 작업 시 HTTP 세션을 생성하고 `close()`에서 종료한다. Worker 인스턴스와 HTTP 세션은 서로 다른 핸들 공간이다. UI는 실행 위치를 변경할 때 원본 문서와 행동 선택으로 새 세션을 처음부터 시작한다. HTTP 취소 신호를 사용하면 클라이언트 대기가 중단될 수 있으므로 완료 여부가 알려지지 않은 상태 변경을 자동 재전송하지 않는다.
+**실행 정보 및 두 위치 비교**에서 최근 요청의 엔진, 전체 왕복, Runtime 실행, 그리고 해당 호스트에서 제공한 전달·해석 시간을 확인한다. 검증과 일괄 실행은 현재 편집 문서를 두 위치에 명시적으로 보내고, 결과·오류의 일치 여부를 측정한다. 이 동작은 주 실행 위치나 기보를 바꾸지 않는다. 한쪽 호스트 응답을 받지 못하면 동치 여부는 확인 불가다. 양쪽 Runtime이 같은 오류를 반환하더라도 성공이라고 표시하지 않는다.
 
-[저장 클라이언트 및 타입](../web/src/execution/storage.ts)은 목록·조회·등록·수정·삭제와 재실행을 지원한다. 수정과 삭제에는 마지막으로 받은 버전을 전달한다. UI 인계에 [서버 OpenAPI](SERVER_RUNTIME.md)와 [저장 계약](SERVER_STORAGE.md)을 사용한다.
+[공통 클라이언트](../web/src/execution/client.ts)와 [TypeScript Runtime 계약](../web/src/contracts/protocol.ts)을 사용한다. 비교는 계산 결과와 Runtime 오류를 사용하며 엔진 식별자와 타이밍은 별도로 표시한다. 각 호스트의 `roundTripMs`는 해당 클라이언트의 요청 왕복이다. HTTP의 `headersMs`에는 네트워크·프록시·서버 실행이 함께 포함된다. `bodyMs`는 헤더 이후 본문 읽기이며, `decodeMs`는 클라이언트 해석과 계약 검사를 포함한다. `httpRuntimeMs`는 서버 Runtime 호출의 JSON 직렬화까지 포함한다. 시간 구간은 겹칠 수 있으며, 왕복 차이를 순수 엔진 성능 차이로 해석할 수 없다.
 
-공통 JSON 계약을 확인할 수 있는 실제 HTTP 예제는 [검증 요청](../examples/server/validate-request.json)과 [응답](../examples/server/validate-response.json), [시나리오 저장 요청](../examples/server/save-scenario-request.json)과 [응답](../examples/server/save-scenario-response.json)이다. 타이밍, 리소스 ID와 생성 시점은 실행마다 달라질 수 있다. 분석 기능은 [역탐색](../examples/analysis/inverse-request.json)과 [장비 최적화](../examples/analysis/gear-request.json) 예제로 확인할 수 있다.
+## 단계 실행과 복원
+
+단계 실행은 선택한 호스트의 클라이언트에서 `prepare → advance → submit`으로 실행한다. 서버 클라이언트는 첫 단계 요청에서 세션을 생성한다. WASM Worker의 핸들과 HTTP 세션의 핸들은 공유하지 않는다. 요청 중에는 위치 변경과 세션 종료를 막는다. 위치 변경 또는 종료 후 이전 클라이언트를 닫고 핸들은 폐기하지만 편집 문서, 확인된 기보, 마지막 결과와 저장 자료는 보존한다. 서버 연결 종료를 확인할 수 없으면 경고를 표시하며 서버 유휴 세션은 기존 15분 한도로 만료된다. 탭 종료의 세션 정리는 서버 만료에 의존한다.
+
+**기보 실행 상태 복원**은 선택한 경계까지 원본 문서, Seed와 확인된 행동만으로 새 호스트에서 실행하며 기존 엔진 버전과 관측 지문을 검사한다. 기록 이후 처리 여부가 불확실한 요청은 자동으로 재전송하지 않는다. 서버 세션 만료/종료, HTTP 거부, 연결/응답 오류, Runtime 오류를 구분한다. 실패한 세션에서 진행한 마지막 확인되지 않은 행동은 기보에 추가하지 않는다. 다른 분기의 기록은 보존한다.
+
+기보 엔진 식별자가 다른 빌드라면 일반 복원은 거부한다. 이 탭의 같은 기보를 이어서 실행하려는 경우 **다른 빌드에서 모든 분기 검증 후 복원**을 명시적으로 선택할 수 있다. 저장된 분기 각각의 상태와 사건 지문이 일치하는지 확인하고, 모두 일치한 경우에만 이 탭의 기보에 새 빌드 ID를 적용한다. 원래 내보낸 파일과 작업공간 기록은 바꾸지 않는다. 엔진 식별자가 없거나, 관측이 다르거나, 검증 한도(말단 분기 64개 또는 준비·진행·제출 합계 3,000회)를 넘으면 복원하지 않는다. 아직 실행하지 않은 경로의 동치성을 보장하지 않는다.
+
+[저장 클라이언트](../web/src/execution/storage.ts) 및 [서버 OpenAPI](SERVER_RUNTIME.md), [저장 계약](SERVER_STORAGE.md)은 변경하지 않는다. HTTP 요청 예제는 [검증 요청](../examples/server/validate-request.json), [응답](../examples/server/validate-response.json), [시나리오 저장 요청](../examples/server/save-scenario-request.json), [응답](../examples/server/save-scenario-response.json)에 있다. 분석은 [역탐색](../examples/analysis/inverse-request.json)과 [장비 최적화](../examples/analysis/gear-request.json) 예제를 참고한다.
 
 ## 로컬 연결
 
@@ -40,7 +43,7 @@ npm.cmd --prefix web run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 ## 검증
 
-`node web/scripts/verify-execution.mjs`는 같은 입력으로 Console, HTTP Native, Chromium WASM의 일괄 실행과 Relay 단계별 정산, Seed·Exact, 역탐색, 장비 배정, Import를 대조하고 SQLite 재실행을 확인한다. Release 콘솔·서버와 Release WASM을 준비한 뒤 `node web/scripts/benchmark-analysis.mjs --extended --http --samples 7 --warmup 2`로 [A4.1 측정 계약](BENCHMARKS.md)을 HTTP까지 확장한다. 호스트 순서를 회전하며 같은 결과를 검사한다.
+`node web/scripts/verify-execution.mjs`는 같은 입력으로 Console, HTTP Native, Chromium WASM의 일괄 실행과 Relay 단계별 정산, Seed·Exact, 역탐색, 장비 배정, Import를 대조하고 SQLite 재실행을 확인한다. 같은 검증에서 UI의 실행 전환 잠금, 실제 서버 세션 종료/만료 응답, 응답을 받지 못한 제출, 기보 복원, 네 저장 조합 및 계정 전송 선택을 검사한다. Release 콘솔·서버와 Release WASM을 준비한 뒤 `node web/scripts/benchmark-analysis.mjs --extended --http --samples 7 --warmup 2`로 [A4.1 측정 계약](BENCHMARKS.md)을 HTTP까지 확장한다. 호스트 순서를 회전하며 같은 결과를 검사한다.
 
 Windows 10, Ryzen 3 3200G, .NET 11 Release, Chromium 145에서 초기 S3 구현을 워밍업 2회 뒤 7회 측정한 중앙값이다. HTTP는 로컬 Vite 프록시 경유다.
 
