@@ -201,6 +201,52 @@ export async function verifyAnalysisUi(browser, url, native) {
             buffer:Buffer.from(JSON.stringify(multi))});
         await button('두 실행의 목표 다시 평가', comparison).click();
         await comparison.getByText('목표 재평가: A 충족 / B 불충족', {exact:true}).waitFor();
+        // D36: edit normalized text, bounce back into the original GUI and run real content.
+        await button('시나리오 빌더').click();
+        await load(santaDraft(true));
+        await panel.getByLabel('분석 방식', {exact: true}).selectOption('seed');
+        await panel.getByLabel('직접 행동 깊이', {exact: true}).fill('4');
+        await panel.getByText('분석 조건 텍스트 (Analysis DSL)', {exact: true}).click();
+        const text = panel.getByLabel('분석 조건 텍스트', {exact: true});
+        assert.match(await text.inputValue(), /^GOAL /);
+        if (await goals.getByLabel('목표 1 이름').count() === 0)
+            await button('현재 양식을 목표로 추가', goals).click();
+        const original = await goals.getByLabel('목표 1 이름').inputValue();
+        const applyText = button('텍스트를 GUI에 적용', panel);
+        await text.fill('GOAL "오타" AT FINAL: HAPPENS SKILL "delta" USING "gifty-holiday"');
+        await applyText.click();
+        await panel.getByRole('alert').filter({hasText: /1행 [0-9]+열:.*스킬 목록에 없는/}).waitFor();
+        assert.equal(await goals.getByLabel('목표 1 이름').inputValue(), original);
+        await goals.getByLabel('목표 1 이름').fill('GUI에서만 수정');
+        await panel.getByRole('alert').filter({hasText: /GUI 조건이 바뀌었습니다/}).waitFor();
+        assert(await applyText.isDisabled(), 'Stale text must not clobber a GUI edit');
+        await button('현재 GUI 조건 다시 불러오기', panel).click();
+        assert.match(await text.inputValue(), /GUI에서만 수정/);
+        const authored = [
+            'GOAL "선행 행동과 재사용" AT FINAL: ALL OF (',
+            'COUNT SKILL "santa" USING "gifty-holiday" AS selected >= 2;',
+            '1 OF SKILL "delta" USING "forbidden-technique" PRECEDES 2 OF SKILL "santa" USING "gifty-holiday";',
+            'ANY OF (COUNT SKILL "foe" AS selected BEFORE 1 OF SKILL "santa" USING "gifty-holiday" = 0; NOT (HAPPENS SKILL "foe" AS selected)))',
+            'REQUIRE "첫 궁극기 정산 AP" AFTER 1 OF SKILL "santa" USING "gifty-holiday" AS selected: AP "santa" = 200'
+        ].join('\n');
+        await text.fill(authored);
+        await applyText.click();
+        await panel.getByRole('status').filter({hasText: /목표 1개와 제약 1개를 GUI에 반영/}).waitFor();
+        assert.equal(await goals.getByLabel('그룹 연산').first().inputValue(), 'and');
+        await goals.getByLabel('목표 1 이름').fill('GUI에서 수정한 재사용 조건');
+        assert.match(await text.inputValue(), /GOAL "GUI에서 수정한 재사용 조건"/);
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 1 경로', {exact: true}).waitFor();
+        const d36 = await exportResult();
+        assert.equal(d36.request.goals[0].name, 'GUI에서 수정한 재사용 조건');
+        assert.equal(d36.request.goals[0].condition.items[1].kind, 'precedes');
+        assert.equal(d36.request.constraints[0].checkpointAfter.event.skillId, 'gifty-holiday');
+        const d36Replay = await native(d36.request);
+        assert(d36Replay.ok, JSON.stringify(d36Replay.error));
+        const { engine: d36BrowserEngine, ...d36BrowserResult } = d36.result;
+        const { engine: d36NativeEngine, ...d36NativeResult } = d36Replay.data;
+        assert(d36BrowserEngine && d36NativeEngine);
+        assert.deepEqual(d36BrowserResult, d36NativeResult);
         assert.deepEqual(errors, []);
     } finally {
         await page.close();

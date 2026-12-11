@@ -4,6 +4,7 @@ import type { Catalog, Data, Document, Rational, Request } from '../contracts/pr
 import { Button } from '../shared/ui';
 import { actionKinds, formatCondition, GoalConditions } from './GoalConditions';
 import { InverseAnalysis, type InverseProps } from './InverseAnalysis';
+import { AnalysisTextPanel } from './AnalysisTextPanel';
 
 export type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 export type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
@@ -201,6 +202,12 @@ export function GoalAnalysis({ actors, statuses, documents, planned, busy, run, 
                     <p className="muted">추가한 목표는 모두 충족해야 합니다. 제약이 거짓인 경로는 제외되며 미확정인 경로는 판정할 수 없습니다. 목표를 추가하지 않으면 위 양식 하나가 목표입니다.</p>
                     <GoalConditions rows={goals} role="목표" current={current} update={updateGoals}/>
                     <GoalConditions rows={constraints} role="제약" current={current} update={updateConstraints}/>
+                    <AnalysisTextPanel goals={activeGoals} constraints={constraints} actors={actors} statuses={statuses}
+                        apply={conditions => {
+                            updateGoals(conditions.goals);
+                            updateConstraints(conditions.constraints);
+                            setValidation('');
+                        }}/>
                     {namingError && <p role="alert">목표와 제약의 이름을 비워 두거나 중복할 수 없습니다.</p>}
                 </fieldset>
                 <details><summary>실행 한도</summary>
