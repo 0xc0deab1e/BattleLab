@@ -13,7 +13,7 @@ const actors = [
         { 'forbidden-technique': '5' }),
     fighter('foe', 'red', 'reserve', { speed: '120', max_hp: '20000', gauge: '20' })
 ];
-function draft(success) {
+export function santaDraft(success) {
     return {
         version: 1, seed: '77', limit: '4', teams: ['blue', 'red'],
         libraryRoots: ['outerplane/santa-sweetheart-luna', 'outerplane/delta', 'synthetic/reserve'],
@@ -48,14 +48,14 @@ export async function verifyAnalysisUi(browser, url, native) {
     try {
         await page.goto(url);
         await button('시나리오 빌더').click();
-        await load(draft(true));
+        await load(santaDraft(true));
         await panel.getByLabel('목표 참가자', {exact: true}).selectOption('santa');
         await panel.getByLabel('목표 스킬', {exact: true}).selectOption('gifty-holiday');
         await panel.getByLabel('기준값', {exact: true}).fill('2');
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 1 경로', {exact: true}).waitFor();
 
-        await load(draft(false));
+        await load(santaDraft(false));
         await result().getByText(/변경 전 편성/).waitFor();
         await button('목표 분석 실행', panel).click();
         await result().getByText('실패 1 경로', {exact: true}).waitFor();
@@ -110,7 +110,7 @@ export async function verifyAnalysisUi(browser, url, native) {
         assert.equal(stacks.request.goals[0].condition.metric.field, 'status_stacks');
 
         // One unboosted Lv1 S1: the authored 60% effect raises 2 stacks to 3.
-        const gift = draft(true);
+        const gift = santaDraft(true);
         delete gift.participants[0].levels['santa-cannon'];
         gift.actions = [{ actor: 'santa', skill: 'santa-cannon', burst: '0', targets: 'foe' }];
         await load(gift);
