@@ -330,8 +330,37 @@ module internal OuterplaneImport =
                 rows
         expected, tables.Value, account.Value, overrides
 
-    let run request =
+    let private inventory (tables: StaticData) (account: AccountState) =
+        let characters =
+            account.Characters.Values |> Seq.mapi (fun index character ->
+                obj ["position",intNode (index + 1); "characterId",str (string character.Id)])
+        let items =
+            account.Items.Values |> Seq.filter (fun row -> row.Kind = ItemKind.Equipment)
+            |> equippedGear tables
+        let item (row: ItemInstance, definition: EquipmentIdentity, enhancement) =
+            let subOption (option: SubOption) =
+                obj ["id",intNode option.Id; "level",number option.Level; "baseLevel",number option.BaseLevel]
+            obj ["itemId",str (string row.Id); "definitionId",intNode row.DefinitionId
+                 "equippedTo",optional (string >> str) (Option.ofNullable row.EquippedTo)
+                 "slot",(if isNull definition then null else str definition.Slot)
+                 "set",(if isNull definition then null else strOrNull definition.ArmorSet)
+                 "enhancement",number enhancement; "stars",(if isNull definition then null else intNode definition.Stars)
+                 "breakthrough",number row.Breakthrough; "singularity",number row.SingularityLevel
+                 "mainOptions",(if isNull row.MainOptions then null else array intNode row.MainOptions)
+                 "subOptions",(if isNull row.SubOptions then null else array subOption row.SubOptions)]
+        obj ["characters",array id characters; "items",array item items]
+
+    let run (request: JsonObject) =
+        let includeInventory =
+            match request["includeInventory"] with
+            | null -> false
+            | :? JsonValue as value ->
+                match value.TryGetValue<bool>() with
+                | true, includeItems -> includeItems
+                | _ -> raise (ArgumentException "includeInventory must be a boolean.")
+            | _ -> raise (ArgumentException "includeInventory must be a boolean.")
         let expected, tables, account, overrides = read request
         obj ["kind",str "outerplane_import"; "version",obj ["schema",intNode expected.Schema; "resource",str expected.Resource; "hash",str expected.Hash]
              "characters",array id (roster tables account overrides)
+             if includeInventory then "inventory",inventory tables account
              "diagnostics",array diagnostic account.Diagnostics]

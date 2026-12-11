@@ -105,6 +105,29 @@ public sealed class D24GearCandidateTests
     }
 
     [Test]
+    public void OptInImportListsEquippedAndUnassignedInstances()
+    {
+        var request = GearRequest("seed", 90, 8, new { kind = "attack", actorId = "santa" }, []);
+        var inventory = request["inventory"]!.DeepClone();
+        var files = inventory["files"]!.AsArray();
+        var itemFile = files.Single(file => file!["file"]!.GetValue<string>() == "user_item.json")!;
+        var source = JsonNode.Parse(itemFile["source"]!.GetValue<string>())!;
+        source["ItemList"]!.AsArray().Single(item => item!["ItemUID"]!.GetValue<int>() == 302)!["CharUID"] = 0;
+        itemFile["source"] = source.ToJsonString();
+        inventory["op"] = "import_outerplane";
+        Assert.That(Send(inventory).TryGetProperty("inventory", out _), Is.False);
+        inventory["includeInventory"] = true;
+        var result = Send(inventory).GetProperty("inventory");
+        var characters = result.GetProperty("characters").EnumerateArray().ToArray();
+        Assert.That(characters.Select(row => row.GetProperty("characterId").GetString()), Is.EqualTo(new[] { "101", "102" }));
+        var items = result.GetProperty("items").EnumerateArray().ToDictionary(row => row.GetProperty("itemId").GetString()!);
+        Assert.That(items.Count, Is.EqualTo(6));
+        Assert.That(items["301"].GetProperty("equippedTo").GetString(), Is.EqualTo("101"));
+        Assert.That(items["302"].GetProperty("equippedTo").ValueKind, Is.EqualTo(JsonValueKind.Null));
+        Assert.That(items["301"].GetProperty("set").GetString(), Is.EqualTo("speed"));
+    }
+
+    [Test]
     public void RuntimeOptimizesD24AssignmentsUnderDuplicateAndBudgetConstraints()
     {
         var selected = new { kind = "skill_used", actorId = "santa", skillId = SantaSkill, actionKind = "selected" };

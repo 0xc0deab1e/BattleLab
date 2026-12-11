@@ -74,6 +74,10 @@ try {
     assert(nativeGearEngine && wasmGearEngine && exampleGearEngine);
     assert.deepEqual(wasmGear, nativeGear);
     assert.deepEqual(nativeGear, exampleGear);
+    const inventoryRequest = { ...gearRequest.inventory, op: 'import_outerplane', includeInventory: true };
+    const importedGear = data(await native(inventoryRequest));
+    assert.deepEqual(data((await wasm(inventoryRequest)).response), importedGear);
+    assert.deepEqual(importedGear.inventory.items.map(item => item.itemId), ['301', '302', '303', '304', '305', '306']);
     console.log('Chromium WASM initialized');
     const coldAssets = [...resources.keys()];
     assert(coldAssets.some(name => name.endsWith('.wasm')), 'Browser did not load WASM');
