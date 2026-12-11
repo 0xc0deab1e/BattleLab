@@ -71,6 +71,10 @@ export async function verifyInverseUi(browser, url, native, init) {
         assert.equal(ap.result.boundaries.length, 1);
         await button('150 · 성공', result).click();
         await result.getByText('santa · 초기 AP: 149 → 150', { exact: true }).waitFor();
+        await fill('직접 행동 깊이', '3', goal);
+        assert(await button('선택 후보를 편성에 적용', result).isDisabled(), 'A changed goal horizon invalidates application');
+        await result.getByText(/입력과 다릅니다/).waitFor();
+        await fill('직접 행동 깊이', '4', goal);
         await button('선택 후보를 편성에 적용', result).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(ap 150\)/);
         await button('적용 편성으로 계획 재실행', inverse).click();

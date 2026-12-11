@@ -109,7 +109,10 @@ export function InverseAnalysis({ actors, documents, goal, busy, draft, units, r
     const [selected, select] = useState<string[]>();
     const [applied, setApplied] = useState<{ before: Draft; after: Draft }>();
     const locked = busy || running;
-    const stale = !!report && !sameDocuments(report.result.input.documents, documents);
+    const stale = !!report && (!sameDocuments(report.result.input.documents, documents) ||
+        JSON.stringify(report.result.input.goals) !== JSON.stringify(goal?.goals) ||
+        report.result.input.horizon.maxDepth !== goal?.horizon.maxDepth ||
+        JSON.stringify(report.result.input.constraints ?? []) !== JSON.stringify(constraints));
     const canRestore = !!applied && !changedDraft(applied.after, draft);
     const axisPatch = (index: number, patch: Partial<Axis>) => setAxes(visibleAxes.map((v, i) => i === index ? { ...v, ...patch } : v));
     const priorityPatch = (index: number, patch: Partial<PriorityRow>) => setPriorities(priorities.map((v, i) => i === index ? { ...v, ...patch } : v));
@@ -291,7 +294,7 @@ function Results({ report, stale, selected, select, canApply, apply, save }: { r
         size="compact" aria-pressed={key(v) === key(selected ?? [])} onClick={() => select(v)}>{tuple(v)} · {label(v)}</Button>;
     return <section aria-label="역탐색 결과">
         <h3>역탐색 결과 · {result.input.goals[0]?.name}</h3>
-        {stale && <p role="note">변경 전 편성에서 계산한 결과입니다. 현재 편성에 다시 적용하려면 재탐색하세요.</p>}
+        {stale && <p role="note">현재 편성·목표·제약 또는 행동 깊이가 이 결과의 입력과 다릅니다. 후보를 적용하려면 다시 실행하세요.</p>}
         <p>{result.complete ? '탐색 완료' : '탐색 미완료'} · 평가 시작 {result.candidates.length}개 · 미탐색 {result.untestedCount}개</p>
         <p>{result.minimumObserved ? '확인된 최소 후보: ' + tuple(result.minimumObserved) : '확인된 성공 후보 없음'}</p>
         <p>{result.isProvenMinimumOnGrid ? '요청 격자 내 최소성 증명' : '요청 격자 내 최소성 미증명'}
