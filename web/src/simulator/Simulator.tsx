@@ -162,6 +162,10 @@ export function Simulator() {
                         const result = await store.query(request);
                         return result?.kind === 'inverse_search' ? result : undefined;
                     }}
+                    optimizeGear={async request => {
+                        const result = await store.query(request);
+                        return result?.kind === 'gear_optimization' ? result : undefined;
+                    }}
                     accountRequest={async request => {
                         const result = await store.query(request);
                         return result?.kind === 'outerplane_import' ? result : undefined;

@@ -8,10 +8,11 @@ type Props = {
     side: string;
     request: (input: ImportRequest) => Promise<OuterplaneImport | undefined>;
     add: (row: OwnedCharacter, version: OuterplaneImport['version'], allowPartial: boolean) => void;
+    inventoryChanged: (value?: { input: ImportRequest; result: OuterplaneImport }) => void;
     fail: (message: string) => void;
 };
 
-export function OwnedRoster({ busy, canAdd, side, request, add, fail }: Props) {
+export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged, fail }: Props) {
     const [result, setResult] = useState<OuterplaneImport>();
     const [selected, setSelected] = useState<number>();
     const [pending, setPending] = useState(false);
@@ -35,13 +36,14 @@ export function OwnedRoster({ busy, canAdd, side, request, add, fail }: Props) {
             if (!response) { fail('계정 데이터를 가져오지 못했습니다. 파일과 오류 내용을 확인하세요.'); return; }
             latest.current = input;
             setResult(response);
+            inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
             if (replace) select(response.characters.find(character => character.contentId)?.position ?? response.characters[0]?.position);
             else setPartial(false);
         } catch (error) { fail(error instanceof Error ? error.message : '파일을 읽지 못했습니다.'); }
         finally { inFlight.current = false; setPending(false); }
     }
 
-    async function read(files: File[]): Promise<ImportRequest> {
+    async function read(files: File[], includeInventory: boolean): Promise<ImportRequest> {
         const limits = outerplaneImportLimits;
         if (files.length > limits.maxFiles || files.some(file => file.size > limits.maxFileBytes) ||
             files.reduce((sum, file) => sum + file.size, 0) > limits.maxTotalBytes)
@@ -51,7 +53,7 @@ export function OwnedRoster({ busy, canAdd, side, request, add, fail }: Props) {
         const version = documents.find(document => document.file === 'version.json');
         if (!version) throw new Error('정적 테이블의 version.json을 함께 선택하세요.');
         const metadata = JSON.parse(version.source);
-        return { op: 'import_outerplane', files: documents, version: importVersionSchema.parse({
+        return { op: 'import_outerplane', includeInventory, files: documents, version: importVersionSchema.parse({
             schema: metadata.schema, resource: metadata.resVersion, hash: metadata.hash
         }) };
     }
@@ -63,10 +65,11 @@ export function OwnedRoster({ busy, canAdd, side, request, add, fail }: Props) {
             event.preventDefault();
             const inputs = new FormData(event.currentTarget);
             const files = ['tables', 'account'].flatMap(key => inputs.getAll(key).filter((value): value is File => value instanceof File && value.name !== ''));
-            void apply(() => read(files), true);
+            void apply(() => read(files, inputs.has('inventory')), true);
         }}>
             <label className="builder-file">정적 테이블<input name="tables" type="file" accept=".json" multiple disabled={disabled}/></label>
             <label className="builder-file">계정 JSON<input name="account" type="file" accept=".json" multiple disabled={disabled}/></label>
+            <label className="model-check"><input name="inventory" type="checkbox" disabled={disabled}/>이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)</label>
             <Button size="compact" type="submit" disabled={disabled}>{pending ? '계산 중' : '스탯 조립'}</Button>
         </form>
         {result && <>
