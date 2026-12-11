@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { analyzeConditionsSchema, type Document, type Request } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import type { Run } from '../simulator/compare';
@@ -54,6 +54,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     const [notice, setNotice] = useState('');
     const [problem, setProblem] = useState('');
     const [pending, setPending] = useState(false);
+    const inFlight = useRef(false);
     const [rerun, setRerun] = useState<Payload>();
     const [goalText, setGoalText] = useState<string>();
     useEffect(() => {
@@ -68,11 +69,11 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     const runs = rows.filter(row => row.kind === 'batch' || row.kind === 'kifu');
 
     async function operation(work: () => Promise<void>) {
-        if (locked) return;
-        setPending(true); setProblem(''); setNotice('');
+        if (busy || inFlight.current) return;
+        inFlight.current = true; setPending(true); setProblem(''); setNotice('');
         try { await work(); }
         catch (error) { setProblem(errorText(error)); }
-        finally { setPending(false); }
+        finally { inFlight.current = false; setPending(false); }
     }
     function show(value: Entry) {
         setOpened(value); setEdited({ name: value.info.name, description: value.info.description }); setRerun(undefined); setGoalText(undefined);
@@ -132,11 +133,11 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
         <p>이 브라우저에 수동으로 저장하며 서버와 동기화하지 않습니다. 계정 원본·전체 인벤토리는 이곳에 저장하지 않습니다.
             내보낸 편성과 실행에는 스탯·선택한 장비 정보가 들어갈 수 있습니다.</p>
         <form className="builder-fields" onSubmit={event => void save(event)}>
-            <label>저장할 자료<select aria-label="저장할 자료" value={source} onChange={event => setSource(event.target.value as Payload['kind'])}>
+            <label>저장할 자료<select disabled={locked} aria-label="저장할 자료" value={source} onChange={event => setSource(event.target.value as Payload['kind'])}>
                 {kindList.map(([id, label]) => <option key={id} value={id} disabled={!active[id]}>{label}{!active[id] ? ' (현재 없음)' : ''}</option>)}
             </select></label>
-            <label>새 작업 이름<input aria-label="새 작업 이름" value={name} maxLength={100} onChange={event => setName(event.target.value)}/></label>
-            <label>새 작업 설명<input aria-label="새 작업 설명" value={description} maxLength={1000} onChange={event => setDescription(event.target.value)}/></label>
+            <label>새 작업 이름<input disabled={locked} aria-label="새 작업 이름" value={name} maxLength={100} onChange={event => setName(event.target.value)}/></label>
+            <label>새 작업 설명<input disabled={locked} aria-label="새 작업 설명" value={description} maxLength={1000} onChange={event => setDescription(event.target.value)}/></label>
             <Button size="compact" type="submit" disabled={locked || !active[source]}>현재 작업 저장</Button>
             <label>작업 JSON 가져오기<input aria-label="작업 JSON 가져오기" type="file" accept=".json,application/json"
                 disabled={locked} onChange={event => void readFile(event)}/></label>
@@ -165,8 +166,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
             <p>작업 형식 v{opened.info.versions.workspace} · Runtime 계약 v{opened.info.versions.protocol}
                 {' · 엔진 ' + (opened.info.versions.engine ?? '미기록') + ' · 데이터 ' + (opened.info.versions.content ?? '미기록')}</p>
             <div className="builder-fields">
-                <label>저장 이름<input aria-label="저장 이름" value={edited.name} maxLength={100} onChange={e => setEdited({ ...edited, name: e.target.value })}/></label>
-                <label>저장 설명<input aria-label="저장 설명" value={edited.description} maxLength={1000} onChange={e => setEdited({ ...edited, description: e.target.value })}/></label>
+                <label>저장 이름<input disabled={locked} aria-label="저장 이름" value={edited.name} maxLength={100} onChange={e => setEdited({ ...edited, name: e.target.value })}/></label>
+                <label>저장 설명<input disabled={locked} aria-label="저장 설명" value={edited.description} maxLength={1000} onChange={e => setEdited({ ...edited, description: e.target.value })}/></label>
                 <Button variant="outline" size="compact" disabled={locked || !edited.name.trim()} onClick={() => void operation(async () => {
                     const info = infoSchema.parse({ ...opened.info, ...edited, updatedAt: now() });
                     await repository.edit(info); setRows(await repository.list()); setOpened({ ...opened, info }); setNotice('이름과 설명을 저장했습니다.');
@@ -183,7 +184,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
             {(opened.payload.kind === 'goal' || opened.payload.kind === 'analysis') && <details>
                 <summary>목표·제약을 편집한 파생 작업 만들기</summary>
                 <p>기존 Runtime 분석 AST를 그대로 편집합니다. 원본 문서와 기존 결과는 변경하지 않습니다.</p>
-                <label>목표·제약 JSON<textarea aria-label="목표·제약 JSON" rows={10}
+                <label>목표·제약 JSON<textarea disabled={locked} aria-label="목표·제약 JSON" rows={10}
                     value={goalText ?? JSON.stringify((({ goals, constraints, mode, horizon, budget }) =>
                         ({ goals, constraints, mode, horizon, budget }))(opened.payload.kind === 'goal'
                             ? opened.payload.request : opened.payload.result.input), null, 2)}

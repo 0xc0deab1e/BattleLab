@@ -51,10 +51,14 @@ export async function verifyWorkspace(browser, url, native, setup = async () => 
         await building(true);
         await save('lineup', '산타 200');
         await button('복제', workspace).click();
+        await workspace.getByRole('heading', { name: '산타 200 복제', exact: true }).waitFor();
+        // Reopen the already-selected record to exercise the async read/edit boundary.
         await saved('산타 200 복제');
+        await workspace.locator('input[aria-label="저장 이름"]:enabled').waitFor();
         await workspace.getByLabel('저장 이름').fill('복제된 원본');
         await workspace.getByLabel('저장 설명').fill('다른 이름으로 별도 저장');
         await button('이름·설명 저장', workspace).click();
+        await workspace.getByRole('heading', { name: '복제된 원본', exact: true }).waitFor();
         await button('복제된 원본', workspace).waitFor();
         await saved('산타 200');
         const base = await exported();
