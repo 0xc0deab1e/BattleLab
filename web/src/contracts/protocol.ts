@@ -203,7 +203,7 @@ const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUn
     z.object({ kind: z.literal('not'), item: expression })
 ]));
 const namedCondition = z.object({ name: z.string(), condition: expression,
-    scope: z.enum(['final', 'ever', 'always']).nullish(), checkpointAfter: occurrence.optional() });
+    scope: z.enum(['final', 'ever', 'always']).nullish(), checkpointAfter: occurrence.nullish() });
 export const analyzeConditionsSchema = z.object({
     op: z.literal('analyze_conditions'), mode: z.enum(['seed', 'exact']), documents: documentListSchema,
     horizon: z.object({ maxDepth: z.int().min(0).max(250) }),
