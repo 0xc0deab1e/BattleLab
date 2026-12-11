@@ -39,13 +39,21 @@ export function startAtMaximumHp(participant: Participant): Partial<Participant>
     return { ...changeAssembledStat(participant, 'hp'), stats: { ...participant.stats, hp: undefined } };
 }
 
-export function bulkSkillLevels(participant: Participant, skills: Catalog['units'][number]['skills'], level: 'base' | 'max') {
-    if (participant.imported) return participant.levels;
-    const next = { ...participant.levels };
-    for (const skill of skills) {
-        if (skill.maxLevel <= 1) continue;
-        if (level === 'base') delete next[skill.id];
-        else next[skill.id] = String(skill.maxLevel);
-    }
-    return next;
+export type BulkLevel = 'base' | 'max' | number;
+
+export function bulkSkillPreview(participant: Participant, skills: Catalog['units'][number]['skills'],
+    selected: ReadonlySet<string>, level: BulkLevel) {
+    const levels = { ...participant.levels };
+    const rows = skills.map(skill => {
+        const before = Number(levels[skill.id] || '1');
+        const after = level === 'base' ? 1 : level === 'max' ? skill.maxLevel : level;
+        const excluded = participant.imported ? '계정 강화 유지' : !selected.has(skill.id) ? '선택 안 함' :
+            skill.maxLevel <= 1 ? '설정 가능한 강화 단계 없음' : after > skill.maxLevel ? '스킬 최대 단계 초과' : '';
+        if (!excluded && before !== after) {
+            if (after === 1) delete levels[skill.id];
+            else levels[skill.id] = String(after);
+        }
+        return { id: skill.id, before, after, excluded, changed: !excluded && before !== after };
+    });
+    return { levels, rows, count: rows.filter(row => row.changed).length };
 }

@@ -12,8 +12,9 @@ import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
 import { notifyFailure } from '../shared/FailureToasts';
-import { bulkSkillLevels, trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
+import { trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
 import { VirtualStats } from './VirtualStats';
+import { BulkSkillLevels } from './BulkSkillLevels';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -352,16 +353,9 @@ export function Builder(props: Props) {
                     })}</div>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
-                        {!current.imported && config?.skills.some(skill => skill.maxLevel > 1) && <div className="builder-tools">
-                            <Button size="compact" variant="outline" onClick={() => {
-                                patch({ levels: bulkSkillLevels(current, config.skills, 'max') });
-                                setWarning('이 참가자의 강화 가능한 스킬을 각각 최대값으로 설정했습니다.');
-                            }}>스킬 모두 최대 강화</Button>
-                            <Button size="compact" variant="outline" onClick={() => {
-                                patch({ levels: bulkSkillLevels(current, config.skills, 'base') });
-                                setWarning('이 참가자의 스킬 강화를 기본값으로 복원했습니다.');
-                            }}>스킬 강화 기본값 복원</Button>
-                        </div>}
+                        {config && <BulkSkillLevels key={current.id + ':' + config.id} participant={current} unit={config} apply={(levels, count) => {
+                            patch({ levels }); setWarning(`스킬 강화 ${count}개를 변경했습니다.`);
+                        }}/>}
                         <div className="builder-fields">{config?.skills.filter(skill => skill.maxLevel > 1).map(skill => <label key={skill.id}>{skill.id} 강화
                             <select aria-label={skill.id + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
                                 <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
