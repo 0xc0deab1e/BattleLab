@@ -52,7 +52,7 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
 
         // First candidate is the original Delta (explicitly included). Second is a
         // different stat configuration. The map positions remain santa/delta/foe.
-        await page.locator('.participant-order').getByRole('button').filter({ hasText: /delta$/ }).click();
+        await page.locator('.participant-order button').filter({ has: page.locator('[title=delta]') }).click();
         await button('선택한 참가자 설정을 후보로 복사', panel).click();
         await slot.getByLabel(/후보 1 ·/).check();
         await panel.getByLabel('후보 정의', { exact: true }).selectOption('delta');
