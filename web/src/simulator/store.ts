@@ -1,14 +1,21 @@
 import { createStore } from 'zustand/vanilla';
 import type { LibraryUse } from '../content-library/library';
 import { maxDslDocuments, type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
-import { BattleLabClient, type WorkerState } from '../wasm/client';
+import type { WorkerState } from '../wasm/client';
+import { compareExecution, type ExecutionLocation, type ExecutionReply, type ExecutionTiming } from '../execution/client';
+import { defaultExecutionClient, ExecutionFailure, executionFailure } from '../execution/session';
 import { type Provenance, type Snapshot, restore, save } from './model';
 import { adjacentObservation, children, defaultSettings, effectiveMode, fingerprint, frames, lastObservation, lineFrom,
     observationComplete, observationsAt, pathTo, restoreKifu, root, sameAction, saveKifu, validChoice,
     type Choice, type Cursor, type Kifu, type KifuNode, type Observation, type PlaybackFrame, type RecordedAction, type Settings } from './kifu';
 
-type Runtime = Pick<BattleLabClient, 'request' | 'initialize' | 'terminate' | 'status'>;
-type Metrics = Pick<Awaited<ReturnType<Runtime['request']>>, 'roundTripMs' | 'workerInitMs' | 'bytes'>;
+type Metrics = { operation: Request['op']; engine?: string; timing: ExecutionTiming };
+type Comparison = {
+    operation: 'validate' | 'batch';
+    equal: boolean | null;
+    outcomes: { location: ExecutionLocation; engine?: string; timing?: ExecutionTiming; ok: boolean; detail?: string }[];
+};
+type Factory = typeof defaultExecutionClient;
 type Input = { id: Handle; choice: Decision };
 type Live = { snapshot: Snapshot; simulation?: Handle; input?: Input; prelude?: PlaybackFrame[] };
 type SourceFrame = { live: Live; frames: PlaybackFrame[]; engine?: string };
@@ -20,7 +27,9 @@ type Session = {
     documents: Document[]; active: number; fixtures: Fixtures; fixture: string; dirty: boolean;
     theme: 'light' | 'dark'; storageWarning: string;
     worker: WorkerState; pending: string | null; error: Problem | null;
-    metrics: Metrics | null; validation: string; validated: Document[] | null; executed: Document[] | null;
+    location: ExecutionLocation; metrics: Metrics | null; comparison: Comparison | null;
+    allowAccountTransfer: boolean; closeWarning: string;
+    validation: string; validated: Document[] | null; executed: Document[] | null;
     live: Live | null; last: Snapshot | null; retired: Snapshot | null; record: Kifu | null;
     view: { cursor: Observation; path: string } | null; interrupted: boolean;
 };
@@ -46,7 +55,9 @@ function frame(data: Data, base?: Snapshot): Live {
         input: open && 'decision' in data ? { id: data.decisionId, choice: data.decision } : undefined
     };
 }
-export function makeStore(client: Runtime, storage?: Storage) {
+export function makeStore(storage?: Storage, factory: Factory = defaultExecutionClient) {
+    let client: ReturnType<Factory> | undefined;
+    let abandonHandles = false;
     const saved = restore(storage);
     const recorded = restoreKifu(storage);
     let epoch = 0;
@@ -54,7 +65,8 @@ export function makeStore(client: Runtime, storage?: Storage) {
         documents: saved.data?.documents ?? [emptyDoc], active: saved.data?.active ?? 0,
         fixture: saved.data?.fixture ?? '', fixtures: {}, dirty: Boolean(saved.data),
         theme: saved.data?.theme ?? 'dark', storageWarning: recorded.warning || saved.warning, worker: 'uninitialized',
-        pending: null, error: null, metrics: null, validation: '', validated: null,
+        pending: null, error: null, location: 'wasm', metrics: null, comparison: null,
+        allowAccountTransfer: false, closeWarning: '', validation: '', validated: null,
         executed: null, live: null, last: saved.data?.last ?? null, retired: null, record: recorded.record,
         view: null, interrupted: false
     }));
@@ -75,13 +87,43 @@ export function makeStore(client: Runtime, storage?: Storage) {
     function clearRuntime(interrupted: boolean) {
         const { live, retired } = current();
         set({ live: null, retired: live?.snapshot ?? retired,
-            interrupted, pending: null });
+            interrupted });
         persist();
+    }
+    function detach() {
+        const previous = client;
+        client = undefined;
+        if (!previous) return;
+        const token = epoch;
+        void previous.close().catch(() => {
+            if (token === epoch) set({ closeWarning: '이전 실행 세션의 종료를 확인하지 못했습니다. 유휴 서버 세션은 만료됩니다.' });
+        });
+    }
+    async function requestOnHost(request: Request, token: number): Promise<ExecutionReply> {
+        const host = client ??= factory(current().location);
+        if (current().worker !== 'ready') set({ worker: 'loading' });
+        try {
+            const reply = await host.request(request);
+            if (token === epoch) set({ worker: 'ready' });
+            return reply;
+        } catch (error) {
+            const failure = executionFailure(host.location, request, error);
+            if (token === epoch) {
+                set({ worker: failure.code === 'server_http_error' ? 'ready' : 'failed' });
+                if (failure.retire) {
+                    abandonHandles = true;
+                    const { live, record, interrupted } = current();
+                    clearRuntime(Boolean(live?.simulation || live?.input || record || interrupted));
+                    detach();
+                }
+            }
+            throw failure;
+        }
     }
     async function release(owned: Set<Handle>, token: number, retain?: Live) {
         for (const id of owned) {
-            if (token !== epoch || ids(current()).has(id) || retain?.simulation === id || retain?.input?.id === id) continue;
-            const { response } = await client.request({ op: 'release', id });
+            if (token !== epoch || abandonHandles || ids(current()).has(id) || retain?.simulation === id || retain?.input?.id === id) continue;
+            const { response } = await requestOnHost({ op: 'release', id }, token);
             if (!response.ok && response.error.code !== 'unknown_handle') throw new Error(response.error.message);
             owned.delete(id);
         }
@@ -89,36 +131,40 @@ export function makeStore(client: Runtime, storage?: Storage) {
     async function perform(label: string, work: (token: number) => Promise<void>) {
         if (current().pending) return;
         const token = epoch;
+        abandonHandles = false;
         set({ pending: label, error: null });
         try {
             await work(token);
         } catch (error) {
             if (token === epoch) {
-                const worker = client.status;
-                if (worker === 'failed' || worker === 'terminated') clearRuntime(true);
                 const previous = current().error;
-                const code = previous?.code ?? (error instanceof IncompatibleEngine ? 'incompatible_engine'
-                    : error instanceof InvalidChoice ? 'invalid_action'
-                    : worker === 'failed' || worker === 'terminated' ? 'transport_error' : 'replay_error');
-                set({ worker, error: { code, message: message(error), location: previous?.location ?? null,
+                const code = error instanceof ExecutionFailure ? error.code : previous?.code ?? (error instanceof IncompatibleEngine ? 'incompatible_engine'
+                    : error instanceof InvalidChoice ? 'invalid_action' : 'replay_error');
+                set({ error: { code, message: message(error), location: previous?.location ?? null,
                     freshLocation: previous?.freshLocation, source: previous?.source } });
                 const record = current().record;
-                if (record && code !== 'invalid_action' && code !== 'incompatible_engine' &&
+                if (record && !(error instanceof ExecutionFailure) && !['invalid_action', 'incompatible_engine', 'unknown_handle'].includes(code) &&
                     (label === '다음 턴' || label === '행동 제출' || label === '자동 행동 선택'))
                     updateRecord({ ...record, termination: 'error' });
             }
         } finally {
-            if (token === epoch) set({ worker: client.status, pending: null });
+            if (token === epoch) set({ pending: null });
         }
     }
     async function send(request: Request, token: number) {
-        const promise = client.request(request);
-        set({ worker: client.status });
-        const reply = await promise;
+        if (current().location === 'server' && !current().allowAccountTransfer &&
+            (request.op === 'import_outerplane' || request.op === 'optimize_gear'))
+            throw new ExecutionFailure('account_transfer_required', '서버로 계정 파일과 인벤토리를 보내려면 실행 위치 설정에서 전송을 허용하거나 브라우저 WASM을 선택하세요.', false);
+        const reply = await requestOnHost(request, token);
         if (token !== epoch) return;
-        set({ metrics: { bytes: reply.bytes, roundTripMs: reply.roundTripMs, workerInitMs: reply.workerInitMs } });
+        set({ metrics: { operation: request.op, engine: reply.engine, timing: reply.timing } });
         if (reply.response.ok) return reply.response.data;
         const error = reply.response.error;
+        if (error.code === 'unknown_handle' && (request.op === 'advance' || request.op === 'submit' || request.op === 'inspect')) {
+            abandonHandles = true;
+            clearRuntime(Boolean(current().record));
+            detach();
+        }
         set({ error: { ...error, freshLocation: 'documents' in request && current().documents === request.documents,
             source: 'documents' in request ? request.documents.find(doc => doc.file === error.location?.file) : undefined } });
     }
@@ -160,7 +206,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
     const endReason = (live: Live) => live.snapshot.kind === 'turn_limit' ? 'limit'
         : live.snapshot.kind === 'simulation_ended' || (live.snapshot.outcome && live.snapshot.outcome.kind !== 'ongoing') ? 'victory' : undefined;
     async function restoreAt(record: Kifu, cursor: Cursor, token: number, revised?: Document[], planned?: RecordedAction[],
-        viewOnly = false, accept = () => true) {
+        viewOnly = false, accept = () => true, compatibility?: { engine?: string; verifyOnly?: boolean }) {
         const owned = ids(current());
         const track = ({ live }: SourceFrame) => {
             if (live.simulation) owned.add(live.simulation);
@@ -170,13 +216,17 @@ export function makeStore(client: Runtime, storage?: Storage) {
             const initial = await prepareRecord(revised ?? record.documents, token);
             track(initial);
             const engine = initial.engine;
-            if (!revised && (!record.engine || record.engine !== engine)) throw new IncompatibleEngine('저장된 기보의 엔진 버전이 없거나 현재 실행 환경과 다릅니다.');
+            if (!revised && (!engine || !record.engine || (compatibility
+                ? compatibility.engine !== undefined && compatibility.engine !== engine
+                : record.engine !== engine)))
+                throw new IncompatibleEngine('저장된 기보의 엔진 버전이 없거나 현재 실행 환경과 다릅니다.');
+            if (compatibility && !compatibility.engine) compatibility.engine = engine;
             const initialCheck = await fingerprint(initial.frames);
             if (!revised && initialCheck !== record.initialCheck) throw new Error('초기 상태와 사건이 기보와 일치하지 않습니다.');
             let restored: Kifu = revised
                 ? { ...record, documents: revised, engine, seed: initial.live.snapshot.state.seed, initial: initial.frames, initialCheck,
                     nodes: {}, main: {}, transitions: {}, live: { parent: root, advances: 0 }, termination: undefined }
-                : { ...record, initial: initial.frames, transitions: { ...record.transitions }, nodes: { ...record.nodes } };
+                : { ...record, engine, initial: initial.frames, transitions: { ...record.transitions }, nodes: { ...record.nodes } };
             let live = initial.live;
             let parent = root;
             async function advanceUntil(count: number, untilInput: boolean) {
@@ -221,6 +271,7 @@ export function makeStore(client: Runtime, storage?: Storage) {
             }
             const advances = await advanceUntil(revised ? 0 : cursor.advances, false);
             if (token !== epoch || !accept()) return false;
+            if (compatibility?.verifyOnly) return true;
             if (!viewOnly) {
                 restored = { ...restored, live: { parent, advances }, termination: endReason(live) };
                 set({ executed: restored.documents, last: null });
@@ -328,18 +379,72 @@ export function makeStore(client: Runtime, storage?: Storage) {
             const docs = current().documents.filter((_, i) => i !== index);
             edit(docs.length ? docs : [emptyDoc], Math.max(0, Math.min(index, docs.length - 1)));
         },
-        initialize: () => perform('Worker 초기화', async token => {
-            const pending = client.initialize();
-            set({ worker: client.status });
-            const reply = await pending;
-            if (epoch === token) set({ metrics: reply });
+        initialize: () => perform('실행 연결 확인', async token => {
+            await send({ op: 'ping' }, token);
         }),
-        terminate() {
+        selectLocation(location: ExecutionLocation) {
+            if (current().pending || current().location === location) return;
             epoch++;
-            client.terminate();
-            const { live, pending } = current();
-            clearRuntime(Boolean(live?.simulation || live?.input || pending));
-            set({ worker: client.status, error: null });
+            set({ location, worker: 'uninitialized', metrics: null, error: null, closeWarning: '', allowAccountTransfer: false });
+            detach();
+            const { live, record } = current();
+            // Completed batches are not handles; keep their visible result and provenance.
+            if (live?.simulation || live?.input || record) clearRuntime(Boolean(record));
+        },
+        setAccountTransfer(allow: boolean) {
+            if (!current().pending && current().location === 'server') set({ allowAccountTransfer: allow });
+        },
+        terminate() {
+            if (current().pending) return;
+            epoch++;
+            set({ closeWarning: '', worker: 'terminated', error: null, metrics: null });
+            detach();
+            const { live, record } = current();
+            if (live?.simulation || live?.input || record) clearRuntime(Boolean(record));
+        },
+        resumeRecording(checkOtherBuild = false) {
+            const { record, view, error } = current();
+            if (!record || checkOtherBuild && (error?.code !== 'incompatible_engine' || !record.engine)) return;
+            const cursorFor = (parent: string) => ({ parent, advances: record.transitions[parent]?.advances ?? 0 });
+            return perform('기보 실행 상태 복원', async token => {
+                const active = cursorFor(readView(record).cursor.owner);
+                const accept = () => current().view === view && current().record?.documents === record.documents;
+                // Replay confirmed inputs only; never resend a submission whose result was lost.
+                if (!checkOtherBuild) {
+                    await restoreAt(record, active, token, undefined, undefined, false, accept);
+                    return;
+                }
+                // A different build is not considered compatible by version or by battle outcome alone.
+                // Explicit opt-in: verify the saved observations of every branch before changing the engine in this tab.
+                const parents = new Set(Object.values(record.nodes).map(node => node.parent));
+                const leaves = [root, ...Object.keys(record.nodes)].filter(owner => !parents.has(owner));
+                const calls = (cursor: Cursor) => 1 + cursor.advances +
+                    pathTo(record, cursor.parent).reduce((sum, node) => sum + 1 + record.transitions[node.parent].advances, 0);
+                if (leaves.length > 64 || leaves.reduce((sum, owner) => sum + calls(cursorFor(owner)), calls(active)) > 3000)
+                    throw new IncompatibleEngine('다른 빌드에서 검증할 수 있는 기보 한도를 넘었습니다. 기존 기보는 보존됩니다.');
+                const verification = { engine: undefined as string | undefined, verifyOnly: true };
+                for (const owner of leaves) {
+                    if (!await restoreAt(record, cursorFor(owner), token, undefined, undefined, true, accept, verification)) return;
+                }
+                if (verification.engine && accept())
+                    await restoreAt(record, active, token, undefined, undefined, false, accept, { engine: verification.engine });
+            });
+        },
+        compareHosts(operation: 'validate' | 'batch') {
+            return perform('두 실행 위치 비교', async token => {
+                const clients = [factory('wasm'), factory('server')] as const;
+                set({ comparison: null });
+                try {
+                    const { equal, outcomes } = await compareExecution({ op: operation, documents: current().documents }, clients);
+                    if (epoch === token) set({ comparison: { operation, equal, outcomes: outcomes.map(outcome => {
+                        if (!('reply' in outcome)) return { location: outcome.location, ok: false,
+                            detail: `연결/전송 실패 · ${outcome.transportError.status ?? ''} ${outcome.transportError.message}` };
+                        const { engine, timing, response } = outcome.reply;
+                        return { location: outcome.location, engine, timing, ok: response.ok,
+                            detail: response.ok ? undefined : `Runtime 오류 · ${response.error.code} · ${response.error.message}` };
+                    }) } });
+                } finally { await Promise.allSettled(clients.map(host => host.close())); }
+            });
         },
         query(request: Extract<Request, { op: 'analyze_turn_order' | 'analyze_prefix' | 'analyze_conditions' | 'inverse_search' | 'import_outerplane' | 'optimize_gear' }> | { op: 'catalog'; documents: Document[] }) {
             let result: Data | undefined;

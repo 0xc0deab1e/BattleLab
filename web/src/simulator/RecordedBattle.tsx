@@ -102,10 +102,11 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
         return () => window.removeEventListener('keydown', onKey);
     });
     useEffect(() => {
-        if (!active || busy || !resolving || s.error) return;
+        if (!active || busy || !resolving || s.error || s.interrupted) return;
         if (!s.view && viewing) store.viewAt(viewing, pathId);
         else void store.completeView();
     });
+    useEffect(() => { generation.current++; setPlayback('paused'); }, [s.location, s.interrupted, s.error]);
     async function tick() {
         if (!current || busy || resolving || !record) return;
         if (next) { store.move(1); return; }

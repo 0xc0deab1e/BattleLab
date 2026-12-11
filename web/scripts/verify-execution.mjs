@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { nativeRuntime } from './native-runtime.mjs';
+import { verifyExecutionLocationUi } from './verify-execution-location-ui.mjs';
 import { browserHost } from './execution-hosts.mjs';
 
 const fixture = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -84,6 +85,7 @@ try {
         await execution.server.close();
         await execution.wasm.close();
     });
+    await verifyExecutionLocationUi(browser, host.resolvedUrls.local[0]);
     console.log('Chromium WASM, HTTP Native and Console agree on six requests, Relay steps and SQLite replay.');
 } finally {
     native.close();

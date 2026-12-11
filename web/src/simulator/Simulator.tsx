@@ -5,7 +5,8 @@ import {
     Layers3, Moon, Pencil, Play, Plus, Square, Sun, Trash2, Unplug, Upload, Workflow
 } from 'lucide-react';
 import { Button, Badge } from '../shared/ui';
-import { BattleLabClient } from '../wasm/client';
+import { ExecutionSettings } from '../execution/ExecutionSettings';
+import { executionNames } from '../execution/session';
 import { documentListSchema, maxDslDocuments, type Catalog, type Document } from '../contracts/protocol';
 import { z } from 'zod';
 import { makeStore } from './store';
@@ -22,7 +23,7 @@ import { fromBatch } from './compare';
 function sessionStorageOrNone() {
     try { return window.sessionStorage; } catch { return undefined; }
 }
-const store = makeStore(new BattleLabClient(), sessionStorageOrNone());
+const store = makeStore(sessionStorageOrNone());
 const fixturesSchema = z.record(z.string(), documentListSchema);
 const workerLabels = { uninitialized: '초기화 전', loading: '초기화 중', ready: '실행 가능', failed: 'Worker 오류', terminated: 'Worker 종료' };
 const errorLabels: Record<string, string> = {
@@ -32,6 +33,9 @@ const errorLabels: Record<string, string> = {
     input_target_evaluation_failed: '대상 선정 오류', pending_action_limit: '예약 행동 한도',
     unknown_handle: '실행 값 만료', store_limit: '실행 값 보관 한도', transport_error: 'Worker 통신 오류',
     recorded_plan_mismatch: '행동 계획 불일치', replay_error: '기보 복원 실패', incompatible_engine: '기보 엔진 버전 불일치',
+    session_expired: '서버 세션 만료 또는 종료', server_unavailable: 'Native 연결 불가',
+    server_network_error: '서버 네트워크 오류', server_response_error: '서버 응답 오류',
+    server_http_error: '서버 요청 거부', account_transfer_required: '계정 전송 허용 필요',
     unavailable_burst: '버스트 사용 불가', document_limit: 'DSL 입력 한도 초과'
 };
 
@@ -78,7 +82,9 @@ export function Simulator() {
     const [editorOpen, setEditorOpen] = useState(false);
     const doc = s.documents[s.active];
     const busy = s.pending !== null;
-    const workerLabel = s.worker === 'loading' ? workerLabels.loading : s.pending ?? workerLabels[s.worker];
+    const browser = s.location === 'wasm';
+    const workerLabel = s.pending ?? (browser ? workerLabels[s.worker] :
+        ({ ...workerLabels, failed: '서버 연결 오류', terminated: '서버 세션 종료' })[s.worker]);
     const diagnostic = s.error?.freshLocation && s.error.location?.file === doc.file
         ? { ...s.error, location: s.error.location } : undefined;
 
@@ -147,7 +153,7 @@ export function Simulator() {
                         onClick={() => setView(key)}>{label}</Button>)}
             </nav>
             <div className="top-controls">
-                <span className="environment"><Activity size={13}/> .NET WASM</span>
+                <span className="environment"><Activity size={13}/> {executionNames[s.location]}</span>
                 <Badge className="worker-badge" tone={s.worker === 'failed' ? 'danger' : busy ? 'warning' : s.worker === 'ready' ? 'success' : 'neutral'}>
                     <span className="worker-dot"/> <span id="status" role="status">{workerLabel}</span>
                 </Badge>
@@ -159,16 +165,18 @@ export function Simulator() {
             <div className="workspace-head">
                 <h1>{({"battle":"전투 시뮬레이터","builder":"시나리오 빌더","analysis":"행동 순서 분석","workspace":"작업공간"})[view]}</h1>
                 <div className="runtime-actions">
-                    <Button id="initialize" variant="outline" size="compact" disabled={busy || s.worker === 'ready'} onClick={() => void store.initialize()}><Unplug/>Worker 시작</Button>
-                    <Button variant="destructive" size="compact" disabled={s.worker === 'uninitialized' || s.worker === 'terminated'} onClick={store.terminate}><Square/>Worker 종료</Button>
+                    <Button id="initialize" variant="outline" size="compact" disabled={busy || s.worker === 'ready'} onClick={() => void store.initialize()}><Unplug/>{browser ? 'Worker 시작' : '서버 연결 확인'}</Button>
+                    <Button variant="destructive" size="compact" disabled={busy || s.worker === 'uninitialized' || s.worker === 'terminated'} onClick={store.terminate}><Square/>{browser ? 'Worker 종료' : '서버 세션 종료'}</Button>
                 </div>
             </div>
+
+            <ExecutionSettings store={store} state={s}/>
 
             {s.error && <div className="alert" role="alert" data-testid="runtime-error">
                 <div><strong>{errorLabels[s.error.code] ?? s.error.code}</strong>
                     <span className="alert-location">{s.error.location && `${s.error.location.file}:${s.error.location.line}:${s.error.location.column}`}</span>
                     <p>{s.error.message}</p>
-                    {s.error.code === 'store_limit' && <p>Worker를 종료한 뒤 기보에서 실행 상태를 복원하세요.</p>}
+                    {s.error.code === 'store_limit' && <p>실행 세션을 종료한 뒤 기보에서 실행 상태를 복원하세요.</p>}
                 </div>
                 {errorAction >= 0 ? <Button variant="outline" size="compact" onClick={goToError}>오류 위치 열기</Button> :
                     s.error.source && s.error.location && <Button variant="outline" size="compact" onClick={() => {
@@ -186,7 +194,11 @@ export function Simulator() {
             </section>}
 
             {(notice || s.storageWarning) && <p className="notice" role="status">{notice || s.storageWarning}</p>}
-            {s.interrupted && <p className="notice"><strong>Worker 중단</strong> · 기보에서 실행 상태를 복원할 수 있습니다.</p>}
+            {s.interrupted && <div className="notice"><strong>실행 세션이 분리되었습니다.</strong> 마지막으로 확인된 기보를 유지합니다.{' '}
+                {s.record && <Button size="compact" variant="outline" disabled={busy} onClick={() => void store.resumeRecording()}>기보 실행 상태 복원</Button>}
+                {s.record?.engine && s.error?.code === 'incompatible_engine' && <Button size="compact" variant="outline" disabled={busy}
+                    onClick={() => void store.resumeRecording(true)}>다른 빌드에서 모든 분기 검증 후 복원</Button>}
+            </div>}
             <div hidden={view !== 'builder'}>
                 <Builder workDraft={workDraft} captureDraft={captureDraft} documents={s.documents} busy={busy} validation={s.validation} validated={s.validated}
                     analyze={async request => {

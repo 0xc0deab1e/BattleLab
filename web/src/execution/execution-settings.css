@@ -1,0 +1,10 @@
+.execution-settings { display: grid; gap: .5rem; padding: .75rem; margin-bottom: .8rem; }
+.execution-settings p { margin: .45rem 0; }
+.execution-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.execution-choice select { min-width: 9em; }
+.execution-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .8rem; }
+.execution-outcomes section { border: 1px solid var(--border); border-radius: .35rem; padding: .55rem .7rem; overflow-wrap: anywhere; }
+.execution-outcomes h3 { margin: 0; }
+.execution-timing { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin: .55rem 0; font-variant-numeric: tabular-nums; }
+.execution-timing dt { color: var(--muted-foreground); }
+.execution-timing dd { margin: 0; }
