@@ -20,11 +20,23 @@ const ownedCharacter = z.object({
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
     assumptions: z.array(z.string()), unsupported: z.array(z.string())
 });
+const inventoryId = z.string().regex(/^\d+$/);
+const importedInventory = z.object({
+    characters: z.array(z.object({ position: z.int().positive(), characterId: inventoryId })),
+    items: z.array(z.object({
+        itemId: inventoryId, definitionId: z.int(), equippedTo: inventoryId.nullable(),
+        slot: z.string().nullable(), set: z.string().nullable(), stars: z.int().nullable(),
+        enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable(),
+        mainOptions: z.array(z.int()).nullable(), subOptions: z.array(z.object({
+            id: z.int(), level: z.int().nullable(), baseLevel: z.int().nullable()
+        })).nullable()
+    }))
+});
 const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), version: importVersionSchema,
-    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic) });
+    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic), inventory: importedInventory.optional() });
 export type OuterplaneImport = z.infer<typeof outerplaneImport>;
 export type OwnedCharacter = z.infer<typeof ownedCharacter>;
-export type ImportRequest = { op: 'import_outerplane'; files: Document[];
+export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean;
     version: z.infer<typeof importVersionSchema>; overrides?: { position: number; level: number }[] };
 
 const decimal = z.string().regex(/^-?\d+$/);
@@ -302,7 +314,7 @@ const gearResult = z.object({
     legalAssignments: z.int().nonnegative(), assignmentNodes: z.int().positive(), duplicateAssignmentsExcluded: z.int().nonnegative(),
     untested: z.array(z.array(gearAssignment)), bestIndex: z.int().nonnegative().nullable(), isProvenOptimal: z.boolean()
 });
-export type GearOptimizationRequest = z.infer<typeof gearInput> & { inventory: Omit<ImportRequest, 'op'> };
+export type GearOptimizationRequest = z.infer<typeof gearInput> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };
 export type GearOptimizationResult = z.infer<typeof gearResult>;
 
 const dataSchema = z.discriminatedUnion('kind', [

@@ -35,7 +35,7 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 공통 장비도 수동·Import 장착 ID와 카탈로그의 `equipment` ID를 그대로 일치시킨다. Import의 `equipmentRanks`는 C3 형식을 사용한다. 공통 장비 문서는 실행 요청의 콘텐츠 의존성으로 공급한다. 그 정의가 없는 장착 ID는 기존 캐릭터 내부의 조건에 계속 사용할 수 있다. 일반 시나리오 빌더와 Import에서 ID만으로 장비 문서를 자동 추가하지 않는다. [탈리스만 매핑 및 검증](../content/packs/outerplane/observations/talisman-audit-gv1-11-801.md#import와-계약-한계) [공통 장비 정의](DSL_GUIDE.md#공통-장비-정의)
 
-`import_outerplane`은 `files: [{ file, source }]`, `version: { schema, resource, hash }`, 선택 입력 `overrides: [{ position, level }]`을 받는다. `position`은 해당 요청의 정규화된 목록에서 1부터 시작하는 순번이다. 응답에 전체 보유 아이템이나 계정 인스턴스 ID를 포함하지 않는다. Import는 파일당 4 MiB, 합계 16 MiB, 최대 32개 파일을 허용한다. DSL과 Import의 한도는 별도 계약을 사용한다.
+`import_outerplane`은 `files: [{ file, source }]`, `version: { schema, resource, hash }`, 선택 입력 `overrides: [{ position, level }]`을 받는다. `position`은 해당 요청의 정규화된 목록에서 1부터 시작하는 순번이다. [장비 배정](GEAR_OPTIMIZATION.md)에 필요한 인스턴스 ID와 전체 정규화 장비 목록은 로컬 요청에서 `includeInventory: true`를 지정할 때 제공한다. Import는 파일당 4 MiB, 합계 16 MiB, 최대 32개 파일을 허용한다. DSL과 Import의 한도는 별도 계약을 사용한다.
 
 Import 응답의 선택 필드 `sharedEquipment`는 기존 `equipment` 목록에서 공통 전투 효과 정의가 필요한 ID를 식별한다. 빌더에서 해당 공통 장비 문서를 명시적으로 선택하거나 참가자의 **공통 장비 효과** 체크를 해제한다. 체크를 해제하면 생성 DSL에서 해당 장비 효과만 빠진다. Import가 이미 조립한 스탯, 장비 상세, 강화 정보는 유지된다. 기존 장비 게이트는 이전과 동일하게 처리한다. [빌더에서 문서 선택](SCENARIO_BUILDER_GUIDE.md#등록된-정의-사용)
 
