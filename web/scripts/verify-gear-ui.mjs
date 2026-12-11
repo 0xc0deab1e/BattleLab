@@ -63,6 +63,13 @@ export async function verifyGearUi(browser, url, native, init) {
         await buttons('교체 슬롯 추가', panel).click();
         await buttons('교체 슬롯 추가', panel).click();
         await field('슬롯 2 참가자', panel).selectOption('delta');
+        await panel.getByText('장비 후보 자동 제안', { exact: true }).click();
+        await field('장비 제안 상한', panel).fill('1');
+        await field('현재 장착자', panel).selectOption('unequipped');
+        const proposal = panel.getByRole('list', { name: '장비 제안 미리보기' });
+        assert.equal(await proposal.getByRole('listitem').count(), 1, 'The equipped baseline stays even when excluded by filters');
+        await buttons('이 슬롯의 선택을 제안으로 교체', panel).click();
+        await field('현재 장착자', panel).selectOption('');
         await field('장비 6 · 정의 201', panel).check();
         await buttons('슬롯 1 후보 1개', panel).click();
         await field('장비 1 · 정의 201', panel).check();

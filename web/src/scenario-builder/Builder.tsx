@@ -132,19 +132,23 @@ export function Builder(props: Props) {
         } catch (error) { reportFailure(error instanceof Error ? error.message : String(error)); return false; }
         finally { inFlight.current = false; setLoading(false); }
     }
-    async function loadPartyContent(definition: string, gear: string[] = []) {
-        const missing = gear.filter(id => !catalog?.equipment.some(row => row.id === id));
-        const haveUnit = catalog?.units.some(unit => unit.id === definition);
-        if (!stale && haveUnit && !missing.length) return true;
-        if (haveUnit && !missing.length) return refresh();
+    function loadPartyContent(definition: string, gear: string[] = []) {
+        return loadPartyPresetContent([{ definition, gear }]);
+    }
+    async function loadPartyPresetContent(builds: { definition: string; gear?: string[] }[]) {
+        const units = new Set(catalog?.units.map(unit => unit.id));
+        const gear = new Set(catalog?.equipment.map(item => item.id));
+        const missing = [...new Set(builds.map(build => build.definition))].filter(id => !units.has(id))
+            .map(id => ({ kind: 'unit', id })).concat(
+                [...new Set(builds.flatMap(build => build.gear ?? []))].filter(id => !gear.has(id)).map(id => ({ kind: 'equipment', id })));
+        if (missing.length === 0) return stale ? refresh() : true;
         const index = await readIndex();
         const entries = [...registry(index.packs).registered.values()];
-        const refs = [...(haveUnit ? [] : [{ kind: 'unit', id: definition }]), ...missing.map(id => ({ kind: 'equipment', id }))]
-            .map(row => {
-                const entry = entries.find(found => found.entry.kind === row.kind && found.entry.id === row.id);
-                if (!entry) throw new Error(`콘텐츠 라이브러리에 ${row.id} 정의가 없습니다.`);
-                return entry.ref;
-            });
+        const refs = missing.map(row => {
+            const entry = entries.find(found => found.entry.kind === row.kind && found.entry.id === row.id);
+            if (!entry) throw new Error(`콘텐츠 라이브러리에 ${row.id} 정의가 없습니다.`);
+            return entry.ref;
+        });
         return refresh([...new Set([...roots, ...refs])], undefined, false, undefined, true);
     }
     function runPartyBattle() {
@@ -425,7 +429,7 @@ export function Builder(props: Props) {
                     else if (executionSet) props.execute(executionSet, 'prepare', library);
                 }}/>
                 <PartyAnalysis goal={goal} documents={documents} busy={disabled} catalog={catalog} draft={draft}
-                    source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} updateDraft={setDraft}
+                    source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} loadPresetContent={loadPartyPresetContent} updateDraft={setDraft}
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/>
             </>}
             inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,

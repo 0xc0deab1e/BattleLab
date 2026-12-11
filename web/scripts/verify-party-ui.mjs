@@ -183,6 +183,20 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         assert(applied.equipment.includes('talisman-mages-charm'));
         await button('파티 적용 원복', panel).click();
         assert.deepEqual(await readDraft(), noPlan);
+        // The preset preserves slots, excludes the fixed Santa, and assigns the Delta
+        // and explicit current build in one operation without changing the draft.
+        await panel.getByText('보유 파티 후보 자동 제안', { exact: true }).click();
+        await panel.getByLabel(/\(delta\) 제안 슬롯/).check();
+        await panel.getByText(/고정 슬롯과 정의 중복 제외 1명/).waitFor();
+        const proposal = panel.getByRole('list', { name: '파티 제안 미리보기' });
+        assert.match(await proposal.textContent(), /현재 설정/);
+        await button('선택한 슬롯과 후보를 제안으로 교체', panel).click();
+        await panel.getByText(/선택한 슬롯에 후보를 배정했습니다/).waitFor();
+        assert.equal(await slot.locator('input:checked').count(), 2);
+        assert.deepEqual(await readDraft(), noPlan);
+        await button('파티 최적화 실행', panel).click();
+        await results.getByText(/전체 2 · 합법 2 · 평가 2/).waitFor();
+
         assert.deepEqual(errors, []);
     } finally { await page.close(); }
     console.log('D37 Santa/Delta: D36 goals, imported assembled candidates, fixed order, Seed parity, Exact Unknown, apply/undo and workspace replay verified.');
