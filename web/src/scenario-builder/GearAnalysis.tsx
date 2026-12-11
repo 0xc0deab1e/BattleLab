@@ -107,6 +107,8 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
     const product = slots.length ? slots.reduce((count, slot) => count * BigInt(slot.candidates.length), 1n) : 0n;
     const chosen = result && index !== undefined ? result.response.candidates[index] : undefined;
     const stale = !!result && (result.session !== session || JSON.stringify(result.before) !== JSON.stringify(draft) ||
+        JSON.stringify(result.request.actors) !== JSON.stringify(actors) ||
+        JSON.stringify(result.request.slots) !== JSON.stringify(slots) ||
         JSON.stringify(result.request.documents) !== JSON.stringify(documents) ||
         JSON.stringify(result.request.goals) !== JSON.stringify(goal?.goals) ||
         JSON.stringify(result.request.constraints) !== JSON.stringify(activeConstraints) ||
@@ -342,7 +344,7 @@ export function GearAnalysis({ session, goal, documents, draft, units, busy, upd
                 {chosen && <Candidate candidate={chosen} baseline={result.response.baseline} itemLabel={itemLabel} ownerName={ownerName}/>}
                 <Button size="compact" disabled={disabled || stale || !!applied || !chosen || !Object.keys(chosen.stats).length}
                     onClick={() => void apply()}>선택한 장비 배정 적용</Button>
-                {stale && !applied && <p>편성 또는 목표가 바뀌었습니다. 적용하려면 다시 탐색하세요.</p>}
+                {stale && !applied && <p>편성, 목표 또는 후보가 바뀌었습니다. 적용하려면 다시 탐색하세요.</p>}
                 <Button size="compact" variant="outline" disabled={disabled || !canUndo} onClick={runBattle}>적용 편성으로 전투 실행</Button>
                 <Button size="compact" variant="outline" disabled={disabled || !canUndo} onClick={() => {
                     if (applied) { updateDraft(applied.before); setApplied(undefined); }
