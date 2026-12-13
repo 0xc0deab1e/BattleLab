@@ -4,7 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
     inputs:
       verify_ui:
@@ -16,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: battlelab-ci-${{ github.event.pull_request.number || github.ref }}
+  group: battlelab-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,16 +33,33 @@ jobs:
       DOTNET_NOLOGO: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Both merge parents and multi-commit push ranges must be available.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test change impact selection
+        run: python3 -m unittest discover -s tools/ci -p 'test_impact.py'
+      - name: Select and explain verification scope
+        id: impact
+        run: python3 tools/ci/impact.py
+      - name: Verify independent dev launcher
+        if: steps.impact.outputs.launcher != 'false'
+        run: bash tools/ci/verify-dev.sh
+
       - uses: actions/setup-dotnet@v4
+        if: steps.impact.outputs.runtime != 'false' || steps.impact.outputs.native != 'false'
         with:
           dotnet-version: '11.0.x'
       - uses: actions/setup-node@v4
+        if: steps.impact.outputs.runtime != 'false'
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: web/package-lock.json
 
       - name: Verify Python content audit and blocker registry
+        if: steps.impact.outputs.audit != 'false'
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 scripts/build-outerplane-blocker-registry.py --check
@@ -48,6 +68,7 @@ jobs:
       # Discover test projects rather than maintaining a second project list.
       # Only repository fixtures are available on the hosted runner.
       - name: Run native tests
+        if: steps.impact.outputs.native != 'false'
         shell: bash
         run: |
           shopt -s nullglob
@@ -66,34 +87,46 @@ jobs:
 
       # native-runtime.mjs expects the Debug net11.0 output.
       - name: Build Native console
+        if: steps.impact.outputs.runtime != 'false'
         run: dotnet build src/BattleLab.Console/BattleLab.Console.fsproj -c Debug --nologo
+      - name: Build HTTP Native server
+        if: steps.impact.outputs.runtime != 'false'
+        run: dotnet build src/BattleLab.Server/BattleLab.Server.csproj -c Debug --nologo
       - name: Verify HTTP Runtime and OpenAPI
+        if: steps.impact.outputs.http != 'false'
         run: |
-          dotnet build src/BattleLab.Server/BattleLab.Server.csproj -c Debug --nologo
           node web/scripts/verify-server.mjs
           node web/scripts/verify-party.mjs
           node web/scripts/verify-storage.mjs
       - name: Install WASM workload
+        if: steps.impact.outputs.web != 'false'
         run: dotnet workload install wasm-experimental
       - name: Publish WASM
+        if: steps.impact.outputs.web != 'false'
         run: dotnet publish src/BattleLab.Wasm/BattleLab.Wasm.csproj -c Release --nologo
       - name: Install web dependencies
+        if: steps.impact.outputs.web != 'false'
         working-directory: web
         run: npm ci
       - name: Stage assets
+        if: steps.impact.outputs.web != 'false'
         working-directory: web
         run: npm run stage
       - name: Build web
+        if: steps.impact.outputs.web != 'false'
         working-directory: web
         run: npm run build
       - name: Install Chromium
+        if: steps.impact.outputs.web != 'false'
         working-directory: web
         run: npx playwright install --with-deps chromium
       # verify already invokes verifyLibrary; do not repeat verify:library.
       - name: Verify Native/WASM and content library
+        if: steps.impact.outputs.web != 'false'
         working-directory: web
         run: npm run verify
       - name: Verify the Web HTTP and WASM clients
+        if: steps.impact.outputs.web != 'false'
         run: node web/scripts/verify-execution.mjs
       - name: Extended UI regression
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_ui }}

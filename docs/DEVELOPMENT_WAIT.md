@@ -1,6 +1,7 @@
 # 개발 명령 실행과 대기
 
 ## 커밋의 GitHub Actions 결과 확인
+검사 선택 기준과 전체 재검증 방법은 [변경 영향 기반 CI](CI_CHANGE_IMPACT.md)를 참고한다.
 
 푸시한 SHA 또는 `gh pr view <PR> --json headRefOid`에서 확인한 PR의 전체 SHA를 사용한다. [BattleLab CI](../.github/workflows/ci.yml)는 `main` 대상 PR, `main`으로의 push와 수동 실행을 구분한다. 일반 기능 브랜치 push는 PR에서 `pull_request` 실행으로 확인한다. 이벤트와 워크플로 파일명 또는 ID를 명시하고, 확인해야 하는 워크플로가 여럿이면 각각에 같은 SHA를 전달한다.
 
