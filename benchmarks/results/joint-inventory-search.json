@@ -1,0 +1,510 @@
+{
+    "control":  {
+                    "gearLegal":  6,
+                    "partyCandidates":  2
+                },
+    "cases":  [
+                  {
+                      "characterCount":  2,
+                      "weaponCount":  2,
+                      "extraSlot":  false,
+                      "depth":  1,
+                      "rows":  36,
+                      "buildMs":  135.77,
+                      "batches":  [
+                                      {
+                                          "party":  "101",
+                                          "policy":  0,
+                                          "duplicates":  10,
+                                          "legal":  6,
+                                          "engineEvaluations":  7,
+                                          "engineProven":  true,
+                                          "bestAttack":  141
+                                      },
+                                      {
+                                          "party":  "101",
+                                          "policy":  1,
+                                          "duplicates":  10,
+                                          "legal":  6,
+                                          "engineEvaluations":  7,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "101",
+                                          "policy":  2,
+                                          "duplicates":  10,
+                                          "legal":  6,
+                                          "engineEvaluations":  7,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  0,
+                                          "duplicates":  10,
+                                          "legal":  6,
+                                          "engineEvaluations":  7,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  1,
+                                          "duplicates":  10,
+                                          "legal":  6,
+                                          "engineEvaluations":  7,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  2,
+                                          "duplicates":  10,
+                                          "legal":  6,
+                                          "engineEvaluations":  7,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      }
+                                  ],
+                      "strategies":  [
+                                         {
+                                             "method":  "party-first",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  19,
+                                             "untested":  17,
+                                             "proven":  false,
+                                             "selectionMs":  0.254
+                                         },
+                                         {
+                                             "method":  "gear-first",
+                                             "party":  "111",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  false,
+                                             "attack":  176,
+                                             "speed":  175,
+                                             "evaluated":  11,
+                                             "untested":  25,
+                                             "proven":  false,
+                                             "selectionMs":  0.037
+                                         },
+                                         {
+                                             "method":  "alternate",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  9,
+                                             "untested":  27,
+                                             "proven":  false,
+                                             "selectionMs":  0.06
+                                         },
+                                         {
+                                             "method":  "joint-25%",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  9,
+                                             "untested":  27,
+                                             "proven":  false,
+                                             "selectionMs":  0.041
+                                         },
+                                         {
+                                             "method":  "joint",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  36,
+                                             "untested":  0,
+                                             "proven":  true,
+                                             "selectionMs":  0.051
+                                         }
+                                     ],
+                      "staticBest":  {
+                                         "party":  "111",
+                                         "policy":  0,
+                                         "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                         "feasible":  false,
+                                         "attack":  176,
+                                         "speed":  175
+                                     },
+                      "feasibleRows":  1
+                  },
+                  {
+                      "characterCount":  3,
+                      "weaponCount":  3,
+                      "extraSlot":  false,
+                      "depth":  1,
+                      "rows":  162,
+                      "buildMs":  346.09,
+                      "batches":  [
+                                      {
+                                          "party":  "101",
+                                          "policy":  0,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  true,
+                                          "bestAttack":  141
+                                      },
+                                      {
+                                          "party":  "101",
+                                          "policy":  1,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "101",
+                                          "policy":  2,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  0,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  1,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  2,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "112",
+                                          "policy":  0,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "112",
+                                          "policy":  1,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "112",
+                                          "policy":  2,
+                                          "duplicates":  18,
+                                          "legal":  18,
+                                          "engineEvaluations":  19,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      }
+                                  ],
+                      "strategies":  [
+                                         {
+                                             "method":  "party-first",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  56,
+                                             "untested":  106,
+                                             "proven":  false,
+                                             "selectionMs":  0.12
+                                         },
+                                         {
+                                             "method":  "gear-first",
+                                             "party":  "112",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  false,
+                                             "attack":  179,
+                                             "speed":  175,
+                                             "evaluated":  26,
+                                             "untested":  136,
+                                             "proven":  false,
+                                             "selectionMs":  0.052
+                                         },
+                                         {
+                                             "method":  "alternate",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  22,
+                                             "untested":  140,
+                                             "proven":  false,
+                                             "selectionMs":  0.063
+                                         },
+                                         {
+                                             "method":  "joint-25%",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  40,
+                                             "untested":  122,
+                                             "proven":  false,
+                                             "selectionMs":  0.148
+                                         },
+                                         {
+                                             "method":  "joint",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"301\"],[\"weapon\",\"302\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                             "feasible":  true,
+                                             "attack":  141,
+                                             "speed":  230,
+                                             "evaluated":  162,
+                                             "untested":  0,
+                                             "proven":  true,
+                                             "selectionMs":  0.204
+                                         }
+                                     ],
+                      "staticBest":  {
+                                         "party":  "112",
+                                         "policy":  0,
+                                         "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null]]",
+                                         "feasible":  false,
+                                         "attack":  179,
+                                         "speed":  175
+                                     },
+                      "feasibleRows":  2
+                  },
+                  {
+                      "characterCount":  4,
+                      "weaponCount":  4,
+                      "extraSlot":  true,
+                      "depth":  2,
+                      "rows":  864,
+                      "buildMs":  2845.52,
+                      "batches":  [
+                                      {
+                                          "party":  "101",
+                                          "policy":  0,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  true,
+                                          "bestAttack":  173
+                                      },
+                                      {
+                                          "party":  "101",
+                                          "policy":  1,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "101",
+                                          "policy":  2,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  0,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  1,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "111",
+                                          "policy":  2,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "112",
+                                          "policy":  0,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "112",
+                                          "policy":  1,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "112",
+                                          "policy":  2,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "113",
+                                          "policy":  0,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "113",
+                                          "policy":  1,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      },
+                                      {
+                                          "party":  "113",
+                                          "policy":  2,
+                                          "duplicates":  56,
+                                          "legal":  72,
+                                          "engineEvaluations":  73,
+                                          "engineProven":  false,
+                                          "bestAttack":  null
+                                      }
+                                  ],
+                      "strategies":  [
+                                         {
+                                             "method":  "party-first",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null],[\"helmet\",\"303\"]]",
+                                             "feasible":  true,
+                                             "attack":  173,
+                                             "speed":  218,
+                                             "evaluated":  219,
+                                             "untested":  645,
+                                             "proven":  false,
+                                             "selectionMs":  0.309
+                                         },
+                                         {
+                                             "method":  "gear-first",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null],[\"helmet\",\"303\"]]",
+                                             "feasible":  true,
+                                             "attack":  173,
+                                             "speed":  218,
+                                             "evaluated":  83,
+                                             "untested":  781,
+                                             "proven":  false,
+                                             "selectionMs":  0.099
+                                         },
+                                         {
+                                             "method":  "alternate",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null],[\"helmet\",\"303\"]]",
+                                             "feasible":  true,
+                                             "attack":  173,
+                                             "speed":  218,
+                                             "evaluated":  80,
+                                             "untested":  784,
+                                             "proven":  false,
+                                             "selectionMs":  0.215
+                                         },
+                                         {
+                                             "method":  "joint-25%",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null],[\"helmet\",\"303\"]]",
+                                             "feasible":  true,
+                                             "attack":  173,
+                                             "speed":  218,
+                                             "evaluated":  216,
+                                             "untested":  648,
+                                             "proven":  false,
+                                             "selectionMs":  0.715
+                                         },
+                                         {
+                                             "method":  "joint",
+                                             "party":  "101",
+                                             "policy":  0,
+                                             "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null],[\"helmet\",\"303\"]]",
+                                             "feasible":  true,
+                                             "attack":  173,
+                                             "speed":  218,
+                                             "evaluated":  864,
+                                             "untested":  0,
+                                             "proven":  true,
+                                             "selectionMs":  0.735
+                                         }
+                                     ],
+                      "staticBest":  {
+                                         "party":  "113",
+                                         "policy":  0,
+                                         "gear":  "[[\"weapon\",\"302\"],[\"weapon\",\"301\"],[\"talisman\",\"306\"],[\"talisman\",null],[\"helmet\",\"303\"]]",
+                                         "feasible":  false,
+                                         "attack":  182,
+                                         "speed":  175
+                                     },
+                      "feasibleRows":  12
+                  }
+              ],
+    "nodeMaxRssKiB":  59252
+}
