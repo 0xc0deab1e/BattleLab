@@ -53,6 +53,35 @@ let private onCast id limit =
         Limit = limit
         Eligibility = passive }
 
+[<TestCase("same", true)>]
+[<TestCase("equal copy", true)>]
+[<TestCase("different policy", false)>]
+[<TestCase("without triggers", false)>]
+let ``status trigger requires the registered policy and an attached trigger`` variant shouldFire =
+    let policy = StatusPolicy.create "guard"
+    let instancePolicy =
+        match variant with
+        | "equal copy" -> { policy with Id = policy.Id }
+        | "different policy" -> { policy with Dispellable = false }
+        | _ -> policy
+    if variant = "equal copy" then
+        equal false (obj.ReferenceEquals(policy, instancePolicy))
+        equal policy instancePolicy
+
+    let instance = StatusInstance.create 0L "b" "a" instancePolicy (gauge 0)
+    let definition =
+        { Policy = policy
+          Triggers = if variant = "without triggers" then [] else [ onCast "guard-trigger" Unlimited ]
+          DamageRateModifiers = [] }
+    let triggers = TriggerEvaluator.compileWithStatuses [ definition ] []
+    let state =
+        [ participant "a" "blue" 100m 100m; participant "b" "red" 100m 0m ]
+        |> Battle.initialize |> unwrap
+    let state = { state with Units = state.Units.Add("a", { state.Units["a"] with Statuses = Map.ofList [ "guard", [ instance ] ] }) }
+    let after, events, _ = state |> start (rules (Sequence [])) triggers |> choose cast
+    equal (if shouldFire then [ "a" ] else []) (fired "guard-trigger" events |> List.map _.ActorId)
+    equal [ instance ] after.Units["a"].Statuses["guard"]
+
 [<Test>]
 let ``ally critical hits reserve Draykan once across an area attack and follow-up until own consumption`` () =
     let resupply = choice "resupply" [ "luna" ]
