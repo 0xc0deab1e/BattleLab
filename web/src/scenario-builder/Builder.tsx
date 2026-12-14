@@ -169,7 +169,7 @@ export function Builder(props: Props) {
                 return false;
             }
             const selectedUnit = resolved?.entries.find(item => item.ref === selectedRef && item.entry.kind === 'unit');
-            if (selectedRef && !selectedUnit) {
+            if (addParticipant && selectedRef && !selectedUnit) {
                 reportFailure('이 캐릭터의 전투 정의를 찾지 못했습니다.');
                 return false;
             }
