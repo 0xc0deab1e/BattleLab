@@ -358,7 +358,7 @@ try {
         if (target) await page.locator(`[data-target-id=\"${target}\"]`).check();
         await button('행동 제출').click();
         await page.waitForFunction(previous => document.querySelector('[data-testid="playback-position"]')?.dataset.owner !== previous, previous);
-        if (nextActor) await page.locator('.action-panel h3').filter({ hasText: new RegExp('^' + nextActor + ' ?') }).waitFor();
+        if (nextActor) await page.locator(`.decision-heading[data-actor-id="${nextActor}"]`).waitFor();
     };
     await boundary('root');
     const baselineLayout = await layout(page);

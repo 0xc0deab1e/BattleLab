@@ -41,7 +41,7 @@ export function ExperimentalEquipment({ participant, unit, catalog, registeredOu
     return <section aria-label="실험용 장비 효과">
         {current.imported && <p className="muted">전투에 적용할 장비 효과만 변경합니다. 가져온 장비와 조립 스탯은 그대로입니다.</p>}
         {families.length > 0 && <div className="builder-fields">
-            <label>전용장비<select value={chosen?.base ?? (selected.length ? 'multiple' : '')} onChange={event => {
+            <label>전용장비<select aria-label="전용장비" value={chosen?.base ?? (selected.length ? 'multiple' : '')} onChange={event => {
                 const family = families.find(row => row.base === event.target.value);
                 const previous = family && exclusiveRank(current, family);
                 patch(setExclusive(current, families, family, family ? previous ?? { enhancement: 0 } : undefined));
@@ -51,14 +51,14 @@ export function ExperimentalEquipment({ participant, unit, catalog, registeredOu
                 {families.map(row => <option key={row.base} value={row.base}>{loaded.get(row.base)?.displayName ??
                     (row.base === 'lisha-ee' && current.definition === 'core-fusion-lisha' ? '리샤 전용장비' : '전용장비 장착')}</option>)}
             </select></label>
-            {chosen && <label>전용장비 강화<select value={rank?.enhancement ?? ''} onChange={event => {
+            {chosen && <label>전용장비 강화<select aria-label="전용장비 강화" value={rank?.enhancement ?? ''} onChange={event => {
                 patch(setExclusive(current, families, chosen, { ...rank, enhancement: parseRank(event.target.value, 0) }));
             }}>
                 <option value="">미확인 · 기본 효과만</option>
                 {[...Array.from({ length: 11 }, (_, i) => i), ...legacyRank].map(i => <option value={i} key={i}>+{i}</option>)}
             </select></label>}
         </div>}
-        <div className="builder-fields"><label>탈리스만<select value={talismanId ?? (talisman.length ? 'multiple' : '')} onChange={event => {
+        <div className="builder-fields"><label>탈리스만<select aria-label="탈리스만" value={talismanId ?? (talisman.length ? 'multiple' : '')} onChange={event => {
             const id = event.target.value || undefined;
             patch(setSharedEquipment(current, talismans, id, id ? current.equipmentRanks?.[id] ??
                 current.equipmentBaseline?.equipmentRanks?.[id] : undefined));

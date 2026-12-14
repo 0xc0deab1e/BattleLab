@@ -1,3 +1,4 @@
+import { missingAssembledStats } from './draft';
 import { useCallback, useRef, useState } from 'react';
 import { importVersionSchema, outerplaneImportLimits, type ImportRequest, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 import { readIndex } from '../content-library/library';
@@ -45,6 +46,7 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
     const {controls, matching} = useCharacterFilters(list);
     const [growth, setGrowth] = useState('');
     const visible = matching.filter(r=>!growth||String(r.character.progress?.displayStars)===growth);
+    const missingStats = row?.stats ? missingAssembledStats(row.stats) : [];
     const selectedHidden = !!row && !visible.some(r=>r.character.position===row.position);
     const addToSides = destinations.map(dest => ({side:dest.label,canAdd:dest.canAdd,
         add:(character:OwnedCharacter,version:OuterplaneImport['version'],allowPartial:boolean)=>add(character,version,allowPartial,dest.id)}));
@@ -195,11 +197,12 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
             {row.stats && row.skillLevels.some(value => value === null) && <p className="notice">
                 미확인 스킬 단계는 편성에서 실험값으로 정할 수 있습니다. 입력하지 않은 스킬의 기본 Lv 1은 계정 단계가 아닙니다.
             </p>}
+            {missingStats.length > 0 && <p className="notice" role="note">편성에 필요한 조립 스탯이 없습니다: {missingStats.join(', ')}.</p>}
             <div className="builder-tools">
             <Button size="compact" variant="outline" disabled={disabled || exporting || !row.contentId || !row.progress || !row.stats ||
                 row.skillLevels.some(value => value === null || value < 1 || value > 5)}
                 onClick={() => void exportCard()}>선택 캐릭터 조립 카드 내보내기</Button>
-            {addToSides.map(dest => <Button key={dest.side} size="compact" disabled={disabled || !dest.canAdd || !row.contentId || !row.progress || !row.stats ||
+            {addToSides.map(dest => <Button key={dest.side} size="compact" disabled={disabled || !dest.canAdd || missingStats.length > 0 || !row.contentId || !row.progress || !row.stats ||
                 row.skillLevels.some(value => value !== null && (value < 1 || value > 5)) ||
                 ((!row.complete || row.skillLevels.some(value => value === null)) && !partial)}
                 onClick={() => dest.add(row, result.version, partial)}>{dest.side}에 보유 캐릭터 추가</Button>)}

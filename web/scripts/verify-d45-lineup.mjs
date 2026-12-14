@@ -17,6 +17,11 @@ try {
     const button = (name, at=page)=>at.getByRole('button',{name,exact:true});
     const draft = () => page.evaluate(()=>JSON.parse(sessionStorage.getItem('battlelab.builder.v1')));
     const count = n => page.waitForFunction(n=>JSON.parse(sessionStorage.getItem('battlelab.builder.v1'))?.participants.length===n,n);
+    await page.addInitScript(() => {
+        if (!sessionStorage.getItem('battlelab.workspace.v1')) sessionStorage.setItem('battlelab.workspace.v1', JSON.stringify({
+            version:1, fixture:'', documents:[{file:'d45.battle', source:''}], active:0, theme:'dark', last:null, branches:[]
+        }));
+    });
     await page.goto(dev.resolvedUrls.local[0]);
     await button('시나리오 빌더').click();
     await button('새 편성').click();
@@ -57,11 +62,12 @@ try {
         dataVersion:{schema:1,resource:'synthetic',hash:'d45'},content:{pack:'outerplane',version,definition:'santa-sweetheart-luna'},
         identity:{definitionId:2000001,effectiveDefinitionId:2000001,fusionDefinitionId:null},
         progress:{earnedLevel:60,effectiveLevel:60,maximumLevel:100,transcendence:3,displayStars:3,plusSteps:0},
-        stats:{attack:'140',defense:'100',max_hp:'5000',speed:'198'},skillLevels:[null,null,null],levels:{},effects:[],complete:true,diagnosticCount:0};
+        stats:{attack:'140',defense:'100',max_hp:'5000',speed:'198',critical_rate:'0',critical_damage:'1.5',
+            effectiveness:'0',resilience:'0',penetration:'0',damage_increase:'0',damage_reduction:'0',critical_damage_reduction:'0'},skillLevels:[null,null,null],levels:{},effects:[],complete:true,diagnosticCount:0};
     const file=(name,data)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
     await cardInput.setInputFiles([file('trial-a.json',single),file('trial-b.json',{...single,stats:{...single.stats,speed:'201'}}),file('invalid.json',{...single,version:9})]);
     const cards=modal.getByLabel('등록한 조립 카드',{exact:true});
-    await cards.locator('option').nth(1).waitFor();
+    await cards.locator('option').nth(1).waitFor({state:'attached'});
     await modal.getByRole('alert').getByText(/invalid.json/).waitFor();
     assert(await modal.isVisible());
     assert(await button('아군에 조립 카드 추가',modal).isDisabled());
@@ -75,7 +81,10 @@ try {
     assert(await button('산타 걸프렌드 루나 적군에 추가',modal).isEnabled());
     await button('가져오기 닫기',modal).click();
     await button('전투 시작').click();
-    await page.getByTestId('unit-fighter-1').waitFor();
+    await page.getByTestId('unit-fighter-1').waitFor().catch(async error=>{
+        console.error(await page.getByRole('alert').allTextContents(), errors);
+        throw error;
+    });
     if(screenshots)await page.screenshot({path:screenshots+'/d45-battle.png'});
     await page.reload();
     await button('시나리오 빌더').click();

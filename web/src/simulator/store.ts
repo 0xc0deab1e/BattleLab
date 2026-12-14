@@ -58,6 +58,9 @@ function frame(data: Data, base?: Snapshot): Live {
 export function makeStore(storage?: Storage, factory: Factory = defaultExecutionClient) {
     let client: ReturnType<Factory> | undefined;
     let abandonHandles = false;
+    // The outer operation remains busy, but long replays should not render the
+    // entire battle UI for each internal Runtime request and retained handle.
+    let replayMetrics: { last?: Metrics } | undefined;
     const saved = restore(storage);
     const recorded = restoreKifu(storage);
     let epoch = 0;
@@ -104,7 +107,7 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
         if (current().worker !== 'ready') set({ worker: 'loading' });
         try {
             const reply = await host.request(request);
-            if (token === epoch) set({ worker: 'ready' });
+            if (token === epoch && current().worker !== 'ready') set({ worker: 'ready' });
             return reply;
         } catch (error) {
             const failure = executionFailure(host.location, request, error);
@@ -157,7 +160,9 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
             throw new ExecutionFailure('account_transfer_required', '서버로 계정 파일과 인벤토리를 보내려면 실행 위치 설정에서 전송을 허용하거나 브라우저 WASM을 선택하세요.', false);
         const reply = await requestOnHost(request, token);
         if (token !== epoch) return;
-        set({ metrics: { operation: request.op, engine: reply.engine, timing: reply.timing } });
+        const metrics = { operation: request.op, engine: reply.engine, timing: reply.timing };
+        if (replayMetrics) replayMetrics.last = metrics;
+        else set({ metrics });
         if (reply.response.ok) return reply.response.data;
         const error = reply.response.error;
         if (error.code === 'unknown_handle' && (request.op === 'advance' || request.op === 'submit' || request.op === 'inspect')) {
@@ -208,6 +213,9 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
     async function restoreAt(record: Kifu, cursor: Cursor, token: number, revised?: Document[], planned?: RecordedAction[],
         viewOnly = false, accept = () => true, compatibility?: { engine?: string; verifyOnly?: boolean },
         capture?: (value: Kifu) => void) {
+        const coalesced: { last?: Metrics } = {};
+        const previousMetrics = replayMetrics;
+        replayMetrics = coalesced;
         const owned = ids(current());
         const track = ({ live }: SourceFrame) => {
             if (live.simulation) owned.add(live.simulation);
@@ -291,7 +299,14 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 view && exists(view.path) && exists(view.cursor.owner) ? view : null);
             return true;
         } finally {
-            await release(owned, token);
+            try { await release(owned, token); }
+            finally {
+                replayMetrics = previousMetrics;
+                if (token === epoch && coalesced.last) {
+                    if (previousMetrics) previousMetrics.last = coalesced.last;
+                    else set({ metrics: coalesced.last });
+                }
+            }
         }
     }
     function readView(record: Kifu) {

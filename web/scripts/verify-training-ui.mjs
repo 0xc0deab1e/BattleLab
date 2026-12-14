@@ -77,6 +77,12 @@ export async function verifyTrainingUi(browser, url, location = 'wasm') {
         const gearEdited = (await readDraft()).participants[2];
         assert.deepEqual(gearEdited.stats, imported.stats);
         assert.deepEqual(gearEdited.imported, imported.imported);
+        assert.deepEqual(gearEdited, imported);
+        await equipmentPanel.getByLabel('전용장비', { exact: true }).selectOption('santa-sweetheart-luna-ee');
+        await equipmentPanel.getByLabel('전용장비 강화', { exact: true }).selectOption('10');
+        await equipmentPanel.getByLabel(/Mage's Charm 성급/).fill('5');
+        await equipmentPanel.getByLabel(/Mage's Charm 강화/).fill('9');
+        assert.deepEqual((await readDraft()).participants[2].equipmentRanks['talisman-mages-charm'], { stars:5, enhancement:9 });
         await equipmentPanel.getByRole('button', { name: '장비 조건 원복', exact: true }).click();
         assert.deepEqual((await readDraft()).participants[2], imported);
         const skillPanel = page.getByRole('region', { name: '조립 참가자의 실험 스킬 강화' });

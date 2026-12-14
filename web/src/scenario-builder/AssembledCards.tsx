@@ -1,3 +1,4 @@
+import { missingAssembledStats } from './draft';
 import { useEffect, useRef, useState } from 'react';
 import { type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 import { readIndex } from '../content-library/library';
@@ -64,6 +65,7 @@ export function AssembledCards({ busy, canAdd, side, add, addToSides }: Destinat
     const current = cards.find(row => row.id === selected) ?? cards[0];
     const currentDefinition = current && catalog.get(current.card.content.definition);
     const missingSkills = current?.card.skillLevels.some(level => level === null);
+    const missingStats = current ? missingAssembledStats(current.card.stats) : [];
     const partial = !!current && (!current.card.complete || missingSkills);
     const mismatch = current && currentDefinition && current.card.content.version !== currentDefinition.contentVersion;
     const partialKey = current ? current.id + ':' + current.card.complete + ':' + current.card.skillLevels.join() : '';
@@ -168,12 +170,13 @@ export function AssembledCards({ busy, canAdd, side, add, addToSides }: Destinat
                 <input type="checkbox" checked={allowVersion} onChange={event => setVersionConsent(event.target.checked ? versionKey : '')}/>
                 현재 도감은 {currentDefinition.contentVersion}입니다. 이전 버전과 동일한 실행 결과가 보장되지 않음을 확인했습니다.
             </label>}
+            {missingStats.length > 0 && <p className="notice" role="note">전투에 필요한 조립 스탯이 없습니다: {missingStats.join(', ')}. 카드를 다시 조립해 주세요.</p>}
             {partial && <label className="model-check">
                 <input type="checkbox" checked={allowPartial} onChange={event => setPartialConsent(event.target.checked ? partialKey : '')}/>이 카드의 부분 계산 사용{missingSkills ? ' · 미확인 스킬은 편성에서 실험용으로 설정할 수 있습니다.' : ''}
             </label>}
             <div className="builder-tools">
                 {destinations.map(destination => <Button key={destination.side} size="compact"
-                    disabled={busy || loading || !destination.canAdd || !currentDefinition || (partial && !allowPartial) || (mismatch && !allowVersion)}
+                    disabled={busy || loading || !destination.canAdd || !currentDefinition || missingStats.length > 0 || (partial && !allowPartial) || (mismatch && !allowVersion)}
                     onClick={() => currentDefinition && destination.add(cardCharacter(current.card, currentDefinition.name), current.card.dataVersion, allowPartial)}>
                     {destination.side}에 조립 카드 추가
                 </Button>)}
