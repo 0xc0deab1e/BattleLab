@@ -12,7 +12,7 @@ import { profilingFixtures, workSummary } from './profiling-fixtures.mjs';
 const { values } = parseArgs({ options: {
     samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' },
     export: { type: 'string' }, extended: { type: 'boolean' }, http: { type: 'boolean' },
-    profiling: { type: 'boolean' }, case: { type: 'string', multiple: true }
+    profiling: { type: 'boolean' }, 'exact-profile': { type: 'boolean' }, case: { type: 'string', multiple: true }
 } });
 const samples = Number(values.samples), warmup = Number(values.warmup);
 assert(Number.isInteger(samples) && samples >= 3 && samples <= 40, 'Expected 3–40 samples');
@@ -32,6 +32,21 @@ const fixtures = await withManifest(async schema => {
             source: files.get(schema.assetPath(pack, scenario.file)).toString('utf8')
         }];
     };
+    if (values['exact-profile']) {
+        const fixtures = await profilingFixtures(docs);
+        const selected = fixtures.filter(({ id }) => id.startsWith('exact-'));
+        const documents = docs('d16-ame-delta-polar-loop');
+        const request = {
+            op: 'analyze_conditions', mode: 'exact', documents, horizon: { maxDepth: 7 },
+            budget: { maxNodes: 4096, maxAttempts: 256, maxSplits: 32 },
+            goals: [{ name: 'Luna AP', condition: { kind: 'compare',
+                metric: { kind: 'state', field: 'ap', actorId: 'luna' }, operator: 'gte', value: 51 } }]
+        };
+        return [...selected, { id: 'exact-polar', request }, {
+            id: 'exact-polar-capped', request: { ...request,
+                budget: { ...request.budget, maxAttempts: 96, maxSplits: 8 } }
+        }];
+    }
     if (values.profiling) return profilingFixtures(docs);
     const goal = (actorId, skillId, minimum = 1) => ({ name: skillId, event: 'skill_used', actorId, skillId, minimum });
     const probe = (id, depth, mode, documents, goal) =>
@@ -138,7 +153,9 @@ async function compareHosts(fixtures) {
                     ...worker.response.timings, interopMs: worker.interopMs,
                     decodeMs: worker.decodeMs, bytes: worker.bytes };
                 const httpTiming = http && { ...http.timing, ...http.response.timings };
-                if (values.profiling && index === -warmup) first = { native: nativeTiming, wasm: wasmTiming, http: httpTiming };
+                if ((values.profiling || values['exact-profile']) && index === -warmup) {
+                    first = { native: nativeTiming, wasm: wasmTiming, http: httpTiming };
+                }
                 if (index < 0) continue;
                 nativeRows.push(nativeTiming);
                 wasmRows.push(wasmTiming);
