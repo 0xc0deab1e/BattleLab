@@ -31,8 +31,7 @@ public static class StatAssembly
         if (character.Experience is not { } xp || character.LimitBreak is not { } step ||
             character.Transcendence is not { } star)
             return Result(null, null, definition.Identity.Id);
-        var cap = step == 0 ? new LevelCap(100, 0) :
-            tables.LevelCaps.GetValueOrDefault($"{definition.Identity.BirthStars}|{step}");
+        var cap = tables.CharacterLevelCap(definition.Identity, step);
         if (cap is null)
         {
             Issue("unknown-limit-break", path);

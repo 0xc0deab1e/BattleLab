@@ -53,6 +53,8 @@ public sealed class StaticData
     internal (int Count, int Level)[] ArchiveThresholds { get; init; } = [];
     public CharacterIdentity? FindCharacter(int id) => Characters.GetValueOrDefault(id)?.Identity;
     public EquipmentIdentity? FindEquipment(int id) => Equipment.GetValueOrDefault(id)?.Identity;
+    internal LevelCap? CharacterLevelCap(CharacterIdentity character, int stage) => stage == 0
+        ? new LevelCap(100, 0) : LevelCaps.GetValueOrDefault($"{character.BirthStars}|{stage}");
     public int? EnhancementLevel(ItemInstance item)
     {
         if (!Equipment.TryGetValue(item.DefinitionId, out var definition) ||

@@ -1,0 +1,44 @@
+# OUTERPLANE 유효 스펙 공간: 1차 검증
+
+[#425](https://github.com/0xc0deab1e/BattleLab/issues/425) · [기계 판독 감사표](data/OUTERPLANE_SPEC_SPACE.json) · [기존 Import 및 조립](OUTERPLANE_IMPORT.md)
+
+스탯을 **계산할 수 있음**, 확인된 규칙에 **위배됨**, 인게임에서 **획득 가능한 조합임**은 서로 다른 판정이다. 이번 검증은 두 번째를 일부 자동화한다. 오류가 없어도 상태는 `Undetermined`다. 수치별 독립 최대값을 합치거나, 확인 불가를 비용 0·도달 가능으로 바꾸지 않는다.
+
+## 자료 및 재사용
+
+- BattleLab 기준: `39438b910481a72c2be0f31479be35c73a49019b`. Import, StaticData, StatAssembly, GearAssembly, StatMath와 기존 장비 탐색 경로를 대조했다. 기존 계산과 기본 Import 동작은 유지한다.
+- [Gear Solver 기준 커밋](https://github.com/Sevih/gear-solver/tree/abbd3d93ac816b162ebfa28b929e51757c11aa44), derived 스키마 2, GV 1.11.802, `9e04e03d6be5`: 정적 데이터는 [동기화 스크립트](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/sync.mjs)로 공급한다. 정적 정의를 읽는 현재 BattleLab 조립기를 재사용하되, upstream의 누락값 기본값을 관측으로 승격하지 않는다. 이번에 원본 `options.json` 1,704개와 `buffs.json` 174개 키의 참조를 대조한 결과 dangling `buffId`는 0이었다. GV 1.11.801의 [D25 기록](OUTERPLANE_D25_LOCAL_SNAPSHOT.md)과 다른 결과이며, GV802 전체 Import 성공을 뜻하지 않는다.
+- Gear Solver에서 재배포 라이선스를 확인하지 못했으므로 소스·테스트·파생 데이터를 복사하지 않았다. [Outerpedia 코드의 MIT](https://github.com/Sevih/outerpedia/blob/main/LICENSE)도 게임 표, 이미지, 원본에 대한 포괄적 재배포 허가로 해석하지 않는다. 아래 비교는 외부 코드 실행 또는 별도로 작성한 합성 입력을 사용한다.
+- [공식 특이점 안내](https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/)와 [공식 재련·특이점 확률 안내](https://outerplane.helpshift.com/hc/en/4-outerplane/faq/36-in-game-equipment-reforge-and-rico-s-supply-shop-and-singularity-enhancement-15-option-probabilities-1779770763/)는 일반 장비를 혼돈 장비와 구분한다. 일반 장비의 활성화에는 최대 강화와 최대 재련이 필요하고, 활성화 직후 주옵션이 증가하며 재련 기회가 3회 추가된다. 이후 +15까지의 강화에는 확률과 별도 효과가 있다. Gear Solver의 [`ascended10` 투영](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/apps/renderer/src/lib/solver/engine.ts)은 주옵션 계산에서는 미활성 ceiling을 사용하면서 재련 여유는 추가한다. 이는 편의상 만든 탐색 후보이며, 실제 활성화된 +10 장비의 관측값으로 사용할 수 없다.
+- 특정 [트랜스톤·상점·특이점 확률](https://outerplane.helpshift.com/hc/en/4-outerplane/faq/36-in-game-equipment-reforge-and-rico-s-supply-shop-and-singularity-enhancement-15-option-probabilities-1779770763/)을 전체 출처에 적용하지 않는다. [차원 공급 공식 안내](https://annoucements.outerplane.vagames.co.kr/2026/08/24/0825pnkr/) 역시 일반 재련과 다른 획득 경로의 조합을 제시한다. 예를 들어 특정 트랜스톤의 초기 Lv4 제한은 모든 보상 장비의 제한이 아니다.
+- [Gear Solver 탐색 문서](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/docs/solver.md)의 후보 필터, Top% 축소, 조합 검사, 참조 전수 열거 대조는 탐색 검증의 참고가 된다. Top%=100도 필터를 통과한 보유 후보 공간 안에서만 전수 비교다. 미래 성장·획득, 계정 비용, 상대의 미공개 스펙과는 별도 문제다.
+
+Gear Solver의 이 버전 `enhance.json`에서 보석 슬롯 기본 1/2/3/4개와 전용·탈리스만 +5의 추가 슬롯, 성급별 재련 예산 및 활성화 +3이 확인된다. 이는 프로젝트의 파생 표를 읽은 결과이며, 누락 시 fallback 값을 가져오거나 전체 보석·장비 조합을 확정하지 않는다. 특히 원시 `SmeltingCount`와 현재 부옵션의 합계 `Σ(Level−BaseLevel)`를 같다고 가정하지 않는다. 새 줄이 열리는 재련의 카운터 의미를 별도 관측한다.
+
+## 사용 경계
+
+`BattleLab.Outerplane.SpecSpace.Validate(tables, character, gear, effectiveLevel, gearRules)`는 입력 테이블 버전, 거부 여부와 진단을 반환한다. 규칙 검사는 현재 스탯 조립의 선택적 전처리이며 Runtime·DSL을 변경하지 않는다.
+
+- 기본 `TableOnly`: 같은 인스턴스나 슬롯의 중복, 음수 카운터, 비활성 특이점에서 양의 레벨, 알려진 옵션의 역전된 틱, 조립 범위 밖 일반 스킬과 유효 레벨을 검사한다. 알 수 없는 정의나 계산표는 미확인이다. 레벨 상한·강화 해석·틱 산술은 기존 함수에 위임한다.
+- `OrdinaryReforge2026`: 호출자가 해당 인스턴스가 공식 일반 재련 규칙의 범위라고 밝힌 경우에만 적용한다. 보석은 재련 줄로 세지 않고 주옵션과 동일한 부옵션, 동일 타입의 복수 부옵션, 4줄 또는 6칸(원시 레벨 5) 초과, 일반 장비 범위 밖의 일부 특수 슬롯 활성화, +15 초과를 거부한다. 타입의 정규화는 `(Stat, Apply)`를 사용한다. 원본 미확인, 전체 제약 및 성장 이력은 남는다. 혼돈·전용·탈리스만을 임의로 일반 장비로 분류하지 않는다.
+- 기존 보유 장비 배정은 그대로 실행한다. 미래 장비/성장 최적화, 상대 추정, 실현 가능한 공간의 특이점 탐색은 **각자 사용하는 범위의 추가 검증**을 선행 조건으로 삼는다. 합성·가설 입력의 알고리즘 연구는 차단하지 않는다.
+
+## 재현 및 실게임 관측 계획
+
+독립 주옵션 대조는 Node.js 24와 .NET 11에서 실행한다. Gear Solver를 별도로 체크아웃하고 아래 명령에 경로를 넘긴다. 외부 함수와 동일한 합성 값·원본 계수를 BattleLab에 입력하며, 현재 커밋/버전이 다르거나 결과가 다르면 실패한다. 기준 버전에서 평탄 주옵션 510건(+0~+10, 돌파 0~4, 활성화 및 특이점 0~5)이 일치했다. 이는 조립 함수의 동치이며 실게임 획득 가능성이나 비율·세트·보석 합성 전체의 동치를 입증하지 않는다.
+
+```sh
+node tools/outerplane/compare-spec-main-option.mjs /path/to/gear-solver
+```
+
+
+`dotnet test tests/BattleLab.Outerplane.Tests`로 조립 회귀 및 새 검증을 실행한다. Ground truth를 어느 구현에도 부여하지 않는다.
+
+| 관측·대조 | 준비 및 기록 | 판정 |
+| --- | --- | --- |
+| 강화·돌파·특이점 | 동일한 6성 일반 무기 한 개를 고정, +9 → +10 → 최대 재련 → 활성화 직후 → +11 → +15 순서로 전후 주옵션, 남은 재련 횟수, XP·골드·소모품을 기록 | 활성화 직후 주옵션 변화와 두 구현의 차이를 분리; 단계별 난수·비용을 추측하지 않음 |
+| 재련·보석·세트 | 평범한 장비와 별도 출처 보상 장비를 분리. 원래/현재 줄 레벨, 보석을 따로 기록. 같은 세트 돌파 [4,4,3,3]으로 2·4세트 전후 스탯과 전투 효과 기록 | 타입·평탄/비율·표시 레벨과 0부터 시작하는 원시 틱을 구분. 혼합 세트와 확률 분기를 별도 확인 |
+| 캐릭터 성장 | 장비 없는 동일 캐릭터를 Lv99/100/101 등 진화·돌파 경계 전후로 비교. 표시별과 내부 초월 랭크, 획득/싱크로 레벨, 도감·기아스·융합·호감도·전용장비를 하나씩 고정 또는 토글 | 전투 전 표시 HP/공격/방어/속도와 비율 스탯을 기록. 실게임 표시, 계산 순서, 적용 단위, 절삭의 차이를 따로 체크 |
+| 코드 간 동일 입력 | Gear Solver의 테스트와 BattleLab의 명시적 동일 리소스 버전·장비 옵션·성장 상태 사용. 누락된 초월·레벨·도감에 최대 기본값을 사용하지 않음 | 주옵션 float32 단위 누적, 미장착 캐릭터, 2·4세트 따로 대조. 설명되지 않는 차이는 어느 쪽도 정답으로 고정하지 않음 |
+
+게임 버전과 촬영 단계만 보존하고 계정 원본·식별자·인벤토리는 커밋하지 않는다. 현재 근거로 **전체 장비와 캐릭터 조합의 달성 가능한 스탯 범위**, 비용 그래프, 강화 선행 조건의 일괄 증명 및 실제 게임 수치 동치는 완성되지 않았다. Chaos `SpecialOptionID`와 이전 `SingularityOptionID`의 버전 중립적 별칭도 추가하지 않았다. 원본 상태와 비용이 확보된 뒤 정책 설계 및 Runtime/탐색 요구를 #425에서 범위별로 분리한다.
