@@ -45,6 +45,8 @@ public sealed class SpecGearSpaceTests
         before[0] = new(3,6);
         Assert.That(SpecGearSpace.CheckTransistone(before, after, 6, 0).Status,
             Is.EqualTo(SpecConstraintStatus.Undetermined));
+        Assert.That(SpecGearSpace.CheckTransistone(Lines(4,4,3,3), Lines(4,4,3,3), 6, 0).Status,
+            Is.EqualTo(SpecConstraintStatus.Undetermined), "reroll of the existing special rank4 is not known");
         Assert.That(SpecGearSpace.CheckTransistone(Lines(4,4,3,3), Lines(4,4,2,3), 6, 2).Status,
             Is.EqualTo(SpecConstraintStatus.ConformsToCheckedRules), "unchanged reward exceptions remain");
     }
@@ -75,5 +77,19 @@ public sealed class SpecGearSpaceTests
         Assert.That(SpecGearSpace.GemSlotsAt(tables, 206, 0), Is.EqualTo(2));
         Assert.That(SpecGearSpace.GemSlotsAt(tables, 206, 1), Is.EqualTo(3));
         Assert.That(SpecGearSpace.GemSlotsAt(tables, 201, 1), Is.Null);
+    }
+    [Test]
+    public void ActivationIncludesItsRawMultiplierBeforeAnyAdditionalLevels()
+    {
+        var files = Fixture.Input();
+        files["equipment.json"] = """{"201":{"slot":"weapon","grade":"unique","star":6}}""";
+        files["enhance.json"] = files["enhance.json"].Replace(
+            "\"weapon|test|5\":[0,100,200]", "\"weapon|unique|6\":[0,100,200,300,400,500,600,700,800,900,1000]");
+        var tables = StaticImport.Read(files.GetValueOrDefault, Fixture.Version).Value!;
+        var normal = SpecGearSpace.ProjectMain(tables, 201, 11, 10, 0);
+        var activated = SpecGearSpace.ProjectMain(tables, 201, 11, 10, 0, singularitySteps: 0);
+        Assert.That(normal?.PerSegmentRaw, Is.EqualTo(200));
+        Assert.That(activated?.PerSegmentRaw, Is.EqualTo(206));
+        Assert.That(SpecGearSpace.ProjectMain(tables, 201, 11, 9, 0, singularitySteps: 0), Is.Null);
     }
 }

@@ -150,9 +150,15 @@ public static class SpecGearSpace
         if (shape.Status == SpecConstraintStatus.ViolatesCheckedRules) return shape;
         if (before.Count != 4 || after.Count != 4)
             return new(SpecConstraintStatus.Undetermined, ["transistone-requires-matched-rows"], null, budget);
-        if (changedRow is { } selected && (after[selected].Initial > 4 ||
-            (after[selected].Initial == 4 && after.Where((_, i) => i != selected).Any(l => l.Initial >= 4))))
-            return new(SpecConstraintStatus.ViolatesCheckedRules, ["individual-transistone-added-ineligible-rank4"], shape.Increments, budget);
+        if (changedRow is { } selected)
+        {
+            if (after[selected].Initial > 4)
+                return new(SpecConstraintStatus.ViolatesCheckedRules, ["individual-transistone-ineligible-rank"], shape.Increments, budget);
+            if (after[selected].Initial == 4 && after.Where((_, i) => i != selected).Any(l => l.Initial >= 4))
+                return before[selected].Initial == 4
+                    ? new(SpecConstraintStatus.Undetermined, ["transistone-existing-reward-rank4-not-modeled"], shape.Increments, budget)
+                    : new(SpecConstraintStatus.ViolatesCheckedRules, ["individual-transistone-added-ineligible-rank4"], shape.Increments, budget);
+        }
         var unverifiedOverflow = false;
         for (var i = 0; i < 4; i++)
         {
