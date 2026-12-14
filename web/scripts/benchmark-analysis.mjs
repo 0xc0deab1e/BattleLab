@@ -7,10 +7,12 @@ import { chromium } from 'playwright';
 import { loadLibrary, withManifest } from './library-assets.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 import { browserHost } from './execution-hosts.mjs';
+import { profilingFixtures, workSummary } from './profiling-fixtures.mjs';
 
 const { values } = parseArgs({ options: {
     samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' },
-    export: { type: 'string' }, extended: { type: 'boolean' }, http: { type: 'boolean' }
+    export: { type: 'string' }, extended: { type: 'boolean' }, http: { type: 'boolean' },
+    profiling: { type: 'boolean' }, case: { type: 'string', multiple: true }
 } });
 const samples = Number(values.samples), warmup = Number(values.warmup);
 assert(Number.isInteger(samples) && samples >= 3 && samples <= 40, 'Expected 3–40 samples');
@@ -30,6 +32,7 @@ const fixtures = await withManifest(async schema => {
             source: files.get(schema.assetPath(pack, scenario.file)).toString('utf8')
         }];
     };
+    if (values.profiling) return profilingFixtures(docs);
     const goal = (actorId, skillId, minimum = 1) => ({ name: skillId, event: 'skill_used', actorId, skillId, minimum });
     const probe = (id, depth, mode, documents, goal) =>
         ({ id, request: { op: 'diagnose_analysis', mode, depth, documents, goals: [goal] } });
@@ -50,8 +53,12 @@ if (values.extended) {
     }
 }
 
-if (values.export) await writeFile(values.export, JSON.stringify(fixtures));
-else await compareHosts(fixtures);
+const selected = values.case ? fixtures.filter(({ id }) => values.case.includes(id)) : fixtures;
+if (values.case) {
+    for (const id of values.case) assert(selected.some(row => row.id === id), `Unknown fixture ${id}`);
+}
+if (values.export) await writeFile(values.export, JSON.stringify(selected));
+else await compareHosts(selected);
 
 function summary(rows) {
     const result = {};
@@ -95,6 +102,7 @@ async function compareHosts(fixtures) {
         const results = [];
         for (const { id, request } of fixtures) {
             let expected;
+            let first;
             const nativeRows = [], wasmRows = [], httpRows = [];
             for (let index = -warmup; index < samples; index++) {
                 async function onNative() {
@@ -116,7 +124,7 @@ async function compareHosts(fixtures) {
                 const data = response => {
                     assert(response.ok, JSON.stringify(response.error));
                     const { engine, ...comparable } = response.data;
-                    assert(engine);
+                    if (!['batch', 'analyze_turn_order'].includes(request.op)) assert(engine);
                     return comparable;
                 };
                 const actual = data(host.response);
@@ -124,19 +132,23 @@ async function compareHosts(fixtures) {
                 if (http) assert.deepEqual(data(http.response), actual, id);
                 if (expected) assert.deepEqual(actual, expected, id);
                 else expected = actual;
-                if (index < 0) continue;
-                nativeRows.push({ roundTripMs: host.roundTripMs, runtimeMs: host.response.runtimeMs,
-                    ...host.response.timings });
-                wasmRows.push({ roundTripMs: worker.roundTripMs, runtimeMs: worker.response.runtimeMs,
+                const nativeTiming = { roundTripMs: host.roundTripMs, runtimeMs: host.response.runtimeMs,
+                    ...host.response.timings };
+                const wasmTiming = { roundTripMs: worker.roundTripMs, runtimeMs: worker.response.runtimeMs,
                     ...worker.response.timings, interopMs: worker.interopMs,
-                    decodeMs: worker.decodeMs, bytes: worker.bytes });
-                if (http) httpRows.push({ ...http.timing, ...http.response.timings });
+                    decodeMs: worker.decodeMs, bytes: worker.bytes };
+                const httpTiming = http && { ...http.timing, ...http.response.timings };
+                if (values.profiling && index === -warmup) first = { native: nativeTiming, wasm: wasmTiming, http: httpTiming };
+                if (index < 0) continue;
+                nativeRows.push(nativeTiming);
+                wasmRows.push(wasmTiming);
+                if (httpTiming) httpRows.push(httpTiming);
             }
             const work = expected.candidates?.map(({ evidence }) => ({
                 kind: evidence.kind, samples: evidence.samples?.length, attempts: evidence.attempts,
                 choiceNodes: evidence.choiceNodes, splits: evidence.splits
             }));
-            results.push({ id, statistics: expected.statistics, counterexamples: expected.counterexamples?.length,
+            results.push({ id, ...(values.profiling ? workSummary(expected) : {}), first, statistics: expected.statistics, counterexamples: expected.counterexamples?.length,
                 assignmentNodes: expected.assignmentNodes, work,
                 native: summary(nativeRows), wasm: summary(wasmRows), http: httpRows.length ? summary(httpRows) : undefined });
         }
