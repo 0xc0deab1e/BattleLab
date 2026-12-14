@@ -8,8 +8,15 @@ on:
     branches: [main]
   merge_group:
     types: [checks_requested]
+  schedule:
+    - cron: '37 19 * * 0'
   workflow_dispatch:
     inputs:
+      profile:
+        description: Select the verification profile (default full)
+        type: choice
+        options: [full, wasm-publish, parity, research]
+        default: full
       verify_ui:
         description: Run extended browser UI regression
         type: boolean
@@ -19,12 +26,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: battlelab-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Do not coalesce main pushes: every before..after range must be checked.
+  group: battlelab-ci-${{ github.event_name }}-${{ github.event_name == 'push' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
-    name: Build and verify
+    # A manual partial run on a PR branch must not report the required check.
+    name: ${{ github.event_name == 'workflow_dispatch' && format('Verify (manual {0})', inputs.profile) || github.event_name == 'schedule' && 'Verify (scheduled full)' || 'Build and verify' }}
     # Playwright 1.58 does not support Ubuntu 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -39,27 +48,62 @@ jobs:
           persist-credentials: false
 
       - name: Test change impact selection
-        run: python3 -m unittest discover -s tools/ci -p 'test_impact.py'
+        run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
       - name: Select and explain verification scope
         id: impact
+        env:
+          EXTENDED_UI: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_ui }}
         run: python3 tools/ci/impact.py
       - name: Verify independent dev launcher
-        if: steps.impact.outputs.launcher != 'false'
+        if: steps.impact.outputs.launcher == 'true'
         run: bash tools/ci/verify-dev.sh
 
       - uses: actions/setup-dotnet@v4
-        if: steps.impact.outputs.runtime != 'false' || steps.impact.outputs.native != 'false'
+        if: steps.impact.outputs.dotnet == 'true'
         with:
           dotnet-version: '11.0.x'
       - uses: actions/setup-node@v4
-        if: steps.impact.outputs.runtime != 'false'
+        if: steps.impact.outputs.npm == 'true'
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-node@v4
+        if: steps.impact.outputs.node == 'true' && steps.impact.outputs.npm == 'false'
+        with:
+          node-version: '22'
+
+      - name: Verify research result files
+        if: steps.impact.outputs.research_results == 'true'
+        run: python3 tools/ci/verify_research.py
+      - name: Parse JavaScript research scripts without running experiments
+        if: steps.impact.outputs.research_js == 'true'
+        run: |
+          for script in benchmarks/*.mjs; do
+            [[ -f "$script" ]] || continue
+            node --check "$script"
+          done
+      - name: Parse F# research scripts without running experiments
+        if: steps.impact.outputs.research_fsharp == 'true'
+        run: |
+          shopt -s nullglob
+          scripts=(benchmarks/*.fsx)
+          if (( ${#scripts[@]} )); then
+            dotnet fsi --exec tools/ci/verify-research-syntax.fsx "${scripts[@]}"
+          fi
+      - name: Build benchmark project
+        if: steps.impact.outputs.benchmark_build == 'true'
+        run: dotnet build benchmarks/BattleLab.Benchmarks/BattleLab.Benchmarks.fsproj -c Release --nologo
+      - name: Reproduce bounded research examples
+        if: steps.impact.outputs.research_repro == 'true'
+        timeout-minutes: 8
+        run: |
+          dotnet build src/BattleLab.Console/BattleLab.Console.fsproj -c Release --nologo
+          node benchmarks/spec-space-search.mjs
+          dotnet fsi --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/imperfect-information.fsx
 
       - name: Verify Python content audit and blocker registry
-        if: steps.impact.outputs.audit != 'false'
+        if: steps.impact.outputs.audit == 'true'
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 scripts/build-outerplane-blocker-registry.py --check
@@ -68,7 +112,7 @@ jobs:
       # Discover test projects rather than maintaining a second project list.
       # Only repository fixtures are available on the hosted runner.
       - name: Run native tests
-        if: steps.impact.outputs.native != 'false'
+        if: steps.impact.outputs.native == 'true'
         shell: bash
         run: |
           shopt -s nullglob
@@ -87,47 +131,76 @@ jobs:
 
       # native-runtime.mjs expects the Debug net11.0 output.
       - name: Build Native console
-        if: steps.impact.outputs.runtime != 'false'
+        if: steps.impact.outputs.console == 'true'
         run: dotnet build src/BattleLab.Console/BattleLab.Console.fsproj -c Debug --nologo
       - name: Build HTTP Native server
-        if: steps.impact.outputs.runtime != 'false'
+        if: steps.impact.outputs.server == 'true'
         run: dotnet build src/BattleLab.Server/BattleLab.Server.csproj -c Debug --nologo
+      - name: Verify Native Console party requests
+        if: steps.impact.outputs.native_host == 'true'
+        run: node web/scripts/verify-party.mjs
       - name: Verify HTTP Runtime and OpenAPI
-        if: steps.impact.outputs.http != 'false'
+        if: steps.impact.outputs.http == 'true'
         run: |
           node web/scripts/verify-server.mjs
-          node web/scripts/verify-party.mjs
           node web/scripts/verify-storage.mjs
       - name: Install WASM workload
-        if: steps.impact.outputs.web != 'false'
+        if: steps.impact.outputs.publish == 'true'
         run: dotnet workload install wasm-experimental
       - name: Publish WASM
-        if: steps.impact.outputs.web != 'false'
+        if: steps.impact.outputs.publish == 'true'
         run: dotnet publish src/BattleLab.Wasm/BattleLab.Wasm.csproj -c Release --nologo
       - name: Install web dependencies
-        if: steps.impact.outputs.web != 'false'
+        if: steps.impact.outputs.npm == 'true'
         working-directory: web
         run: npm ci
-      - name: Stage assets
-        if: steps.impact.outputs.web != 'false'
+      - name: Stage WASM and content assets
+        if: steps.impact.outputs.stage_wasm == 'true'
         working-directory: web
         run: npm run stage
+      - name: Stage content fixtures for Native-backed browser tests
+        if: steps.impact.outputs.stage_native == 'true'
+        working-directory: web
+        run: npm run stage -- --native-test-fixtures
       - name: Build web
-        if: steps.impact.outputs.web != 'false'
+        if: steps.impact.outputs.web == 'true' || steps.impact.outputs.bridge == 'true'
         working-directory: web
         run: npm run build
       - name: Install Chromium
-        if: steps.impact.outputs.web != 'false'
+        if: steps.impact.outputs.browser == 'true'
         working-directory: web
         run: npx playwright install --with-deps chromium
-      # verify already invokes verifyLibrary; do not repeat verify:library.
-      - name: Verify Native/WASM and content library
-        if: steps.impact.outputs.web != 'false'
+      - name: Verify Web tools and analysis text
+        if: steps.impact.outputs.web == 'true'
         working-directory: web
-        run: npm run verify
+        run: |
+          npm run test:library-layout
+          npm run test:analysis-text
+          node --experimental-strip-types --test scripts/experiment-equipment.test.mjs
+      - name: Verify Native/WASM and content library
+        if: steps.impact.outputs.parity == 'true'
+        working-directory: web
+        env:
+          VERIFY_BRIDGE: ${{ steps.impact.outputs.bridge }}
+        run: |
+          if [[ "$VERIFY_BRIDGE" == true ]]; then
+            node scripts/verify.mjs
+          else
+            node scripts/verify.mjs --without-server-workspace
+          fi
       - name: Verify the Web HTTP and WASM clients
-        if: steps.impact.outputs.web != 'false'
+        if: steps.impact.outputs.bridge == 'true'
         run: node web/scripts/verify-execution.mjs
+      - name: Verify Native-backed browser journeys
+        if: steps.impact.outputs.ui_smoke == 'true'
+        env:
+          NATIVE_ONLY_STAGE: ${{ steps.impact.outputs.stage_native }}
+        run: |
+          if [[ "$NATIVE_ONLY_STAGE" == true ]]; then
+            node web/scripts/verify-web-native.mjs --without-wasm
+          else
+            node web/scripts/verify-web-native.mjs
+          fi
       - name: Extended UI regression
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_ui }}
         working-directory: web

@@ -92,7 +92,7 @@ export async function stageLibrary(publicDir, boot) {
             await mkdir(path.dirname(file), { recursive: true });
             await writeFile(file, bytes);
         }
-        const index = schema.librarySchema.parse({ schemaVersion: 1, packs, hashes, engineDigest: sha256(await readFile(boot)) });
+        const index = schema.librarySchema.parse({ schemaVersion: 1, packs, hashes, engineDigest: boot === undefined ? undefined : sha256(await readFile(boot)) });
         await writeFile(path.join(destination, 'index.json'), JSON.stringify(index));
     });
 }
