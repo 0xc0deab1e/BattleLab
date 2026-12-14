@@ -59,7 +59,7 @@ public static class SpecGearSpace
     {
         if (!tables.Options.TryGetValue(optionId, out var option)) return null;
         var axis = Axis(tables, option);
-        return new(optionId, option.Stat, option.Apply, axis.Key, axis.IsRate, axis.RawValue, axis.Deferred);
+        return new(optionId, option.Stat, option.Apply, axis.AssemblyKey, axis.IsRate, axis.RawValue, axis.Deferred);
     }
 
     /// <summary>Projects one supplied main-option value, without making a claim about its slot pool.</summary>

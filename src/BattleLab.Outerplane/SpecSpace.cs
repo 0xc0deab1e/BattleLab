@@ -122,9 +122,9 @@ public static class SpecSpace
                         if (!subTypes.Add(type)) Reject("spec-duplicate-ordinary-sub-stat", path);
                         if (mainTypes.Contains(type)) Reject("spec-ordinary-sub-stat-matches-main", path);
                     }
-                    if (sub.Level is not { } level || sub.BaseLevel is not { } origin)
+                    if (sub.Level is not { } level || sub.BaseLevel is not { } baseRank)
                         Unknown("spec-missing-option-level", path);
-                    else if (StatMath.SubOption(1m, level, origin) is null)
+                    else if (StatMath.SubOption(1m, level, baseRank) is null)
                         Reject("spec-invalid-option-ticks", path);
                 }
             }
