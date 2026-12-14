@@ -1107,8 +1107,10 @@ try {
     assert.equal((await wasm({ op: 'inspect', id: prepare.a.simulationId })).response.error.code, 'unknown_handle');
 
     await verifyWorkspace(browser, url, native);
-    await verifyServerWorkspace(browser, publicDir, native);
-    console.log("Chromium WASM and SQLite server workspace verified");
+    if (!process.argv.includes('--without-server-workspace')) {
+        await verifyServerWorkspace(browser, publicDir, native);
+        console.log("Chromium WASM and SQLite server workspace verified");
+    }
     console.log('Chromium workspace, restored comparison, and Native replay verified');
 
     const retry = await browser.newPage();

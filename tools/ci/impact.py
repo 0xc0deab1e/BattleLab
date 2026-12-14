@@ -10,12 +10,16 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 
-PRODUCT = frozenset(("audit", "native", "web", "http"))
-ALL = PRODUCT | {"docs", "launcher"}
+PRODUCT = frozenset(("audit", "native", "native_host", "http", "wasm_publish", "parity", "bridge", "web", "ui"))
+RESEARCH_CHECKS = {"research_results", "research_js", "research_fsharp"}
+ALL = PRODUCT | {"docs", "launcher"} | RESEARCH_CHECKS
+OUTPUTS = ALL | {"benchmark_build", "research_repro", "publish", "console", "server", "browser", "dotnet", "npm", "node",
+                 "stage_wasm", "stage_native", "ui_smoke"}
 SHA = re.compile(r"[0-9a-f]{40}")
-# Keep narrow: web/scripts, entry/build config, and shared inputs are not UI-only.
 UI = re.compile(r"(?:web/src/.+\.(?:ts|tsx|css|svg)|web/index\.html)")
-UNIT = re.compile(r"content/packs/outerplane/units/[a-z0-9-]+\.battle")
+WASM_WEB = ("web/src/wasm/", "web/src/workers/", "web/src/execution/")
+CONTENT = re.compile(r"content/packs/(?:outerplane|synthetic)/.+\.(?:battle|json)")
+RESEARCH = re.compile(r"benchmarks/(?:[a-z0-9-]+\.(?:fsx|mjs)|results/[a-z0-9-]+\.(?:json|csv))")
 DOC = re.compile(r"(?:README\.md|docs/.+\.md)")
 LINK = re.compile(r"!?\[[^\]\n]+\]\(<?([^\s>\)]+)>?(?:[ \t]+\"[^\"]*\")?\)")
 
@@ -33,7 +37,7 @@ class Plan:
     reason: str
 
 
-def classify(changes, event):
+def classify(changes):
     if not changes:
         return Plan(ALL, ("empty",), "Empty delta: full verification")
     scopes = set()
@@ -41,32 +45,88 @@ def classify(changes, event):
     for change in changes:
         p = change.path
         if not change.regular:
-            scopes.add("file type")
+            scopes.add("non-regular file")
         elif p == "dev.sh":
             scopes.add("launcher")
             checks.add("launcher")
         elif DOC.fullmatch(p):
             scopes.add("documentation")
             checks.add("docs")
-            # These audit documents may be inputs/links in generated witnesses.
             if p.startswith("docs/OUTERPLANE_"):
                 scopes.add("content audit")
                 checks.add("audit")
+        elif RESEARCH.fullmatch(p):
+            if p.startswith("benchmarks/results/"):
+                scopes.add("research results")
+                checks.add("research_results")
+            else:
+                scopes.add("research code")
+                checks.add("research_fsharp" if p.endswith(".fsx") else "research_js")
+        elif p.startswith("benchmarks/BattleLab.Benchmarks/") and p.endswith((".fs", ".fsproj")):
+            scopes.add("benchmark project")
+            checks.add("benchmark_build")
+        elif ((p.startswith("src/BattleLab.Server/") and p.endswith(".cs"))
+              or p in ("web/scripts/verify-server.mjs", "web/scripts/verify-storage.mjs")):
+            scopes.add("HTTP server and storage")
+            checks.add("http")
+        elif p == "web/scripts/verify-party.mjs":
+            scopes.add("Native Console verification")
+            checks.add("native_host")
+        elif p.startswith("src/BattleLab.Console/") and p.endswith(".fs"):
+            scopes.add("Native Console")
+            # The console is the reference host; verify against WASM as well.
+            checks.update(("native_host", "parity"))
+        elif p.startswith("src/BattleLab.Wasm/") and p.endswith((".cs", ".mjs", ".js")):
+            scopes.add("WASM host")
+            checks.update(("parity", "bridge"))
         elif UI.fullmatch(p) and not p.startswith("web/src/contracts/"):
-            scopes.add("Web UI")
-            checks.add("web")
-        elif UNIT.fullmatch(p):
-            scopes.add("character DSL")
-            checks.update(("audit", "native", "web"))
+            if p.startswith(WASM_WEB) or p in ("web/src/simulator/store.ts", "web/src/main.tsx"):
+                scopes.add("browser execution boundary")
+                checks.update(("web", "parity", "bridge"))
+            else:
+                scopes.add("Web UI")
+                checks.update(("web", "ui"))
+        elif CONTENT.fullmatch(p):
+            scopes.add("content and DSL")
+            checks.update(("audit", "native", "parity"))
+        elif p.startswith(("src/BattleLab.Engine/", "src/BattleLab.Dsl/", "src/BattleLab.Content/",
+                           "src/BattleLab.Runtime/", "src/BattleLab.Outerplane/", "contracts/",
+                           "web/src/contracts/", "examples/", "scripts/", "docs/data/")):
+            scopes.add("shared runtime, contracts, Import, or fixture inputs")
+            checks.update(PRODUCT)
         else:
-            scopes.add("shared, build, or unclassified")
+            scopes.add("build, CI, or unclassified")
     areas = tuple(sorted(scopes))
-    if {"file type", "shared, build, or unclassified"} & scopes:
-        return Plan(ALL, areas, "Shared, new/unclassified path or non-regular file: full verification")
-    if event == "push" and checks & {"web", "native"}:
-        return Plan(ALL, areas, "Product changes integrated on main: full verification")
-    return Plan(frozenset(checks), areas, "Union of checks for changed paths")
+    if {"non-regular file", "build, CI, or unclassified"} & scopes:
+        return Plan(ALL, areas, "Build, CI, unclassified path or non-regular file: full verification")
+    return Plan(frozenset(checks), areas, "Union of affected validation bundles")
 
+
+def execution_flags(checks):
+    # Bridge owns the browser/SQLite integration; parity alone has no HTTP build.
+    browser = bool(checks & {"parity", "bridge", "ui"})
+    wasm = bool(checks & {"parity", "bridge", "wasm_publish"})
+    console = bool(checks & {"native_host", "http", "parity", "bridge"})
+    server = bool(checks & {"http", "bridge", "ui"})
+    npm = browser or "web" in checks
+    return checks | {name for name, enabled in {
+        "publish": wasm, "console": console, "server": server, "browser": browser,
+        "dotnet": wasm or console or server or bool(checks & {"native", "benchmark_build", "research_repro", "research_fsharp"}),
+        "npm": npm, "node": npm or console or bool(checks & {"research_js", "research_repro"}),
+        "stage_wasm": browser and wasm, "stage_native": browser and not wasm,
+        # Full/bridge already runs these two real Native-backed UI flows.
+        "ui_smoke": "ui" in checks and "bridge" not in checks,
+    }.items() if enabled}
+
+
+def verification_level(checks):
+    if PRODUCT <= checks:
+        return "full integration"
+    if checks == {"wasm_publish"}:
+        return "WASM publish only"
+    if checks & PRODUCT:
+        return "affected product checks"
+    return "non-product checks"
 
 def git(*args):
     return subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
@@ -84,6 +144,12 @@ def verified_base(event, payload, head):
             return None
         parents = git("rev-list", "--parents", "-n", "1", head).decode().split()[1:]
         return before if parents == [before, source] else None
+    if event == "merge_group":
+        group = payload.get("merge_group", {})
+        before = group.get("base_sha")
+        if group.get("head_sha") == head and oid(before):
+            git("merge-base", "--is-ancestor", before, head)
+            return before
     if event == "push":
         before = payload.get("before")
         if payload.get("after") == head and oid(before):
@@ -111,13 +177,24 @@ def git_changes(base, head):
 
 
 def plan_for_event(event, payload, head):
-    if event not in ("push", "pull_request"):
-        return Plan(ALL, (event,), "Manual or integration event: full verification"), None, []
+    if event == "workflow_dispatch":
+        profile = payload.get("inputs", {}).get("profile") or "full"
+        profiles = {
+            "full": ALL,
+            "wasm-publish": frozenset({"wasm_publish"}),
+            "parity": frozenset({"parity"}),
+            "research": frozenset(RESEARCH_CHECKS | {"benchmark_build", "research_repro"}),
+        }
+        if profile not in profiles:
+            raise ValueError(f"Unknown manual CI profile: {profile!r}")
+        return Plan(profiles[profile], (event,), f"Manual profile: {profile}"), None, []
+    if event not in ("push", "pull_request", "merge_group"):
+        return Plan(ALL, (event,), "Scheduled or unknown event: full verification"), None, []
     try:
         base = verified_base(event, payload, head)
         if base:
             changes = git_changes(base, head)
-            return classify(changes, event), base, changes
+            return classify(changes), base, changes
     except (subprocess.CalledProcessError, ValueError, TypeError, AttributeError):
         pass
     return Plan(ALL, ("unverified delta",), "Could not establish event range or read delta: full verification"), None, []
@@ -157,9 +234,15 @@ def main():
     event = os.environ["GITHUB_EVENT_NAME"]
     payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     plan, base, changes = plan_for_event(event, payload, head)
-    summary = (f"CI impact: {plan.reason}; areas: {', '.join(plan.areas)}.\n"
+    flags = execution_flags(plan.checks)
+    # Extended UI depends on a full Vite build and both runtime hosts.
+    if os.environ.get("EXTENDED_UI") == "true" and not PRODUCT <= plan.checks:
+        raise ValueError("Extended UI regression requires the full verification profile")
+    summary = (f"Verification level: {verification_level(plan.checks)}.\n"
+               f"CI impact: {plan.reason}; areas: {', '.join(plan.areas)}.\n"
                f"Run: {', '.join(sorted(plan.checks))}; "
-               f"skip: {', '.join(sorted(ALL - plan.checks)) or 'none'}")
+               f"skip: {', '.join(sorted((ALL | {'benchmark_build', 'research_repro'}) - plan.checks)) or 'none'}.\n"
+               f"Build and test prerequisites: {', '.join(sorted(flags - plan.checks)) or 'none'}.")
     print(summary)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
         out.write(f"### Change impact\n\n{summary}\n")
@@ -172,9 +255,8 @@ def main():
             return 1
     elif "docs" in plan.checks:
         print("Changed-link check unavailable without a trusted delta; full build verifies product paths.")
-    flags = plan.checks | ({"runtime"} if "web" in plan.checks or "http" in plan.checks else set())
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-        for check in sorted(ALL | {"runtime"}):
+        for check in sorted(OUTPUTS):
             out.write(f"{check}={'true' if check in flags else 'false'}\n")
     return 0
 
