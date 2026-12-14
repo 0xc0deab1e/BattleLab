@@ -606,10 +606,11 @@ try {
     assert.deepEqual(await builder.locator('.team-group').evaluateAll(groups => groups.map(group => group.querySelectorAll('.unit').length)), [4, 4]);
     await builder.getByText('행동 선택 설정', { exact: true }).click();
     await builder.getByLabel('아군 행동 선택', { exact: true }).selectOption('auto');
-    await builder.getByLabel('fighter-1 행동 선택', { exact: true }).selectOption('manual');
+    const firstFighterPolicy = builder.getByTestId('unit-fighter-1').getByRole('combobox');
+    await firstFighterPolicy.selectOption('manual');
     await decision(builder);
-    assert.match(await builder.locator('.action-panel h3').textContent(), /fighter-1.*수동/);
-    await builder.getByLabel('fighter-1 행동 선택', { exact: true }).selectOption('');
+    assert.match(await builder.locator('.decision-heading[data-actor-id="fighter-1"]').textContent(), /수동/);
+    await firstFighterPolicy.selectOption('');
     await builder.getByLabel('재생 속도').selectOption('4');
     await button('연속 재생', builder).click();
     await builder.waitForFunction(() => Object.keys(JSON.parse(sessionStorage.getItem('battlelab.kifu.v1')).nodes).length >= 1);
