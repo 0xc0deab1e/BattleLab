@@ -1,10 +1,16 @@
 import { assembledCardSchema, maxAssembledCardBytes, parseAssembledCard, type AssembledCard } from './assembledCard';
 
 const storeName = 'cards';
+const accountStoreName = 'account-slots';
 const refreshed = 'battlelab-card-registry-change';
 export const maxCards = 100;
 export const maxBatchBytes = 4 * 1024 * 1024;
-export type SavedCard = { id: string; card: AssembledCard };
+type AccountOrigin = { id: string; label: string };
+export type SavedCard = { id: string; card: AssembledCard; account?: AccountOrigin };
+export type AccountSlot = AccountOrigin & { count: number };
+type StoredSlot = AccountOrigin & { cards: SavedCard[] };
+const maxAccountSlots = 10, maxAccountCards = 256;
+const accountCardPrefix = 'account:';
 export type CardFile = Pick<File, 'name' | 'size' | 'text'>;
 
 const reason = (error: unknown) => error instanceof Error ? error.message : '조립 카드를 읽을 수 없습니다.';
@@ -49,14 +55,23 @@ const keyOf = (card: AssembledCard) => JSON.stringify(canonical({ ...card, effec
 let connection: Promise<IDBDatabase> | undefined;
 function connect() {
     connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-        const open = indexedDB.open('battlelab.assembled-cards', 1);
-        open.onupgradeneeded = () => open.result.createObjectStore(storeName, { keyPath: 'id' });
+        const open = indexedDB.open('battlelab.assembled-cards', 2);
+        let abandoned = false;
+        open.onupgradeneeded = () => {
+            const db = open.result;
+            if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName, { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(accountStoreName)) db.createObjectStore(accountStoreName, { keyPath: 'id' });
+        };
         open.onsuccess = () => {
+            if (abandoned) { open.result.close(); return; }
             open.result.onversionchange = () => { open.result.close(); connection = undefined; };
             resolve(open.result);
         };
         open.onerror = () => reject(open.error);
-        open.onblocked = () => reject(new Error('다른 탭에서 카드 목록을 열고 있습니다.'));
+        open.onblocked = () => {
+            abandoned = true; // The upgrade may complete after the caller has already retried.
+            reject(new Error('다른 탭에서 카드 목록을 열고 있습니다.'));
+        };
     }).catch(error => { connection = undefined; throw error; });
     return connection;
 }
@@ -69,22 +84,73 @@ function checked(value: unknown): SavedCard[] {
     });
 }
 
-async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, rows: SavedCard[]) => T): Promise<T> {
+function checkedSlots(value: unknown): StoredSlot[] {
+    if (!Array.isArray(value)) return [];
+    return value.flatMap(row => typeof row?.id === 'string' && typeof row?.label === 'string' && Array.isArray(row?.cards)
+        ? [{ id: row.id, label: row.label, cards: checked(row.cards).filter(c => c.id.startsWith(accountCardPrefix + row.id + ':')) }]
+        : []);
+}
+
+async function access<R, T>(name: string, mode: IDBTransactionMode, check: (value: unknown) => R,
+    action: (store: IDBObjectStore, rows: R) => T): Promise<T> {
     const db = await connect();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, mode), store = tx.objectStore(storeName);
+        const tx = db.transaction(name, mode), store = tx.objectStore(name);
         let result: T;
         let error: unknown;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(error ?? tx.error ?? new Error('카드 목록에 접근하지 못했습니다.'));
         const request = store.getAll();
         request.onsuccess = () => {
-            try { result = action(store, checked(request.result)); } catch (caught) { error = caught; tx.abort(); }
+            try { result = action(store, check(request.result)); } catch (caught) { error = caught; tx.abort(); }
         };
     });
 }
 
-export const listCards = () => transaction('readonly', (_, rows) => rows);
+const transaction = <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, rows: SavedCard[]) => T) =>
+    access(storeName, mode, checked, action);
+const accountTransaction = <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, slots: StoredSlot[]) => T) =>
+    access(accountStoreName, mode, checkedSlots, action);
+
+export const listAccountSlots = () => accountTransaction('readonly', (_, slots) =>
+    slots.map(({id, label, cards}): AccountSlot => ({id, label, count: cards.length})).sort((a,b) => a.label.localeCompare(b.label,'ko',{numeric:true})));
+
+export async function listCards(): Promise<SavedCard[]> {
+    const [manual, accounts] = await Promise.all([
+        transaction('readonly', (_, rows) => rows),
+        accountTransaction('readonly', (_, slots) => slots.flatMap(({id,label,cards}) =>
+            cards.map(row => ({...row, account: {id,label}})))),
+    ]);
+    return [...manual, ...accounts];
+}
+
+/** Account identity is never inferred from file names, contents, hashes, or character IDs. */
+export async function saveAccountCards(input: readonly AssembledCard[], selection = 'new'): Promise<AccountSlot> {
+    const cards = input.map(card => assembledCardSchema.parse(card));
+    if (!cards.length) throw new Error('저장할 수 있는 보유 캐릭터가 없어 기존 목록은 변경하지 않았습니다.');
+    if (cards.length > maxAccountCards) throw new Error('계정 목록 한 개에는 카드 256장까지 저장할 수 있습니다.');
+    const slot = await accountTransaction('readwrite', (store, existing) => {
+        const selected = selection === 'new' ? undefined : existing.find(row => row.id === selection);
+        if (selection !== 'new' && !selected) throw new Error('갱신할 계정 목록을 다시 선택하세요.');
+        if (!selected && existing.length >= maxAccountSlots) throw new Error('계정 목록은 최대 10개입니다. 기존 목록을 선택하거나 정리하세요.');
+        const id = selected?.id ?? crypto.randomUUID();
+        let index = 1;
+        while (existing.some(row => row.label === '계정 목록 ' + index)) index++;
+        const label = selected?.label ?? '계정 목록 ' + index;
+        const rows = cards.map(card => ({id: accountCardPrefix + id + ':' + crypto.randomUUID(), card}));
+        store.put({id, label, cards: rows});
+        return {id, label, count: rows.length};
+    });
+    notify();
+    return slot;
+}
+
+export async function removeAccountSlot(id: string) {
+    await accountTransaction('readwrite', (store, rows) => {
+        if (rows.some(row => row.id === id)) store.delete(id);
+    });
+    notify();
+}
 export const watchCards = (refresh: () => void) => {
     window.addEventListener(refreshed, refresh);
     window.addEventListener('focus', refresh);
@@ -118,6 +184,11 @@ export async function saveCards(input: readonly AssembledCard[], replaceId?: str
 }
 
 export async function removeCard(id: string) {
-    await transaction('readwrite', store => { store.delete(id); });
+    if (id.startsWith(accountCardPrefix)) {
+        await accountTransaction('readwrite', (store, slots) => {
+            const slot = slots.find(row => row.cards.some(card => card.id === id));
+            if (slot) store.put({...slot, cards: slot.cards.filter(card => card.id !== id)});
+        });
+    } else await transaction('readwrite', store => { store.delete(id); });
     notify();
 }

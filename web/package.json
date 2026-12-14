@@ -11,9 +11,10 @@
     "test:analysis-text": "node --experimental-strip-types --test scripts/analysis-text.test.mjs",
     "test:library-layout": "node --test scripts/library-assets.test.mjs",
     "verify:import": "node scripts/verify-import.mjs",
-    "verify:ui": "node scripts/verify-ui.mjs && npm run verify:d45",
+    "verify:ui": "node scripts/verify-ui.mjs && npm run verify:d45 && npm run verify:d451",
     "verify:library": "node scripts/verify-library.mjs",
-    "verify:d45": "node scripts/verify-d45-lineup.mjs && node scripts/verify-combat-timeline.mjs && node scripts/verify-kifu-exports.mjs"
+    "verify:d45": "node scripts/verify-d45-lineup.mjs && node scripts/verify-combat-timeline.mjs && node scripts/verify-kifu-exports.mjs",
+    "verify:d451": "node scripts/verify-d451-lineup.mjs && node scripts/verify-account-card-registry.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

@@ -306,3 +306,8 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
     .timeline-panel .timeline-list, .timeline-panel .timeline-list[data-height="auto"] { flex: 1 1 auto; min-height: 68px; overflow: auto; overscroll-behavior: contain; }
     .timeline-panel .event-details { min-height: 0; max-height: 25dvh; overflow: auto; overscroll-behavior: contain; }
 }
+
+.card-choice { border:1px solid var(--border); border-radius:.55rem; padding:.55rem .65rem; }
+.card-choice small { color:var(--muted-foreground); }
+.card-choice .model-check { align-items:flex-start; }
+.card-management { margin-top:.35rem; }
