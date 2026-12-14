@@ -46,7 +46,7 @@ export async function verifyGearUi(browser, url, native, init) {
         await field('계정 JSON').setInputFiles(payload(inventory.filter(doc => /^(user_|synchro)/.test(doc.file))));
         await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
         await buttons('스탯 조립').click();
-        await page.getByText('데이터 synthetic · test', {exact:true}).waitFor();
+        await field('보유 캐릭터').waitFor();
         await buttons('가져오기 닫기').click();
         await openAnalysis(page, '장비 최적화');
         const goal = page.getByRole('region', { name: '편성 목표 분석' });

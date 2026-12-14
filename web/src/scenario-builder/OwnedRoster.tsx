@@ -177,12 +177,11 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
             </>}
             {row.stats && <p>공격 {row.stats.attack} · 방어 {row.stats.defense} · 생명 {row.stats.max_hp} · 속도 {row.stats.speed}
                 {' · '}{row.gear.length ? `장착 장비 ${row.gear.length}개` : '장착 장비 정보 없음'}</p>}
-            <details><summary>게임 화면과 스탯 대조</summary>
             <StatComparison key={revision + ':' + row.position} character={row} version={result.version}
                 observation={observations[row.position] ?? newObservation()}
                 change={observation => {
                     if (revision === currentRevision.current) setObservations(current => ({ ...current, [row.position]: observation }));
-                }}/></details>
+                }}/>
             <details><summary>계산 근거 및 장착 장비</summary>
                 <p>{row.evidence} · 스킬 {row.skillLevels.map(value => value ?? '미확인').join(' / ')}</p>
                 {row.stats && <p>ATK {row.stats.attack} · DEF {row.stats.defense} · HP {row.stats.max_hp} · SPD {row.stats.speed}</p>}
