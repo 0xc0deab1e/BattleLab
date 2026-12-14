@@ -121,7 +121,7 @@ export async function verifyCombatContributions(browser, url, native, setup = as
         assert.equal(await total('d'), '≥ 0', 'attribute ally healing to the caster, not the recipient');
         assert.equal(await total('c'), '≥ 0', 'non-skill healing cannot be credited speculatively');
         await area.getByText(/출처 미확정 회복 9 HP/).waitFor();
-        await seek(/행동 완료 · a \/ strike/);
+        await seek(/행동 완료 · lead · 아군 1 \/ strike/);
         assert.equal(await total('a'), '20', 'do not include future observations at a matching timestamp');
         assert.equal(await area.getByText(/출처 미확정 회복/).count(), 0);
         // Select the decision before both original actions; create a real sibling and switch between them.
