@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
@@ -17,6 +18,8 @@ internal sealed class ArtifactStore
         id, kind, name, description, created_at, updated_at, version, source_id, source_version, engine, content_hash
         """;
     private const string Columns = Metadata + ", body, request, result";
+    private const int BusyTimeoutSeconds = 3;
+    private const int SqliteBusy = 5;
     private readonly string connectionString;
     private readonly string workspace;
     private readonly TimeProvider clock;
@@ -43,15 +46,16 @@ internal sealed class ArtifactStore
         }
         connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = path, ForeignKeys = true, DefaultTimeout = 3
+            DataSource = path, ForeignKeys = true, DefaultTimeout = BusyTimeoutSeconds
         }.ToString();
     }
 
     public void Migrate()
     {
+        EnsureWal();
         using var connection = Open();
-        using (var journal = Command(connection, null, "PRAGMA journal_mode = WAL")) journal.ExecuteScalar();
-        using var transaction = connection.BeginTransaction();
+        // Serialize schema inspection with its DDL across processes sharing this file.
+        using var transaction = connection.BeginTransaction(deferred: false);
         using var check = Command(connection, transaction, "PRAGMA user_version");
         var version = Convert.ToInt32(check.ExecuteScalar(), CultureInfo.InvariantCulture);
         if (version is < 0 or > 2) throw new InvalidOperationException($"Unsupported BattleLab database version {version}.");
@@ -82,6 +86,44 @@ internal sealed class ArtifactStore
             metadata.ExecuteNonQuery();
         }
         transaction.Commit();
+    }
+
+    private void EnsureWal()
+    {
+        // Changing journal mode needs an exclusive lock on a rollback-journal DB
+        // and cannot run inside the schema transaction. Do not negotiate again
+        // once the file is in WAL. Dispose a failed attempt (not just its command)
+        // so a competing initializer can finish the mode change.
+        var startupConnection = new SqliteConnectionStringBuilder(connectionString)
+        {
+            Pooling = false,
+            DefaultTimeout = 1
+        }.ToString();
+        var budget = TimeSpan.FromSeconds(BusyTimeoutSeconds);
+        var watch = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(startupConnection);
+                connection.Open();
+                using (var read = Command(connection, null, "PRAGMA journal_mode"))
+                    if (IsWal(read.ExecuteScalar())) return;
+                using var promote = Command(connection, null, "PRAGMA journal_mode = WAL");
+                if (!IsWal(promote.ExecuteScalar()))
+                    throw new InvalidOperationException("The BattleLab database could not enter WAL journal mode.");
+                return;
+            }
+            catch (SqliteException error) when (error.SqliteErrorCode == SqliteBusy && watch.Elapsed < budget)
+            {
+                // BUSY can be returned immediately for an unsafe lock upgrade.
+                // Stagger retries without modifying the application's command timeout.
+                Thread.Sleep(Random.Shared.Next(30, 91));
+                if (watch.Elapsed >= budget) throw;
+            }
+        }
+
+        static bool IsWal(object? mode) => string.Equals(mode as string, "wal", StringComparison.OrdinalIgnoreCase);
     }
 
     public ArtifactPage List(string? kind, int offset, int limit)

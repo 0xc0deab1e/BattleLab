@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm, rmdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -33,6 +33,32 @@ old.exec(`
 old.close();
 
 let alpha, beta;
+const running = new Set();
+async function startTracked(options) {
+    const server = await startServer(options);
+    running.add(server);
+    return server;
+}
+async function closeTracked(server) {
+    await server.close();
+    running.delete(server);
+}
+async function settledGroup(promises, context) {
+    const results = await Promise.allSettled(promises);
+    const failures = results.filter(result => result.status === 'rejected');
+    if (failures.length) throw new AggregateError(failures.map(result => result.reason), context);
+    return results.map(result => result.value);
+}
+const startGroup = options => settledGroup(options.map(startTracked), 'Concurrent SQLite startup failed');
+const closeGroup = servers => settledGroup(servers.map(closeTracked), 'Concurrent SQLite shutdown failed');
+function assertMigrated(file) {
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+        assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'wal');
+        assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
+        assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+    } finally { db.close(); }
+}
 const output = async (reply, code) => {
     assert.equal(reply.status, code, await reply.clone().text());
     return code === 204 ? null : reply.json();
@@ -46,10 +72,39 @@ const save = (server, body) => write(server, '', 'POST', body).then(reply => out
 const rerun = (server, id) => write(server, `/${id}/rerun`, 'POST').then(reply => output(reply, 201));
 const get = (server, id) => server.fetch(`${api}/${id}`);
 try {
-    [alpha, beta] = await Promise.all([
-        startServer({ DatabasePath: database, Workspace: 'alpha' }),
-        startServer({ DatabasePath: database, Workspace: 'beta' })
+    const fresh = path.join(temporary, 'fresh.sqlite3');
+    const separate = path.join(temporary, 'separate.sqlite3');
+    const freshGroup = await startGroup([
+        { DatabasePath: fresh }, { DatabasePath: fresh }, { DatabasePath: separate }
     ]);
+    const [first, second, isolated] = freshGroup;
+    const record = await save(first, { kind: 'content', name: 'Parallel startup', body: {} });
+    assert.equal((await output(await get(second, record.metadata.id), 200)).metadata.name, 'Parallel startup');
+    assert.equal((await get(isolated, record.metadata.id)).status, 404);
+    await closeGroup(freshGroup);
+    assertMigrated(fresh);
+    assertMigrated(separate);
+
+    // Hold a rollback-journal read lock while both v1 startup processes join.
+    // It is a third independent connection, not a leaked fixture writer.
+    const reader = new DatabaseSync(database, { readOnly: true });
+    reader.exec('BEGIN');
+    let release;
+    try {
+        reader.prepare('SELECT count(*) FROM artifact').get();
+        const probe = new DatabaseSync(database);
+        try {
+            assert.throws(() => probe.exec('PRAGMA journal_mode = WAL'), error => error.errcode === 5);
+        } finally { probe.close(); }
+        release = setTimeout(() => reader.exec('ROLLBACK'), 1400);
+        [alpha, beta] = await startGroup([
+            { DatabasePath: database, Workspace: 'alpha' },
+            { DatabasePath: database, Workspace: 'beta' }
+        ]);
+    } finally {
+        clearTimeout(release);
+        reader.close();
+    }
     assert.equal((await output(await get(alpha, oldId), 200)).metadata.name, 'Legacy');
     assert.equal((await get(beta, oldId)).status, 404);
     assert.equal((await output(await beta.fetch(api), 200)).items.length, 0);
@@ -115,14 +170,16 @@ try {
     const spec = await output(await alpha.fetch('/openapi/v1.json'), 200);
     assert(spec.paths[api].post.responses['201'] && spec.paths[`${api}/{id}`].put.responses['412']);
     assert(spec.paths[`${api}/{id}`].put.parameters.some(parameter => parameter.in === 'header' && parameter.name === 'If-Match'));
-    await alpha.close();
-    alpha = await startServer({ DatabasePath: database, Workspace: 'alpha' });
+    await closeTracked(alpha);
+    alpha = await startTracked({ DatabasePath: database, Workspace: 'alpha' });
     assert.equal((await output(await get(alpha, id), 200)).metadata.version, 3);
     assert.equal((await get(alpha, snapshot.metadata.id)).status, 200);
     assert.deepEqual((await rerun(alpha, kifu.metadata.id)).artifact.result.data, batch.data);
-    console.log('SQLite migration, restart, replay, optimistic writes, rollback and workspace isolation passed.');
+    await closeGroup([alpha, beta]);
+    assertMigrated(database);
+    console.log('SQLite parallel startup (fresh shared, fresh isolated, v1 shared), restart, replay, optimistic writes, rollback and integrity passed.');
 } finally {
-    await Promise.all([alpha?.close(), beta?.close()]);
-    for (const file of await readdir(temporary)) await rm(path.join(temporary, file), { force: true });
-    await rmdir(temporary);
+    // Await every sibling, even if only one process exited during startup.
+    await closeGroup([...running]);
+    await rm(temporary, { recursive: true, force: true });
 }
