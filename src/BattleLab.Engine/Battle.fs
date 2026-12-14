@@ -414,17 +414,15 @@ module Battle =
         | PerActionTarget capacity -> signal.TargetId |> Option.bind (fun id -> reserveAction capacity (Some id))
 
     let private activeStatusPlans execution =
-        execution.State.Order
-        |> List.collect (fun id ->
-            execution.State.Units[id].Statuses
-            |> StatusInstance.all
-            |> Seq.collect (fun status ->
-                match Map.tryFind status.Definition.Id execution.StatusDefinitions with
-                | Some definition when definition.Policy = status.Definition ->
-                    definition.Triggers
-                    |> List.map (fun plan -> { plan with OwnerId = id; Status = Some status })
-                | _ -> [])
-            |> Seq.toList)
+        [ for id in execution.State.Order do
+            for KeyValue(_, instances) in execution.State.Units[id].Statuses do
+                for status in instances do
+                    match Map.tryFind status.Definition.Id execution.StatusDefinitions with
+                    | Some { Triggers = (_ :: _ as plans); Policy = policy }
+                        when obj.ReferenceEquals(policy, status.Definition) || policy = status.Definition ->
+                        for plan in plans do
+                            yield { plan with OwnerId = id; Status = Some status }
+                    | _ -> () ]
 
     let private logEvent event execution =
         let events = event :: execution.Events
