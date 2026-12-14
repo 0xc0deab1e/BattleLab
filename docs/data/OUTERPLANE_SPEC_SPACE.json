@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "battleLabAuditedCommit": "39438b910481a72c2be0f31479be35c73a49019b",
   "gearSolver": {
     "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
@@ -14,103 +14,405 @@
       "id": "equipment.catalog",
       "reference": "Gear Solver equipment; BattleLab StaticImport",
       "represented": "identity and stat assembly; distribution unknown",
-      "unverified": "drop mode and class/owner eligibility; gear-effect variant matrix"
+      "unverified": "drop mode and class/owner eligibility; gear-effect variant matrix",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json",
+          "file": "data/derived/equipment.json",
+          "key": "<definitionId>.{slot,grade,star,classLimit,armorSetId}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ],
+      "followup": "slot, grade, stars and class restriction query; five known class codes can rule out a mismatch"
     },
     {
       "id": "equipment.main",
       "reference": "enhance/options; StatMath.MainOption",
       "represented": "float32 and integer truncation reused",
-      "unverified": "same-state game capture for grade/slot family and paired ascension"
+      "unverified": "same-state game capture for grade/slot family and paired ascension",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/options.json",
+          "file": "data/derived/options.json",
+          "key": "<optionId>.{st,ap,v}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "ItemOptionTemplet",
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/enhance.json",
+          "file": "data/derived/enhance.json",
+          "key": "enhanceFactor",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "ItemEnchantTemplet",
+          "confidence": "derived-not-live"
+        }
+      ],
+      "followup": "per-option assembly axis and supplied definition/growth projection reuse GearAssembly float32 rounding"
     },
     {
       "id": "equipment.enhance",
       "reference": "enhance.expCurves; StaticData.EnhancementLevel",
       "represented": "existing XP lookup and known state shape; opt-in ordinary +15 bound",
-      "unverified": "full family-specific cap, XP/reagent matrix, attrition and upgrade costs"
+      "unverified": "full family-specific cap, XP/reagent matrix, attrition and upgrade costs",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/enhance.json",
+          "file": "data/derived/enhance.json",
+          "key": "expCurves,maxEnhanceLevel",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "ItemEnchantTemplet",
+          "confidence": "mixed-derived-and-generator-constant"
+        }
+      ]
     },
     {
       "id": "equipment.breakthrough",
       "reference": "equipment-passives/sets; GearAssembly",
       "represented": "tier contributes to main stats, passives and set bucket",
-      "unverified": "actual eligible tiers by family, required duplicates/materials, unlock/order"
+      "unverified": "actual eligible tiers by family, required duplicates/materials, unlock/order",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/enhance.json",
+          "file": "data/derived/enhance.json",
+          "key": "tierFactor",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "ItemBreakLimitTemplet",
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment-passives.json",
+          "file": "data/derived/equipment-passives.json",
+          "key": "<id>.statsByTier",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "equipment.ascension",
       "reference": "official May 6 / Aug 25; Gear Solver engine.ts",
       "represented": "ordinary weapon/accessory/armor only in official scope; max enhancement and max reforge prerequisites; +3 reforge attempts on activation",
-      "unverified": "source-aligned stored counters, per-stage odds/costs, pre/post activation stat change, +15 effect pools by slot"
+      "unverified": "source-aligned stored counters, per-stage odds/costs, pre/post activation stat change, +15 effect pools by slot",
+      "evidence": [
+        {
+          "url": "https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/",
+          "effectiveDate": "2026-05-06",
+          "file": null,
+          "key": "ascension activation +3 reforge and increases main; chance-based +11 onward at launch",
+          "resourceVersion": null,
+          "commit": null,
+          "confidence": "official-notice"
+        },
+        {
+          "url": "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+          "effectiveDate": "2026-08-12",
+          "file": null,
+          "key": "all singularity enhancement stages 100%",
+          "resourceVersion": null,
+          "commit": null,
+          "confidence": "official-notice"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/enhance.json",
+          "file": "data/derived/enhance.json",
+          "key": "singularity.{activation,steps},reforge.ascendedBonus",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "SingularityEquipEnchantTemplet",
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/singularity-options.json",
+          "file": "data/derived/singularity-options.json",
+          "key": "<id>.{buffId,st,ap,combatOnly}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "ItemSpecialOptionTemplet / BuffTemplet",
+          "confidence": "derived-not-live"
+        }
+      ],
+      "followup": "official +3 / immediate increase, August 12 onward all stages 100%; option draw separate; table activation factor refers to raw option, not enhanced display"
     },
     {
       "id": "equipment.substat",
       "reference": "official probability FAQ; sub-ticks; StatMath.SubOption",
       "represented": "opt-in four ordinary lines and distinct stat identities; excludes gems; flat/rate distinct; malformed ticks checked",
-      "unverified": "joint acquisition by source; gear-specific pools and all rolls; reforge budget, odds when lines cap, costs"
+      "unverified": "joint acquisition by source; gear-specific pools and all rolls; reforge budget, odds when lines cap, costs",
+      "evidence": [
+        {
+          "url": "https://outerplane.helpshift.com/hc/en/4-outerplane/faq/36-in-game-equipment-reforge-and-rico-s-supply-shop-and-singularity-enhancement-15-option-probabilities-1779770763/",
+          "effectiveDate": null,
+          "file": null,
+          "key": "ordinary reforging; transform retains increments; +15 option appearance separate from enhancement",
+          "resourceVersion": null,
+          "commit": null,
+          "confidence": "official-notice"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/enhance.json",
+          "file": "data/derived/enhance.json",
+          "key": "reforge.{maxTicksPerSub,countByStar}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "ItemOptionTemplet / ItemSmeltingTemplet",
+          "confidence": "mixed-derived-and-cross-checked-generator-constant"
+        }
+      ],
+      "followup": "four matched rows, route-specific ordered caps and shared increments; derived budgets only if in supplied table; reference enumeration checks the same abstraction"
     },
     {
       "id": "equipment.transistone",
       "reference": "official probability FAQ / Dimensional Supply update",
       "represented": "path-specific published rolls; no global joint max",
-      "unverified": "track selector/lock/conversion history and source-specific maximum combinations"
+      "unverified": "track selector/lock/conversion history and source-specific maximum combinations",
+      "evidence": [
+        {
+          "url": "https://outerplane.helpshift.com/hc/en/4-outerplane/faq/36-in-game-equipment-reforge-and-rico-s-supply-shop-and-singularity-enhancement-15-option-probabilities-1779770763/",
+          "effectiveDate": null,
+          "file": null,
+          "key": "ordinary reforging; transform retains increments; +15 option appearance separate from enhancement",
+          "resourceVersion": null,
+          "commit": null,
+          "confidence": "official-notice"
+        }
+      ],
+      "followup": "explicit row matching and retained increments; changed-row-only check for Individual; overflow is unknown"
     },
     {
       "id": "equipment.sets",
       "reference": "Gear Solver set-level; BattleLab GearAssembly",
       "represented": "static mixed tiers selected independently for 2 and 4; combat effects deferred",
-      "unverified": "same-version mixed-rank stat screen and effect activation comparison"
+      "unverified": "same-version mixed-rank stat screen and effect activation comparison",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/sets.json",
+          "file": "data/derived/sets.json",
+          "key": "<set>.levels.{breakLimitCounts,combatEffects}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ],
+      "followup": "2pc/4pc tier slices expose static and deferred combat effects separately"
     },
     {
       "id": "equipment.gems",
       "reference": "gems table; GearAssembly",
       "represented": "known gem IDs assemble their captured values",
-      "unverified": "socket count/type, mixed gem rarity/growth, duplicate constraints and costs"
+      "unverified": "socket count/type, mixed gem rarity/growth, duplicate constraints and costs",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/enhance.json",
+          "file": "data/derived/enhance.json",
+          "key": "gemSlots.{baseByGrade,unlocks}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "SpecialEquipEnchantTemplet",
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/gems.json",
+          "file": "data/derived/gems.json",
+          "key": "<optionId>",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "equipment.special",
       "reference": "exclusive/ee-passives, talisman, ooparts, Chaos",
       "represented": "existing supported content and static rows; no inheritance of ordinary gate",
-      "unverified": "family-specific transitions, Chaos option ID mapping and live behavior"
+      "unverified": "family-specific transitions, Chaos option ID mapping and live behavior",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/ee-passives.json",
+          "file": "data/derived/ee-passives.json",
+          "key": "<characterId>",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/singularity-options.json",
+          "file": "data/derived/singularity-options.json",
+          "key": "<optionId>",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "equipment.loadout",
       "reference": "BattleLab equipment identity",
       "represented": "same item instance or known slot rejected within a hypothetical loadout",
-      "unverified": "cross-party ownership remains in owned solver; hypothetical party/account legality separate"
+      "unverified": "cross-party ownership remains in owned solver; hypothetical party/account legality separate",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/equipment.json",
+          "file": "data/derived/equipment.json",
+          "key": "<id>.slot,classLimit",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "character.level",
       "reference": "exp-character; char-level-max; StatAssembly",
       "represented": "XP/earned and effective level separated, table cap reused",
-      "unverified": "actual prerequisite resources and level/synchro display comparison"
+      "unverified": "actual prerequisite resources and level/synchro display comparison",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/char-level-max.json",
+          "file": "data/derived/char-level-max.json",
+          "key": "<birthStar|limitBreak>.{maxLevel,statModifierAfter100}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": "CharacterMaxLevelTemplet",
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/exp-character.json",
+          "file": "data/derived/exp-character.json",
+          "key": "[]",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ],
+      "followup": "table-aware profile exposes level caps and stage-zero assembly fallback; before-gear sheet reuses StatAssembly"
     },
     {
       "id": "character.evolution",
       "reference": "progression and character ingredients; both implementations",
       "represented": "checks internal rank, level and 6+limit-break cutoff in existing assembly",
-      "unverified": "live threshold and evolution inventory cost"
+      "unverified": "live threshold and evolution inventory cost",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/progression.json",
+          "file": "data/derived/progression.json",
+          "key": "evoUnlockLevel",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/characters.json",
+          "file": "data/derived/characters.json",
+          "key": "<id>.ingredients.evoByLevel",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ],
+      "followup": "table profile links evolution stage to effective level; simultaneous rules still checked only as described"
     },
     {
       "id": "character.transcend",
       "reference": "character ingredients",
       "represented": "internal rank distinct from visible stars/plus; sparse passive rows",
-      "unverified": "full growth graph and per-character acquisition costs"
+      "unverified": "full growth graph and per-character acquisition costs",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/characters.json",
+          "file": "data/derived/characters.json",
+          "key": "<id>.ingredients.transcendByStar",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "character.skills",
       "reference": "character skill rows and existing DSL",
       "represented": "ordinary skill ranks checked against assembly range; existing passive/effect composition",
-      "unverified": "skill materials and unlock conditions, chain/passive special ranges, assembled combat effects verification"
+      "unverified": "skill materials and unlock conditions, chain/passive special ranges, assembled combat effects verification",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/characters.json",
+          "file": "data/derived/characters.json",
+          "key": "<id>.ingredients.{s1ByLevel,s2ByLevel,s3ByLevel,skill8ByLevel}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "character.account",
       "reference": "synchro, archive, fusion, geas, trust",
       "represented": "some explicit inputs compose; unresolved effective synchro and deferred trust remain",
-      "unverified": "system-specific unlock/cost and account sharing constraints; affinity and EE coverage"
+      "unverified": "system-specific unlock/cost and account sharing constraints; affinity and EE coverage",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/characters.json",
+          "file": "data/derived/characters.json",
+          "key": "<id>.ingredients.{corePassiveByFusion,geasByNode}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/archive-bonus.json",
+          "file": "data/derived/archive-bonus.json",
+          "key": "[].{requiredCount,level}",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        },
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/trust-character.json",
+          "file": "data/derived/trust-character.json",
+          "key": "[]",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "originalTable": null,
+          "confidence": "derived-not-live"
+        }
+      ]
     },
     {
       "id": "optimization.domain",
       "reference": "Gear Solver docs/solver.md and engine.ts; BattleLab gear optimization",
       "represented": "finite owned candidates, distinct instances; upstream projection is heuristic, not a legal-state generator",
-      "unverified": "unowned and future inventory, joint attainable vectors, cost bounds and opponent hypotheses"
+      "unverified": "unowned and future inventory, joint attainable vectors, cost bounds and opponent hypotheses",
+      "evidence": [
+        {
+          "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/apps/renderer/src/lib/solver/engine.ts",
+          "file": "apps/renderer/src/lib/solver/engine.ts",
+          "key": "ascended10.ceiling",
+          "resourceVersion": "1.11.802",
+          "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+          "confidence": "heuristic-not-validity"
+        }
+      ]
     }
   ],
   "verification": {
@@ -121,5 +423,121 @@
       "script": "tools/outerplane/compare-spec-main-option.mjs"
     },
     "liveGameParity": "not-run"
+  },
+  "followupBase": "97056d112669b71bb65163f321c6a676c546f1bd",
+  "outerpedia": {
+    "commit": "7c178b821b315fdb00adb3883214b8bf438c5d2b",
+    "resourceVersion": "1.11.802",
+    "schema": 2,
+    "hash": "9e04e03d6be5"
+  },
+  "sourceLineage": {
+    "generation": {
+      "url": "https://github.com/Sevih/outerpedia/blob/7c178b821b315fdb00adb3883214b8bf438c5d2b/datagen/generators/solver.ts",
+      "kind": "game-table-derived-with-generator-policies",
+      "originalTableBytesInspected": false
+    },
+    "sync": {
+      "url": "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/sync.mjs",
+      "kind": "same-lineage-normalization",
+      "versionWrittenLast": true
+    },
+    "matchedJsonFiles": [
+      "enhance",
+      "equipment",
+      "progression",
+      "char-level-max",
+      "sub-ticks",
+      "singularity-options"
+    ],
+    "matchedJsonBasis": "Parsed JSON equality, not independent game evidence"
+  },
+  "rules": {
+    "ordinary-initial": [
+      {
+        "url": "https://annoucements.outerplane.major7.kr/2026/10/19/1020pne/",
+        "effectiveDate": "2026-10-20",
+        "file": null,
+        "key": "6-star Legendary: at most one Lv4 for drop / guaranteed crafting / precision crafting / Transistone",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      },
+      {
+        "url": "https://github.com/Sevih/outerpedia/blob/7c178b821b315fdb00adb3883214b8bf438c5d2b/data/generated/equipment/enhance.json",
+        "file": "data/generated/equipment/enhance.json",
+        "key": "subOptionLevels.randomCap",
+        "originalTable": "ItemSubOptionLevelTemplet",
+        "resourceVersion": "1.11.802",
+        "commit": "7c178b821b315fdb00adb3883214b8bf438c5d2b",
+        "confidence": "derived-upper-bound"
+      }
+    ],
+    "transistone-initial": [
+      {
+        "url": "https://outerplane.helpshift.com/hc/en/4-outerplane/faq/36-in-game-equipment-reforge-and-rico-s-supply-shop-and-singularity-enhancement-15-option-probabilities-1779770763/",
+        "effectiveDate": null,
+        "file": null,
+        "key": "ordinary reforging; transform retains increments; +15 option appearance separate from enhancement",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      }
+    ],
+    "dimensional-pickup-best": [
+      {
+        "url": "https://annoucements.outerplane.major7.kr/2026/08/24/0825pnen/",
+        "effectiveDate": "2026-08-25",
+        "file": null,
+        "key": "top pickup vector 4/4/3/2, not all dimensional loot",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      }
+    ],
+    "irregular-gift-june": [
+      {
+        "url": "https://annoucements.outerplane.vagames.co.kr/2026/06/01/developer_note_2026june_en/",
+        "effectiveDate": "2026-06-01",
+        "file": null,
+        "key": "named Irregular Accessory Selection Chest 4/4/3/3",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      }
+    ],
+    "initial-total-at-least-15": {
+      "classification": "unverified-not-impossible",
+      "scope": "other origins/rewards"
+    },
+    "ascension-history": [
+      {
+        "url": "https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/",
+        "effectiveDate": "2026-05-06",
+        "file": null,
+        "key": "ascension activation +3 reforge and increases main; chance-based +11 onward at launch",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      },
+      {
+        "url": "https://annoucements.outerplane.major7.kr/2026/08/11/0812pnkr/",
+        "effectiveDate": "2026-08-12",
+        "file": null,
+        "key": "all singularity enhancement stages 100%",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      },
+      {
+        "url": "https://outerplane.helpshift.com/hc/en/4-outerplane/faq/36-in-game-equipment-reforge-and-rico-s-supply-shop-and-singularity-enhancement-15-option-probabilities-1779770763/",
+        "effectiveDate": null,
+        "file": null,
+        "key": "ordinary reforging; transform retains increments; +15 option appearance separate from enhancement",
+        "resourceVersion": null,
+        "commit": null,
+        "confidence": "official-notice"
+      }
+    ]
   }
 }

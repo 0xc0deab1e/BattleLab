@@ -14,7 +14,8 @@ public static class SpecSpace
 {
     public static SpecValidation Validate(StaticData tables, CharacterInstance character,
         IEnumerable<ItemInstance> gear, LevelOverride? effectiveLevel = null,
-        IReadOnlyDictionary<ulong, SpecGearRules>? gearRules = null)
+        IReadOnlyDictionary<ulong, SpecGearRules>? gearRules = null,
+        IReadOnlyDictionary<ulong, SpecOrigin>? origins = null)
     {
         var checks = new List<Diagnostic>();
         void Reject(string code, string path) => checks.Add(new(code, path, Impact.Invalid));
@@ -71,6 +72,14 @@ public static class SpecSpace
                 continue;
             }
             var identity = equipment.Identity;
+            if (equipment.ClassLimit is { } requiredClass)
+            {
+                var characterClass = definition?.Identity.Class;
+                bool KnownClass(string? code) => code is "CCT_MAGE" or "CCT_ATTACKER" or "CCT_DEFENDER" or "CCT_RANGER" or "CCT_PRIEST";
+                if (!KnownClass(requiredClass) || !KnownClass(characterClass))
+                    Unknown("spec-equipment-class-not-mapped", path);
+                else if (requiredClass != characterClass) Reject("spec-equipment-class-mismatch", path);
+            }
             if (!occupiedSlots.Add(identity.Slot)) Reject("spec-repeated-equipment-slot", path);
             Nonnegative(item.Experience, path + "/experience");
             Nonnegative(item.Breakthrough, path + "/breakthrough");
@@ -117,6 +126,36 @@ public static class SpecSpace
                         Unknown("spec-missing-option-level", path);
                     else if (StatMath.SubOption(1m, level, origin) is null)
                         Reject("spec-invalid-option-ticks", path);
+                }
+            }
+            if (origins?.TryGetValue(item.Id, out var origin) == true)
+            {
+                var profile = SpecGearSpace.Describe(tables, item.DefinitionId)!;
+                if (!ordinary || identity is not { Grade: "unique", Stars: 6 } ||
+                    identity.Slot is not ("weapon" or "accessory" or "helmet" or "armor" or "gloves" or "boots"))
+                    Unknown("spec-origin-profile-outside-scope", path);
+                else
+                {
+                    var rawLines = (item.SubOptions ?? []).Where(s => s.Id > 0 && !tables.Gems.ContainsKey(s.Id)).ToArray();
+                    if (rawLines.Any(s => s.Level is not (>= 0 and <= 5) || s.BaseLevel is not (>= 0 and <= 5)))
+                        Unknown("spec-origin-needs-resolved-ranks", path);
+                    else
+                    {
+                        long? budget = item.SingularityStep switch
+                        {
+                            0 => profile.BaseReforgeBudget,
+                            1 => (long?)profile.BaseReforgeBudget + profile.ActivationReforgeBonus,
+                            _ => null
+                        };
+                        var check = SpecGearSpace.Check(origin, rawLines.Select(s =>
+                            new SpecAffixLine(s.BaseLevel!.Value + 1, s.Level!.Value + 1)).ToArray(),
+                            budget is >= 0 and <= int.MaxValue ? (int)budget : null);
+                        foreach (var reason in check.Reasons)
+                        {
+                            if (check.Status == SpecConstraintStatus.ViolatesCheckedRules) Reject("spec-" + reason, path);
+                            else Unknown("spec-" + reason, path);
+                        }
+                    }
                 }
             }
             if (ordinary && item.SingularityStep == 1 && item.SingularityLevel > 5)

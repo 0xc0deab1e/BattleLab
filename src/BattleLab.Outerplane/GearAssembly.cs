@@ -52,8 +52,6 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
             Issue("unknown-equipment-progression", path);
             return;
         }
-        var enhancementLevel = step > 0 ? enhance.Limit!.Value : level;
-        var singularity = step > 0 ? enhance.SingularitySteps.Take(singularityLevel) : [];
 
         foreach (var id in item.MainOptions ?? [])
         {
@@ -75,9 +73,8 @@ internal sealed class GearAssembly(StaticData tables, List<Diagnostic> diagnosti
                 continue;
             }
             var value = option.Value;
-            if (value.HasValue && identity.Slot != "ooparts")
-                value = StatMath.MainOption(value.Value, enhancementLevel, enhance.Factor!.Value, breakthrough,
-                    enhance.Breakthrough!.Value, step > 0 ? enhance.SingularityActivation!.Value : 0, singularity);
+            if (value.HasValue)
+                value = enhance.ScaleMain(value.Value, identity.Slot, level, breakthrough, step > 0, singularityLevel);
             Apply(option, value, Ordinary, path + "/main/" + id);
         }
         if (tables.EquipmentPassives.TryGetValue(identity.Id, out var tiers) && tiers.Length > 0)
