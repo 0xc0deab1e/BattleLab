@@ -180,6 +180,17 @@ export function saveKifu(storage: Storage | undefined, record: Kifu | null) {
     }
 }
 
+// An empty zero-advance transition is valid; it contains no observations.
+export function missingObservationOwners(record: Kifu) {
+    return [root, ...Object.keys(record.nodes)].filter(owner => {
+        const points = owner === root ? record.initial : record.nodes[owner].frames;
+        const transition = record.transitions[owner];
+        const missingChoice = (point: PlaybackFrame) => point.kind === 'decision' && !point.decision;
+        return !points.length || Boolean(transition?.advances && !transition.frames.length)
+            || points.some(missingChoice) || transition?.frames.some(missingChoice);
+    });
+}
+
 export function compactRecord(record: Kifu): Kifu {
     return { ...record, initial: [],
         nodes: Object.fromEntries(Object.entries(record.nodes).map(([id, node]) => [id, { ...node, frames: [] }])),

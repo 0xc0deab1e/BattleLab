@@ -46,26 +46,28 @@ function belongs(kind: string, filter: typeof filters[number]) {
         case '상세 진단': return details.has(kind);
     }
 }
-function summary(event: Event) {
+const identityName = (id: string) => id;
+function summary(event: Event, name = identityName) {
     const d = event.data, ctx = field(d.context);
-    const action = field(d.action), actor = str(d.actorId ?? action.actorId ?? d.sourceId);
-    const target = str(d.targetId ?? ctx.targetId);
+    const unit = (value: unknown) => typeof value === 'string' && value ? name(value) : '';
+    const action = field(d.action), actor = unit(d.actorId ?? action.actorId ?? d.sourceId);
+    const target = unit(d.targetId ?? ctx.targetId);
     const skill = str(d.skillId ?? action.skillId);
     switch (event.kind) {
         case 'defeated': return [target, str(d.cause)].filter(Boolean).join(' · ');
-        case 'attack_variant_declared': return [str(field(field(d.trace).action).actorId), str(d.variant)].filter(Boolean).join(' · ');
-        case 'entered_battle': return str(d.unitId);
-        case 'action_points_changed': return `${str(d.unitId)} · ${str(d.before)} → ${str(d.after)} AP`;
+        case 'attack_variant_declared': return [unit(field(field(d.trace).action).actorId), str(d.variant)].filter(Boolean).join(' · ');
+        case 'entered_battle': return unit(d.unitId);
+        case 'action_points_changed': return `${unit(d.unitId)} · ${str(d.before)} → ${str(d.after)} AP`;
         case 'unquantified_attack_hit': return `${actor} → ${target} · ${skill}`;
         case 'skill_used': return [actor, skill, Number(action.burstLevel) > 0 ? `버스트 ${str(action.burstLevel)}` : ''].filter(Boolean).join(' · ');
-        case 'damage_resolved': return `${str(ctx.actorId)} → ${target} · HP −${str(d.hpLost)}`;
+        case 'damage_resolved': return `${unit(ctx.actorId)} → ${target} · HP −${str(d.hpLost)}`;
         case 'healed': return `${target} · ${str(d.before)} → ${str(d.after)}`;
         case 'effect_application_checked': {
             const outcome = str(d.outcome);
             return `${target} · ${outcome === 'PassedApplication' ? '사전 판정 통과' : outcome}`;
         }
         case 'random_decision': return [target || actor, str(field(d.result).kind)].filter(Boolean).join(' · ');
-        default: return [actor || target || str(field(d.turn).actorId), skill || str(d.statusId ?? d.reason)].filter(Boolean).join(' · ');
+        default: return [actor || target || unit(field(d.turn).actorId), skill || str(d.statusId ?? d.reason)].filter(Boolean).join(' · ');
     }
 }
 function valueText(value: unknown) {
@@ -89,12 +91,12 @@ const summaries = new Set(['damage_applied', 'unquantified_attack_hit', 'healed'
     'status_applied', 'status_removed', 'status_replaced', 'status_refreshed', 'status_stacks_changed',
     'action_points_changed', 'gauge_changed', 'extra_turn_granted', 'action_finished']);
 
-export function ActionSummary({ events, changes = [] }: { events: Event[]; changes?: string[] }) {
+export function ActionSummary({ events, changes = [], actorName }: { events: Event[]; changes?: string[]; actorName?: (id: string) => string }) {
     const highlights = events.filter(event => summaries.has(event.kind));
     return <section className="action-summary" aria-label="행동 요약">
         <h3>행동 요약</h3>
         {highlights.length || changes.length ? <ul>{highlights.map((event, index) =>
-            <li key={index}><strong>{names[event.kind] ?? event.kind}</strong> {summary(event)}</li>)}
+            <li key={index}><strong>{names[event.kind] ?? event.kind}</strong> {summary(event, actorName)}</li>)}
             {changes.map(change => <li key={change}>{change}</li>)}</ul> : <p className="muted">주요 변화 없음</p>}
     </section>;
 }
@@ -124,10 +126,10 @@ export function TimelineDisplaySettings({ display, update }: ReturnType<typeof u
             update({ ...display, diagnostics: event.target.checked })}/> 상세 진단 사건</label>
     </div>;
 }
-export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0, range, display }: {
+export const Timeline = memo(function Timeline({ events, preview, eventOffset = 0, turnOffset = 0, range, display, actorName }: {
     events: Event[]; preview: Event[]; eventOffset?: number; turnOffset?: number;
     range?: { start: number; end: number };
-    display: TimelineDisplay;
+    display: TimelineDisplay; actorName?: (id: string) => string;
 }) {
     const [filter, choose] = useState<typeof filters[number]>('전체');
     const [page, setPage] = useState<{ index: number; start?: number; end?: number } | null>(null);
@@ -147,7 +149,7 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
     const automaticPage = focused < 0 ? max : Math.floor(focused / PAGE);
     const actual = page && page.start === range?.start && page.end === range?.end ? Math.min(page.index, max) : automaticPage;
     const goTo = (index: number) => setPage({ index, start: range?.start, end: range?.end });
-    const visible = display.height === 'auto' ? filtered : filtered.slice(actual * PAGE, (actual + 1) * PAGE);
+    const visible = filtered.slice(actual * PAGE, (actual + 1) * PAGE);
     const detail = selected && filtered.some(row => row.event === selected.event) ? selected.event : null;
     const linked = useMemo(() => {
         if (!detail) return [];
@@ -168,20 +170,20 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
                 <button type="button" className="event-row" data-active={selected?.event === row.event} onClick={() => select(row)}
                     data-kind={row.event.kind} data-current-observation={row.current} data-future={row.future}>
                     <code>{String(eventOffset + row.index + 1).padStart(3, '0')}</code><span><strong>{names[row.event.kind] ?? row.event.kind}</strong>
-                        <small>{summary(row.event)}</small></span>
+                        <small>{summary(row.event, actorName)}</small></span>
                     {row.future ? <Badge>이후</Badge> : row.preview ? <Badge tone="warning">선택 전</Badge>
                         : details.has(row.event.kind) && <span title="진단 기록" className="event-marker"/>}
                 </button>
             </div>)}
         </div>
-        {display.height === 'fixed' && max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => goTo(actual - 1)}>이전</Button>
+        {max > 0 && <div className="pagination"><Button variant="ghost" size="compact" disabled={actual === 0} onClick={() => goTo(actual - 1)}>이전</Button>
             <code>{actual + 1} / {max + 1}</code><Button variant="ghost" size="compact" disabled={actual === max} onClick={() => goTo(actual + 1)}>다음</Button></div>}
         <div className="event-details">
             <h3><Terminal size={15}/>사건 상세</h3>
             {!detail ? <p className="muted">사건을 선택하면 연결된 기록과 원본 DTO를 볼 수 있습니다.</p> : <>
                 <div className="flex flex-wrap items-center gap-2"><strong>{names[detail.kind] ?? detail.kind}</strong>
                     {details.has(detail.kind) && <Badge>진단</Badge>}</div>
-                <p>{summary(detail)}</p>
+                <p>{summary(detail, actorName)}</p>
                 {fieldList.length > 0 && <dl className="damage-grid">{fieldList.map(([key, label]) => <div key={key}>
                     <dt>{label}</dt><dd>{valueText(detail.data[key] ?? field(detail.data.context)[key])}</dd>
                 </div>)}</dl>}

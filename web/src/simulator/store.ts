@@ -6,7 +6,7 @@ import { compareExecution, type ExecutionLocation, type ExecutionReply, type Exe
 import { defaultExecutionClient, ExecutionFailure, executionFailure } from '../execution/session';
 import { type Provenance, type Snapshot, restore, save } from './model';
 import { adjacentObservation, children, defaultSettings, effectiveMode, fingerprint, frames, lastObservation, lineFrom,
-    observationComplete, observationsAt, pathTo, restoreKifu, root, sameAction, saveKifu, validChoice,
+    missingObservationOwners, observationComplete, observationsAt, pathTo, restoreKifu, root, sameAction, saveKifu, validChoice,
     type Choice, type Cursor, type Kifu, type KifuNode, type Observation, type PlaybackFrame, type RecordedAction, type Settings } from './kifu';
 
 type Metrics = { operation: Request['op']; engine?: string; timing: ExecutionTiming };
@@ -58,6 +58,9 @@ function frame(data: Data, base?: Snapshot): Live {
 export function makeStore(storage?: Storage, factory: Factory = defaultExecutionClient) {
     let client: ReturnType<Factory> | undefined;
     let abandonHandles = false;
+    // The outer operation remains busy, but long replays should not render the
+    // entire battle UI for each internal Runtime request and retained handle.
+    let replayMetrics: { last?: Metrics } | undefined;
     const saved = restore(storage);
     const recorded = restoreKifu(storage);
     let epoch = 0;
@@ -104,7 +107,7 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
         if (current().worker !== 'ready') set({ worker: 'loading' });
         try {
             const reply = await host.request(request);
-            if (token === epoch) set({ worker: 'ready' });
+            if (token === epoch && current().worker !== 'ready') set({ worker: 'ready' });
             return reply;
         } catch (error) {
             const failure = executionFailure(host.location, request, error);
@@ -157,7 +160,9 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
             throw new ExecutionFailure('account_transfer_required', '서버로 계정 파일과 인벤토리를 보내려면 실행 위치 설정에서 전송을 허용하거나 브라우저 WASM을 선택하세요.', false);
         const reply = await requestOnHost(request, token);
         if (token !== epoch) return;
-        set({ metrics: { operation: request.op, engine: reply.engine, timing: reply.timing } });
+        const metrics = { operation: request.op, engine: reply.engine, timing: reply.timing };
+        if (replayMetrics) replayMetrics.last = metrics;
+        else set({ metrics });
         if (reply.response.ok) return reply.response.data;
         const error = reply.response.error;
         if (error.code === 'unknown_handle' && (request.op === 'advance' || request.op === 'submit' || request.op === 'inspect')) {
@@ -206,7 +211,11 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
     const endReason = (live: Live) => live.snapshot.kind === 'turn_limit' ? 'limit'
         : live.snapshot.kind === 'simulation_ended' || (live.snapshot.outcome && live.snapshot.outcome.kind !== 'ongoing') ? 'victory' : undefined;
     async function restoreAt(record: Kifu, cursor: Cursor, token: number, revised?: Document[], planned?: RecordedAction[],
-        viewOnly = false, accept = () => true, compatibility?: { engine?: string; verifyOnly?: boolean }) {
+        viewOnly = false, accept = () => true, compatibility?: { engine?: string; verifyOnly?: boolean },
+        capture?: (value: Kifu) => void) {
+        const coalesced: { last?: Metrics } = {};
+        const previousMetrics = replayMetrics;
+        replayMetrics = coalesced;
         const owned = ids(current());
         const track = ({ live }: SourceFrame) => {
             if (live.simulation) owned.add(live.simulation);
@@ -245,7 +254,8 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 const expected = revised ? undefined : record.transitions[parent];
                 if (!revised && advances !== count) throw new Error('저장된 실행 경계까지 진행하지 못했습니다.');
                 if (expected?.advances === advances && expected.check !== check) throw new Error('결정에 도달하기까지의 상태와 사건이 기보와 일치하지 않습니다.');
-                if (advances >= (expected?.advances ?? 0)) restored.transitions[parent] = { advances, frames: before, check };
+                if (advances >= (expected?.advances ?? 0) && (!capture || expected))
+                    restored.transitions[parent] = { advances, frames: before, check };
                 return advances;
             }
             const path = pathTo(record, cursor.parent);
@@ -272,6 +282,10 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
             const advances = await advanceUntil(revised ? 0 : cursor.advances, false);
             if (token !== epoch || !accept()) return false;
             if (compatibility?.verifyOnly) return true;
+            if (capture) {
+                capture(restored);
+                return true;
+            }
             if (!viewOnly) {
                 restored = { ...restored, live: { parent, advances }, termination: endReason(live) };
                 set({ executed: restored.documents, last: null });
@@ -285,7 +299,14 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 view && exists(view.path) && exists(view.cursor.owner) ? view : null);
             return true;
         } finally {
-            await release(owned, token);
+            try { await release(owned, token); }
+            finally {
+                replayMetrics = previousMetrics;
+                if (token === epoch && coalesced.last) {
+                    if (previousMetrics) previousMetrics.last = coalesced.last;
+                    else set({ metrics: coalesced.last });
+                }
+            }
         }
     }
     function readView(record: Kifu) {
@@ -401,6 +422,33 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
             detach();
             const { live, record } = current();
             if (live?.simulation || live?.input || record) clearRuntime(Boolean(record));
+        },
+        async fullRecording(record: Kifu): Promise<Kifu | undefined> {
+            const missing = missingObservationOwners(record);
+            if (!missing.length) return record;
+            if (current().pending) return;
+            let result: Kifu | undefined;
+            await perform('내보낼 관측 복원', async token => {
+                // Replay only the deepest missing segments: their shared prefixes
+                // are verified by the existing replay contract along the way.
+                const covered = new Set<string>();
+                for (const owner of missing) {
+                    for (let parent = record.nodes[owner]?.parent; parent && !covered.has(parent); parent = record.nodes[parent]?.parent)
+                        covered.add(parent);
+                }
+                const start = current().record;
+                let restored = record;
+                const accept = () => current().record === start;
+                for (const owner of missing) {
+                    if (covered.has(owner)) continue;
+                    const advances = record.transitions[owner]?.advances ?? 0;
+                    if (!await restoreAt(restored, { parent: owner, advances }, token, undefined, undefined, true,
+                        accept, undefined, value => { restored = value; })) return;
+                }
+                if (missingObservationOwners(restored).length) throw new Error('저장된 관측을 모두 복원하지 못했습니다.');
+                if (token === epoch && accept()) result = restored;
+            });
+            return result;
         },
         resumeRecording(checkOtherBuild = false) {
             const { record, view, error } = current();

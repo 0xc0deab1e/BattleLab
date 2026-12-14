@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { Badge, Button } from '../shared/ui';
 import { Battlefield } from './battlefield';
@@ -15,6 +15,7 @@ import { ActionChoices } from './ActionChoices';
 import { adjacentObservation, effectiveMode, lineFrom, observationsAt, root, validChoice, type Choice, type PlaybackFrame } from './kifu';
 import { decimal, exact } from './model';
 import { ExecutionSource } from './provenance';
+import { combatNames, combatTeamName, combatTeams } from './presentation';
 import type { makeStore } from './store';
 
 type Playback = 'paused' | 'continuous' | 'immediate';
@@ -128,14 +129,9 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
         return () => window.clearTimeout(timer);
     });
 
-    function actorDisplayName(id: string) {
-        const unit = state?.units.find(row => row.id === id);
-        return record?.library?.entries.find(row => row.kind === 'unit' && row.id === unit?.definitionId)?.name;
-    }
-    function actorName(id: string) {
-        const display = actorDisplayName(id);
-        return display ? `${display} · ${id}` : id;
-    }
+    const libr = record?.library ?? snapshot?.provenance?.library;
+    const units = state?.units;
+    const actorName = useMemo(() => combatNames(units ?? [], libr), [units, libr]);
     const currentEvents = current?.events ?? snapshot?.events ?? emptyEvents;
     const positionIndex = current ? positionFrames.indexOf(current) : -1;
     const previous = positionIndex > 0 ? positionFrames[positionIndex - 1].state : undefined;
@@ -148,7 +144,7 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
         changes.push(`추가 턴 · ${actorName(current.state.extraTurn)}`);
 
     const finalOutcome = record ? current?.outcome : snapshot?.outcome;
-    const status = ended === 'victory' ? (finalOutcome?.kind === 'victory' ? finalOutcome.team + ' 승리' : '무승부')
+    const status = ended === 'victory' ? (finalOutcome?.kind === 'victory' ? combatTeamName(finalOutcome.team) + ' 승리' : '무승부')
         : ended === 'limit' ? '안전 한도 도달'
         : s.error ? '실행 오류' : playback !== 'paused' ? '재생 중'
         : input ? '행동 선택 대기' : record ? '일시정지' : '대기';
@@ -188,25 +184,26 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
                 <details><summary>행동 선택 설정</summary>
                     <label>전투 전체 <select value={record.settings.battle} onChange={e => store.setSettings({ ...record.settings, battle: e.target.value as 'auto' | 'manual' })}>
                         <option value="manual">수동</option><option value="auto">자동</option></select></label>
-                    {[...new Set(state?.units.map(unit => unit.team))].map(team => <label key={team}>팀 {team} <PolicySelect
-                        scope="teams" id={team} team={team} settings={record.settings} setPolicy={setPolicy} label={`상세 팀 ${team} 행동 선택`}/></label>)}
+                    {combatTeams(state?.units ?? []).map(team => <label key={team}>{combatTeamName(team)} <PolicySelect
+                        scope="teams" id={team} team={team} settings={record.settings} setPolicy={setPolicy} label={`상세 팀 ${combatTeamName(team)} 행동 선택`}/></label>)}
                     {state?.units.map(unit => <label key={unit.id}>{actorName(unit.id)} <PolicySelect
                         scope="actors" id={unit.id} team={unit.team} settings={record.settings} setPolicy={setPolicy} label={`상세 ${unit.id} 행동 선택`}/></label>)}
                 </details>
-                <h3 className="decision-heading">{input ? `${actorName(input.actorId)} · ${input.turn}턴 · ${mode === 'auto' ? '자동' : '수동'}` : '이 관측 위치에서는 행동을 선택할 수 없습니다.'}</h3>
+                <h3 className="decision-heading" data-actor-id={input?.actorId}>{input ? `${actorName(input.actorId)} · ${input.turn}턴 · ${mode === 'auto' ? '자동' : '수동'}` : '이 관측 위치에서는 행동을 선택할 수 없습니다.'}</h3>
                     <div className="kifu-controls quick-actions">
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically()}>이번 행동만 자동 선택</Button>
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('actors')}>이 캐릭터 자동 선택</Button>
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('teams')}>이 팀 자동 선택</Button>
                     </div>
                     <ActionChoices input={input} option={option} choice={choice} busy={busy}
-                        onChoose={changeChoice} onTarget={toggleTarget} actorDisplayName={actorDisplayName}/>
+                        onChoose={changeChoice} onTarget={toggleTarget} actorDisplayName={actorName}/>
                     <Button size="compact" disabled={!ready || busy || Boolean(ended)} onClick={() => { pause(); void store.submit(choice, 'manual', true); }}>행동 제출</Button>
             </div>}
-            <ActionSummary events={currentEvents} changes={changes}/>
+            <ActionSummary events={currentEvents} changes={changes} actorName={actorName}/>
             <KifuPanel record={record} selection={pathId} viewing={viewing} busy={busy} incompatibleStored={s.error?.code === 'incompatible_engine'}
                 onView={(id, path) => { pause(); store.viewAt(id, path); }}
                 onLoad={async value => { pause(); await store.restore(value); return store.getState().error?.code; }} onName={store.editBranch}
+                onFullExport={value => { pause(); return store.fullRecording(value); }}
                 onDelete={id => { pause(); void store.deleteBranch(id); }}
                 onRevise={(documents, actions, source = record ?? undefined) => { if (source) { pause(); void store.revise(source, documents, actions); } }} onAnalyze={async (documents, prefix) => {
                     const reply = await store.query({ op: 'analyze_prefix', documents, prefix, depth: 1 });
@@ -228,8 +225,8 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
             <div className="panel-head"><h2>전투 타임라인</h2></div>
             <TimelineDisplaySettings {...timeline}/>
             {record && cursor
-            ? <PathTimeline record={record} path={pathId} cursor={cursor} actorName={actorName} onView={id => { pause(); store.viewAt(id); }} display={timeline.display}/>
+            ? <PathTimeline record={record} path={pathId} cursor={cursor} actorName={actorName} onView={id => { pause(); store.viewAt(id); }} onCurrent={() => { pause(); store.viewAt(record.live.parent, record.live.parent); }} display={timeline.display}/>
             : <Timeline events={currentEvents} preview={snapshot?.preview ?? emptyEvents}
-                eventOffset={snapshot?.eventOffset} turnOffset={snapshot?.turnOffset} display={timeline.display}/>}</aside>
+                eventOffset={snapshot?.eventOffset} turnOffset={snapshot?.turnOffset} actorName={actorName} display={timeline.display}/>}</aside>
     </>;
 }

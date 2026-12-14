@@ -22,6 +22,8 @@ const baseline = z.strictObject({
 const participant = z.object({
     preset: z.literal('training-dummy-v1').optional(),
     assembledBaseline: baseline.optional(),
+    equipmentBaseline: z.object({ equipment: z.array(z.string()), equipmentRanks: equipmentRanksSchema.optional(),
+        sharedEquipment: z.array(z.string()).optional() }).strict().optional(),
     assembledSkillBaseline: z.record(z.string(), z.string()).optional(),
     missingImportedSkillSlots: z.array(z.int().min(1).max(3)).max(3).optional(),
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),
@@ -44,11 +46,21 @@ export const emptyDraft: Draft = { version: 1, seed: '42', limit: '250', teams: 
 export const emptyParticipant = (id: string, definition: string, team: string): Participant =>
     ({ id, definition, team, stats: {}, element: '', levels: {}, equipment: [], immunity: [], restrictions: [] });
 
+// Mirrors the current DSL stat_source assembled input requirements. Missing values cannot
+// be supplied from manual defaults without re-applying equipment or inventing a stat.
+export function missingAssembledStats(values?: Record<string,string> | null) {
+    const required = ['speed','max_hp','attack','defense','effectiveness','resilience','critical_rate','critical_damage',
+        'penetration','damage_increase','damage_reduction','critical_damage_reduction'];
+    return statFields.flatMap(([key,label])=>required.includes(key)&&!values?.[key]?[label]:[]);
+}
+
 export function ownedParticipant(row: OwnedCharacter, version: OuterplaneImport['version'], team: string, allowPartial: boolean): Participant {
     const missingSkillSlots = row.skillLevels.flatMap((level, index) => level === null ? [index + 1] : []);
     if (!row.contentId || !row.progress || !row.stats || row.skillLevels.some(level => level !== null && (level < 1 || level > 5)) ||
         ((!row.complete || missingSkillSlots.length > 0) && !allowPartial))
         throw new Error('전투 콘텐츠, 계산 스탯 및 유효한 스킬 강화가 필요합니다. 부분 결과는 사용 동의를 확인하세요.');
+    const missingStats = missingAssembledStats(row.stats);
+    if (missingStats.length) throw new Error('전투에 필요한 조립 스탯이 없습니다: '+missingStats.join(', '));
     return {
         ...emptyParticipant('', row.contentId, team),
         stats: stats.parse({ ...row.stats, growth: String(row.progress.displayStars) }),

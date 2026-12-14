@@ -83,7 +83,7 @@ export async function verifyCombatContributions(browser, url, native, setup = as
         await workerIdle();
         await button('다음 단계').click();
         await page.getByRole('radio', {name:'strike', exact:true}).check();
-        await page.getByRole('checkbox', {name:'b', exact:true}).check();
+        await page.locator('[data-target-id=b]').check();
         await button('행동 제출').click();
         await workerIdle();
         await page.getByTestId('playback-position').getByText(/추가|정산|행동 직전/).waitFor();
@@ -93,7 +93,7 @@ export async function verifyCombatContributions(browser, url, native, setup = as
         await workerIdle();
         if (!(await toggle.evaluate(element => element.parentElement.open))) await toggle.click();
 
-        await seek(/행동 완료 · a \/ aid/);
+        await seek(/행동 완료 · lead · 아군 1 \/ aid/);
         await page.getByTestId('playback-position').getByText(/aid/).waitFor();
         const charts = area.locator('svg');
         assert.equal(await charts.count(), 2);
@@ -101,17 +101,17 @@ export async function verifyCombatContributions(browser, url, native, setup = as
             assert.equal(await charts.nth(0).getAttribute(attr), await charts.nth(1).getAttribute(attr));
         assert.notEqual(await charts.first().getAttribute('data-end-time'), '0');
         const observers = await position.locator('option').allTextContents();
-        const strike = observers.find(row => row.includes('a / strike') && row.includes('행동 완료'));
-        const aid = observers.find(row => row.includes('a / aid') && row.includes('행동 완료'));
+        const strike = observers.find(row => row.includes('lead · 아군 1 / strike') && row.includes('행동 완료'));
+        const aid = observers.find(row => row.includes('lead · 아군 1 / aid') && row.includes('행동 완료'));
         assert(strike && aid);
         assert.equal(strike.split(' · ')[0], aid.split(' · ')[0], 'extra turn must retain elapsed time');
         assert.notEqual(strike.split(' · ')[1], aid.split(' · ')[1], 'same-time checkpoints remain separately selectable');
         assert.equal(await total('a'), '≥ 18');
 
-        await area.getByRole('checkbox', {name:'a 그래프 표시', exact:true}).uncheck();
+        await area.locator('[data-contribution-actor=a] input').uncheck();
         assert.equal(await area.locator('[data-series="a"]').count(), 0);
         assert.equal(await total('a'), '≥ 18', 'hiding a series does not change the ledger');
-        await area.getByRole('checkbox', {name:'a 그래프 표시', exact:true}).check();
+        await area.locator('[data-contribution-actor=a] input').check();
         await metric.selectOption('received');
         assert.equal(await total('b'), '≥ 8');
         assert.equal(await total('c'), '≥ 10');
@@ -121,7 +121,7 @@ export async function verifyCombatContributions(browser, url, native, setup = as
         assert.equal(await total('d'), '≥ 0', 'attribute ally healing to the caster, not the recipient');
         assert.equal(await total('c'), '≥ 0', 'non-skill healing cannot be credited speculatively');
         await area.getByText(/출처 미확정 회복 9 HP/).waitFor();
-        await seek(/행동 완료 · a \/ strike/);
+        await seek(/행동 완료 · lead · 아군 1 \/ strike/);
         assert.equal(await total('a'), '20', 'do not include future observations at a matching timestamp');
         assert.equal(await area.getByText(/출처 미확정 회복/).count(), 0);
         // Select the decision before both original actions; create a real sibling and switch between them.

@@ -4,6 +4,7 @@ import type { Rational, State, Unit } from '../contracts/protocol';
 import { Badge } from '../shared/ui';
 import { decimal, exact, gaugeOverflow, gaugePercent } from './model';
 import { PolicySelect, type SetPolicy } from './PolicySelect';
+import { combatTeamName, combatTeams } from './presentation';
 import type { Settings } from './kifu';
 
 export const amount = (value: Rational | undefined) => value ? decimal(value) : '–';
@@ -48,19 +49,23 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
         grouped.set(unit.team, team);
     }
     return <div className="teams">
-        {[...grouped].map(([team, units], index) => <section key={team} className="team-group" data-side={index}>
-            <div className="team-heading"><span className="team-marker" />{team}<span className="muted ml-auto">{units.filter(x => !x.isDead).length}/{units.length} 생존</span></div>
-            {settings && <PolicySelect scope="teams" id={team} team={team} settings={settings} setPolicy={setPolicy} label={`팀 ${team} 행동 선택`}/>}
+        {combatTeams(state.units).map((team, index) => {
+            const units = grouped.get(team) ?? [];
+            const teamName = combatTeamName(team);
+            return <section key={team} className="team-group" data-team={team} data-side={team === 'blue' ? 0 : team === 'red' ? 1 : index}>
+            <div className="team-heading"><span className="team-marker" />{teamName}<span className="muted ml-auto">{units.filter(x => !x.isDead).length}/{units.length} 생존</span></div>
+            {settings && <PolicySelect scope="teams" id={team} team={team} settings={settings} setPolicy={setPolicy} label={`${teamName} 행동 선택`}/>}
             {units.map(unit => {
+                const name = displayName?.(unit.id) || unit.definitionId;
                 const overflow = gaugeOverflow(unit.gauge);
                 const gauge = gaugePercent(unit.gauge);
                 const selected = targets.includes(unit.id);
                 return <article className="unit" key={unit.id} data-actor={unit.id === actor} data-dead={unit.isDead}
                     data-selected={selected} data-testid={`unit-${unit.id}`}>
                     <div className="unit-top">
-                        <span className="unit-avatar" title={unit.id}>{unit.isDead ? <Skull size={15}/> : unit.id.slice(0, 2).toUpperCase()}</span>
-                        <div className="min-w-0 flex-1"><strong className="block truncate" title={unit.definitionId}>{displayName?.(unit.id) || unit.definitionId}</strong></div>
-                        <button type="button" aria-label={`${unit.id} 상세 스탯`} aria-expanded={expanded === unit.id}
+                        <span className="unit-avatar" title={unit.id}>{unit.isDead ? <Skull size={15}/> : name.slice(0, 2).toUpperCase()}</span>
+                        <div className="min-w-0 flex-1"><strong className="block truncate" title={unit.definitionId}>{name}</strong></div>
+                        <button type="button" aria-label={`${name} 상세 스탯`} aria-expanded={expanded === unit.id}
                             className="small-button" onClick={() => setExpanded(expanded === unit.id ? undefined : unit.id)}><ChevronDown size={15}/></button>
                     </div>
                     <div className="unit-badges">
@@ -68,11 +73,11 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                         {unit.isDead && <Badge tone="danger">사망</Badge>}
                         {state.extraTurn === unit.id && <Badge tone="warning"><Zap size={11}/>추가 턴</Badge>}
                     </div>
-                    {settings && <PolicySelect scope="actors" id={unit.id} team={unit.team} settings={settings} setPolicy={setPolicy} label={`${unit.id} 행동 선택`}/>}
+                    {settings && <PolicySelect scope="actors" id={unit.id} team={unit.team} settings={settings} setPolicy={setPolicy} label={`${name} 행동 선택`}/>}
                     <div className="meter-label"><span>HP</span><code>{unit.hp} / {unit.maxHp}</code></div>
-                    <div className="meter hp" role="progressbar" aria-label={`${unit.id} HP`} aria-valuenow={percentHp(unit)}><span style={{ width: percentHp(unit) + '%' }}/></div>
+                    <div className="meter hp" role="progressbar" aria-label={`${name} HP`} aria-valuenow={percentHp(unit)}><span style={{ width: percentHp(unit) + '%' }}/></div>
                     <div className="meter-label"><span>행동 게이지</span><code title={exact(unit.gauge)}>{amount(unit.gauge)}{overflow && <span className="gauge-overflow"> +{amount(overflow)} 초과</span>}</code></div>
-                    <div className="meter gauge" data-ready={gauge === 100} role="progressbar" aria-label={`${unit.id} 행동 게이지`}
+                    <div className="meter gauge" data-ready={gauge === 100} role="progressbar" aria-label={`${name} 행동 게이지`}
                         aria-valuenow={gauge} aria-valuetext={exact(unit.gauge)}><span style={{ width: gauge + '%' }}/></div>
                     <div className="unit-foot"><span title={exact(unit.effectiveStats.speed)}>SPD <code>{amount(unit.effectiveStats.speed)}</code></span>
                         <span>AP <code>{unit.actionPoints}</code></span>
@@ -83,6 +88,7 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                     {expanded === unit.id && <UnitDetails unit={unit}/>}
                 </article>;
             })}
-        </section>)}
+        </section>;
+        })}
     </div>;
 });

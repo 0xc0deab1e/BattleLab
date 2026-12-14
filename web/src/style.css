@@ -282,3 +282,27 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); }
 }
 
 .application [hidden] { display: none !important; }
+
+/* D45: the same mounted chooser can add directly to either side. */
+.lineup-capacity {position:sticky;top:0;z-index:1;background:var(--card);padding-block:.35rem}
+.character-search-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-bottom:.45rem}
+.character-choice-list {list-style:none;margin:.6rem 0;padding:0;display:grid;gap:.4rem}
+.character-choice {border:1px solid var(--border);border-radius:.55rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem .65rem}
+.character-choice small {display:block;color:var(--muted-foreground);margin-top:.18rem}
+.advanced-content {margin-top:1rem}
+@media(max-width:620px){.character-choice {flex-wrap:wrap}}
+/* Bounds apply to the whole timeline, with independent turn/event navigation. */
+.timeline-panel { min-width: 0; }
+.path-timeline { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.timeline-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px; padding: 4px 10px; font-size: .78rem; }
+.timeline-nav form { display: flex; align-items: center; gap: 4px; }
+.timeline-nav input { width: 5.2rem; border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px; }
+.timeline-turns { flex: 0 1 32%; min-height: 68px; max-height: 24vh; overflow: auto; overscroll-behavior: contain; }
+.timeline-current-events:not([hidden]) { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: auto; }
+.timeline-node-toggle > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 991px) {
+    .timeline-panel { position: sticky; top: 8px; display: flex; flex-direction: column; max-height: calc(100dvh - 16px); overflow: hidden; }
+    .timeline-panel > .panel-head, .timeline-panel > .timeline-settings, .timeline-nav, .path-timeline > .pagination { flex: none; }
+    .timeline-panel .timeline-list, .timeline-panel .timeline-list[data-height="auto"] { flex: 1 1 auto; min-height: 68px; overflow: auto; overscroll-behavior: contain; }
+    .timeline-panel .event-details { min-height: 0; max-height: 25dvh; overflow: auto; overscroll-behavior: contain; }
+}

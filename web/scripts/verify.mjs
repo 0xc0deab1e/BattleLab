@@ -860,6 +860,7 @@ try {
     try {
         await supplyPicker.goto(url);
         await supplyPicker.getByRole('button', { name: '콘텐츠 도감', exact: true }).click();
+        await supplyPicker.getByText('고급 콘텐츠 관리', { exact:true }).click();
         await supplyPicker.getByText('콘텐츠 라이브러리', { exact: true }).click();
         await supplyPicker.getByLabel('콘텐츠 유형').selectOption('rules');
         await supplyPicker.getByLabel('자원 규칙 검색').fill('class-ap-gv1.11.801');

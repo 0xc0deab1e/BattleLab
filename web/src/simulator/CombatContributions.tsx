@@ -3,6 +3,7 @@ import type { State } from '../contracts/protocol';
 import { contributionPath, summarizeContributions, timeFraction, type Metric } from './contributions';
 import { exact, decimal, type Snapshot } from './model';
 import type { Kifu, Observation } from './kifu';
+import { combatTeamName, combatTeams } from './presentation';
 import './combat-contributions.css';
 
 const metrics: Record<Metric, string> = { dealt: '가한 피해량', healed: '가한 회복량', received: '받은 피해량' };
@@ -31,7 +32,7 @@ export function CombatContributions({ state, record, path, cursor, snapshot, bus
     const prefix = selected < 0 ? [] : selection.points.slice(0, selected + 1);
     const totals = prefix.at(-1) || batch || undefined;
     const end = prefix.at(-1)?.time;
-    const teams = [...new Set(state.units.map(unit => unit.team))];
+    const teams = combatTeams(state.units);
     const truncated = !record && Boolean(snapshot?.eventOffset);
     const max = Math.max(1, ...state.units.map(unit => totals?.totals[metric][unit.id] ?? 0));
     const unquantified = metric !== 'healed' && (totals?.unquantified ?? 0) > 0;
@@ -80,11 +81,11 @@ export function CombatContributions({ state, record, path, cursor, snapshot, bus
         <div className="contribution-grid">
             {teams.map(team => {
                 const units = state.units.filter(unit => unit.team === team);
-                return <section key={team} className="contribution-team" aria-label={`팀 ${team} 기여도`}>
-                    <h3>팀 {team}</h3>
-                    {end && <svg viewBox="0 0 344 144" role="img" aria-label={`팀 ${team} ${metrics[metric]} 누적 그래프`}
+                return <section key={team} className="contribution-team" aria-label={`${combatTeamName(team)} 기여도`}>
+                    <h3>{combatTeamName(team)}</h3>
+                    {end && <svg viewBox="0 0 344 144" role="img" aria-label={`${combatTeamName(team)} ${metrics[metric]} 누적 그래프`}
                         data-max-hp={max} data-end-time={exact(end)}>
-                        <title>{`팀 ${team} · ${metrics[metric]} · 확인된 수치`}</title>
+                        <title>{`${combatTeamName(team)} · ${metrics[metric]} · 확인된 수치`}</title>
                         {[0, .5, 1].map(fraction => {
                             const y = bottom - fraction * (bottom - top);
                             return <g key={fraction}>

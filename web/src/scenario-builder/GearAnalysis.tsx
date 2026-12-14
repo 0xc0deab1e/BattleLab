@@ -75,6 +75,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
         return id && byId(id)?.contentId === actor.definition ? [{ actorId: actor.id, characterId: id }] : [];
     });
     const overriddenActors = draft.participants.filter(actor => mapping[actor.id] && activeAssembledOverrides(actor).length);
+    const experimentalEquipment = draft.participants.some(actor => mapping[actor.id] && actor.equipmentBaseline);
     const experimentalSkills = draft.participants.some(actor => mapping[actor.id] && hasAssembledSkillOverrides(actor));
     const ownerName = (id: string | null) => id ? byId(id)?.name ?? '보유 캐릭터' : '미장착';
     const itemLabel = (id: string | null) => {
@@ -139,7 +140,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
 
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (!goal || !documents || !session || disabled || overriddenActors.length) return;
+        if (!goal || !documents || !session || disabled || overriddenActors.length || experimentalEquipment) return;
         setMessage(''); setResult(undefined); pick(undefined); setExportRaw(false);
         try {
             if (!actors.length || new Set(actors.map(row => row.characterId)).size !== actors.length)
@@ -201,7 +202,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                 const beforeMax = Number(actor.stats.max_hp || units.find(unit => unit.id === actor.definition)?.defaults?.maxHp);
                 const afterMax = Number(assembled.stats.max_hp);
                 const hp = actor.stats.hp && Number(actor.stats.hp) !== beforeMax ? String(Math.min(Number(actor.stats.hp), afterMax)) : undefined;
-                return { ...actor, assembledBaseline: undefined, stats: { ...actor.stats, ...assembled.stats, hp }, equipment: assembled.equipment,
+                return { ...actor, assembledBaseline: undefined, equipmentBaseline: undefined, stats: { ...actor.stats, ...assembled.stats, hp }, equipment: assembled.equipment,
                     equipmentRanks: assembled.equipmentRanks, sharedEquipment: assembled.sharedEquipment, imported: assembled.imported };
             });
             const after = { ...draft, participants };
@@ -334,8 +335,9 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                         <><label>정확 시도 한도<input value={attempts} onChange={event => setAttempts(event.target.value)}/></label>
                         <label>확률 분기 한도<input value={splits} onChange={event => setSplits(event.target.value)}/></label></>}
                     {overriddenActors.length > 0 && <p className="notice" role="status">연결된 참가자에 가상 스탯이 있습니다. 장비 탐색은 조립값을 다시 계산하므로, 편성에서 가상값을 원복하거나 해당 참가자의 보유 캐릭터 연결을 해제하세요.</p>}
+                    {experimentalEquipment && <p className="notice" role="status">연결된 참가자에 실험용 장비 효과가 설정되어 있습니다. 실제 장비를 다시 조립하려면 장비 조건을 원복하거나 보유 캐릭터 연결을 해제하세요.</p>}
                     {experimentalSkills && <p className="muted">실험용 스킬 강화는 전투 효과에만 사용합니다. 장비 재조립은 계정 원본의 강화 정보를 사용하며, 실험 강화에 따른 상시 스탯을 다시 계산하지 않습니다.</p>}
-                    <Button type="submit" disabled={!goal || !documents || !slots.length || overriddenActors.length > 0}>장비 배정 탐색</Button>
+                    <Button type="submit" disabled={!goal || !documents || !slots.length || overriddenActors.length > 0 || experimentalEquipment}>장비 배정 탐색</Button>
                 </fieldset>
             </form>
             {message && <p role="alert">{message}</p>}
