@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "battleLabAuditedCommit": "39438b910481a72c2be0f31479be35c73a49019b",
+  "gearSolver": {
+    "commit": "abbd3d93ac816b162ebfa28b929e51757c11aa44",
+    "tableSchema": 2,
+    "resourceVersion": "1.11.802",
+    "tableHash": "9e04e03d6be5",
+    "redistribution": "not-verified"
+  },
+  "claims": "Table/implementation checks are not live game verification. No same-version live witness was obtained in this pass.",
+  "coverage": [
+    {
+      "id": "equipment.catalog",
+      "reference": "Gear Solver equipment; BattleLab StaticImport",
+      "represented": "identity and stat assembly; distribution unknown",
+      "unverified": "drop mode and class/owner eligibility; gear-effect variant matrix"
+    },
+    {
+      "id": "equipment.main",
+      "reference": "enhance/options; StatMath.MainOption",
+      "represented": "float32 and integer truncation reused",
+      "unverified": "same-state game capture for grade/slot family and paired ascension"
+    },
+    {
+      "id": "equipment.enhance",
+      "reference": "enhance.expCurves; StaticData.EnhancementLevel",
+      "represented": "existing XP lookup and known state shape; opt-in ordinary +15 bound",
+      "unverified": "full family-specific cap, XP/reagent matrix, attrition and upgrade costs"
+    },
+    {
+      "id": "equipment.breakthrough",
+      "reference": "equipment-passives/sets; GearAssembly",
+      "represented": "tier contributes to main stats, passives and set bucket",
+      "unverified": "actual eligible tiers by family, required duplicates/materials, unlock/order"
+    },
+    {
+      "id": "equipment.ascension",
+      "reference": "official May 6 / Aug 25; Gear Solver engine.ts",
+      "represented": "ordinary weapon/accessory/armor only in official scope; max enhancement and max reforge prerequisites; +3 reforge attempts on activation",
+      "unverified": "source-aligned stored counters, per-stage odds/costs, pre/post activation stat change, +15 effect pools by slot"
+    },
+    {
+      "id": "equipment.substat",
+      "reference": "official probability FAQ; sub-ticks; StatMath.SubOption",
+      "represented": "opt-in four ordinary lines and distinct stat identities; excludes gems; flat/rate distinct; malformed ticks checked",
+      "unverified": "joint acquisition by source; gear-specific pools and all rolls; reforge budget, odds when lines cap, costs"
+    },
+    {
+      "id": "equipment.transistone",
+      "reference": "official probability FAQ / Dimensional Supply update",
+      "represented": "path-specific published rolls; no global joint max",
+      "unverified": "track selector/lock/conversion history and source-specific maximum combinations"
+    },
+    {
+      "id": "equipment.sets",
+      "reference": "Gear Solver set-level; BattleLab GearAssembly",
+      "represented": "static mixed tiers selected independently for 2 and 4; combat effects deferred",
+      "unverified": "same-version mixed-rank stat screen and effect activation comparison"
+    },
+    {
+      "id": "equipment.gems",
+      "reference": "gems table; GearAssembly",
+      "represented": "known gem IDs assemble their captured values",
+      "unverified": "socket count/type, mixed gem rarity/growth, duplicate constraints and costs"
+    },
+    {
+      "id": "equipment.special",
+      "reference": "exclusive/ee-passives, talisman, ooparts, Chaos",
+      "represented": "existing supported content and static rows; no inheritance of ordinary gate",
+      "unverified": "family-specific transitions, Chaos option ID mapping and live behavior"
+    },
+    {
+      "id": "equipment.loadout",
+      "reference": "BattleLab equipment identity",
+      "represented": "same item instance or known slot rejected within a hypothetical loadout",
+      "unverified": "cross-party ownership remains in owned solver; hypothetical party/account legality separate"
+    },
+    {
+      "id": "character.level",
+      "reference": "exp-character; char-level-max; StatAssembly",
+      "represented": "XP/earned and effective level separated, table cap reused",
+      "unverified": "actual prerequisite resources and level/synchro display comparison"
+    },
+    {
+      "id": "character.evolution",
+      "reference": "progression and character ingredients; both implementations",
+      "represented": "checks internal rank, level and 6+limit-break cutoff in existing assembly",
+      "unverified": "live threshold and evolution inventory cost"
+    },
+    {
+      "id": "character.transcend",
+      "reference": "character ingredients",
+      "represented": "internal rank distinct from visible stars/plus; sparse passive rows",
+      "unverified": "full growth graph and per-character acquisition costs"
+    },
+    {
+      "id": "character.skills",
+      "reference": "character skill rows and existing DSL",
+      "represented": "ordinary skill ranks checked against assembly range; existing passive/effect composition",
+      "unverified": "skill materials and unlock conditions, chain/passive special ranges, assembled combat effects verification"
+    },
+    {
+      "id": "character.account",
+      "reference": "synchro, archive, fusion, geas, trust",
+      "represented": "some explicit inputs compose; unresolved effective synchro and deferred trust remain",
+      "unverified": "system-specific unlock/cost and account sharing constraints; affinity and EE coverage"
+    },
+    {
+      "id": "optimization.domain",
+      "reference": "Gear Solver docs/solver.md and engine.ts; BattleLab gear optimization",
+      "represented": "finite owned candidates, distinct instances; upstream projection is heuristic, not a legal-state generator",
+      "unverified": "unowned and future inventory, joint attainable vectors, cost bounds and opponent hypotheses"
+    }
+  ],
+  "verification": {
+    "flatMainOptionParity": {
+      "cases": 510,
+      "mismatches": 0,
+      "input": "synthetic raw values with pinned enhance factors",
+      "script": "tools/outerplane/compare-spec-main-option.mjs"
+    },
+    "liveGameParity": "not-run"
+  }
+}
