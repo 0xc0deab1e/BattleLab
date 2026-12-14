@@ -1,0 +1,1007 @@
+{
+  "Cases": [
+    {
+      "Candidates": 16,
+      "Id": "d27-ame-split",
+      "Modes": [
+        {
+          "ManagedAfterReleaseDelta": 160,
+          "Mode": "none",
+          "RetainedCacheEvents": 0,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              12855760,
+              12859672,
+              12859672,
+              12859672,
+              12859672,
+              12859672,
+              12859672
+            ],
+            "Collections": [
+              6,
+              0,
+              0
+            ],
+            "Ms": [
+              39.0793,
+              39.7757,
+              40.6402,
+              41.5973,
+              44.5953,
+              45.7359,
+              47.5855
+            ]
+          },
+          "Work": {
+            "Actions": 64,
+            "Advances": 48,
+            "Events": 1384,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 16,
+            "Submits": 48,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 48
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 9128,
+          "Mode": "prefix",
+          "RetainedCacheEvents": 47,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              6463288,
+              6463288,
+              6463288,
+              6463288,
+              6467200,
+              6467200,
+              6500176
+            ],
+            "Collections": [
+              3,
+              1,
+              0
+            ],
+            "Ms": [
+              14.4984,
+              14.9088,
+              15.8053,
+              15.9063,
+              18.0082,
+              19.0583,
+              20.7378
+            ]
+          },
+          "Work": {
+            "Actions": 34,
+            "Advances": 18,
+            "Events": 679,
+            "PrefixHits": 15,
+            "PrefixLookups": 16,
+            "Preparations": 1,
+            "Submits": 18,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 18
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 2784,
+          "Mode": "state",
+          "RetainedCacheEvents": 79,
+          "TailEntries": 2,
+          "Timing": {
+            "Bytes": [
+              7843072,
+              7854552,
+              7858080,
+              7861992,
+              7861992,
+              7861992,
+              7884936
+            ],
+            "Collections": [
+              5,
+              1,
+              0
+            ],
+            "Ms": [
+              21.7748,
+              23.0492,
+              24.6056,
+              25.0672,
+              26.1832,
+              26.9826,
+              27.0187
+            ]
+          },
+          "Work": {
+            "Actions": 36,
+            "Advances": 34,
+            "Events": 831,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 16,
+            "Submits": 34,
+            "TailHits": 14,
+            "TailLookups": 16,
+            "Turns": 34
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 9256,
+          "Mode": "both",
+          "RetainedCacheEvents": 126,
+          "TailEntries": 2,
+          "Timing": {
+            "Bytes": [
+              1462560,
+              1462560,
+              1462560,
+              1462560,
+              1462560,
+              1462560,
+              1466472
+            ],
+            "Collections": [
+              1,
+              0,
+              0
+            ],
+            "Ms": [
+              2.3789,
+              2.4113,
+              2.7623,
+              3.5055,
+              3.7893,
+              4.3283,
+              4.7884
+            ]
+          },
+          "Work": {
+            "Actions": 6,
+            "Advances": 4,
+            "Events": 126,
+            "PrefixHits": 15,
+            "PrefixLookups": 16,
+            "Preparations": 1,
+            "Submits": 4,
+            "TailHits": 14,
+            "TailLookups": 16,
+            "Turns": 4
+          }
+        }
+      ]
+    },
+    {
+      "Candidates": 6,
+      "Id": "synthetic-4-6",
+      "Modes": [
+        {
+          "ManagedAfterReleaseDelta": 160,
+          "Mode": "none",
+          "RetainedCacheEvents": 0,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              1143864,
+              1143864,
+              1143864,
+              1143864,
+              1143864,
+              1143864,
+              1143864
+            ],
+            "Collections": [
+              1,
+              0,
+              0
+            ],
+            "Ms": [
+              1.0571,
+              1.1164,
+              1.273,
+              1.5205,
+              1.6095,
+              1.9231,
+              2.4768
+            ]
+          },
+          "Work": {
+            "Actions": 24,
+            "Advances": 24,
+            "Events": 209,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 6,
+            "Submits": 24,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 24
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 3144,
+          "Mode": "prefix",
+          "RetainedCacheEvents": 18,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              649472,
+              649472,
+              649472,
+              649472,
+              649472,
+              649472,
+              649472
+            ],
+            "Collections": [
+              0,
+              0,
+              0
+            ],
+            "Ms": [
+              0.6388,
+              0.6407,
+              0.6411,
+              0.66,
+              0.6647,
+              0.7055,
+              0.7274
+            ]
+          },
+          "Work": {
+            "Actions": 14,
+            "Advances": 14,
+            "Events": 119,
+            "PrefixHits": 5,
+            "PrefixLookups": 6,
+            "Preparations": 1,
+            "Submits": 14,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 14
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 3640,
+          "Mode": "state",
+          "RetainedCacheEvents": 34,
+          "TailEntries": 4,
+          "Timing": {
+            "Bytes": [
+              1075952,
+              1075952,
+              1075952,
+              1075952,
+              1075952,
+              1075952,
+              1075952
+            ],
+            "Collections": [
+              1,
+              0,
+              0
+            ],
+            "Ms": [
+              1.0426,
+              1.248,
+              1.2772,
+              1.2871,
+              1.3095,
+              1.3462,
+              3.0208
+            ]
+          },
+          "Work": {
+            "Actions": 22,
+            "Advances": 22,
+            "Events": 192,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 6,
+            "Submits": 22,
+            "TailHits": 2,
+            "TailLookups": 6,
+            "Turns": 22
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 2432,
+          "Mode": "both",
+          "RetainedCacheEvents": 52,
+          "TailEntries": 4,
+          "Timing": {
+            "Bytes": [
+              581560,
+              581560,
+              581560,
+              581560,
+              581560,
+              581560,
+              581560
+            ],
+            "Collections": [
+              0,
+              0,
+              0
+            ],
+            "Ms": [
+              0.5779,
+              0.6093,
+              0.6134,
+              0.6312,
+              0.6326,
+              0.6419,
+              0.67
+            ]
+          },
+          "Work": {
+            "Actions": 12,
+            "Advances": 12,
+            "Events": 102,
+            "PrefixHits": 5,
+            "PrefixLookups": 6,
+            "Preparations": 1,
+            "Submits": 12,
+            "TailHits": 2,
+            "TailLookups": 6,
+            "Turns": 12
+          }
+        }
+      ]
+    },
+    {
+      "Candidates": 24,
+      "Id": "synthetic-12-24",
+      "Modes": [
+        {
+          "ManagedAfterReleaseDelta": 160,
+          "Mode": "none",
+          "RetainedCacheEvents": 0,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              12952496,
+              12952496,
+              12952496,
+              12952496,
+              12952496,
+              12952496,
+              12952496
+            ],
+            "Collections": [
+              8,
+              0,
+              0
+            ],
+            "Ms": [
+              12.1208,
+              12.8031,
+              12.944,
+              13.0632,
+              13.8534,
+              16.3446,
+              16.9007
+            ]
+          },
+          "Work": {
+            "Actions": 288,
+            "Advances": 288,
+            "Events": 2420,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 24,
+            "Submits": 288,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 288
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 4144,
+          "Mode": "prefix",
+          "RetainedCacheEvents": 50,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              6785416,
+              6785416,
+              6785416,
+              6785416,
+              6785416,
+              6785416,
+              6785416
+            ],
+            "Collections": [
+              4,
+              1,
+              0
+            ],
+            "Ms": [
+              5.522,
+              5.5569,
+              5.596,
+              6.5964,
+              6.607,
+              8.0003,
+              8.464
+            ]
+          },
+          "Work": {
+            "Actions": 150,
+            "Advances": 150,
+            "Events": 1270,
+            "PrefixHits": 23,
+            "PrefixLookups": 24,
+            "Preparations": 1,
+            "Submits": 150,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 150
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 3664,
+          "Mode": "state",
+          "RetainedCacheEvents": 170,
+          "TailEntries": 4,
+          "Timing": {
+            "Bytes": [
+              8554608,
+              8554608,
+              8570640,
+              8606832,
+              8625648,
+              8638800,
+              8639216
+            ],
+            "Collections": [
+              5,
+              1,
+              0
+            ],
+            "Ms": [
+              7.0752,
+              8.1268,
+              8.3846,
+              8.6861,
+              8.8152,
+              9.2281,
+              9.808
+            ]
+          },
+          "Work": {
+            "Actions": 188,
+            "Advances": 188,
+            "Events": 1570,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 24,
+            "Submits": 188,
+            "TailHits": 20,
+            "TailLookups": 24,
+            "Turns": 188
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 7648,
+          "Mode": "both",
+          "RetainedCacheEvents": 220,
+          "TailEntries": 4,
+          "Timing": {
+            "Bytes": [
+              2442328,
+              2442328,
+              2442328,
+              2443024,
+              2444344,
+              2444344,
+              2444344
+            ],
+            "Collections": [
+              2,
+              0,
+              0
+            ],
+            "Ms": [
+              2.1233,
+              2.1366,
+              2.1381,
+              2.5284,
+              2.5629,
+              2.7271,
+              2.7845
+            ]
+          },
+          "Work": {
+            "Actions": 50,
+            "Advances": 50,
+            "Events": 420,
+            "PrefixHits": 23,
+            "PrefixLookups": 24,
+            "Preparations": 1,
+            "Submits": 50,
+            "TailHits": 20,
+            "TailLookups": 24,
+            "Turns": 50
+          }
+        }
+      ]
+    },
+    {
+      "Candidates": 96,
+      "Id": "synthetic-32-96",
+      "Modes": [
+        {
+          "ManagedAfterReleaseDelta": 160,
+          "Mode": "none",
+          "RetainedCacheEvents": 0,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              132711824,
+              132711824,
+              132711824,
+              132711824,
+              132711824,
+              132711824,
+              132711824
+            ],
+            "Collections": [
+              65,
+              0,
+              0
+            ],
+            "Ms": [
+              96.3785,
+              98.6982,
+              101.4381,
+              104.2246,
+              111.2043,
+              121.8235,
+              164.2189
+            ]
+          },
+          "Work": {
+            "Actions": 3072,
+            "Advances": 3072,
+            "Events": 25520,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 96,
+            "Submits": 3072,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 3072
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 6728,
+          "Mode": "prefix",
+          "RetainedCacheEvents": 130,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              68443992,
+              68443992,
+              68443992,
+              68443992,
+              68443992,
+              68443992,
+              68443992
+            ],
+            "Collections": [
+              24,
+              1,
+              0
+            ],
+            "Ms": [
+              46.63,
+              47.5133,
+              47.7856,
+              48.8277,
+              49.078,
+              50.2867,
+              56.464
+            ]
+          },
+          "Work": {
+            "Actions": 1552,
+            "Advances": 1552,
+            "Events": 13170,
+            "PrefixHits": 95,
+            "PrefixLookups": 96,
+            "Preparations": 1,
+            "Submits": 1552,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 1552
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 3664,
+          "Mode": "state",
+          "RetainedCacheEvents": 510,
+          "TailEntries": 4,
+          "Timing": {
+            "Bytes": [
+              73400384,
+              73400384,
+              73400384,
+              73400384,
+              73400384,
+              73400384,
+              73400384
+            ],
+            "Collections": [
+              36,
+              1,
+              0
+            ],
+            "Ms": [
+              52.9367,
+              53.717,
+              55.4593,
+              57.872,
+              84.0192,
+              84.5321,
+              109.6932
+            ]
+          },
+          "Work": {
+            "Actions": 1692,
+            "Advances": 1692,
+            "Events": 13790,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 96,
+            "Submits": 1692,
+            "TailHits": 92,
+            "TailLookups": 96,
+            "Turns": 1692
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 10208,
+          "Mode": "both",
+          "RetainedCacheEvents": 640,
+          "TailEntries": 4,
+          "Timing": {
+            "Bytes": [
+              9132528,
+              9132528,
+              9132528,
+              9132528,
+              9132528,
+              9132528,
+              9132528
+            ],
+            "Collections": [
+              2,
+              1,
+              0
+            ],
+            "Ms": [
+              5.9934,
+              6.5734,
+              6.7888,
+              7.3465,
+              7.8941,
+              8.4455,
+              11.3075
+            ]
+          },
+          "Work": {
+            "Actions": 172,
+            "Advances": 172,
+            "Events": 1440,
+            "PrefixHits": 95,
+            "PrefixLookups": 96,
+            "Preparations": 1,
+            "Submits": 172,
+            "TailHits": 92,
+            "TailLookups": 96,
+            "Turns": 172
+          }
+        }
+      ]
+    },
+    {
+      "Candidates": 24,
+      "Id": "synthetic-8-24-no-tail-hits",
+      "Modes": [
+        {
+          "ManagedAfterReleaseDelta": 160,
+          "Mode": "none",
+          "RetainedCacheEvents": 0,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              8568528,
+              8568528,
+              8568528,
+              8568528,
+              8568528,
+              8568528,
+              8568528
+            ],
+            "Collections": [
+              5,
+              1,
+              0
+            ],
+            "Ms": [
+              6.2791,
+              6.4024,
+              6.7165,
+              6.8224,
+              6.8453,
+              7.3481,
+              9.0217
+            ]
+          },
+          "Work": {
+            "Actions": 192,
+            "Advances": 192,
+            "Events": 1636,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 24,
+            "Submits": 192,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 192
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": -5080,
+          "Mode": "prefix",
+          "RetainedCacheEvents": 18,
+          "TailEntries": 0,
+          "Timing": {
+            "Bytes": [
+              6343952,
+              6343952,
+              6343952,
+              6343952,
+              6343952,
+              6343952,
+              6343952
+            ],
+            "Collections": [
+              4,
+              1,
+              0
+            ],
+            "Ms": [
+              4.0517,
+              4.1307,
+              4.3629,
+              4.4452,
+              4.7674,
+              4.8553,
+              5.7064
+            ]
+          },
+          "Work": {
+            "Actions": 146,
+            "Advances": 146,
+            "Events": 1222,
+            "PrefixHits": 23,
+            "PrefixLookups": 24,
+            "Preparations": 1,
+            "Submits": 146,
+            "TailHits": 0,
+            "TailLookups": 0,
+            "Turns": 146
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 20640,
+          "Mode": "state",
+          "RetainedCacheEvents": 1012,
+          "TailEntries": 24,
+          "Timing": {
+            "Bytes": [
+              8635824,
+              8635824,
+              8635824,
+              8635824,
+              8635824,
+              8635824,
+              8635824
+            ],
+            "Collections": [
+              6,
+              1,
+              0
+            ],
+            "Ms": [
+              5.5951,
+              6.1348,
+              6.1698,
+              8.0803,
+              8.1597,
+              9.9593,
+              10.0724
+            ]
+          },
+          "Work": {
+            "Actions": 192,
+            "Advances": 192,
+            "Events": 1636,
+            "PrefixHits": 0,
+            "PrefixLookups": 0,
+            "Preparations": 24,
+            "Submits": 192,
+            "TailHits": 0,
+            "TailLookups": 24,
+            "Turns": 192
+          }
+        },
+        {
+          "ManagedAfterReleaseDelta": 23624,
+          "Mode": "both",
+          "RetainedCacheEvents": 1030,
+          "TailEntries": 24,
+          "Timing": {
+            "Bytes": [
+              6411248,
+              6411248,
+              6411248,
+              6411248,
+              6411248,
+              6411248,
+              6411248
+            ],
+            "Collections": [
+              4,
+              1,
+              0
+            ],
+            "Ms": [
+              3.8398,
+              3.8854,
+              4.5959,
+              4.9534,
+              5.027,
+              5.1499,
+              5.6434
+            ]
+          },
+          "Work": {
+            "Actions": 146,
+            "Advances": 146,
+            "Events": 1222,
+            "PrefixHits": 23,
+            "PrefixLookups": 24,
+            "Preparations": 1,
+            "Submits": 146,
+            "TailHits": 0,
+            "TailLookups": 24,
+            "Turns": 146
+          }
+        }
+      ]
+    }
+  ],
+  "D27SpeedActors": [
+    "blue",
+    "red"
+  ],
+  "Framework": ".NET 11.0.0",
+  "Keys": {
+    "Comparisons": 10000,
+    "DistinctStats": 32,
+    "Equal": {
+      "Bytes": [
+        36344008,
+        36344008,
+        36344008,
+        36344008,
+        36344008,
+        36344008,
+        36344008
+      ],
+      "Collections": [
+        18,
+        0,
+        0
+      ],
+      "Ms": [
+        47.8147,
+        101.7017,
+        106.1021,
+        112.7962,
+        113.2594,
+        124.4683,
+        160.8413
+      ]
+    },
+    "Hash": {
+      "Bytes": [
+        34904008,
+        34904008,
+        34904008,
+        34904008,
+        34904008,
+        34904008,
+        34904008
+      ],
+      "Collections": [
+        2,
+        0,
+        0
+      ],
+      "Ms": [
+        95.2948,
+        95.9235,
+        100.4587,
+        102.4728,
+        103.146,
+        103.3833,
+        131.5875
+      ]
+    },
+    "RandomMiss": {
+      "Bytes": [
+        36344008,
+        36344008,
+        36344008,
+        36344008,
+        36344008,
+        36344008,
+        36344008
+      ],
+      "Collections": [
+        25,
+        0,
+        0
+      ],
+      "Ms": [
+        29.8788,
+        31.2947,
+        31.6826,
+        32.4537,
+        32.7816,
+        33.1931,
+        33.8006
+      ]
+    },
+    "StatsControl": {
+      "Bytes": [
+        6231440,
+        6231440,
+        6231440,
+        6231440,
+        6231440,
+        6231440,
+        6231440
+      ],
+      "Collections": [
+        4,
+        0,
+        0
+      ],
+      "Ms": [
+        16.6641,
+        17.0975,
+        18.6235,
+        19.4457,
+        21.0228,
+        21.5105,
+        23.7751
+      ]
+    },
+    "StatsHits": 0
+  },
+  "OS": "Microsoft Windows 10.0.19045",
+  "PeakWorkingSet": 312008704,
+  "Samples": 7
+}
