@@ -1,0 +1,130 @@
+{
+  "Adaptive": [
+    {
+      "Attempts": 30,
+      "Expected": 60.00,
+      "Policy": "Safe/Safe",
+      "SuccessFloor": 1,
+      "Utility": [
+        60,
+        60
+      ],
+      "Worst": 60
+    },
+    {
+      "Attempts": 32,
+      "Expected": 84.9609375,
+      "Policy": "Safe/Risky",
+      "SuccessFloor": 0.875,
+      "Utility": [
+        95,
+        54.84375
+      ],
+      "Worst": 54.84375
+    },
+    {
+      "Attempts": 32,
+      "Expected": 54.7265625,
+      "Policy": "Risky/Safe",
+      "SuccessFloor": 0.125,
+      "Utility": [
+        65,
+        23.90625
+      ],
+      "Worst": 23.90625
+    },
+    {
+      "Attempts": 34,
+      "Expected": 79.6875,
+      "Policy": "Risky/Risky",
+      "SuccessFloor": 0,
+      "Utility": [
+        100,
+        18.75
+      ],
+      "Worst": 18.75
+    }
+  ],
+  "ExpectedRegret": 10.3125,
+  "Fixed": [
+    {
+      "Attempts": 14,
+      "Expected": 60.00,
+      "Policy": "Safe/Safe",
+      "SuccessFloor": 1,
+      "Utility": [
+        60,
+        60
+      ],
+      "Worst": 60
+    },
+    {
+      "Attempts": 16,
+      "Expected": 79.6875,
+      "Policy": "Risky/Risky",
+      "SuccessFloor": 0,
+      "Utility": [
+        100,
+        18.75
+      ],
+      "Worst": 18.75
+    }
+  ],
+  "FullExpected": 90.00,
+  "FullInformation": [
+    100,
+    60
+  ],
+  "InformationValue": 5.2734375,
+  "ProcessPeakBytes": 315596800,
+  "Scaling": [
+    {
+      "Attempts": 32,
+      "Candidates": 2,
+      "Depth": 2,
+      "MedianBytes": 707624,
+      "MedianMs": 3.4286
+    },
+    {
+      "Attempts": 128,
+      "Candidates": 8,
+      "Depth": 2,
+      "MedianBytes": 2830328,
+      "MedianMs": 12.1112
+    },
+    {
+      "Attempts": 248,
+      "Candidates": 8,
+      "Depth": 4,
+      "MedianBytes": 5091160,
+      "MedianMs": 21.9687
+    },
+    {
+      "Attempts": 736,
+      "Candidates": 16,
+      "Depth": 6,
+      "MedianBytes": 14799352,
+      "MedianMs": 60.6649
+    }
+  ],
+  "SeedEvaluations": [
+    {
+      "MeanAp": 94.375,
+      "Samples": 128,
+      "Successful": 128
+    },
+    {
+      "MeanAp": 56.679687500000014,
+      "Samples": 128,
+      "Successful": 118
+    }
+  ],
+  "Weights": [
+    0.75,
+    0.25
+  ],
+  "WorstRegret": [
+    41.25,
+    40
+  ]
+}
