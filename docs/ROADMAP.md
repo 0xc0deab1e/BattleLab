@@ -2,6 +2,18 @@
 
 이 문서는 현재 기반에서 다음에 검증하거나 확장할 기능과 기술 실험을 관리한다. 우선순위는 실제 플레이 요구, 관측과 개발 비용에 따라 바뀐다. 범위와 확정된 기술 결정은 [프로젝트 명세](project_spec.md), 모듈 경계는 [아키텍처](ARCHITECTURE.md), 작업별 조회 경로는 [문서 탐색](README.md)에 둔다. 아래 후보는 확정 명세나 구현 완료 약속이 아니다.
 
+## 장기 목표: 통합 의사결정 지원
+
+장기 목표는 사용자가 입력한 단일 시나리오를 분석하는 데서 나아가, 지금 가진 캐릭터와 장비, 게임 상황으로 어떤 선택을 할지 비교하는 것이다. [현재 분석](SIMULATION_GUIDE.md), [장비 배정](GEAR_OPTIMIZATION.md), [파티 편성](PARTY_OPTIMIZATION.md)은 각각 정해진 후보 공간을 평가하는 기반이다. 파티·장비·행동 정책을 결합해 추천하거나 실제 계정의 모든 대안을 다룬다는 뜻은 아니다.
+
+| 목표 | 비교할 선택 | 남은 검증 |
+| --- | --- | --- |
+| [PvP](https://github.com/0xc0deab1e/BattleLab/issues/417) | 아레나 상대 선택, 보유 파티·장비 재배분, 행동과 확률 분기 후 대응, 공격 또는 리롤 | 정확한 상대 스탯을 쓰는 실험과 허용된 공개 정보만 쓰는 분석을 분리한다. 후자는 스탯 범위·복수 가설·확률분포를 비교한다. 탐색 중 승리 경로를 찾지 못한 것과 해당 범위의 불가능성 증명을 구분한다. |
+| [PvE](https://github.com/0xc0deab1e/BattleLab/issues/418) | 미클리어 스테이지와 보스의 안정적인 공략, 제한 턴·행동의 누적 피해, 점수, 반복 파밍 효율, 복수 파티의 인원·장비 배분 | 보스 기믹, 실제 점수·시간·자원 비용, 여러 웨이브에 걸친 상태·자원 계승과 공유 제약을 확인한 범위에서만 평가한다. |
+| [계정 성장](https://github.com/0xc0deab1e/BattleLab/issues/419) | 목표 승률·클리어를 위한 스탯 경계, 성장·스킬 강화·초월·특수장비, 장비 강화·재련·교체, 신규 캐릭터의 전략적 가치와 한정 자원 배분 | 가상 스탯과 실제 조립 가능한 장비를 구분한다. 성장과 획득 비용의 근거를 남기고 서로 다른 PvP·PvE 목표 사이의 절충을 표시한다. |
+
+[통합 목표](https://github.com/0xc0deab1e/BattleLab/issues/416)는 현재의 사용 범위를 넓히는 장기 방향이며 일정이나 알고리즘을 확정하지 않는다. 사용자가 다음 개발 영역을 판단할 수 있도록 확보한 기반, 새로 가능해지는 결정, 미충족 조건을 함께 기록한다. 개선 가능성이 있다는 사실만으로 구현 우선순위가 올라가지는 않는다. 작업 수가 늘거나 일부 PR이 병합되어도 목표의 달성 조건은 자동으로 바뀌지 않는다.
+
 ## 현재 기반 (2026-12-10)
 
 기준은 [main ddd0d61](https://github.com/0xc0deab1e/BattleLab/commit/ddd0d61c5aa3bbb3c89b548c167457ca6855d6e9)이다. 구현 존재 여부와 게임 실측 정확성은 구분한다.
@@ -110,6 +122,17 @@ C6에서 공통 개시 정의를 시나리오와 기존 Import 참가자에 결�
 | 게임 트리와 탐색 | DFS·BFS, Branch and Bound, Minimax, Alpha-Beta Pruning, Expectimax, Monte Carlo Tree Search, Beam Search, Transposition Table, Evaluation Function. 행동 주체, 확률과 목표에 맞춰 전제가 성립하는 알고리즘을 선택한다. |
 | 검증과 성능 | Property-based Testing, Differential Testing, 관측 기반 Regression Fixture, BenchmarkDotNet, 브라우저 성능 측정, Native .NET·WASM 비교, WASM Interpreter·AOT 비교 |
 | 애플리케이션과 인프라 | SQLite에서 PostgreSQL로 전환, Native·WASM 공통 실행 계약, 자동·수동 데이터 갱신, 클라이언트 캐싱, 네트워크·직렬화 비용 최적화 |
+
+### 통합 의사결정에서 파생되는 연구 질문
+
+| 연구 범위 | 현재 기반과 검증할 질문 |
+| --- | --- |
+| [통합 최적화 및 의사결정 이론](https://github.com/0xc0deab1e/BattleLab/issues/420) | 유한 장비·파티 후보 비교를 기준선으로, 편성·장비·행동 정책을 결합할 때 제약 충족, 정수·조합 최적화가 어떤 이점을 주는지 본다. Robust/Stochastic 비교, Pareto Frontier, 민감도 및 정보 가치, 장기 성장 자원 배분은 평가할 후보이지 채택한 해법이 아니다. |
+| [불확실성과 탐색](https://github.com/0xc0deab1e/BattleLab/issues/421) | [R4](RESEARCH_SEARCH_COMPARISON.md)의 합성 정책·게임 트리 대조에서 시작한다. Belief State, 상대 스탯·정책 추정, 확률 분기 예산·조건부 표본 추출·분산 감소 및 실전 평가 함수는 공개 정보와 숨은 상태를 구분한 동일 입력에서 비교한다. |
+| [실행 재개와 분기 공유](https://github.com/0xc0deab1e/BattleLab/issues/422) | [R8](RESEARCH_EXACT_RESUME.md)은 제품 Exact의 구간 재실행을 관측하고 AP 중심 제한 모델을 Native에서 비교했다. Continuation-Passing Style, 명시적 상태 머신, 중단·재개와 체크포인트·접두부 공유, 컴파일 결과·실행 계획 재사용은 제품 채택과 별개다. 상태·사건·난수·질량·예산을 같은 의미로 보존하는지 검증한다. |
+| [기보 기반 역탐색과 관측](https://github.com/0xc0deab1e/BattleLab/issues/423) | 결과 비교와 스탯 역탐색을 바탕으로 가능한 입력·행동 경로, 주요 사건·변곡점을 조사한다. 최초 차이는 인과관계가 아니다. 규칙·계수 보정은 별도 실게임 관측과 기존 피해량 보정 연구로 검증한다. |
+
+기술 탐구는 실사용과 별개의 목적이다. 특정 접근법의 실험 가치가 곧 실제 플레이 지원 기능의 필요성이나 구현 약속을 뜻하지 않는다. 기존 탐색·편성·관측 연구와 연결하되 같은 기술을 여러 곳에서 별도 작업으로 관리하지 않는다.
 
 ## 피해량 보정 연구
 

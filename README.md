@@ -10,6 +10,8 @@ Outerplane Battle Lab은 OUTERPLANE(아우터플레인)의 데이터를 수집�
 
 F# 엔진은 Native 콘솔과 .NET WebAssembly에서 실행된다. React·TypeScript 웹 UI는 Worker를 통해 같은 Runtime을 호출한다. ASP.NET Core 서버는 향후 [공통 실행 계약](docs/RUNTIME_PROTOCOL.md)을 연결할 수 있다.
 
+장기적으로는 계정과 게임 상황을 바탕으로 [PvP 상대·전술, PvE 공략, 계정 성장의 대안을 비교](docs/ROADMAP.md#장기-목표-통합-의사결정-지원)할 수 있는 도구를 지향한다. 현재 제공하는 분석과 향후 연구는 구분한다.
+
 ## 실행
 
 .NET 11 SDK가 필요하다. 저장소 루트에서 실행한다.
