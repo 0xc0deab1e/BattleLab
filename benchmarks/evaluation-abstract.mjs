@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // Synthetic integer model. The middle attack band loses damage, and a large
 // hit may trigger a reaction that drains AP before the win check.
@@ -219,5 +220,41 @@ assert(round(initial(2), 5, true).ap < round(initial(2), 4, true).ap);
 const cases = [[40, 4], [80, 4], [80, 12], [160, 24]].map(([max, depth]) => experiment(max, depth));
 assert(cases.some(row => row.boxes.some(box => box.verdict === null)));
 assert(cases.some(row => row.boxes.some(box => box.stop < row.depth)));
+function specSpaceControl() {
+    const source = new URL('./results/spec-space-search.json', import.meta.url);
+    const { observedSpeed, frontier } = JSON.parse(readFileSync(source, 'utf8'));
+    assert.equal(frontier.length, 390);
+    const grouped = new Map();
+    const rows = frontier.flatMap(({ stats: [speed, attack] }) => resources.map(ap => {
+        const hit = damage(attack), first = speed >= observedSpeed;
+        const key = [hit, first, ap].join(',');
+        if (!grouped.has(key)) grouped.set(key, { attack: { key: hit }, speed: { key: first }, ap, size: 0 });
+        grouped.get(key).size++;
+        return { hit, first, ap, key };
+    }));
+    const inputs = [...grouped.values()];
+    const indices = new Map([...grouped.keys()].map((key, index) => [key, index]));
+    return [4, 12].map(depth => {
+        const full = measure(() => rows.map(({ hit, first, ap }) => {
+            let state = initial(ap);
+            for (let step = 0; step < depth; step++) state = round(state, hit, first);
+            return state;
+        }));
+        const batch = measure(() => evaluateCells(inputs, depth));
+        const early = measure(() => evaluateCells(inputs, depth, { early: true }));
+        rows.forEach(({ key }, index) => {
+            const i = indices.get(key);
+            assert.deepEqual(batch.result.rows[i].state, full.result[index]);
+            assert.equal(early.result.rows[i].verdict, goal(full.result[index]));
+        });
+        return { depth, speedThreshold: observedSpeed, frontierRows: frontier.length, cases: rows.length,
+            cells: inputs.length, accepted: full.result.filter(goal).length,
+            full: { actions: 2 * rows.length * depth, ms: full.medianMs },
+            batch: { actions: batch.result.actions, ms: batch.medianMs },
+            early: { actions: early.result.actions, ms: early.medianMs } };
+    });
+}
+
+const specSpace = specSpaceControl();
 console.log(JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch,
-    peakRssBytes: process.resourceUsage().maxRSS * 1024, samples: 5, cases }, null, 2));
+    peakRssBytes: process.resourceUsage().maxRSS * 1024, samples: 5, cases, specSpace }, null, 2));
