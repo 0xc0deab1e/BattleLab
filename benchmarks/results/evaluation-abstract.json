@@ -1,0 +1,652 @@
+{
+  "node": "v24.12.0",
+  "platform": "win32",
+  "arch": "x64",
+  "peakRssBytes": 224387072,
+  "samples": 5,
+  "cases": [
+    {
+      "max": 40,
+      "depth": 4,
+      "inputs": 9471,
+      "oracleMs": 10.78349999999999,
+      "oracleActions": 75768,
+      "partitionMs": 0.12919999999999732,
+      "cells": 70,
+      "variants": [
+        {
+          "mode": "partition",
+          "medianMs": 0.038000000000010914,
+          "minMs": 0.03119999999999834,
+          "maxMs": 0.2483000000000004,
+          "actions": 560,
+          "hits": 0,
+          "skipped": 0,
+          "peakEntries": 0,
+          "accepted": 0
+        },
+        {
+          "mode": "merge",
+          "medianMs": 0.1816000000000031,
+          "minMs": 0.16920000000001778,
+          "maxMs": 0.25209999999998445,
+          "actions": 384,
+          "hits": 88,
+          "skipped": 0,
+          "peakEntries": 192,
+          "accepted": 0
+        },
+        {
+          "mode": "early",
+          "medianMs": 0.015800000000012915,
+          "minMs": 0.014899999999983038,
+          "maxMs": 0.0186000000000206,
+          "actions": 0,
+          "hits": 0,
+          "skipped": 560,
+          "peakEntries": 0,
+          "accepted": 0
+        },
+        {
+          "mode": "combined",
+          "medianMs": 0.012599999999991951,
+          "minMs": 0.012299999999981992,
+          "maxMs": 0.014100000000013324,
+          "actions": 0,
+          "hits": 0,
+          "skipped": 560,
+          "peakEntries": 0,
+          "accepted": 0
+        }
+      ],
+      "boxes": [
+        {
+          "attack": [
+            8,
+            23
+          ],
+          "medianMs": 0.014199999999988222,
+          "minMs": 0.012600000000020373,
+          "maxMs": 0.08570000000000277,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            24,
+            39
+          ],
+          "medianMs": 0.014300000000019963,
+          "minMs": 0.01120000000000232,
+          "maxMs": 0.015600000000006276,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            40,
+            40
+          ],
+          "medianMs": 0.010499999999979082,
+          "minMs": 0.010300000000000864,
+          "maxMs": 0.01269999999999527,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 287,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        }
+      ]
+    },
+    {
+      "max": 80,
+      "depth": 4,
+      "inputs": 20951,
+      "oracleMs": 14.475300000000004,
+      "oracleActions": 167608,
+      "partitionMs": 0.06940000000000168,
+      "cells": 140,
+      "variants": [
+        {
+          "mode": "partition",
+          "medianMs": 0.048799999999999955,
+          "minMs": 0.04749999999998522,
+          "maxMs": 0.0747000000000071,
+          "actions": 1120,
+          "hits": 0,
+          "skipped": 0,
+          "peakEntries": 0,
+          "accepted": 0
+        },
+        {
+          "mode": "merge",
+          "medianMs": 0.18360000000001264,
+          "minMs": 0.18329999999997426,
+          "maxMs": 0.21170000000000755,
+          "actions": 804,
+          "hits": 158,
+          "skipped": 0,
+          "peakEntries": 402,
+          "accepted": 0
+        },
+        {
+          "mode": "early",
+          "medianMs": 0.01490000000001146,
+          "minMs": 0.014499999999998181,
+          "maxMs": 0.0665000000000191,
+          "actions": 0,
+          "hits": 0,
+          "skipped": 1120,
+          "peakEntries": 0,
+          "accepted": 0
+        },
+        {
+          "mode": "combined",
+          "medianMs": 0.00760000000002492,
+          "minMs": 0.007400000000018281,
+          "maxMs": 0.00879999999995107,
+          "actions": 0,
+          "hits": 0,
+          "skipped": 1120,
+          "peakEntries": 0,
+          "accepted": 0
+        }
+      ],
+      "boxes": [
+        {
+          "attack": [
+            8,
+            23
+          ],
+          "medianMs": 0.009699999999952524,
+          "minMs": 0.00909999999998945,
+          "maxMs": 0.028099999999994907,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            24,
+            39
+          ],
+          "medianMs": 0.010600000000010823,
+          "minMs": 0.009900000000016007,
+          "maxMs": 0.012600000000020373,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            40,
+            55
+          ],
+          "medianMs": 0.011300000000005639,
+          "minMs": 0.011199999999973898,
+          "maxMs": 0.012099999999975353,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            56,
+            71
+          ],
+          "medianMs": 0.01599999999996271,
+          "minMs": 0.013199999999983447,
+          "maxMs": 0.06130000000001701,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            72,
+            80
+          ],
+          "medianMs": 0.010099999999965803,
+          "minMs": 0.009899999999959164,
+          "maxMs": 0.013899999999978263,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 2583,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        }
+      ]
+    },
+    {
+      "max": 80,
+      "depth": 12,
+      "inputs": 20951,
+      "oracleMs": 18.865099999999984,
+      "oracleActions": 502824,
+      "partitionMs": 0.06789999999995189,
+      "cells": 140,
+      "variants": [
+        {
+          "mode": "partition",
+          "medianMs": 0.11299999999999955,
+          "minMs": 0.11200000000002319,
+          "maxMs": 0.15899999999999181,
+          "actions": 3360,
+          "hits": 0,
+          "skipped": 0,
+          "peakEntries": 0,
+          "accepted": 11767
+        },
+        {
+          "mode": "merge",
+          "medianMs": 0.5532000000000039,
+          "minMs": 0.5295000000000414,
+          "maxMs": 0.669399999999996,
+          "actions": 2148,
+          "hits": 606,
+          "skipped": 0,
+          "peakEntries": 1074,
+          "accepted": 11767
+        },
+        {
+          "mode": "early",
+          "medianMs": 0.0654999999999859,
+          "minMs": 0.03170000000000073,
+          "maxMs": 0.0835999999999899,
+          "actions": 1436,
+          "hits": 0,
+          "skipped": 1924,
+          "peakEntries": 0,
+          "accepted": 11767
+        },
+        {
+          "mode": "combined",
+          "medianMs": 0.24220000000002528,
+          "minMs": 0.24020000000001573,
+          "maxMs": 0.2541999999999689,
+          "actions": 972,
+          "hits": 232,
+          "skipped": 1924,
+          "peakEntries": 486,
+          "accepted": 11767
+        }
+      ],
+      "boxes": [
+        {
+          "attack": [
+            8,
+            23
+          ],
+          "medianMs": 0.15460000000001628,
+          "minMs": 0.1421999999999457,
+          "maxMs": 0.30829999999997426,
+          "verdict": false,
+          "transitions": 204,
+          "classifications": 1,
+          "stop": 6,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            24,
+            39
+          ],
+          "medianMs": 0.005499999999983629,
+          "minMs": 0.00529999999997699,
+          "maxMs": 0.006400000000041928,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            40,
+            55
+          ],
+          "medianMs": 0.18099999999998317,
+          "minMs": 0.16860000000002628,
+          "maxMs": 0.2277000000000271,
+          "verdict": null,
+          "lo": 60,
+          "hi": 93,
+          "transitions": 380,
+          "classifications": 0,
+          "stop": 12,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            56,
+            71
+          ],
+          "medianMs": 0.18319999999999936,
+          "minMs": 0.16919999999998936,
+          "maxMs": 0.20900000000000318,
+          "verdict": null,
+          "lo": 84,
+          "hi": 117,
+          "transitions": 380,
+          "classifications": 0,
+          "stop": 12,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            72,
+            80
+          ],
+          "medianMs": 0.07540000000000191,
+          "minMs": 0.06939999999997326,
+          "maxMs": 0.10199999999997544,
+          "verdict": null,
+          "lo": 108,
+          "hi": 141,
+          "transitions": 380,
+          "classifications": 0,
+          "stop": 12,
+          "count": 2583,
+          "accepted": 2583,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        }
+      ]
+    },
+    {
+      "max": 160,
+      "depth": 24,
+      "inputs": 43911,
+      "oracleMs": 50.68819999999994,
+      "oracleActions": 2107728,
+      "partitionMs": 0.13649999999995543,
+      "cells": 280,
+      "variants": [
+        {
+          "mode": "partition",
+          "medianMs": 0.11649999999997362,
+          "minMs": 0.11359999999990578,
+          "maxMs": 0.1614000000000715,
+          "actions": 13440,
+          "hits": 0,
+          "skipped": 0,
+          "peakEntries": 0,
+          "accepted": 35375
+        },
+        {
+          "mode": "merge",
+          "medianMs": 2.149000000000001,
+          "minMs": 2.11869999999999,
+          "maxMs": 3.0908000000000584,
+          "actions": 8204,
+          "hits": 2618,
+          "skipped": 0,
+          "peakEntries": 4102,
+          "accepted": 35375
+        },
+        {
+          "mode": "early",
+          "medianMs": 0.04719999999997526,
+          "minMs": 0.04319999999995616,
+          "maxMs": 0.08150000000000546,
+          "actions": 3064,
+          "hits": 0,
+          "skipped": 10376,
+          "peakEntries": 0,
+          "accepted": 35375
+        },
+        {
+          "mode": "combined",
+          "medianMs": 0.5557999999999765,
+          "minMs": 0.511600000000044,
+          "maxMs": 8.100599999999986,
+          "actions": 2276,
+          "hits": 394,
+          "skipped": 10376,
+          "peakEntries": 1138,
+          "accepted": 35375
+        }
+      ],
+      "boxes": [
+        {
+          "attack": [
+            8,
+            23
+          ],
+          "medianMs": 0.13459999999997763,
+          "minMs": 0.13330000000007658,
+          "maxMs": 0.13579999999990378,
+          "verdict": null,
+          "lo": 54,
+          "hi": 87,
+          "transitions": 852,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 648,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0.14111498257839722
+        },
+        {
+          "attack": [
+            24,
+            39
+          ],
+          "medianMs": 0.005500000000097316,
+          "minMs": 0.005100000000084037,
+          "maxMs": 0.007000000000061846,
+          "verdict": false,
+          "transitions": 0,
+          "classifications": 1,
+          "stop": 0,
+          "count": 4592,
+          "accepted": 0,
+          "heuristicAtMidpoint": false,
+          "oracleAcceptanceRate": 0
+        },
+        {
+          "attack": [
+            40,
+            55
+          ],
+          "medianMs": 0.1269999999999527,
+          "minMs": 0.12540000000001328,
+          "maxMs": 0.1369999999999436,
+          "verdict": null,
+          "lo": 120,
+          "hi": 183,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            56,
+            71
+          ],
+          "medianMs": 0.13250000000005002,
+          "minMs": 0.1268999999999778,
+          "maxMs": 0.1509000000000924,
+          "verdict": null,
+          "lo": 168,
+          "hi": 231,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            72,
+            87
+          ],
+          "medianMs": 0.12800000000004275,
+          "minMs": 0.1268000000000029,
+          "maxMs": 0.1573999999999387,
+          "verdict": null,
+          "lo": 216,
+          "hi": 279,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            88,
+            103
+          ],
+          "medianMs": 0.13630000000000564,
+          "minMs": 0.1307000000000471,
+          "maxMs": 0.1958999999999378,
+          "verdict": null,
+          "lo": 264,
+          "hi": 327,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            104,
+            119
+          ],
+          "medianMs": 0.13009999999997035,
+          "minMs": 0.12970000000007076,
+          "maxMs": 0.134900000000016,
+          "verdict": null,
+          "lo": 312,
+          "hi": 375,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            120,
+            135
+          ],
+          "medianMs": 0.13220000000001164,
+          "minMs": 0.13200000000006185,
+          "maxMs": 0.20199999999999818,
+          "verdict": null,
+          "lo": 360,
+          "hi": 423,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            136,
+            151
+          ],
+          "medianMs": 0.1533000000000584,
+          "minMs": 0.12660000000005311,
+          "maxMs": 0.6924000000000206,
+          "verdict": null,
+          "lo": 408,
+          "hi": 471,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 4592,
+          "accepted": 4592,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        },
+        {
+          "attack": [
+            152,
+            160
+          ],
+          "medianMs": 0.12840000000005602,
+          "minMs": 0.12549999999998818,
+          "maxMs": 0.14080000000001291,
+          "verdict": null,
+          "lo": 456,
+          "hi": 519,
+          "transitions": 764,
+          "classifications": 0,
+          "stop": 24,
+          "count": 2583,
+          "accepted": 2583,
+          "heuristicAtMidpoint": true,
+          "oracleAcceptanceRate": 1
+        }
+      ]
+    }
+  ]
+}
