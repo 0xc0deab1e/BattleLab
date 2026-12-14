@@ -1,0 +1,7159 @@
+{
+  "reports": [
+    {
+      "kind": "synthetic",
+      "width": 13,
+      "dimension": 2,
+      "points": 169,
+      "engineMs": 1556.1,
+      "engineCalls": 676,
+      "oracle": {
+        "method": "uniform",
+        "seed": 0,
+        "budget": 169,
+        "calls": 676,
+        "classes": 4,
+        "witnesses": 4,
+        "repeated": 0,
+        "adaptiveChecks": 0,
+        "selectionMs": 2.035,
+        "discoveries": [
+          [
+            "[0,false]",
+            0
+          ],
+          [
+            "[-1,false]",
+            6
+          ],
+          [
+            "[1,false]",
+            61
+          ],
+          [
+            "[1,true]",
+            127
+          ]
+        ],
+        "witnessRows": [
+          {
+            "ids": [
+              5,
+              6
+            ],
+            "difference": -18
+          },
+          {
+            "ids": [
+              60,
+              61
+            ],
+            "difference": 24
+          },
+          {
+            "ids": [
+              48,
+              61
+            ],
+            "difference": 6
+          },
+          {
+            "ids": [
+              126,
+              127
+            ],
+            "difference": 0
+          }
+        ]
+      },
+      "results": [
+        {
+          "method": "uniform",
+          "seed": 0,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.239,
+          "discoveries": [
+            [
+              "[0,false]",
+              0
+            ],
+            [
+              "[-1,false]",
+              6
+            ],
+            [
+              "[1,false]",
+              87
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 9,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.183,
+          "discoveries": [
+            [
+              "[-1,false]",
+              162
+            ],
+            [
+              "[1,true]",
+              140
+            ],
+            [
+              "[0,false]",
+              49
+            ],
+            [
+              "[1,false]",
+              62
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                49,
+                62
+              ],
+              "difference": 6
+            },
+            {
+              "ids": [
+                154,
+                155
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                136,
+                135
+              ],
+              "difference": 18
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 31,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.109,
+          "discoveries": [
+            [
+              "[0,false]",
+              39
+            ],
+            [
+              "[-1,false]",
+              46
+            ],
+            [
+              "[1,false]",
+              87
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 77,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.148,
+          "discoveries": [
+            [
+              "[-1,false]",
+              19
+            ],
+            [
+              "[1,false]",
+              63
+            ],
+            [
+              "[0,false]",
+              25
+            ],
+            [
+              "[1,true]",
+              128
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 201,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.147,
+          "discoveries": [
+            [
+              "[1,false]",
+              89
+            ],
+            [
+              "[0,false]",
+              93
+            ],
+            [
+              "[-1,false]",
+              45
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 303,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 2,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.116,
+          "discoveries": [
+            [
+              "[-1,false]",
+              125
+            ],
+            [
+              "[1,false]",
+              74
+            ],
+            [
+              "[0,false]",
+              56
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                74,
+                73
+              ],
+              "difference": -24
+            },
+            {
+              "ids": [
+                123,
+                122
+              ],
+              "difference": 18
+            }
+          ]
+        },
+        {
+          "method": "halton",
+          "seed": 0,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.208,
+          "discoveries": [
+            [
+              "[-1,false]",
+              58
+            ],
+            [
+              "[0,false]",
+              107
+            ],
+            [
+              "[1,false]",
+              102
+            ],
+            [
+              "[1,true]",
+              127
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "adaptive",
+          "seed": 0,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.084,
+          "discoveries": [
+            [
+              "[-1,false]",
+              58
+            ],
+            [
+              "[0,false]",
+              107
+            ],
+            [
+              "[1,false]",
+              102
+            ],
+            [
+              "[1,true]",
+              127
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "uniform",
+          "seed": 0,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.345,
+          "discoveries": [
+            [
+              "[0,false]",
+              0
+            ],
+            [
+              "[-1,false]",
+              7
+            ],
+            [
+              "[1,false]",
+              74
+            ],
+            [
+              "[1,true]",
+              127
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                126,
+                127
+              ],
+              "difference": 0
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 9,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.191,
+          "discoveries": [
+            [
+              "[-1,false]",
+              162
+            ],
+            [
+              "[1,true]",
+              140
+            ],
+            [
+              "[0,false]",
+              49
+            ],
+            [
+              "[1,false]",
+              62
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                49,
+                62
+              ],
+              "difference": 6
+            },
+            {
+              "ids": [
+                154,
+                155
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                136,
+                135
+              ],
+              "difference": 18
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 31,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.23,
+          "discoveries": [
+            [
+              "[0,false]",
+              39
+            ],
+            [
+              "[-1,false]",
+              46
+            ],
+            [
+              "[1,false]",
+              87
+            ],
+            [
+              "[1,true]",
+              167
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                64,
+                51
+              ],
+              "difference": -6
+            },
+            {
+              "ids": [
+                122,
+                123
+              ],
+              "difference": -18
+            },
+            {
+              "ids": [
+                126,
+                125
+              ],
+              "difference": -24
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 77,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 2,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.144,
+          "discoveries": [
+            [
+              "[-1,false]",
+              19
+            ],
+            [
+              "[1,false]",
+              63
+            ],
+            [
+              "[0,false]",
+              25
+            ],
+            [
+              "[1,true]",
+              128
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                142,
+                141
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                122,
+                123
+              ],
+              "difference": -18
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 201,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.164,
+          "discoveries": [
+            [
+              "[1,false]",
+              89
+            ],
+            [
+              "[0,false]",
+              93
+            ],
+            [
+              "[-1,false]",
+              45
+            ],
+            [
+              "[1,true]",
+              167
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                18,
+                19
+              ],
+              "difference": -18
+            },
+            {
+              "ids": [
+                167,
+                168
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                63,
+                50
+              ],
+              "difference": -6
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 303,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 2,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.12,
+          "discoveries": [
+            [
+              "[-1,false]",
+              125
+            ],
+            [
+              "[1,false]",
+              74
+            ],
+            [
+              "[0,false]",
+              56
+            ],
+            [
+              "[1,true]",
+              141
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                74,
+                73
+              ],
+              "difference": -24
+            },
+            {
+              "ids": [
+                123,
+                122
+              ],
+              "difference": 18
+            }
+          ]
+        },
+        {
+          "method": "halton",
+          "seed": 0,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 1,
+          "repeated": 1,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.271,
+          "discoveries": [
+            [
+              "[-1,false]",
+              58
+            ],
+            [
+              "[0,false]",
+              107
+            ],
+            [
+              "[1,false]",
+              102
+            ],
+            [
+              "[1,true]",
+              127
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                122,
+                123
+              ],
+              "difference": -18
+            }
+          ]
+        },
+        {
+          "method": "adaptive",
+          "seed": 0,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 1,
+          "repeated": 1,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.16,
+          "discoveries": [
+            [
+              "[-1,false]",
+              58
+            ],
+            [
+              "[0,false]",
+              107
+            ],
+            [
+              "[1,false]",
+              102
+            ],
+            [
+              "[1,true]",
+              127
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                122,
+                123
+              ],
+              "difference": -18
+            }
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "id": 0,
+          "coordinates": [
+            0,
+            0
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 6,
+          "coordinates": [
+            6,
+            0
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 61,
+          "coordinates": [
+            9,
+            4
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 28,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 127,
+          "coordinates": [
+            10,
+            9
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 28,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 28,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 5,
+          "coordinates": [
+            5,
+            0
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 60,
+          "coordinates": [
+            8,
+            4
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 48,
+          "coordinates": [
+            9,
+            3
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 126,
+          "coordinates": [
+            9,
+            9
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 28,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        }
+      ],
+      "rareExact": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "8"
+        },
+        "failure": {
+          "numerator": "7",
+          "denominator": "8"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "8"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "8"
+        }
+      }
+    },
+    {
+      "kind": "d27",
+      "width": 13,
+      "dimension": 2,
+      "points": 169,
+      "engineMs": 2646.7,
+      "engineCalls": 169,
+      "oracle": {
+        "method": "uniform",
+        "seed": 0,
+        "budget": 169,
+        "calls": 169,
+        "classes": 2,
+        "witnesses": 1,
+        "repeated": 0,
+        "adaptiveChecks": 0,
+        "selectionMs": 0.88,
+        "discoveries": [
+          [
+            "[\"blue\"]",
+            0
+          ],
+          [
+            "[\"red\"]",
+            104
+          ]
+        ],
+        "witnessRows": [
+          {
+            "ids": [
+              91,
+              104
+            ],
+            "difference": null
+          }
+        ]
+      },
+      "results": [
+        {
+          "method": "uniform",
+          "seed": 0,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.148,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              0
+            ],
+            [
+              "[\"red\"]",
+              117
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 9,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.098,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              162
+            ],
+            [
+              "[\"red\"]",
+              157
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 31,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.082,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              39
+            ],
+            [
+              "[\"red\"]",
+              104
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 77,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.125,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              19
+            ],
+            [
+              "[\"red\"]",
+              160
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                160,
+                147
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 201,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.087,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              89
+            ],
+            [
+              "[\"red\"]",
+              104
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                104,
+                105
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 303,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.088,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              125
+            ],
+            [
+              "[\"red\"]",
+              130
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "halton",
+          "seed": 0,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.179,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              58
+            ],
+            [
+              "[\"red\"]",
+              143
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "adaptive",
+          "seed": 0,
+          "budget": 25,
+          "calls": 25,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.051,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              58
+            ],
+            [
+              "[\"red\"]",
+              143
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "uniform",
+          "seed": 0,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.474,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              0
+            ],
+            [
+              "[\"red\"]",
+              117
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                119,
+                132
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 9,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.664,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              162
+            ],
+            [
+              "[\"red\"]",
+              157
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                132,
+                133
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 31,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.383,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              39
+            ],
+            [
+              "[\"red\"]",
+              104
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                104,
+                105
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 77,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.244,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              19
+            ],
+            [
+              "[\"red\"]",
+              160
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                160,
+                147
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 201,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.157,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              89
+            ],
+            [
+              "[\"red\"]",
+              104
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                104,
+                105
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 303,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.15,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              125
+            ],
+            [
+              "[\"red\"]",
+              130
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                132,
+                119
+              ],
+              "difference": null
+            }
+          ]
+        },
+        {
+          "method": "halton",
+          "seed": 0,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 1,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.217,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              58
+            ],
+            [
+              "[\"red\"]",
+              143
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "adaptive",
+          "seed": 0,
+          "budget": 64,
+          "calls": 64,
+          "classes": 2,
+          "witnesses": 0,
+          "repeated": 1,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.18,
+          "discoveries": [
+            [
+              "[\"blue\"]",
+              58
+            ],
+            [
+              "[\"red\"]",
+              143
+            ]
+          ],
+          "witnessRows": []
+        }
+      ],
+      "witnesses": [
+        {
+          "id": 0,
+          "coordinates": [
+            0,
+            0
+          ],
+          "values": [
+            240,
+            144
+          ],
+          "categorical": [
+            "blue"
+          ],
+          "metric": null,
+          "calls": 1
+        },
+        {
+          "id": 104,
+          "coordinates": [
+            0,
+            8
+          ],
+          "values": [
+            240,
+            168
+          ],
+          "categorical": [
+            "red"
+          ],
+          "metric": null,
+          "calls": 1
+        },
+        {
+          "id": 91,
+          "coordinates": [
+            0,
+            7
+          ],
+          "values": [
+            240,
+            165
+          ],
+          "categorical": [
+            "blue"
+          ],
+          "metric": null,
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "kind": "synthetic",
+      "width": 7,
+      "dimension": 3,
+      "points": 343,
+      "engineMs": 2533.8,
+      "engineCalls": 1372,
+      "oracle": {
+        "method": "uniform",
+        "seed": 0,
+        "budget": 343,
+        "calls": 1372,
+        "classes": 4,
+        "witnesses": 25,
+        "repeated": 214,
+        "adaptiveChecks": 0,
+        "selectionMs": 1.24,
+        "discoveries": [
+          [
+            "[0,false]",
+            0
+          ],
+          [
+            "[-1,false]",
+            4
+          ],
+          [
+            "[1,false]",
+            19
+          ],
+          [
+            "[1,true]",
+            40
+          ]
+        ],
+        "witnessRows": [
+          {
+            "ids": [
+              4,
+              5
+            ],
+            "difference": 18
+          },
+          {
+            "ids": [
+              18,
+              19
+            ],
+            "difference": 24
+          },
+          {
+            "ids": [
+              12,
+              19
+            ],
+            "difference": 6
+          },
+          {
+            "ids": [
+              39,
+              40
+            ],
+            "difference": 24
+          },
+          {
+            "ids": [
+              33,
+              40
+            ],
+            "difference": 0
+          },
+          {
+            "ids": [
+              67,
+              68
+            ],
+            "difference": 25
+          },
+          {
+            "ids": [
+              61,
+              68
+            ],
+            "difference": 7
+          },
+          {
+            "ids": [
+              19,
+              68
+            ],
+            "difference": 1
+          },
+          {
+            "ids": [
+              88,
+              89
+            ],
+            "difference": 25
+          },
+          {
+            "ids": [
+              40,
+              89
+            ],
+            "difference": 1
+          },
+          {
+            "ids": [
+              116,
+              117
+            ],
+            "difference": 26
+          },
+          {
+            "ids": [
+              110,
+              117
+            ],
+            "difference": 8
+          },
+          {
+            "ids": [
+              137,
+              138
+            ],
+            "difference": 26
+          },
+          {
+            "ids": [
+              214,
+              215
+            ],
+            "difference": 28
+          },
+          {
+            "ids": [
+              208,
+              215
+            ],
+            "difference": 10
+          },
+          {
+            "ids": [
+              235,
+              236
+            ],
+            "difference": 28
+          },
+          {
+            "ids": [
+              263,
+              264
+            ],
+            "difference": 29
+          },
+          {
+            "ids": [
+              257,
+              264
+            ],
+            "difference": 11
+          },
+          {
+            "ids": [
+              284,
+              285
+            ],
+            "difference": 29
+          },
+          {
+            "ids": [
+              312,
+              313
+            ],
+            "difference": 30
+          },
+          {
+            "ids": [
+              306,
+              313
+            ],
+            "difference": 12
+          },
+          {
+            "ids": [
+              333,
+              334
+            ],
+            "difference": 30
+          },
+          {
+            "ids": [
+              165,
+              166
+            ],
+            "difference": 27
+          },
+          {
+            "ids": [
+              166,
+              159
+            ],
+            "difference": -9
+          },
+          {
+            "ids": [
+              194,
+              193
+            ],
+            "difference": -27
+          }
+        ]
+      },
+      "results": [
+        {
+          "method": "uniform",
+          "seed": 0,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 0,
+          "repeated": 2,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.132,
+          "discoveries": [
+            [
+              "[0,false]",
+              0
+            ],
+            [
+              "[1,false]",
+              48
+            ],
+            [
+              "[-1,false]",
+              109
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "random",
+          "seed": 9,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.079,
+          "discoveries": [
+            [
+              "[-1,false]",
+              193
+            ],
+            [
+              "[0,false]",
+              324
+            ],
+            [
+              "[1,false]",
+              48
+            ],
+            [
+              "[1,true]",
+              292
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                214,
+                215
+              ],
+              "difference": 28
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 31,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.076,
+          "discoveries": [
+            [
+              "[-1,false]",
+              88
+            ],
+            [
+              "[1,false]",
+              132
+            ],
+            [
+              "[1,true]",
+              89
+            ],
+            [
+              "[0,false]",
+              113
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                88,
+                89
+              ],
+              "difference": 25
+            },
+            {
+              "ids": [
+                173,
+                172
+              ],
+              "difference": -27
+            },
+            {
+              "ids": [
+                89,
+                90
+              ],
+              "difference": 0
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 77,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.084,
+          "discoveries": [
+            [
+              "[-1,false]",
+              270
+            ],
+            [
+              "[0,false]",
+              159
+            ],
+            [
+              "[1,true]",
+              138
+            ],
+            [
+              "[1,false]",
+              223
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                299,
+                298
+              ],
+              "difference": -18
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 201,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 2,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.076,
+          "discoveries": [
+            [
+              "[0,false]",
+              126
+            ],
+            [
+              "[1,false]",
+              68
+            ],
+            [
+              "[-1,false]",
+              207
+            ],
+            [
+              "[1,true]",
+              89
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                216,
+                209
+              ],
+              "difference": -10
+            },
+            {
+              "ids": [
+                74,
+                75
+              ],
+              "difference": 25
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 303,
+          "budget": 25,
+          "calls": 100,
+          "classes": 4,
+          "witnesses": 1,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.074,
+          "discoveries": [
+            [
+              "[-1,false]",
+              24
+            ],
+            [
+              "[1,false]",
+              124
+            ],
+            [
+              "[0,false]",
+              218
+            ],
+            [
+              "[1,true]",
+              47
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                124,
+                123
+              ],
+              "difference": -26
+            }
+          ]
+        },
+        {
+          "method": "halton",
+          "seed": 0,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.047,
+          "discoveries": [
+            [
+              "[-1,false]",
+              66
+            ],
+            [
+              "[0,false]",
+              127
+            ],
+            [
+              "[1,false]",
+              174
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "adaptive",
+          "seed": 0,
+          "budget": 25,
+          "calls": 100,
+          "classes": 3,
+          "witnesses": 0,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.044,
+          "discoveries": [
+            [
+              "[-1,false]",
+              66
+            ],
+            [
+              "[0,false]",
+              127
+            ],
+            [
+              "[1,false]",
+              174
+            ]
+          ],
+          "witnessRows": []
+        },
+        {
+          "method": "uniform",
+          "seed": 0,
+          "budget": 64,
+          "calls": 256,
+          "classes": 3,
+          "witnesses": 1,
+          "repeated": 5,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.192,
+          "discoveries": [
+            [
+              "[0,false]",
+              0
+            ],
+            [
+              "[-1,false]",
+              3
+            ],
+            [
+              "[1,false]",
+              27
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                174,
+                223
+              ],
+              "difference": 1
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 9,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 4,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.201,
+          "discoveries": [
+            [
+              "[-1,false]",
+              193
+            ],
+            [
+              "[0,false]",
+              324
+            ],
+            [
+              "[1,false]",
+              48
+            ],
+            [
+              "[1,true]",
+              292
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                214,
+                215
+              ],
+              "difference": 28
+            },
+            {
+              "ids": [
+                171,
+                170
+              ],
+              "difference": 18
+            },
+            {
+              "ids": [
+                236,
+                237
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                272,
+                223
+              ],
+              "difference": -1
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 31,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 8,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.149,
+          "discoveries": [
+            [
+              "[-1,false]",
+              88
+            ],
+            [
+              "[1,false]",
+              132
+            ],
+            [
+              "[1,true]",
+              89
+            ],
+            [
+              "[0,false]",
+              113
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                88,
+                89
+              ],
+              "difference": 25
+            },
+            {
+              "ids": [
+                173,
+                172
+              ],
+              "difference": -27
+            },
+            {
+              "ids": [
+                89,
+                90
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                257,
+                264
+              ],
+              "difference": 11
+            },
+            {
+              "ids": [
+                60,
+                61
+              ],
+              "difference": 18
+            },
+            {
+              "ids": [
+                61,
+                68
+              ],
+              "difference": 7
+            },
+            {
+              "ids": [
+                132,
+                181
+              ],
+              "difference": 1
+            },
+            {
+              "ids": [
+                216,
+                209
+              ],
+              "difference": -10
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 77,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.137,
+          "discoveries": [
+            [
+              "[-1,false]",
+              270
+            ],
+            [
+              "[0,false]",
+              159
+            ],
+            [
+              "[1,true]",
+              138
+            ],
+            [
+              "[1,false]",
+              223
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                299,
+                298
+              ],
+              "difference": -18
+            },
+            {
+              "ids": [
+                194,
+                195
+              ],
+              "difference": 0
+            },
+            {
+              "ids": [
+                146,
+                195
+              ],
+              "difference": 1
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 201,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 4,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.192,
+          "discoveries": [
+            [
+              "[0,false]",
+              126
+            ],
+            [
+              "[1,false]",
+              68
+            ],
+            [
+              "[-1,false]",
+              207
+            ],
+            [
+              "[1,true]",
+              89
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                216,
+                209
+              ],
+              "difference": -10
+            },
+            {
+              "ids": [
+                74,
+                75
+              ],
+              "difference": 25
+            },
+            {
+              "ids": [
+                68,
+                19
+              ],
+              "difference": -1
+            },
+            {
+              "ids": [
+                310,
+                311
+              ],
+              "difference": -18
+            }
+          ]
+        },
+        {
+          "method": "random",
+          "seed": 303,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 5,
+          "repeated": 0,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.224,
+          "discoveries": [
+            [
+              "[-1,false]",
+              24
+            ],
+            [
+              "[1,false]",
+              124
+            ],
+            [
+              "[0,false]",
+              218
+            ],
+            [
+              "[1,true]",
+              47
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                124,
+                123
+              ],
+              "difference": -26
+            },
+            {
+              "ids": [
+                95,
+                96
+              ],
+              "difference": 25
+            },
+            {
+              "ids": [
+                47,
+                96
+              ],
+              "difference": 1
+            },
+            {
+              "ids": [
+                191,
+                192
+              ],
+              "difference": -18
+            },
+            {
+              "ids": [
+                118,
+                167
+              ],
+              "difference": 1
+            }
+          ]
+        },
+        {
+          "method": "halton",
+          "seed": 0,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 5,
+          "adaptiveChecks": 0,
+          "selectionMs": 0.124,
+          "discoveries": [
+            [
+              "[-1,false]",
+              66
+            ],
+            [
+              "[0,false]",
+              127
+            ],
+            [
+              "[1,false]",
+              174
+            ],
+            [
+              "[1,true]",
+              47
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                248,
+                247
+              ],
+              "difference": 18
+            },
+            {
+              "ids": [
+                13,
+                20
+              ],
+              "difference": 6
+            },
+            {
+              "ids": [
+                82,
+                131
+              ],
+              "difference": 1
+            }
+          ]
+        },
+        {
+          "method": "adaptive",
+          "seed": 0,
+          "budget": 64,
+          "calls": 256,
+          "classes": 4,
+          "witnesses": 3,
+          "repeated": 3,
+          "adaptiveChecks": 144,
+          "selectionMs": 0.32,
+          "discoveries": [
+            [
+              "[-1,false]",
+              66
+            ],
+            [
+              "[0,false]",
+              127
+            ],
+            [
+              "[1,false]",
+              174
+            ],
+            [
+              "[1,true]",
+              47
+            ]
+          ],
+          "witnessRows": [
+            {
+              "ids": [
+                248,
+                247
+              ],
+              "difference": 18
+            },
+            {
+              "ids": [
+                13,
+                20
+              ],
+              "difference": 6
+            },
+            {
+              "ids": [
+                82,
+                131
+              ],
+              "difference": 1
+            }
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "id": 0,
+          "coordinates": [
+            0,
+            0,
+            0
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 4,
+          "coordinates": [
+            4,
+            0,
+            0
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 19,
+          "coordinates": [
+            5,
+            2,
+            0
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 28,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 40,
+          "coordinates": [
+            5,
+            5,
+            0
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 28,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 28,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 5,
+          "coordinates": [
+            5,
+            0,
+            0
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 18,
+          "coordinates": [
+            4,
+            2,
+            0
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 12,
+          "coordinates": [
+            5,
+            1,
+            0
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 39,
+          "coordinates": [
+            4,
+            5,
+            0
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 33,
+          "coordinates": [
+            5,
+            4,
+            0
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 28,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 28,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 28
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 67,
+          "coordinates": [
+            4,
+            2,
+            1
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 68,
+          "coordinates": [
+            5,
+            2,
+            1
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 29,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 61,
+          "coordinates": [
+            5,
+            1,
+            1
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 88,
+          "coordinates": [
+            4,
+            5,
+            1
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 89,
+          "coordinates": [
+            5,
+            5,
+            1
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 29,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 29,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 29,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 29
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 116,
+          "coordinates": [
+            4,
+            2,
+            2
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 117,
+          "coordinates": [
+            5,
+            2,
+            2
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 30,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 110,
+          "coordinates": [
+            5,
+            1,
+            2
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 137,
+          "coordinates": [
+            4,
+            5,
+            2
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 138,
+          "coordinates": [
+            5,
+            5,
+            2
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 30,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 30,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 30,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 30
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 214,
+          "coordinates": [
+            4,
+            2,
+            4
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 215,
+          "coordinates": [
+            5,
+            2,
+            4
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 32,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 208,
+          "coordinates": [
+            5,
+            1,
+            4
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 235,
+          "coordinates": [
+            4,
+            5,
+            4
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 236,
+          "coordinates": [
+            5,
+            5,
+            4
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 32,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 32,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 32,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 32
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 263,
+          "coordinates": [
+            4,
+            2,
+            5
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 264,
+          "coordinates": [
+            5,
+            2,
+            5
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 33,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 257,
+          "coordinates": [
+            5,
+            1,
+            5
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 284,
+          "coordinates": [
+            4,
+            5,
+            5
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 285,
+          "coordinates": [
+            5,
+            5,
+            5
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 33,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 33,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 33,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 33
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 312,
+          "coordinates": [
+            4,
+            2,
+            6
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 313,
+          "coordinates": [
+            5,
+            2,
+            6
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 34,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 306,
+          "coordinates": [
+            5,
+            1,
+            6
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 333,
+          "coordinates": [
+            4,
+            5,
+            6
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 334,
+          "coordinates": [
+            5,
+            5,
+            6
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 34,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 34,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 34,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 34
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 165,
+          "coordinates": [
+            4,
+            2,
+            3
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 166,
+          "coordinates": [
+            5,
+            2,
+            3
+          ],
+          "categorical": [
+            1,
+            false
+          ],
+          "metric": 31,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 159,
+          "coordinates": [
+            5,
+            1,
+            3
+          ],
+          "categorical": [
+            0,
+            false
+          ],
+          "metric": 22,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 22,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 194,
+          "coordinates": [
+            5,
+            6,
+            3
+          ],
+          "categorical": [
+            1,
+            true
+          ],
+          "metric": 31,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 31,
+              "spark": true,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                },
+                {
+                  "kind": "status_applied",
+                  "data": {
+                    "targetId": "a",
+                    "statusId": "spark",
+                    "status": {
+                      "id": "spark",
+                      "instanceId": "0",
+                      "sourceId": "a",
+                      "holderId": "a",
+                      "value": {
+                        "numerator": "0",
+                        "denominator": "1"
+                      },
+                      "duration": {
+                        "kind": "permanent",
+                        "event": null,
+                        "tick": "TickOnBoundary"
+                      },
+                      "stacks": 1,
+                      "remainingTurns": null,
+                      "activeModifierIndices": []
+                    },
+                    "previous": null,
+                    "reason": null
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 31,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 31
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        },
+        {
+          "id": 193,
+          "coordinates": [
+            4,
+            6,
+            3
+          ],
+          "categorical": [
+            -1,
+            false
+          ],
+          "metric": 4,
+          "outcomes": [
+            {
+              "seed": 0,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 1,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 6,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            },
+            {
+              "seed": 77,
+              "ap": 4,
+              "spark": false,
+              "effects": [
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 10,
+                    "after": 22
+                  }
+                },
+                {
+                  "kind": "action_points_changed",
+                  "data": {
+                    "unitId": "a",
+                    "before": 22,
+                    "after": 4
+                  }
+                }
+              ]
+            }
+          ],
+          "calls": 4
+        }
+      ],
+      "rareExact": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "8"
+        },
+        "failure": {
+          "numerator": "7",
+          "denominator": "8"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "8"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "8"
+        }
+      }
+    }
+  ],
+  "nodeMaxRssKiB": 117340
+}
