@@ -103,7 +103,12 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         await button('보유에서 추가').click();
         await page.getByText('조립된 카드 가져오기', { exact: true }).click();
         const input = page.getByLabel('조립 카드 JSON', { exact: true });
-        const info = page.getByRole('region', { name: '조립 카드 정보', exact: true });
+        const stage = page.getByRole('region', { name: '가져온 조립 카드', exact: true });
+        const saved = page.getByRole('region', { name: '등록된 조립 카드', exact: true });
+        const stagedRows = stage.locator('.card-choice');
+        const savedRows = saved.locator('.card-choice');
+        const atSpeed = speed => savedRows.filter({hasText: new RegExp('속도 '+speed+' ·')});
+        const done = count => page.waitForFunction(({key,count}) => JSON.parse(sessionStorage.getItem(key))?.participants.length === count,{key:storageKey,count});
         await input.setInputFiles(json('not-a-card.json', { format: 'battlelab-outerplane-stat-observation', version: 1 }));
         await page.getByRole('alert').filter({ hasText: /조립 카드 파일이 아닙니다/ }).waitFor();
         await input.setInputFiles(json('newer.json', { ...card, version: 2 }));
@@ -112,15 +117,14 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         await page.getByRole('alert').filter({ hasText: /지원 필드를 확인/ }).waitFor();
         await input.setInputFiles(json('malformed.json', { ...card, stats: { ...card.stats, speed: '0' } }));
         await page.getByRole('alert').filter({ hasText: /stats.speed/ }).waitFor();
-        const selection = page.getByLabel('등록한 조립 카드', { exact: true });
         await input.setInputFiles(json('old-content.json', { ...card, content: { ...card.content, version: '0.0.1' } }));
-        await info.getByText(/동일한 실행 결과가 보장되지/).waitFor();
-        assert(await button('아군에 조립 카드 추가').isDisabled());
-        await info.getByRole('checkbox', { name: /동일한 실행 결과가 보장되지/ }).check();
-        assert(await button('아군에 조립 카드 추가').isEnabled());
-        await info.getByText('카드 관리', { exact: true }).click();
-        await button('선택 카드 삭제').click();
-        await info.waitFor({ state: 'hidden' });
+        await stage.getByText(/동일한 실행 결과가 보장되지/).waitFor();
+        assert(await button('아군에 일괄 추가').isDisabled());
+        await stage.getByRole('checkbox', { name: /동일한 실행 결과가 보장되지/ }).check();
+        const chooseOld = stagedRows.first().locator('label.model-check').first().locator('input');
+        await chooseOld.check();
+        assert(await button('아군에 일괄 추가').isEnabled());
+        await button('가져온 목록 닫기').click();
 
         const partial = { ...card, stats: { ...card.stats, speed: '229' }, complete: false, diagnosticCount: 1 };
         const missingSkill = { ...card, stats: { ...card.stats, speed: '228' }, skillLevels: [null, ...card.skillLevels.slice(1)], levels: { ...card.levels } };
@@ -131,27 +135,19 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         await input.setInputFiles([json('partial.json', partial), json('bundle.json', bundle),
             json('portable.json', card), json('duplicate.json', card), json('bad.json', '{')]);
         await page.getByRole('alert').filter({ hasText: /bundle.json #2/ }).getByText(/bad.json/).waitFor();
-        assert.equal(await selection.locator('option').count(), 4);
-        const chooseSpeed = async speed => {
-            const selected = await selection.locator('option').filter({ hasText: `속도 ${speed}` }).getAttribute('value');
-            await selection.selectOption(selected);
-        };
-        await chooseSpeed(229);
-        await info.getByText('부분 계산', { exact: true }).waitFor();
-        assert(await button('아군에 조립 카드 추가').isDisabled());
-        await info.getByRole('checkbox', { name: '이 카드의 부분 계산 사용', exact: true }).check();
-        assert(await button('아군에 조립 카드 추가').isEnabled());
-        await chooseSpeed(228);
-        await info.getByText(/스킬 강화 미확인/).waitFor();
-        assert(await button('아군에 조립 카드 추가').isDisabled());
-        await chooseSpeed(227);
-        await info.getByText('카드 관리', { exact: true }).click();
-        await page.getByLabel('같은 캐릭터 카드로 갱신', { exact: true })
-            .setInputFiles(json('updated.json', { ...card, stats: { ...card.stats, speed: '226' } }));
-        await info.getByText(/속도 226 · 공격력 141/).waitFor();
-        assert.equal(await selection.locator('option').count(), 4);
+        assert.equal(await stagedRows.count(), 5);
+        await stage.getByText(/부분 계산/).first().waitFor();
+        assert(await button('아군에 일괄 추가').isDisabled(), 'No silent truncation at capacity');
+        await button('목록에만 등록').click();
+        await savedRows.nth(3).waitFor();
+        assert.equal(await savedRows.count(),4,'Storage deduplication is separate from lineup selection');
+        await atSpeed(227).getByText('카드 상세 및 관리',{exact:true}).click();
+        await atSpeed(227).getByLabel('같은 캐릭터 카드로 갱신',{exact:true})
+            .setInputFiles(json('updated.json',{...card,stats:{...card.stats,speed:'226'}}));
+        await atSpeed(226).waitFor();
+        assert.equal(await savedRows.count(),4);
 
-        // Failing writes cannot replace the selected card or display uncommitted data.
+        // Failing writes do not replace saved cards or consume the staged selection.
         await page.evaluate(() => {
             const before = IDBDatabase.prototype.transaction;
             IDBDatabase.prototype.transaction = function (stores, mode, options) {
@@ -159,24 +155,24 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
                 return before.call(this, stores, mode, options);
             };
         });
-        await input.setInputFiles(json('cannot-save.json', { ...card, stats: { ...card.stats, speed: '224' } }));
-        await page.getByRole('alert').filter({ hasText: /검증용 저장 공간 오류/ }).waitFor();
-        assert.equal(await selection.locator('option').count(), 4);
-        await info.getByText(/속도 226 · 공격력 141/).waitFor();
-
-        // Cancelling file selection is not a navigation or an empty import.
-        await input.dispatchEvent('cancel');
-        assert(await selection.isVisible());
-        await info.getByText(/속도 226 · 공격력 141/).waitFor();
+        await input.setInputFiles(json('cannot-save.json',{...card,stats:{...card.stats,speed:'224'}}));
+        await button('목록에만 등록').click();
+        await page.getByRole('alert').filter({hasText:/검증용 저장 공간 오류/}).waitFor();
+        await input.dispatchEvent('cancel',{bubbles:true});
+        assert(await stage.isVisible());
+        assert.equal(await stagedRows.count(),1);
+        await button('가져온 목록 닫기').click();
+        assert.equal(await savedRows.count(),4);
+        await atSpeed(226).waitFor();
         await page.reload();
         await button('시나리오 빌더').click();
         await button('보유에서 추가').click();
         await page.getByText(/^조립된 카드 가져오기/).first().click();
-        await selection.waitFor();
-        assert.equal(await selection.locator('option').count(), 4);
-        await chooseSpeed(230);
-        await info.getByText(/속도 230 · 공격력 141/).waitFor();
-        await button('아군에 조립 카드 추가').click();
+        await savedRows.nth(3).waitFor();
+        assert.equal(await savedRows.count(),4);
+        await atSpeed(230).locator('label.model-check').first().locator('input').check();
+        await button('아군에 일괄 추가').click();
+        await done(2);
         if (await button('가져오기 닫기').isVisible()) await button('가져오기 닫기').click();
         await page.getByText('생성 DSL 보기', { exact: true }).click();
         const generated = await page.getByTestId('generated-dsl').textContent();

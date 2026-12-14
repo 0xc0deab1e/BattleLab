@@ -5,7 +5,7 @@ import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, readIndex, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { documentName, mergeDocuments, registry, type Registered } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
-import { draftSchema, emptyDraft, emptyParticipant, generateScenario, ownedParticipant, statFields, type Draft, type Participant } from './draft';
+import { draftSchema, emptyDraft, emptyParticipant, generateFighter, generateScenario, ownedParticipant, statFields, type Draft, type Participant } from './draft';
 import { GoalAnalysis, type GoalRequest, type GoalResult, type GoalSheet, type AnalysisTool } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
 import { GearAnalysis, type GearSession } from './GearAnalysis';
@@ -21,6 +21,9 @@ import { ExperimentalEquipment } from './ExperimentalEquipment';
 import { BulkSkillLevels } from './BulkSkillLevels';
 import { WorkbenchDrawer, type Resource } from './WorkbenchDrawer';
 import { CharacterChooser, type Destination } from './CharacterChooser';
+
+import {cardCharacter} from './assembledCard';
+import type {CardBatch} from './AssembledCards';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -259,6 +262,65 @@ export function Builder(props: Props) {
         if (compiled) append(latest.current, entry.id, undefined, compiled.growthRange?.[0], destination);
         else void refresh([...new Set([...roots, ref])], ref, true, undefined, false, undefined, undefined, destination);
     }
+    const addCardBatch: CardBatch = async (cards, destination) => {
+        const result: Awaited<ReturnType<CardBatch>> = {added:[],failures:[]};
+        if(inFlight.current||props.busy)return {added:[],failures:['다른 작업이 끝난 뒤 다시 추가하세요.']};
+        if(unsupported||!teams.slice(0,2).includes(destination)) return {added:[],failures:['선택한 진영을 사용할 수 없습니다.']};
+        const content = registry((await readIndex()).packs).registered;
+        const candidates = cards.flatMap((card,index)=>{
+            const unit=content.get('outerplane/'+card.content.definition);
+            const name=unit?.entry.localizedNames?.ko??unit?.entry.name??card.content.definition;
+            try {
+                if(unit?.entry.kind!=='unit')throw new Error('현재 도감에 없는 캐릭터입니다.');
+                const participant=ownedParticipant(cardCharacter(card,name),card.dataVersion,destination,true);
+                const shared=(participant.sharedEquipment??[]).map(id=>'outerplane/'+id);
+                if(shared.some(ref=>content.get(ref)?.entry.kind!=='equipment'))throw new Error('필요한 공통 장비 정의를 찾지 못했습니다.');
+                return [{participant,name,index,refs:[unit.ref,...shared]}];
+            } catch(error){result.failures.push(name+': '+(error instanceof Error?error.message:String(error)));return [];}
+        });
+        if(!candidates.length)return result;
+        const remaining=(base:Draft)=>4-base.participants.filter(row=>row.team===destination).length;
+        if(candidates.length>remaining(latest.current)){
+            result.failures.push('선택한 진영에 자리가 부족합니다. 편성할 카드를 줄이세요.');
+            return result;
+        }
+        const before=latest.current;
+        const nextRoots=[...new Set([...(before.libraryRoots??[]),...candidates.flatMap(c=>c.refs)])];
+        function commit(compiled:Catalog) {
+            const base=latest.current;
+            if(base!==before || remaining(base)<candidates.length){
+                result.failures.push('편성이 바뀌었습니다. 선택한 카드를 다시 추가하세요.');
+                return;
+            }
+            if(compiled.documents.length+1>maxDslDocuments){
+                result.failures.push('전투에 사용할 콘텐츠 문서가 너무 많습니다.');
+                return;
+            }
+            const used=new Set(base.participants.map(p=>p.id));
+            const added:Participant[]=[];
+            let n=1;
+            for(const {participant,name,index} of candidates){
+                try {
+                    while(used.has('fighter-'+n))n++;
+                    const next={...participant,id:'fighter-'+n};
+                    // Check the full per-character execution input, not just card-file shape.
+                    generateFighter(next,compiled);
+                    used.add(next.id);added.push(next);result.added.push(index);
+                } catch(error){result.failures.push(name+': '+(error instanceof Error?error.message:String(error)));}
+            }
+            if(added.length){
+                setSelected(base.participants.length);
+                const updated={...base,teams,participants:[...base.participants,...added],libraryRoots:nextRoots};
+                latest.current=updated;
+                setDraft(updated);
+            }
+        }
+        if(catalog&&!stale&&JSON.stringify(roots)===JSON.stringify(nextRoots))commit(catalog);
+        else if(!await refresh(nextRoots,undefined,false,undefined,false,undefined,commit)){
+            result.failures.push('편성에 필요한 콘텐츠를 확인하지 못했습니다. 기존 편성은 변경하지 않았습니다.');
+        }
+        return result;
+    };
     function move(delta: number) {
         const list = [...draft.participants];
         let destination = selected + delta;
@@ -548,7 +610,7 @@ export function Builder(props: Props) {
                         <p>호환되는 정적 키트(version.json 포함)는 스탯 계산용입니다. user_character.json과 user_item.json은 적법하게 확보한 로컬 계정 스냅샷에서 선택하세요. 성장에 따라 선물·도감·동기화 자료가 더 필요할 수 있습니다.</p>
                         <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>
                     </details>
-                    <OwnedRoster busy={busy} destinations={chooserDestinations} profiles={publicEntries}
+                    <OwnedRoster busy={busy} destinations={chooserDestinations} profiles={publicEntries} addBatch={addCardBatch}
                         request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure}
                         add={(row, version, allowPartial, destination) => {
                             try {

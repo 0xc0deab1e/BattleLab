@@ -66,13 +66,15 @@ try {
             effectiveness:'0',resilience:'0',penetration:'0',damage_increase:'0',damage_reduction:'0',critical_damage_reduction:'0'},skillLevels:[null,null,null],levels:{},effects:[],complete:true,diagnosticCount:0};
     const file=(name,data)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
     await cardInput.setInputFiles([file('trial-a.json',single),file('trial-b.json',{...single,stats:{...single.stats,speed:'201'}}),file('invalid.json',{...single,version:9})]);
-    const cards=modal.getByLabel('등록한 조립 카드',{exact:true});
-    await cards.locator('option').nth(1).waitFor({state:'attached'});
+    const stage=modal.getByRole('region',{name:'가져온 조립 카드',exact:true});
+    await stage.locator('.card-choice').nth(1).waitFor();
     await modal.getByRole('alert').getByText(/invalid.json/).waitFor();
     assert(await modal.isVisible());
-    assert(await button('아군에 조립 카드 추가',modal).isDisabled());
-    await modal.getByRole('checkbox',{name:/이 카드의 부분 계산 사용/}).check();
-    await button('아군에 조립 카드 추가',modal).click(); await count(5);
+    assert(await button('아군에 일괄 추가',stage).isEnabled());
+    await stage.getByRole('checkbox',{name:/trial-b.json/}).uncheck();
+    await button('아군에 일괄 추가',stage).click(); await count(5);
+    await button('목록에만 등록',stage).click();
+    await modal.getByRole('region',{name:'등록된 조립 카드',exact:true}).locator('.card-choice').nth(1).waitFor();
     assert((await draft()).participants.at(-1).imported);
     await button('콘텐츠 도감',modal).click();
     assert.equal(await picker.getByLabel('속성',{exact:true}).inputValue(),'earth');
@@ -90,7 +92,7 @@ try {
     await button('시나리오 빌더').click();
     await button('보유에서 추가').click();
     await page.getByRole('dialog').getByText(/조립된 카드 가져오기 · 2장/).click();
-    assert.equal(await page.getByRole('dialog').getByLabel('등록한 조립 카드').locator('option').count(),2);
+    assert.equal(await page.getByRole('dialog').getByRole('region',{name:'등록된 조립 카드',exact:true}).locator('.card-choice').count(),2);
     assert.deepEqual(errors,[]);
     console.log('D45 Chromium: dummy first, attribute/role search, cancel, both sides, partial cards & mixed import, capacity, execution and card reuse after reload.');
 } finally { await browser.close(); await dev.close(); }

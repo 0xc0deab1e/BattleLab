@@ -1,9 +1,11 @@
+import {registerAccountCards} from './accountCards';
+import {listAccountSlots, removeAccountSlot, watchCards} from './cardRegistry';
 import { missingAssembledStats } from './draft';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { importVersionSchema, outerplaneImportLimits, type ImportRequest, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 import { readIndex } from '../content-library/library';
 import { Badge, Button } from '../shared/ui';
-import { AssembledCards, assembledDefinition, downloadAssembledCard, registerAccountCards } from './AssembledCards';
+import { AssembledCards, assembledDefinition, downloadAssembledCard, type CardBatch } from './AssembledCards';
 import {useCharacterFilters,type Destination} from './CharacterChooser';
 import type { Registered } from '../content-library/manifest';
 import { AccountInventory } from './AccountInventory';
@@ -15,6 +17,7 @@ type Props = {
     busy: boolean;
     destinations: Destination[];
     profiles?: Map<string, Registered>;
+    addBatch: CardBatch;
     request: (input: ImportRequest) => Promise<OuterplaneImport | undefined>;
     add: (row: OwnedCharacter, version: OuterplaneImport['version'], allowPartial: boolean, destination: string) => void;
     rosterChanged?: (value: OuterplaneImport) => void;
@@ -22,7 +25,7 @@ type Props = {
     fail: (message: string) => void;
 };
 
-export function OwnedRoster({ busy, destinations, profiles, request, add, inventoryChanged, rosterChanged, fail }: Props) {
+export function OwnedRoster({ busy, destinations, profiles, request, add, addBatch, inventoryChanged, rosterChanged, fail }: Props) {
     const [result, setResult] = useState<OuterplaneImport>();
     const [localizedNames, setLocalizedNames] = useState<ReadonlyMap<string, string>>();
     const characterLabel = useCallback((character: OwnedCharacter) =>
@@ -40,6 +43,15 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
     const row = result?.characters.find(character => character.position === selected);
     const [accountNotice, setAccountNotice] = useState('');
     const [exporting, setExporting] = useState(false);
+    const [slots,setSlots]=useState<Awaited<ReturnType<typeof listAccountSlots>>>([]);
+    const [saveTo,setSaveTo]=useState('new');
+    useEffect(()=>{
+        let mounted=true;
+        const refresh=()=>void listAccountSlots().then(rows=>{if(mounted)setSlots(rows);}).catch(()=>{});
+        refresh();
+        const unwatch=watchCards(refresh);
+        return ()=>{mounted=false;unwatch();};
+    },[]);
     const disabled = busy || pending;
     const list = (result?.characters ?? []).map(character => ({character, name:characterLabel(character),
         variant:character.variant, profile:profiles?.get('unit/'+character.contentId)?.entry.profile}));
@@ -69,9 +81,16 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
                 const units = index.packs.flatMap(pack => pack.entries.filter(entry => entry.kind === 'unit'));
                 setLocalizedNames(new Map(units.map(entry => [entry.id, entry.localizedNames?.ko ?? entry.name])));
             }).catch(() => { /* Account table names remain available if the catalog is unavailable. */ });
-            if (replace) void registerAccountCards(response).then(({skipped}) => {
-                if(skipped) setAccountNotice(`카드로 저장할 정보가 부족한 ${skipped}명은 이 탭에서만 확인할 수 있습니다.`);
-            }, () => setAccountNotice('이 탭에서는 사용할 수 있지만 조립 카드를 브라우저에 저장하지 못했습니다.'));
+            if (replace) {
+                const target=saveTo;
+                setSaveTo('new');
+                try {
+                    const {skipped}=await registerAccountCards(response,target);
+                    if(skipped)setAccountNotice(`카드로 저장할 정보가 부족한 ${skipped}명은 이 탭에서만 확인할 수 있습니다.`);
+                } catch(error) {
+                    setAccountNotice('보유 카드를 저장하지 못했습니다. '+(error instanceof Error?error.message:'이 탭의 계산값은 유지됩니다.'));
+                }
+            }
             rosterChanged?.(response);
             inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
             if (replace) {
@@ -114,7 +133,7 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
         finally { setExporting(false); }
     }
 
-    return <><AssembledCards busy={disabled} canAdd={false} side="" add={() => {}} addToSides={addToSides}/>
+    return <><AssembledCards busy={disabled} destinations={destinations} addBatch={addBatch}/>
     <details>
         <summary>OUTERPLANE 계정 가져오기{result ? ` · ${result.characters.length}명` : ''}</summary>
         <p className="muted">정적 테이블과 계정 JSON을 한 번에 선택하세요. 폴더가 나뉜 경우 두 파일 선택란을 사용하세요.</p>
@@ -127,8 +146,23 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, invent
             <label className="builder-file">정적 테이블<input name="tables" type="file" accept=".json" multiple disabled={disabled}/></label>
             <label className="builder-file">계정 JSON<input name="account" type="file" accept=".json" multiple disabled={disabled}/></label>
             <label className="model-check"><input name="inventory" type="checkbox" disabled={disabled}/>이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)</label>
+            {slots.length>0&&<label>조립 카드 저장 위치<select aria-label="조립 카드 저장 위치" value={saveTo} disabled={disabled}
+                onChange={event=>setSaveTo(event.target.value)}>
+                <option value="new">새 보유 목록</option>
+                {slots.map(slot=><option key={slot.id} value={slot.id}>{slot.label} 갱신</option>)}
+            </select><small>같은 계정이라면 기존 보유 목록을 선택하세요. 별도로 등록한 카드는 그대로 둡니다.</small></label>}
             <Button size="compact" type="submit" disabled={disabled}>{pending ? '계산 중' : '스탯 조립'}</Button>
         </form>
+        {slots.length>0&&<details><summary>저장된 보유 목록 관리</summary>
+            {slots.map(slot=><div className="builder-tools" key={slot.id}>
+                <span>{slot.label} · {slot.count}장</span>
+                <Button size="compact" variant="outline" disabled={disabled} onClick={()=>{
+                    if(!window.confirm(`${slot.label}을 삭제하시겠습니까? 별도로 저장한 카드는 남습니다.`))return;
+                    void removeAccountSlot(slot.id).then(()=>{if(saveTo===slot.id)setSaveTo('new');},
+                        ()=>fail('보유 목록을 삭제하지 못했습니다.'));
+                }}>보유 목록 삭제</Button>
+            </div>)}
+        </details>}
         {accountNotice && <p className="notice" role="status">{accountNotice}</p>}
         {result && <>
             <details><summary>데이터 버전과 가져오기 진단</summary><p>데이터 {result.version.resource} · {result.version.hash}</p>
