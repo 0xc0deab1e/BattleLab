@@ -19,6 +19,52 @@ module internal Projection =
         result :> JsonNode
     let optional convert value = value |> Option.map convert |> Option.defaultValue null
     let label x = str (sprintf "%A" x)
+
+    // Wire labels for the closed cases that recur in battle and analysis results.
+    // Reuse strings, while creating a new node for each JSON parent.
+    let private turnSource = function Normal -> "Normal" | Extra -> "Extra"
+    let private actionKind = function
+        | Selected -> "Selected"
+        | Invoked -> "Invoked"
+        | FollowUp -> "FollowUp"
+        | Counter -> "Counter"
+        | Revenge -> "Revenge"
+        | SwiftResponse -> "SwiftResponse"
+        | Reaction -> "Reaction"
+        | DeathReaction -> "DeathReaction"
+        | Assist -> "Assist"
+        | ChainMember -> "ChainMember"
+    let private skillClassification = function AttackSkill -> "AttackSkill" | NonAttackSkill -> "NonAttackSkill"
+    let private durationTick = function TickOnBoundary -> "TickOnBoundary" | SkipHolderGrantTurn -> "SkipHolderGrantTurn"
+    let private statusEndEvent = function
+        | HolderDied -> "HolderDied"
+        | SourceDied -> "SourceDied"
+        | HolderRevived -> "HolderRevived"
+        | ChainEnded -> "ChainEnded"
+    let private damageBasis = function
+        | FixedAmount -> "FixedAmount"
+        | StatFormula -> "StatFormula"
+        | SharedAllocation -> "SharedAllocation"
+    let private damageKind = function
+        | AttackDamageKind -> "AttackDamageKind"
+        | PeriodicDamage -> "PeriodicDamage"
+        | AdditionalDamage -> "AdditionalDamage"
+        | SharedDamage -> "SharedDamage"
+    let private statusRemoval = function
+        | Expired -> "Expired"
+        | EndCondition -> "EndCondition"
+        | Dispelled -> "Dispelled"
+        | Forced -> "Forced"
+        | Depleted -> "Depleted"
+        | SourceDeath -> "SourceDeath"
+        | Inverted -> "Inverted"
+        | Detonated -> "Detonated"
+        | Transferred -> "Transferred"
+    let verdict = function
+        | Verdict.Yes -> str "Yes"
+        | Verdict.No -> str "No"
+        | Verdict.Unknown -> str "Unknown"
+
     let rational (value: Rational) =
         obj ["numerator",str (string value.Numerator); "denominator",str (string value.Denominator)]
 
@@ -26,9 +72,9 @@ module internal Projection =
     let private damageId (id: DamageId) = obj ["turn",str (string id.TurnNumber); "index",str (string id.Index)]
     let private applicationId (id: ApplicationId) =
         obj ["actionId",optional actionId id.CauseAction; "ordinal",str (string id.AttemptOrdinal)]
-    let private turn (row: BattleTurn) = obj ["actorId",str row.ActorId; "source",label row.Source]
+    let private turn (row: BattleTurn) = obj ["actorId",str row.ActorId; "source",str (turnSource row.Source)]
     let private action (row: PendingAction) =
-        obj ["actorId",str row.ActorId; "actionKind",label row.Kind; "skillId",str row.Choice.SkillId
+        obj ["actorId",str row.ActorId; "actionKind",str (actionKind row.Kind); "skillId",str row.Choice.SkillId
              "burstLevel",intNode row.Choice.BurstLevel; "targets",array str row.Choice.Targets; "usesSkill",flag (PendingAction.usesSkill row)]
     let private policy (row: DamagePolicy) =
         let response = function
@@ -40,7 +86,7 @@ module internal Projection =
     let private actionTrace (row: ActionTrace) =
         obj ["actionId",actionId row.Id; "action",action row.Action
              "parentAction",optional actionId row.ParentAction; "triggerId",optional str row.TriggerId
-             "isArea",flag row.IsArea; "skillClassification",optional label row.SkillClassification
+             "isArea",flag row.IsArea; "skillClassification",optional (skillClassification >> str) row.SkillClassification
              yield! if row.IsChainOpener then ["isChainOpener",flag true] else []
              yield! row.DamagePolicy |> Option.map (fun value -> "damagePolicy", policy value) |> Option.toList
              yield! row.Chain |> Option.map (fun chain ->
@@ -56,9 +102,9 @@ module internal Projection =
             match definition.Duration with
             | OwnerTurnStart _ -> "owner_turn_start", None
             | OwnerTurnEnd _ -> "owner_turn_end", None
-            | UntilEvent event -> "until_event", Some(string event)
+            | UntilEvent event -> "until_event", Some(statusEndEvent event)
             | Permanent -> "permanent", None
-        obj ["kind",str kind; "event",optional str ending; "tick",str (string definition.DurationTick)]
+        obj ["kind",str kind; "event",optional str ending; "tick",str (durationTick definition.DurationTick)]
 
     let catalog (catalog: BattleLab.Dsl.Catalog) =
         let location (p: FParsec.Position) =
@@ -113,7 +159,7 @@ module internal Projection =
     let private damageContext (row: DamageContext) =
         obj ["damageId",damageId row.Id; "actorId",str row.SourceId; "targetId",str row.TargetId
              "actionId",optional (fun (trace: ActionTrace) -> actionId trace.Id) row.Origin
-             "basis",label row.Basis; "kind",label row.Profile.Kind; "attackHit",flag row.Profile.IsAttackHit
+             "basis",str (damageBasis row.Basis); "kind",str (damageKind row.Profile.Kind); "attackHit",flag row.Profile.IsAttackHit
              "critical",flag row.Profile.IsCritical; "canKill",flag row.Profile.CanKill
              "isArea",flag row.Profile.Policy.IsArea; "preventsRevival",flag row.Profile.Policy.PreventsRevival
              if row.Profile.Policy <> DamagePolicy.standard then "damagePolicy",policy row.Profile.Policy
@@ -136,7 +182,7 @@ module internal Projection =
              "modeledHpLost",str (string coverage.ModeledHpLost); "totalHpLost",optional (string >> str) coverage.TotalHpLost]
     let private statusEvent target id item prior reason =
         obj ["targetId",str target; "statusId",str id; "status",status item
-             "previous",optional status prior; "reason",optional label reason]
+             "previous",optional status prior; "reason",optional (statusRemoval >> str) reason]
     let private randomOutcome outcome =
             match outcome with
             | TargetSelected(count,index) ->
@@ -301,7 +347,7 @@ module internal Projection =
             | DiagnosticReason.ExecutionError message -> "execution_error", Some message
         let condition (row: ConditionEvidence) =
             let observed (index, observed) = obj ["index",intNode index; "event",event observed]
-            obj ["name",str row.Name; "verdict",label row.Verdict; "events",array observed row.Events]
+            obj ["name",str row.Name; "verdict",verdict row.Verdict; "events",array observed row.Events]
         obj ["reason",str reason; "detail",optional str detail; "replay",replay
              "end",optional label example.End; "actions",array selected example.Actions
              "conditions",array condition example.Conditions; "damageCoverage",optional damageCoverage example.DamageCoverage]
@@ -356,7 +402,7 @@ module internal Projection =
                  "eligibleTargets",array str option.EligibleTargets; "burstLevel",intNode option.BurstLevel
                  "apCost",intNode option.ApCost; "available",flag option.Available
                  yield! if option.CpCost > 0 then ["cpCost",intNode option.CpCost] else []]
-        obj ["actorId",str row.Action.Turn.ActorId; "turnSource",label row.Action.Turn.Source
+        obj ["actorId",str row.Action.Turn.ActorId; "turnSource",str (turnSource row.Action.Turn.Source)
              "turn",str(string (row.Action.State.TurnsConsumed + 1L))
              "options",array skill row.Options
              yield! match presentation with

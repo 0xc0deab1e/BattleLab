@@ -486,7 +486,7 @@ module internal AnalysisProtocol =
             let labels =
                 goals |> List.map (fun goal ->
                     let seen = match observed.TryGetValue goal.Name with true, data -> Set.toList data | _ -> []
-                    Projection.obj ["name",Projection.str goal.Name; "observed",Projection.array Projection.label seen])
+                    Projection.obj ["name",Projection.str goal.Name; "observed",Projection.array Projection.verdict seen])
             verdict, evidence, Projection.array id labels)
 
     let invert engineVersion (scenario: Scenario) (request: JsonObject) =
