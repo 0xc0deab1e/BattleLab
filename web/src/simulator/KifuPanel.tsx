@@ -8,12 +8,15 @@ import { children, compactRecord, kifuSchema, lineFrom, pathRecord, pathTo, plan
 type Props = {
     record: Kifu | null; selection: string; viewing?: string; busy: boolean; incompatibleStored: boolean;
     onView: (id: string, path?: string) => void; onLoad: (record: Kifu) => Promise<string | undefined>;
+    onFullExport: (record: Kifu) => Promise<Kifu | undefined>;
     onRevise: (documents: Kifu['documents'], actions: RecordedAction[], source?: Kifu) => void;
     onName: (id: string, name?: string) => void; onDelete: (id: string) => void;
     onAnalyze: (documents: Kifu['documents'], prefix: number) => Promise<string | undefined>;
     actorName: (actor: string) => string;
 };
-export function KifuPanel({ record, selection, viewing, busy, incompatibleStored, onView, onLoad, onRevise, onName, onDelete, onAnalyze, actorName }: Props) {
+const fileLimit = 64_000_000;
+
+export function KifuPanel({ record, selection, viewing, busy, incompatibleStored, onView, onLoad, onFullExport, onRevise, onName, onDelete, onAnalyze, actorName }: Props) {
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [editing, setEditing] = useState<{ id: string; name: string }>();
     const [plan, setPlan] = useState<RecordedAction[]>();
@@ -21,6 +24,7 @@ export function KifuPanel({ record, selection, viewing, busy, incompatibleStored
     const [documents, setDocuments] = useState<Kifu['documents']>([]);
     const [problem, setProblem] = useState('');
     const [analysis, setAnalysis] = useState('');
+    const [exportNotice, setExportNotice] = useState('');
     const [incompatible, setIncompatible] = useState<{ record: Kifu; source: string }>();
     const previous = incompatible?.record ?? (incompatibleStored ? record : null);
     function report(message: string) {
@@ -30,10 +34,19 @@ export function KifuPanel({ record, selection, viewing, busy, incompatibleStored
     const selected = record && (selection === root || record.nodes[selection]) ? selection : root;
     const path = record ? lineFrom(record, selected) : [];
     const activePath = new Set(path.map(node => node.id));
-    function saveFile(file: string, value: Kifu) {
+    async function saveFile(file: string, value: Kifu, compact = false) {
+        setExportNotice('');
+        setProblem('');
         try {
-            const json = JSON.stringify(value);
-            setProblem(download(file, json.length < 16_000_000 ? json : JSON.stringify(compactRecord(value))));
+            const data = compact ? compactRecord(value) : await onFullExport(value);
+            if (!data) {
+                report('상세 관측을 모두 복원하지 못해 전체 파일을 만들지 않았습니다. 실행 오류를 확인하거나 경량 기보를 저장하세요.');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json;charset=utf-8' });
+            setProblem(download(file, blob));
+            if (blob.size > fileLimit)
+                setExportNotice('파일은 외부 분석용으로 저장되지만, 64 MB를 넘어 이 화면에서 다시 불러올 수 없습니다.');
         } catch (error) { report(String(error)); }
     }
     useEffect(() => {
@@ -96,7 +109,7 @@ export function KifuPanel({ record, selection, viewing, busy, incompatibleStored
                     const file = event.currentTarget.files?.[0]; event.currentTarget.value = '';
                     if (!file) return;
                     try {
-                        if (file.size > 64_000_000) throw new Error('기보 파일이 64 MB를 초과합니다.');
+                        if (file.size > fileLimit) throw new Error('기보 파일이 64 MB를 초과합니다.');
                         const source = await file.text();
                         const imported = kifuSchema.parse(JSON.parse(source));
                         const error = await onLoad(imported);
@@ -130,8 +143,9 @@ export function KifuPanel({ record, selection, viewing, busy, incompatibleStored
             </div>
             <ol className="kifu-list">{lines(root, 0, true)}</ol>
             <div className="kifu-controls">
-                <Button size="compact" variant="outline" onClick={() => saveFile('battlelab-kifu.json', record)}>전체 기보 저장</Button>
-                <Button size="compact" variant="outline" onClick={() => saveFile('battlelab-path.json', pathRecord(record, selected))}>선택 경로 저장</Button>
+                <Button size="compact" variant="outline" disabled={busy} aria-label="전체 기보 저장" onClick={() => void saveFile('battlelab-kifu.json', record)}>전체 기보 저장 <small>· 관측 포함</small></Button>
+                <Button size="compact" variant="outline" onClick={() => void saveFile('battlelab-light-kifu.json', record, true)}>경량 기보 저장</Button>
+                <Button size="compact" variant="outline" disabled={busy} onClick={() => void saveFile('battlelab-path.json', pathRecord(record, selected))}>선택 경로 저장</Button>
                 <Button size="compact" variant="outline" onClick={() => {
                     try { download('battlelab-path.battle', planDocuments(record.documents, path.map(node => node.action)).map(doc => doc.source).join('\n\n')); }
                     catch (error) { report(String(error)); }
@@ -179,6 +193,7 @@ export function KifuPanel({ record, selection, viewing, busy, incompatibleStored
                 catch (error) { report(String(error)); }
             }}>행동 계획 재실행</Button>
         </div>}
+        {exportNotice && <p role="status" className="notice">{exportNotice}</p>}
         {problem && <p role="alert" className="notice">{problem}</p>}
     </section>;
 }

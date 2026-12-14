@@ -107,8 +107,8 @@ export function ActionChoices({ input, option, choice, busy, onChoose, onTarget,
                     const name = actorDisplayName(id);
                     const order = choice.targets.indexOf(id) + 1;
                     return <label key={id} title={name ? `${name} · ${id}` : id} data-active={order > 0}>
-                        <input type="checkbox" checked={order > 0} aria-label={id} onChange={() => onTarget(id)}/>
-                        <span className="target-name">{name ? <><strong>{name}</strong><small>{id}</small></> : id}</span>
+                        <input type="checkbox" checked={order > 0} aria-label={name ?? id} data-target-id={id} onChange={() => onTarget(id)}/>
+                        <span className="target-name"><strong>{name ?? id}</strong></span>
                         {order > 0 && <code aria-label={`선택 순서 ${order}`}>{order}</code>}
                     </label>;
                 })}

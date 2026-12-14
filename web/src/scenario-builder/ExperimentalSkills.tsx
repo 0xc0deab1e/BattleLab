@@ -4,8 +4,8 @@ import { BulkSkillLevels } from './BulkSkillLevels';
 import type { Participant } from './draft';
 import { originalSkillLevels, patchSkillLevels, resetSkillLevel, skillLevelOverrides } from './training';
 
-export function ExperimentalSkills({ participant, unit, patch, notify }: {
-    participant: Participant; unit: Catalog['units'][number];
+export function ExperimentalSkills({ participant, unit, nameOf, patch, notify }: {
+    participant: Participant; unit: Catalog['units'][number]; nameOf: (id: string) => string;
     patch: (change: Partial<Participant>) => void; notify: (message: string) => void;
 }) {
     const original = originalSkillLevels(participant);
@@ -17,7 +17,7 @@ export function ExperimentalSkills({ participant, unit, patch, notify }: {
             원본에서 확인되지 않은 강화 슬롯: {missing.map(slot => `S${slot}`).join(', ')}.
             아래에서 실험값을 직접 정할 수 있습니다. 값을 입력하지 않은 스킬은 전투에서 기본 Lv 1을 사용하며, 계정 단계가 확인된 것은 아닙니다.
         </p>}
-        <BulkSkillLevels participant={participant} unit={unit} apply={(levels, count) => {
+        <BulkSkillLevels participant={participant} unit={unit} nameOf={nameOf} apply={(levels, count) => {
             patch(patchSkillLevels(participant, levels)); notify(`실험 스킬 강화 ${count}개를 변경했습니다.`);
         }}/>
         {changed.length > 0 && <Button size="compact" variant="outline" onClick={() => {
@@ -25,8 +25,8 @@ export function ExperimentalSkills({ participant, unit, patch, notify }: {
         }}>스킬 강화 모두 원복</Button>}
         <div className="builder-fields">{unit.skills.filter(skill => skill.maxLevel > 1).map(skill => (
             <div key={skill.id}>
-                <label>{skill.id} 강화
-                    <select aria-label={skill.id + ' 강화'} value={participant.levels[skill.id] ?? ''} onChange={event => {
+                <label>{nameOf(skill.id)} 강화
+                    <select aria-label={nameOf(skill.id) + ' 강화'} value={participant.levels[skill.id] ?? ''} onChange={event => {
                         if (!event.target.value) patch(resetSkillLevel(participant, skill.id));
                         else patch(patchSkillLevels(participant, { ...participant.levels, [skill.id]: event.target.value }));
                     }}>
@@ -35,7 +35,7 @@ export function ExperimentalSkills({ participant, unit, patch, notify }: {
                     </select>
                     <small>원본 {original[skill.id] ? `Lv ${original[skill.id]}` : '미기록'} → 적용 Lv {participant.levels[skill.id] || '1'}</small>
                 </label>
-                {changed.includes(skill.id) && <Button size="compact" variant="outline" aria-label={skill.id + ' 강화 원복'}
+                {changed.includes(skill.id) && <Button size="compact" variant="outline" aria-label={nameOf(skill.id) + ' 강화 원복'}
                     onClick={() => patch(resetSkillLevel(participant, skill.id))}>원복</Button>}
             </div>
         ))}</div>

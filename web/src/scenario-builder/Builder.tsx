@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, FileCode2, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { maxDslDocuments, type Catalog, type Document, type GearOptimizationRequest, type GearOptimizationResult, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport, type PartyOptimizationRequest, type PartyOptimizationResult } from '../contracts/protocol';
 import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, readIndex, resolveLibrary, type LibraryUse } from '../content-library/library';
@@ -17,8 +17,10 @@ import { analysisLabels, type StatusCategory } from './analysisLabels';
 import { trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
 import { VirtualStats } from './VirtualStats';
 import { ExperimentalSkills } from './ExperimentalSkills';
+import { ExperimentalEquipment } from './ExperimentalEquipment';
 import { BulkSkillLevels } from './BulkSkillLevels';
 import { WorkbenchDrawer, type Resource } from './WorkbenchDrawer';
+import { CharacterChooser, type Destination } from './CharacterChooser';
 
 type Props = {
     documents: Document[]; busy: boolean;
@@ -38,9 +40,9 @@ type Props = {
     importContent: (documents: Document[]) => string;
     importGenerated: (documents: Document[], library?: LibraryUse) => void;
 };
-export function download(file: string, source: string) {
+export function download(file: string, source: string | Blob) {
     try {
-        const href = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
+        const href = URL.createObjectURL(typeof source === 'string' ? new Blob([source], { type: 'text/plain;charset=utf-8' }) : source);
         setTimeout(() => URL.revokeObjectURL(href), 1000);
         const link = document.createElement('a');
         link.href = href; link.download = file; link.click();
@@ -51,18 +53,26 @@ export function download(file: string, source: string) {
         return message;
     }
 }
-function checkValue(values: string[], value: string, active: boolean) {
-    return active ? [...values, value] : values.filter(item => item !== value);
-}
 const labels = { none: '대상 입력 없음', select: '대상 선택', unrestricted: '자유 선택', conditional: '전투 상태에 따라 결정' } as const;
 
 export function Builder(props: Props) {
     const { draft, setDraft, screen, loadedWorkspace } = props;
     const [warning, setWarning] = useState(props.draftWarning ?? '');
     const [drawer, setDrawer] = useState<Resource>();
+    const [preferredDestination, setPreferredDestination] = useState<string>();
+    const [equipmentShortcut, setEquipmentShortcut] = useState(0);
+    const advanced = useRef<HTMLDetailsElement>(null);
+    useEffect(() => {
+        if(equipmentShortcut && advanced.current) {
+            advanced.current.open = true;
+            const link = advanced.current.querySelector('summary');
+            link?.scrollIntoView({block:'start'});
+        }
+    }, [equipmentShortcut]);
     const [tool, setTool] = useState<AnalysisTool>('goal');
     const origin = useRef<HTMLElement | null>(null);
-    function openResource(resource: Resource) {
+    function openResource(resource: Resource, preferred?: string) {
+        setPreferredDestination(preferred);
         origin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setDrawer(resource);
     }
@@ -110,10 +120,7 @@ export function Builder(props: Props) {
     const busy = props.busy || loading || opening;
     const [definition, setDefinition] = useState('');
     const [selected, setSelected] = useState(0);
-    const [side, setSide] = useState(0);
     const teams = draft.teams.length === 1 ? [...draft.teams, draft.teams[0] === 'red' ? 'blue' : 'red'] : draft.teams;
-    const team = teams[side];
-    const atCapacity = draft.participants.filter(row => row.team === team).length >= 4;
     const unsupported = draft.teams.length > 2 || draft.participants.some(row => !draft.teams.includes(row.team) ||
         draft.participants.filter(other => other.team === row.team).length > 4);
     const current = draft.participants[selected];
@@ -140,11 +147,11 @@ export function Builder(props: Props) {
         row.file === props.validated?.[i].file && row.source === props.validated?.[i].source);
 
     useEffect(() => {
-        if (loadedWorkspace) { setSelected(0); setSide(0); setWarning('저장한 편성을 열었습니다. 참가자와 시작 조건을 확인하세요.'); }
+        if (loadedWorkspace) { setSelected(0); setWarning('저장한 편성을 열었습니다. 참가자와 시작 조건을 확인하세요.'); }
     }, [loadedWorkspace]);
     useEffect(() => { if (props.draftWarning) setWarning(props.draftWarning); }, [props.draftWarning]);
 
-    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false, synthetic?: Participant, ready?: (catalog: Catalog, provenance?: LibraryUse) => void) {
+    async function refresh(nextRoots = roots, selectedRef?: string, addParticipant = false, source?: Participant, retainRoots = false, synthetic?: Participant, ready?: (catalog: Catalog, provenance?: LibraryUse) => void, destination?: string) {
         if (inFlight.current || props.busy) return false;
         inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
@@ -156,7 +163,16 @@ export function Builder(props: Props) {
             const reply = await props.catalogRequest(combined);
             if (!reply) return false;
             if (resolved) checkDefinitions(reply, resolved.entries);
+            if (latestDocuments.current !== documents || JSON.stringify(latest.current.libraryRoots ?? []) !== JSON.stringify(roots)
+                || latest.current.participants.some(row => row.preset === 'training-dummy-v1') !== hasDummy) {
+                reportFailure('편성에 사용할 자료가 바뀌었습니다. 다시 추가하세요.');
+                return false;
+            }
             const selectedUnit = resolved?.entries.find(item => item.ref === selectedRef && item.entry.kind === 'unit');
+            if (selectedRef && !selectedUnit) {
+                reportFailure('이 캐릭터의 전투 정의를 찾지 못했습니다.');
+                return false;
+            }
             setCatalog(reply);
             setFrom(documents);
             setLoadedRoots(JSON.stringify(nextRoots));
@@ -168,7 +184,7 @@ export function Builder(props: Props) {
             if (selectedRef) {
                 const updated = { ...latest.current, libraryRoots: nextRoots };
                 if (addParticipant && selectedUnit) append(updated, selectedUnit.entry.id, source,
-                    reply.units.find(unit => unit.id === selectedUnit.entry.id)?.growthRange?.[0]);
+                    reply.units.find(unit => unit.id === selectedUnit.entry.id)?.growthRange?.[0], destination);
                 else setDraft(updated);
             } else if (synthetic) {
                 const base = latest.current;
@@ -176,7 +192,6 @@ export function Builder(props: Props) {
                     reportFailure('진영마다 최대 네 명까지 편성할 수 있습니다.'); return false;
                 }
                 append(base, synthetic.definition, synthetic);
-                setWarning(trainingDummyName + '를 적군에 추가했습니다.');
             } else if (retainRoots) setDraft({ ...latest.current, libraryRoots: nextRoots });
             ready?.(reply, resolved && libraryUse(resolved.index, resolved.entries));
             return true;
@@ -219,10 +234,10 @@ export function Builder(props: Props) {
     function patch(next: Partial<Participant>) {
         setDraft(old => ({ ...old, participants: old.participants.map((p, i) => i === selected ? { ...p, ...next } : p) }));
     }
-    function append(base: Draft, definitionId: string, source?: Participant, minimumGrowth?: number) {
-        const destination = source?.team ?? team;
+    function append(base: Draft, definitionId: string, source?: Participant, minimumGrowth?: number, target?: string) {
+        const destination = source?.team ?? target ?? teams[0];
         if (unsupported || base.participants.filter(row => row.team === destination).length >= 4) {
-            setDraft(base); setWarning('진영마다 최대 네 명까지 편성할 수 있습니다.'); return;
+            reportFailure('진영마다 최대 네 명까지 편성할 수 있습니다.'); return;
         }
         const used = new Set(base.participants.map(p => p.id));
         let n = 1;
@@ -233,8 +248,16 @@ export function Builder(props: Props) {
         if (minimumGrowth !== undefined) participant.stats.growth = String(minimumGrowth);
         setDraft({ ...base, teams, participants: [...base.participants, source ? { ...source, id } : participant] });
     }
-    function add(source?: Participant) {
-        if (source || detail) append(draft, definition, source, detail?.growthRange?.[0]);
+    function add(source?: Participant, destination?: string) {
+        if (source || detail) append(draft, definition, source, detail?.growthRange?.[0], destination);
+    }
+    function addFromCatalog(ref: string, destination: string) {
+        if (inFlight.current || props.busy) return;
+        const entry = [...(publicEntries?.values() ?? [])].find(row => row.ref === ref)?.entry;
+        if (!entry) { reportFailure('이 캐릭터의 전투 정의를 찾지 못했습니다.'); return; }
+        const compiled = !stale && roots.includes(ref) ? catalog?.units.find(unit => unit.id === entry.id) : undefined;
+        if (compiled) append(latest.current, entry.id, undefined, compiled.growthRange?.[0], destination);
+        else void refresh([...new Set([...roots, ref])], ref, true, undefined, false, undefined, undefined, destination);
     }
     function move(delta: number) {
         const list = [...draft.participants];
@@ -284,9 +307,15 @@ export function Builder(props: Props) {
             <small>{required ? '직접 입력' : `선택 · 적용 ${current.stats[key] || inherited || '기본값'}`}</small></label>;
     }
     const sideLabel = (id: string) => (id === teams[0] ? '아군' : id === teams[1] ? '적군' : id);
-    const destinationPicker = <label>추가할 진영<select aria-label="추가할 진영" value={side} onChange={event => setSide(Number(event.target.value))}>
-        {teams.slice(0, 2).map((id, index) => <option key={id} value={index}>{sideLabel(id)}</option>)}
-    </select></label>;
+    const destinations: Destination[] = teams.slice(0,2).map(id => {
+        const count = draft.participants.filter(row => row.team === id).length;
+        return {id, label:sideLabel(id), count, canAdd:!unsupported && count < 4};
+    });
+    const chooserDestinations = drawer && preferredDestination && destinations[1]?.id === preferredDestination
+        ? [destinations[1], destinations[0]] : destinations;
+    const capacity = <div className="builder-tools lineup-capacity" aria-label="진영별 편성 인원">
+        {destinations.map(side => <Badge key={side.id}>{side.label} {side.count}/4</Badge>)}
+    </div>;
     const nameOf = (id: string) => id === trainingDummyId ? trainingDummyName
         : publicEntries?.get('unit/' + id)?.entry.localizedNames?.ko ?? publicEntries?.get('unit/' + id)?.entry.name ?? library?.entries.find(row => row.kind === 'unit' && row.id === id)?.name ?? id;
     const actorName = (row: Participant) => nameOf(row.definition);
@@ -310,11 +339,8 @@ export function Builder(props: Props) {
         return { id: row.id, team: row.team, name: nameOf(row.definition), skills: unit?.skills ?? [],
             skillNames: publicDefinition('unit', row.definition, unit?.location.file)?.skillNames };
     });
+    const skillName = (id: string) => (current && publicDefinition('unit', current.definition, config?.location.file)?.skillNames?.[id]) ?? id;
     const goalLabels = analysisLabels(goalActors, statusNames, draft.teams);
-    const sharedEquipment = new Set([...(current?.sharedEquipment ?? []),
-        ...(!current?.imported ? catalog?.equipment.map(row => row.id) ?? [] : [])]);
-    const equipment = [...new Set([...(config?.unlocks.filter(gate => gate.kind === 'equipment').map(gate => gate.value) ?? []),
-        ...(current?.equipment ?? []), ...sharedEquipment])];
     const supplied = stale ? [] : libraryDocuments.filter(doc => !props.documents.some(row => row.file === doc.file));
     return <div className="builder">
         <div hidden={screen === 'none' || !!drawer}>
@@ -323,7 +349,7 @@ export function Builder(props: Props) {
         <div hidden={screen !== 'builder'}>
         <div className="kifu-controls"><Button size="compact" variant="outline" disabled={busy} onClick={() => {
             if (draft.participants.length && !window.confirm('현재 편성을 지우고 새 편성을 시작하시겠습니까?')) return;
-            setDraft(emptyDraft); setSelected(0); setSide(0); setWarning('');
+            setDraft(emptyDraft); setSelected(0); setWarning('');
         }}>새 편성</Button>
             <Button size="compact" variant="outline" onClick={openCatalog}>도감에서 추가</Button>
             <Button size="compact" variant="outline" onClick={openAccount}>보유에서 추가</Button>
@@ -339,8 +365,8 @@ export function Builder(props: Props) {
                     <div className="builder-tools"><h3>{sideLabel(id)} · {draft.participants.filter(row => row.team === id).length}/4</h3>
                         {index === 1 && <Button size="compact" variant="outline" disabled={busy || unsupported || draft.participants.filter(row => row.team === id).length >= 4}
                             onClick={() => void refresh(roots, undefined, false, undefined, false, trainingDummy(id))}>고체력 더미 추가</Button>}
-                        {index < 2 && <Button size="compact" variant="outline" aria-pressed={side === index}
-                            onClick={() => setSide(index)}>{sideLabel(id)} 편성</Button>}</div>
+                        {index < 2 && <Button size="compact" variant="outline" disabled={unsupported || draft.participants.filter(row => row.team === id).length >= 4}
+                            onClick={() => openResource('catalog',id)}><Plus/>{sideLabel(id)} 캐릭터 추가</Button>}</div>
                     <ol className="participant-order">{draft.participants.map((p, i) => p.team === id && <li key={i}>
                         <button type="button" data-current={selected === i} onClick={() => setSelected(i)}>
                             <span title={p.id}>{actorName(p)}</span>
@@ -367,7 +393,7 @@ export function Builder(props: Props) {
                             const destination = e.target.value;
                             setDraft({ ...draft, teams, participants: draft.participants.map((row, i) => i === selected ? { ...row, team: destination } : row) });
                         }}>{teams.map(id => <option key={id} value={id} disabled={id !== current.team && draft.participants.filter(row => row.team === id).length >= 4}>{sideLabel(id)}</option>)}</select></label>
-                        <label>캐릭터 (필수)<select disabled={!!current.imported || !!current.preset} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [] })}>
+                        <label>캐릭터 (필수)<select disabled={!!current.imported || !!current.preset} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [], equipmentBaseline: undefined, equipmentRanks: undefined, sharedEquipment: undefined })}>
                             {!config && <option>{current.definition}</option>}
                             {catalog?.units.filter(unit => !!current.preset || !hasDummy || unit.id !== trainingDummyId).map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
@@ -392,30 +418,20 @@ export function Builder(props: Props) {
                     </details>
                     <p className="muted">빈 값은 DSL 기본값을 사용합니다. 게이지는 100 기준 수치, 치명·피해 보정은 DSL 비율입니다.</p>
                     <details open><summary>강화·조건</summary>
-                        {current.imported ? (config && <ExperimentalSkills key={current.id + ':' + config.id} participant={current} unit={config}
+                        {current.imported ? (config && <ExperimentalSkills key={current.id + ':' + config.id} participant={current} unit={config} nameOf={skillName}
                             patch={patch} notify={setWarning}/>) : <>
-                        {config && <BulkSkillLevels key={current.id + ':' + config.id} participant={current} unit={config} apply={(levels, count) => {
+                        {config && <BulkSkillLevels key={current.id + ':' + config.id} participant={current} unit={config} nameOf={skillName} apply={(levels, count) => {
                             patch({ levels }); setWarning(`스킬 강화 ${count}개를 변경했습니다.`);
                         }}/>}
-                        <div className="builder-fields">{config?.skills.filter(skill => skill.maxLevel > 1).map(skill => <label key={skill.id}>{skill.id} 강화
-                            <select aria-label={skill.id + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
+                        <div className="builder-fields">{config?.skills.filter(skill => skill.maxLevel > 1).map(skill => <label key={skill.id}>{skillName(skill.id)} 강화
+                            <select aria-label={skillName(skill.id) + ' 강화'} disabled={!!current.imported} value={current.levels[skill.id] ?? ''} onChange={e => patch({ levels: { ...current.levels, [skill.id]: e.target.value } })}>
                                 <option value="">기본 Lv 1</option>{Array.from({ length: skill.maxLevel - 1 }, (_, i) => <option key={i}>{i + 2}</option>)}
                             </select></label>)}</div>
                         </>}
-                        {equipment.map(id => {
-                            const shared = sharedEquipment.has(id);
-                            const missing = shared && !catalog?.equipment.some(row => row.id === id);
-                            return <label className="model-check" key={id}><input type="checkbox"
-                                disabled={!!current.imported && !shared} checked={current.equipment.includes(id)}
-                                onChange={e => patch({
-                                    equipment: checkValue(current.equipment, id, e.target.checked),
-                                    ...(shared && { sharedEquipment: [...new Set([...(current.sharedEquipment ?? []), id])] })
-                                })}/>
-                                {catalog?.equipment.find(row => row.id === id)?.displayName || id} {shared ? '공통 장비 효과' : '장비 조건'}
-                                {missing && current.equipment.includes(id) && <small>문서 선택 필요</small>}
-                            </label>;
-                        })}
-                        {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>{gate.value}성 스킬 효과 조건 <span title="내부 스킬 식별자">({gate.skillId})</span></p>)}
+                        <ExperimentalEquipment participant={current} unit={config} catalog={catalog?.equipment ?? []}
+                            registeredOuterplane={!!publicDefinition('unit', current.definition, config?.location.file) && publicEntries?.get('unit/' + current.definition)?.pack.id === 'outerplane'}
+                            patch={patch} openCatalog={() => { openCatalog(); setEquipmentShortcut(n => n+1); }}/>
+                        {config?.unlocks.filter(gate => gate.kind === 'growth').map((gate,i) => <p className="muted" key={i}>{gate.value}성 스킬 효과 조건 <span title={gate.skillId}>({skillName(gate.skillId)})</span></p>)}
                     </details>
                     <StatusRules key={current.id} statuses={catalog?.statuses ?? []} names={statusNames} categories={statusCategories} immunity={current.immunity}
                         restrictions={current.restrictions} change={patch}/>
@@ -474,10 +490,13 @@ export function Builder(props: Props) {
             </div>
         </section>
         </div>
-        <WorkbenchDrawer notice={drawer ? warning : undefined} screen={screen === 'account' || screen === 'catalog' ? screen : undefined} request={drawer} close={closeResource}
+        <WorkbenchDrawer notice={drawer ? warning : undefined} screen={screen === 'account' || screen === 'catalog' ? screen : undefined} request={drawer} close={closeResource} switchResource={setDrawer}
             catalog={<section className="panel" aria-label="콘텐츠 정의">
-                <div className="panel-head"><h2><FileCode2/>콘텐츠 정의</h2><Badge>{catalog?.units.length ?? 0}개</Badge></div>
                 <div className="builder-body">
+                    {capacity}
+                    {publicEntries ? <CharacterChooser entries={[...publicEntries.values()]} busy={busy} destinations={chooserDestinations} add={addFromCatalog}/>
+                        : <p className="muted">등록 도감을 불러올 수 없는 경우 고급 콘텐츠 관리에서 직접 정의를 열 수 있습니다.</p>}
+                    <details className="advanced-content" ref={advanced}><summary>고급 콘텐츠 관리</summary>
                     <div className="builder-tools">
                         <Button size="compact" disabled={busy} onClick={() => void refresh()}>선택 정의 검증</Button>
                         <label className="builder-file">콘텐츠 불러오기<input aria-label="콘텐츠 파일" type="file" multiple accept=".battle,.txt" onChange={async e => {
@@ -490,9 +509,8 @@ export function Builder(props: Props) {
                             } catch { reportFailure('콘텐츠 파일을 읽을 수 없습니다.'); }
                         }}/></label>
                     </div>
-                    {destinationPicker}
-                    <LibraryPicker busy={busy} selected={roots} select={(ref, add) =>
-                        void refresh([...new Set([...roots, ref])], ref, add && !unsupported).then(ok => { if (ok && add && drawer) closeResource(); })} remove={ref => {
+                    <LibraryPicker busy={busy} selected={roots} equipmentShortcut={equipmentShortcut} select={(ref) =>
+                        void refresh([...new Set([...roots, ref])], ref)} remove={ref => {
                         const remaining = roots.filter(item => item !== ref);
                         setDraft({ ...draft, libraryRoots: remaining });
                         void refresh(remaining);
@@ -515,31 +533,35 @@ export function Builder(props: Props) {
                                 {detail.skills.map(skill => <div key={skill.id}><code>{skill.id}</code> · 쿨타임 {skill.cooldown} · 최대 Lv {skill.maxLevel} · {labels[skill.policy]}{skill.policy === 'select' ? ' ' + skill.count : ''}</div>)}
                                 {detail.unlocks.map((gate, i) => <div key={i}>{gate.kind === 'growth' ? gate.value + '성 스킬 효과 조건' : '장비 효과 조건: ' + gate.value} <code>{gate.skillId}</code></div>)}
                             </div>
-                            <Button size="compact" disabled={busy || stale || atCapacity || unsupported} onClick={() => add()}><Plus/>{sideLabel(team)}에 추가</Button>
+                            <div className="builder-tools">{destinations.map(side => <Button key={side.id} size="compact" disabled={busy || stale || !side.canAdd}
+                                onClick={() => add(undefined,side.id)}><Plus/>{side.label}에 추가</Button>)}</div>
                         </>}
                         <details><summary>상태 정의 {catalog.statuses.length}개</summary>{catalog.statuses.map(status =>
                             <Button variant="ghost" size="compact" key={status.id} disabled={stale} onClick={() => inspectSource(status.location, catalog.documents.find(doc => doc.file === status.location.file))}>{status.id}</Button>)}</details>
                     </>}
+                    </details>
                 </div>
             </section>} account={<div className="builder-body">
                     {props.accountConsent}
-                    {destinationPicker}
+                    {capacity}
                     <details><summary>계정 파일을 어디서 구하나요?</summary>
                         <p>호환되는 정적 키트(version.json 포함)는 스탯 계산용입니다. user_character.json과 user_item.json은 적법하게 확보한 로컬 계정 스냅샷에서 선택하세요. 성장에 따라 선물·도감·동기화 자료가 더 필요할 수 있습니다.</p>
                         <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>
                     </details>
-                    <OwnedRoster busy={busy} canAdd={!atCapacity && !unsupported} side={sideLabel(team)}
-                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure} add={(row, version, allowPartial) => {
+                    <OwnedRoster busy={busy} destinations={chooserDestinations} profiles={publicEntries}
+                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure}
+                        add={(row, version, allowPartial, destination) => {
                             try {
-                                const source = ownedParticipant(row, version, team, allowPartial);
+                                if (inFlight.current || props.busy) return;
+                                const source = ownedParticipant(row, version, destination, allowPartial);
                                 const ref = 'outerplane/' + source.definition;
                                 const sharedRefs = (source.sharedEquipment ?? []).map(id => 'outerplane/' + id);
-                                void refresh([...new Set([...roots, ref, ...sharedRefs])], ref, true, source)
-                                    .then(ok => { if (ok && drawer) closeResource(); });
+                                if (!stale && [ref,...sharedRefs].every(key=>roots.includes(key))) append(latest.current,source.definition,source);
+                                else void refresh([...new Set([...roots, ref, ...sharedRefs])], ref, true, source);
                             } catch (error) { reportFailure((error as Error).message); }
                         }}/></div>}/>
         <div hidden={screen !== 'analysis'} className="analysis-workbench">
-        {stale && <div className="builder-tools"><p>분석에 사용할 편성의 전투 정의를 확인하세요.</p>
+        {stale && <div className="builder-tools"><p>분석에 사용할 편성의 캐릭터를 불러와 주세요.</p>
             <Button size="compact" variant="outline" disabled={busy} onClick={() => void refresh()}>분석용 콘텐츠 검증</Button>
             <Button size="compact" variant="outline" onClick={openCatalog}>콘텐츠 정의 가져오기</Button></div>}
         <nav aria-label="분석 도구" className="builder-tools">

@@ -4,8 +4,8 @@ import { Badge, Button } from '../shared/ui';
 import type { Participant } from './draft';
 import { bulkSkillPreview, type BulkLevel } from './training';
 
-export function BulkSkillLevels({ participant, unit, apply }: {
-    participant: Participant; unit: Catalog['units'][number];
+export function BulkSkillLevels({ participant, unit, nameOf = id => id, apply }: {
+    participant: Participant; nameOf?: (id: string) => string; unit: Catalog['units'][number];
     apply: (levels: Participant['levels'], count: number) => void;
 }) {
     const [setting, setSetting] = useState<BulkLevel>('max');
@@ -33,7 +33,7 @@ export function BulkSkillLevels({ participant, unit, apply }: {
             {preview.rows.map(row => <label key={row.id} className="model-check">
                 <input type="checkbox" checked={selected.has(row.id)} disabled={!unit.skills.some(skill => skill.id === row.id && skill.maxLevel > 1)}
                     onChange={event => setExcluded(before => event.target.checked ? before.filter(id => id !== row.id) : [...before, row.id])}/>
-                {row.id} · {row.excluded || `Lv ${row.before} → Lv ${row.after}`}
+                {nameOf(row.id)} · {row.excluded || `Lv ${row.before} → Lv ${row.after}`}
                 {unit.unlocks.some(unlock => unlock.skillId === row.id) && <small>조건부 효과 있음</small>}
             </label>)}
         </details>

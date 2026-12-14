@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { importVersionSchema, outerplaneImportLimits, type ImportRequest, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 import { readIndex } from '../content-library/library';
 import { Badge, Button } from '../shared/ui';
-import { AssembledCards, assembledDefinition, downloadAssembledCard } from './AssembledCards';
+import { AssembledCards, assembledDefinition, downloadAssembledCard, registerAccountCards } from './AssembledCards';
+import {useCharacterFilters,type Destination} from './CharacterChooser';
+import type { Registered } from '../content-library/manifest';
 import { AccountInventory } from './AccountInventory';
 import { assembleCard } from './assembledCard';
 import { StatComparison } from './StatComparison';
@@ -10,16 +12,16 @@ import { newObservation, type ObservationDraft } from './statObservation';
 
 type Props = {
     busy: boolean;
-    canAdd: boolean;
-    side: string;
+    destinations: Destination[];
+    profiles?: Map<string, Registered>;
     request: (input: ImportRequest) => Promise<OuterplaneImport | undefined>;
-    add: (row: OwnedCharacter, version: OuterplaneImport['version'], allowPartial: boolean) => void;
+    add: (row: OwnedCharacter, version: OuterplaneImport['version'], allowPartial: boolean, destination: string) => void;
     rosterChanged?: (value: OuterplaneImport) => void;
     inventoryChanged: (value?: { input: ImportRequest; result: OuterplaneImport }) => void;
     fail: (message: string) => void;
 };
 
-export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged, rosterChanged, fail }: Props) {
+export function OwnedRoster({ busy, destinations, profiles, request, add, inventoryChanged, rosterChanged, fail }: Props) {
     const [result, setResult] = useState<OuterplaneImport>();
     const [localizedNames, setLocalizedNames] = useState<ReadonlyMap<string, string>>();
     const characterLabel = useCallback((character: OwnedCharacter) =>
@@ -38,6 +40,14 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
     const [accountNotice, setAccountNotice] = useState('');
     const [exporting, setExporting] = useState(false);
     const disabled = busy || pending;
+    const list = (result?.characters ?? []).map(character => ({character, name:characterLabel(character),
+        variant:character.variant, profile:profiles?.get('unit/'+character.contentId)?.entry.profile}));
+    const {controls, matching} = useCharacterFilters(list);
+    const [growth, setGrowth] = useState('');
+    const visible = matching.filter(r=>!growth||String(r.character.progress?.displayStars)===growth);
+    const selectedHidden = !!row && !visible.some(r=>r.character.position===row.position);
+    const addToSides = destinations.map(dest => ({side:dest.label,canAdd:dest.canAdd,
+        add:(character:OwnedCharacter,version:OuterplaneImport['version'],allowPartial:boolean)=>add(character,version,allowPartial,dest.id)}));
 
     function select(position?: number) { setSelected(position); setLevel(''); setPartial(false); }
 
@@ -57,7 +67,9 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
                 const units = index.packs.flatMap(pack => pack.entries.filter(entry => entry.kind === 'unit'));
                 setLocalizedNames(new Map(units.map(entry => [entry.id, entry.localizedNames?.ko ?? entry.name])));
             }).catch(() => { /* Account table names remain available if the catalog is unavailable. */ });
-            setAccountNotice(replace ? `보유 캐릭터 ${response.characters.length}명의 계산 결과를 불러왔습니다.` : '선택 캐릭터의 계산값을 갱신했습니다.');
+            if (replace) void registerAccountCards(response).then(({skipped}) => {
+                if(skipped) setAccountNotice(`카드로 저장할 정보가 부족한 ${skipped}명은 이 탭에서만 확인할 수 있습니다.`);
+            }, () => setAccountNotice('이 탭에서는 사용할 수 있지만 조립 카드를 브라우저에 저장하지 못했습니다.'));
             rosterChanged?.(response);
             inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
             if (replace) {
@@ -95,12 +107,12 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
         try {
             const { contentVersion } = await assembledDefinition(row.contentId);
             downloadAssembledCard(assembleCard(row, result.version, contentVersion));
-            setAccountNotice('선택한 캐릭터의 조립 카드를 내보냈습니다. 계정 원본이나 인벤토리는 포함하지 않았습니다.');
+
         } catch (error) { fail(error instanceof Error ? error.message : '조립 카드를 내보내지 못했습니다.'); }
         finally { setExporting(false); }
     }
 
-    return <><AssembledCards busy={disabled} canAdd={canAdd} side={side} add={add}/>
+    return <><AssembledCards busy={disabled} canAdd={false} side="" add={() => {}} addToSides={addToSides}/>
     <details>
         <summary>OUTERPLANE 계정 가져오기{result ? ` · ${result.characters.length}명` : ''}</summary>
         <p className="muted">정적 테이블과 계정 JSON을 한 번에 선택하세요. 폴더가 나뉜 경우 두 파일 선택란을 사용하세요.</p>
@@ -117,13 +129,17 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
         </form>
         {accountNotice && <p className="notice" role="status">{accountNotice}</p>}
         {result && <>
-            <p className="muted">데이터 {result.version.resource} · {result.version.hash}</p>
-            {result.diagnostics.length > 0 && <details><summary>입력 진단 {result.diagnostics.length}건</summary>
-                {[...new Set(result.diagnostics.map(d => d.code))].join(' · ')}</details>}
-            <label>보유 캐릭터<select aria-label="보유 캐릭터" value={selected ?? ''} disabled={disabled}
-                onChange={event => select(Number(event.target.value))}>
-                {!result.characters.length && <option value="">보유 캐릭터 없음</option>}
-                {result.characters.map(character => <option key={character.position} value={character.position}>
+            <details><summary>데이터 버전과 가져오기 진단</summary><p>데이터 {result.version.resource} · {result.version.hash}</p>
+                {[...new Set(result.diagnostics.map(d => d.code))].join(' · ')}</details>
+            {controls}
+            <label>현재 초월<select aria-label="현재 초월" value={growth} onChange={e=>setGrowth(e.target.value)}>
+                <option value="">전체</option>{[...new Set(list.flatMap(r=>r.character.progress ? [r.character.progress.displayStars] : []))]
+                    .sort((a,b)=>a-b).map(star=><option value={star} key={star}>{star}성</option>)}
+            </select></label>
+            <label>보유 캐릭터<select aria-label="보유 캐릭터" value={selectedHidden ? '' : selected ?? ''} disabled={disabled}
+                onChange={event => select(event.target.value ? Number(event.target.value) : undefined)}>
+                <option value="">{visible.length ? '캐릭터 선택' : '조건에 맞는 캐릭터 없음'}</option>
+                {visible.map(({character}) => <option key={character.position} value={character.position}>
                     {characterLabel(character)} · {character.stats ? character.complete ? '계산 완료' : '부분 결과' : '계산 불가'} · {character.contentId ? '콘텐츠 지원' : '미등록'}
                 </option>)}
             </select></label>
@@ -140,11 +156,11 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
                     }}>이 계정의 장비 목록 가져오기</Button>
                 </>}
         </details>}
-        {row && result && <>
+        {row && result && !selectedHidden && <>
             <div className="builder-tools"><Badge>{row.stats ? row.complete ? '계산 완료' : '부분 결과' : '계산 불가'}</Badge>
                 <Badge>{row.contentId ? '전투 콘텐츠 지원' : '전투 콘텐츠 미등록'}</Badge></div>
             {row.progress && <>
-                <p>Lv. {row.progress.effectiveLevel} · {row.progress.displayStars}성{'+'.repeat(row.progress.plusSteps)} · 내부 단계 {row.progress.transcendence}</p>
+                <p>Lv. {row.progress.effectiveLevel} · {row.progress.displayStars}성{'+'.repeat(row.progress.plusSteps)}</p>
                 <div className="builder-tools">
                     <label>유효 레벨<input type="number" min="1" max={row.progress.maximumLevel} value={level}
                         placeholder={String(row.progress.effectiveLevel)} onChange={event => setLevel(event.target.value)}/></label>
@@ -157,11 +173,14 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
                     }}>유효 레벨 적용</Button>
                 </div>
             </>}
+            {row.stats && <p>공격 {row.stats.attack} · 방어 {row.stats.defense} · 생명 {row.stats.max_hp} · 속도 {row.stats.speed}
+                {' · '}{row.gear.length ? `장착 장비 ${row.gear.length}개` : '장착 장비 정보 없음'}</p>}
+            <details><summary>게임 화면과 스탯 대조</summary>
             <StatComparison key={revision + ':' + row.position} character={row} version={result.version}
                 observation={observations[row.position] ?? newObservation()}
                 change={observation => {
                     if (revision === currentRevision.current) setObservations(current => ({ ...current, [row.position]: observation }));
-                }}/>
+                }}/></details>
             <details><summary>계산 근거 및 장착 장비</summary>
                 <p>{row.evidence} · 스킬 {row.skillLevels.map(value => value ?? '미확인').join(' / ')}</p>
                 {row.stats && <p>ATK {row.stats.attack} · DEF {row.stats.defense} · HP {row.stats.max_hp} · SPD {row.stats.speed}</p>}
@@ -180,10 +199,10 @@ export function OwnedRoster({ busy, canAdd, side, request, add, inventoryChanged
             <Button size="compact" variant="outline" disabled={disabled || exporting || !row.contentId || !row.progress || !row.stats ||
                 row.skillLevels.some(value => value === null || value < 1 || value > 5)}
                 onClick={() => void exportCard()}>선택 캐릭터 조립 카드 내보내기</Button>
-            <Button size="compact" disabled={disabled || !canAdd || !row.contentId || !row.progress || !row.stats ||
+            {addToSides.map(dest => <Button key={dest.side} size="compact" disabled={disabled || !dest.canAdd || !row.contentId || !row.progress || !row.stats ||
                 row.skillLevels.some(value => value !== null && (value < 1 || value > 5)) ||
                 ((!row.complete || row.skillLevels.some(value => value === null)) && !partial)}
-                onClick={() => add(row, result.version, partial)}>{side}에 보유 캐릭터 추가</Button>
+                onClick={() => dest.add(row, result.version, partial)}>{dest.side}에 보유 캐릭터 추가</Button>)}
             </div>
         </>}
     </details></>;

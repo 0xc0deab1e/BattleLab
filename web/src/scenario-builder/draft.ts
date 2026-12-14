@@ -22,6 +22,8 @@ const baseline = z.strictObject({
 const participant = z.object({
     preset: z.literal('training-dummy-v1').optional(),
     assembledBaseline: baseline.optional(),
+    equipmentBaseline: z.object({ equipment: z.array(z.string()), equipmentRanks: equipmentRanksSchema.optional(),
+        sharedEquipment: z.array(z.string()).optional() }).strict().optional(),
     assembledSkillBaseline: z.record(z.string(), z.string()).optional(),
     missingImportedSkillSlots: z.array(z.int().min(1).max(3)).max(3).optional(),
     id: z.string(), definition: z.string(), team: z.string(), stats, element: z.string(),

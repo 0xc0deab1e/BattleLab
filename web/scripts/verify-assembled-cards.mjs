@@ -112,28 +112,72 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         await page.getByRole('alert').filter({ hasText: /지원 필드를 확인/ }).waitFor();
         await input.setInputFiles(json('malformed.json', { ...card, stats: { ...card.stats, speed: '0' } }));
         await page.getByRole('alert').filter({ hasText: /stats.speed/ }).waitFor();
+        const selection = page.getByLabel('등록한 조립 카드', { exact: true });
         await input.setInputFiles(json('old-content.json', { ...card, content: { ...card.content, version: '0.0.1' } }));
         await info.getByText(/동일한 실행 결과가 보장되지/).waitFor();
-        assert(await button('이 탭에 카드 추가').isDisabled());
-        await button('미리보기 취소').click();
-        await input.setInputFiles(json('partial.json', { ...card, complete: false, diagnosticCount: 1 }));
+        assert(await button('아군에 조립 카드 추가').isDisabled());
+        await info.getByRole('checkbox', { name: /동일한 실행 결과가 보장되지/ }).check();
+        assert(await button('아군에 조립 카드 추가').isEnabled());
+        await info.getByText('카드 관리', { exact: true }).click();
+        await button('선택 카드 삭제').click();
+        await info.waitFor({ state: 'hidden' });
+
+        const partial = { ...card, stats: { ...card.stats, speed: '229' }, complete: false, diagnosticCount: 1 };
+        const missingSkill = { ...card, stats: { ...card.stats, speed: '228' }, skillLevels: [null, ...card.skillLevels.slice(1)], levels: { ...card.levels } };
+        delete missingSkill.levels['santa-cannon'];
+        const bundle = { format: 'battlelab-outerplane-assembled-card-bundle', version: 1, cards: [
+            missingSkill, { ...card, version: 2 }, { ...card, stats: { ...card.stats, speed: '227' } }
+        ] };
+        await input.setInputFiles([json('partial.json', partial), json('bundle.json', bundle),
+            json('portable.json', card), json('duplicate.json', card), json('bad.json', '{')]);
+        await page.getByRole('alert').filter({ hasText: /bundle.json #2/ }).getByText(/bad.json/).waitFor();
+        assert.equal(await selection.locator('option').count(), 4);
+        const chooseSpeed = async speed => {
+            const selected = await selection.locator('option').filter({ hasText: `속도 ${speed}` }).getAttribute('value');
+            await selection.selectOption(selected);
+        };
+        await chooseSpeed(229);
         await info.getByText('부분 계산', { exact: true }).waitFor();
-        await button('이 탭에 카드 추가').click();
         assert(await button('아군에 조립 카드 추가').isDisabled());
         await info.getByRole('checkbox', { name: '이 카드의 부분 계산 사용', exact: true }).check();
         assert(await button('아군에 조립 카드 추가').isEnabled());
-        const missingSkill = { ...card, skillLevels: [null, ...card.skillLevels.slice(1)], levels: { ...card.levels } };
-        delete missingSkill.levels['santa-cannon'];
-        await input.setInputFiles(json('missing-skill.json', missingSkill));
+        await chooseSpeed(228);
         await info.getByText(/스킬 강화 미확인/).waitFor();
-        await button('이 탭에 카드 추가').click();
         assert(await button('아군에 조립 카드 추가').isDisabled());
-        await info.getByRole('checkbox', { name: /이 카드의 부분 계산 사용/ }).check();
-        assert(await button('아군에 조립 카드 추가').isEnabled());
-        await input.setInputFiles(json('portable.json', card));
+        await chooseSpeed(227);
+        await info.getByText('카드 관리', { exact: true }).click();
+        await page.getByLabel('같은 캐릭터 카드로 갱신', { exact: true })
+            .setInputFiles(json('updated.json', { ...card, stats: { ...card.stats, speed: '226' } }));
+        await info.getByText(/속도 226 · 공격력 141/).waitFor();
+        assert.equal(await selection.locator('option').count(), 4);
+
+        // Failing writes cannot replace the selected card or display uncommitted data.
+        await page.evaluate(() => {
+            const before = IDBDatabase.prototype.transaction;
+            IDBDatabase.prototype.transaction = function (stores, mode, options) {
+                if (this.name === 'battlelab.assembled-cards' && mode === 'readwrite') throw new DOMException('검증용 저장 공간 오류', 'QuotaExceededError');
+                return before.call(this, stores, mode, options);
+            };
+        });
+        await input.setInputFiles(json('cannot-save.json', { ...card, stats: { ...card.stats, speed: '224' } }));
+        await page.getByRole('alert').filter({ hasText: /검증용 저장 공간 오류/ }).waitFor();
+        assert.equal(await selection.locator('option').count(), 4);
+        await info.getByText(/속도 226 · 공격력 141/).waitFor();
+
+        // Cancelling file selection is not a navigation or an empty import.
+        await input.dispatchEvent('cancel');
+        assert(await selection.isVisible());
+        await info.getByText(/속도 226 · 공격력 141/).waitFor();
+        await page.reload();
+        await button('시나리오 빌더').click();
+        await button('보유에서 추가').click();
+        await page.getByText(/^조립된 카드 가져오기/).first().click();
+        await selection.waitFor();
+        assert.equal(await selection.locator('option').count(), 4);
+        await chooseSpeed(230);
         await info.getByText(/속도 230 · 공격력 141/).waitFor();
-        await button('이 탭에 카드 추가').click();
         await button('아군에 조립 카드 추가').click();
+        if (await button('가져오기 닫기').isVisible()) await button('가져오기 닫기').click();
         await page.getByText('생성 DSL 보기', { exact: true }).click();
         const generated = await page.getByTestId('generated-dsl').textContent();
         assert.match(generated, /\(speed 230\)/);
@@ -147,5 +191,5 @@ export async function verifyAssembledCards(browser, url, { nativeHttp = false } 
         await page.getByRole('heading', { name: '전투 시뮬레이터' }).waitFor();
         assert(!requests.some(url => url.includes('import_outerplane') || url.includes('optimize_gear')));
     } finally { await portable.close(); }
-    console.log('Chromium account inventory and portable assembled card: export, rejected malformed/private formats, source-preserving battle.');
+    console.log('Chromium account inventory and portable assembled card: export, rejected malformed/private formats, local multi-card reload, updates, duplicate and partial isolation, source-preserving battle.');
 }

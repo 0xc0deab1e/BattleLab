@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Library } from 'lucide-react';
 import { Badge, Button } from '../shared/ui';
 import { notifyFailure } from '../shared/FailureToasts';
@@ -7,11 +7,12 @@ import type { Entry, LibraryIndex } from './manifest';
 
 const kindLabels = { unit: '캐릭터', status: '상태', equipment: '공통 장비', rules: '자원 규칙', chain_opener: '체인 개시' } satisfies Record<Entry['kind'], string>;
 
-export function LibraryPicker({ busy, selected, select, remove }: {
-    busy: boolean; selected: string[];
+export function LibraryPicker({ busy, selected, select, remove, equipmentShortcut }: {
+    busy: boolean; selected: string[]; equipmentShortcut?: number;
     select: (ref: string, add: boolean) => void;
     remove: (ref: string) => void;
 }) {
+    const picker = useRef<HTMLDetailsElement>(null);
     const [index, setIndex] = useState<LibraryIndex>();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -29,13 +30,19 @@ export function LibraryPicker({ busy, selected, select, remove }: {
         }
         finally { setLoading(false); }
     }
+    useEffect(() => {
+        if (!equipmentShortcut || !picker.current) return;
+        setKind('equipment'); setSearch('');
+        picker.current.open = true;
+        void open();
+    }, [equipmentShortcut]);
     const query = search.trim().toLocaleLowerCase();
     const rows = index?.packs.filter(row => !pack || row.id === pack).flatMap(row => row.entries
         .filter(entry => entry.kind === kind && [entry.id, entry.name, ...Object.values(entry.localizedNames ?? {})]
             .some(label => label.toLocaleLowerCase().includes(query)))
         .map(entry => ({ pack: row, entry }))) ?? [];
 
-    return <details className="library-picker" onToggle={event => { if (event.currentTarget.open) void open(); }}>
+    return <details ref={picker} className="library-picker" onToggle={event => { if (event.currentTarget.open) void open(); }}>
         <summary><Library size={15}/> 콘텐츠 라이브러리</summary>
         {loading && <p role="status">패키지 목록을 불러오는 중</p>}
         {error && <div role="alert"><p>{error}</p><Button size="compact" variant="outline" onClick={() => void open()}>패키지 다시 읽기</Button></div>}
@@ -71,7 +78,6 @@ export function LibraryPicker({ busy, selected, select, remove }: {
                         <Button variant="outline" size="compact" disabled={busy} onClick={() => select(ref, false)}>
                             {entry.kind === 'unit' ? '라이브러리 정의 조회' : '문서 선택'}
                         </Button>
-                        {entry.kind === 'unit' && <Button size="compact" disabled={busy} onClick={() => select(ref, true)}>라이브러리 참가 추가</Button>}
                     </div>
                 </article>;
             })}</div>

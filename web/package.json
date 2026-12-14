@@ -7,12 +7,13 @@
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
-    "verify": "npm run test:library-layout && npm run test:analysis-text && node scripts/verify.mjs",
+    "verify": "npm run test:library-layout && npm run test:analysis-text && node --experimental-strip-types --test scripts/experiment-equipment.test.mjs && node scripts/verify.mjs",
     "test:analysis-text": "node --experimental-strip-types --test scripts/analysis-text.test.mjs",
     "test:library-layout": "node --test scripts/library-assets.test.mjs",
     "verify:import": "node scripts/verify-import.mjs",
-    "verify:ui": "node scripts/verify-ui.mjs",
-    "verify:library": "node scripts/verify-library.mjs"
+    "verify:ui": "node scripts/verify-ui.mjs && npm run verify:d45",
+    "verify:library": "node scripts/verify-library.mjs",
+    "verify:d45": "node scripts/verify-d45-lineup.mjs && node scripts/verify-combat-timeline.mjs && node scripts/verify-kifu-exports.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

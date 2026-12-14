@@ -6,7 +6,7 @@ import { compareExecution, type ExecutionLocation, type ExecutionReply, type Exe
 import { defaultExecutionClient, ExecutionFailure, executionFailure } from '../execution/session';
 import { type Provenance, type Snapshot, restore, save } from './model';
 import { adjacentObservation, children, defaultSettings, effectiveMode, fingerprint, frames, lastObservation, lineFrom,
-    observationComplete, observationsAt, pathTo, restoreKifu, root, sameAction, saveKifu, validChoice,
+    missingObservationOwners, observationComplete, observationsAt, pathTo, restoreKifu, root, sameAction, saveKifu, validChoice,
     type Choice, type Cursor, type Kifu, type KifuNode, type Observation, type PlaybackFrame, type RecordedAction, type Settings } from './kifu';
 
 type Metrics = { operation: Request['op']; engine?: string; timing: ExecutionTiming };
@@ -206,7 +206,8 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
     const endReason = (live: Live) => live.snapshot.kind === 'turn_limit' ? 'limit'
         : live.snapshot.kind === 'simulation_ended' || (live.snapshot.outcome && live.snapshot.outcome.kind !== 'ongoing') ? 'victory' : undefined;
     async function restoreAt(record: Kifu, cursor: Cursor, token: number, revised?: Document[], planned?: RecordedAction[],
-        viewOnly = false, accept = () => true, compatibility?: { engine?: string; verifyOnly?: boolean }) {
+        viewOnly = false, accept = () => true, compatibility?: { engine?: string; verifyOnly?: boolean },
+        capture?: (value: Kifu) => void) {
         const owned = ids(current());
         const track = ({ live }: SourceFrame) => {
             if (live.simulation) owned.add(live.simulation);
@@ -245,7 +246,8 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 const expected = revised ? undefined : record.transitions[parent];
                 if (!revised && advances !== count) throw new Error('저장된 실행 경계까지 진행하지 못했습니다.');
                 if (expected?.advances === advances && expected.check !== check) throw new Error('결정에 도달하기까지의 상태와 사건이 기보와 일치하지 않습니다.');
-                if (advances >= (expected?.advances ?? 0)) restored.transitions[parent] = { advances, frames: before, check };
+                if (advances >= (expected?.advances ?? 0) && (!capture || expected))
+                    restored.transitions[parent] = { advances, frames: before, check };
                 return advances;
             }
             const path = pathTo(record, cursor.parent);
@@ -272,6 +274,10 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
             const advances = await advanceUntil(revised ? 0 : cursor.advances, false);
             if (token !== epoch || !accept()) return false;
             if (compatibility?.verifyOnly) return true;
+            if (capture) {
+                capture(restored);
+                return true;
+            }
             if (!viewOnly) {
                 restored = { ...restored, live: { parent, advances }, termination: endReason(live) };
                 set({ executed: restored.documents, last: null });
@@ -401,6 +407,33 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
             detach();
             const { live, record } = current();
             if (live?.simulation || live?.input || record) clearRuntime(Boolean(record));
+        },
+        async fullRecording(record: Kifu): Promise<Kifu | undefined> {
+            const missing = missingObservationOwners(record);
+            if (!missing.length) return record;
+            if (current().pending) return;
+            let result: Kifu | undefined;
+            await perform('내보낼 관측 복원', async token => {
+                // Replay only the deepest missing segments: their shared prefixes
+                // are verified by the existing replay contract along the way.
+                const covered = new Set<string>();
+                for (const owner of missing) {
+                    for (let parent = record.nodes[owner]?.parent; parent && !covered.has(parent); parent = record.nodes[parent]?.parent)
+                        covered.add(parent);
+                }
+                const start = current().record;
+                let restored = record;
+                const accept = () => current().record === start;
+                for (const owner of missing) {
+                    if (covered.has(owner)) continue;
+                    const advances = record.transitions[owner]?.advances ?? 0;
+                    if (!await restoreAt(restored, { parent: owner, advances }, token, undefined, undefined, true,
+                        accept, undefined, value => { restored = value; })) return;
+                }
+                if (missingObservationOwners(restored).length) throw new Error('저장된 관측을 모두 복원하지 못했습니다.');
+                if (token === epoch && accept()) result = restored;
+            });
+            return result;
         },
         resumeRecording(checkOtherBuild = false) {
             const { record, view, error } = current();

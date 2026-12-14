@@ -79,7 +79,7 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         await button('다음 단계').click();
         await page.getByRole('radio', { name: 'focus', exact: true }).waitFor();
         await page.getByRole('radio', { name: 'focus', exact: true }).check();
-        await page.getByRole('checkbox', { name: 'c', exact: true }).check();
+        await page.locator('[data-target-id=c]').check();
         await button('행동 제출').click();
         await page.getByRole('radio', { name: 'blitz', exact: true }).waitFor();
         await playback.getByText('행동 직전', { exact: true }).waitFor();
@@ -87,7 +87,7 @@ export async function verifyExecutionLocationUi(browser, url, setup = async () =
         await button('초기 상태').click();
         await playback.getByText('행동 직전', { exact: true }).waitFor();
         await page.getByRole('radio', { name: 'focus', exact: true }).check();
-        await page.getByRole('checkbox', { name: 'b', exact: true }).check();
+        await page.locator('[data-target-id=b]').check();
         await button('행동 제출').click();
         await page.waitForFunction(() => Object.keys(JSON.parse(sessionStorage.getItem('battlelab.kifu.v1')).nodes).length === 2);
         await playback.getByText('행동 직전', { exact: true }).waitFor();

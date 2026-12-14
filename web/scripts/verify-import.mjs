@@ -81,8 +81,6 @@ try {
     };
     await add('아군', 0);
     await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants.length === 1);
-    await page.getByRole('button', { name: '보유에서 추가', exact: true }).click();
-    await page.getByLabel('추가할 진영').selectOption('1');
     await add('적군', Math.min(1, addable.length - 1));
     await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('battlelab.builder.v1')).participants.length === 2);
     const gear = new Set([0, Math.min(1, addable.length - 1)].flatMap(index => addable[index].sharedEquipment ?? []));
@@ -91,11 +89,10 @@ try {
     assert.equal(draft.participants[0].stats.max_hp, addable[0].stats.max_hp);
     assert.equal(draft.participants[0].stats.growth, String(addable[0].progress.displayStars));
     assert.equal(draft.participants[0].imported.progress.transcendence, addable[0].progress.transcendence);
-    await page.getByRole('button', { name: '보유에서 추가', exact: true }).click();
     await page.locator('input[name=account]').setInputFiles({ name: 'user_character.json', mimeType: 'application/json', buffer: Buffer.from('{') });
     await page.getByRole('button', { name: '스탯 조립', exact: true }).click();
     await page.getByText('계정 데이터를 가져오지 못했습니다. 파일과 오류 내용을 확인하세요.').first().waitFor();
-    assert.equal(await selector.locator('option').count(), 78);
+    assert.equal(await selector.locator('option[value]:not([value=""])').count(), 78);
     assert.deepEqual(await savedDraft(), draft);
     await page.getByRole('button', { name: '가져오기 닫기', exact: true }).click();
     await page.getByRole('button', { name: '전투 시작', exact: true }).click();
