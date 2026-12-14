@@ -10,13 +10,19 @@ internal sealed record CharacterDefinition(CharacterIdentity Identity, Dictionar
     Dictionary<int, StatBlock> Evolution, Dictionary<int, Transcend> Transcendence, StatBlock ClassPassive,
     Dictionary<int, StatBlock> Skill8, Dictionary<int, StatBlock>[] Skills,
     Dictionary<int, StatBlock> Fusion, Dictionary<int, Geas> Geas);
-internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate);
+internal sealed record EquipmentDefinition(EquipmentIdentity Identity, decimal? EnchantCostRate, string? ClassLimit);
 internal sealed record Option(string Stat, string Apply, decimal? Value, string? Buff, decimal? Factor, decimal? Max,
     bool CombatOnly, int? LevelThreshold);
 internal sealed record SetTier(int Level, int[] Breakthroughs, Option? Two, Option? Four, bool IgnoreLowSet,
     string[] TwoCombat, string[] FourCombat);
 internal sealed record Enhancement(float? Factor, float? Breakthrough, int? Limit, float? SingularityActivation,
-    float[] SingularitySteps, Dictionary<string, int[]> Curves);
+    float[] SingularitySteps, Dictionary<string, int[]> Curves)
+{
+    internal decimal ScaleMain(decimal raw, string slot, int level, int breakthrough, bool activated, int singularitySteps) =>
+        slot == "ooparts" ? raw : StatMath.MainOption(raw, activated ? Limit!.Value : level,
+            Factor!.Value, breakthrough, Breakthrough!.Value, activated ? SingularityActivation!.Value : 0,
+            activated ? SingularitySteps.Take(singularitySteps) : []);
+}
 
 internal sealed class StatBlock
 {
@@ -40,6 +46,11 @@ public sealed class StaticData
     internal Dictionary<string, LevelCap> LevelCaps { get; init; } = [];
     internal int[] Experience { get; init; } = [];
     internal Enhancement Enhance { get; init; } = new(null, null, null, null, [], []);
+    internal Dictionary<string, int> GemBaseByGrade { get; init; } = [];
+    internal Dictionary<string, (int Enhancement, int Added)[]> GemUnlocksBySlot { get; init; } = [];
+    internal Dictionary<int, int> ReforgeByStar { get; init; } = [];
+    internal int? ReforgeAscendedBonus { get; init; }
+    internal int? MaxReforgeSegments { get; init; }
     internal Dictionary<int, Option> Options { get; init; } = [];
     internal Dictionary<int, Option> Gems { get; init; } = [];
     internal Dictionary<int, Option> SingularityOptions { get; init; } = [];
@@ -207,7 +218,8 @@ public static class StaticImport
                 diagnostics.Add(new("missing-slot-or-grade", path, Impact.Invalid));
             return new EquipmentDefinition(new(id, row.Property("slot").Text() ?? "", row.Property("grade").Text() ?? "",
                 RequiredInt(row, "star", path), row.Property("armorSetId").Key())
-                { Name = row.Property("name").Text() }, row.Property("enchantCostRate").Number());
+                { Name = row.Property("name").Text() }, row.Property("enchantCostRate").Number(),
+                row.Property("classLimit").Text());
         });
         var sets = new Dictionary<string, SetTier[]>();
         foreach (var field in tables["sets"].Fields())
@@ -238,6 +250,26 @@ public static class StaticImport
                 keys[(stat.Name, apply.Name)] = (key, apply.Value.Property("percent").True());
         var enhance = tables["enhance"];
         var singularity = enhance.Property("singularity");
+        var reforge = enhance.Property("reforge");
+        var gems = enhance.Property("gemSlots");
+        var gemBaseByGrade = new Dictionary<string, int>(StringComparer.Ordinal);
+        var gemUnlocks = new Dictionary<string, (int Enhancement, int Added)[]>(StringComparer.Ordinal);
+        foreach (var field in gems.Property("baseByGrade").Fields())
+            if (field.Value.Nonnegative() is { } slots) gemBaseByGrade[field.Name] = slots;
+        foreach (var field in gems.Property("unlocks").Fields())
+        {
+            var rows = field.Value.Rows().Select(r => (r.Property("enhanceLevel").Nonnegative(),
+                r.Property("slots").Nonnegative())).ToArray();
+            if (field.Value.ValueKind == JsonValueKind.Array && rows.All(r => r.Item1.HasValue && r.Item2.HasValue))
+                gemUnlocks[field.Name] = rows.Select(r => (r.Item1!.Value, r.Item2!.Value)).ToArray();
+        }
+        // Optional late additions to schema 2, used by research queries only.
+        // Do not change Import acceptance or substitute Gear Solver fallback defaults.
+        var reforgeByStar = new Dictionary<int, int>();
+        foreach (var field in reforge.Property("countByStar").Fields())
+            if (int.TryParse(field.Name, NumberStyles.None, CultureInfo.InvariantCulture, out var stars) &&
+                stars is >= 1 and <= 6 && field.Value.Nonnegative() is { } amount)
+                reforgeByStar.TryAdd(stars, amount);
         var curves = enhance.Property("expCurves").Fields().ToDictionary(x => x.Name, x => Integers(x.Value, "enhance/" + x.Name));
         var xp = Integers(tables["exp-character"], "exp-character");
         if (xp.Length <= 100 || !Sorted(xp)) diagnostics.Add(new("invalid-experience-curve", "exp-character", Impact.Invalid));
@@ -257,6 +289,10 @@ public static class StaticImport
             Enhance = new(Float(enhance, "enhanceFactor"), Float(enhance, "tierFactor"), RequiredInt(enhance, "maxEnhanceLevel", "enhance"),
                 Float(singularity, "activation"), singularity.Property("steps").Rows()
                     .Select((r, i) => (float)(r.Number() ?? InvalidInt("enhance/singularity/" + i))).ToArray(), curves),
+            GemBaseByGrade = gemBaseByGrade, GemUnlocksBySlot = gemUnlocks,
+            ReforgeByStar = reforgeByStar,
+            ReforgeAscendedBonus = reforge.Property("ascendedBonus").Nonnegative(),
+            MaxReforgeSegments = reforge.Property("maxTicksPerSub").Nonnegative(),
             Gems = OptionTable("gems"), SingularityOptions = OptionTable("singularity-options"),
             EquipmentPassives = ById(tables["equipment-passives"], "equipment-passives", (row, path) =>
                 row.Property("statsByTier").Rows().Select(tier => OptionRows(tier, path)).ToArray()),
