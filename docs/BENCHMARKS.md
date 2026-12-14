@@ -1,5 +1,7 @@
 # 엔진 벤치마크
 
+현행 분석 경로의 입력 규모 비교와 Native 호출·할당 프로파일은 [R5 실제 분석 실행 프로파일](RESEARCH_RUNTIME_PROFILE.md)에 기록한다.
+
 `benchmarks/BattleLab.Benchmarks`는 BenchmarkDotNet 0.15.8과 MemoryDiagnoser를 사용한다. 전투 실행 중 파일 읽기와 콘솔 출력 비용은 제외한다. 합성 입력을 준비하고 대상 작업만 반복한다.
 
 ```powershell
