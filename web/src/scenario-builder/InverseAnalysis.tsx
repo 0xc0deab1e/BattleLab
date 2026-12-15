@@ -6,6 +6,7 @@ import type { AnalysisLabels } from './analysisLabels';
 import type { GoalActor, GoalRequest } from './GoalAnalysis';
 import type { Draft, Participant } from './draft';
 import { assembledStatBaseline, isVirtualStat, patchSkillLevels } from './training';
+import type { ScopedSpec } from './SpecEvidence';
 
 type Goal = Pick<GoalRequest, 'goals' | 'horizon' | 'constraints'>;
 type Variable = Request['variables'][number];
@@ -45,7 +46,7 @@ function makeAxis(choice: AxisChoice, draft: Draft, units: Catalog['units'], inp
 type PriorityRow = Choice & { actorId: string };
 export type InverseProps = { actors: GoalActor[]; display: AnalysisLabels; documents?: Document[]; goal?: Goal; busy: boolean;
     draft: Draft; units: Catalog['units']; run: (request: Request) => Promise<Result | undefined>;
-    save: (file: string, source: string) => void; updateDraft: (draft: Draft) => void; runBattle: () => void };
+    spec?: ScopedSpec; save: (file: string, source: string) => void; updateDraft: (draft: Draft) => void; runBattle: () => void };
 type Report = { display: AnalysisLabels; result: Result; original: Draft; units: Catalog['units'] };
 const rational = ({ numerator, denominator }: Rational) => denominator === '1' ? numerator : numerator + '/' + denominator;
 const tuple = (row: string[]) => row.join(' / ');
@@ -154,7 +155,7 @@ const sameDocuments = (a: Document[], b?: Document[]) => a.length === b?.length 
     a.every((d, i) => d.file === b[i].file && d.source === b[i].source);
 function changedDraft(a: Draft, b: Draft) { return JSON.stringify(a) !== JSON.stringify(b); }
 
-export function InverseAnalysis({ actors, display, documents, goal, busy, draft, units, run, save, updateDraft, runBattle }: InverseProps) {
+export function InverseAnalysis({ actors, display, documents, goal, busy, draft, units, run, save, updateDraft, runBattle, spec }: InverseProps) {
     const [axes, setAxes] = useState<Axis[]>([]);
     const choices = actors.flatMap(actor => [
         ...(Object.keys(statKeys) as Exclude<Field, 'skill_level'>[]).map(field => ({ actorId: actor.id, field, skillId: '' })),
@@ -400,7 +401,7 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                 <p className="muted">{canRestore ? '전투는 빌더 Seed와 행동 계획을 사용합니다. 역탐색 정책 및 확률 분기와 다를 수 있습니다.' :
                     '적용 후 편성이 다시 편집되었습니다. 편집을 덮어쓰지 않도록 자동 복귀를 막았습니다.'}</p>
             </div>}
-            {report && <Results report={report} stale={stale} selected={selected} select={select}
+            {report && <Results report={report} stale={stale} selected={selected} select={select} spec={spec}
                 canApply={!locked && !stale && !applied} apply={apply} save={save}/>}
         </section>
     </details>;
@@ -419,7 +420,7 @@ function buildPriorities(rows: PriorityRow[], actors: GoalActor[]): Request['pol
     return { kind: 'priorities', actors: [...map].map(([actorId, choices]) => ({ actorId, choices })) };
 }
 
-function Results({ report, stale, selected, select, canApply, apply, save }: { report: Report; stale: boolean;
+function Results({ report, stale, selected, select, canApply, apply, save, spec }: { report: Report; stale: boolean; spec?: ScopedSpec;
     selected?: string[]; select: (row: string[]) => void; canApply: boolean; apply: () => void; save: InverseProps['save'] }) {
     const { result, original, units, display } = report;
     const axes = result.input.variables;
@@ -459,6 +460,8 @@ function Results({ report, stale, selected, select, canApply, apply, save }: { r
             <ul>{result.boundaries.map((b, i) => <li key={i}>{names[b.axis]}: 성공 {tuple(b.passing)} ↔ 실패 {tuple(b.failing)}</li>)}</ul>
         </details>}
         {selected && <section aria-label="선택 후보의 스탯 변경">
+            <InverseSpecEvidence spec={stale ? undefined : spec} draft={report.original}
+                variables={result.input.variables} values={selected}/>
             <h4>입력값 비교 · {tuple(selected)}</h4>
             <ul>{axes.map((v, i) => {
                 const row = original.participants.find(a => a.id === v.actorId);
@@ -469,6 +472,30 @@ function Results({ report, stale, selected, select, canApply, apply, save }: { r
         <Button type="button" variant="outline" size="compact" onClick={() => save('battlelab-inverse-search.json',
             JSON.stringify({ request: result.input, result }, null, 2))}>역탐색 요청과 결과 내보내기</Button>
     </section>;
+}
+
+function InverseSpecEvidence({ spec, draft, variables, values }: {
+    spec?: ScopedSpec; draft: Draft; variables: Variable[]; values: string[];
+}) {
+    if (!spec || !variables.length ||
+        !draft.participants.some(actor => actor.id === spec.actorId && actor.definition === spec.definition) ||
+        !variables.every(v => v.actorId === spec.actorId && ['speed', 'attack', 'defense'].includes(v.field)))
+        return <p className="muted">이 수치에는 보유 구성 증인이 없습니다. 같은 참가자의 속도·공격·방어를 편성의 유효 스펙 비교에서 계정과 대조할 수 있습니다.</p>;
+    const integerMatches = (requested: string, projected?: string) => {
+        if (projected === undefined || !/^[0-9]+$/.test(projected)) return false;
+        if (/^[0-9]+(?:[.]0+)?$/.test(requested)) return Number(requested) === Number(projected);
+        const pair = requested.split('/');
+        return pair.length === 2 && /^[0-9]+$/.test(pair[0]) && /^[1-9][0-9]*$/.test(pair[1]) &&
+            BigInt(pair[0]) === BigInt(projected) * BigInt(pair[1]);
+    };
+    // Compare the tuple against a single concrete composition, not independent axes.
+    const witness = spec.preview.rows.find(row => row.complete &&
+        (row.status === 'SnapshotEquipped' || row.status === 'SnapshotInventory') &&
+        variables.every((variable, i) => integerMatches(values[i], row.stats?.[variable.field])));
+    const present = witness?.status === 'SnapshotEquipped' ? '현재 장착' : '보유 장비 재배정';
+    return <p className="muted">{witness
+        ? '같은 장비 구성으로 선택 축 모두 일치 · ' + present + ' (계정 순서 ' + spec.preview.position + '). 그 외 전투 조건이 같다는 뜻은 아닙니다.'
+        : '비교한 장비 후보에서 선택 축을 함께 만족하는 보유 구성을 찾지 못했습니다. 계정에서 불가능하다는 뜻은 아닙니다.'}</p>;
 }
 
 function Evidence({ row }: { row: Result['candidates'][number] }) {

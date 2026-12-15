@@ -7,6 +7,7 @@ import type { Catalog, Document, GearOptimizationRequest as Request, GearOptimiz
 import { ownedParticipant, type Draft } from './draft';
 import { activeAssembledOverrides, hasAssembledSkillOverrides } from './training';
 import { assignedInventory, type GearCandidate } from './gearApply';
+import { specStatuses } from './SpecEvidence';
 import type { GearGoal } from './GoalAnalysis';
 
 export type GearSession = { input: ImportRequest; result: OuterplaneImport };
@@ -388,6 +389,8 @@ function Candidate({ candidate, baseline, itemLabel, ownerName }: { candidate: G
         })}</ul>
         {Object.entries(candidate.stats).map(([id, stats]) => <details key={id}><summary>{id} 조립 스탯 (이전 → 이후)</summary>
             <ul>{Object.entries(stats).map(([key, value]) => <li key={key}>{key}: {baseline.stats[id]?.[key] ?? '–'} → {value}</li>)}</ul>
+            {candidate.specEvidence?.[id] && <p>스펙 근거: {specStatuses[candidate.specEvidence[id].status]}
+                {!!candidate.specEvidence[id].diagnostics.length && ' · ' + candidate.specEvidence[id].diagnostics.join(', ')}</p>}
             {!!candidate.deferred[id]?.length && <p>미지원 효과: {candidate.deferred[id].join(', ')}</p>}
         </details>)}
     </div>;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import dslLimits from '../../../contracts/dsl-limits.json';
 import importLimits from '../../../contracts/import-limits.json';
+import { specEvidence, specPreviewResult } from './specPreview';
 
 export const outerplaneImportLimits = importLimits;
 export const importVersionSchema = z.object({ schema: z.int(), resource: z.string(), hash: z.string() });
@@ -37,7 +38,8 @@ const importedInventory = z.object({
     }))
 });
 const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), version: importVersionSchema,
-    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic), inventory: importedInventory.optional() });
+    characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic), inventory: importedInventory.optional(),
+    specPreview: specPreviewResult.optional() });
 export type OuterplaneImport = z.infer<typeof outerplaneImport>;
 export type OwnedCharacter = z.infer<typeof ownedCharacter>;
 export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean; displayPowerAffinityAt?: number;
@@ -319,7 +321,8 @@ const gearCandidate = z.object({
     verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
     goalObservations: z.array(z.object({ name: z.string(), observed: z.array(z.enum(['Yes', 'No', 'Unknown'])) })),
     objective: rationalSchema.nullable(), evidence: inverseEvidence,
-    deferred: z.record(z.string(), z.array(z.string()))
+    deferred: z.record(z.string(), z.array(z.string())),
+    specEvidence: z.record(z.string(), specEvidence).optional()
 });
 export const gearResult = z.object({
     kind: z.literal('gear_optimization'), engine: z.string(), input: gearInput, inventoryVersion: importVersionSchema,
@@ -343,7 +346,7 @@ export const partyRequest = z.discriminatedUnion('mode', [
 ]);
 const partyAssignment = z.array(z.object({ actorId: z.string(), teamId: z.string(), definitionId: z.string(),
     instanceId: z.string().nullable(), candidateId: z.string().nullable() }));
-const partyCandidate = gearCandidate.omit({ assignment: true, changes: true, stats: true, deferred: true }).extend({
+const partyCandidate = gearCandidate.omit({ assignment: true, changes: true, stats: true, deferred: true, specEvidence: true }).extend({
     assignment: partyAssignment,
     changes: z.array(z.object({ actorId: z.string(), beforeDefinitionId: z.string(), afterDefinitionId: z.string(),
         candidateId: z.string(), beforeInstanceId: z.string().nullable(), afterInstanceId: z.string().nullable() })),

@@ -304,6 +304,16 @@
         "denominator": "1"
       }
     },
+    "specEvidence": {
+      "santa": {
+        "status": "SnapshotEquipped",
+        "diagnostics": []
+      },
+      "delta": {
+        "status": "SnapshotEquipped",
+        "diagnostics": []
+      }
+    },
     "deferred": {
       "delta": [],
       "santa": []
@@ -403,6 +413,16 @@
           "denominator": "1"
         }
       },
+      "specEvidence": {
+        "santa": {
+          "status": "SnapshotEquipped",
+          "diagnostics": []
+        },
+        "delta": {
+          "status": "SnapshotEquipped",
+          "diagnostics": []
+        }
+      },
       "deferred": {
         "delta": [],
         "santa": []
@@ -506,6 +526,16 @@
         "successUpperBound": {
           "numerator": "0",
           "denominator": "1"
+        }
+      },
+      "specEvidence": {
+        "santa": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
+        },
+        "delta": {
+          "status": "SnapshotEquipped",
+          "diagnostics": []
         }
       },
       "deferred": {
@@ -619,6 +649,18 @@
           "denominator": "1"
         }
       },
+      "specEvidence": {
+        "santa": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
+        },
+        "delta": {
+          "status": "Undetermined",
+          "diagnostics": [
+            "spec-snapshot-special-reassignment-not-established"
+          ]
+        }
+      },
       "deferred": {
         "delta": [],
         "santa": []
@@ -728,6 +770,16 @@
         "successUpperBound": {
           "numerator": "0",
           "denominator": "1"
+        }
+      },
+      "specEvidence": {
+        "santa": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
+        },
+        "delta": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
         }
       },
       "deferred": {
@@ -845,6 +897,16 @@
         "successUpperBound": {
           "numerator": "0",
           "denominator": "1"
+        }
+      },
+      "specEvidence": {
+        "santa": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
+        },
+        "delta": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
         }
       },
       "deferred": {
@@ -968,6 +1030,18 @@
         "successUpperBound": {
           "numerator": "0",
           "denominator": "1"
+        }
+      },
+      "specEvidence": {
+        "santa": {
+          "status": "SnapshotInventory",
+          "diagnostics": []
+        },
+        "delta": {
+          "status": "Undetermined",
+          "diagnostics": [
+            "spec-snapshot-special-reassignment-not-established"
+          ]
         }
       },
       "deferred": {

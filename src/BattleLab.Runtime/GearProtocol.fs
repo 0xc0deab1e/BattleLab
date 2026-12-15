@@ -222,10 +222,20 @@ module internal GearProtocol =
                     if old = next then None
                     else Some(obj ["characterId",str (string owner); "slot",str slot
                                    "before",optional (string >> str) old; "after",optional (string >> str) next]))
+            let specEvidence =
+                actors |> List.map (fun (actor, character) ->
+                    let equipped = updated.Items.Values |> Seq.filter (fun row -> row.EquippedTo = Nullable character.Id)
+                    let check = SpecLoadout.Assess(tables, character, equipped, account, null, null, false)
+                    actor, obj ["status",str (string check.Status)
+                                "diagnostics",check.Validation.Diagnostics
+                                    |> Seq.filter (fun row -> row.Code <> "spec-acquisition-and-growth-not-proven")
+                                    |> Seq.map _.Code |> Seq.distinct |> array str])
+                |> obj
             (verdict, objectiveValue, evidence),
             obj ["assignment",projectAssignment choices; "changes",array id changed; "stats",statsJson
                  "verdict",str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations",observed
                  "objective",optional rational objectiveValue; "evidence",AnalysisProtocol.inverseEvidence summary evidence
+                 "specEvidence",specEvidence
                  "deferred",obj (unsupported |> Map.toList |> List.map (fun (actor, keys) -> actor,array str keys))]
         let baselineResult, original = evaluate baseline
         let candidates = selected |> List.map (fun choices ->
