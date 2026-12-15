@@ -226,7 +226,7 @@ module internal OuterplaneImport =
         obj [if value.Stars.IsSome then "stars",intNode value.Stars.Value
              if value.Enhancement.IsSome then "enhancement",intNode value.Enhancement.Value]
 
-    let private roster (tables: StaticData) (account: AccountState) (overrides: Map<int,int>) =
+    let private roster (tables: StaticData) (account: AccountState) (overrides: Map<int,int>) affinityAt =
         let equipped = account.Items.Values |> Seq.filter (fun item -> item.EquippedTo.HasValue) |> Seq.groupBy _.EquippedTo.Value |> Map.ofSeq
         account.Characters.Values |> Seq.mapi (fun index character ->
             let position = index + 1
@@ -234,7 +234,8 @@ module internal OuterplaneImport =
                 match Map.tryFind position overrides with
                 | Some level -> LevelOverride(level, "manual")
                 | None -> null
-            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel))
+            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel),
+                true, (affinityAt = Some position))
             let identity = tables.FindCharacter character.EffectiveDefinitionId
             let mapping = mapping character
             let gear = equippedGear tables (Map.tryFind character.Id equipped |> Option.defaultValue Seq.empty)
@@ -258,6 +259,14 @@ module internal OuterplaneImport =
                  "name",(if isNull identity then null else strOrNull identity.Name)
                  "variant",(if isNull identity then null else strOrNull identity.Variant)
                  "contentId",optional (fst >> str) mapping; "evidence",str built.Evidence
+                 if not (isNull built.DisplayPower) then
+                    let power = built.DisplayPower
+                    "displayPower",obj ["value",intNode power.Value; "complete",flag power.IsComplete
+                                        "model",str BattlePowerEstimate.Model; "omissions",array str power.Omissions
+                                        if affinityAt = Some position then
+                                            "affinityHypotheses",array (fun (row: AffinityPowerHypothesis) ->
+                                                obj ["stat",str row.Stat; "amount",intNode row.Amount; "value",intNode row.Value])
+                                                power.AffinityHypotheses]
                  "complete",flag built.IsComplete
                  "stats",(if isNull stats then null else obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value)))
                  "progress",progress
@@ -360,7 +369,16 @@ module internal OuterplaneImport =
                 | _ -> raise (ArgumentException "includeInventory must be a boolean.")
             | _ -> raise (ArgumentException "includeInventory must be a boolean.")
         let expected, tables, account, overrides = read request
+        let invalid () = raise (ArgumentException "Invalid display-power affinity trial position.")
+        let affinityAt =
+            match request["displayPowerAffinityAt"] with
+            | null -> None
+            | :? JsonValue as value ->
+                match value.TryGetValue<int>() with
+                | true, position when position >= 1 && position <= account.Characters.Count -> Some position
+                | _ -> invalid ()
+            | _ -> invalid ()
         obj ["kind",str "outerplane_import"; "version",obj ["schema",intNode expected.Schema; "resource",str expected.Resource; "hash",str expected.Hash]
-             "characters",array id (roster tables account overrides)
+             "characters",array id (roster tables account overrides affinityAt)
              if includeInventory then "inventory",inventory tables account
              "diagnostics",array diagnostic account.Diagnostics]

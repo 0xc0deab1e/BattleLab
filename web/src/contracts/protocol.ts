@@ -15,6 +15,10 @@ const ownedCharacter = z.object({
     position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
     stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
+    displayPower: z.object({ value: z.int().nonnegative(), complete: z.boolean(), model: z.string(),
+        omissions: z.array(z.string()), affinityHypotheses: z.array(z.object({
+            stat: z.enum(['ST_ATK', 'ST_DEF', 'ST_HP']), amount: z.int().positive(), value: z.int().nonnegative()
+        })).optional() }).optional(),
     skillLevels: z.array(z.int().nullable()), levels: z.record(z.string(), z.int()), equipment: z.array(z.string()),
     equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
@@ -36,7 +40,7 @@ const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), versio
     characters: z.array(ownedCharacter), diagnostics: z.array(importDiagnostic), inventory: importedInventory.optional() });
 export type OuterplaneImport = z.infer<typeof outerplaneImport>;
 export type OwnedCharacter = z.infer<typeof ownedCharacter>;
-export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean;
+export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean; displayPowerAffinityAt?: number;
     version: z.infer<typeof importVersionSchema>; overrides?: { position: number; level: number }[] };
 
 const decimal = z.string().regex(/^-?\d+$/);
