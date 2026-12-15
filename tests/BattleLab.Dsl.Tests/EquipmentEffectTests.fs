@@ -177,10 +177,10 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                                                     EquipmentRanks = rank |> Option.map (fun n -> Map.ofList [gear, { Stars = Some 6; Enhancement = Some n }]) |> Option.defaultValue Map.empty }
                             Content.configure definition cfg |> ok
                         let signature (x: ConfiguredUnit) =
-                            // Ember's canonical gear document and legacy fallback use different route markers.
-                            // SummerEmberTests verifies their equivalent HP results and simultaneous input.
+                            // The canonical gear documents and legacy fallbacks use different route markers.
+                            // SummerEmberTests and SantaSweetheartLunaTests verify equivalent damage and simultaneous input.
                             let existingTrigger (trigger: EffectAst.Trigger) =
-                                definition.Id <> "summer-knights-dream-ember"
+                                (definition.Id <> "summer-knights-dream-ember" && definition.Id <> "santa-sweetheart-luna")
                                 || (trigger.Id <> "ee-main-canonical" && trigger.Id <> "ee-main-legacy")
                             // These two exact operations are idempotent when repeated
                             // adjacently. Each also has a dedicated damage/response replay.

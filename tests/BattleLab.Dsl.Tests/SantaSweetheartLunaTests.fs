@@ -15,7 +15,8 @@ let private holiday = "santa-luna-holiday-master"
 let private gearAttack = "santa-luna-gear-attack"
 let private docs =
     [ yield "units/" + id + ".battle"
-      for key in [boxes; aura; holiday; gearAttack; "santa-luna-growth-pierce"; "santa-luna-light-dark-advantage";
+      yield "equipment/santa-sweetheart-luna-ee.battle"
+      for key in [boxes; aura; holiday; gearAttack; "santa-luna-ee-water-equipped"; "santa-luna-ee-water-legacy"; "santa-luna-growth-pierce"; "santa-luna-light-dark-advantage";
                   "outerplane-attack-up"; "outerplane-stun"; "outerplane-freeze";
                   "outerplane-silence"; "outerplane-petrify"; "outerplane-invincibility"] do
         yield "statuses/" + key + ".battle" ]
@@ -269,3 +270,27 @@ let santasSpreeHasLightDarkAdvantageFromFiveStarsInBothStatModes (growth:int) as
             | "light" | "dark" when growth >= 5 -> 240
             | _ -> 200
         eq expected (10000 - result.State.Units[e].Hp)
+
+[<TestCase("", 2002)>]
+[<TestCase("(equipment santa-sweetheart-luna-ee)", 2245)>]
+[<TestCase("(equipment (santa-sweetheart-luna-ee (enhancement 5)))", 2283)>]
+[<TestCase("(equipment (santa-sweetheart-luna-ee (enhancement 10)))", 2330)>]
+[<TestCase("(equipment santa-sweetheart-luna-ee-plus10)", 2330)>]
+[<TestCase("(equipment (santa-sweetheart-luna-ee (enhancement 10)) santa-sweetheart-luna-ee-plus10)", 2330)>]
+let exclusiveEquipmentRanksApplyOnlyToTheOwnersWaterTarget (equipment: string) (waterLoss: int) =
+    // The attack coefficient is 1430‰. No elemental advantage is present. At two Gift Boxes the rate is
+    // 1400‰ unarmed, then 1570/1597/1630‰ at +0/+5/+10 vs water only.
+    // Max HP is high enough to keep all actors alive for the next action.
+    let result = run (standardTarget + $"""
+      (unit probe (stats (speed 100) (max_hp 10000) (attack 100))
+        (skill hit (input_targets enemies 1) (effect damage (targets chosen (integer_damage 1000 normal)))))
+      (scenario (seed 17) (max_turns 2)
+        (fighter l santa-sweetheart-luna blue (element neutral) (growth 3) (attack 1000) (gauge 100)
+            (critical_rate 0%%) (damage_increase 0%%) {equipment})
+        (fighter p probe blue (gauge 99) (equipment santa-sweetheart-luna-ee))
+        (fighter w foe red (element water))
+        (fighter e foe red)
+        (act l santas-spree) (act p hit w))
+    """)
+    eq waterLoss (10000 - result.State.Units["w"].Hp - 100)
+    eq 2002 (10000 - result.State.Units["e"].Hp)

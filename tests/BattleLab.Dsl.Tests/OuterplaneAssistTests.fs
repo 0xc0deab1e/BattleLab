@@ -10,15 +10,31 @@ open NUnit.Framework
 
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private docs (slug:string) =
-    let reg = JsonNode.Parse(File.ReadAllText(Path.Combine(root,"registrations",slug+".json")))
-    let row = reg["entries"].AsArray()[0]
-    let deps = row["dependencies"].AsArray()
-    [ yield "units/"+slug+".battle"
-      for dependency in deps do
-        let id = dependency.GetValue<string>()
-        let parts = id.Split('/')
-        yield $"statuses/{parts[1]}.battle" ]
-    |> List.map (fun p -> p,File.ReadAllText(Path.Combine(root,p)))
+    // Follow registered file paths, including equipment and transitive dependencies.
+    let entries =
+        Directory.GetFiles(Path.Combine(root, "registrations"), "*.json")
+        |> Array.collect (fun path ->
+            let reg = JsonNode.Parse(File.ReadAllText(path))
+            match reg["entries"] with
+            | null -> [||]
+            | rows ->
+                [| for row in rows.AsArray() do
+                       yield "outerplane/" + row["id"].GetValue<string>(), row |])
+        |> Map.ofArray
+    let visited = System.Collections.Generic.HashSet<string>()
+    let files = System.Collections.Generic.HashSet<string>()
+    let rec resolve id =
+        [ if visited.Add(id) then
+              let row = entries[id]
+              match row["dependencies"] with
+              | null -> ()
+              | deps ->
+                  for dependency in deps.AsArray() do
+                      yield! resolve (dependency.GetValue<string>())
+              let path = row["file"].GetValue<string>()
+              if files.Add(path) then
+                  yield path, File.ReadAllText(Path.Combine(root, path)) ]
+    resolve ("outerplane/" + slug)
 let private attackAmounts id (r:ScenarioResult) =
     r.Events |> List.choose (function
         | DamageResolved row when row.Context.SourceId = id && row.Context.Profile.IsAttackHit ->
