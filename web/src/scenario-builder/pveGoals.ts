@@ -1,0 +1,27 @@
+import type { GoalRequest } from './GoalAnalysis';
+
+const action = (actorId: string, skillId: string) => ({
+    number: 1, event: { kind: 'skill_used' as const, actorId, skillId, actionKind: 'selected' as const }
+});
+const damage = (target: string, value: number): GoalRequest['goals'][number] => ({
+    name: '보스에게 정산된 아군 피해 ' + value.toLocaleString('ko-KR') + ' 이상',
+    condition: { kind: 'compare', metric: { kind: 'damage', source: { teamId: 'blue' }, target: { actorId: target } }, operator: 'gte', value }
+});
+const precedes: GoalRequest['goals'][number] = {
+    name: '이터널이 키메라보다 먼저 공격',
+    condition: { kind: 'precedes', first: action('eternal', 'feast-of-the-dead'), last: action('chimera', 'who-are-you') }
+};
+export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: number; goals: GoalRequest['goals'] }> = [
+    { id: 'gustav-very-hard-wg-opening', name: '구스타프 베리 하드 1-5 · 선행 공격', depth: 2, goals: [{
+        name: '광역기 전에 스노우의 서릿발 사용',
+        condition: { kind: 'precedes', first: action('snow', 'frostblow'), last: action('gustav', 'gluttony') }
+    }] },
+    { id: 'chimera-13-turn-order', name: '미확인 키메라 13 · 시작 게이지 95', depth: 3, goals: [precedes, damage('chimera', 1100)] },
+    { id: 'chimera-13-slower-boss-gauge', name: '미확인 키메라 13 · 시작 게이지 82', depth: 3, goals: [precedes, damage('chimera', 1100)] },
+    { id: 'chimera-13-break-opening', name: '미확인 키메라 13 · 초기 WG 2에서 Break', depth: 1, goals: [{
+        name: '첫 공격으로 Break 진입',
+        condition: { kind: 'occurs', event: { kind: 'break_entered', actorId: 'chimera' } }
+    }] },
+    { id: 'shichifuja-very-hard-wg', name: '시치후샤 베리 하드 · 마법형', depth: 2, goals: [damage('shichifuja', 1)] },
+    { id: 'shichifuja-very-hard-non-mage', name: '시치후샤 베리 하드 · 비마법형', depth: 2, goals: [damage('shichifuja', 1)] }
+];

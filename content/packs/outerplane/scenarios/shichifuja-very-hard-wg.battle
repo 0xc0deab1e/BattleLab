@@ -1,0 +1,5 @@
+(scenario (seed 12) (max_turns 2)
+  (fighter attacker eternal blue (growth 3) (speed 210) (gauge 100) (levels (feast-of-the-dead 2)))
+  (fighter shichifuja shichifuja-very-hard red (gauge 99) (weakness_gauge 60 55))
+  (act attacker feast-of-the-dead shichifuja)
+  (act shichifuja creeping-toxin))

@@ -1,0 +1,15 @@
+{
+  "seed": "12",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "attacker": "7618",
+    "shichifuja": "1999600"
+  },
+  "skills": [
+    "whatever",
+    "creeping-toxin"
+  ]
+}

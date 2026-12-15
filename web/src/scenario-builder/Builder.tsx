@@ -25,6 +25,7 @@ import { CharacterChooser, type Destination } from './CharacterChooser';
 
 import {cardCharacter} from './assembledCard';
 import { OpponentLineup } from './OpponentLineup';
+import { PveOpenings } from './PveOpenings';
 import type {CardBatch} from './AssembledCards';
 
 type Props = {
@@ -427,6 +428,7 @@ export function Builder(props: Props) {
             <Button size="compact" variant="outline" disabled={busy} onClick={() => void refresh()}>콘텐츠 검증</Button>
             <Button size="compact" variant="outline" onClick={props.enterAnalysis}>현재 편성 분석</Button>
         </div>
+        {screen === 'builder' && <PveOpenings busy={busy} execute={props.execute} openEditor={props.importGenerated} analyze={props.analyze}/>}
         {unsupported && <p className="notice" role="alert">기본 편성은 두 진영과 진영당 최대 네 명을 지원합니다. 원래 팀과 참가자는 보존됩니다.</p>}
         <div className="builder-grid">
             <section className="panel">
