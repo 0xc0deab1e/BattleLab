@@ -231,6 +231,24 @@ export function Builder(props: Props) {
         });
         return refresh([...new Set([...roots, ...refs])], undefined, false, undefined, true);
     }
+    async function prepareGrowthReplacement(definitionId: string) {
+        const before = latest.current;
+        const actor = before.participants[selected];
+        if (!actor || actor.preset) return;
+        const ref = publicEntries?.get('unit/' + definitionId)?.ref;
+        const nextRoots = [...new Set([...(before.libraryRoots ?? []), ...(ref ? [ref] : [])])];
+        await refresh(nextRoots, undefined, false, undefined, false, undefined, compiled => {
+            const unit = compiled.units.find(row => row.id === definitionId);
+            if (!unit || latest.current !== before) {
+                reportFailure('교체할 캐릭터의 정의나 편성이 바뀌었습니다. 다시 선택하세요.');
+                return;
+            }
+            const replacement = emptyParticipant(actor.id, unit.id, actor.team);
+            if (unit.growthRange) replacement.stats.growth = String(unit.growthRange[0]);
+            setDraft({ ...before, libraryRoots: nextRoots,
+                participants: before.participants.map(row => row === actor ? replacement : row) });
+        });
+    }
     function startBattle() {
         if (executionSet) { props.execute(executionSet, 'prepare', library); return; }
         const captured = draft;
@@ -503,12 +521,18 @@ export function Builder(props: Props) {
                             setDraft(old => ({ ...old, participants: old.participants.map(p => p === before ? after : p) }));
                             return true;
                         }}/>}
-                    {!current.preset && <GrowthBattle key={current.id + ':' + current.definition} actor={current} draft={draft}
+                    {!current.preset && <GrowthBattle key={current.id + ':' + current.team} actor={current} draft={draft}
                         catalog={catalog} reserved={props.documents.map(doc => doc.file)} busy={busy} sheet={props.sheet}
                         simulate={props.compareBatch} analyze={props.compareGoal} open={props.openComparison}
                         useCandidate={lineup => { setDraft(lineup); props.enterAnalysis(); }}
                         projected={projected?.actor.id === current.id && projected.actor.definition === current.definition ? projected : undefined}
                         owned={comparedOwned} actorName={row => nameOf(row.definition)}
+                        replacements={[...new Set([...(catalog?.units.map(row => row.id) ?? []),
+                            ...[...(publicEntries?.values() ?? [])].filter(row => row.entry.kind === 'unit').map(row => row.entry.id)])]
+                            .filter(id => id !== trainingDummyId).map(id => ({ id, name: nameOf(id) }))}
+                        prepareReplacement={prepareGrowthReplacement} restore={setDraft}
+                        knownRoster={roster ? new Set(roster.characters.flatMap(row => row.contentId ?? [])) : undefined}
+                        draftReady={!!executionSet && !unsupported}
                         skillName={(actor, skill) => goalLabels.skill(actor, skill)}
                         contentReady={!!executionSet && !projection.planProblem && !unsupported}
                         versionCompatible={!current.imported || !gearSession || (current.imported.version.hash === gearSession.result.version.hash &&
