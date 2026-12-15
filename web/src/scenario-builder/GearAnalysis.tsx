@@ -1,3 +1,4 @@
+import { DamageObjectiveEditor, DamageObjectiveSummary, emptyDamage, validDamage } from './DamageMetric';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Button } from '../shared/ui';
 import { AnalysisConditionSummary } from './GoalConditions';
@@ -21,7 +22,7 @@ type Props = { display: AnalysisLabels; openAccount?: () => void; session?: Gear
 
 const normalize = (slot?: string | null) => slot === 'ooparts' ? 'talisman' : slot ?? '';
 const verbs = { success: '충족', failure: '불충족', undetermined: '미확정', constraint_excluded: '제약 제외' };
-const amount = (value: GearCandidate['objective']) => value ? exact(value) : '없음';
+const amount = (value: GearCandidate['objective']) => value ? exact(value) : '미확정/순위 없음';
 const parseIntRange = (value: string, lo: number, hi: number) => {
     if (!/^\d+$/.test(value) || +value < lo || +value > hi) throw new Error(`${lo}~${hi} 정수 범위를 확인하세요.`);
     return +value;
@@ -46,6 +47,9 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
     const activeConstraints = [...(goal?.constraints ?? []), ...extraConstraints];
     const [mode, setMode] = useState<'seed' | 'exact'>('seed');
     const [objective, setObjective] = useState<Request['objective']['kind']>('speed');
+    const damageActors = draft.participants.map(actor => ({ id: actor.id, team: actor.team,
+        name: display.actor(actor.id), skills: units.find(unit => unit.id === actor.definition)?.skills ?? [] }));
+    const [damage, setDamage] = useState(emptyDamage);
     const [objectiveActor, setObjectiveActor] = useState('');
     const [seedList, setSeeds] = useState('');
     const [minimum, setMinimum] = useState('100');
@@ -119,7 +123,9 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
         JSON.stringify(result.request.documents) !== JSON.stringify(documents) ||
         JSON.stringify(result.request.goals) !== JSON.stringify(goal?.goals) ||
         JSON.stringify(result.request.constraints) !== JSON.stringify(activeConstraints) ||
-        JSON.stringify(result.request.horizon) !== JSON.stringify(goal?.horizon));
+        JSON.stringify(result.request.horizon) !== JSON.stringify(goal?.horizon) ||
+        (result.request.objective.kind === 'damage' || objective === 'damage') &&
+        JSON.stringify(result.request.objective) !== JSON.stringify(objective === 'damage' ? damage : undefined));
     const canUndo = applied && JSON.stringify(applied.after) === JSON.stringify(draft);
     const disabled = busy || pending;
 
@@ -158,7 +164,8 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
             if (slots.reduce((count, row) => count * row.candidates.length, 1) > 4096) throw new Error('후보 곱을 4096 이하로 줄이세요.');
             const { files, version, overrides } = session.input;
             const actorId = objectiveActor || actors[0].actorId;
-            if (objective !== 'success_probability' && !actors.some(actor => actor.actorId === actorId)) throw new Error('목적함수 참가자를 확인하세요.');
+            if (objective === 'damage' && !validDamage(damage.metric, damageActors, draft.teams)) throw new Error('피해 목적함수의 출처·대상과 구간을 확인하세요.');
+            if (objective !== 'damage' && objective !== 'success_probability' && !actors.some(actor => actor.actorId === actorId)) throw new Error('목적함수 참가자를 확인하세요.');
             const actionPolicy = policy === 'priorities' ? { kind: policy, actors:
                 [...new Set(draft.actions.map(row => row.actor))].map(actorId => ({ actorId,
                     choices: draft.actions.filter(row => row.actor === actorId).map(row => ({ skillId: row.skill,
@@ -168,7 +175,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
             if (activeConstraints.length > 16) throw new Error('장비 제약은 최대 16개입니다.');
             const common = { ...goal, constraints: activeConstraints, op: 'optimize_gear' as const, documents, actors, slots,
                 inventory: { files, version, overrides }, minSuccess: percentage(minimum), policy: actionPolicy as Request['policy'],
-                objective: objective === 'success_probability' ? { kind: objective } : { kind: objective, actorId } };
+                objective: objective === 'damage' ? damage : objective === 'success_probability' ? { kind: objective } : { kind: objective, actorId } };
             const budget = { maxCombinations: parseIntRange(limit, 1, 128), maxNodes: parseIntRange(nodes, 1, 5000) };
             const seeds = (mode === 'seed' ? seedList || draft.seed : '0').trim().split(/[\s,]+/).map(seed => {
                 if (!/^\d+$/.test(seed) || BigInt(seed) > 18446744073709551615n) throw new Error('Seed는 64비트 부호 없는 정수입니다.');
@@ -321,8 +328,9 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                             onClick={() => setExtraConstraints(extraConstraints.filter((_, index) => index !== i))}>장비 제약 {i+1} 제거</Button></li>)}</ul>
                     <label>장비 목적함수<select aria-label="장비 목적함수" value={objective} onChange={event => setObjective(event.target.value as typeof objective)}>
                         <option value="speed">속도 최대화</option><option value="attack">공격력 최대화</option><option value="success_probability">성공 확률 하한 최대화</option>
-                    </select></label>
-                    {objective !== 'success_probability' && <label>목적함수 참가자<select value={objectiveActor || actors[0]?.actorId || ''}
+                        <option value="damage">누적 정산 피해</option></select></label>
+                    {objective === 'damage' && <DamageObjectiveEditor value={damage} change={setDamage} actors={damageActors} teams={draft.teams} labels={display}/>}
+                    {objective !== 'damage' && objective !== 'success_probability' && <label>목적함수 참가자<select value={objectiveActor || actors[0]?.actorId || ''}
                         onChange={event => setObjectiveActor(event.target.value)}>{actors.map(actor => <option key={actor.actorId}>{actor.actorId}</option>)}</select></label>}
                     <label>장비 분석 방식<select aria-label="장비 분석 방식" value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
                         <option value="seed">Seed 표본</option><option value="exact">정확 확률</option></select></label>
@@ -346,6 +354,7 @@ export function GearAnalysis({ session, goal, display, documents, draft, units, 
                 <AnalysisConditionSummary goals={result.request.goals} constraints={result.request.constraints} labels={result.display}/>
                 <p>합법 배정 {result.response.legalAssignments} · 평가 {result.response.candidates.length} · 미탐색 {result.response.untested.length}
                     {' · '}중복 배정 제외 {result.response.duplicateAssignmentsExcluded}</p>
+                <DamageObjectiveSummary objective={result.request.objective} labels={result.display}/>
                 <p>{result.response.isProvenOptimal ? '선택한 후보 범위에서 최적성 증명' : '최적성 미증명'} · {result.response.bestIndex === null ?
                     '목표 충족 추천 없음' : `추천 배정 ${result.response.bestIndex+1}`}</p>
                 <details><summary>계정의 현재 장착 배정 · {verbs[result.response.baseline.verdict]}</summary>

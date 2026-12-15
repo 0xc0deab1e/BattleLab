@@ -214,6 +214,16 @@ export async function verifyPartyUi(browser, url, native, setup = async () => {}
         await button('파티 최적화 실행', panel).click();
         await results.getByText(/전체 2 · 합법 2 · 평가 2/).waitFor();
 
+        await panel.getByLabel('파티 목적함수', { exact: true }).selectOption('damage');
+        await panel.getByLabel('누적 피해 최적화 방향', { exact: true }).selectOption('minimize');
+        await panel.getByLabel('피해 출처', { exact: true }).selectOption('t:blue');
+        await panel.getByLabel('피해 대상', { exact: true }).selectOption('a:foe');
+        await button('파티 최적화 실행', panel).click();
+        await results.getByText(/실행한 목적함수:.*누적 HP 피해 기대값 최소화/).waitFor();
+        const damage = await download('파티 요청과 결과 내보내기', panel);
+        assert.deepEqual(damage.result.input.objective, { kind: 'damage', direction: 'minimize',
+            metric: { kind: 'damage', source: { teamId: 'blue' }, target: { actorId: 'foe' } } });
+
         assert.deepEqual(errors, []);
     } finally { await page.close(); }
     console.log('D37 Santa/Delta: D36 goals, imported assembled candidates, fixed order, Seed parity, Exact Unknown, apply/undo and workspace replay verified.');

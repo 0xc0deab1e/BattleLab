@@ -1,3 +1,4 @@
+import { DamageObjectiveEditor, DamageObjectiveSummary, emptyDamage, validDamage } from './DamageMetric';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../shared/ui';
 import { AnalysisConditionSummary } from './GoalConditions';
@@ -41,7 +42,7 @@ function collectSkills(input: unknown, actor: string): string[] {
 function Evidence({ row }: { row: CandidateResult }) {
     const e = row.evidence;
     return <>
-        <p><strong>{labels[row.verdict]}</strong> · 목적함수 {row.objective ? exact(row.objective) : '—'}
+        <p><strong>{labels[row.verdict]}</strong> · 목적함수 {row.objective ? exact(row.objective) : '미확정/순위 없음'}
             {e.kind !== 'error' && <> · 성공 확률 범위 {exact(e.successLowerBound)} ~ {exact(e.successUpperBound)}
                 {' · '}{e.complete ? '평가 완료' : '평가 불완전'}</>}</p>
         {row.goalObservations.length > 0 && <ul>{row.goalObservations.map(({ name, observed }) =>
@@ -85,6 +86,9 @@ export function PartyAnalysis({ goal, display, documents, catalog, draft, busy, 
     const [mode, setMode] = useState<Request['mode']>('seed');
     const [policy, setPolicy] = useState<Request['policy']['kind']>('first_legal');
     const [objective, setObjective] = useState<Request['objective']['kind']>('success_probability');
+    const damageActors = draft.participants.map(actor => ({ id: actor.id, team: actor.team,
+        name: display.actor(actor.id), skills: (catalog?.units ?? []).find(unit => unit.id === actor.definition)?.skills ?? [] }));
+    const [damage, setDamage] = useState(emptyDamage);
     const [objectiveActor, setObjectiveActor] = useState('');
     const [seeds, setSeeds] = useState('');
     const [minimum, setMinimum] = useState('100');
@@ -114,7 +118,7 @@ export function PartyAnalysis({ goal, display, documents, catalog, draft, busy, 
                 ? { ...row, instance: instance(row.instance.slice(5)) } : row)
     }));
     const product = slots.length ? slots.reduce((value, slot) => value * slot.candidates.length, 1) : 0;
-    const signature = JSON.stringify([team, slots, identities, mode, policy, duplicates, objective, objectiveActor, seeds, minimum, combinations, nodes, attempts, splits, goal]);
+    const signature = JSON.stringify([team, slots, identities, mode, policy, duplicates, objective, objectiveActor, damage, seeds, minimum, combinations, nodes, attempts, splits, goal]);
     const chosen = selected === undefined ? undefined : report?.result.candidates[selected];
     const stale = !!report && (report.before !== draft || report.signature !== signature || !catalog ||
         !sameDocuments(report.result.input.documents, documents));
@@ -238,14 +242,15 @@ export function PartyAnalysis({ goal, display, documents, catalog, draft, busy, 
         setMessage(''); setPending(true);
         try {
             const actorId = objectiveActor || allies[0]?.id;
-            if (objective !== 'success_probability' && !allies.some(row => row.id === actorId)) throw new Error('목적함수 참가자를 선택하세요.');
+            if (objective === 'damage' && !validDamage(damage.metric, damageActors, draft.teams)) throw new Error('피해 목적함수의 출처·대상과 구간을 확인하세요.');
+            if (objective !== 'damage' && objective !== 'success_probability' && !allies.some(row => row.id === actorId)) throw new Error('목적함수 참가자를 선택하세요.');
             if (duplicates === 'instance' && allies.some(row => row.imported && (!roster || !identities[row.id])))
                 throw new Error('조립된 기준 참가자는 같은 계정의 보유 인스턴스와 연결하세요.');
             const common = { ...goal, op: 'optimize_party', teamId: team, duplicates, documents,
                 slots: partySlots(draft, team, slots, catalog, duplicates === 'instance'),
                 ...(duplicates === 'instance' && { baselineInstances: Object.fromEntries(allies.map(row => [row.id, instance(row.id)])) }),
                 policy: actionPolicy(policy, draft), minSuccess: probability(minimum),
-                objective: objective === 'success_probability' ? { kind: objective } : { kind: objective, actorId } };
+                objective: objective === 'damage' ? damage : objective === 'success_probability' ? { kind: objective } : { kind: objective, actorId } };
             const budget = { maxCombinations: integer(combinations, 1, 128), maxNodes: integer(nodes, 1, 5000) };
             const request = partyRequest.parse(mode === 'seed' ? { ...common, mode, budget, seeds: parseSeeds(seeds || draft.seed) }
                 : { ...common, mode, budget: { ...budget, maxAttempts: integer(attempts, 1, 5000), maxSplits: integer(splits, 0, 1000) } });
@@ -405,8 +410,9 @@ export function PartyAnalysis({ goal, display, documents, catalog, draft, busy, 
                         <label>파티 행동 정책<select aria-label="파티 행동 정책" value={policy} onChange={event => setPolicy(event.target.value as Request['policy']['kind'])}>
                             <option value="first_legal">첫 합법 행동</option><option value="recorded">기록 행동 계획</option><option value="priorities">참가자별 기록 행동 우선순위</option></select></label>
                         <label>파티 목적함수<select aria-label="파티 목적함수" value={objective} onChange={event => setObjective(event.target.value as Request['objective']['kind'])}>
-                            <option value="success_probability">성공 확률 하한 최대화</option><option value="speed">참가자 속도 최대화</option><option value="attack">참가자 공격력 최대화</option></select></label>
-                        {objective !== 'success_probability' && <label>목적함수 참가자<select aria-label="목적함수 참가자" value={objectiveActor || allies[0]?.id} onChange={event => setObjectiveActor(event.target.value)}>
+                            <option value="success_probability">성공 확률 하한 최대화</option><option value="speed">참가자 속도 최대화</option><option value="attack">참가자 공격력 최대화</option><option value="damage">누적 정산 피해</option></select></label>
+                        {objective === 'damage' && <DamageObjectiveEditor value={damage} change={setDamage} actors={damageActors} teams={draft.teams} labels={display}/>}
+                        {objective !== 'damage' && objective !== 'success_probability' && <label>목적함수 참가자<select aria-label="목적함수 참가자" value={objectiveActor || allies[0]?.id} onChange={event => setObjectiveActor(event.target.value)}>
                             {allies.map(row => <option key={row.id}>{row.id}</option>)}</select></label>}
                         {mode === 'seed' && <label>파티 Seed<input aria-label="파티 Seed" value={seeds} placeholder={draft.seed} onChange={event => setSeeds(event.target.value)}/></label>}
                         <label>파티 성공 확률 기준 (%)<input aria-label="파티 성공 확률 기준 (%)" value={minimum} onChange={event => setMinimum(event.target.value)}/></label>
@@ -427,6 +433,7 @@ export function PartyAnalysis({ goal, display, documents, catalog, draft, busy, 
                 <p>전체 {report.result.slotProduct} · 합법 {report.result.legalAssignments} · 평가 {report.result.evaluatedCount}
                     {' · 완료 '}{report.result.completedCount} · 미탐색 {report.result.untestedCount}
                     {report.result.budgetExhausted ? ' · 편성 평가 예산 소진' : ''}</p>
+                <DamageObjectiveSummary objective={report.result.input.objective} labels={report.display}/>
                 <p>확인된 최선: {report.result.bestIndex === null ? '없음' : '후보 편성 ' + (report.result.bestIndex + 1)}
                     {' · 최적성 '}{report.result.isProvenOptimal ? '증명됨' : '미증명'} (제공한 후보·정책·평가 설정에 한함)</p>
                 <details open><summary>기준 편성 평가</summary><Evidence row={report.result.baseline}/></details>

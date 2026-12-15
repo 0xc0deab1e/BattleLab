@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { santaDraft } from './verify-analysis-ui.mjs';
 
-export async function verifyInverseUi(browser, url, native, init) {
+export async function verifyInverseUi(browser, url, native, init, location = "wasm") {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     if (init) await init(page);
     const errors = [];
@@ -43,6 +43,10 @@ export async function verifyInverseUi(browser, url, native, init) {
     }
     try {
         await page.goto(url);
+        if (location === "server") {
+            await button('설정').click();
+            await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
+        }
         await button('시나리오 빌더').click();
         const draft = santaDraft(true);
         draft.participants[0].stats.ap = '149';
@@ -101,6 +105,15 @@ export async function verifyInverseUi(browser, url, native, init) {
         assert.equal(ap.request.goals[0].condition.metric.event.skillId, 'gifty-holiday');
         assert.deepEqual(ap.result.minimumObserved, ['150']);
         assert.equal(ap.result.boundaries.length, 1);
+        await field('누적 정산 피해로도 순위 매기기').check();
+        await select('피해 출처', 'a:santa');
+        await select('피해 대상', 't:red');
+        await search();
+        await result.getByText(/피해 최선 후보: 150/).waitFor();
+        const ranked = await checkExport();
+        assert.deepEqual(ranked.request.objective, { kind: 'damage', direction: 'maximize',
+            metric: { kind: 'damage', source: { actorId: 'santa' }, target: { teamId: 'red' } } });
+        assert(Number(ranked.result.candidates[ranked.result.bestIndex].objective.numerator) > 0);
         await button('150 · 성공', result).click();
         await result.getByText('산타 걸프렌드 루나 · 초기 AP: 149 → 150', { exact: true }).waitFor();
         await fill('직접 행동 깊이', '3', goal);
