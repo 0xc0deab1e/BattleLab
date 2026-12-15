@@ -9,6 +9,7 @@ export const specPreviewResult = z.object({
     rows: z.array(specEvidence.extend({
         kind: z.enum(['equipped', 'reassignment', 'ascension', 'growth']), complete: z.boolean(),
         stats: z.record(z.string(), z.string()).nullable(),
+        displayPower: z.object({ value: z.int(), complete: z.boolean() }).nullish(),
         gear: z.array(z.object({ definitionId: z.int(), name: z.string().nullable(), slot: z.string().nullable(),
             enhancement: z.int().nullable(), breakthrough: z.int().nullable() }))
     })).max(4)

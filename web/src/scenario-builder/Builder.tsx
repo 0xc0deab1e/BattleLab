@@ -487,7 +487,11 @@ export function Builder(props: Props) {
                     {current.preset === 'training-dummy-v1' && <p className="muted">실험용 중립 상대입니다. 기본 최대 HP 100,000, 속도 1, 대상 없는 대기 스킬을 사용합니다. 실제 보스, 무한 HP 또는 턴 건너뛰기가 아닙니다.</p>}
                     {current.imported && <VirtualStats participant={current} patch={patch}/>}
                     {!current.preset && <SpecEvidence key={current.id + ':spec:' + gearRevision} actor={current}
-                        session={gearSession} run={props.accountRequest} busy={busy} onResult={setSpecReport}/>}
+                        session={gearSession} run={props.accountRequest} busy={busy} onResult={setSpecReport} replace={(before, after) => {
+                            if (latest.current.participants[selected] !== before) return false;
+                            setDraft(old => ({ ...old, participants: old.participants.map(p => p === before ? after : p) }));
+                            return true;
+                        }}/>}
                     <div className="builder-fields">{statFields.filter(([key]) => baselineFields.has(key)).map(statField)}</div>
                     <details><summary>고급 전투 스탯</summary>
                         <div className="builder-fields">{statFields.filter(([key]) => !baselineFields.has(key)).map(statField)}</div>
