@@ -435,6 +435,17 @@ def run(repo, source, public):
         except (ValueError, OSError, IndexError) as error:
             emit("definition", slug, "", "", DIFFER, note=str(error))
 
+    # Registered PvE opponents belong to the DSL registry, not to the
+    # playable hero source roster. Keep all definition/closure checks above.
+    # An existing hero mapping or a Hero profile always stays audited.
+    pve_bosses = {
+        slug for slug, entry in units.items()
+        if slug in parsed_units and slug not in roster_refs and not entry.get("profile")
+        and "boss" in (first(parsed_units[slug], "combat_tags") or [])
+    }
+    units = {slug: entry for slug, entry in units.items() if slug not in pve_bosses}
+    metrics["registered_pve_bosses"] = len(pve_bosses)
+
     for slug in sorted(set(roster_refs) | set(units)):
         hero = roster_refs.get(slug)
         mapped = slug in units and hero in live

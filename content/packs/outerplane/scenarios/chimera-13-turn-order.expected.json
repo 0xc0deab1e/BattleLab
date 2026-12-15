@@ -1,0 +1,17 @@
+{
+  "seed": "12",
+  "turns": "3",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "aer": 7618,
+    "eternal": 9340,
+    "chimera": 166344
+  },
+  "skills": [
+    "whatever",
+    "who-are-you",
+    "feast-of-the-dead"
+  ]
+}

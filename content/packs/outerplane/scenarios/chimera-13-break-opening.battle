@@ -1,0 +1,5 @@
+(scenario (seed 12) (max_turns 1)
+  (fighter aer aer blue (growth 3) (speed 200) (gauge 100) (levels (whatever 2)))
+  (fighter eternal eternal blue (growth 3) (speed 190) (gauge 96))
+  (fighter chimera unidentified-chimera-13 red (gauge 95) (weakness_gauge 63 2))
+  (act aer whatever chimera))

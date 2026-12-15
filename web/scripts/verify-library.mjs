@@ -65,6 +65,17 @@ export async function verifyLibrary(request, compare) {
             scenarios++;
         }
 
+        const pveWg = (id, bossId) => results.get('outerplane/' + id).state.units
+            .find(unit => unit.id === bossId).weaknessGauge.current;
+        assert.equal(pveWg('chimera-13-break-opening', 'chimera'), 0);
+        assert(results.get('outerplane/chimera-13-break-opening').events.some(event =>
+            event.kind === 'break_entered' && event.data.unitId === 'chimera'));
+        assert.equal(pveWg('shichifuja-very-hard-wg', 'shichifuja'), 53);
+        assert.equal(pveWg('shichifuja-very-hard-non-mage', 'shichifuja'), 60);
+        for (const id of ['shichifuja-very-hard-wg', 'shichifuja-very-hard-non-mage'])
+            assert(results.get('outerplane/' + id).events.some(event =>
+                event.kind === 'unquantified_attack_hit' && event.data.sourceId === 'shichifuja'));
+
         // Send the D16 order and state checks through the same Runtime in both hosts.
         const analysisPack = packs.find(pack => pack.id === 'outerplane');
         const skillEvent = (actorId, skillId, actionKind = 'selected') => ({ kind: 'skill_used', actorId, skillId, actionKind });

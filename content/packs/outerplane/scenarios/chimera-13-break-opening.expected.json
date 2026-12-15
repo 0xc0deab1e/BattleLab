@@ -1,0 +1,15 @@
+{
+  "seed": "12",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "aer": 7618,
+    "eternal": 9340,
+    "chimera": 166594
+  },
+  "skills": [
+    "whatever"
+  ]
+}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Catalog, Document } from '../contracts/protocol';
-import { assetPath, definitionMatches, documentName, entryKind, librarySchema, registry, type Registered, type LibraryIndex } from './manifest';
+import { assetPath, definitionMatches, documentName, entryKind, librarySchema, registry, type Registered, type LibraryIndex, type Manifest } from './manifest';
 
 export const libraryUseSchema = z.object({
     engineDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
@@ -30,23 +30,34 @@ export function readIndex() {
     return indexRequest;
 }
 
+async function readDocument(index: LibraryIndex, pack: Manifest, entryFile: string): Promise<Document> {
+    const file = assetPath(pack, entryFile);
+    const digest = index.hashes[file];
+    if (!digest) throw new Error('패키지 자산 인덱스 누락 · ' + file);
+    const resource = digest + '/' + file;
+    let pending = sources.get(resource);
+    if (!pending) {
+        pending = request(resource, 'default').then(response => response.text())
+            .catch(error => { sources.delete(resource); throw error; });
+        sources.set(resource, pending);
+    }
+    return { file: documentName(pack, entryFile), source: await pending };
+}
+
 export async function resolveLibrary(roots: string[]) {
     const index = await readIndex();
     const entries = registry(index.packs).resolve(roots);
-    const documents = await Promise.all(entries.map(async ({ pack, entry }) => {
-        const file = assetPath(pack, entry.file);
-        const digest = index.hashes[file];
-        if (!digest) throw new Error('패키지 자산 인덱스 누락 · ' + file);
-        const resource = digest + '/' + file;
-        let pending = sources.get(resource);
-        if (!pending) {
-            pending = request(resource, 'default').then(response => response.text())
-                .catch(error => { sources.delete(resource); throw error; });
-            sources.set(resource, pending);
-        }
-        return { file: documentName(pack, entry.file), source: await pending } satisfies Document;
-    }));
+    const documents = await Promise.all(entries.map(({ pack, entry }) => readDocument(index, pack, entry.file)));
     return { index, entries, documents };
+}
+
+export async function resolveScenario(packId: string, scenarioId: string) {
+    const index = await readIndex();
+    const pack = index.packs.find(item => item.id === packId);
+    const scenario = pack?.scenarios.find(item => item.id === scenarioId);
+    if (!pack || !scenario) throw new Error('등록된 전투 재현을 찾을 수 없습니다.');
+    const [resolved, source] = await Promise.all([resolveLibrary(scenario.definitions), readDocument(index, pack, scenario.file)]);
+    return { documents: [...resolved.documents, source], library: libraryUse(index, resolved.entries), description: scenario.description };
 }
 
 export function checkDefinitions(catalog: Catalog, entries: Registered[]) {

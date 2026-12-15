@@ -1,0 +1,7 @@
+; Joint Challenge December 2026, Very Hard, two-action snapshot.
+; https://outerpedia.com/guides/joint-challenge/shichifuja
+; Only one blue unit: leftmost position equals the sole participating unit.
+; HP damage for the boss's skill and league scoring are not modeled.
+(status shichifuja-opener-attack-loss
+  (category debuff) (dispellable false) (duration permanent)
+  (modifier attack rate -90% always dynamic))

@@ -1,0 +1,166 @@
+{
+  "scenarios": [
+    {
+      "id": "chimera-13-turn-order",
+      "file": "scenarios/chimera-13-turn-order.battle",
+      "definitions": [
+        "outerplane/unidentified-chimera-13",
+        "outerplane/aer",
+        "outerplane/eternal"
+      ],
+      "description": "생태 조사 13단계 미확인 키메라: 피격 게이지와 첫 행동 순서 비교. 보스 공격 피해·격노·클리어는 미모델링."
+    },
+    {
+      "id": "shichifuja-very-hard-wg",
+      "file": "scenarios/shichifuja-very-hard-wg.battle",
+      "definitions": [
+        "outerplane/shichifuja-very-hard",
+        "outerplane/aer",
+        "outerplane/eternal"
+      ],
+      "description": "합동 챌린지 베리 하드 시치후샤: 단일 아군의 직업별 WG 회복과 정산 피해 비교. 플레이어 점수·장기전은 미모델링."
+    },
+    {
+      "id": "chimera-13-slower-boss-gauge",
+      "file": "scenarios/chimera-13-slower-boss-gauge.battle",
+      "description": "키메라의 시작 AG만 95에서 82로 바꿔 아군 지원 행동이 보스보다 앞서는지 비교.",
+      "definitions": [
+        "outerplane/unidentified-chimera-13",
+        "outerplane/aer",
+        "outerplane/eternal"
+      ]
+    },
+    {
+      "id": "shichifuja-very-hard-non-mage",
+      "file": "scenarios/shichifuja-very-hard-non-mage.battle",
+      "description": "한 명의 아군이 마법형이 아닌 경우 시치후샤의 WG 완전 회복 비교.",
+      "definitions": [
+        "outerplane/shichifuja-very-hard",
+        "outerplane/aer",
+        "outerplane/eternal"
+      ]
+    },
+    {
+      "id": "chimera-13-break-opening",
+      "file": "scenarios/chimera-13-break-opening.battle",
+      "description": "WG 2인 키메라로 시작하여 서두 첫 공격의 Break 진입만 검산하는 가상 중간 상태.",
+      "definitions": [
+        "outerplane/unidentified-chimera-13",
+        "outerplane/aer",
+        "outerplane/eternal"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "unidentified-chimera-13",
+      "kind": "unit",
+      "name": "Unidentified Chimera",
+      "localizedNames": {
+        "ko": "미확인 키메라"
+      },
+      "file": "units/unidentified-chimera-13.battle",
+      "dependencies": [
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-defense-up",
+        "outerplane/outerplane-speed-up"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/special-request/chimera"
+      ],
+      "baseline": "Outerpedia GV 1.11.802 공개 자료",
+      "scope": "생태 조사 13단계 두 번째 웨이브 보스. 피격 게이지와 공격 범위 검산.",
+      "evidence": [
+        {
+          "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "웨이브·격노·보호막·방어 스케일 계수·상태 전체 면역은 재현하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "보스 장기전 피해와 모드 정산",
+          "specification": "공개 가이드에 모드 기믹이 기재됨.",
+          "missing": "완전한 효과 순서, 피해 계산 및 모드 종료·정산 계약 미확정.",
+          "required": "버전에 맞는 전투 데이터와 범용 모드 계약.",
+          "impact": "보스 접촉은 미산정. 생존·클리어·순위 점수 예측에 사용하지 않음.",
+          "observation": "이 작업은 공개 모델과 합성 단기 실험만 검증."
+        }
+      ]
+    },
+    {
+      "id": "shichifuja-very-hard",
+      "kind": "unit",
+      "name": "Shichifuja",
+      "localizedNames": {
+        "ko": "시치후샤"
+      },
+      "file": "units/shichifuja-very-hard.battle",
+      "dependencies": [
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-taunt",
+        "outerplane/shichifuja-opener-attack-loss"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/joint-challenge/shichifuja"
+      ],
+      "baseline": "Outerpedia GV 1.11.802 공개 자료",
+      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 한 명 직업에 따른 최초 WG 회복 검산.",
+      "evidence": [
+        {
+          "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "일반 파티 위치 판정·공격 구분별 WG 배율·점수는 재현하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "보스 장기전 피해와 모드 정산",
+          "specification": "공개 가이드에 모드 기믹이 기재됨.",
+          "missing": "완전한 효과 순서, 피해 계산 및 모드 종료·정산 계약 미확정.",
+          "required": "버전에 맞는 전투 데이터와 범용 모드 계약.",
+          "impact": "보스 접촉은 미산정. 생존·클리어·순위 점수 예측에 사용하지 않음.",
+          "observation": "이 작업은 공개 모델과 합성 단기 실험만 검증."
+        }
+      ]
+    },
+    {
+      "id": "shichifuja-opener-attack-loss",
+      "kind": "status",
+      "name": "Shichifuja opening attack loss",
+      "localizedNames": {
+        "ko": "시치후샤 공격력 감소"
+      },
+      "statusCategory": "Debuff",
+      "file": "statuses/shichifuja-opener-attack-loss.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/joint-challenge/shichifuja"
+      ],
+      "baseline": "Outerpedia 2026-12 가이드",
+      "scope": "다른 공격력 비율 보정이 없는 단일 아군 재현용 -90% 보정.",
+      "evidence": [
+        {
+          "rule": "공격력 90% 감소 수치",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임 복합 공격력 보정의 합성 순서는 가정하지 않음."
+      ],
+      "omissions": []
+    }
+  ]
+}

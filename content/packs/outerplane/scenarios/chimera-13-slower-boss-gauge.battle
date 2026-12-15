@@ -1,0 +1,7 @@
+(scenario (seed 12) (max_turns 3)
+  (fighter aer aer blue (growth 3) (speed 200) (gauge 100) (levels (whatever 2)))
+  (fighter eternal eternal blue (growth 3) (speed 190) (gauge 96))
+  (fighter chimera unidentified-chimera-13 red (gauge 82) (weakness_gauge 63))
+  (act aer whatever chimera)
+  (act eternal feast-of-the-dead chimera)
+  (act chimera who-are-you))

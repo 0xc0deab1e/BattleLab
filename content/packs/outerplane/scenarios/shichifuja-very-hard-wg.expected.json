@@ -1,0 +1,15 @@
+{
+  "seed": "12",
+  "turns": "2",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "attacker": 9340,
+    "shichifuja": 1999802
+  },
+  "skills": [
+    "feast-of-the-dead",
+    "creeping-toxin"
+  ]
+}
