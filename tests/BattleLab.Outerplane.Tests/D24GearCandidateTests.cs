@@ -324,18 +324,34 @@ public sealed class D24GearCandidateTests
         Assert.That(root, Is.Not.Null);
         var packs = Path.Combine(root!.FullName, "content", "packs");
         var pack = Path.Combine(packs, "outerplane");
-        var states = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var hero in new[] { "santa-sweetheart-luna", "delta" })
+        // Follow the registered file paths (which may be equipment or rules,
+        // not just statuses) and include each transitive dependency once.
+        var entries = new Dictionary<string, (string File, string[] Dependencies)>(StringComparer.Ordinal);
+        foreach (var manifest in Directory.EnumerateFiles(Path.Combine(pack, "registrations"), "*.json"))
         {
-            using var registration = JsonDocument.Parse(File.ReadAllText(Path.Combine(pack, "registrations", hero + ".json")));
-            var entry = registration.RootElement.GetProperty("entries").EnumerateArray()
-                .Single(row => row.GetProperty("id").GetString() == hero);
-            yield return ("units/" + hero + ".battle", File.ReadAllText(Path.Combine(pack, "units", hero + ".battle")));
-            foreach (var dep in entry.GetProperty("dependencies").EnumerateArray().Select(x => x.GetString()!.Split('/')[1]))
-                if (states.Add(dep)) yield return ("statuses/" + dep + ".battle", File.ReadAllText(Path.Combine(pack, "statuses", dep + ".battle")));
+            using var registration = JsonDocument.Parse(File.ReadAllText(manifest));
+            if (!registration.RootElement.TryGetProperty("entries", out var rows)) continue;
+            foreach (var entry in rows.EnumerateArray())
+                entries.Add("outerplane/" + entry.GetProperty("id").GetString(), (
+                    entry.GetProperty("file").GetString()!,
+                    entry.TryGetProperty("dependencies", out var dependencies)
+                        ? dependencies.EnumerateArray().Select(dep => dep.GetString()!).ToArray() : []));
         }
+
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var files = new HashSet<string>(StringComparer.Ordinal);
+        IEnumerable<(string File, string Source)> Resolve(string key)
+        {
+            if (!visited.Add(key)) yield break;
+            var entry = entries[key];
+            foreach (var dependency in entry.Dependencies)
+                foreach (var document in Resolve(dependency)) yield return document;
+            if (files.Add(entry.File)) yield return (entry.File, File.ReadAllText(Path.Combine(pack, entry.File)));
+        }
+
+        foreach (var id in new[] { "santa-sweetheart-luna", "delta", CharmContent })
+            foreach (var document in Resolve("outerplane/" + id)) yield return document;
         yield return ("units/reserve.battle", File.ReadAllText(Path.Combine(packs, "synthetic", "units", "reserve.battle")));
-        yield return ("equipment/" + CharmContent + ".battle", File.ReadAllText(Path.Combine(pack, "equipment", CharmContent + ".battle")));
     }
 
     private static object Document((string File, string Source) d) => new { file = d.File, source = d.Source };
