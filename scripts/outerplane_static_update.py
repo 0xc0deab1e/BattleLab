@@ -22,6 +22,8 @@ def context(snapshot, binding):
             target = row
             for parent in parents:
                 target = target[parent]
+            if isinstance(target, list):
+                field = int(field)
             if type(target[field]) is not int:
                 raise ValueError("Non-integer operand")
             target[field] = None
@@ -31,7 +33,37 @@ def context(snapshot, binding):
     if snapshot.owners[source_id] != {hero} or snapshot.slots[hero][slot] != source_id:
         raise ValueError("Changed source skill ownership or slot")
     refs = {buff for level in row["levels"].values() for buff in level["buffIds"]}
-    return digest([row, {ref: snapshot.data["buffs"][ref] for ref in refs}])
+    semantics = [row, {ref: snapshot.data["buffs"][ref] for ref in refs}]
+    if binding.get("guardPublicSkill"):
+        # Public skill metadata may contain semantics omitted from the narrow
+        # combat extract. Keep its effect/variant links and non-display fields
+        # pinned, and mask a counterpart scalar only if both exports agree.
+        visible = deepcopy(snapshot.data["publicSkills"][source_id])
+        for display in ("name", "desc", "icon", "description"):
+            visible.pop(display, None)
+        visible_levels = {str(level["level"]): level for level in visible["levels"]}
+        for operand in binding["operands"]:
+            for pointer in operand["sourcePaths"]:
+                parts = pointer.strip("/").split("/")
+                raw_skill = snapshot.data["skills"][source_id]
+                if parts[0] == "burstAP":
+                    if "burstAP" not in visible:
+                        continue
+                    parent, field = visible["burstAP"], int(parts[1])
+                    raw_value = raw_skill["burstAP"][field]
+                    if not isinstance(parent, list) or len(parent) != 3:
+                        raise ValueError("unexpected public burst cost vector")
+                else:
+                    _, level, field = parts
+                    parent = visible_levels.get(level, {})
+                    if field not in parent:
+                        continue
+                    raw_value = raw_skill["levels"][level][field]
+                if type(parent[field]) is not int or parent[field] != raw_value:
+                    raise ValueError("public and combat source operands disagree")
+                parent[field] = None
+        semantics.append(visible)
+    return digest(semantics)
 
 
 def _impact(repo, files):
@@ -46,15 +78,32 @@ def _impact(repo, files):
     return sorted(module.classify([module.Change(file) for file in files]).checks) if files else []
 
 
+def literal_start(document, operand, expected):
+    if "offset" not in operand:
+        anchor = operand["anchor"]
+        old_text = anchor.replace("{value}", expected)
+        if anchor.count("{value}") != 1 or document.count(old_text) != 1:
+            raise ValueError("DSL literal is absent or ambiguous")
+        return document.index(old_text) + anchor.index("{value}")
+
+    # Offsets are meaningful only after the complete, reviewed DSL SHA was checked.
+    from outerplane_dsl_tokens import tokens
+    start = operand["offset"]
+    if "anchor" in operand or type(start) is not int or not any(
+            token.start() == start and token[0] == expected for token in tokens(document)):
+        raise ValueError("reviewed DSL operand is not an exact numeric token")
+    return start
+
+
 def refresh(repo, before, after, report, mapping, bindings, apply=False):
     """Plan the patch against reviewed source and DSL preimages; never rewrite unbound text."""
-    content_ids = [binding["contentId"] for binding in bindings]
-    if len(content_ids) != len(set(content_ids)):
-        raise ValueError("multiple bindings for a single unit are not supported")
+    source_ids = [(binding["table"], binding["sourceId"]) for binding in bindings]
+    if len(source_ids) != len(set(source_ids)):
+        raise ValueError("multiple bindings for the same source row")
     changes = defaultdict(dict)
     for item in report["changes"]:
         changes[item["table"], item["sourceId"]][item["path"]] = item
-    handled, outcomes, patches = set(), [], {}
+    handled, outcomes, planned = set(), [], defaultdict(list)
     for binding in bindings:
         table, source_id = binding["table"], binding["sourceId"]
         entries = changes.get((table, source_id), {})
@@ -92,25 +141,29 @@ def refresh(repo, before, after, report, mapping, bindings, apply=False):
                 if type(old) is not int or type(new) is not int or not all(
                         operand["min"] <= value <= 2_147_483_647 for value in (old, new)):
                     raise ValueError("invalid scalar for the declared DSL operand")
-                anchor = operand["anchor"]
-                old_text, new_text = anchor.replace("{value}", str(old)), anchor.replace("{value}", str(new))
-                if anchor.count("{value}") != 1 or document.count(old_text) != 1:
-                    raise ValueError("DSL literal is absent or ambiguous")
-                start = document.index(old_text) + anchor.index("{value}")
+                start = literal_start(document, operand, str(old))
                 edits.append((start, start + len(str(old)), str(new)))
-            patched = document
-            higher = len(document)
-            for start, end, replacement in sorted(edits, reverse=True):
-                if end > higher:
-                    raise ValueError("overlapping DSL bindings")
-                patched = patched[:start] + replacement + patched[end:]
-                higher = start
-            patches[path] = (document, patched)
+            planned[path].append((document, edits, result))
             handled.update((table, source_id, key) for key in requested)
-            result.update(file=path, disposition="planned", operands=sorted(requested),
-                          nextDslSha256=sha256(patched.encode()).hexdigest())
+            result.update(file=path, disposition="planned", operands=sorted(requested))
         except (KeyError, OSError, TypeError, ValueError) as exc:
             result.update(disposition="manual-review", reason=str(exc))
+    patches = {}
+    for path, batches in planned.items():
+        document = batches[0][0]
+        if any(original != document for original, _, _ in batches):
+            raise ValueError("worktree changed between bindings")
+        patched = document
+        higher = len(document)
+        for start, end, replacement in sorted(
+                (edit for _, edits, _ in batches for edit in edits), reverse=True):
+            if end > higher:
+                raise ValueError("overlapping DSL bindings")
+            patched = patched[:start] + replacement + patched[end:]
+            higher = start
+        patches[path] = (document, patched)
+        for _, _, result in batches:
+            result["nextDslSha256"] = sha256(patched.encode()).hexdigest()
     patch = "".join("".join(difflib.unified_diff(a.splitlines(keepends=True), b.splitlines(keepends=True),
                                                 fromfile=f"a/{path}", tofile=f"b/{path}"))
                     for path, (a, b) in sorted(patches.items()))
