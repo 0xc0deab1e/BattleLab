@@ -1,0 +1,481 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "trials": 3,
+  "source": [
+    {
+      "gameVersion": "1.11.702",
+      "sourceCommitLabel": "907a22819d1e7e78942e856a1564f94d0be93db7",
+      "sha256": {
+        "game-version.json": "ca727dfcf832d27648aea4089382cef73ea62414e2787b3809e0f33183866d46",
+        "damage/characters.json": "72a70773f8721ecf6b63b42d6d66c1a55e7f2045b48197a095c3b9128bc00241",
+        "damage/equipment.json": "da7fd79c26d75c4c6d60afbe958dcad20076ab4b706c50a1dd1b7c159f08d8bb",
+        "damage/buffs.json": "3e7a4910f90d7606d93ff7717198d518b61a6061b5c36671bdda45dd81961f87"
+      },
+      "contentCommit": "ef6538c0efaab8cf97fb83c7f5feb3aee1ecbc96",
+      "engineSourceTrees": {
+        "src/BattleLab.Engine": "904b84230127fa11051fd040b8c5130ae7bde9e8",
+        "src/BattleLab.Runtime": "bcd0e30518d37e8d9d7ead62997692159888b8a0"
+      },
+      "observationTime": null,
+      "executionTime": null,
+      "recordedSequence": 0
+    },
+    {
+      "gameVersion": "1.11.801",
+      "sourceCommitLabel": "f22523849a0265ed747401053f75a92e983b9aa3",
+      "sha256": {
+        "game-version.json": "28e31d6c8a23a4f94b4d1fb2d8b960e8a9991f1105e1a19195bb2699b0297d77",
+        "damage/characters.json": "fd77fe5c0b0173700d4bb8a1919e647b73cfbbc4bd41356489f03646eff712e8",
+        "damage/equipment.json": "498a2127dfe627c7f2d1df6e11f26a0f8117dddb0e98b3eb51d9f14e302ba423",
+        "damage/buffs.json": "13d2d34307f2d5e330e3a98f8416e2c1d2bb5f3f3d6dd735445c8354305186db"
+      },
+      "contentCommit": "a7b46e1b7b7167ce3812cbe5fe13f6013f3ab6b7",
+      "engineSourceTrees": {
+        "src/BattleLab.Engine": "904b84230127fa11051fd040b8c5130ae7bde9e8",
+        "src/BattleLab.Runtime": "ffae1fbd81abfc1d4c290d6d385046f1a1d685f8"
+      },
+      "observationTime": null,
+      "executionTime": null,
+      "recordedSequence": 1
+    },
+    {
+      "gameVersion": "1.11.802",
+      "sourceCommitLabel": "a7143c1f85c3c0032a07f34e13ef245a4f821bd9",
+      "sha256": {
+        "game-version.json": "c7599404e370460e42539afe6598f0f64e69595ca8cc52762ab8c1d3bae5fac1",
+        "damage/characters.json": "0ab928093c2aee808dfd683d757b1b701d7409a4b5f5648c9a74c8e7f869d9fe",
+        "damage/equipment.json": "174564f2262f198c13dd2bc85768dff2d3b11141dc4abdd5bce302d1ff4cfcc4",
+        "damage/buffs.json": "6acd8a6b76d943b7b8072e9b1d67a84ea60da918ff54a49cbc24d7c60ba0ec5f"
+      },
+      "contentCommit": "21a319051a4aaee0816e53398f841b08ab039c90",
+      "engineSourceTrees": {
+        "src/BattleLab.Engine": "904b84230127fa11051fd040b8c5130ae7bde9e8",
+        "src/BattleLab.Runtime": "ffae1fbd81abfc1d4c290d6d385046f1a1d685f8"
+      },
+      "observationTime": null,
+      "executionTime": null,
+      "recordedSequence": 2
+    }
+  ],
+  "rows": [
+    11515,
+    11669,
+    11754,
+    11515,
+    11514
+  ],
+  "gitFileVersions": [
+    [
+      "886bf276d02e97fd83e93cadd57af8af8b986738616517f59d487ae35e5e9550",
+      "275ea98d724944a019100c2a3663a45625b0be83c73357a24a043e7e967af99e",
+      null,
+      "cbdd99225ed5ff2abe0c839c202789471312439e366a957efe0d9c2c9dc2186a",
+      "54b3dd3a04921302931c0c966c3971faf3b8a6189e44c5654e21da6c308740a6"
+    ],
+    [
+      "886bf276d02e97fd83e93cadd57af8af8b986738616517f59d487ae35e5e9550",
+      "02a89d41d20dd046e5f7137057c5b80404b57e87e8005e112fcb2bbcb32131f7",
+      "631fb96b1b79451acfaf8ada96b01b8fbefb24ffea0e4807671df9eeb5a9e9db",
+      "cbdd99225ed5ff2abe0c839c202789471312439e366a957efe0d9c2c9dc2186a",
+      "54b3dd3a04921302931c0c966c3971faf3b8a6189e44c5654e21da6c308740a6"
+    ],
+    [
+      "886bf276d02e97fd83e93cadd57af8af8b986738616517f59d487ae35e5e9550",
+      "02a89d41d20dd046e5f7137057c5b80404b57e87e8005e112fcb2bbcb32131f7",
+      "631fb96b1b79451acfaf8ada96b01b8fbefb24ffea0e4807671df9eeb5a9e9db",
+      "cbdd99225ed5ff2abe0c839c202789471312439e366a957efe0d9c2c9dc2186a",
+      "54b3dd3a04921302931c0c966c3971faf3b8a6189e44c5654e21da6c308740a6"
+    ]
+  ],
+  "linkCounts": [
+    {
+      "references": 3486,
+      "missing": 0
+    },
+    {
+      "references": 3530,
+      "missing": 0
+    },
+    {
+      "references": 3530,
+      "missing": 0
+    }
+  ],
+  "models": {
+    "snapshot": {
+      "runs": [
+        {
+          "writeUs": [
+            26365,
+            91108.7,
+            125062.5,
+            119159.8,
+            141610.2
+          ],
+          "queryUs": {
+            "past_character": 180206.8,
+            "past_skill": 181157.7,
+            "past_equipment": 181745.1,
+            "before_correction": 184715.1,
+            "after_correction": 182829.8,
+            "source_not_forward_filled": 178909.6,
+            "git_definition": 190476,
+            "gap": 177193,
+            "history": 548271.6,
+            "restore": 180009.9
+          },
+          "bytes": 32618844,
+          "gzipBytes": 1564242
+        },
+        {
+          "writeUs": [
+            28082.3,
+            58308.8,
+            125164,
+            128210.3,
+            150978.2
+          ],
+          "queryUs": {
+            "past_character": 179724.3,
+            "past_skill": 176395.2,
+            "past_equipment": 181455.1,
+            "before_correction": 222826.7,
+            "after_correction": 182957,
+            "source_not_forward_filled": 183833.9,
+            "git_definition": 181656.1,
+            "gap": 182173.4,
+            "history": 553614.5,
+            "restore": 199486.9
+          },
+          "bytes": 32618844,
+          "gzipBytes": 1564242
+        },
+        {
+          "writeUs": [
+            28265.3,
+            61638.9,
+            105673.2,
+            192488.8,
+            211897.4
+          ],
+          "queryUs": {
+            "past_character": 206036.2,
+            "past_skill": 189187.1,
+            "past_equipment": 185741.6,
+            "before_correction": 184936.4,
+            "after_correction": 189380.7,
+            "source_not_forward_filled": 190577.4,
+            "git_definition": 212892,
+            "gap": 188326.6,
+            "history": 590688.8,
+            "restore": 188424.7
+          },
+          "bytes": 32618844,
+          "gzipBytes": 1564242
+        }
+      ],
+      "medianWriteUs": [
+        28082.3,
+        61638.9,
+        125062.5,
+        128210.3,
+        150978.2
+      ],
+      "medianQueryUs": {
+        "past_character": 180206.8,
+        "past_skill": 181157.7,
+        "past_equipment": 181745.1,
+        "before_correction": 184936.4,
+        "after_correction": 182957,
+        "source_not_forward_filled": 183833.9,
+        "git_definition": 190476,
+        "gap": 182173.4,
+        "history": 553614.5,
+        "restore": 188424.7
+      }
+    },
+    "delta": {
+      "runs": [
+        {
+          "writeUs": [
+            36028.3,
+            36510.1,
+            32791.7,
+            28298.7,
+            28723.8
+          ],
+          "queryUs": {
+            "past_character": 47099,
+            "past_skill": 35162.1,
+            "past_equipment": 34826,
+            "before_correction": 35853.2,
+            "after_correction": 34799.1,
+            "source_not_forward_filled": 34908.6,
+            "git_definition": 35205.5,
+            "gap": 34617.2,
+            "history": 103356.5,
+            "restore": 34937
+          },
+          "bytes": 6618774,
+          "gzipBytes": 322077
+        },
+        {
+          "writeUs": [
+            29676.8,
+            33294.2,
+            32191.7,
+            30317.8,
+            28539.9
+          ],
+          "queryUs": {
+            "past_character": 35128.3,
+            "past_skill": 34945,
+            "past_equipment": 35344.3,
+            "before_correction": 34298,
+            "after_correction": 35084.5,
+            "source_not_forward_filled": 36267.2,
+            "git_definition": 35963.5,
+            "gap": 34959.9,
+            "history": 110723.4,
+            "restore": 35879.7
+          },
+          "bytes": 6618774,
+          "gzipBytes": 322077
+        },
+        {
+          "writeUs": [
+            29238,
+            31202.5,
+            33484.4,
+            34705.8,
+            36094.1
+          ],
+          "queryUs": {
+            "past_character": 43100.4,
+            "past_skill": 42730.9,
+            "past_equipment": 40301.9,
+            "before_correction": 40904.6,
+            "after_correction": 41023.3,
+            "source_not_forward_filled": 38819.3,
+            "git_definition": 39818.7,
+            "gap": 38311.9,
+            "history": 118540.1,
+            "restore": 39817.4
+          },
+          "bytes": 6618774,
+          "gzipBytes": 322077
+        }
+      ],
+      "medianWriteUs": [
+        29676.8,
+        33294.2,
+        32791.7,
+        30317.8,
+        28723.8
+      ],
+      "medianQueryUs": {
+        "past_character": 43100.4,
+        "past_skill": 35162.1,
+        "past_equipment": 35344.3,
+        "before_correction": 35853.2,
+        "after_correction": 35084.5,
+        "source_not_forward_filled": 36267.2,
+        "git_definition": 35963.5,
+        "gap": 34959.9,
+        "history": 110723.4,
+        "restore": 35879.7
+      }
+    },
+    "cas": {
+      "runs": [
+        {
+          "writeUs": [
+            53711.3,
+            67311,
+            65333.9,
+            74588.6,
+            76459
+          ],
+          "queryUs": {
+            "past_character": 62381.3,
+            "past_skill": 61617.5,
+            "past_equipment": 61658.8,
+            "before_correction": 67839.5,
+            "after_correction": 74535.4,
+            "source_not_forward_filled": 61232.1,
+            "git_definition": 58073.7,
+            "gap": 61183.2,
+            "history": 195751.7,
+            "restore": 61291.6
+          },
+          "bytes": 11686440,
+          "gzipBytes": 3233063
+        },
+        {
+          "writeUs": [
+            44832.4,
+            54154.1,
+            61020.4,
+            65231.7,
+            89199.5
+          ],
+          "queryUs": {
+            "past_character": 60792.8,
+            "past_skill": 77042.6,
+            "past_equipment": 60294.6,
+            "before_correction": 56373.7,
+            "after_correction": 55635.6,
+            "source_not_forward_filled": 55706.9,
+            "git_definition": 56244.7,
+            "gap": 56315.6,
+            "history": 176243.2,
+            "restore": 57807.5
+          },
+          "bytes": 11686440,
+          "gzipBytes": 3233063
+        },
+        {
+          "writeUs": [
+            41324.7,
+            53642.4,
+            57733.9,
+            59750.6,
+            67848.6
+          ],
+          "queryUs": {
+            "past_character": 57208.6,
+            "past_skill": 55668.2,
+            "past_equipment": 59158.3,
+            "before_correction": 65082.8,
+            "after_correction": 54467.4,
+            "source_not_forward_filled": 59433.3,
+            "git_definition": 61652.8,
+            "gap": 56335.5,
+            "history": 171249.3,
+            "restore": 58116.3
+          },
+          "bytes": 11686440,
+          "gzipBytes": 3233063
+        }
+      ],
+      "medianWriteUs": [
+        44832.4,
+        54154.1,
+        61020.4,
+        65231.7,
+        76459
+      ],
+      "medianQueryUs": {
+        "past_character": 60792.8,
+        "past_skill": 61617.5,
+        "past_equipment": 60294.6,
+        "before_correction": 65082.8,
+        "after_correction": 55635.6,
+        "source_not_forward_filled": 59433.3,
+        "git_definition": 58073.7,
+        "gap": 56335.5,
+        "history": 176243.2,
+        "restore": 58116.3
+      }
+    },
+    "sqlite_bitemporal": {
+      "runs": [
+        {
+          "writeUs": [
+            32143.1,
+            33879.2,
+            37045.4,
+            3040.1,
+            1389.4
+          ],
+          "queryUs": {
+            "past_character": 34.7,
+            "past_skill": 9.4,
+            "past_equipment": 7.7,
+            "before_correction": 4.7,
+            "after_correction": 2.2,
+            "source_not_forward_filled": 6.7,
+            "git_definition": 17,
+            "gap": 30.5,
+            "history": 115.9,
+            "restore": 29062.9
+          },
+          "bytes": 34111488,
+          "gzipBytes": 2256098
+        },
+        {
+          "writeUs": [
+            34839.5,
+            36103.8,
+            36357.5,
+            3158.2,
+            1587.9
+          ],
+          "queryUs": {
+            "past_character": 41.9,
+            "past_skill": 11.8,
+            "past_equipment": 8.4,
+            "before_correction": 5.3,
+            "after_correction": 2,
+            "source_not_forward_filled": 7.3,
+            "git_definition": 25.1,
+            "gap": 91.6,
+            "history": 36.4,
+            "restore": 19637.9
+          },
+          "bytes": 34111488,
+          "gzipBytes": 2256098
+        },
+        {
+          "writeUs": [
+            41239.9,
+            36120.2,
+            39222,
+            2931.8,
+            1396.7
+          ],
+          "queryUs": {
+            "past_character": 37.7,
+            "past_skill": 10.6,
+            "past_equipment": 7.5,
+            "before_correction": 5.3,
+            "after_correction": 1.9,
+            "source_not_forward_filled": 9.1,
+            "git_definition": 18.9,
+            "gap": 36.5,
+            "history": 51.4,
+            "restore": 18020.8
+          },
+          "bytes": 34111488,
+          "gzipBytes": 2256098
+        }
+      ],
+      "medianWriteUs": [
+        34839.5,
+        36103.8,
+        37045.4,
+        3040.1,
+        1396.7
+      ],
+      "medianQueryUs": {
+        "past_character": 37.7,
+        "past_skill": 10.6,
+        "past_equipment": 7.7,
+        "before_correction": 5.3,
+        "after_correction": 2,
+        "source_not_forward_filled": 7.3,
+        "git_definition": 18.9,
+        "gap": 36.5,
+        "history": 51.4,
+        "restore": 19637.9
+      }
+    }
+  },
+  "gitReadUs": [
+    4804.6,
+    2358.6,
+    2611.4
+  ]
+}
