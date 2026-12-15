@@ -127,4 +127,6 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 
 `budget.maxCombinations`는 최대 128개 후보 검사를 허용한다. 위반 후보에 대한 장착 검사도 한 건으로 센다. 전체 슬롯 곱 상한은 4,096이다. `candidateAssignments`는 장착 검증 전 구조적 후보 수이며 `candidates`와 `untested`에 쓰는 `index`의 범위를 정한다. `bestIndex`는 전투 목표·제약을 만족한 후보 중 목적값이 가장 좋은 후보의 인덱스다. 미확인 후보가 선택되면 그 값은 잠정 결과다. `isProvenOptimal`은 최선 후보가 있고, 남은 후보가 없으며, 각 후보가 확인된 장착 위반으로 제외됐거나 장착과 전투 판정이 확정된 경우에 참이다. 미확인 조합이 하나라도 있으면 증명을 보류한다. Seed의 증명 범위는 지정된 Seed 집합이다.
 
+실행된 후보의 `result.evaluationInputs`에는 평가에 사용한 참가자별 장비 효과 ID와 등급·강화, 스킬 강화 목록, 초월과 초기 HP·AP·행동 게이지가 포함된다. 빌더가 기존 조립 스탯과 함께 비교하며, 실행 오류로 입력을 반환하지 않았거나 불일치가 있으면 적용하지 않는다.
+
 [#430의 합성 반례](RESEARCH_JOINT_INVENTORY_SEARCH.md)와 추가 회귀 입력은 [verify-joint.mjs](../web/scripts/verify-joint.mjs)에 있다. `node web/scripts/verify-joint.mjs --request`로 JSON을 출력하고, `dotnet build src/BattleLab.Console -c Release` 후 해당 스크립트를 인수 없이 실행한다. 최초의 12개 배정을 기존 장비 API의 전투 결과와 대조한다. 공격력 141 배치는 선턴과 AP 제약을 충족하지만 이동한 특수 장비의 적합성이 미확인이어서 전수 평가에서도 최적성 증명을 보류한다. 추가 사례에서는 같은 슬롯의 개별 장비가 각각 허용돼도 함께 유지하면 제외되는 경우, 고정 장비 이동과 중복 장착 제외, 캐릭터별 클래스 제한, 참가자 슬롯과 보유 캐릭터가 서로 바뀌는 탐색, 그리고 위반을 제외한 뒤 Seed·Exact 최적성을 증명하는 경우를 검증한다.

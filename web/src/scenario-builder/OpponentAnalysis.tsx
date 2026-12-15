@@ -56,8 +56,8 @@ function PriorityEditor({ actors, roster, choices, setChoices, catalog }: {
     })}</>;
 }
 
-export function OpponentAnalysis({ draft, catalog, documents, goal, busy, wasm, run, open }: {
-    draft: Draft; catalog?: Catalog; documents?: Document[]; goal?: GearGoal; busy: boolean; wasm: boolean;
+export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, open }: {
+    draft: Draft; catalog?: Catalog; documents?: Document[]; goal?: GearGoal; busy: boolean;
     run: (request: Request) => Promise<Result | undefined>;
     open: (documents: Document[]) => void;
 }) {
@@ -93,7 +93,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, wasm, 
         setHypotheses(previous => [...previous, { id: uniqueLabel('가설 ', previous), roster: structuredClone(opponents), catalog, actors: inherited(opponents), weight: '' }]);
     };
     async function evaluate() {
-        if (!wasm || busy || running || !catalog || !goal || !documents || !policies.length || !hypotheses.length) return;
+        if (busy || running || !catalog || !goal || !documents || !policies.length || !hypotheses.length) return;
         setProblem(''); setAnswer(undefined); setRunning(true);
         try {
             const validate = (rows: Priorities, roster: Participant[], context: Catalog) => roster.map(actor => {
@@ -166,8 +166,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, wasm, 
             {mode === 'exact' && <><label>최대 시도<input value={attempts} onChange={e => setAttempts(e.target.value)}/></label>
                 <label>최대 확률 분기<input value={splits} onChange={e => setSplits(e.target.value)}/></label></>}
         </details>
-        {!wasm && <p className="muted">이 서버는 상대 가설 평가를 제공하지 않습니다. 설정에서 브라우저 WASM을 선택하세요.</p>}
-        <Button type="button" size="compact" disabled={!wasm || !goal || !policies.length || !hypotheses.length}
+        <Button type="button" size="compact" disabled={!goal || !policies.length || !hypotheses.length}
             onClick={() => void evaluate()}>{running ? '평가 중' : '상대 가설 평가 실행'}</Button>
         </fieldset>
         {problem && <p role="alert">{problem}</p>}

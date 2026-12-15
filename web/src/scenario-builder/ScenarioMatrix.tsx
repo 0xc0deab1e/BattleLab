@@ -226,10 +226,17 @@ export function ScenarioMatrix({ draft, catalog, documents, editorDocuments, she
                     <thead><tr><th>전투 조건</th>{report.candidates.map((row, j) => <th key={j}>{row.name}</th>)}</tr></thead>
                     <tbody>{report.scenarios.map((scenario, i) => <tr key={i}><th>{scenario.name}</th>
                         {report.cells[i].map((cell, j) => <td key={j}>
-                            {!!cell.run && <p>{battleState(cell.run, report.candidates[j].team)}</p>}
-                            <p>{goalState(cell)}</p>
-                            {cell.error && <p>일괄 실행 실패 · {cell.error}</p>}
-                            {cell.goalError && <p>{cell.goalError}</p>}
+                            <div>
+                                <strong>기록 행동 일괄 실행</strong>
+                                {!!cell.run && <p>{battleState(cell.run, report.candidates[j].team)}</p>}
+                                {cell.error && <p>일괄 실행 실패 · {cell.error}</p>}
+                            </div>
+                            <div>
+                                <strong>{!scenario.goals.length ? '별도 목표 평가' : scenario.mode === 'seed'
+                                    ? '별도 목표 평가 · Seed 경로 탐색' : '별도 목표 평가 · Exact 첫 유효 행동'}</strong>
+                                <p>{goalState(cell)}</p>
+                                {cell.goalError && <p>{cell.goalError}</p>}
+                            </div>
                             {cell.documents && <Button type="button" size="compact" variant="outline" disabled={locked}
                                 onClick={() => openEditor(cell.documents!)}>전투 입력 열기</Button>}
                             {cell.run && cell.documents && <Button type="button" size="compact" variant="outline" disabled={locked}
@@ -242,7 +249,7 @@ export function ScenarioMatrix({ draft, catalog, documents, editorDocuments, she
                     const count = report.cells.filter(cells => cells[j] && fullyPasses(cells[j])).length;
                     return <p key={j}>{row.name} · {count === report.scenarios.length ? '모든 전투' : `${count}/${report.scenarios.length} 전투`}에서 목표 충족 확인</p>;
                 })}
-                <p className="muted">정산 피해·생존은 기록된 행동 계획의 한 실행입니다. 여러 목표를 종합 점수로 합산하지 않습니다.</p>
+                <p className="muted">정산 피해·생존은 기록된 행동 계획의 한 실행입니다. 별도 목표 평가는 기록 행동 이후 Seed에서 유효 경로를 탐색하거나, Exact에서 첫 유효 행동을 선택합니다. 목표 결과는 위 기보 한 편의 판정이 아니며 종합 점수로 합산하지 않습니다.</p>
             </section>}
         </div>
     </details>;
