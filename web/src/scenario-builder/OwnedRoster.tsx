@@ -12,6 +12,7 @@ import { AccountInventory } from './AccountInventory';
 import { assembleCard } from './assembledCard';
 import { StatComparison } from './StatComparison';
 import { DisplayPowerComparison } from './DisplayPowerComparison';
+import { GrowthCostPanel } from './GrowthCostPanel';
 import { newObservation, type ObservationDraft } from './statObservation';
 
 type Props = {
@@ -261,5 +262,5 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
                 onClick={() => dest.add(row, result.version, partial)}>{dest.side}에 보유 캐릭터 추가</Button>)}
             </div>
         </>}
-    </details></>;
+    </details><GrowthCostPanel actor={selectedHidden ? undefined : row}/></>;
 }
