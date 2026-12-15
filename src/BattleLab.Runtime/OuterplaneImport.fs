@@ -234,7 +234,7 @@ module internal OuterplaneImport =
                 match Map.tryFind position overrides with
                 | Some level -> LevelOverride(level, "manual")
                 | None -> null
-            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel))
+            let built = StatAssembly.Compose(tables, account, character.Id, AssemblyOptions(Nullable(), Nullable(), effectiveLevel), true)
             let identity = tables.FindCharacter character.EffectiveDefinitionId
             let mapping = mapping character
             let gear = equippedGear tables (Map.tryFind character.Id equipped |> Option.defaultValue Seq.empty)
@@ -258,6 +258,10 @@ module internal OuterplaneImport =
                  "name",(if isNull identity then null else strOrNull identity.Name)
                  "variant",(if isNull identity then null else strOrNull identity.Variant)
                  "contentId",optional (fst >> str) mapping; "evidence",str built.Evidence
+                 if not (isNull built.DisplayPower) then
+                    let power = built.DisplayPower
+                    "displayPower",obj ["value",intNode power.Value; "complete",flag power.IsComplete
+                                        "model",str BattlePowerEstimate.Model; "omissions",array str power.Omissions]
                  "complete",flag built.IsComplete
                  "stats",(if isNull stats then null else obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value)))
                  "progress",progress

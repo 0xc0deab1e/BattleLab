@@ -28,6 +28,10 @@ function verified(reply, expected) {
     assert.equal(santa.complete, expected.complete !== false);
     if (expected.diagnostic) assert(santa.diagnostics.some(row => row.code === expected.diagnostic));
     if (expected.shared) assert(santa.sharedEquipment.includes(expected.shared));
+    assert.equal(santa.displayPower.model, 'gear-solver-cformula-1.4.9');
+    assert(Number.isSafeInteger(santa.displayPower.value) && santa.displayPower.value > 0);
+    assert.equal(santa.displayPower.complete, false, 'D34 fixture does not supply chain skill level');
+    assert(santa.displayPower.omissions.includes('skill-chain-passive'));
     return reply.data;
 }
 
@@ -99,6 +103,10 @@ export async function verifyStatComparison(browser, url, native, setup = async (
         }
 
         await prepare(request);
+        const power = (await native(request)).data.characters.find(row => row.definitionId === 2000125).displayPower.value;
+        await valueIn('전투력', [String(power), '—', '—']);
+        await section.getByLabel('관측 전투력', { exact: true }).fill(String(power));
+        await valueIn('전투력', [String(power), '0', '0%']);
         await valueIn('공격력', ['141', '—', '—']);
         await valueIn('치명타 피해 (%)', ['150%', '—', '—']);
         await section.getByLabel('관측 공격력', { exact: true }).fill('140');
@@ -114,11 +122,12 @@ export async function verifyStatComparison(browser, url, native, setup = async (
         const witness = { format: 'battlelab-outerplane-stat-observation', version: 1,
             source: 'synthetic-fixture', gameVersion: 'D34-only-local-version',
             character: { definitionId: 2000125, effectiveDefinitionId: 2000125 },
-            stats: { attack: '141', speed: '229', critical_rate: '7.5%' } };
+            stats: { attack: '141', speed: '229', critical_rate: '7.5%', battle_power: String(power) } };
         const upload = value => section.getByLabel('관측 JSON', { exact: true }).setInputFiles(statsFile(value));
         await upload(witness);
         await section.getByText(/리소스 버전 표기 불일치/).waitFor();
         await valueIn('속도', ['230', '1', '0.4367%']);
+        await valueIn('전투력', [String(power), '0', '0%']);
         assert.equal(await section.getByLabel('관측 출처').inputValue(), 'synthetic-fixture');
         assert(!await page.evaluate(() => JSON.stringify(sessionStorage).includes('D34-only-local-version')));
         await upload({ ...witness, character: { ...witness.character, effectiveDefinitionId: 2000099 } });

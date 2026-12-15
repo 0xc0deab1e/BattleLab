@@ -3,7 +3,10 @@ namespace BattleLab.Outerplane;
 public static class StatAssembly
 {
     public static AssemblyResult Compose(StaticData tables, AccountState account, ulong characterId,
-        AssemblyOptions? options = null)
+        AssemblyOptions? options = null) => Compose(tables, account, characterId, options, false);
+
+    public static AssemblyResult Compose(StaticData tables, AccountState account, ulong characterId,
+        AssemblyOptions? options, bool includeDisplayPower)
     {
         options ??= new();
         var path = $"characters/{characterId}";
@@ -89,7 +92,11 @@ public static class StatAssembly
                     geas.Source == "stat" ? awakening : premium, "geas/" + id);
                 else Issue("unknown-geas-source", path + "/geas/" + id);
             }
-        else assumptions.Add("geas: omitted because gift input is unavailable");
+        else if (definition.Geas.Count > 0)
+        {
+            Issue("geas-levels-unverified", path);
+            assumptions.Add("geas: omitted because gift input is unavailable");
+        }
         if (character.TrustExperience is > 0 || character.TrustResetLevel is > 0)
             deferred.Add(new(path, "trust-combat-effects"));
 
@@ -115,7 +122,10 @@ public static class StatAssembly
                 Axis("eff", "effRate"), Axis("res", "resRate"), Math.Clamp(critical, 0, 1000), critical,
                 Percent("chd"), Percent("pen"), Percent("dmgInc"), Percent("dmgRed"), Percent("cdmgRed"));
             if (sheet.MaxHp <= 0 || sheet.Speed <= 0) Issue("invalid-battle-stat-range", path);
-            return Result(progress, sheet, definition.Identity.Id);
+            var result = Result(progress, sheet, definition.Identity.Id);
+            return includeDisplayPower
+                ? result with { DisplayPower = BattlePower.FromAssembly(tables, character, equipped, result) }
+                : result;
         }
         catch (OverflowException)
         {

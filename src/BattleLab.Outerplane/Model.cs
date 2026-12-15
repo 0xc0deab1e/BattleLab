@@ -60,6 +60,7 @@ public sealed record AssemblyResult(TableVersion Version, ulong CharacterId, int
     IReadOnlyList<string> Assumptions)
 {
     public ArchiveBonus? Archive { get; internal init; }
+    public BattlePowerEstimate? DisplayPower { get; internal init; }
     public string Evidence => "FormulaDerived";
     public bool IsComplete => Stats is not null && Diagnostics.All(x => x.Impact == Impact.Deferred);
 }

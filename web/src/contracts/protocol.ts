@@ -15,6 +15,8 @@ const ownedCharacter = z.object({
     position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
     stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
+    displayPower: z.object({ value: z.int().nonnegative(), complete: z.boolean(), model: z.string(),
+        omissions: z.array(z.string()) }).optional(),
     skillLevels: z.array(z.int().nullable()), levels: z.record(z.string(), z.int()), equipment: z.array(z.string()),
     equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),

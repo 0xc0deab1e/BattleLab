@@ -35,3 +35,7 @@
 ## 검증 재현
 
 [기존 합성 장비 입력](../examples/analysis/gear-request.json)을 사용한다. Native 콘솔과 HTTP 서버 빌드, WASM 게시 및 `npm --prefix web run stage`, Chromium 설치 후 `npm --prefix web run verify`를 실행한다. [전용 브라우저 회귀](../web/scripts/verify-stat-comparison.mjs)가 미장착, 일반 강화, 세트, 보석, 초월, 전용장비 임계값, 탈리스만, 특수 옵션, 혼합 조립, 미지원 옵션을 분리해 Native/WASM 출력과 기대값을 검증한다. 관측 0·누락·잘못된 단위/형식, 문자열로 제공한 %p 차이, 버전/정의 불일치 및 부분 결과 일치도 대조 화면에서 확인한다.
+
+## 표시 전투력
+
+계정 Import가 전투력을 제공하는 경우 같은 대조 화면에서 관측값을 수동 입력하거나 v1 관측 JSON의 stats에 battle_power 값을 넣을 수 있다. 전투력은 외부 참고 모델의 추정치이고, 미확인 성장 요소는 부분 결과로 표시한다. [조립·표시 전투력의 근거와 한계](OUTERPLANE_BATTLE_POWER.md) 참조.
