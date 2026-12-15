@@ -425,7 +425,16 @@ export const jointResult = z.object({
     budgetExhausted: z.boolean(), untested: z.array(jointAssignment), bestIndex: z.int().nonnegative().nullable(),
     isProvenOptimal: z.boolean(), candidates: z.array(z.discriminatedUnion('loadoutStatus', [
         jointAssignment.extend({ loadoutStatus: z.literal('rejected'), result: z.null(), specEvidence: z.record(z.string(), specEvidence) }),
-        jointAssignment.extend({ loadoutStatus: z.enum(['evaluatable', 'unconfirmed']), result: gearCandidate.extend({ assignment: z.array(jointGearPlacement) }) })
+        jointAssignment.extend({ loadoutStatus: z.enum(['evaluatable', 'unconfirmed']), result: gearCandidate.extend({
+            assignment: z.array(jointGearPlacement),
+            evaluationInputs: z.record(z.string(), z.object({
+                growth: z.int().nonnegative(), hp: z.int().positive(), ap: z.int().nonnegative(), gauge: z.string(),
+                levels: z.record(z.string(), z.int().positive()),
+                equipment: z.record(z.string(), z.object({
+                    stars: z.int().nonnegative().nullable(), enhancement: z.int().nonnegative().nullable()
+                }))
+            })).nullish()
+        }) })
     ]))
 });
 export type JointOptimizationRequest = z.infer<typeof jointRequest> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };

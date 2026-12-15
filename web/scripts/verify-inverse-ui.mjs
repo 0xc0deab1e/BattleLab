@@ -188,6 +188,12 @@ export async function verifyBoundaryUi(browser, url, native, init, location = 'w
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     if (init) await init(page);
     const errors = [];
+    const responses = [];
+    page.on('response', response => {
+        if (response.request().method() === 'POST'
+            && new URL(response.url()).pathname === '/api/v1/execute/find_battle_boundaries')
+            responses.push(response);
+    });
     page.on('pageerror', error => errors.push(error.message));
     const button = (name, at = page) => at.getByRole('button', { name, exact: true });
     const control = (name, at = page) => at.getByLabel(name, { exact: true });
@@ -259,6 +265,16 @@ export async function verifyBoundaryUi(browser, url, native, init, location = 'w
         await result.getByText('150: 1/2 ~ 1 · 일부 미확정', { exact: true }).waitFor();
         await result.getByRole('cell', { name: '추가 검사 필요' }).waitFor();
 
+        if (location === 'server') {
+            assert.equal(responses.length, 3);
+            for (const response of responses) {
+                assert.equal(response.status(), 200);
+                const observed = await response.json();
+                const expected = await native(response.request().postDataJSON());
+                assert(observed.ok && expected.ok);
+                assert.deepEqual(withoutEngine(observed.data), withoutEngine(expected.data));
+            }
+        }
         assert.deepEqual(errors, []);
         await button('시나리오 빌더').click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(ap 149\)/);

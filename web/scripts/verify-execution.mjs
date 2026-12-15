@@ -9,6 +9,12 @@ import { verifyExecutionLocationUi } from './verify-execution-location-ui.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
 import { browserHost } from './execution-hosts.mjs';
+import { jointExample } from './verify-joint.mjs';
+import { opponentExample } from './verify-opponents.mjs';
+import { boundaryExample } from './verify-boundaries.mjs';
+import { verifyJointUi } from './verify-joint-ui.mjs';
+import { verifyOpponentUi } from './verify-opponent-ui.mjs';
+import { verifyBoundaryUi } from './verify-inverse-ui.mjs';
 
 const fixture = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
 const documents = await Promise.all(['examples/scenarios/relay.battle', 'examples/content/relay.battle']
@@ -21,14 +27,16 @@ const requests = [
     { op: 'batch', documents },
     { ...analysis, op: 'analyze_conditions', mode: 'exact' },
     { ...analysis, op: 'analyze_conditions', mode: 'seed', budget: { maxNodes: 30 } },
-    inverse, gear, party, { op: 'import_outerplane', ...gear.inventory, includeInventory: true }
+    inverse, gear, party, { op: 'import_outerplane', ...gear.inventory, includeInventory: true },
+    await jointExample(), opponentExample, boundaryExample('ap')
 ];
-const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true);
-const native = nativeRuntime();
+const configuration = process.env.BATTLELAB_CONFIGURATION ?? 'Debug';
+const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true, configuration);
+const native = nativeRuntime(configuration);
 let browser;
 try {
     await host.listen();
-    browser = await chromium.launch();
+    browser = await chromium.launch({ executablePath: process.env.BATTLELAB_CHROMIUM });
     const page = await browser.newPage();
     await page.goto(host.resolvedUrls.local[0]);
     await page.evaluate(async () => {
@@ -97,7 +105,10 @@ try {
     await verifyPartyUi(browser, host.resolvedUrls.local[0], input => native.request(input));
     await verifyWorkbenchUi(browser, host.resolvedUrls.local[0]);
     await verifyWorkbenchUi(browser, host.resolvedUrls.local[0], 'server');
-    console.log('Chromium WASM, HTTP Native and Console agree on seven requests, Relay steps and SQLite replay.');
+    await verifyJointUi(browser, host.resolvedUrls.local[0], undefined, 'server', native.request);
+    await verifyOpponentUi(browser, host.resolvedUrls.local[0], native.request, undefined, 'server');
+    await verifyBoundaryUi(browser, host.resolvedUrls.local[0], native.request, undefined, 'server');
+    console.log(`Chromium WASM, HTTP Native and Console agree on ${requests.length} requests, Relay steps and SQLite replay; new HTTP analysis journeys passed.`);
 } finally {
     native.close();
     await browser?.close();

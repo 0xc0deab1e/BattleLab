@@ -45,7 +45,6 @@ type Props = {
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
-    opponentWasm: boolean;
     evaluateOpponents: (request: OpponentEvaluationRequest) => Promise<OpponentEvaluationResult | undefined>;
     compareBatch: (documents: Document[]) => Promise<ComparisonBattle>;
     compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
@@ -714,7 +713,7 @@ export function Builder(props: Props) {
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
             afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><JointAnalysis key={'joint:'+gearRevision} openAccount={openAccount} session={gearSession} goal={goal} display={goalLabels}
-                documents={documents} busy={disabled} browserOnlyBlocked={!!props.accountConsent} draft={draft} catalog={catalog} updateDraft={setDraft} run={props.optimizeJoint}
+                documents={documents} busy={disabled} accountConsent={props.accountConsent} draft={draft} catalog={catalog} updateDraft={setDraft} run={props.optimizeJoint}
                 account={props.accountRequest} loadContent={loadPartyPresetContent}/><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} display={goalLabels} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
@@ -725,7 +724,7 @@ export function Builder(props: Props) {
                     source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} loadPresetContent={loadPartyPresetContent} updateDraft={setDraft}
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
                 <div hidden={tool !== 'goal'}><OpponentAnalysis draft={draft} catalog={catalog} documents={executionSet}
-                    goal={goal} busy={disabled} wasm={props.opponentWasm} run={props.evaluateOpponents}
+                    goal={goal} busy={disabled} run={props.evaluateOpponents}
                     open={docs => props.execute(docs, 'prepare')}/></div>
             </>}
             inverse={{ draft, boundaryRun: props.battleBoundaries, equipment: catalog?.equipment ?? [], units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,

@@ -82,6 +82,8 @@ try {
     const rows = await result.locator('tbody tr').all();
     assert.equal(rows.length, 4);
     const outputs = await Promise.all(rows.map(row => row.locator('td').first().innerText()));
+    assert.match(outputs[0], /기록 행동 일괄 실행/);
+    assert.match(outputs[0], /별도 목표 평가 · Seed 경로 탐색/);
     assert.match(outputs[0], /충족 1 · 실패 0/);
     assert.match(await rows[0].locator('td').nth(2).innerText(), /충족 1 · 실패 0/);
     assert.match(await rows[1].locator('td').nth(2).innerText(), /일괄 실행 실패/);
@@ -89,6 +91,7 @@ try {
     assert.match(outputs[1], /정산 HP 피해 1,049/);
     assert.match(outputs[1], /충족 0 · 실패 1/);
     assert.match(outputs[2], /정산 HP 피해 1,153/);
+    assert.match(outputs[2], /별도 목표 평가 · Exact 첫 유효 행동/);
     assert.match(outputs[2], /성공 1~1/);
     assert.match(outputs[3], /일괄 실행 실패 · 아군 진영 및 참가자 ID가 전투 조건과 다릅니다/);
     assert.match(await result.innerText(), /기본 아군 · 2\/4 전투에서 목표 충족 확인/);

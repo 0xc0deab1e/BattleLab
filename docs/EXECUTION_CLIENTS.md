@@ -2,7 +2,7 @@
 
 ## 화면에서 사용하기
 
-화면 상단의 **실행 위치**에서 브라우저 WASM(기본값) 또는 서버 Native를 선택한다. 서버 설정이 없거나 서버 실행에 실패하면 오류를 표시한다. 요청을 다른 위치로 자동 전달하지 않는다. 새 탭이나 새로고침에서는 브라우저가 기본값이다. 콘텐츠·편성 검증, 일괄·단계 전투, 기보 복원/분기, 접두부·행동 순서·목표/제약 분석, 스탯 역탐색, 장비 배정 및 계정 Import가 모두 선택한 실행 위치를 사용한다.
+화면 상단의 **실행 위치**에서 브라우저 WASM(기본값) 또는 서버 Native를 선택한다. 서버 설정이 없거나 서버 실행에 실패하면 오류를 표시한다. 요청을 다른 위치로 자동 전달하지 않는다. 새 탭이나 새로고침에서는 브라우저가 기본값이다. 콘텐츠·편성 검증, 일괄·단계 전투, 기보 복원/분기, 접두부·행동 순서·목표/제약 분석, 스탯 역탐색, 장비 배정, 파티·장비 통합 최적화, 복수 상대 가설 평가, 전투 변곡점 탐색 및 계정 Import가 모두 선택한 실행 위치를 사용한다.
 
 **작업공간 → 저장 위치**는 별도 선택이다. 브라우저 실행과 서버 저장, 서버 실행과 로컬 저장을 포함한 네 조합을 사용할 수 있다. 실행만으로 작업공간에 저장하지 않는다. 서버 실행에서는 현재 문서와 분석 요청이 같은 주소의 서버로 전송된다. 계정 Import와 장비 배정은 **계정 원본 및 인벤토리를 실행 서버로 보내기 허용**을 선택해야 전송된다. 이 선택은 현재 탭에서 서버 실행을 사용하는 동안만 유지되며 저장 동의가 아니다.
 
@@ -18,7 +18,7 @@
 
 기보 엔진 식별자가 다른 빌드라면 일반 복원은 거부한다. 이 탭의 같은 기보를 이어서 실행하려는 경우 **다른 빌드에서 모든 분기 검증 후 복원**을 명시적으로 선택할 수 있다. 저장된 분기 각각의 상태와 사건 지문이 일치하는지 확인하고, 모두 일치한 경우에만 이 탭의 기보에 새 빌드 ID를 적용한다. 원래 내보낸 파일과 작업공간 기록은 바꾸지 않는다. 엔진 식별자가 없거나, 관측이 다르거나, 검증 한도(말단 분기 64개 또는 준비·진행·제출 합계 3,000회)를 넘으면 복원하지 않는다. 아직 실행하지 않은 경로의 동치성을 보장하지 않는다.
 
-[저장 클라이언트](../web/src/execution/storage.ts) 및 [서버 OpenAPI](SERVER_RUNTIME.md), [저장 계약](SERVER_STORAGE.md)은 변경하지 않는다. HTTP 요청 예제는 [검증 요청](../examples/server/validate-request.json), [응답](../examples/server/validate-response.json), [시나리오 저장 요청](../examples/server/save-scenario-request.json), [응답](../examples/server/save-scenario-response.json)에 있다. 분석은 [역탐색](../examples/analysis/inverse-request.json)과 [장비 최적화](../examples/analysis/gear-request.json) 예제를 참고한다.
+[저장 클라이언트](../web/src/execution/storage.ts) 및 [서버 OpenAPI](SERVER_RUNTIME.md)의 실행 경로와 별도로 [저장 계약](SERVER_STORAGE.md)을 사용한다. HTTP 요청 예제는 [검증 요청](../examples/server/validate-request.json), [응답](../examples/server/validate-response.json), [시나리오 저장 요청](../examples/server/save-scenario-request.json), [응답](../examples/server/save-scenario-response.json)에 있다. 분석은 [역탐색](../examples/analysis/inverse-request.json)과 [장비 최적화](../examples/analysis/gear-request.json) 예제를 참고한다.
 
 ## 로컬 연결
 

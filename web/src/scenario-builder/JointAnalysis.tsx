@@ -1,9 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { jointRequest, type Catalog, type Document, type ImportRequest, type JointOptimizationRequest as Request,
     type JointOptimizationResult as Result, type OuterplaneImport } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { exact } from '../simulator/model';
-import { generateScenario, ownedParticipant, type Draft, type Participant } from './draft';
+import { generateFighter, generateScenario, ownedParticipant, type Draft, type Participant } from './draft';
 import { DamageObjectiveEditor, emptyDamage, validDamage } from './DamageMetric';
 import { actionPolicy, integer, parseSeeds, partySlots, probability, sameDocuments } from './partyModel';
 import { assignedInventory } from './gearApply';
@@ -14,7 +14,7 @@ import type { AnalysisLabels } from './analysisLabels';
 type Row = Result['candidates'][number];
 type Slot = Request['slots'][number];
 type Props = {
-    session?: GearSession; goal?: GearGoal; documents?: Document[]; draft: Draft; catalog?: Catalog; busy: boolean; browserOnlyBlocked: boolean;
+    session?: GearSession; goal?: GearGoal; documents?: Document[]; draft: Draft; catalog?: Catalog; busy: boolean; accountConsent?: ReactNode;
     display: AnalysisLabels; openAccount: () => void; updateDraft: (draft: Draft) => void;
     loadContent: (entries: { definition: string; gear?: string[] }[]) => Promise<boolean>;
     run: (request: Request) => Promise<Result | undefined>;
@@ -29,15 +29,36 @@ const slotName = (slot: string) => gearSlots[slot as keyof typeof gearSlots] ?? 
 const normalizeSlot = (slot?: string | null) => slot === 'ooparts' ? 'talisman' : slot;
 const toggle = <T,>(old: T[], item: T, on: boolean) => on ? [...new Set([...old, item])] : old.filter(row => row !== item);
 
-function withInitialConditions(assembled: Participant, slot: Participant): Participant {
-    const hp = slot.stats.hp && Number(slot.stats.hp) !== Number(slot.stats.max_hp)
-        ? String(Math.min(Number(slot.stats.hp), Number(assembled.stats.max_hp))) : undefined;
-    return { ...assembled, id: slot.id, team: slot.team, element: slot.element,
-        immunity: slot.immunity, restrictions: slot.restrictions,
-        stats: { ...assembled.stats, hp, gauge: slot.stats.gauge, ap: slot.stats.ap } };
+function withInitialConditions(assembled: Participant, template: Participant, catalog: Catalog): Participant {
+    const maximum = template.stats.max_hp || catalog.units.find(row => row.id === template.definition)?.defaults?.maxHp;
+    const hp = template.stats.hp && Number(template.stats.hp) !== Number(maximum)
+        ? String(Math.min(Number(template.stats.hp), Number(assembled.stats.max_hp))) : undefined;
+    return { ...assembled, id: template.id, team: template.team, element: template.element,
+        immunity: template.immunity, restrictions: template.restrictions,
+        stats: { ...assembled.stats, hp, gauge: template.stats.gauge, ap: template.stats.ap,
+            final_damage_increase: template.stats.final_damage_increase, final_damage_reduction: template.stats.final_damage_reduction } };
 }
 
-export function JointAnalysis({ session, goal, documents, draft, catalog, busy, browserOnlyBlocked, display, openAccount, updateDraft, loadContent, run, account }: Props) {
+type EvaluationInput = NonNullable<NonNullable<Row['result']>['evaluationInputs']>[string];
+
+function sameEvaluationInput(p: Participant, expected: EvaluationInput): boolean {
+    const decimal = (text: string) => {
+        const [whole, fraction] = text.replace(/^\+/, '').split('.');
+        const suffix = fraction?.replace(/0+$/, '');
+        return BigInt(whole).toString() + (suffix ? '.' + suffix : '');
+    };
+    const levels = Object.entries(p.levels).filter(([,level]) => level !== '');
+    return Number(p.stats.growth) === expected.growth && Number(p.stats.hp || p.stats.max_hp) === expected.hp &&
+        Number(p.stats.ap || 0) === expected.ap && decimal(p.stats.gauge || '0') === decimal(expected.gauge) &&
+        levels.length === Object.keys(expected.levels).length &&
+        levels.every(([id,level]) => Object.hasOwn(expected.levels,id) && expected.levels[id] === Number(level)) &&
+        p.equipment.length === Object.keys(expected.equipment).length &&
+        p.equipment.every(id => Object.hasOwn(expected.equipment,id) &&
+            expected.equipment[id].stars === (p.equipmentRanks?.[id]?.stars ?? null) &&
+            expected.equipment[id].enhancement === (p.equipmentRanks?.[id]?.enhancement ?? null));
+}
+
+export function JointAnalysis({ session, goal, documents, draft, catalog, busy, accountConsent, display, openAccount, updateDraft, loadContent, run, account }: Props) {
     const [teamChoice, setTeam] = useState('');
     const team = draft.teams.includes(teamChoice) ? teamChoice : draft.teams[0];
     const allies = draft.participants.filter(actor => actor.team === team);
@@ -70,7 +91,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
     const [message, setMessage] = useState('');
     const current = useRef({draft,session});
     current.current = {draft,session};
-    const blocked = busy || pending || browserOnlyBlocked;
+    const blocked = busy || pending;
     const owners = (inventory?.characters ?? []).flatMap(({position,characterId}) => {
         const owner = session?.result.characters.find(row => row.position === position);
         return owner?.contentId ? [{ ...owner, id: characterId }] : [];
@@ -130,7 +151,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
             const build = (id: string, actor: Participant) => {
                 const owner = ownerFor(id);
                 if (!owner) throw new Error('현재 인벤토리의 보유 캐릭터를 선택하세요.');
-                return withInitialConditions(ownedParticipant(owner, session.result.version, team, true), actor);
+                return withInitialConditions(ownedParticipant(owner, session.result.version, team, true), actor, catalog);
             };
             const baselineInstances = Object.fromEntries(allies.map(actor => [actor.id,mapping[actor.id]]));
             const baseActor = allies[0];
@@ -181,11 +202,22 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                 if (!row?.stats || row.contentId !== identity?.definitionId || !stats ||
                     Object.entries(stats).some(([field,value]) => row.stats?.[field] !== value))
                     throw new Error(display.actor(slot.id) + '의 재조립 결과가 평가와 다릅니다.');
-                const built = withInitialConditions(ownedParticipant(row,assembled.version,slot.team,true),slot);
-                // Fixed party participants (including baseline candidates) used their existing skill levels.
-                if (identity?.instanceId === report.request.party.baselineInstances?.[slot.id])
-                    return {...built,levels:slot.levels,missingImportedSkillSlots:slot.missingImportedSkillSlots};
-                return built;
+                const expected = result.evaluationInputs?.[slot.id];
+                const baseline = report.request.party.baselineInstances?.[slot.id];
+                const searched = report.request.party.slots.find(entry => entry.actorId === slot.id)?.candidates
+                    .find(entry => entry.id === identity.candidateId);
+                if (!expected || (!searched && identity.instanceId !== baseline) ||
+                    (searched && (searched.instanceId !== identity.instanceId || searched.definitionId !== identity.definitionId)))
+                    throw new Error(display.actor(slot.id) + '의 평가 입력을 확인할 수 없습니다.');
+                const template = identity.instanceId === baseline ? slot : owner &&
+                    withInitialConditions(ownedParticipant(owner,report.session.result.version,slot.team,true),slot,catalog);
+                if (!template || searched && generateFighter(template,catalog) !== searched.fighter)
+                    throw new Error(display.actor(slot.id) + '의 원래 평가 입력이 바뀌었습니다.');
+                const built = withInitialConditions(ownedParticipant(row,assembled.version,slot.team,true),template,catalog);
+                const appliedUnit = {...built, levels:template.levels, missingImportedSkillSlots:template.missingImportedSkillSlots};
+                if (!sameEvaluationInput(appliedUnit, expected))
+                    throw new Error(display.actor(slot.id) + '의 장비 효과·스킬 강화 또는 시작 상태가 평가와 다릅니다.');
+                return appliedUnit;
             });
             const after = {...report.before,participants};
             generateScenario(after,catalog);
@@ -206,7 +238,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
     }
     return <details className="growth-battle">
         <summary>파티·장비 통합 최적화</summary>
-        {browserOnlyBlocked && <p>현재 HTTP Native에서는 통합 요청을 지원하지 않습니다. 실행 위치를 브라우저 WASM으로 변경하세요.</p>}
+        {accountConsent}
         {!inventory ? <p>보유 캐릭터와 장비 인벤토리가 필요합니다. <Button size="compact" type="button" onClick={openAccount}>내 계정 자료 열기</Button></p> : <>
         <form onSubmit={event => void submit(event)}>
             <fieldset disabled={blocked}>
@@ -293,6 +325,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                 </details>
                 {chosen.loadoutStatus!=='evaluatable' ? <p>위반 또는 미확인 조합은 적용하지 않습니다.</p> :
                     !chosen.result || chosen.result.evidence.kind==='error' ? <p>실행 오류가 있는 후보는 적용하지 않습니다.</p> :
+                    !chosen.result.evaluationInputs ? <p>평가 입력 확인 정보가 없는 후보는 적용하지 않습니다.</p> :
                     !undo && <Button type="button" size="compact" disabled={blocked || !!stale} onClick={()=>void apply()}>후보를 빌더 편성에 적용</Button>}
                 {stale && !undo && <p>현재 편성이나 콘텐츠가 바뀌었습니다. 다시 평가하세요.</p>}
             </>}

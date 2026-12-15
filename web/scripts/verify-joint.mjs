@@ -68,7 +68,20 @@ export async function verifyJoint(native, wasm) {
             actors: [{ actorId: 'santa', characterId: owner }, { actorId: 'delta', characterId: '102' }] });
         for (const row of gear.candidates) baseline.push({ owner, row });
     }
-    assert.deepEqual(joint.candidates.map(r => ({ owner: r.party.find(unit => unit.actorId === 'santa').instanceId, row: { ...r.result, assignment: r.result.assignment.map(({ actorId, ...placement }) => placement) } })), baseline);
+    assert.deepEqual(joint.candidates.map(r => {
+        const { evaluationInputs, ...row } = r.result;
+        assert(evaluationInputs.santa && evaluationInputs.delta);
+        return { owner: r.party.find(unit => unit.actorId === 'santa').instanceId,
+            row: { ...row, assignment: row.assignment.map(({ actorId, ...placement }) => placement) } };
+    }), baseline);
+    const configured = measurable(input);
+    const santa = configured.party.slots[0].candidates.find(row => row.id === '101');
+    santa.fighter = '(fighter santa santa-sweetheart-luna blue (hp 120) (gauge 90.125) (ap 120) (levels (santas-spree 3)))';
+    configured.party.slots[0].candidates = [santa];
+    configured.slots = [{ actorId: 'santa', slot: 'talisman', candidates: ['306'] }];
+    const witness = (await query(configured)).candidates[0].result.evaluationInputs.santa;
+    assert.deepEqual(witness, { growth: 5, hp: 120, ap: 120, gauge: '90.125',
+        levels: { 'santas-spree': 3 }, equipment: { 'talisman-mages-charm': { stars: 6, enhancement: 0 } } });
 
     const expectedVisits = { party_first: [0, 6, 7, 8, 9, 10, 11], gear_first: [0, 1, 2, 3, 4, 5, 9],
         alternating: [0, 6, 7, 8, 9, 10, 11], joint: [0, 1, 2] };

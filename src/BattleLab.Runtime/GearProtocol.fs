@@ -57,6 +57,17 @@ module internal GearProtocol =
                                                        Resilience = Rational.ofInt stats.Resistance }
                 Growth = growth; AssembledStats = true; Equipment = Set.ofList equipment; EquipmentRanks = Map.ofList ranks }
 
+    // Capture the configuration actually passed to joint evaluation, not the score or import snapshot.
+    let private evaluationInput (unit: ConfiguredUnit) =
+        let input = unit.Input
+        obj ["growth",intNode input.Growth; "hp",intNode input.InitialHp; "ap",intNode input.InitialAp
+             "gauge",str (input.Participant.Combatant.InitialGauge.ToString(Globalization.CultureInfo.InvariantCulture))
+             "levels",obj (input.Levels |> Map.toList |> List.map (fun (id, level) -> id,intNode level))
+             "equipment",obj (input.Equipment |> Set.toList |> List.map (fun id ->
+                 let rank = Map.tryFind id input.EquipmentRanks
+                 id,obj ["stars",optional intNode (rank |> Option.bind _.Stars)
+                         "enhancement",optional intNode (rank |> Option.bind _.Enhancement)]))]
+
     let private score objective (units: Map<string, BattleStatInput>) evidence =
         match objective with
         | "attack", Some actor -> units |> Map.tryFind actor |> Option.map (fun stats -> Rational.ofInt stats.Attack)
@@ -227,11 +238,15 @@ module internal GearProtocol =
                         compose updated |> Result.bind (fun (configured, stats, unsupported) ->
                             let battle = { scenario with Units = scenario.Units |> List.map (fun unit -> configured[unit.Input.Participant.Combatant.Id]) }
                             AnalysisProtocol.evaluate battle threshold goals eligible evaluation
-                            |> Result.map (fun (verdict, evidence, observed) -> verdict, evidence, observed, stats, unsupported))
-                    let verdict, evidence, observed, stats, unsupported =
+                            |> Result.map (fun (verdict, evidence, observed) ->
+                                let inputs =
+                                    if joint then actors |> List.map (fun (actor, _) -> actor, evaluationInput configured[actor]) |> obj
+                                    else null
+                                verdict, evidence, observed, stats, unsupported, inputs))
+                    let verdict, evidence, observed, stats, unsupported, inputs =
                         match result with
                         | Ok data -> data
-                        | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id [], Map.empty, Map.empty
+                        | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id [], Map.empty, Map.empty, null
                     let objectiveValue = if direction.IsSome then AnalysisProtocol.damageScore evidence else score objective stats evidence
                     let statsJson = stats |> Map.toList |> List.map (fun (actor, stats) ->
                         actor, obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))) |> obj
@@ -245,6 +260,7 @@ module internal GearProtocol =
                          "verdict",str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations",observed
                          "objective",optional rational objectiveValue; "evidence",AnalysisProtocol.inverseEvidence summary evidence
                          "specEvidence",specEvidence
+                         if joint then "evaluationInputs", inputs
                          "deferred",obj (unsupported |> Map.toList |> List.map (fun (actor, keys) -> actor,array str keys))])
             fit, battleResult, specEvidence
         let determinate (result: Verdict * Rational option * InverseEvidence) =
