@@ -1,0 +1,18 @@
+{
+  "Baseline": {
+    "Attempts": 19,
+    "ChoiceNodes": 5,
+    "Events": 243,
+    "Splits": 3,
+    "Turns": 7
+  },
+  "GoalOnly": {
+    "Attempts": 4,
+    "ChoiceNodes": 2,
+    "Events": 57,
+    "Splits": 0,
+    "Turns": 1
+  },
+  "StoppedMass": "{ numerator = 1\n  denominator = 1 }",
+  "Success": "{ numerator = 1\n  denominator = 1 }"
+}

@@ -1,0 +1,3796 @@
+{
+  "platform": "win32",
+  "node": "v24.12.0",
+  "chromium": "145.0.7632.6",
+  "wasmMemory": "linear heap capacity",
+  "records": [
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "inverse-8x8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 11.418499999999767,
+          "runtimeMs": 10.8542,
+          "analysisMs": 10.5318,
+          "bytes": 6092,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 15.384900000000016,
+          "runtimeMs": 14.8249,
+          "analysisMs": 14.5241,
+          "bytes": 6092,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 12.594500000000153,
+          "runtimeMs": 11.986,
+          "analysisMs": 11.6744,
+          "bytes": 6091,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "inverse-32x32",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 167.44799999999987,
+          "runtimeMs": 159.9481,
+          "analysisMs": 159.5507,
+          "bytes": 55648,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 151.11439999999993,
+          "runtimeMs": 145.6191,
+          "analysisMs": 145.0401,
+          "bytes": 55648,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 155.8543999999997,
+          "runtimeMs": 150.7749,
+          "analysisMs": 150.4186,
+          "bytes": 55647,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "gear-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 30.527599999999893,
+          "runtimeMs": 28.8765,
+          "analysisMs": 16.2037,
+          "bytes": 32586,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 26.155699999999797,
+          "runtimeMs": 24.4119,
+          "analysisMs": 13.9667,
+          "bytes": 32586,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 24.999899999999798,
+          "runtimeMs": 23.6365,
+          "analysisMs": 14.4334,
+          "bytes": 32585,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "gear-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 81.45769999999993,
+          "runtimeMs": 79.7121,
+          "analysisMs": 69.4019,
+          "bytes": 42410,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 75.92060000000038,
+          "runtimeMs": 74.1484,
+          "analysisMs": 65.2317,
+          "bytes": 42409,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 71.9380000000001,
+          "runtimeMs": 70.1363,
+          "analysisMs": 62.0869,
+          "bytes": 42409,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "party-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 5.1932000000006155,
+          "runtimeMs": 4.5452,
+          "analysisMs": 4.1768,
+          "bytes": 5725,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 4.6140000000004875,
+          "runtimeMs": 3.8815,
+          "analysisMs": 3.389,
+          "bytes": 5724,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 5.267800000000534,
+          "runtimeMs": 4.7071,
+          "analysisMs": 4.3516,
+          "bytes": 5725,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "party-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 116.20240000000013,
+          "runtimeMs": 110.5419,
+          "analysisMs": 109.9685,
+          "bytes": 103662,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 120.16019999999935,
+          "runtimeMs": 108.5986,
+          "analysisMs": 108.0243,
+          "bytes": 103662,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 102.35050000000047,
+          "runtimeMs": 98.0798,
+          "analysisMs": 97.4781,
+          "bytes": 103660,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "policy-exact",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 21.226200000000063,
+          "runtimeMs": 19.4826,
+          "analysisMs": 6.587,
+          "bytes": 37442,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 16.737700000000586,
+          "runtimeMs": 15.5031,
+          "analysisMs": 5.2328,
+          "bytes": 37445,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 20.607100000000173,
+          "runtimeMs": 19.1738,
+          "analysisMs": 6.1417,
+          "bytes": 37445,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "native",
+      "id": "policy-prefix-control",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 0.7719999999999345,
+          "runtimeMs": 0.5159,
+          "analysisMs": null,
+          "bytes": 189,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 1.0187000000005355,
+          "runtimeMs": 0.7369,
+          "analysisMs": null,
+          "bytes": 189,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 1.009499999999207,
+          "runtimeMs": 0.7639,
+          "analysisMs": null,
+          "bytes": 189,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "inverse-8x8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 144.24299999999948,
+          "runtimeMs": 127.5,
+          "analysisMs": 120.5,
+          "bytes": 6083,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 129.41750000000047,
+          "runtimeMs": 123.1,
+          "analysisMs": 118.1,
+          "bytes": 6083,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 97.9404999999997,
+          "runtimeMs": 90.7,
+          "analysisMs": 86.5,
+          "bytes": 6083,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "inverse-32x32",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 1048.315199999999,
+          "runtimeMs": 1025.8,
+          "analysisMs": 1018.7,
+          "bytes": 55641,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 935.7626999999993,
+          "runtimeMs": 915,
+          "analysisMs": 909.9,
+          "bytes": 55637,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 1002.1689000000006,
+          "runtimeMs": 966.5,
+          "analysisMs": 959.3,
+          "bytes": 55637,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "gear-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 243.6944999999996,
+          "runtimeMs": 235.7,
+          "analysisMs": 143.1,
+          "bytes": 32579,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 267.1965,
+          "runtimeMs": 259.4,
+          "analysisMs": 143.9,
+          "bytes": 32580,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 185.98939999999857,
+          "runtimeMs": 176.9,
+          "analysisMs": 119.4,
+          "bytes": 32579,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "gear-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 554.2356,
+          "runtimeMs": 542.8,
+          "analysisMs": 495.7,
+          "bytes": 42401,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 600.2016999999996,
+          "runtimeMs": 590.9,
+          "analysisMs": 506.5,
+          "bytes": 42403,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 526.6243000000031,
+          "runtimeMs": 516.3,
+          "analysisMs": 468.3,
+          "bytes": 42403,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "party-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 31.17029999999795,
+          "runtimeMs": 28.2,
+          "analysisMs": 26.2,
+          "bytes": 5718,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 35.81209999999919,
+          "runtimeMs": 32.3,
+          "analysisMs": 29.9,
+          "bytes": 5716,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 34.552999999999884,
+          "runtimeMs": 30.4,
+          "analysisMs": 27.6,
+          "bytes": 5718,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "party-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 1047.7697999999982,
+          "runtimeMs": 1026.4,
+          "analysisMs": 1021.6,
+          "bytes": 103655,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 1036.8208999999988,
+          "runtimeMs": 990.1,
+          "analysisMs": 984.7,
+          "bytes": 103653,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 1117.0764999999992,
+          "runtimeMs": 1095.2,
+          "analysisMs": 1091.8,
+          "bytes": 103655,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "policy-exact",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 126.99880000000121,
+          "runtimeMs": 120.2,
+          "analysisMs": 55.6,
+          "bytes": 37438,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 131.1052000000018,
+          "runtimeMs": 124.2,
+          "analysisMs": 53.9,
+          "bytes": 37438,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 124.71320000000196,
+          "runtimeMs": 117.6,
+          "analysisMs": 55.9,
+          "bytes": 37436,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "baseline",
+      "mode": "wasm",
+      "id": "policy-prefix-control",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 8.000899999999092,
+          "runtimeMs": 6.2,
+          "analysisMs": null,
+          "bytes": 183,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 6.667399999998452,
+          "runtimeMs": 4.7,
+          "analysisMs": null,
+          "bytes": 183,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 7.462400000000343,
+          "runtimeMs": 5.7,
+          "analysisMs": null,
+          "bytes": 183,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "native",
+      "id": "inverse-8x8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 13.494299999998475,
+          "runtimeMs": 13.1142,
+          "analysisMs": 12.8208,
+          "bytes": 4071,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 12.655600000001868,
+          "runtimeMs": 12.0856,
+          "analysisMs": 11.7881,
+          "bytes": 4070,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 13.630599999996775,
+          "runtimeMs": 13.1642,
+          "analysisMs": 12.7094,
+          "bytes": 4071,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "native",
+      "id": "inverse-32x32",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 123.80749999999898,
+          "runtimeMs": 123.1809,
+          "analysisMs": 121.7551,
+          "bytes": 12283,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 116.52330000000075,
+          "runtimeMs": 115.9297,
+          "analysisMs": 114.7747,
+          "bytes": 12283,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 110.86599999999817,
+          "runtimeMs": 110.1266,
+          "analysisMs": 109.81,
+          "bytes": 12281,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "native",
+      "id": "gear-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 22.815600000001723,
+          "runtimeMs": 21.455,
+          "analysisMs": 14.8156,
+          "bytes": 31843,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 20.52980000000025,
+          "runtimeMs": 19.3139,
+          "analysisMs": 12.905,
+          "bytes": 31843,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 21.302999999999884,
+          "runtimeMs": 20.0559,
+          "analysisMs": 11.7869,
+          "bytes": 31844,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "native",
+      "id": "gear-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 65.86840000000302,
+          "runtimeMs": 62.0201,
+          "analysisMs": 54.8673,
+          "bytes": 38096,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 66.4336000000003,
+          "runtimeMs": 64.9149,
+          "analysisMs": 57.6351,
+          "bytes": 38096,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 72.6072000000022,
+          "runtimeMs": 71.1882,
+          "analysisMs": 62.425,
+          "bytes": 38095,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "native",
+      "id": "party-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 3.9593999999997322,
+          "runtimeMs": 3.1241,
+          "analysisMs": 2.7951,
+          "bytes": 4984,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 3.864000000001397,
+          "runtimeMs": 3.3291,
+          "analysisMs": 2.8772,
+          "bytes": 4984,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 3.7603999999992084,
+          "runtimeMs": 3.2223,
+          "analysisMs": 2.8969,
+          "bytes": 4984,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "native",
+      "id": "party-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 106.1179000000011,
+          "runtimeMs": 103.1975,
+          "analysisMs": 102.6049,
+          "bytes": 68349,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 99.36880000000019,
+          "runtimeMs": 96.3781,
+          "analysisMs": 95.7764,
+          "bytes": 68347,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 93.32310000000143,
+          "runtimeMs": 90.5333,
+          "analysisMs": 89.941,
+          "bytes": 68346,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "wasm",
+      "id": "inverse-8x8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 126.0122999999985,
+          "runtimeMs": 117.2,
+          "analysisMs": 109.2,
+          "bytes": 4064,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 121.59080000000176,
+          "runtimeMs": 110.7,
+          "analysisMs": 106.8,
+          "bytes": 4064,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 87.7618999999977,
+          "runtimeMs": 83,
+          "analysisMs": 78.9,
+          "bytes": 4060,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "wasm",
+      "id": "inverse-32x32",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 997.6756000000023,
+          "runtimeMs": 986.3,
+          "analysisMs": 979.6,
+          "bytes": 12274,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 919.8401999999987,
+          "runtimeMs": 909.7,
+          "analysisMs": 904.1,
+          "bytes": 12274,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 962.4157999999989,
+          "runtimeMs": 949.4,
+          "analysisMs": 943.3,
+          "bytes": 12274,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "wasm",
+      "id": "gear-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 249.9475999999995,
+          "runtimeMs": 240.2,
+          "analysisMs": 144.8,
+          "bytes": 31838,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 283.3908999999985,
+          "runtimeMs": 274.9,
+          "analysisMs": 147.8,
+          "bytes": 31839,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 189.66389999999956,
+          "runtimeMs": 180,
+          "analysisMs": 125.2,
+          "bytes": 31836,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "wasm",
+      "id": "gear-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 551.3940000000002,
+          "runtimeMs": 537.5,
+          "analysisMs": 489.3,
+          "bytes": 38090,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 578.1189999999988,
+          "runtimeMs": 567.6,
+          "analysisMs": 491.3,
+          "bytes": 38088,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 522.4771000000037,
+          "runtimeMs": 511.5,
+          "analysisMs": 461.1,
+          "bytes": 38090,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "wasm",
+      "id": "party-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 35.156899999994494,
+          "runtimeMs": 30.6,
+          "analysisMs": 28.2,
+          "bytes": 4977,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 35.11429999999382,
+          "runtimeMs": 32,
+          "analysisMs": 29.5,
+          "bytes": 4975,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 33.332399999999325,
+          "runtimeMs": 29.6,
+          "analysisMs": 27.5,
+          "bytes": 4977,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "summary-alone",
+      "mode": "wasm",
+      "id": "party-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 947.7776000000013,
+          "runtimeMs": 930.3,
+          "analysisMs": 925.9,
+          "bytes": 68340,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 967.3940999999977,
+          "runtimeMs": 952.3,
+          "analysisMs": 947.2,
+          "bytes": 68340,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 930.6359000000011,
+          "runtimeMs": 915.9,
+          "analysisMs": 912.3,
+          "bytes": 68340,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "inverse-8x8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 10.986499999999069,
+          "runtimeMs": 10.5175,
+          "analysisMs": 10.0593,
+          "bytes": 6092,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 9.347799999995914,
+          "runtimeMs": 8.8397,
+          "analysisMs": 8.4711,
+          "bytes": 6090,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 8.968699999997625,
+          "runtimeMs": 8.5565,
+          "analysisMs": 7.9143,
+          "bytes": 6090,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "inverse-8x8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 10.734700000000885,
+          "runtimeMs": 10.3614,
+          "analysisMs": 9.9489,
+          "bytes": 4070,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 10.60910000000149,
+          "runtimeMs": 10.2545,
+          "analysisMs": 9.8602,
+          "bytes": 4070,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 11.057400000005146,
+          "runtimeMs": 10.6553,
+          "analysisMs": 10.3601,
+          "bytes": 4071,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "inverse-32x32",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 144.81910000000062,
+          "runtimeMs": 142.3457,
+          "analysisMs": 141.7666,
+          "bytes": 55648,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 158.60420000000158,
+          "runtimeMs": 155.964,
+          "analysisMs": 155.4624,
+          "bytes": 55646,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 147.22839999999997,
+          "runtimeMs": 144.5387,
+          "analysisMs": 144.0801,
+          "bytes": 55647,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "inverse-32x32",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 138.206299999998,
+          "runtimeMs": 137.685,
+          "analysisMs": 137.393,
+          "bytes": 12281,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 108.1105000000025,
+          "runtimeMs": 107.571,
+          "analysisMs": 107.3142,
+          "bytes": 12282,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 85.2525999999998,
+          "runtimeMs": 84.7445,
+          "analysisMs": 84.0925,
+          "bytes": 12281,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "gear-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 12.930200000002515,
+          "runtimeMs": 11.8388,
+          "analysisMs": 7.3425,
+          "bytes": 32584,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 11.6533999999956,
+          "runtimeMs": 10.639,
+          "analysisMs": 6.3595,
+          "bytes": 32583,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 15.3862999999983,
+          "runtimeMs": 14.3425,
+          "analysisMs": 7.4926,
+          "bytes": 32584,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "gear-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 12.667500000003201,
+          "runtimeMs": 11.6779,
+          "analysisMs": 8.4215,
+          "bytes": 31843,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 11.565499999996973,
+          "runtimeMs": 10.5698,
+          "analysisMs": 7.0211,
+          "bytes": 31843,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 12.746400000003632,
+          "runtimeMs": 11.7346,
+          "analysisMs": 7.8638,
+          "bytes": 31843,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "gear-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 39.22030000000086,
+          "runtimeMs": 37.4052,
+          "analysisMs": 32.9956,
+          "bytes": 42409,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 47.01780000000144,
+          "runtimeMs": 45.7565,
+          "analysisMs": 39.9121,
+          "bytes": 42409,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 39.77230000000418,
+          "runtimeMs": 38.6674,
+          "analysisMs": 33.4191,
+          "bytes": 42409,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "gear-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 35.669300000001385,
+          "runtimeMs": 34.557,
+          "analysisMs": 28.8104,
+          "bytes": 38095,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 37.20210000000225,
+          "runtimeMs": 34.688,
+          "analysisMs": 30.432,
+          "bytes": 38094,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 37.449000000000524,
+          "runtimeMs": 36.3455,
+          "analysisMs": 31.8162,
+          "bytes": 38096,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "party-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 2.514600000002247,
+          "runtimeMs": 1.9591,
+          "analysisMs": 1.7289,
+          "bytes": 5725,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 3.219699999994191,
+          "runtimeMs": 2.8278,
+          "analysisMs": 2.4413,
+          "bytes": 5725,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 2.0160000000032596,
+          "runtimeMs": 1.6804,
+          "analysisMs": 1.4662,
+          "bytes": 5725,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "party-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 2.0622000000003027,
+          "runtimeMs": 1.7327,
+          "analysisMs": 1.5232,
+          "bytes": 4983,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 2.250500000001921,
+          "runtimeMs": 1.935,
+          "analysisMs": 1.4793,
+          "bytes": 4983,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 4.076600000000326,
+          "runtimeMs": 3.6781,
+          "analysisMs": 3.4803,
+          "bytes": 4984,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "party-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 76.29869999999937,
+          "runtimeMs": 74.142,
+          "analysisMs": 73.2086,
+          "bytes": 103659,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 66.7248000000036,
+          "runtimeMs": 64.9264,
+          "analysisMs": 64.5667,
+          "bytes": 103660,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 62.75660000000062,
+          "runtimeMs": 60.9357,
+          "analysisMs": 60.5948,
+          "bytes": 103660,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "party-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 58.407600000005914,
+          "runtimeMs": 55.2729,
+          "analysisMs": 54.9329,
+          "bytes": 68347,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 59.43470000000525,
+          "runtimeMs": 58.2256,
+          "analysisMs": 57.8951,
+          "bytes": 68347,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 58.51510000000417,
+          "runtimeMs": 57.1676,
+          "analysisMs": 56.8488,
+          "bytes": 68347,
+          "memoryBytes": null,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "policy-exact",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 13.20850000000064,
+          "runtimeMs": 12.135,
+          "analysisMs": 4.1838,
+          "bytes": 37442,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 14.585299999998824,
+          "runtimeMs": 13.4519,
+          "analysisMs": 9.1324,
+          "bytes": 37444,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 10.331899999997404,
+          "runtimeMs": 9.3887,
+          "analysisMs": 5.4338,
+          "bytes": 37443,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "policy-exact",
+      "variant": "goal-only",
+      "samples": [
+        {
+          "roundTripMs": 8.469199999999546,
+          "runtimeMs": 7.4352,
+          "analysisMs": 0.8161,
+          "bytes": 37609,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "roundTripMs": 5.303800000001502,
+          "runtimeMs": 4.3394,
+          "analysisMs": 0.8007,
+          "bytes": 37609,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "roundTripMs": 9.611599999996542,
+          "runtimeMs": 8.6788,
+          "analysisMs": 0.8094,
+          "bytes": 37609,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "native",
+      "id": "policy-prefix-control",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 0.4706000000005588,
+          "runtimeMs": 0.3532,
+          "analysisMs": null,
+          "bytes": 189,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 0.45059999999648426,
+          "runtimeMs": 0.3374,
+          "analysisMs": null,
+          "bytes": 189,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 0.5214999999952852,
+          "runtimeMs": 0.3989,
+          "analysisMs": null,
+          "bytes": 188,
+          "memoryBytes": null,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "inverse-8x8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 104.56009999999515,
+          "runtimeMs": 86.1,
+          "analysisMs": 77.2,
+          "bytes": 6083,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 87.99139999999898,
+          "runtimeMs": 82.6,
+          "analysisMs": 77.9,
+          "bytes": 6083,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 77.79140000000189,
+          "runtimeMs": 70.6,
+          "analysisMs": 64.8,
+          "bytes": 6083,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "inverse-8x8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 90.87950000000274,
+          "runtimeMs": 86.7,
+          "analysisMs": 82.4,
+          "bytes": 4060,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 76.30740000000515,
+          "runtimeMs": 71,
+          "analysisMs": 67.3,
+          "bytes": 4060,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 83.48830000000453,
+          "runtimeMs": 77.6,
+          "analysisMs": 68.8,
+          "bytes": 4062,
+          "memoryBytes": 72351744,
+          "work": {
+            "candidates": 8,
+            "seeds": 64,
+            "seedEvaluations": 64,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "inverse-32x32",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 677.7324999999983,
+          "runtimeMs": 657.2,
+          "analysisMs": 652.3,
+          "bytes": 55639,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 622.2244000000064,
+          "runtimeMs": 594,
+          "analysisMs": 590.3,
+          "bytes": 55637,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 656.6958999999988,
+          "runtimeMs": 637.7,
+          "analysisMs": 633.8,
+          "bytes": 55639,
+          "memoryBytes": 86835200,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "inverse-32x32",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 653.2830000000031,
+          "runtimeMs": 648.7,
+          "analysisMs": 642.5,
+          "bytes": 12274,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 624.2035000000033,
+          "runtimeMs": 617.7,
+          "analysisMs": 614.3,
+          "bytes": 12274,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 622.7526999999973,
+          "runtimeMs": 617.3,
+          "analysisMs": 613.7,
+          "bytes": 12274,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 32,
+            "seeds": 1024,
+            "seedEvaluations": 1024,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "gear-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 208.4169000000038,
+          "runtimeMs": 198.4,
+          "analysisMs": 92.1,
+          "bytes": 32579,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 229.88910000000033,
+          "runtimeMs": 219.2,
+          "analysisMs": 94.6,
+          "bytes": 32579,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 146.7867000000042,
+          "runtimeMs": 139.2,
+          "analysisMs": 88.5,
+          "bytes": 32578,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "gear-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 134.54209999999875,
+          "runtimeMs": 127.5,
+          "analysisMs": 78.6,
+          "bytes": 31837,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 163.29060000000027,
+          "runtimeMs": 154.8,
+          "analysisMs": 78.2,
+          "bytes": 31837,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 135.0541000000012,
+          "runtimeMs": 126.8,
+          "analysisMs": 78.7,
+          "bytes": 31837,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 16,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "gear-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 370.98339999999735,
+          "runtimeMs": 359.9,
+          "analysisMs": 304.8,
+          "bytes": 42403,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 359.9618000000046,
+          "runtimeMs": 351,
+          "analysisMs": 294,
+          "bytes": 42397,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 353.0685000000012,
+          "runtimeMs": 341.3,
+          "analysisMs": 289.3,
+          "bytes": 42403,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "gear-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 349.07800000000134,
+          "runtimeMs": 338.1,
+          "analysisMs": 287.7,
+          "bytes": 38090,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 371.9170000000013,
+          "runtimeMs": 364.4,
+          "analysisMs": 306.1,
+          "bytes": 38090,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 346.05659999999625,
+          "runtimeMs": 338.4,
+          "analysisMs": 289.9,
+          "bytes": 38090,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 6,
+            "seeds": 112,
+            "seedEvaluations": 96,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "party-small-8",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 24.167600000000675,
+          "runtimeMs": 21.4,
+          "analysisMs": 19.5,
+          "bytes": 5718,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 23.736299999996845,
+          "runtimeMs": 20.9,
+          "analysisMs": 19.1,
+          "bytes": 5718,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 24.482499999998254,
+          "runtimeMs": 21.3,
+          "analysisMs": 18.6,
+          "bytes": 5718,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "party-small-8",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 31.185800000006566,
+          "runtimeMs": 28.3,
+          "analysisMs": 26.4,
+          "bytes": 4977,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 25.47609999999986,
+          "runtimeMs": 20.5,
+          "analysisMs": 18.5,
+          "bytes": 4977,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 24.599199999996927,
+          "runtimeMs": 21.5,
+          "analysisMs": 19,
+          "bytes": 4973,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 2,
+            "seeds": 24,
+            "seedEvaluations": 24,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "party-large-16",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 648.9041999999972,
+          "runtimeMs": 629.9,
+          "analysisMs": 625.9,
+          "bytes": 103653,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 647.9622999999992,
+          "runtimeMs": 627.9,
+          "analysisMs": 624.1,
+          "bytes": 103653,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 641.0610999999917,
+          "runtimeMs": 621.3,
+          "analysisMs": 616.9,
+          "bytes": 103653,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "party-large-16",
+      "variant": "summary",
+      "samples": [
+        {
+          "roundTripMs": 736.4717999999993,
+          "runtimeMs": 724.9,
+          "analysisMs": 721.8,
+          "bytes": 68340,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 744.3904000000039,
+          "runtimeMs": 730.1,
+          "analysisMs": 725,
+          "bytes": 68338,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 714.7174999999988,
+          "runtimeMs": 701.3,
+          "analysisMs": 698,
+          "bytes": 68338,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": 56,
+            "seeds": 912,
+            "seedEvaluations": 912,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "policy-exact",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 125.69749999999476,
+          "runtimeMs": 119.7,
+          "analysisMs": 57.5,
+          "bytes": 37438,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 121.6987000000081,
+          "runtimeMs": 114,
+          "analysisMs": 60,
+          "bytes": 37434,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 120.97340000000258,
+          "runtimeMs": 114.1,
+          "analysisMs": 55.7,
+          "bytes": 37438,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "policy-exact",
+      "variant": "goal-only",
+      "samples": [
+        {
+          "roundTripMs": 66.55430000000342,
+          "runtimeMs": 59.9,
+          "analysisMs": 8.4,
+          "bytes": 37602,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "roundTripMs": 64.96289999999863,
+          "runtimeMs": 58.8,
+          "analysisMs": 9.8,
+          "bytes": 37602,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "roundTripMs": 75.64530000000377,
+          "runtimeMs": 69.4,
+          "analysisMs": 9.4,
+          "bytes": 37602,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "arm": "current",
+      "mode": "wasm",
+      "id": "policy-prefix-control",
+      "variant": "full",
+      "samples": [
+        {
+          "roundTripMs": 6.021000000007916,
+          "runtimeMs": 3.8,
+          "analysisMs": null,
+          "bytes": 183,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 5.631199999988894,
+          "runtimeMs": 3.6,
+          "analysisMs": null,
+          "bytes": 183,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "roundTripMs": 5.282100000011269,
+          "runtimeMs": 3.9,
+          "analysisMs": null,
+          "bytes": 183,
+          "memoryBytes": 104202240,
+          "work": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": "6",
+            "paths": 3,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ]
+    }
+  ]
+}

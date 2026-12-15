@@ -1,0 +1,1051 @@
+{
+  "platform": "win32",
+  "node": "v24.12.0",
+  "chromium": "145.0.7632.6",
+  "records": [
+    {
+      "arm": "mixed-baseline",
+      "mode": "native",
+      "id": "small",
+      "samples": [
+        {
+          "runtimeMs": 81.8027,
+          "elapsedMs": 87.05610000000024,
+          "bytes": 97796,
+          "memoryBytes": null,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 75.3317,
+          "elapsedMs": 79.77200000000039,
+          "bytes": 97797,
+          "memoryBytes": null,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 75.9736,
+          "elapsedMs": 80.37609999999995,
+          "bytes": 97797,
+          "memoryBytes": null,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": 77783040
+    },
+    {
+      "arm": "mixed-baseline",
+      "mode": "native",
+      "id": "large",
+      "samples": [
+        {
+          "runtimeMs": 684.4645999999999,
+          "elapsedMs": 716.906,
+          "bytes": 557697,
+          "memoryBytes": null,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 650.9720000000001,
+          "elapsedMs": 680.5219999999999,
+          "bytes": 557695,
+          "memoryBytes": null,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 515.0228000000001,
+          "elapsedMs": 535.7123999999994,
+          "bytes": 557690,
+          "memoryBytes": null,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": 77783040
+    },
+    {
+      "arm": "mixed-baseline",
+      "mode": "wasm",
+      "id": "small",
+      "samples": [
+        {
+          "runtimeMs": 527.3000000000001,
+          "elapsedMs": 564.5216,
+          "bytes": 97741,
+          "memoryBytes": 87031808,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 490.49999999999994,
+          "elapsedMs": 526.3615000000009,
+          "bytes": 97743,
+          "memoryBytes": 87031808,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 457.6,
+          "elapsedMs": 493.3864999999987,
+          "bytes": 97742,
+          "memoryBytes": 87031808,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": null
+    },
+    {
+      "arm": "mixed-baseline",
+      "mode": "wasm",
+      "id": "large",
+      "samples": [
+        {
+          "runtimeMs": 3293.5,
+          "elapsedMs": 3463.2247000000025,
+          "bytes": 557281,
+          "memoryBytes": 104464384,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 3102.3000000000015,
+          "elapsedMs": 3272.4929999999986,
+          "bytes": 557270,
+          "memoryBytes": 104464384,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        },
+        {
+          "runtimeMs": 2779.6000000000004,
+          "elapsedMs": 2943.019800000002,
+          "bytes": 557278,
+          "memoryBytes": 125370368,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": null,
+            "splits": null,
+            "turns": null,
+            "events": null,
+            "stoppedMass": null
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": null
+    },
+    {
+      "arm": "mixed-prior-optimizations",
+      "mode": "native",
+      "id": "small",
+      "samples": [
+        {
+          "runtimeMs": 44.3493,
+          "elapsedMs": 48.543000000001484,
+          "bytes": 94455,
+          "memoryBytes": null,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 45.4706,
+          "elapsedMs": 49.399600000000646,
+          "bytes": 94457,
+          "memoryBytes": null,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 43.141400000000004,
+          "elapsedMs": 47.113900000000285,
+          "bytes": 94456,
+          "memoryBytes": null,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": 75849728
+    },
+    {
+      "arm": "mixed-prior-optimizations",
+      "mode": "native",
+      "id": "large",
+      "samples": [
+        {
+          "runtimeMs": 397.8619999999999,
+          "elapsedMs": 426.740600000001,
+          "bytes": 474870,
+          "memoryBytes": null,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 399.64850000000007,
+          "elapsedMs": 430.7997000000032,
+          "bytes": 474864,
+          "memoryBytes": null,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 398.03319999999985,
+          "elapsedMs": 426.7412000000004,
+          "bytes": 474859,
+          "memoryBytes": null,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": 75849728
+    },
+    {
+      "arm": "mixed-prior-optimizations",
+      "mode": "wasm",
+      "id": "small",
+      "samples": [
+        {
+          "runtimeMs": 407.9,
+          "elapsedMs": 442.4510999999984,
+          "bytes": 94404,
+          "memoryBytes": 87031808,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 398.6,
+          "elapsedMs": 432.0408000000025,
+          "bytes": 94407,
+          "memoryBytes": 87031808,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 356.4,
+          "elapsedMs": 392.3171999999977,
+          "bytes": 94403,
+          "memoryBytes": 87031808,
+          "requests": 6,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": null
+    },
+    {
+      "arm": "mixed-prior-optimizations",
+      "mode": "wasm",
+      "id": "large",
+      "samples": [
+        {
+          "runtimeMs": 2178.5000000000005,
+          "elapsedMs": 2333.041799999999,
+          "bytes": 474449,
+          "memoryBytes": 104464384,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 1991.2999999999997,
+          "elapsedMs": 2139.8924000000043,
+          "bytes": 474444,
+          "memoryBytes": 104464384,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 1909.4999999999995,
+          "elapsedMs": 2059.698400000001,
+          "bytes": 474437,
+          "memoryBytes": 104464384,
+          "requests": 36,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": null,
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": null
+    },
+    {
+      "arm": "mixed-all",
+      "mode": "native",
+      "id": "small",
+      "samples": [
+        {
+          "runtimeMs": 45.7403,
+          "elapsedMs": 49.63249999999971,
+          "bytes": 94539,
+          "memoryBytes": null,
+          "requests": 5,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": {
+            "advances": 6,
+            "submissions": 5,
+            "settledTurns": 5,
+            "generatedEvents": "49",
+            "reusedSubmissions": "3",
+            "reusedAdvances": "4"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 54.3414,
+          "elapsedMs": 58.474600000001374,
+          "bytes": 94540,
+          "memoryBytes": null,
+          "requests": 5,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": {
+            "advances": 6,
+            "submissions": 5,
+            "settledTurns": 5,
+            "generatedEvents": "49",
+            "reusedSubmissions": "3",
+            "reusedAdvances": "4"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 52.3905,
+          "elapsedMs": 56.055099999997765,
+          "bytes": 94540,
+          "memoryBytes": null,
+          "requests": 5,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": {
+            "advances": 6,
+            "submissions": 5,
+            "settledTurns": 5,
+            "generatedEvents": "49",
+            "reusedSubmissions": "3",
+            "reusedAdvances": "4"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": 77287424
+    },
+    {
+      "arm": "mixed-all",
+      "mode": "native",
+      "id": "large",
+      "samples": [
+        {
+          "runtimeMs": 371.5046,
+          "elapsedMs": 396.6382999999987,
+          "bytes": 471975,
+          "memoryBytes": null,
+          "requests": 5,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": {
+            "advances": 64,
+            "submissions": 63,
+            "settledTurns": 63,
+            "generatedEvents": "601",
+            "reusedSubmissions": "129",
+            "reusedAdvances": "160"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 382.29510000000005,
+          "elapsedMs": 401.9444000000003,
+          "bytes": 471976,
+          "memoryBytes": null,
+          "requests": 5,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": {
+            "advances": 64,
+            "submissions": 63,
+            "settledTurns": 63,
+            "generatedEvents": "601",
+            "reusedSubmissions": "129",
+            "reusedAdvances": "160"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 333.546,
+          "elapsedMs": 356.5116000000053,
+          "bytes": 471973,
+          "memoryBytes": null,
+          "requests": 5,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": {
+            "advances": 64,
+            "submissions": 63,
+            "settledTurns": 63,
+            "generatedEvents": "601",
+            "reusedSubmissions": "129",
+            "reusedAdvances": "160"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": 77287424
+    },
+    {
+      "arm": "mixed-all",
+      "mode": "wasm",
+      "id": "small",
+      "samples": [
+        {
+          "runtimeMs": 409.9,
+          "elapsedMs": 442.8122000000003,
+          "bytes": 94496,
+          "memoryBytes": 87031808,
+          "requests": 5,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": {
+            "advances": 6,
+            "submissions": 5,
+            "settledTurns": 5,
+            "generatedEvents": "49",
+            "reusedSubmissions": "3",
+            "reusedAdvances": "4"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 386.40000000000003,
+          "elapsedMs": 422.33400000000256,
+          "bytes": 94498,
+          "memoryBytes": 87031808,
+          "requests": 5,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": {
+            "advances": 6,
+            "submissions": 5,
+            "settledTurns": 5,
+            "generatedEvents": "49",
+            "reusedSubmissions": "3",
+            "reusedAdvances": "4"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 346.6,
+          "elapsedMs": 380.87710000000516,
+          "bytes": 94498,
+          "memoryBytes": 87031808,
+          "requests": 5,
+          "seedEvaluations": 104,
+          "policyCandidates": 2,
+          "planWork": {
+            "advances": 6,
+            "submissions": 5,
+            "settledTurns": 5,
+            "generatedEvents": "49",
+            "reusedSubmissions": "3",
+            "reusedAdvances": "4"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": null
+    },
+    {
+      "arm": "mixed-all",
+      "mode": "wasm",
+      "id": "large",
+      "samples": [
+        {
+          "runtimeMs": 2036.0000000000002,
+          "elapsedMs": 2140.552800000005,
+          "bytes": 471929,
+          "memoryBytes": 104464384,
+          "requests": 5,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": {
+            "advances": 64,
+            "submissions": 63,
+            "settledTurns": 63,
+            "generatedEvents": "601",
+            "reusedSubmissions": "129",
+            "reusedAdvances": "160"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 1855.5000000000002,
+          "elapsedMs": 1955.9130000000005,
+          "bytes": 471931,
+          "memoryBytes": 125370368,
+          "requests": 5,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": {
+            "advances": 64,
+            "submissions": 63,
+            "settledTurns": 63,
+            "generatedEvents": "601",
+            "reusedSubmissions": "129",
+            "reusedAdvances": "160"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        },
+        {
+          "runtimeMs": 1804.2000000000003,
+          "elapsedMs": 1913.0583999999944,
+          "bytes": 471925,
+          "memoryBytes": 125370368,
+          "requests": 5,
+          "seedEvaluations": 2032,
+          "policyCandidates": 32,
+          "planWork": {
+            "advances": 64,
+            "submissions": 63,
+            "settledTurns": 63,
+            "generatedEvents": "601",
+            "reusedSubmissions": "129",
+            "reusedAdvances": "160"
+          },
+          "proofWork": {
+            "candidates": null,
+            "seeds": 0,
+            "seedEvaluations": 0,
+            "visited": null,
+            "paths": null,
+            "attempts": "4",
+            "splits": "0",
+            "turns": "1",
+            "events": "57",
+            "stoppedMass": {
+              "numerator": "1",
+              "denominator": "1"
+            }
+          }
+        }
+      ],
+      "nativePeakWorkingSetBytes": null
+    }
+  ]
+}

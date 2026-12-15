@@ -1,0 +1,699 @@
+{
+  "ExactCore": [],
+  "Framework": ".NET 11.0.0",
+  "OS": "Microsoft Windows 10.0.19045",
+  "Operations": [
+    {
+      "Deserialize": {
+        "Bytes": {
+          "Max": 10544,
+          "Median": 10544,
+          "Min": 10544,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.0975,
+          "Median": 0.0737,
+          "Min": 0.0703,
+          "StdDev": 0.009637921135261683
+        },
+        "Name": "Existing response JSON parsing",
+        "PeakAfter": 259735552,
+        "PeakBefore": 259661824
+      },
+      "Id": "inverse-8x8-summary",
+      "PreparedBattle": null,
+      "RequestBytes": 953,
+      "ResponseBytes": 4074,
+      "Runtime": {
+        "Bytes": {
+          "Max": 4973952,
+          "Median": 4973952,
+          "Min": 4973952,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 39.8447,
+          "Median": 20.1624,
+          "Min": 16.9915,
+          "StdDev": 7.798147625771992
+        },
+        "Name": "Runtime.Handle",
+        "PeakAfter": 256397312,
+        "PeakBefore": 248266752
+      },
+      "Serialize": {
+        "Bytes": {
+          "Max": 8176,
+          "Median": 8176,
+          "Min": 8176,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.112,
+          "Median": 0.0516,
+          "Min": 0.0485,
+          "StdDev": 0.029167782291588843
+        },
+        "Name": "Prebuilt response JSON serialization",
+        "PeakAfter": 259641344,
+        "PeakBefore": 259584000
+      },
+      "Summary": {
+        "kind": "inverse_search",
+        "complete": true,
+        "candidates": 8,
+        "untested": 0
+      },
+      "Work": {
+        "Attempts": 0,
+        "ChoiceNodes": 0,
+        "CompleteRows": 8,
+        "EvidenceRows": 8,
+        "FirstEvidence": null,
+        "Seeds": 0,
+        "Splits": 0,
+        "UnrunSeeds": 0
+      }
+    },
+    {
+      "Deserialize": {
+        "Bytes": {
+          "Max": 32864,
+          "Median": 32864,
+          "Min": 32864,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.4908,
+          "Median": 0.3631,
+          "Min": 0.3434,
+          "StdDev": 0.06238100290801298
+        },
+        "Name": "Existing response JSON parsing",
+        "PeakAfter": 340774912,
+        "PeakBefore": 340774912
+      },
+      "Id": "inverse-32x32-summary",
+      "PreparedBattle": null,
+      "RequestBytes": 1155,
+      "ResponseBytes": 12283,
+      "Runtime": {
+        "Bytes": {
+          "Max": 76585456,
+          "Median": 76585456,
+          "Min": 76583104,
+          "StdDev": 1147.658485787475
+        },
+        "Collections": [
+          5,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 243.4839,
+          "Median": 224.7474,
+          "Min": 180.9671,
+          "StdDev": 23.78577146008573
+        },
+        "Name": "Runtime.Handle",
+        "PeakAfter": 340709376,
+        "PeakBefore": 296173568
+      },
+      "Serialize": {
+        "Bytes": {
+          "Max": 24592,
+          "Median": 24592,
+          "Min": 24592,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.6971,
+          "Median": 0.3785,
+          "Min": 0.3295,
+          "StdDev": 0.1374905572515194
+        },
+        "Name": "Prebuilt response JSON serialization",
+        "PeakAfter": 340774912,
+        "PeakBefore": 340774912
+      },
+      "Summary": {
+        "kind": "inverse_search",
+        "complete": true,
+        "candidates": 32,
+        "untested": 0
+      },
+      "Work": {
+        "Attempts": 0,
+        "ChoiceNodes": 0,
+        "CompleteRows": 32,
+        "EvidenceRows": 32,
+        "FirstEvidence": null,
+        "Seeds": 0,
+        "Splits": 0,
+        "UnrunSeeds": 0
+      }
+    },
+    {
+      "Deserialize": {
+        "Bytes": {
+          "Max": 42128,
+          "Median": 42128,
+          "Min": 42128,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.2513,
+          "Median": 0.2337,
+          "Min": 0.2297,
+          "StdDev": 0.007108646646363659
+        },
+        "Name": "Existing response JSON parsing",
+        "PeakAfter": 349900800,
+        "PeakBefore": 349900800
+      },
+      "Id": "gear-small-8-summary",
+      "PreparedBattle": null,
+      "RequestBytes": 37307,
+      "ResponseBytes": 31847,
+      "Runtime": {
+        "Bytes": {
+          "Max": 8292296,
+          "Median": 8292296,
+          "Min": 8292296,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 28.8926,
+          "Median": 26.3953,
+          "Min": 22.456,
+          "StdDev": 2.320225046453571
+        },
+        "Name": "Runtime.Handle",
+        "PeakAfter": 349900800,
+        "PeakBefore": 349597696
+      },
+      "Serialize": {
+        "Bytes": {
+          "Max": 63720,
+          "Median": 63720,
+          "Min": 63720,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.6239,
+          "Median": 0.5768,
+          "Min": 0.4666,
+          "StdDev": 0.049450841391079636
+        },
+        "Name": "Prebuilt response JSON serialization",
+        "PeakAfter": 349900800,
+        "PeakBefore": 349900800
+      },
+      "Summary": {
+        "kind": "gear_optimization",
+        "slotProduct": "4",
+        "legalAssignments": 2,
+        "assignmentNodes": 5,
+        "isProvenOptimal": true,
+        "candidates": 2,
+        "untested": 0
+      },
+      "Work": {
+        "Attempts": 0,
+        "ChoiceNodes": 0,
+        "CompleteRows": 3,
+        "EvidenceRows": 3,
+        "FirstEvidence": null,
+        "Seeds": 0,
+        "Splits": 0,
+        "UnrunSeeds": 0
+      }
+    },
+    {
+      "Deserialize": {
+        "Bytes": {
+          "Max": 58768,
+          "Median": 58768,
+          "Min": 58768,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.5573,
+          "Median": 0.4206,
+          "Min": 0.3957,
+          "StdDev": 0.06232029784756749
+        },
+        "Name": "Existing response JSON parsing",
+        "PeakAfter": 350556160,
+        "PeakBefore": 350556160
+      },
+      "Id": "gear-large-16-summary",
+      "PreparedBattle": null,
+      "RequestBytes": 37473,
+      "ResponseBytes": 38096,
+      "Runtime": {
+        "Bytes": {
+          "Max": 35672432,
+          "Median": 35652568,
+          "Min": 35304040,
+          "StdDev": 160475.06641991518
+        },
+        "Collections": [
+          8,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 70.8722,
+          "Median": 66.0938,
+          "Min": 59.0512,
+          "StdDev": 4.9108445654199135
+        },
+        "Name": "Runtime.Handle",
+        "PeakAfter": 350556160,
+        "PeakBefore": 350277632
+      },
+      "Serialize": {
+        "Bytes": {
+          "Max": 76216,
+          "Median": 76216,
+          "Min": 76216,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.592,
+          "Median": 0.532,
+          "Min": 0.5299,
+          "StdDev": 0.027791228489442155
+        },
+        "Name": "Prebuilt response JSON serialization",
+        "PeakAfter": 350556160,
+        "PeakBefore": 350556160
+      },
+      "Summary": {
+        "kind": "gear_optimization",
+        "slotProduct": "16",
+        "legalAssignments": 6,
+        "assignmentNodes": 15,
+        "isProvenOptimal": true,
+        "candidates": 6,
+        "untested": 0
+      },
+      "Work": {
+        "Attempts": 0,
+        "ChoiceNodes": 0,
+        "CompleteRows": 7,
+        "EvidenceRows": 7,
+        "FirstEvidence": null,
+        "Seeds": 0,
+        "Splits": 0,
+        "UnrunSeeds": 0
+      }
+    },
+    {
+      "Deserialize": {
+        "Bytes": {
+          "Max": 12064,
+          "Median": 12064,
+          "Min": 12064,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.1213,
+          "Median": 0.1092,
+          "Min": 0.1083,
+          "StdDev": 0.004643069592208936
+        },
+        "Name": "Existing response JSON parsing",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Id": "party-small-8-summary",
+      "PreparedBattle": null,
+      "RequestBytes": 1424,
+      "ResponseBytes": 4986,
+      "Runtime": {
+        "Bytes": {
+          "Max": 2006424,
+          "Median": 2006424,
+          "Min": 2006424,
+          "StdDev": 0
+        },
+        "Collections": [
+          1,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 4.2214,
+          "Median": 3.2558,
+          "Min": 2.387,
+          "StdDev": 0.678867354320345
+        },
+        "Name": "Runtime.Handle",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Serialize": {
+        "Bytes": {
+          "Max": 10000,
+          "Median": 10000,
+          "Min": 10000,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.1214,
+          "Median": 0.0988,
+          "Min": 0.098,
+          "StdDev": 0.00861159240846452
+        },
+        "Name": "Prebuilt response JSON serialization",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Summary": {
+        "kind": "party_optimization",
+        "slotProduct": 4,
+        "legalAssignments": 2,
+        "isProvenOptimal": true,
+        "budgetExhausted": false,
+        "completedCount": 2,
+        "candidates": 2,
+        "untested": 0
+      },
+      "Work": {
+        "Attempts": 0,
+        "ChoiceNodes": 0,
+        "CompleteRows": 3,
+        "EvidenceRows": 3,
+        "FirstEvidence": null,
+        "Seeds": 0,
+        "Splits": 0,
+        "UnrunSeeds": 0
+      }
+    },
+    {
+      "Deserialize": {
+        "Bytes": {
+          "Max": 168688,
+          "Median": 168688,
+          "Min": 168688,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 1.8792,
+          "Median": 1.5462,
+          "Min": 1.5151,
+          "StdDev": 0.1308187896071727
+        },
+        "Name": "Existing response JSON parsing",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Id": "party-large-16-summary",
+      "PreparedBattle": null,
+      "RequestBytes": 3065,
+      "ResponseBytes": 68347,
+      "Runtime": {
+        "Bytes": {
+          "Max": 69482536,
+          "Median": 69071752,
+          "Min": 69064912,
+          "StdDev": 167192.5315078398
+        },
+        "Collections": [
+          31,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 83.3773,
+          "Median": 72.9356,
+          "Min": 69.5478,
+          "StdDev": 5.948274471322798
+        },
+        "Name": "Runtime.Handle",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Serialize": {
+        "Bytes": {
+          "Max": 136720,
+          "Median": 136720,
+          "Min": 136720,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.914,
+          "Median": 0.6702,
+          "Min": 0.6207,
+          "StdDev": 0.11637379020904598
+        },
+        "Name": "Prebuilt response JSON serialization",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Summary": {
+        "kind": "party_optimization",
+        "slotProduct": 64,
+        "legalAssignments": 56,
+        "isProvenOptimal": true,
+        "budgetExhausted": false,
+        "completedCount": 56,
+        "candidates": 56,
+        "untested": 0
+      },
+      "Work": {
+        "Attempts": 0,
+        "ChoiceNodes": 0,
+        "CompleteRows": 57,
+        "EvidenceRows": 57,
+        "FirstEvidence": null,
+        "Seeds": 0,
+        "Splits": 0,
+        "UnrunSeeds": 0
+      }
+    }
+  ],
+  "Policy": [
+    {
+      "AttemptBudget": 256,
+      "AttemptLimit": false,
+      "Attempts": 6,
+      "Complete": true,
+      "Cost": {
+        "Bytes": {
+          "Max": 105208,
+          "Median": 105208,
+          "Min": 105208,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.2933,
+          "Median": 0.1619,
+          "Min": 0.157,
+          "StdDev": 0.04990031491455168
+        },
+        "Name": "Expectiminimax.run",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Depth": 1,
+      "Nodes": 3,
+      "Proven": true,
+      "SelectedEvents": 12,
+      "SelectedLeaves": 1,
+      "Splits": 0,
+      "Unexplored": "{ numerator = 0\n  denominator = 1 }",
+      "Value": "Some { numerator = 100\n  denominator = 1 }"
+    },
+    {
+      "AttemptBudget": 256,
+      "AttemptLimit": false,
+      "Attempts": 16,
+      "Complete": true,
+      "Cost": {
+        "Bytes": {
+          "Max": 282544,
+          "Median": 282544,
+          "Min": 282544,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.5556,
+          "Median": 0.4591,
+          "Min": 0.43,
+          "StdDev": 0.04346559668563282
+        },
+        "Name": "Expectiminimax.run",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Depth": 2,
+      "Nodes": 6,
+      "Proven": true,
+      "SelectedEvents": 19,
+      "SelectedLeaves": 1,
+      "Splits": 1,
+      "Unexplored": "{ numerator = 0\n  denominator = 1 }",
+      "Value": "Some { numerator = 60\n  denominator = 1 }"
+    },
+    {
+      "AttemptBudget": 256,
+      "AttemptLimit": false,
+      "Attempts": 76,
+      "Complete": true,
+      "Cost": {
+        "Bytes": {
+          "Max": 1309080,
+          "Median": 1309080,
+          "Min": 1309080,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 2.156,
+          "Median": 1.6914,
+          "Min": 1.6561,
+          "StdDev": 0.1804377995981151
+        },
+        "Name": "Expectiminimax.run",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Depth": 4,
+      "Nodes": 30,
+      "Proven": true,
+      "SelectedEvents": 39,
+      "SelectedLeaves": 1,
+      "Splits": 1,
+      "Unexplored": "{ numerator = 0\n  denominator = 1 }",
+      "Value": "Some { numerator = 260\n  denominator = 1 }"
+    },
+    {
+      "AttemptBudget": 4,
+      "AttemptLimit": true,
+      "Attempts": 4,
+      "Complete": false,
+      "Cost": {
+        "Bytes": {
+          "Max": 74560,
+          "Median": 74560,
+          "Min": 74560,
+          "StdDev": 0
+        },
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": {
+          "Max": 0.2582,
+          "Median": 0.1242,
+          "Min": 0.1198,
+          "StdDev": 0.04991253778933133
+        },
+        "Name": "Expectiminimax.run",
+        "PeakAfter": 350605312,
+        "PeakBefore": 350605312
+      },
+      "Depth": 4,
+      "Nodes": 2,
+      "Proven": false,
+      "SelectedEvents": 0,
+      "SelectedLeaves": 1,
+      "Splits": 0,
+      "Unexplored": "{ numerator = 1\n  denominator = 1 }",
+      "Value": "None"
+    }
+  ],
+  "ProcessorCount": 4,
+  "Samples": 7,
+  "ServerGC": true,
+  "Warmup": 2
+}
