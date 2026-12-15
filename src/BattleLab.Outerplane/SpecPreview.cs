@@ -22,6 +22,7 @@ public static class SpecPreview
         var rows = new List<SpecPreviewRow> { Witness("equipped", equipped, original) };
 
         ItemInstance? selected = null;
+        ItemInstance[]? availableReplacement = null;
         if (swapItemId is { } uid)
         {
             if (!snapshot.Items.TryGetValue(uid, out selected) || selected.Kind != ItemKind.Equipment ||
@@ -32,6 +33,9 @@ public static class SpecPreview
                 .Append(selected).ToArray();
             var reassignment = SpecLoadout.Assess(tables, actor, replacement, snapshot, includeDisplayPower: true);
             rows.Add(Witness("reassignment", reassignment, replacement));
+            if (selected.EquippedTo is null && SpecGearSpace.IsOrdinarySlot(item.Slot)
+                && reassignment.Status == SpecLoadoutStatus.SnapshotInventory)
+                availableReplacement = replacement;
 
             if (previewAscension)
             {
@@ -55,12 +59,18 @@ public static class SpecPreview
         {
             var grown = actor with { Transcendence = projectedRank ?? actor.Transcendence };
             var level = projectedEffectiveLevel is { } number ? new LevelOverride(number, "hypothetical spec comparison") : null;
-            var check = SpecSpace.Validate(tables, grown, original, level);
-            var diagnostics = check.Diagnostics.Select(x => x.Code);
-            var rejected = check.Feasibility == SpecFeasibility.RejectedByCheckedRules;
-            var unknown = diagnostics.Any(x => x != "spec-acquisition-and-growth-not-proven");
-            rows.Add(Row("growth", rejected ? "RejectedByCheckedRules" : unknown ? "Undetermined" : "ConformsToCheckedRules",
-                rejected || unknown ? null : SpecLoadout.Project(tables, snapshot, grown, original, level, includeDisplayPower: true), original, diagnostics));
+            AddGrowth("growth", original);
+            if (availableReplacement is not null) AddGrowth("growth_reassignment", availableReplacement);
+
+            void AddGrowth(string kind, IReadOnlyList<ItemInstance> loadout)
+            {
+                var check = SpecSpace.Validate(tables, grown, loadout, level);
+                var diagnostics = check.Diagnostics.Select(x => x.Code);
+                var rejected = check.Feasibility == SpecFeasibility.RejectedByCheckedRules;
+                var unknown = diagnostics.Any(x => x != "spec-acquisition-and-growth-not-proven");
+                rows.Add(Row(kind, rejected ? "RejectedByCheckedRules" : unknown ? "Undetermined" : "ConformsToCheckedRules",
+                    rejected || unknown ? null : SpecLoadout.Project(tables, snapshot, grown, loadout, level, includeDisplayPower: true), loadout, diagnostics));
+            }
         }
         return new(position, actor.DefinitionId, actor.EffectiveDefinitionId, profile?.LevelCaps ?? [],
             profile?.Ranks ?? [], rows.AsReadOnly());

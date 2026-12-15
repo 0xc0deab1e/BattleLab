@@ -398,6 +398,12 @@ type RuntimeSession() =
                             | AnalysisProtocolError message -> fail "invalid_analysis" message
                             | :? ArgumentException as error -> fail "import_error" error.Message
                             | :? OverflowException as error -> fail "import_error" error.Message)
+                    | "evaluate_opponents" ->
+                        let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
+                        let scenario = checkScenario scenario
+                        measure "analysisMs" (fun () ->
+                            try HypothesisProtocol.run engineVersion validateDepth scenario assemble request
+                            with AnalysisProtocolError message -> fail "invalid_analysis" message)
                     | "optimize_party" ->
                         let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
                         let scenario = checkScenario scenario

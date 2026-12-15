@@ -1,0 +1,809 @@
+{
+    "base":  "b55d6487c81cd8314ca96979ae597ecc184deba9",
+    "runs":  [
+                 {
+                     "distribution":  "skew",
+                     "generation":  {
+                                        "aggregateMs":  260.27260000000007,
+                                        "battles":  1024,
+                                        "generationAndWriteMs":  12687.4841,
+                                        "os":  "Microsoft Windows NT 10.0.19045.0",
+                                        "peakBytes":  318750720,
+                                        "processors":  4,
+                                        "runtime":  "11.0.0"
+                                    },
+                     "comparison":  {
+                                        "battles":  1024,
+                                        "events":  101968,
+                                        "engine":  "93349cd14785cdc52982c828268e055e.c4bffdd4864d4025010485a15b04214a.8200943142cc5e6219ee8da492356ff0.69a60dbdae5db72c3ff95d8f4e79da38",
+                                        "content":  "db01-synthetic-v1",
+                                        "aggregate":  {
+                                                          "wins":  268,
+                                                          "modeled":  145634,
+                                                          "missingBattles":  511,
+                                                          "probeBattles":  511,
+                                                          "winsWithProbe":  34,
+                                                          "reachedDeath":  915
+                                                      },
+                                        "sourceHash":  "1fcba861f66ec4459e12ed7404d236bfeb6a4b16a33896794bfdce80b75a5018",
+                                        "queryHash":  "c6e8a018f6b8871ba7b4ae4276a1079c65b4ed6401305cdcf2d70c454b83d42b",
+                                        "json":  {
+                                                     "bytes":  114526462,
+                                                     "readMs":  960.7076000000002,
+                                                     "queryMs":  20.09069999999997,
+                                                     "rssBytes":  320561152
+                                                 },
+                                        "stateOnly":  {
+                                                          "snapshots":  {
+                                                                            "bytes":  56933037,
+                                                                            "loadMs":  528.3298999999997,
+                                                                            "restore":  {
+                                                                                            "ms":  563.0381999999995,
+                                                                                            "rssBytes":  590000128
+                                                                                        }
+                                                                        },
+                                                          "deltas":  {
+                                                                         "bytes":  51094171,
+                                                                         "loadMs":  759.6933000000004,
+                                                                         "restore":  {
+                                                                                         "ms":  471.34450000000015,
+                                                                                         "rssBytes":  641781760
+                                                                                     }
+                                                                     }
+                                                      },
+                                        "normalized":  {
+                                                           "bytes":  130985984,
+                                                           "loadMs":  2217.7420999999995,
+                                                           "queryMs":  260.73369999999977,
+                                                           "restoreMs":  2895.976200000001,
+                                                           "rssBytes":  {
+                                                                            "load":  646344704,
+                                                                            "query":  646651904,
+                                                                            "restore":  752959488
+                                                                        },
+                                                           "plan":  [
+                                                                        "CO-ROUTINE facts",
+                                                                        "MATERIALIZE deaths",
+                                                                        "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                        "SCAN b",
+                                                                        "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                        "BLOOM FILTER ON d (battle=?)",
+                                                                        "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                        "USE TEMP B-TREE FOR GROUP BY",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "SCAN facts",
+                                                                        "USE TEMP B-TREE FOR ORDER BY"
+                                                                    ]
+                                                       },
+                                        "eventFlat":  {
+                                                          "bytes":  131051520,
+                                                          "loadMs":  1993.9714999999997,
+                                                          "queryMs":  369.5491000000002,
+                                                          "restoreMs":  2834.9239,
+                                                          "rssBytes":  {
+                                                                           "load":  783474688,
+                                                                           "query":  783765504,
+                                                                           "restore":  881037312
+                                                                       },
+                                                          "plan":  [
+                                                                       "CO-ROUTINE facts",
+                                                                       "CO-ROUTINE b",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "MATERIALIZE deaths",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "SCAN b",
+                                                                       "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                       "BLOOM FILTER ON d (battle=?)",
+                                                                       "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                       "USE TEMP B-TREE FOR GROUP BY",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "SCAN facts",
+                                                                       "USE TEMP B-TREE FOR ORDER BY"
+                                                                   ]
+                                                      },
+                                        "columns":  {
+                                                        "bytes":  114581532,
+                                                        "loadMs":  2159.1476000000002,
+                                                        "readMs":  1158.7416999999987,
+                                                        "queryMs":  2.0125000000007276,
+                                                        "rssBytes":  1100177408
+                                                    },
+                                        "duckdb":  {
+                                                       "version":  "v2.0.1",
+                                                       "duckdb":  {
+                                                                      "bytes":  25178112,
+                                                                      "loadMs":  3301.084899999998,
+                                                                      "rssLoad":  1393938432,
+                                                                      "queryMs":  80.98349999999846,
+                                                                      "restoreMs":  1712.6189999999988,
+                                                                      "rssBytes":  1229205504
+                                                                  },
+                                                       "parquet":  {
+                                                                       "bytes":  764572,
+                                                                       "writeFromDuckdbMs":  340.2716999999975,
+                                                                       "queryMs":  132.66439999999784,
+                                                                       "restoreMs":  2316.6781999999985,
+                                                                       "rssBytes":  1483239424
+                                                                   }
+                                                   },
+                                        "environment":  {
+                                                            "node":  "v24.12.0",
+                                                            "cpu":  "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+                                                            "os":  "win32 10.0.19045"
+                                                        }
+                                    }
+                 },
+                 {
+                     "distribution":  "skew",
+                     "generation":  {
+                                        "aggregateMs":  133.70010000000002,
+                                        "battles":  256,
+                                        "generationAndWriteMs":  6297.7399,
+                                        "os":  "Microsoft Windows NT 10.0.19045.0",
+                                        "peakBytes":  313511936,
+                                        "processors":  4,
+                                        "runtime":  "11.0.0"
+                                    },
+                     "comparison":  {
+                                        "battles":  256,
+                                        "events":  25523,
+                                        "engine":  "93349cd14785cdc52982c828268e055e.c4bffdd4864d4025010485a15b04214a.8200943142cc5e6219ee8da492356ff0.69a60dbdae5db72c3ff95d8f4e79da38",
+                                        "content":  "db01-synthetic-v1",
+                                        "aggregate":  {
+                                                          "wins":  63,
+                                                          "modeled":  36241,
+                                                          "missingBattles":  127,
+                                                          "probeBattles":  127,
+                                                          "winsWithProbe":  9,
+                                                          "reachedDeath":  226
+                                                      },
+                                        "sourceHash":  "d602fb0622db9c2b0667de02a1627250542df8c852142a7a868830908e9ea1ac",
+                                        "queryHash":  "3da4ab3c213366087b8b1cfbb4418cca740aa01176b8542547da3591408488ee",
+                                        "json":  {
+                                                     "bytes":  28661565,
+                                                     "readMs":  249.1312,
+                                                     "queryMs":  29.741299999999967,
+                                                     "rssBytes":  135860224
+                                                 },
+                                        "stateOnly":  {
+                                                          "snapshots":  {
+                                                                            "bytes":  14254203,
+                                                                            "loadMs":  74.25279999999998,
+                                                                            "restore":  {
+                                                                                            "ms":  139.0227,
+                                                                                            "rssBytes":  278736896
+                                                                                        }
+                                                                        },
+                                                          "deltas":  {
+                                                                         "bytes":  12804964,
+                                                                         "loadMs":  170.15319999999997,
+                                                                         "restore":  {
+                                                                                         "ms":  128.26800000000003,
+                                                                                         "rssBytes":  261943296
+                                                                                     }
+                                                                     }
+                                                      },
+                                        "normalized":  {
+                                                           "bytes":  32681984,
+                                                           "loadMs":  526.0915,
+                                                           "queryMs":  66.62429999999995,
+                                                           "restoreMs":  876.1033000000002,
+                                                           "rssBytes":  {
+                                                                            "load":  312426496,
+                                                                            "query":  313782272,
+                                                                            "restore":  299388928
+                                                                        },
+                                                           "plan":  [
+                                                                        "CO-ROUTINE facts",
+                                                                        "MATERIALIZE deaths",
+                                                                        "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                        "SCAN b",
+                                                                        "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                        "BLOOM FILTER ON d (battle=?)",
+                                                                        "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                        "USE TEMP B-TREE FOR GROUP BY",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "SCAN facts",
+                                                                        "USE TEMP B-TREE FOR ORDER BY"
+                                                                    ]
+                                                       },
+                                        "eventFlat":  {
+                                                          "bytes":  32722944,
+                                                          "loadMs":  567.9151000000002,
+                                                          "queryMs":  66.13850000000002,
+                                                          "restoreMs":  734.9254000000001,
+                                                          "rssBytes":  {
+                                                                           "load":  277643264,
+                                                                           "query":  278294528,
+                                                                           "restore":  276951040
+                                                                       },
+                                                          "plan":  [
+                                                                       "CO-ROUTINE facts",
+                                                                       "CO-ROUTINE b",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "MATERIALIZE deaths",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "SCAN b",
+                                                                       "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                       "BLOOM FILTER ON d (battle=?)",
+                                                                       "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                       "USE TEMP B-TREE FOR GROUP BY",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "SCAN facts",
+                                                                       "USE TEMP B-TREE FOR ORDER BY"
+                                                                   ]
+                                                      },
+                                        "columns":  {
+                                                        "bytes":  28675328,
+                                                        "loadMs":  219.78880000000026,
+                                                        "readMs":  298.1972999999998,
+                                                        "queryMs":  1.2399999999997817,
+                                                        "rssBytes":  335048704
+                                                    },
+                                        "duckdb":  {
+                                                       "version":  "v2.0.1",
+                                                       "duckdb":  {
+                                                                      "bytes":  6828032,
+                                                                      "loadMs":  882.0036,
+                                                                      "rssLoad":  436596736,
+                                                                      "queryMs":  28.021099999999933,
+                                                                      "restoreMs":  399.66340000000037,
+                                                                      "rssBytes":  500961280
+                                                                  },
+                                                       "parquet":  {
+                                                                       "bytes":  208455,
+                                                                       "writeFromDuckdbMs":  94.75500000000011,
+                                                                       "queryMs":  35.24089999999978,
+                                                                       "restoreMs":  372.15380000000005,
+                                                                       "rssBytes":  540168192
+                                                                   }
+                                                   },
+                                        "environment":  {
+                                                            "node":  "v24.12.0",
+                                                            "cpu":  "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+                                                            "os":  "win32 10.0.19045"
+                                                        }
+                                    }
+                 },
+                 {
+                     "distribution":  "skew",
+                     "generation":  {
+                                        "aggregateMs":  15.8062,
+                                        "battles":  32,
+                                        "generationAndWriteMs":  1331.9185,
+                                        "os":  "Microsoft Windows NT 10.0.19045.0",
+                                        "peakBytes":  262823936,
+                                        "processors":  4,
+                                        "runtime":  "11.0.0"
+                                    },
+                     "comparison":  {
+                                        "battles":  32,
+                                        "events":  3177,
+                                        "engine":  "93349cd14785cdc52982c828268e055e.c4bffdd4864d4025010485a15b04214a.8200943142cc5e6219ee8da492356ff0.69a60dbdae5db72c3ff95d8f4e79da38",
+                                        "content":  "db01-synthetic-v1",
+                                        "aggregate":  {
+                                                          "wins":  4,
+                                                          "modeled":  4361,
+                                                          "missingBattles":  15,
+                                                          "probeBattles":  15,
+                                                          "winsWithProbe":  1,
+                                                          "reachedDeath":  25
+                                                      },
+                                        "sourceHash":  "049bd246218001d643ce2c9d78e4904f22f382fbfc911f3611d5dd9806d66fe2",
+                                        "queryHash":  "6d02b6f2589fad4eb22cf325e788ff2bf533805c2b8fc72385171ac9267d4c03",
+                                        "json":  {
+                                                     "bytes":  3558722,
+                                                     "readMs":  32.937,
+                                                     "queryMs":  1.4027999999999992,
+                                                     "rssBytes":  46825472
+                                                 },
+                                        "stateOnly":  {
+                                                          "snapshots":  {
+                                                                            "bytes":  1776090,
+                                                                            "loadMs":  10.467600000000004,
+                                                                            "restore":  {
+                                                                                            "ms":  18.892300000000006,
+                                                                                            "rssBytes":  62271488
+                                                                                        }
+                                                                        },
+                                                          "deltas":  {
+                                                                         "bytes":  1592532,
+                                                                         "loadMs":  21.79740000000001,
+                                                                         "restore":  {
+                                                                                         "ms":  16.986799999999988,
+                                                                                         "rssBytes":  67207168
+                                                                                     }
+                                                                     }
+                                                      },
+                                        "normalized":  {
+                                                           "bytes":  4071424,
+                                                           "loadMs":  263.52469999999994,
+                                                           "queryMs":  7.768899999999974,
+                                                           "restoreMs":  91.4511,
+                                                           "rssBytes":  {
+                                                                            "load":  70995968,
+                                                                            "query":  70975488,
+                                                                            "restore":  75329536
+                                                                        },
+                                                           "plan":  [
+                                                                        "CO-ROUTINE facts",
+                                                                        "MATERIALIZE deaths",
+                                                                        "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                        "SCAN b",
+                                                                        "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                        "BLOOM FILTER ON d (battle=?)",
+                                                                        "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                        "USE TEMP B-TREE FOR GROUP BY",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "SCAN facts",
+                                                                        "USE TEMP B-TREE FOR ORDER BY"
+                                                                    ]
+                                                       },
+                                        "eventFlat":  {
+                                                          "bytes":  4079616,
+                                                          "loadMs":  113.5367,
+                                                          "queryMs":  6.454299999999989,
+                                                          "restoreMs":  92.5326,
+                                                          "rssBytes":  {
+                                                                           "load":  89681920,
+                                                                           "query":  89571328,
+                                                                           "restore":  92893184
+                                                                       },
+                                                          "plan":  [
+                                                                       "CO-ROUTINE facts",
+                                                                       "CO-ROUTINE b",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "MATERIALIZE deaths",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "SCAN b",
+                                                                       "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                       "BLOOM FILTER ON d (battle=?)",
+                                                                       "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                       "USE TEMP B-TREE FOR GROUP BY",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "SCAN facts",
+                                                                       "USE TEMP B-TREE FOR ORDER BY"
+                                                                   ]
+                                                      },
+                                        "columns":  {
+                                                        "bytes":  3560492,
+                                                        "loadMs":  21.118100000000027,
+                                                        "readMs":  36.797500000000014,
+                                                        "queryMs":  0.3390000000000555,
+                                                        "rssBytes":  105177088
+                                                    },
+                                        "duckdb":  {
+                                                       "version":  "v2.0.1",
+                                                       "duckdb":  {
+                                                                      "bytes":  1585152,
+                                                                      "loadMs":  154.82150000000001,
+                                                                      "rssLoad":  126033920,
+                                                                      "queryMs":  18.594100000000026,
+                                                                      "restoreMs":  66.83280000000013,
+                                                                      "rssBytes":  130527232
+                                                                  },
+                                                       "parquet":  {
+                                                                       "bytes":  38416,
+                                                                       "writeFromDuckdbMs":  39.709299999999985,
+                                                                       "queryMs":  24.94230000000016,
+                                                                       "restoreMs":  67.7509,
+                                                                       "rssBytes":  157097984
+                                                                   }
+                                                   },
+                                        "environment":  {
+                                                            "node":  "v24.12.0",
+                                                            "cpu":  "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+                                                            "os":  "win32 10.0.19045"
+                                                        }
+                                    }
+                 },
+                 {
+                     "distribution":  "uniform",
+                     "generation":  {
+                                        "aggregateMs":  237.99029999999993,
+                                        "battles":  1024,
+                                        "generationAndWriteMs":  14170.8132,
+                                        "os":  "Microsoft Windows NT 10.0.19045.0",
+                                        "peakBytes":  321699840,
+                                        "processors":  4,
+                                        "runtime":  "11.0.0"
+                                    },
+                     "comparison":  {
+                                        "battles":  1024,
+                                        "events":  106262,
+                                        "engine":  "93349cd14785cdc52982c828268e055e.c4bffdd4864d4025010485a15b04214a.8200943142cc5e6219ee8da492356ff0.69a60dbdae5db72c3ff95d8f4e79da38",
+                                        "content":  "db01-synthetic-v1",
+                                        "aggregate":  {
+                                                          "wins":  346,
+                                                          "modeled":  145861,
+                                                          "missingBattles":  341,
+                                                          "probeBattles":  341,
+                                                          "winsWithProbe":  170,
+                                                          "reachedDeath":  916
+                                                      },
+                                        "sourceHash":  "fbd16948746f79fca4f71f8880b71faaecf231d6d1489a62bdd912043db06575",
+                                        "queryHash":  "0ff98b796751d81dafc79fb99521369e7254a543680dbc81c59f2180a47cfeab",
+                                        "json":  {
+                                                     "bytes":  144097000,
+                                                     "readMs":  1381.9593,
+                                                     "queryMs":  19.462099999999964,
+                                                     "rssBytes":  454643712
+                                                 },
+                                        "stateOnly":  {
+                                                          "snapshots":  {
+                                                                            "bytes":  76200118,
+                                                                            "loadMs":  608.3877000000002,
+                                                                            "restore":  {
+                                                                                            "ms":  780.2981,
+                                                                                            "rssBytes":  749629440
+                                                                                        }
+                                                                        },
+                                                          "deltas":  {
+                                                                         "bytes":  64637380,
+                                                                         "loadMs":  988.2030999999997,
+                                                                         "restore":  {
+                                                                                         "ms":  741.3279999999995,
+                                                                                         "rssBytes":  854966272
+                                                                                     }
+                                                                     }
+                                                      },
+                                        "normalized":  {
+                                                           "bytes":  174559232,
+                                                           "loadMs":  3762.585,
+                                                           "queryMs":  264.6893,
+                                                           "restoreMs":  3425.3274,
+                                                           "rssBytes":  {
+                                                                            "load":  860278784,
+                                                                            "query":  860393472,
+                                                                            "restore":  988889088
+                                                                        },
+                                                           "plan":  [
+                                                                        "CO-ROUTINE facts",
+                                                                        "MATERIALIZE deaths",
+                                                                        "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                        "SCAN b",
+                                                                        "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                        "BLOOM FILTER ON d (battle=?)",
+                                                                        "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                        "USE TEMP B-TREE FOR GROUP BY",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "SCAN facts",
+                                                                        "USE TEMP B-TREE FOR ORDER BY"
+                                                                    ]
+                                                       },
+                                        "eventFlat":  {
+                                                          "bytes":  174780416,
+                                                          "loadMs":  2585.163199999999,
+                                                          "queryMs":  337.7656999999999,
+                                                          "restoreMs":  3556.6276,
+                                                          "rssBytes":  {
+                                                                           "load":  1027424256,
+                                                                           "query":  1027502080,
+                                                                           "restore":  1156956160
+                                                                       },
+                                                          "plan":  [
+                                                                       "CO-ROUTINE facts",
+                                                                       "CO-ROUTINE b",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "MATERIALIZE deaths",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "SCAN b",
+                                                                       "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                       "BLOOM FILTER ON d (battle=?)",
+                                                                       "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                       "USE TEMP B-TREE FOR GROUP BY",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "SCAN facts",
+                                                                       "USE TEMP B-TREE FOR ORDER BY"
+                                                                   ]
+                                                      },
+                                        "columns":  {
+                                                        "bytes":  144152928,
+                                                        "loadMs":  3712.9755000000005,
+                                                        "readMs":  1887.094000000001,
+                                                        "queryMs":  2.124500000001717,
+                                                        "rssBytes":  1050120192
+                                                    },
+                                        "duckdb":  {
+                                                       "version":  "v2.0.1",
+                                                       "duckdb":  {
+                                                                      "bytes":  31731712,
+                                                                      "loadMs":  5521.2486999999965,
+                                                                      "rssLoad":  1004761088,
+                                                                      "queryMs":  86.94789999999921,
+                                                                      "restoreMs":  2065.832699999999,
+                                                                      "rssBytes":  1407700992
+                                                                  },
+                                                       "parquet":  {
+                                                                       "bytes":  711543,
+                                                                       "writeFromDuckdbMs":  374.86820000000444,
+                                                                       "queryMs":  85.16010000000097,
+                                                                       "restoreMs":  2116.5815999999977,
+                                                                       "rssBytes":  1977171968
+                                                                   }
+                                                   },
+                                        "environment":  {
+                                                            "node":  "v24.12.0",
+                                                            "cpu":  "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+                                                            "os":  "win32 10.0.19045"
+                                                        }
+                                    }
+                 },
+                 {
+                     "distribution":  "uniform",
+                     "generation":  {
+                                        "aggregateMs":  133.0396,
+                                        "battles":  256,
+                                        "generationAndWriteMs":  8190.6191,
+                                        "os":  "Microsoft Windows NT 10.0.19045.0",
+                                        "peakBytes":  326270976,
+                                        "processors":  4,
+                                        "runtime":  "11.0.0"
+                                    },
+                     "comparison":  {
+                                        "battles":  256,
+                                        "events":  26653,
+                                        "engine":  "93349cd14785cdc52982c828268e055e.c4bffdd4864d4025010485a15b04214a.8200943142cc5e6219ee8da492356ff0.69a60dbdae5db72c3ff95d8f4e79da38",
+                                        "content":  "db01-synthetic-v1",
+                                        "aggregate":  {
+                                                          "wins":  81,
+                                                          "modeled":  36389,
+                                                          "missingBattles":  85,
+                                                          "probeBattles":  85,
+                                                          "winsWithProbe":  42,
+                                                          "reachedDeath":  225
+                                                      },
+                                        "sourceHash":  "e4ad67add855b74edbd12757ad02466eb2c5a1ab91c14209995e281745d5a09f",
+                                        "queryHash":  "8faffbf9bd04e886462353a2ae747d104c890f22619433c239965ffa51265228",
+                                        "json":  {
+                                                     "bytes":  36123307,
+                                                     "readMs":  316.4868,
+                                                     "queryMs":  6.065899999999999,
+                                                     "rssBytes":  143351808
+                                                 },
+                                        "stateOnly":  {
+                                                          "snapshots":  {
+                                                                            "bytes":  19108409,
+                                                                            "loadMs":  110.85680000000002,
+                                                                            "restore":  {
+                                                                                            "ms":  191.14339999999993,
+                                                                                            "rssBytes":  321429504
+                                                                                        }
+                                                                        },
+                                                          "deltas":  {
+                                                                         "bytes":  16221083,
+                                                                         "loadMs":  223.7270000000001,
+                                                                         "restore":  {
+                                                                                         "ms":  161.2661999999998,
+                                                                                         "rssBytes":  321568768
+                                                                                     }
+                                                                     }
+                                                      },
+                                        "normalized":  {
+                                                           "bytes":  43671552,
+                                                           "loadMs":  621.2421999999997,
+                                                           "queryMs":  63.29919999999993,
+                                                           "restoreMs":  878.3654000000001,
+                                                           "rssBytes":  {
+                                                                            "load":  321093632,
+                                                                            "query":  320249856,
+                                                                            "restore":  331902976
+                                                                        },
+                                                           "plan":  [
+                                                                        "CO-ROUTINE facts",
+                                                                        "MATERIALIZE deaths",
+                                                                        "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                        "SCAN b",
+                                                                        "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                        "BLOOM FILTER ON d (battle=?)",
+                                                                        "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                        "USE TEMP B-TREE FOR GROUP BY",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "SCAN facts",
+                                                                        "USE TEMP B-TREE FOR ORDER BY"
+                                                                    ]
+                                                       },
+                                        "eventFlat":  {
+                                                          "bytes":  43728896,
+                                                          "loadMs":  609.0086999999999,
+                                                          "queryMs":  71.75220000000081,
+                                                          "restoreMs":  822.2853000000005,
+                                                          "rssBytes":  {
+                                                                           "load":  299864064,
+                                                                           "query":  298934272,
+                                                                           "restore":  299298816
+                                                                       },
+                                                          "plan":  [
+                                                                       "CO-ROUTINE facts",
+                                                                       "CO-ROUTINE b",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "MATERIALIZE deaths",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "SCAN b",
+                                                                       "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                       "BLOOM FILTER ON d (battle=?)",
+                                                                       "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                       "USE TEMP B-TREE FOR GROUP BY",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "SCAN facts",
+                                                                       "USE TEMP B-TREE FOR ORDER BY"
+                                                                   ]
+                                                      },
+                                        "columns":  {
+                                                        "bytes":  36137285,
+                                                        "loadMs":  262.8653999999997,
+                                                        "readMs":  359.8849,
+                                                        "queryMs":  1.246299999999792,
+                                                        "rssBytes":  372649984
+                                                    },
+                                        "duckdb":  {
+                                                       "version":  "v2.0.1",
+                                                       "duckdb":  {
+                                                                      "bytes":  8663040,
+                                                                      "loadMs":  1079.4926000000005,
+                                                                      "rssLoad":  482869248,
+                                                                      "queryMs":  30.472399999999652,
+                                                                      "restoreMs":  467.40289999999914,
+                                                                      "rssBytes":  560881664
+                                                                  },
+                                                       "parquet":  {
+                                                                       "bytes":  196353,
+                                                                       "writeFromDuckdbMs":  128.2440000000006,
+                                                                       "queryMs":  33.99780000000101,
+                                                                       "restoreMs":  493.27269999999953,
+                                                                       "rssBytes":  607600640
+                                                                   }
+                                                   },
+                                        "environment":  {
+                                                            "node":  "v24.12.0",
+                                                            "cpu":  "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+                                                            "os":  "win32 10.0.19045"
+                                                        }
+                                    }
+                 },
+                 {
+                     "distribution":  "uniform",
+                     "generation":  {
+                                        "aggregateMs":  16.0626,
+                                        "battles":  32,
+                                        "generationAndWriteMs":  1326.5455,
+                                        "os":  "Microsoft Windows NT 10.0.19045.0",
+                                        "peakBytes":  309329920,
+                                        "processors":  4,
+                                        "runtime":  "11.0.0"
+                                    },
+                     "comparison":  {
+                                        "battles":  32,
+                                        "events":  3336,
+                                        "engine":  "93349cd14785cdc52982c828268e055e.c4bffdd4864d4025010485a15b04214a.8200943142cc5e6219ee8da492356ff0.69a60dbdae5db72c3ff95d8f4e79da38",
+                                        "content":  "db01-synthetic-v1",
+                                        "aggregate":  {
+                                                          "wins":  9,
+                                                          "modeled":  4462,
+                                                          "missingBattles":  10,
+                                                          "probeBattles":  10,
+                                                          "winsWithProbe":  5,
+                                                          "reachedDeath":  26
+                                                      },
+                                        "sourceHash":  "2f42eab08735bce4bc7663219128e625c2657c0d1e27b5b23fa04517f5ce5916",
+                                        "queryHash":  "476a6ea9426f974ddef921c030edaa35c2d8618319e7b5f7425652a53a2bc5df",
+                                        "json":  {
+                                                     "bytes":  4518804,
+                                                     "readMs":  35.268899999999995,
+                                                     "queryMs":  1.3033999999999963,
+                                                     "rssBytes":  48877568
+                                                 },
+                                        "stateOnly":  {
+                                                          "snapshots":  {
+                                                                            "bytes":  2394071,
+                                                                            "loadMs":  15.612200000000001,
+                                                                            "restore":  {
+                                                                                            "ms":  23.3219,
+                                                                                            "rssBytes":  74371072
+                                                                                        }
+                                                                        },
+                                                          "deltas":  {
+                                                                         "bytes":  2039230,
+                                                                         "loadMs":  27.481199999999973,
+                                                                         "restore":  {
+                                                                                         "ms":  23.400000000000006,
+                                                                                         "rssBytes":  73146368
+                                                                                     }
+                                                                     }
+                                                      },
+                                        "normalized":  {
+                                                           "bytes":  5472256,
+                                                           "loadMs":  99.54549999999995,
+                                                           "queryMs":  8.511699999999962,
+                                                           "restoreMs":  104.89760000000001,
+                                                           "rssBytes":  {
+                                                                            "load":  79544320,
+                                                                            "query":  79355904,
+                                                                            "restore":  81051648
+                                                                        },
+                                                           "plan":  [
+                                                                        "CO-ROUTINE facts",
+                                                                        "MATERIALIZE deaths",
+                                                                        "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                        "SCAN b",
+                                                                        "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                        "BLOOM FILTER ON d (battle=?)",
+                                                                        "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                        "USE TEMP B-TREE FOR GROUP BY",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                        "SCAN facts",
+                                                                        "USE TEMP B-TREE FOR ORDER BY"
+                                                                    ]
+                                                       },
+                                        "eventFlat":  {
+                                                          "bytes":  5480448,
+                                                          "loadMs":  99.04599999999994,
+                                                          "queryMs":  8.586500000000001,
+                                                          "restoreMs":  102.22220000000004,
+                                                          "rssBytes":  {
+                                                                           "load":  99938304,
+                                                                           "query":  99426304,
+                                                                           "restore":  103596032
+                                                                       },
+                                                          "plan":  [
+                                                                       "CO-ROUTINE facts",
+                                                                       "CO-ROUTINE b",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "MATERIALIZE deaths",
+                                                                       "SCAN events USING INDEX sqlite_autoindex_events_1",
+                                                                       "SCAN b",
+                                                                       "SEARCH e USING INDEX events_by_frame (battle=?) LEFT-JOIN",
+                                                                       "BLOOM FILTER ON d (battle=?)",
+                                                                       "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN",
+                                                                       "USE TEMP B-TREE FOR GROUP BY",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "USE TEMP B-TREE FOR group_concat(ORDER BY)",
+                                                                       "SCAN facts",
+                                                                       "USE TEMP B-TREE FOR ORDER BY"
+                                                                   ]
+                                                      },
+                                        "columns":  {
+                                                        "bytes":  4520612,
+                                                        "loadMs":  27.432700000000068,
+                                                        "readMs":  61.784599999999955,
+                                                        "queryMs":  0.31100000000003547,
+                                                        "rssBytes":  98603008
+                                                    },
+                                        "duckdb":  {
+                                                       "version":  "v2.0.1",
+                                                       "duckdb":  {
+                                                                      "bytes":  1847296,
+                                                                      "loadMs":  141.10860000000002,
+                                                                      "rssLoad":  147759104,
+                                                                      "queryMs":  16.81880000000001,
+                                                                      "restoreMs":  61.70460000000003,
+                                                                      "rssBytes":  175136768
+                                                                  },
+                                                       "parquet":  {
+                                                                       "bytes":  38205,
+                                                                       "writeFromDuckdbMs":  30.417999999999893,
+                                                                       "queryMs":  20.43809999999985,
+                                                                       "restoreMs":  71.25570000000016,
+                                                                       "rssBytes":  176533504
+                                                                   }
+                                                   },
+                                        "environment":  {
+                                                            "node":  "v24.12.0",
+                                                            "cpu":  "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+                                                            "os":  "win32 10.0.19045"
+                                                        }
+                                    }
+                 }
+             ]
+}

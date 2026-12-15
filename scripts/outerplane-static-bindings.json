@@ -95,6 +95,127 @@
       ],
       "sourceContextSha256": "503211e726b84bc8800d5b3d4dee72cab119537215c63a7565ec15b5b8d33969",
       "dslSha256": "68fffbd6f7015f988ee206ff4678bd93102174b8f1d82419bdecb93d1133e3a8"
+    },
+    {
+      "basis": "GV1.11.802 a7143c1: Aer S1 selected base attack and inherited level coefficients; no assist chance or D5 WG approved.",
+      "contentId": "outerplane/aer",
+      "dslSha256": "cfeed176fcbf431c8b6fe4612927b7b7f275724c0af6a31d3154f0527a6541cb",
+      "guardPublicSkill": true,
+      "heroId": "2000055",
+      "operands": [
+        {
+          "dslLine": 8,
+          "min": 1,
+          "offset": 390,
+          "sourcePaths": [
+            "/levels/1/damageFactor"
+          ]
+        },
+        {
+          "dslLine": 13,
+          "min": 1,
+          "offset": 728,
+          "sourcePaths": [
+            "/levels/2/damageFactor",
+            "/levels/3/damageFactor"
+          ]
+        },
+        {
+          "dslLine": 17,
+          "min": 1,
+          "offset": 1086,
+          "sourcePaths": [
+            "/levels/4/damageFactor"
+          ]
+        },
+        {
+          "dslLine": 17,
+          "min": 1,
+          "offset": 1210,
+          "sourcePaths": [
+            "/levels/5/damageFactor"
+          ]
+        }
+      ],
+      "sourceContextSha256": "e05ae8060c58b1f2c20fd41d73b70783cd9441c3e41a086c4a7c63ec9756f765",
+      "sourceId": "5501",
+      "sourceSlot": 1,
+      "table": "skills"
+    },
+    {
+      "basis": "GV1.11.802 a7143c1: Aer S2 regular cooldown and source-wg contact only, and costs for existing B1/B2/B3. No variant damage, gear, or AP grants approved.",
+      "contentId": "outerplane/aer",
+      "dslSha256": "cfeed176fcbf431c8b6fe4612927b7b7f275724c0af6a31d3154f0527a6541cb",
+      "guardPublicSkill": true,
+      "heroId": "2000055",
+      "operands": [
+        {
+          "dslLine": 21,
+          "min": 0,
+          "offset": 1500,
+          "sourcePaths": [
+            "/levels/1/cool",
+            "/levels/2/cool"
+          ]
+        },
+        {
+          "dslLine": 28,
+          "min": 0,
+          "offset": 2497,
+          "sourcePaths": [
+            "/levels/3/cool",
+            "/levels/4/cool",
+            "/levels/5/cool"
+          ]
+        },
+        {
+          "dslLine": 27,
+          "min": 1,
+          "offset": 2469,
+          "sourcePaths": [
+            "/levels/2/wgReduce",
+            "/levels/3/wgReduce",
+            "/levels/4/wgReduce",
+            "/levels/5/wgReduce"
+          ]
+        },
+        {
+          "dslLine": 35,
+          "min": 1,
+          "offset": 3866,
+          "sourcePaths": [
+            "/levels/1/wgReduce"
+          ]
+        },
+        {
+          "dslLine": 31,
+          "min": 1,
+          "offset": 3698,
+          "sourcePaths": [
+            "/burstAP/0"
+          ]
+        },
+        {
+          "dslLine": 32,
+          "min": 1,
+          "offset": 3716,
+          "sourcePaths": [
+            "/burstAP/1"
+          ]
+        },
+        {
+          "dslLine": 33,
+          "min": 1,
+          "offset": 3735,
+          "sourcePaths": [
+            "/burstAP/2"
+          ]
+        }
+      ],
+      "sourceContextSha256": "398edfdd4859446e447822643fa22ea51b0b194055a1c0aae554df405c321f9e",
+      "sourceId": "5502",
+      "sourceSlot": 2,
+      "table": "skills"
     }
   ]
 }

@@ -43,6 +43,18 @@ try {
     await field('기프티 홀리데이 강화').selectOption('5');
     await field('대안 이름',panel).fill('6성 + 궁극기 Lv5');
     await button('현재 캐릭터를 대안에 담기',panel).click();
+    await field('가상 교체 캐릭터',panel).selectOption('aer');
+    await button('가상 교체 설정',panel).click();
+    await panel.getByText(/가상 교체는 계정 장비를 옮기지 않습니다/).waitFor();
+    await field('대안 이름',panel).fill('아에르 가상 확보');
+    await button('현재 캐릭터를 대안에 담기',panel).click();
+    await panel.getByRole('alert').getByText(/스킬이 없습니다/).waitFor();
+    await page.getByText('일괄 실행용 행동 계획 3개', {exact:true}).click();
+    await field('행동 1 스킬').fill('gone-surfing');
+    await field('행동 2 스킬').fill('to-the-beach');
+    await field('행동 2 대상').fill('foe');
+    await field('행동 3 스킬').fill('whatever');
+    await button('현재 캐릭터를 대안에 담기',panel).click();
     await button('같은 조건으로 전투 비교',panel).click();
     const results = panel.getByRole('region',{name:'성장 전투 비교 결과'});
     await results.waitFor();
@@ -50,11 +62,13 @@ try {
         name:await row.locator('th').innerText(),
         damage:Number((await row.locator('td').nth(1).innerText()).replaceAll(',','')),
     }));
-    const [baseline, six, sixLv5] = await Promise.all(outputs);
+    const [baseline, six, sixLv5, aer] = await Promise.all(outputs);
     assert(baseline.damage > 0);
     assert(six.damage > baseline.damage, JSON.stringify({baseline,six}));
     assert(sixLv5.damage > six.damage, JSON.stringify({six,sixLv5}));
-    await button('기준과 A/B 비교',results).first().click();
+    assert(aer.name.includes('아에르 가상 확보') && aer.name.includes('가상 전투 설정'));
+    assert(aer.damage > 0 && aer.damage !== baseline.damage, JSON.stringify(aer));
+    await button('기준과 A/B 비교',results).last().click();
     await page.getByText('최초 행동 순서 차이:',{exact:false}).waitFor();
-    console.log(JSON.stringify({baseline,six,sixLv5}));
+    console.log(JSON.stringify({baseline,six,sixLv5,aer}));
 } finally { await browser?.close(); await host.close(); }

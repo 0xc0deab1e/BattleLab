@@ -17,7 +17,8 @@ export const specStatuses = {
 } satisfies Record<Row['status'], string>;
 const kinds = {
     equipped: '현재 장착', reassignment: '선택 장비 재배정',
-    ascension: '선택 장비 특이점 활성화', growth: '가상 캐릭터 성장'
+    ascension: '선택 장비 특이점 활성화', growth: '가상 캐릭터 성장',
+    growth_reassignment: '가상 성장 + 미장착 일반 장비 교체'
 };
 const axes = [['speed', '속도'], ['attack', '공격력'], ['defense', '방어력'], ['max_hp', '최대 HP'], ['critical_damage', '치명 피해']] as const;
 const numberOrUnset = (raw: string) => raw === '' ? undefined : Number(raw);
@@ -61,23 +62,26 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
         && selectedItem?.equippedTo === null && selectedItem.slot && occupied.has(selectedItem.slot) && !applied);
     function project(row: Row): BattleCandidate | undefined {
         if (!sameSnapshot || !actor.imported || !present || !row.complete || !row.stats ||
-            !['growth', 'ascension'].includes(row.kind)) return;
+            !['growth', 'growth_reassignment', 'ascension'].includes(row.kind)) return;
         const imported = actor.imported;
         const mapped = present.ranks.find(value => value.internalRank === (numberOrUnset(rank) ?? imported.progress.transcendence));
-        if (row.kind === 'growth' && !mapped) return;
+        const isGrowth = row.kind !== 'ascension';
+        if (isGrowth && !mapped) return;
+        if (row.kind === 'growth_reassignment' && (!selectedItem?.slot || !occupied.has(selectedItem.slot) ||
+            selectedItem.equippedTo !== null)) return;
         // Ascension evidence here supplies static stats only, not a new combat
         // effect for a special item. Restrict to the ordinary gear slot path.
         if (row.kind === 'ascension' && (!selectedItem?.slot || !occupied.has(selectedItem.slot)
             || selectedItem.equippedTo !== null && selectedItem.equippedTo !== accountId)) return;
-        const progress = row.kind === 'growth' && mapped ? { ...imported.progress,
+        const progress = isGrowth && mapped ? { ...imported.progress,
             effectiveLevel: numberOrUnset(level) ?? imported.progress.effectiveLevel,
             transcendence: mapped.internalRank, displayStars: mapped.displayStars, plusSteps: mapped.plusSteps } : imported.progress;
         const hp = actor.stats.hp && actor.stats.hp !== actor.stats.max_hp
             ? String(Math.min(Number(actor.stats.hp), Number(row.stats.max_hp))) : undefined;
         const projected = { ...actor, stats: { ...actor.stats, ...row.stats, hp, growth: String(progress.displayStars) },
             imported: { ...imported, progress, complete: false } };
-        return { name: row.kind === 'growth'
-            ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps)
+        return { name: isGrowth
+            ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps) + (row.kind === 'growth_reassignment' ? ' + 장비 교체' : '')
             : '특이점 직후 스탯', actor: projected, evidence: 'projection' };
     }
     async function applyGear() {
