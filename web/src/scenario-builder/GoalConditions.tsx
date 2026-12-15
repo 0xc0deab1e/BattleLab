@@ -34,7 +34,7 @@ function eventText(event: EventPattern, labels: AnalysisLabels) {
     ].filter(Boolean).join(' · ');
 }
 const occurrenceText = ({event, number}: Occurrence, labels: AnalysisLabels) => '[' + eventText(event, labels) + '] ' + number + '번째';
-function metricText(metric: Metric, labels: AnalysisLabels) {
+export function formatMetric(metric: Metric, labels: AnalysisLabels) {
     if (metric.kind === 'state') return [metric.actorId ? labels.actor(metric.actorId) : metric.teamId && labels.team(metric.teamId),
         metric.skillId && labels.skill(metric.actorId ?? '', metric.skillId), metric.statusId && labels.status(metric.statusId), metric.stat,
         stateFields[metric.field] ?? metric.field, metric.sourceId && '부여자 ' + labels.actor(metric.sourceId),
@@ -62,7 +62,7 @@ export function formatExpression(expr: Expression, labels: AnalysisLabels = fall
         case 'compare': {
             const value = typeof expr.value === 'number' ? String(expr.value) :
                 expr.value.denominator === '1' ? expr.value.numerator : expr.value.numerator + '/' + expr.value.denominator;
-            return metricText(expr.metric, labels) + ' ' + operators[expr.operator] + ' ' + value;
+            return formatMetric(expr.metric, labels) + ' ' + operators[expr.operator] + ' ' + value;
         }
     }
 }

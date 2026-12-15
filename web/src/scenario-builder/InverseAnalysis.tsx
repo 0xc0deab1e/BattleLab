@@ -1,3 +1,4 @@
+import { DamageObjectiveEditor, DamageObjectiveSummary, emptyDamage, validDamage } from './DamageMetric';
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Document, InverseSearchRequest as Request, InverseSearchResult as Result, Rational } from '../contracts/protocol';
 import { Button } from '../shared/ui';
@@ -47,7 +48,7 @@ type PriorityRow = Choice & { actorId: string };
 export type InverseProps = { actors: GoalActor[]; display: AnalysisLabels; documents?: Document[]; goal?: Goal; busy: boolean;
     draft: Draft; units: Catalog['units']; run: (request: Request) => Promise<Result | undefined>;
     spec?: ScopedSpec; save: (file: string, source: string) => void; updateDraft: (draft: Draft) => void; runBattle: () => void };
-type Report = { display: AnalysisLabels; result: Result; original: Draft; units: Catalog['units'] };
+type Report = { display: AnalysisLabels; objectiveKey?: string; result: Result; original: Draft; units: Catalog['units'] };
 const rational = ({ numerator, denominator }: Rational) => denominator === '1' ? numerator : numerator + '/' + denominator;
 const tuple = (row: string[]) => row.join(' / ');
 const key = (row: string[]) => JSON.stringify(row);
@@ -167,6 +168,8 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
         return choices.filter(choice => !used.has(axisKey(choice)));
     };
     const nextChoice = available(-1)[0];
+    const [useDamage, setUseDamage] = useState(false);
+    const [damage, setDamage] = useState(emptyDamage);
     const [mode, setMode] = useState<'seed' | 'exact'>('seed');
     const [seeds, setSeeds] = useState('');
     const [policy, setPolicy] = useState<Request['policy']['kind']>('first_legal');
@@ -202,7 +205,8 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
     const stale = !!report && (!sameDocuments(report.result.input.documents, documents) ||
         JSON.stringify(report.result.input.goals) !== JSON.stringify(goal?.goals) ||
         report.result.input.horizon.maxDepth !== goal?.horizon.maxDepth ||
-        JSON.stringify(report.result.input.constraints ?? []) !== JSON.stringify(constraints));
+        JSON.stringify(report.result.input.constraints ?? []) !== JSON.stringify(constraints) ||
+        report.objectiveKey !== JSON.stringify(useDamage ? damage : undefined));
     const canRestore = !!applied && !changedDraft(applied.after, draft);
     const axisPatch = (index: number, patch: Partial<Axis>) => setAxes(visibleAxes.map((v, i) => i === index ? { ...v, ...patch } : v));
     const selectAxis = (index: number, choice?: AxisChoice) => {
@@ -237,8 +241,10 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
             const names = [...goal.goals,...constraints].map(row => row.name);
             if (constraints.length > 16 || new Set(names).size !== names.length)
                 throw new Error('역탐색 제약은 공통 제약을 포함해 최대 16개이며 이름이 중복될 수 없습니다.');
+            if (useDamage && !validDamage(damage.metric, actors, draft.teams))
+                throw new Error('피해 목적함수의 출처·대상과 구간을 확인하세요.');
             const input = { op: 'inverse_search' as const, documents, variables, ...goal, constraints,
-                minSuccess: percentageThreshold(minSuccess) };
+                minSuccess: percentageThreshold(minSuccess), ...(useDamage ? { objective: damage } : {}) };
             const budget = { maxNodes: preview.maxNodes, maxCombinations: preview.maxCombinations };
             const common = { ...input, policy: policy === 'priorities' ? buildPriorities(priorities, actors) : { kind: policy } };
             request = mode === 'seed'
@@ -253,7 +259,7 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
         setReport(undefined); select(undefined); setMessage(''); setRunning(true);
         try {
             const result = await run(request);
-            if (result) setReport({ result, original: draft, units, display });
+            if (result) setReport({ result, objectiveKey: JSON.stringify(request.objective), original: draft, units, display });
             else setMessage('역탐색 실행에 실패했습니다. Runtime 오류 메시지를 확인하세요.');
         } finally { setRunning(false); }
     }
@@ -271,6 +277,8 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
             <p>위 목표와 행동 깊이를 재사용합니다. 변수는 입장 효과 전 입력값이며, 실제 장비 조합으로 달성 가능한지는 별도로 확인해야 합니다.</p>
             <form onSubmit={submit}>
                 <fieldset aria-label="역탐색 입력" disabled={locked || !documents || !goal}>
+                    <label><input type="checkbox" checked={useDamage} onChange={e => setUseDamage(e.target.checked)}/> 누적 정산 피해로도 순위 매기기</label>
+                    {useDamage && <DamageObjectiveEditor value={damage} change={setDamage} actors={actors} teams={draft.teams} labels={display}/>}
                     {visibleAxes.map((axis, i) => {
                         const options = available(i);
                         const fieldsForActor = options.filter(choice => choice.actorId === axis.actorId);
@@ -433,9 +441,15 @@ function Results({ report, stale, selected, select, canApply, apply, save, spec 
     return <section aria-label="역탐색 결과">
         <h3>역탐색 결과 · {result.input.goals[0]?.name}</h3>
         <AnalysisConditionSummary goals={result.input.goals} constraints={result.input.constraints} labels={display}/>
-        {stale && <p role="note">현재 편성·목표·제약 또는 행동 깊이가 이 결과의 입력과 다릅니다. 후보를 적용하려면 다시 실행하세요.</p>}
+        {stale && <p role="note">현재 편성·목표·제약·목적함수 또는 행동 깊이가 이 결과의 입력과 다릅니다. 후보를 적용하려면 다시 실행하세요.</p>}
         <p>{result.complete ? '탐색 완료' : '탐색 미완료'} · 평가 시작 {result.candidates.length}개 · 미탐색 {result.untestedCount}개</p>
         <p>{result.minimumObserved ? '확인된 최소 후보: ' + tuple(result.minimumObserved) : '확인된 성공 후보 없음'}</p>
+        {result.input.objective && <>
+            <DamageObjectiveSummary objective={result.input.objective} labels={display}/>
+            <p>{result.bestIndex == null ? '확정된 피해 최선 후보 없음' :
+                '피해 최선 후보: ' + tuple(result.candidates[result.bestIndex].values)}
+                {' · '}{result.isProvenOptimal ? '요청 격자 내 피해 최적성 증명' : '피해 최적성 미증명'}</p>
+        </>}
         <p>{result.isProvenMinimumOnGrid ? '요청 격자 내 최소성 증명' : '요청 격자 내 최소성 미증명'}
             {' · 축 순서: ' + names.join(' → ')}. 최소성은 이 순서의 숫자 사전식 비교이며, 요청한 정책과 평가 모드에만 적용됩니다.</p>
         <p>{result.input.mode === 'seed' ? 'Seed 성공률은 제약 제외를 포함한 요청 전체 Seed 기준입니다.' :
@@ -449,11 +463,12 @@ function Results({ report, stale, selected, select, canApply, apply, save, spec 
             </table></div>
         </details>}
         <div className="overflow-auto"><table aria-label="역탐색 후보">
-            <thead><tr><th scope="col">후보 · 판정</th><th scope="col">증거</th></tr></thead>
+            <thead><tr><th scope="col">후보 · 판정</th><th scope="col">증거</th>{result.input.objective && <th scope="col">기대 정산 피해</th>}</tr></thead>
             <tbody>{rows.map(values => {
                 const row = byValue.get(key(values));
                 return <tr key={key(values)}><th scope="row">{pick(values)}</th>
-                    <td>{row ? <Evidence row={row}/> : '평가를 시작하지 않음'}</td></tr>;
+                    <td>{row ? <Evidence row={row}/> : '평가를 시작하지 않음'}</td>
+                    {result.input.objective && <td>{row?.objective ? (row.objective.denominator === '1' ? row.objective.numerator : row.objective.numerator + '/' + row.objective.denominator) : row ? '미확정/순위 없음' : '미탐색'}</td>}</tr>;
             })}</tbody>
         </table></div>
         {result.boundaries.length > 0 && <details><summary>인접 성공·실패 경계 {result.boundaries.length}개</summary>

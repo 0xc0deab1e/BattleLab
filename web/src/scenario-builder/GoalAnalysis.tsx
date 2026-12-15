@@ -1,3 +1,4 @@
+import { DamageMetricEditor, validDamage, type DamageMetric } from './DamageMetric';
 import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
 import type { Catalog, Data, Document, Rational, Request } from '../contracts/protocol';
@@ -10,7 +11,7 @@ import { AnalysisTextPanel } from './AnalysisTextPanel';
 export type GoalRequest = Extract<Request, { op: 'analyze_conditions' }>;
 export type GoalResult = Extract<Data, { kind: 'analysis_conditions' }>;
 export type GoalActor = { id: string; team: string; name: string; skills: Catalog['units'][number]['skills']; skillNames?: Readonly<Record<string, string>> };
-type Kind = 'count' | 'order' | 'before-opponent' | 'until-goal' | 'checkpoint' | 'status';
+type Kind = 'count' | 'order' | 'before-opponent' | 'until-goal' | 'checkpoint' | 'status' | 'damage';
 type Field = 'ap' | 'gauge' | 'cooldown';
 const statusFields = { status_count: '인스턴스 수', status_stacks: '내부 스택 합계' } as const;
 export type GearGoal = Pick<GoalRequest, 'goals' | 'constraints' | 'horizon'>;
@@ -20,7 +21,7 @@ type Props = { tool: AnalysisTool; sheet: GoalSheet; setSheet: React.Dispatch<Re
     run: (request: GoalRequest) => Promise<GoalResult | undefined>; save: (file: string, source: string) => void; inverse: Omit<InverseProps, 'actors' | 'documents' | 'goal' | 'busy' | 'save' | 'display'> };
 const labels: Record<Kind, string> = { count: '스킬 사용 횟수', order: '스킬 선후 관계', 'before-opponent': '지정 상대의 첫 직접 행동 이전',
     'until-goal': '목표 행동까지 상대가 행동하지 않음',
-    checkpoint: '스킬 정산 후 AP·게이지·쿨타임', status: '상태 인스턴스·스택 수' };
+    checkpoint: '스킬 정산 후 AP·게이지·쿨타임', status: '상태 인스턴스·스택 수', damage: '누적 정산 피해' };
 type Named = GoalRequest['goals'][number];
 const reason = { condition_failed: '조건 불충족', no_valid_action: '유효 행동 없음', limit_reached: '탐색 제한',
     unquantified_damage: '미산정 피해', indeterminate: '미확정', constraint_excluded: '제약 제외', execution_error: '실행 오류' };
@@ -35,6 +36,8 @@ function decimal(value: string) {
 }
 
 export function GoalAnalysis({ actors, statuses, statusNames, display, documents, planned, busy, run, save, inverse, afterAnalysis, sheet, setSheet, tool }: Props) {
+    const teams = inverse.draft.teams;
+    const [damage, setDamage] = useState<DamageMetric>({kind:'damage'});
     const [kind, setKind] = useState<Kind>('count');
     const [selectedActor, setActor] = useState('');
     const actor = actors.find(a => a.id === selectedActor) ?? actors[0];
@@ -82,6 +85,11 @@ export function GoalAnalysis({ actors, statuses, statusNames, display, documents
             {forActor?.skills.map(s => <option key={s.id} value={s.id}>{forActor ? display.skill(forActor.id, s.id) : s.id}</option>)}
         </select></label>;
     function goalForForm() {
+        if (kind === 'damage') {
+            const value = int(threshold, 0, Number.MAX_SAFE_INTEGER);
+            return value === undefined || !validDamage(damage, actors, teams) ? undefined :
+                { name: labels.damage, condition: { kind: 'compare' as const, metric: damage, operator: op, value } };
+        }
         if (!actor) return;
         const n = int(ordinal, 1, 250);
         const m = int(lastOrdinal, 1, 250);
@@ -153,9 +161,10 @@ export function GoalAnalysis({ actors, statuses, statusNames, display, documents
                     <label>분석 목표<select aria-label="분석 목표" value={kind} onChange={e => setKind(e.target.value as Kind)}>
                         {Object.entries(labels).map(([key,label]) => <option value={key} key={key}>{label}</option>)}
                     </select></label>
-                    {actorSelect('목표 참가자', actors, actor?.id ?? '', setActor)}
-                    {kind !== 'status' && !(kind === 'count' && anySkill) && skillSelect('목표 스킬', actor, skill?.id ?? '', setSkill)}
-                    {kind !== 'status' && <label>스킬 집계 범위<select aria-label="스킬 집계 범위" value={scope} onChange={e => setScope(e.target.value as typeof scope)}>
+                    {kind === 'damage' ? <DamageMetricEditor actors={actors} teams={teams} labels={display} metric={damage} change={setDamage}/> :
+                        actorSelect('목표 참가자', actors, actor?.id ?? '', setActor)}
+                    {kind !== 'status' && kind !== 'damage' && !(kind === 'count' && anySkill) && skillSelect('목표 스킬', actor, skill?.id ?? '', setSkill)}
+                    {kind !== 'status' && kind !== 'damage' && <label>스킬 집계 범위<select aria-label="스킬 집계 범위" value={scope} onChange={e => setScope(e.target.value as typeof scope)}>
                         {Object.entries(actionKinds).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
                     </select></label>}
                     {kind === 'count' && <>
@@ -190,7 +199,7 @@ export function GoalAnalysis({ actors, statuses, statusNames, display, documents
                     {(kind === 'order' || kind === 'checkpoint' && field === 'cooldown') && skillSelect('비교 스킬', other, otherSkill?.id ?? '', setOtherSkill)}
                     {kind === 'order' && <label>비교 스킬 순번<input type="number" min="1" max="250" required value={lastOrdinal}
                         onChange={e => setLastOrdinal(e.target.value)}/></label>}
-                    {['count','checkpoint','status'].includes(kind) && <>
+                    {['count','checkpoint','status','damage'].includes(kind) && <>
                         <label>비교 조건<select aria-label="비교 조건" value={op} onChange={e => setOp(e.target.value as typeof op)}>
                             <option value="gte">이상</option><option value="eq">같음</option><option value="lte">이하</option><option value="gt">초과</option><option value="lt">미만</option>
                         </select></label>

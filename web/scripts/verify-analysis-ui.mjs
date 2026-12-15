@@ -49,8 +49,9 @@ export async function verifyStatusSearch(page) {
     await page.getByText('outerplane-stun · 약화 효과', { exact: true }).waitFor();
 }
 
-export async function verifyAnalysisUi(browser, url, native) {
+export async function verifyAnalysisUi(browser, url, native, init, location = "wasm") {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    if (init) await init(page);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const button = (name, root = page) => root.getByRole('button', {name, exact: true});
@@ -78,6 +79,10 @@ export async function verifyAnalysisUi(browser, url, native) {
     })));
     try {
         await page.goto(url);
+        if (location === "server") {
+            await button('설정').click();
+            await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
+        }
         await button('시나리오 빌더').click();
         await load(santaDraft(true), true);
         await panel.getByLabel('목표 참가자', {exact: true}).selectOption('santa');
@@ -87,8 +92,30 @@ export async function verifyAnalysisUi(browser, url, native) {
         await button('목표 분석 실행', panel).click();
         await result().getByText('성공 1 경로', {exact: true}).waitFor();
 
+        await panel.getByLabel('분석 목표', {exact: true}).selectOption('damage');
+        await panel.getByLabel('피해 출처', {exact: true}).selectOption('a:santa');
+        await panel.getByLabel('피해 대상', {exact: true}).selectOption('a:foe');
+        await panel.getByLabel('피해 집계 구간', {exact: true}).selectOption('between');
+        for (const role of ['시작', '끝']) {
+            await panel.getByLabel(`피해 ${role} 경계 참가자`, {exact: true}).selectOption('santa');
+            await panel.getByLabel(`피해 ${role} 경계 스킬`, {exact: true}).selectOption('gifty-holiday');
+        }
+        await panel.getByLabel('비교 조건', {exact: true}).selectOption('eq');
+        await panel.getByLabel('기준값', {exact: true}).fill('1434');
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('성공 1 경로', {exact: true}).waitFor();
+        const damage = (await exportResult()).request.goals[0].condition;
+        const s3 = { kind: 'skill_used', actorId: 'santa', skillId: 'gifty-holiday', actionKind: 'selected' };
+        assert.deepEqual(damage, { kind: 'compare', operator: 'eq', value: 1434,
+            metric: { kind: 'damage', source: { actorId: 'santa' }, target: { actorId: 'foe' },
+                range: { kind: 'between', first: { event: s3, number: 1 }, last: { event: s3, number: 2 } } } });
         await load(santaDraft(false));
         await result().getByText(/변경 전 편성/).waitFor();
+        await button('목표 분석 실행', panel).click();
+        await result().getByText('미확정 1 경로', {exact: true}).waitFor();
+        await panel.getByLabel('분석 목표', {exact: true}).selectOption('count');
+        await panel.getByLabel('비교 조건', {exact: true}).selectOption('gte');
+        await panel.getByLabel('기준값', {exact: true}).fill('2');
         await button('목표 분석 실행', panel).click();
         await result().getByText('실패 1 경로', {exact: true}).waitFor();
         await result().getByText('재현 Seed 77', {exact: true}).waitFor();

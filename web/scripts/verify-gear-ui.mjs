@@ -169,6 +169,15 @@ export async function verifyGearUi(browser, url, native, init, location = "wasm"
         await buttons('원래 장비 편성으로 복귀', panel).click();
         assert.match(await page.getByTestId('generated-dsl').textContent(), /\(speed 200\)/);
         assert(!String(await page.getByTestId('generated-dsl').textContent()).includes(bigWeapon));
+        await field('장비 목적함수', panel).selectOption('damage');
+        await field('피해 출처', panel).selectOption('a:santa');
+        await field('피해 대상', panel).selectOption('t:red');
+        await buttons('장비 배정 탐색', panel).click();
+        await panel.getByText(/실행한 목적함수:.*누적 HP 피해 기대값 최대화/).waitFor();
+        const ranked = await download('장비 결과 JSON 내보내기');
+        assert.deepEqual(ranked.request.objective, { kind: 'damage', direction: 'maximize',
+            metric: { kind: 'damage', source: { actorId: 'santa' }, target: { teamId: 'red' } } });
+        assert(ranked.result.candidates[ranked.result.bestIndex].objective);
         await buttons('슬롯 1 후보 2개', panel).click();
         await field('장비 1 · 정의 201', panel).uncheck();
         assert(await buttons('선택한 장비 배정 적용', panel).isDisabled(), 'An edited candidate set cannot apply a previous result');
