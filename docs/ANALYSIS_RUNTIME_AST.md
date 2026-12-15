@@ -37,6 +37,14 @@
 
 `status_stacks_changed` 사건은 `actorId`와 `statusId`를 사용하며 `sourceId`, `instanceId`, `before`, `after`로 좁힐 수 있다. 산타 걸프렌드 루나 예제에서 입장 상자 두 개는 인스턴스 하나의 중첩 2다. B0 Lv1 산타 캐논이 세 번째 상자를 추가하면 같은 인스턴스에서 2→3 사건이 발생한다.
 
+## 누적 정산 피해
+
+`compare.metric`에 `{"kind":"damage","source":{"actorId":"santa"},"target":{"teamId":"red"}}`를 사용할 수 있다. 출처·대상 각각에 참가자 `actorId` 또는 팀 `teamId` 하나를 지정한다. 생략한 쪽은 전체를 포함한다. 팀은 현재 시나리오에서 선언한 ID로 지정한다.
+
+`DamageResolved.Context`를 기준으로 해당 출처·대상의 실제 HP 감소량 `HpLost`만 합산한다. 분담 피해는 최종 수신자에게 적용된 개별 정산을 센다. 보호막 흡수, 오버킬, 치유, 요청 피해와 정산의 보조 사건은 합계에 들어가지 않는다. 대응하는 정산이나 미산정 접촉이 없으면 0이다. 선택자에 속하는 미산정 접촉이 하나라도 있는 구간, 없는 참가자·팀 또는 관측하지 못한 구간 경계에서는 값이 미확정이다.
+
+`range`의 `before`, `after`, `between`은 Count와 같은 사건 회차를 사용한다. 경계 사건은 제외하며 첫 번째 궁극기의 `skill_used` 이후 발생한 피해 정산은 두 번째 궁극기 시작 전까지 들어간다. 텍스트에서는 `DAMAGE FROM "santa" TO TEAM "red" BETWEEN 1 OF SKILL "santa" USING "gifty-holiday" AND 2 OF SKILL "santa" USING "gifty-holiday"`로 표현한다. 피해 비교는 [후보의 수치 목적함수](INVERSE_RUNTIME.md#피해-목적함수)에서도 같은 집계를 사용한다.
+
 ## Exact 목표 전용 판정
 
 `conditionResult: "goal_only"`를 지정한 Exact 요청은 기존 기록 우선·첫 유효 선택 정책에서 목표와 제약의 확률 질량만 평가한다. 상세 반례 배열은 비어 있다. `statistics.stoppedMass`는 안정 판정으로 접미부를 실행하지 않은 분기의 질량이다. 그 질량은 확정된 성공·실패·미확정·제약 제외 중 해당 항목에 합산된다. `complete`와 `determinate`는 이 목표 질의의 범위에 해당한다. 중단 전의 오류·정책 거부·시도 및 분기 한도는 기존 질량에 남는다. 생략된 구간의 계획 유효성, 오류, 피해와 최종 상태는 알 수 없다.

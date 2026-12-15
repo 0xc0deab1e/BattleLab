@@ -10,6 +10,7 @@ type InverseSeedResults =
     { Samples: (uint64 * InverseSampleOutcome) list
       UnrunSeeds: uint64 list
       Complete: bool
+      MeanNonnegativeMetric: Rational option
       SuccessLowerBound: Rational
       SuccessUpperBound: Rational }
 
@@ -117,7 +118,7 @@ module InverseSearch =
             | Verdict.No -> InverseSampleOutcome.Failure
             | Verdict.Unknown -> InverseSampleOutcome.Undetermined
 
-    let private seedEvidence detailed threshold (measured: SeedReport) =
+    let private seedEvidence detailed measure threshold (measured: SeedReport) =
         let outcomes = measured.Samples |> List.choose (fun sample -> Result.toOption sample.Evaluation |> Option.map _.Exists)
         let successes = outcomes |> List.filter ((=) Verdict.Yes) |> List.length
         let failures = outcomes |> List.filter ((=) Verdict.No) |> List.length
@@ -126,9 +127,20 @@ module InverseSearch =
         let lower, upper = ratio successes, ratio (requested - failures)
         let evidence =
             if detailed then
+                let mean =
+                    if measure && measured.Complete then
+                        let scores =
+                            measured.Samples |> List.choose (fun row ->
+                                Result.toOption row.Evaluation
+                                |> Option.bind _.Maximum
+                                |> Option.bind (fun row -> if row.Value >= 0m then Some(Rational.ofDecimal row.Value) else None))
+                        if scores.Length = requested then
+                            Rational.tryDivide (List.fold Rational.add (Rational.ofInt 0) scores) (Rational.ofInt requested)
+                        else None
+                    else None
                 InverseEvidence.SeedResults
                     { Samples = measured.Samples |> List.map (fun sample -> sample.Seed, sampleOutcome sample)
-                      UnrunSeeds = measured.UnrunSeeds; Complete = measured.Complete
+                      UnrunSeeds = measured.UnrunSeeds; Complete = measured.Complete; MeanNonnegativeMetric = mean
                       SuccessLowerBound = lower; SuccessUpperBound = upper }
             else InverseEvidence.SeedSample(measured.Samples.Length, successes, failures, requested)
         classifyInterval threshold lower upper, evidence
@@ -140,19 +152,22 @@ module InverseSearch =
             | Error message -> Verdict.Unknown, InverseEvidence.Error message
         { Values = values; Verdict = verdict; Evidence = evidence }
 
-    let private seedReport detailed threshold eligibility assess request scenario =
+    let private seedReport detailed measure threshold eligibility assess request scenario =
         SeedAnalysis.sweepWithEligibility eligibility assess request scenario |> Result.map (fun report ->
-            let rows = report.Combinations |> List.map (fun row -> candidate row.Values (seedEvidence detailed threshold) row.Report)
+            let rows = report.Combinations |> List.map (fun row -> candidate row.Values (seedEvidence detailed measure threshold) row.Report)
             finish report.Candidates report.TotalCombinations report.Untested rows)
 
     let seeds assess (request: SeedSweepRequest) scenario =
         let threshold = if System.Double.IsFinite request.Threshold && request.Threshold >= 0.0 && request.Threshold <= 1.0 then
                             Rational.ofDecimal (decimal request.Threshold)
                         else Rational.ofInt 0
-        seedReport false threshold (fun _ -> Verdict.Yes) assess request scenario
+        seedReport false false threshold (fun _ -> Verdict.Yes) assess request scenario
 
     let seedsWithEligibility threshold eligibility assess request scenario =
-        seedReport true threshold eligibility assess request scenario
+        seedReport true false threshold eligibility assess request scenario
+
+    let seedsWithMetric threshold eligibility assess request scenario =
+        seedReport true true threshold eligibility assess request scenario
 
     let private exactEvidence detailed threshold (exact: ExactReport) =
         let summary = exact.Summary.Value
@@ -176,9 +191,15 @@ module InverseSearch =
     let exactWithEligibility threshold eligibility assess variables maxCombinations request scenario =
         exactReport true threshold eligibility assess variables maxCombinations request scenario
 
-    let evaluateSeeds threshold eligibility assess request scenario =
+    let private evaluateSeedEvidence measure threshold eligibility assess request scenario =
         SeedAnalysis.runWithEligibility eligibility assess request scenario
-        |> Result.map (seedEvidence true threshold)
+        |> Result.map (seedEvidence true measure threshold)
+
+    let evaluateSeeds threshold eligibility assess request scenario =
+        evaluateSeedEvidence false threshold eligibility assess request scenario
+
+    let evaluateSeedsWithMetric threshold eligibility assess request scenario =
+        evaluateSeedEvidence true threshold eligibility assess request scenario
 
     let evaluateExact threshold eligibility assess (request: ExactRequest) scenario =
         match request.Mode with

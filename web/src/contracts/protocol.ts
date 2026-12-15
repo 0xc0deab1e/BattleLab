@@ -185,7 +185,12 @@ const eventRange = z.discriminatedUnion('kind', [
     z.object({ kind: z.enum(['before', 'after']), anchor: occurrence }),
     z.object({ kind: z.literal('between'), first: occurrence, last: occurrence })
 ]);
+const damageParticipant = z.union([z.strictObject({ actorId: z.string() }), z.strictObject({ teamId: z.string() })]);
+const damageMetric = z.object({ kind: z.literal('damage'), source: damageParticipant.optional(),
+    target: damageParticipant.optional(), range: eventRange.optional() });
+const damageObjective = z.object({ kind: z.literal('damage'), direction: z.enum(['maximize', 'minimize']), metric: damageMetric });
 const analysisMetric = z.discriminatedUnion('kind', [
+    damageMetric,
     z.object({ kind: z.literal('count'), event: analysisEvent, range: eventRange.optional() }),
     z.object({ kind: z.literal('state'), field: z.string(), actorId: z.string().optional(), teamId: z.string().optional(),
         skillId: z.string().optional(), statusId: z.string().optional(), stat: z.string().optional(),
@@ -251,6 +256,7 @@ const inverseVariable = z.intersection(
 const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true, conditionResult: true }).extend({
     op: z.literal('inverse_search'),
     evidenceDetail: z.literal('summary').optional(),
+    objective: damageObjective.optional(),
     variables: z.array(inverseVariable).min(1).max(6),
     minSuccess: z.union([z.number(), rationalSchema]),
     policy: inversePolicy
@@ -284,8 +290,8 @@ const inverseValues = z.array(z.string());
 export const inverseResult = z.object({ kind: z.literal('inverse_search'), engine: z.string(), input: inverseRequest,
     axes: z.array(inverseValues), candidates: z.array(z.object({
         values: inverseValues, verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
-        evidence: inverseEvidence
-    })), minimumObserved: inverseValues.nullable(), isProvenMinimumOnGrid: z.boolean(),
+        evidence: inverseEvidence, objective: rationalSchema.nullable().optional()
+    })), bestIndex: z.int().nonnegative().nullable().optional(), isProvenOptimal: z.boolean().optional(), minimumObserved: inverseValues.nullable(), isProvenMinimumOnGrid: z.boolean(),
     boundaries: z.array(z.object({ axis: z.int().nonnegative(), passing: inverseValues, failing: inverseValues })),
     untested: z.array(inverseValues), untestedCount: natural, complete: z.boolean()
 });
@@ -293,6 +299,7 @@ export type InverseSearchRequest = z.infer<typeof inverseRequest>;
 export type InverseSearchResult = z.infer<typeof inverseResult>;
 
 const gearObjective = z.discriminatedUnion('kind', [
+    damageObjective,
     z.object({ kind: z.literal('success_probability') }),
     z.object({ kind: z.enum(['attack', 'speed']), actorId: z.string() })
 ]);

@@ -19,6 +19,7 @@ type EventPattern =
     | HpChanged of targetId: string
     | BreakEntered of targetId: string
     | BreakRecovered of targetId: string
+    | ResolvedDamage
     | UnquantifiedContact
 
 type EventOccurrence = { Pattern: EventPattern; Number: int }
@@ -51,9 +52,15 @@ type StateValue =
     | Stat of actorId: string * ModifierStat
 
 [<RequireQualifiedAccess>]
+type DamageParticipant =
+    | Actor of string
+    | Team of TeamId
+
+[<RequireQualifiedAccess>]
 type MetricExpr =
     | Count of EventPattern * EventRange
     | State of StateValue
+    | Damage of source: DamageParticipant option * target: DamageParticipant option * range: EventRange
 
 [<RequireQualifiedAccess>]
 type CountComparison =
@@ -99,6 +106,7 @@ module AnalysisAst =
         | EventPattern.HpChanged target, HpChanged change -> target = change.TargetId
         | EventPattern.BreakEntered target, BreakEntered id
         | EventPattern.BreakRecovered target, BreakRecovered id -> target = id
+        | EventPattern.ResolvedDamage, DamageResolved _ -> true
         | EventPattern.UnquantifiedContact, event -> DamageCoverage.isUnquantified event
         | _ -> false
 
@@ -158,11 +166,37 @@ module AnalysisAst =
                 match selected with [instance] -> Some instance.Value | _ -> None)
         | StateValue.Stat(actor, stat) -> unit actor (fun unit -> EffectiveStats.value context.State unit stat)
 
+    let private damage source target range (context: EvaluationContext) =
+        let participants selector =
+            match selector with
+            | None -> Some(fun _ -> true)
+            | Some(DamageParticipant.Actor id) when context.State.Units.ContainsKey id -> Some((=) id)
+            | Some(DamageParticipant.Team team) ->
+                let ids = context.State.Units |> Map.filter (fun _ unit -> unit.Team = team)
+                if ids.IsEmpty then None else Some ids.ContainsKey
+            | _ -> None
+        match participants source, participants target, rangeEvents range context.Events with
+        | Some from, Some toward, Some events ->
+            let mutable hp = 0I
+            let mutable known = true
+            for event in events do
+                match event with
+                | DamageResolved result when from result.Context.SourceId && toward result.Context.TargetId ->
+                    hp <- hp + bigint result.HpLost
+                | UnquantifiedAttackHit(trace, target, _)
+                | CriticalAttackContact(trace, target, _, _)
+                | PolicyAttackContact(trace, target, _, _, _) when from trace.Action.ActorId && toward target ->
+                    known <- false
+                | _ -> ()
+            if known then Rational.tryCreate hp 1I else None
+        | _ -> None
+
     let tryValue expression (context: EvaluationContext) =
         match expression with
         | MetricExpr.Count(pattern, range) ->
             rangeEvents range context.Events |> Option.map (Seq.filter (matchesEvent pattern) >> Seq.length >> Rational.ofInt)
         | MetricExpr.State field -> stateValue context field
+        | MetricExpr.Damage(source, target, range) -> damage source target range context
 
     let private verdict passed = if passed then Verdict.Yes else Verdict.No
 

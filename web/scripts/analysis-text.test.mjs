@@ -30,6 +30,8 @@ test('AST ↔ canonical text covers all event, occurrence, comparison, range and
             occurs({ ...status, kind: 'status_applied' }), occurs({ ...status, kind: 'status_removed' }),
             occurs({ ...status, kind: 'status_stacks_changed', sourceId: 'santa', instanceId: '9223372036854775807', before: 0, after: 5 }),
             { kind: 'not', item: { kind: 'precedes', first: foe, last: santa } },
+            compare({ kind: 'damage', source: { actorId: 'santa' }, target: { teamId: 'red' },
+                range: { kind: 'between', first: foe, last: santa } }),
             count({ kind: 'between', first: foe, last: santa }), count({ kind: 'before', anchor: foe }),
             count({ kind: 'after', anchor: santa }), count(),
             state('status_count', status, 1), state('status_stacks', { ...status, sourceId: 'santa' }, 5),

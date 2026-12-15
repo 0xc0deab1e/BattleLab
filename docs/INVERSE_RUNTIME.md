@@ -32,6 +32,14 @@
 
 응답의 `input`은 재현용 요청이며 `engine`은 호스트 빌드 식별자다. 후보별 실행 오류는 증거에 남고 잘못된 요청은 공통 오류 응답으로 반환된다. Runtime에는 실행 핸들이 생기지 않는다.
 
+## 피해 목적함수
+
+`inverse_search`, `optimize_gear`, `optimize_party`에서 `objective: {"kind":"damage","direction":"maximize","metric":{"kind":"damage","source":{"actorId":"santa"},"target":{"actorId":"foe"}}}`를 사용할 수 있다. `direction`에 `minimize`를 지정하면 같은 정산 값을 낮추는 후보를 고른다. 행동 횟수 이내의 피해는 기존 `horizon.maxDepth` 또는 `range`로 제한한다.
+
+목표 성공률 하한이 기존 `minSuccess`를 충족한 후보를 동일 정책의 기대 정산 피해로 순위화한다. Seed는 요청한 모든 Seed의 산술 평균이고, Exact는 전체 평가 질량의 확률 가중 평균이다. 우연히 성공한 표본만 골라 평균을 내지 않는다. 미실행·제약 제외·오류·미확정 피해 등 때문에 전체 수치가 확보되지 않으면 `objective`는 null이다. 이 경우 해당 후보는 순위 및 최적성 증명에서 미확정으로 남는다. 타당하지 않다고 이미 확정된 후보는 순위에 영향을 주지 않는다.
+
+역탐색에서는 기존 스탯 최소값과 경계를 계속 반환한다. 피해 목적함수를 설정하면 각 후보의 `objective`, 별도 `bestIndex` 및 `isProvenOptimal`을 반환한다. 조건 비교와 목적함수는 [동일 정산 계약](ANALYSIS_RUNTIME_AST.md#누적-정산-피해)을 따른다. [대표 검증 입력](../web/scripts/verify-damage-metric.mjs)
+
 ## Seed 증거 요약
 
 `inverse_search`, `optimize_gear`, `optimize_party`는 선택적으로 `"evidenceDetail": "summary"`를 받는다. Seed 평가의 증거 종류는 `seed_summary`다. `sampleCount`, `unrunSeedCount`, 첫 미실행 `firstUnrunSeed`와 판정별 `groups`를 반환한다. 그룹의 `representativeSeed`는 그 판정을 처음 얻은 Seed이며 `count`는 그 판정의 전체 표본 수다. 성공·실패·미확정·제약 제외·정책 거부·실행 오류를 독립적으로 집계한다. 전체 표본별 이력과 오류 문자열은 기본 `seed` 증거에서 조회할 수 있다.

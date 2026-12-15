@@ -164,6 +164,19 @@ module internal AnalysisProtocol =
             let event = pattern row["event"]
             let interval, anchors = range row["range"]
             MetricExpr.Count(event, interval), event :: anchors
+        | "damage" ->
+            let participant node =
+                match node with
+                | null -> None
+                | _ ->
+                    let value = objectValue node
+                    match optional "actorId" text value, optional "teamId" text value with
+                    | Some actor, None -> Some(DamageParticipant.Actor actor)
+                    | None, Some team -> Some(DamageParticipant.Team team)
+                    | _ -> invalid "A damage participant requires one actorId or teamId."
+            let interval, anchors = range row["range"]
+            MetricExpr.Damage(participant row["source"], participant row["target"], interval),
+            EventPattern.ResolvedDamage :: EventPattern.UnquantifiedContact :: anchors
         | "state" ->
             let field, related = state row
             MetricExpr.State field, related
@@ -502,8 +515,36 @@ module internal AnalysisProtocol =
             | Verdict.No -> "failure"
             | Verdict.Unknown -> "undetermined"
 
+    let private damageObjective (request: JsonObject) =
+        match request["objective"] with
+        | null -> None
+        | node ->
+            let row = objectValue node
+            if text "kind" row <> "damage" then None
+            else
+                let direction =
+                    match text "direction" row with
+                    | "maximize" -> OptimizationDirection.Maximize
+                    | "minimize" -> OptimizationDirection.Minimize
+                    | _ -> invalid "Expected damage objective direction maximize or minimize."
+                match metric row["metric"] |> fst with
+                | MetricExpr.Damage _ as damage -> Some(direction, damage)
+                | _ -> invalid "A damage objective requires a damage metric."
+
+    let damageScore = function
+        | InverseEvidence.SeedResults seed -> seed.MeanNonnegativeMetric
+        | InverseEvidence.ExactResult report ->
+            let summary = report.Summary.Value
+            if summary.Distribution |> List.exists (fun (value, _) -> value < 0m) then None
+            else summary.ExpectedValue
+        | _ -> None
+
+    let improves direction (left: Rational) (right: Rational) =
+        let order = compare (left.Numerator * right.Denominator) (right.Numerator * left.Denominator)
+        if direction = OptimizationDirection.Minimize then order < 0 else order > 0
+
     type Evaluation =
-        | SeedEvaluation of SeedRequest
+        | SeedEvaluation of SeedRequest * measureDamage: bool
         | ExactEvaluation of ExactRequest
 
     let readEvaluation scenario (request: JsonObject) combinations =
@@ -520,7 +561,14 @@ module internal AnalysisProtocol =
         let policies, select = inversePolicy scenario request["policy"]
         let eligible = assessAll constraints
         let goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
-        let metric = fun _ -> 0m
+        let objective = damageObjective request
+        let metric point =
+            match objective with
+            | None -> 0m
+            | Some(_, damage) ->
+                // HP loss is nonnegative. Keep unavailable observations separate
+                // from zero damage and from the eligibility/goal probability.
+                AnalysisAst.tryValue damage point |> Option.map (fun amount -> decimal amount.Numerator) |> Option.defaultValue -1m
         let mode = text "mode" request
         let evaluation =
             match mode with
@@ -545,7 +593,7 @@ module internal AnalysisProtocol =
                     { Seeds = SeedSet.Explicit seeds; MaxSeeds = Some maxSeeds; Mode = SeedMode.Single select
                       Policies = policies; Window = None; Limits = limits; Goal = goal; Constraints = []
                       Objective = { Direction = OptimizationDirection.Minimize; Metric = metric }; Quantiles = [] }
-                SeedEvaluation experiment
+                SeedEvaluation(experiment, objective.IsSome)
             | "exact" ->
                 if request["seeds"] <> null || cap["maxSeeds"] <> null then invalid "Seed inputs require Seed mode."
                 let attempts = budget "maxAttempts" 1 5000 500
@@ -557,7 +605,7 @@ module internal AnalysisProtocol =
                       Goal = goal; Constraints = []; Metric = metric; RetainLeaves = false }
                 ExactEvaluation exact
             | _ -> invalid "Inverse search mode must be seed or exact."
-        threshold, goals, eligible, evaluation
+        threshold, goals, eligible, evaluation, (objective |> Option.map fst)
 
     let evaluate scenario threshold (goals: DiagnosticCondition list) eligible evaluation =
         let observed = Collections.Generic.Dictionary<string, Set<Verdict>>()
@@ -574,7 +622,8 @@ module internal AnalysisProtocol =
             verdict, None
         let result =
             match evaluation with
-            | SeedEvaluation seed -> InverseSearch.evaluateSeeds threshold eligible assess seed scenario
+            | SeedEvaluation(seed, false) -> InverseSearch.evaluateSeeds threshold eligible assess seed scenario
+            | SeedEvaluation(seed, true) -> InverseSearch.evaluateSeedsWithMetric threshold eligible assess seed scenario
             | ExactEvaluation exact -> InverseSearch.evaluateExact threshold eligible assess exact scenario
         result |> Result.map (fun (verdict, evidence) ->
             let labels =
@@ -594,21 +643,24 @@ module internal AnalysisProtocol =
         if gridCount > 256I then invalid "The full inverse grid supports at most 256 combinations."
         let cap = if request["budget"] = null then JsonObject() else objectValue request["budget"]
         let combinations = min (int gridCount) (optional "maxCombinations" (integer 1 256) cap |> Option.defaultValue 32)
-        let threshold, goals, eligible, evaluation = readEvaluation scenario request combinations
+        let threshold, goals, eligible, evaluation, direction = readEvaluation scenario request combinations
         let assess history = assessAll goals history, None
         let report =
             match evaluation with
-            | SeedEvaluation experiment ->
+            | SeedEvaluation(experiment, measure) ->
                 let sweep =
                     { Variables = variables; MaxCombinations = Some combinations; Experiment = experiment
                       Threshold = 0.0; Direction = OptimizationDirection.Minimize; Score = (fun _ -> None) }
-                InverseSearch.seedsWithEligibility threshold eligible assess sweep scenario
+                let run = if measure then InverseSearch.seedsWithMetric else InverseSearch.seedsWithEligibility
+                run threshold eligible assess sweep scenario
             | ExactEvaluation exact ->
                 InverseSearch.exactWithEligibility threshold eligible assess variables (Some combinations) exact scenario
             |> function Ok report -> report | Error message -> invalid message
         let candidate (row: InverseCandidate) =
-            Projection.obj ["values",inverseValues row.Values; "verdict",Projection.str (verdictLabel row.Verdict row.Evidence)
-                            "evidence",inverseEvidence summary row.Evidence]
+            Projection.obj [
+                "values",inverseValues row.Values; "verdict",Projection.str (verdictLabel row.Verdict row.Evidence)
+                "evidence",inverseEvidence summary row.Evidence
+                if direction.IsSome then "objective",Projection.optional Projection.rational (damageScore row.Evidence) ]
         let axisIndex variable = variables |> List.findIndex ((=) variable)
         let boundary row =
             Projection.obj ["axis",Projection.intNode (axisIndex row.Variable)
@@ -619,10 +671,22 @@ module internal AnalysisProtocol =
             | InverseEvidence.SeedResults sample -> sample.Complete
             | InverseEvidence.ExactResult exact -> exact.Summary.Value.IsComplete
             | _ -> false)
+        let best =
+            direction |> Option.bind (fun direction ->
+                report.Candidates |> List.indexed |> List.fold (fun best (index, row) ->
+                    match row.Verdict, damageScore row.Evidence, best with
+                    | Verdict.Yes, Some value, None -> Some(index, value)
+                    | Verdict.Yes, Some value, Some(_, prior) when improves direction value prior -> Some(index, value)
+                    | _ -> best) None)
         Projection.obj ["kind",Projection.str "inverse_search"; "engine",Projection.str engineVersion; "input",request.DeepClone()
                         "axes",Projection.array (snd >> inverseValues) report.Grid; "candidates",Projection.array id candidates
                         "minimumObserved",Projection.optional (fun (row: InverseCandidate) -> inverseValues row.Values) report.MinimumObserved
                         "isProvenMinimumOnGrid",Projection.flag report.IsProvenMinimumOnGrid
                         "boundaries",Projection.array boundary report.Boundaries
                         "untested",Projection.array inverseValues report.Untested
-                        "untestedCount",Projection.str (string report.UntestedCount); "complete",Projection.flag complete]
+                        "untestedCount",Projection.str (string report.UntestedCount); "complete",Projection.flag complete
+                        if direction.IsSome then
+                            "bestIndex",Projection.optional (fst >> Projection.intNode) best
+                            "isProvenOptimal",Projection.flag (report.UntestedCount = 0I && best.IsSome &&
+                                (report.Candidates |> List.forall (fun row ->
+                                    row.Verdict = Verdict.No || (row.Verdict = Verdict.Yes && (damageScore row.Evidence).IsSome)))) ]
