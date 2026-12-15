@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { jointRequest, type Catalog, type Document, type ImportRequest, type JointOptimizationRequest as Request,
     type JointOptimizationResult as Result, type OuterplaneImport } from '../contracts/protocol';
 import { Button } from '../shared/ui';
@@ -20,7 +20,7 @@ type Props = {
     run: (request: Request) => Promise<Result | undefined>;
     account: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
 };
-type Report = { response: Result; baseline?: Row; session: GearSession; request: Request; before: Draft };
+type Report = { response: Result; baseline?: Row; session: GearSession; request: Request; before: Draft; goalSignature: string };
 const strategies = { joint: '통합', party_first: '편성 우선', gear_first: '장비 우선', alternating: '교대' } as const;
 const fit = { rejected: '장착 위반', unconfirmed: '장착 미확인', evaluatable: '장착 평가 가능' } as const;
 const verdicts = {success: '목표 충족', failure: '목표 불충족', undetermined: '목표 미확정', constraint_excluded: '목표 제약 제외'};
@@ -68,6 +68,8 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
     const [applied, setApplied] = useState<{ before: Draft; after: Draft }>();
     const [pending, setPending] = useState(false);
     const [message, setMessage] = useState('');
+    const current = useRef({draft,session});
+    current.current = {draft,session};
     const blocked = busy || pending || browserOnlyBlocked;
     const owners = (inventory?.characters ?? []).flatMap(({position,characterId}) => {
         const owner = session?.result.characters.find(row => row.position === position);
@@ -94,8 +96,8 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
     const available = owners.filter(row => (label(row.id) ?? '').toLocaleLowerCase('ko').includes(characterSearch.trim().toLocaleLowerCase('ko')));
     const actorOfSlot = slotActor && allies.some(row => row.id === slotActor) ? slotActor : allies[0]?.id;
     const chosen = report?.response.candidates.find(row => row.index === selected);
-    const stale = report && (report.before !== draft || report.session !== session || !sameDocuments(report.request.documents,documents) || JSON.stringify([report.request.goals,report.request.constraints,report.request.horizon]) !==
-        JSON.stringify([goal?.goals,goal?.constraints,goal?.horizon]));
+    const goalSignature = JSON.stringify(goal);
+    const stale = report && (report.before !== draft || report.session !== session || !sameDocuments(report.request.documents,documents) || report.goalSignature !== goalSignature);
     const undo = applied?.after === draft;
     const invalidate = () => { setReport(undefined); setSelected(undefined); setMessage(''); };
     function configure(action: () => void) { invalidate(); action(); }
@@ -157,7 +159,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
             if (!response) throw new Error('통합 최적화 실행에 실패했습니다. Runtime 오류를 확인하세요.');
             const baseline = await run({...request,party:party(true),slots:[],strategy:'joint',
                 budget:{...request.budget,maxCombinations:1}});
-            setReport({ response,baseline:baseline?.candidates[0],session,request,before:draft });
+            setReport({ response,baseline:baseline?.candidates[0],session,request,before:draft,goalSignature });
             setSelected(response.bestIndex ?? response.candidates[0]?.index);
         } catch (error) { setMessage((error as Error).message); }
         finally { setPending(false); }
@@ -187,6 +189,8 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
             });
             const after = {...report.before,participants};
             generateScenario(after,catalog);
+            if (current.current.draft !== report.before || current.current.session !== report.session)
+                throw new Error('재조립 중 편성 또는 인벤토리가 바뀌었습니다. 다시 평가하세요.');
             updateDraft(after); setApplied({before:report.before,after});
         } catch (error) { setMessage((error as Error).message); }
         finally { setPending(false); }
@@ -209,7 +213,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                 <label>탐색 진영<select aria-label="통합 탐색 진영" value={team} onChange={e => configure(() => {
                     setTeam(e.target.value);setSlots([]);setSlotActor('');setObjectiveActor('');
                 })}>{draft.teams.map(id => <option key={id} value={id}>{display.team(id)}</option>)}</select></label>
-                <label>보유 캐릭터 검색<input type="search" value={characterSearch} onChange={e=>setCharacterSearch(e.target.value)}/></label>
+                <label>보유 캐릭터 검색<input aria-label="보유 캐릭터 검색" type="search" value={characterSearch} onChange={e=>setCharacterSearch(e.target.value)}/></label>
                 {allies.map(actor => <fieldset key={actor.id}>
                     <legend>{display.actor(actor.id)}</legend>
                     <label>비교 기준<select aria-label={actor.id+' 기준 보유 인스턴스'} value={mapping[actor.id] ?? ''} onChange={e=>configure(() => setMapping({...mapping,[actor.id]:e.target.value}))}>
@@ -221,16 +225,16 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                         {label(row.id)}{!row.complete && ' (부분 조립)'}</label></li>)}</ul>
                 </fieldset>)}
                 <Button type="button" size="compact" variant="outline" onClick={() => void prepareContent()}>교체 후보 콘텐츠 준비</Button>
-                <label>중복 제한<select value={duplicates} onChange={e=>configure(()=>setDuplicates(e.target.value as typeof duplicates))}>
+                <label>중복 제한<select aria-label="중복 제한" value={duplicates} onChange={e=>configure(()=>setDuplicates(e.target.value as typeof duplicates))}>
                     <option value="instance">보유 인스턴스별</option><option value="definition">캐릭터 정의별</option></select></label>
                 <p>추가한 슬롯만 교체합니다. 나머지 장비는 원래 소유자에 고정됩니다.</p>
-                <label>장비 참가자<select value={actorOfSlot ?? ''} onChange={e=>setSlotActor(e.target.value)}>
+                <label>장비 참가자<select aria-label="장비 참가자" value={actorOfSlot ?? ''} onChange={e=>setSlotActor(e.target.value)}>
                     {allies.map(row=><option key={row.id} value={row.id}>{display.actor(row.id)}</option>)}</select></label>
-                <label>장비 슬롯<select value={gearSlot} onChange={e=>setGearSlot(e.target.value as typeof gearSlot)}>
+                <label>장비 슬롯<select aria-label="장비 슬롯" value={gearSlot} onChange={e=>setGearSlot(e.target.value as typeof gearSlot)}>
                     {Object.entries(gearSlots).map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>
                 <Button type="button" size="compact" disabled={!actorOfSlot || slots.length>=12 || slots.some(row=>row.actorId===actorOfSlot&&row.slot===gearSlot)}
                     onClick={()=>configure(()=>{ if(actorOfSlot) setSlots([...slots,{actorId:actorOfSlot,slot:gearSlot,candidates:[null]}]); })}>장비 교체 슬롯 추가</Button>
-                <label>장비 후보 검색<input type="search" value={itemSearch} onChange={e=>setItemSearch(e.target.value)}/></label>
+                <label>장비 후보 검색<input aria-label="장비 후보 검색" type="search" value={itemSearch} onChange={e=>setItemSearch(e.target.value)}/></label>
                 {slots.map((slot,i) => {
                     const id = slot.actorId + ':' + slot.slot;
                     const change = (item: string | null,value: boolean) => configure(() => setSlots(slots.map((row,j) => i===j?{...row,candidates:toggle(row.candidates,item,value)}:row)));
@@ -242,18 +246,18 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                                 onChange={e=>change(item.itemId,e.target.checked)}/>{labelItem(item.itemId)}</label></li>)}</ul>
                     </fieldset>;
                 })}
-                <label>탐색 방식<select value={strategy} onChange={e=>configure(()=>setStrategy(e.target.value as typeof strategy))}>{Object.entries(strategies).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-                <label>평가 방식<select value={mode} onChange={e=>configure(()=>setMode(e.target.value as typeof mode))}><option value="seed">Seed</option><option value="exact">Exact</option></select></label>
-                {mode==='seed' && <label>Seed 목록<input value={seeds} placeholder={draft.seed} onChange={e=>configure(()=>setSeeds(e.target.value))}/></label>}
-                <label>행동 정책<select value={policy} onChange={e=>configure(()=>setPolicy(e.target.value as typeof policy))}>
+                <label>탐색 방식<select aria-label="탐색 방식" value={strategy} onChange={e=>configure(()=>setStrategy(e.target.value as typeof strategy))}>{Object.entries(strategies).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+                <label>평가 방식<select aria-label="평가 방식" value={mode} onChange={e=>configure(()=>setMode(e.target.value as typeof mode))}><option value="seed">Seed</option><option value="exact">Exact</option></select></label>
+                {mode==='seed' && <label>Seed 목록<input aria-label="Seed 목록" value={seeds} placeholder={draft.seed} onChange={e=>configure(()=>setSeeds(e.target.value))}/></label>}
+                <label>행동 정책<select aria-label="행동 정책" value={policy} onChange={e=>configure(()=>setPolicy(e.target.value as typeof policy))}>
                     <option value="first_legal">첫 합법 행동</option><option value="recorded">기록 행동</option><option value="priorities">빌더 행동 우선순위</option></select></label>
-                <label>목적함수<select value={objective} onChange={e=>configure(()=>setObjective(e.target.value as typeof objective))}>
+                <label>목적함수<select aria-label="목적함수" value={objective} onChange={e=>configure(()=>setObjective(e.target.value as typeof objective))}>
                     <option value="success_probability">목표 성공률</option><option value="attack">공격력</option><option value="speed">속도</option><option value="damage">누적 피해</option></select></label>
-                {(objective==='attack'||objective==='speed') && <label>목적함수 참가자<select value={objectiveActor || allies[0]?.id || ''} onChange={e=>configure(()=>setObjectiveActor(e.target.value))}>
+                {(objective==='attack'||objective==='speed') && <label>목적함수 참가자<select aria-label="목적함수 참가자" value={objectiveActor || allies[0]?.id || ''} onChange={e=>configure(()=>setObjectiveActor(e.target.value))}>
                     {allies.map(row=><option key={row.id} value={row.id}>{display.actor(row.id)}</option>)}</select></label>}
                 {objective==='damage' && <DamageObjectiveEditor value={damage} change={value=>configure(()=>setDamage(value))} actors={damageActors} teams={draft.teams} labels={display}/>}
-                <label>최소 성공률 (%)<input type="number" min="0.000001" max="100" step="any" value={minimum} onChange={e=>configure(()=>setMinimum(e.target.value))}/></label>
-                <label>최대 후보 평가<input type="number" min="1" max="128" value={combinations} onChange={e=>configure(()=>setCombinations(e.target.value))}/></label>
+                <label>최소 성공률 (%)<input aria-label="최소 성공률 (%)" type="number" min="0.000001" max="100" step="any" value={minimum} onChange={e=>configure(()=>setMinimum(e.target.value))}/></label>
+                <label>최대 후보 평가<input aria-label="최대 후보 평가" type="number" min="1" max="128" value={combinations} onChange={e=>configure(()=>setCombinations(e.target.value))}/></label>
                 <details><summary>실행 예산</summary>
                     <label>최대 탐색 노드<input type="number" min="1" max="5000" value={nodes} onChange={e=>configure(()=>setNodes(e.target.value))}/></label>
                     {mode==='exact' && <><label>최대 시도<input type="number" min="1" max="5000" value={attempts} onChange={e=>configure(()=>setAttempts(e.target.value))}/></label>
@@ -270,7 +274,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
             <p>기준 편성 (계정 장착으로 조립): {summary(report.baseline)}</p>
             {report.response.bestIndex !== null && <p>최선 #{report.response.bestIndex+1}: {summary(report.response.candidates.find(row=>row.index===report.response.bestIndex))}
                 {report.response.candidates.find(row=>row.index===report.response.bestIndex)?.loadoutStatus==='unconfirmed' && ' · 잠정 결과'}</p>}
-            <label>평가 후보<select value={selected ?? ''} onChange={e=>setSelected(Number(e.target.value))}>
+            <label>평가 후보<select aria-label="평가 후보" value={selected ?? ''} onChange={e=>setSelected(Number(e.target.value))}>
                 {report.response.candidates.map(row=><option key={row.index} value={row.index}>#{row.index+1} · {summary(row)}</option>)}</select></label>
             {chosen && <>
                 <ul>{chosen.party.filter(row=>row.teamId===report.request.party.teamId).map(row=><li key={row.actorId}>
@@ -297,7 +301,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                 {' · '}{row.gear.map(item=>slotName(item.slot)+': '+labelItem(item.itemId)).join(' / ')}
             </li>)}</ul></details>}
         </section>}
-        {undo && <Button type="button" size="compact" onClick={()=>{if(applied) updateDraft(applied.before);setApplied(undefined);}}>통합 적용 원복</Button>}
+        {undo && <Button type="button" size="compact" disabled={blocked} onClick={()=>{if(applied) updateDraft(applied.before);setApplied(undefined);}}>통합 적용 원복</Button>}
         </>}
     </details>;
 }
