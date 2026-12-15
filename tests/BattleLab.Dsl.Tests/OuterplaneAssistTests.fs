@@ -15,8 +15,11 @@ let private docs (slug:string) =
         Directory.GetFiles(Path.Combine(root, "registrations"), "*.json")
         |> Array.collect (fun path ->
             let reg = JsonNode.Parse(File.ReadAllText(path))
-            [| for row in reg["entries"].AsArray() do
-                   yield "outerplane/" + row["id"].GetValue<string>(), row |])
+            match reg["entries"] with
+            | null -> [||]
+            | rows ->
+                [| for row in rows.AsArray() do
+                       yield "outerplane/" + row["id"].GetValue<string>(), row |])
         |> Map.ofArray
     let visited = System.Collections.Generic.HashSet<string>()
     let files = System.Collections.Generic.HashSet<string>()
