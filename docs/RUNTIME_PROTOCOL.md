@@ -94,3 +94,15 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 같은 시나리오에서 1~32개 계획을 실행한다. 한 계획은 선택 행동 최대 250개로 구성하며 자세한 순서와 대상은 위의 `actions`가 지정한다. `documents`의 `act`는 DSL 유효성 검사에 참여하고 실행 계획은 `plans`에서 온다. `targets` 배열의 순서와 `burstLevel`을 포함해 같은 선택까지 상태를 공유한다. 가변 효과나 난수는 같은 접두부 안에서 엔진이 한 번만 실행한다. 분기한 계획 각각은 자기 이후의 선택과 사건을 보존한다.
 
 응답 `kind: "plan_batch"`의 `results`는 입력 순서다. 성공 항목 `{ok: true, data}`는 기존 `batch`의 상태·승패·피해 커버리지·전체 기보를 반환한다. 실패 항목 `{ok: false, code, message}`는 해당 계획의 오류다. 턴 한도에 닿은 후에도 행동이 남았거나 다음 선택을 제공하지 않은 경우 기존 계획 오류와 같다. `statistics`에는 실제 진행·제출·정산 턴·발생 사건과, 공유로 생략한 진행·제출 횟수를 담는다. 이 횟수는 공유 없는 같은 계획을 각각 다시 실행할 때 필요한 횟수와의 차이다. [측정과 재현](PRODUCT_POLICY_PREFIX.md)
+
+### 파티·장비 통합 최적화
+
+`optimize_joint`는 `optimize_gear`의 `documents`, `inventory`, `slots`와 공통 Seed/Exact 평가 계약을 받는다. `actors`는 `party`에서 조립한다. `party`에는 `optimize_party`의 `teamId`, `duplicates`, `baselineInstances`, `slots`를 넣는다. 변경하지 않는 아군은 `baselineInstances`로, 파티 후보는 각 `instanceId`로 보유 캐릭터를 지정한다. 상대와 다른 기본 참가자는 DSL로 정한다. 장비 슬롯에 없는 장착 장비는 기존 소유자에게 유지한다. 빈 장비 슬롯 목록도 허용한다.
+
+소유권, 슬롯 일치, 전용·클래스 등 확인된 장착 제약과 아이템 인스턴스 중복을 검사한다. 합법 배정을 열거한 뒤 Seed 또는 Exact의 기존 목표·제약·피해 목적을 평가한다. 장착 규칙과 미산정 효과는 후보의 `specEvidence`와 `deferred`에 표시한다. `strategy`는 `joint`(기본값), `party_first`, `gear_first`, `alternating` 중 하나다. 순차·교대 방식은 첫 합법 조합에서 시작하고 반대 축을 고정한 단면을 평가한다. 가능한 후보가 없는 단면에서는 판정이 끝난 실패 후보의 목적값을 다음 단면의 출발점으로 쓴다. 최종 선택은 제약을 충족한 후보로 제한한다.
+
+`budget.maxCombinations`는 최대 128개 전투 후보 평가를 허용한다. 전체 슬롯 곱 상한은 4,096이다. `candidates`와 `untested`의 `index`는 같은 입력에서 동일한 배정을 나타내며 `bestIndex`는 이 값이다. 모든 합법 배정을 검사하고 최선 후보와 필요한 판정이 확정되면 `isProvenOptimal`을 반환한다. Seed의 증명 범위는 요청에서 지정한 Seed 집합이다. Seed 준비 공유 및 요약 투영을 재사용한다. 편성·스탯·장비가 다른 후보 사이의 행동 접두부 공유는 적용하지 않는다. 계정 인벤토리 원문을 응답에 반사하지 않는다. 후속 UI는 Native 및 브라우저 WASM 요청을 사용할 수 있다.
+
+[#430의 합성 반례](RESEARCH_JOINT_INVENTORY_SEARCH.md)를 이용한 전체 요청과 검산은 [verify-joint.mjs](../web/scripts/verify-joint.mjs)에 있다. `node web/scripts/verify-joint.mjs --request`로 JSON을 출력하고 `dotnet build src/BattleLab.Console -c Release` 후 해당 스크립트를 인수 없이 실행한다. 전체 12개 배정을 기존 장비 API의 행별 결과와 대조한다. Seed 77과 Exact에서 공격력 141의 구성은 선턴과 AP 제약을 충족하며 공격력 176인 구성은 실패한다.
+
+검산에서 편성 우선과 교대는 각각 7개 평가에서 공격력 141을 찾았다. 장비 우선은 7개 평가에서 제약을 충족한 후보를 찾지 못했고, 통합 3개 제한에서도 해당 후보를 놓쳤다. 12개 전수 평가만 최적성을 증명했다. Windows .NET 11 Native 단발 측정에서 이 네 예산형 요청의 왕복 시간은 약 13–29 ms였으며 기동 비용은 제외했다.

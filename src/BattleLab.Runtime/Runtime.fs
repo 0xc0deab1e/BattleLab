@@ -376,7 +376,7 @@ type RuntimeSession() =
                 if isNull json || json.Length > OuterplaneImport.maxRequestChars then fail "request_limit" "Request exceeds the JSON limit."
                 let request = JsonNode.Parse(json) |> asObject
                 let operation = text "op" request
-                if operation <> "import_outerplane" && operation <> "optimize_gear" && json.Length > 2000000 then
+                if operation <> "import_outerplane" && operation <> "optimize_gear" && operation <> "optimize_joint" && json.Length > 2000000 then
                     fail "request_limit" "Request exceeds the JSON limit."
                 let data =
                     match operation with
@@ -389,6 +389,15 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "optimize_joint" ->
+                        let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
+                        let scenario = checkScenario scenario
+                        measure "analysisMs" (fun () ->
+                            try JointProtocol.run engineVersion validateDepth scenario assemble request
+                            with
+                            | AnalysisProtocolError message -> fail "invalid_analysis" message
+                            | :? ArgumentException as error -> fail "import_error" error.Message
+                            | :? OverflowException as error -> fail "import_error" error.Message)
                     | "optimize_party" ->
                         let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
                         let scenario = checkScenario scenario
