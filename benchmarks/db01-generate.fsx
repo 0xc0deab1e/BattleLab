@@ -15,6 +15,44 @@ let call request =
     if not (reply["ok"].GetValue<bool>()) then failwithf "%O" reply["error"]
     reply["data"]
 
+let replay filename source choose =
+    let documents = [| {| file = filename; source = source |} |]
+    let prepare = {| op = "prepare"; observe = true; documents = documents |}
+    let frames = ResizeArray<JsonNode>()
+    let actions = ResizeArray<obj>()
+    let rec record (frame: JsonNode) =
+        // Keep the complete public replay and omit only ephemeral handles.
+        let snapshot = frame.DeepClone().AsObject()
+        snapshot.Remove("simulationId") |> ignore
+        snapshot.Remove("decisionId") |> ignore
+        frames.Add snapshot
+        match str "kind" frame with
+        | "input_required" ->
+            let decision = frame["decision"]
+            let actor = str "actorId" decision
+            let desired, burst = choose decision
+            let option = decision["options"] |> nodes |> Seq.find (fun n -> str "skillId" n = desired && n["available"].GetValue<bool>() && n["burstLevel"].GetValue<int>() = burst)
+            let targets = option["eligibleTargets"] |> nodes |> Seq.truncate (option["count"].GetValue<int>()) |> Seq.map _.GetValue<string>() |> Seq.toArray
+            let decisionId = str "decisionId" frame
+            let action = {| actorId = actor; skillId = desired; targets = targets; burstLevel = burst |}
+            actions.Add action
+            let next = call {| op = "submit"; observe = true; decisionId = decisionId
+                               skillId = action.skillId; targets = action.targets; burstLevel = action.burstLevel |}
+            call {| op = "release"; id = decisionId |} |> ignore
+            record next
+        | "prepared" | "turn_advanced" ->
+            let simulationId = str "simulationId" frame
+            let next = call {| op = "advance"; observe = true; simulationId = simulationId |}
+            call {| op = "release"; id = simulationId |} |> ignore
+            record next
+        | "simulation_ended" | "turn_limit" ->
+            call {| op = "release"; id = str "simulationId" frame |} |> ignore
+            if str "kind" frame["outcome"] = "victory" then str "team" frame["outcome"] else ""
+        | kind -> failwithf "Unknown frame %s" kind
+    let initial = call prepare
+    let finalTeam = record initial
+    prepare, finalTeam, actions.ToArray(), frames.ToArray()
+
 let battle skew id =
     let seed = uint64 id + 20261215UL
     let roster = if skew && id % 10 <> 0 then 0 else id % 3
@@ -34,44 +72,12 @@ let battle skew id =
               (fighter a {if roster = 2 then "guard" else "striker"} blue)
               (fighter b guard red)
               {if roster = 1 then "(fighter h helper blue)" elif roster = 2 then "(fighter h helper red)" else ""})"""
-    let documents = [| {| file = "db01.battle"; source = source |} |]
-    let prepare = {| op = "prepare"; observe = true; documents = documents |}
-    let frames = ResizeArray<JsonNode>()
-    let actions = ResizeArray<obj>()
-    let rec record (frame: JsonNode) =
-        // Keep the complete public replay and omit only ephemeral handles.
-        let snapshot = frame.DeepClone().AsObject()
-        snapshot.Remove("simulationId") |> ignore
-        snapshot.Remove("decisionId") |> ignore
-        frames.Add snapshot
-        match str "kind" frame with
-        | "input_required" ->
-            let decision = frame["decision"]
-            let actor = str "actorId" decision
-            let desired = if actor = "a" && roster <> 2 then policy else "strike"
-            let option = decision["options"] |> nodes |> Seq.find (fun n -> str "skillId" n = desired && n["available"].GetValue<bool>())
-            let targets = [| option["eligibleTargets"] |> nodes |> Seq.head |> _.GetValue<string>() |]
-            let decisionId = str "decisionId" frame
-            let action = {| actorId = actor; skillId = desired; targets = targets; burstLevel = 0 |}
-            actions.Add action
-            let next = call {| op = "submit"; observe = true; decisionId = decisionId
-                               skillId = action.skillId; targets = action.targets; burstLevel = action.burstLevel |}
-            call {| op = "release"; id = decisionId |} |> ignore
-            record next
-        | "prepared" | "turn_advanced" ->
-            let simulationId = str "simulationId" frame
-            let next = call {| op = "advance"; observe = true; simulationId = simulationId |}
-            call {| op = "release"; id = simulationId |} |> ignore
-            record next
-        | "simulation_ended" | "turn_limit" ->
-            call {| op = "release"; id = str "simulationId" frame |} |> ignore
-            if str "kind" frame["outcome"] = "victory" then str "team" frame["outcome"] else ""
-        | kind -> failwithf "Unknown frame %s" kind
-    let initial = call prepare
-    let finalTeam = record initial
+    let choose decision =
+        (if str "actorId" decision = "a" && roster <> 2 then policy else "strike"), 0
+    let prepare, finalTeam, actions, frames = replay "db01.battle" source choose
     {| id = id; seed = string seed; roster = roster; policy = policy; input = prepare
        engine = runtime.EngineVersion; content = "db01-synthetic-v1"; won = finalTeam = "blue"
-       actions = actions.ToArray(); frames = frames.ToArray() |}
+       actions = actions; frames = frames |}
 
 let facts (id: int) (won: bool) (frames: JsonNode array) =
     let events = frames |> Seq.collect (fun frame -> nodes frame["events"]) |> Seq.toArray
