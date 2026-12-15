@@ -4,6 +4,8 @@ import { Button } from '../shared/ui';
 import { compare, actionOf, fromBatch, fromKifu, near, stateDeltas, type Run, type Checkpoint } from './compare';
 import { lineFrom, planDocuments, type Kifu } from './kifu';
 import { exact, type Snapshot } from './model';
+import { summarizeContributions } from './contributions';
+import { combatNames, combatTeamName } from './presentation';
 import './run-comparison.css';
 import type { Comparison } from '../workspace/model';
 
@@ -38,6 +40,37 @@ function DeltaTable({ rows }: { rows: Changed['differences'] }) {
             <th scope="row">{field}</th><td>{format(left)}</td><td>{format(right)}</td>
         </tr>)}</tbody></table>;
 }
+const formatHp = new Intl.NumberFormat('ko-KR');
+function DamageTotals({ left, right }: { left: Run; right: Run }) {
+    const sides = useMemo(() => [left, right].map(run => {
+        const units = run.checkpoints.at(-1)?.state.units ?? [];
+        const name = combatNames(units, run.kind === 'kifu' ? run.record.library : run.snapshot.provenance?.library);
+        return { units, name, ...summarizeContributions(run.events) };
+    }), [left, right]);
+    const ids = [...new Set(sides.flatMap(side => side.units.map(unit => unit.id)))];
+    return <details>
+        <summary>가한 정산 피해 합계 비교</summary>
+        <p className="muted">선택한 A/B 기록의 마지막 관측까지 실제로 감소한 HP를 공격 출처별로 합산합니다. 길이가 다른 기록은 동일 시간 비교가 아닙니다.</p>
+        <table className="run-compare-table" aria-label="출처별 정산 피해">
+            <thead><tr><th scope="col">참가자 ID</th><th scope="col">실행 A</th><th scope="col">실행 B</th></tr></thead>
+            <tbody>{ids.map(id => <tr key={id}>
+                <th scope="row">{id}</th>
+                {sides.map((side, index) => {
+                    const unit = side.units.find(row => row.id === id);
+                    const unknown = side.unknown.dealt[id] ?? 0;
+                    return <td key={index}>{unit ? <>
+                        {side.name(id)} ({combatTeamName(unit.team)}) · {formatHp.format(side.totals.dealt[id] ?? 0)} HP
+                        {unknown > 0 && ` · 미산정 ${unknown}건`}
+                    </> : '미참가'}</td>;
+                })}
+            </tr>)}</tbody>
+        </table>
+        {sides.some(side => side.unquantified || side.unmappedDamage) && <p role="note">
+            미산정 또는 출처·대상·수치를 확인할 수 없는 사건을 전체 피해량으로 환산하지 않았습니다. 표의 수치는 확인된 정산량입니다.
+        </p>}
+    </details>;
+}
+
 function StateComparison({ title, points }: { title: string; points: Changed }) {
     function boundary(point?: Checkpoint) {
         return point ? `${labels[point.kind] ?? point.kind} · 사건 ${Math.max(0, point.after)}건 이후` : '관측 없음';
@@ -197,6 +230,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
                 {result.firstEvent >= 0 && <Button size="compact" variant="outline" onClick={() => setGroup(result.firstEvent)}>최초 사건 차이 열기</Button>}
                 {result.firstState ? <StateComparison title="입장 이후 최초 대응 상태 차이" points={result.firstState}/> :
                     <p className="muted">입장 이후 같은 사건 경계에서 확인한 상태 차이 없음 (관측 없는 지점은 판정하지 않음)</p>}
+                <DamageTotals left={left} right={right}/>
                 <StateComparison title="마지막으로 관측된 상태 비교" points={result.final}/>
                 <p>전투 결과: A {format(result.outcomes.left)} / B {format(result.outcomes.right)}</p>
                 <div className="kifu-controls">
