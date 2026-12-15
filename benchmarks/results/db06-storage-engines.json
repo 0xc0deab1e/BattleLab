@@ -1,0 +1,2471 @@
+{
+  "base": "58f9a7dc72828230c427ced9ffe92f37c06ac86e",
+  "filesystem": "ext4",
+  "repetitions": 3,
+  "profiles": {
+    "uniform-32": {
+      "battles": 32,
+      "frames": 512,
+      "events": 3336,
+      "rosters": {
+        "0": 11,
+        "1": 11,
+        "2": 10
+      },
+      "engine": "48eb08b7e84efda5b0f3f54a2cccad17.ded824858719642480e4309c8bcaea72.32d53dcaeb67fcac5f5d40154ff7b3ab.769f96c08876d8c706e522275faf9477",
+      "content": "db01-synthetic-v1",
+      "probeBattle": 16,
+      "hashes": {
+        "perBattle": "476a6ea9426f974ddef921c030edaa35c2d8618319e7b5f7425652a53a2bc5df",
+        "conditional": "515db241b8872bc636ea2716e62b7393ec4bcd0ed262a27893ae510d9a7aa5e2",
+        "orderedEvents": "a86ec38e1534bd7c3e2dc1f782eb94111a2462580c3067277f3f51fe878ffd41",
+        "analysisInputs": "3afaea2972a4064109bd7e67cf0706672985e42ddf9c848b239e591bd3f24b29",
+        "restoreOne": "edaf53099376c7e7611560cfc332045663a3c5a60eedebc4859959985f422dbe",
+        "restoreAll": "cdb77414e795bf421998bfc49c0b46f33f57ed6a2fd99ae42b80c4bb0ddd13b7"
+      },
+      "inputParseMs": 60.849206,
+      "rowEncodingMs": 42.921611,
+      "environment": {
+        "python": "3.12.16",
+        "system": "Linux",
+        "release": "6.18.64",
+        "machine": "x86_64",
+        "sqlite": "3.55.0",
+        "logicalCpus": 9,
+        "duckdb": "2.0.1"
+      },
+      "methods": {
+        "json": {
+          "bytes": 4518804,
+          "ingestion": null,
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                49.3475,
+                64.7983,
+                49.9588
+              ],
+              "medianMs": 49.9588
+            },
+            "conditional": {
+              "ms": [
+                49.3499,
+                77.5715,
+                50.3211
+              ],
+              "medianMs": 50.3211
+            },
+            "orderedEvents": {
+              "ms": [
+                47.2112,
+                80.7679,
+                108.6221
+              ],
+              "medianMs": 80.7679
+            },
+            "analysisInputs": {
+              "ms": [
+                47.2939,
+                70.4312,
+                47.9633
+              ],
+              "medianMs": 47.9633
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                41.6084,
+                41.1904,
+                76.4516
+              ],
+              "medianMs": 41.6084
+            },
+            "restoreOne": {
+              "ms": [
+                43.3452,
+                47.5893,
+                78.5921
+              ],
+              "medianMs": 47.5893
+            }
+          }
+        },
+        "json-gzip": {
+          "bytes": 107922,
+          "ingestion": {
+            "compressMs": 20.469439
+          },
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                51.1098,
+                48.7755,
+                65.5874
+              ],
+              "medianMs": 51.1098
+            },
+            "conditional": {
+              "ms": [
+                53.2641,
+                47.5473,
+                67.7676
+              ],
+              "medianMs": 53.2641
+            },
+            "orderedEvents": {
+              "ms": [
+                55.2096,
+                60.3273,
+                80.9334
+              ],
+              "medianMs": 60.3273
+            },
+            "analysisInputs": {
+              "ms": [
+                50.1432,
+                49.4522,
+                79.9756
+              ],
+              "medianMs": 50.1432
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                51.799,
+                85.4008,
+                121.8027
+              ],
+              "medianMs": 85.4008
+            },
+            "restoreOne": {
+              "ms": [
+                47.5449,
+                50.5773,
+                48.4604
+              ],
+              "medianMs": 48.4604
+            }
+          }
+        },
+        "json-parsed-memory": {
+          "bytes": null,
+          "inputParseMs": 60.849206,
+          "warmInput": {
+            "perBattle": {
+              "ms": [
+                0.9268,
+                0.8591,
+                0.7953
+              ],
+              "medianMs": 0.8591
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0274,
+                0.007,
+                0.0067
+              ],
+              "medianMs": 0.007
+            }
+          }
+        },
+        "sqlite-disk": {
+          "bytes": 5476352,
+          "ingestion": {
+            "loadMs": [
+              19.6072,
+              18.308,
+              15.9456
+            ],
+            "indexMs": [
+              6.944,
+              5.4053,
+              4.9243
+            ],
+            "checkpointMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                2.5547,
+                2.5153,
+                2.5312
+              ],
+              "medianMs": 2.5312
+            },
+            "conditional": {
+              "ms": [
+                2.501,
+                2.5225,
+                2.4945
+              ],
+              "medianMs": 2.501
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0612,
+                0.0422,
+                0.0412
+              ],
+              "medianMs": 0.0422
+            },
+            "analysisInputs": {
+              "ms": [
+                0.3495,
+                0.2636,
+                0.2298
+              ],
+              "medianMs": 0.2636
+            },
+            "restoreOne": {
+              "ms": [
+                1.5607,
+                1.3401,
+                1.3694
+              ],
+              "medianMs": 1.3694
+            },
+            "restoreAll": {
+              "ms": [
+                72.5135,
+                73.5448,
+                87.3429
+              ],
+              "medianMs": 73.5448
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              0.3698,
+              0.1594,
+              0.1365
+            ],
+            "medianMs": 0.1594
+          }
+        },
+        "sqlite-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              7.1539,
+              6.4291,
+              6.3484
+            ],
+            "indexMs": [
+              0.6258,
+              0.6021,
+              0.6446
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                2.5409,
+                2.5433,
+                2.5025
+              ],
+              "medianMs": 2.5409
+            },
+            "conditional": {
+              "ms": [
+                2.6272,
+                2.4723,
+                2.5317
+              ],
+              "medianMs": 2.5317
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0526,
+                0.0398,
+                0.039
+              ],
+              "medianMs": 0.0398
+            },
+            "analysisInputs": {
+              "ms": [
+                0.3334,
+                0.2655,
+                0.2298
+              ],
+              "medianMs": 0.2655
+            },
+            "restoreOne": {
+              "ms": [
+                1.5934,
+                1.3198,
+                1.4427
+              ],
+              "medianMs": 1.4427
+            },
+            "restoreAll": {
+              "ms": [
+                83.0649,
+                89.4436,
+                44.3243
+              ],
+              "medianMs": 83.0649
+            }
+          }
+        },
+        "duckdb-disk": {
+          "bytes": 3158016,
+          "ingestion": {
+            "loadMs": [
+              60.1792,
+              57.0861,
+              57.3381
+            ],
+            "indexMs": [],
+            "checkpointMs": [
+              17.2397,
+              15.1713,
+              15.5458
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                3.6032,
+                3.4959,
+                4.1325
+              ],
+              "medianMs": 3.6032
+            },
+            "conditional": {
+              "ms": [
+                3.897,
+                3.5198,
+                3.2792
+              ],
+              "medianMs": 3.5198
+            },
+            "orderedEvents": {
+              "ms": [
+                0.5756,
+                0.5281,
+                0.5045
+              ],
+              "medianMs": 0.5281
+            },
+            "analysisInputs": {
+              "ms": [
+                1.0908,
+                1.0951,
+                0.8535
+              ],
+              "medianMs": 1.0908
+            },
+            "restoreOne": {
+              "ms": [
+                4.0518,
+                3.8405,
+                7.5144
+              ],
+              "medianMs": 4.0518
+            },
+            "restoreAll": {
+              "ms": [
+                57.3182,
+                76.1385,
+                77.9017
+              ],
+              "medianMs": 76.1385
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              17.9617,
+              17.0629,
+              15.854
+            ],
+            "medianMs": 17.0629
+          }
+        },
+        "duckdb-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              46.8771,
+              46.3792,
+              45.9631
+            ],
+            "indexMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                3.4621,
+                3.3686,
+                3.3366
+              ],
+              "medianMs": 3.3686
+            },
+            "conditional": {
+              "ms": [
+                3.4602,
+                3.2989,
+                3.4773
+              ],
+              "medianMs": 3.4602
+            },
+            "orderedEvents": {
+              "ms": [
+                0.6145,
+                0.4816,
+                0.7091
+              ],
+              "medianMs": 0.6145
+            },
+            "analysisInputs": {
+              "ms": [
+                0.8468,
+                0.7049,
+                0.649
+              ],
+              "medianMs": 0.7049
+            },
+            "restoreOne": {
+              "ms": [
+                3.0079,
+                2.9832,
+                3.1752
+              ],
+              "medianMs": 3.0079
+            },
+            "restoreAll": {
+              "ms": [
+                86.2376,
+                94.6658,
+                45.7655
+              ],
+              "medianMs": 86.2376
+            }
+          }
+        },
+        "parquet-uncompressed": {
+          "bytes": 4003415,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              20.12,
+              7.8514,
+              5.8568
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                5.1455,
+                5.5543,
+                5.4037
+              ],
+              "medianMs": 5.4037
+            },
+            "conditional": {
+              "ms": [
+                4.9857,
+                4.5617,
+                4.9136
+              ],
+              "medianMs": 4.9136
+            },
+            "orderedEvents": {
+              "ms": [
+                1.0024,
+                0.998,
+                4.2024
+              ],
+              "medianMs": 1.0024
+            },
+            "analysisInputs": {
+              "ms": [
+                1.2824,
+                4.2949,
+                4.1279
+              ],
+              "medianMs": 4.1279
+            },
+            "restoreOne": {
+              "ms": [
+                27.7648,
+                7.4725,
+                6.4393
+              ],
+              "medianMs": 7.4725
+            },
+            "restoreAll": {
+              "ms": [
+                96.6406,
+                90.9538,
+                185.1084
+              ],
+              "medianMs": 96.6406
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              38.5546,
+              21.1783,
+              17.6259
+            ],
+            "medianMs": 21.1783
+          }
+        },
+        "parquet-zstd": {
+          "bytes": 38880,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              19.7183,
+              14.5814,
+              6.7668
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                5.4358,
+                5.5882,
+                4.7172
+              ],
+              "medianMs": 5.4358
+            },
+            "conditional": {
+              "ms": [
+                5.7125,
+                4.8526,
+                5.425
+              ],
+              "medianMs": 5.425
+            },
+            "orderedEvents": {
+              "ms": [
+                1.0564,
+                1.0799,
+                1.1199
+              ],
+              "medianMs": 1.0799
+            },
+            "analysisInputs": {
+              "ms": [
+                1.4606,
+                1.0866,
+                1.1225
+              ],
+              "medianMs": 1.1225
+            },
+            "restoreOne": {
+              "ms": [
+                6.0436,
+                6.8683,
+                6.1374
+              ],
+              "medianMs": 6.1374
+            },
+            "restoreAll": {
+              "ms": [
+                122.0126,
+                116.6218,
+                46.3349
+              ],
+              "medianMs": 116.6218
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              19.2046,
+              17.0173,
+              17.221
+            ],
+            "medianMs": 17.221
+          }
+        }
+      },
+      "unavailable": {
+        "postgres": {
+          "stage": "local server startup",
+          "error": "PermissionError",
+          "errno": 1
+        }
+      },
+      "processPeakRssBytes": 184545280,
+      "fsharp": {
+        "available": true,
+        "parseMs": 90.4466,
+        "runtime": "11.0.0",
+        "trials": [
+          {
+            "managedBytes": 1536480,
+            "ms": 4.1388
+          },
+          {
+            "managedBytes": 1536480,
+            "ms": 3.3829
+          },
+          {
+            "managedBytes": 1536480,
+            "ms": 3.0856
+          }
+        ]
+      },
+      "generation": {
+        "aggregateMs": 11.293000000000003,
+        "battles": 32,
+        "generationAndWriteMs": 1092.8454,
+        "os": "Unix 6.18.64.0",
+        "peakBytes": 320933888,
+        "processors": 9,
+        "runtime": "11.0.0"
+      }
+    },
+    "uniform-256": {
+      "battles": 256,
+      "frames": 4086,
+      "events": 26653,
+      "rosters": {
+        "0": 86,
+        "1": 85,
+        "2": 85
+      },
+      "engine": "48eb08b7e84efda5b0f3f54a2cccad17.ded824858719642480e4309c8bcaea72.32d53dcaeb67fcac5f5d40154ff7b3ab.769f96c08876d8c706e522275faf9477",
+      "content": "db01-synthetic-v1",
+      "probeBattle": 128,
+      "hashes": {
+        "perBattle": "8faffbf9bd04e886462353a2ae747d104c890f22619433c239965ffa51265228",
+        "conditional": "5b4243d814e79f1a2ee4bc8759d20c4d719c67c0b2b803772c13decbf47e53e9",
+        "orderedEvents": "0be55c64507d60b66cf9198c8b90da3b8d56e87d384c70d83c216a6c057d84c4",
+        "analysisInputs": "d057fb78f8f300bad6ee8f05ddab945b22064868b40efae957f6504b62e24c9a",
+        "restoreOne": "6164a7b8580b585af30224c9f7ed40485896385ca4d88c17c85b595f52dc5dc9",
+        "restoreAll": "0313d710611b570892eaf6064ca07421055de62245b5444c303835013351c2f6"
+      },
+      "inputParseMs": 936.947945,
+      "rowEncodingMs": 394.149654,
+      "environment": {
+        "python": "3.12.16",
+        "system": "Linux",
+        "release": "6.18.64",
+        "machine": "x86_64",
+        "sqlite": "3.55.0",
+        "logicalCpus": 9,
+        "duckdb": "2.0.1"
+      },
+      "methods": {
+        "json": {
+          "bytes": 36123307,
+          "ingestion": null,
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                1134.978,
+                909.4398,
+                1510.386
+              ],
+              "medianMs": 1134.978
+            },
+            "conditional": {
+              "ms": [
+                1218.3061,
+                828.6419,
+                815.243
+              ],
+              "medianMs": 828.6419
+            },
+            "orderedEvents": {
+              "ms": [
+                861.2958,
+                1383.7811,
+                987.0582
+              ],
+              "medianMs": 987.0582
+            },
+            "analysisInputs": {
+              "ms": [
+                957.4031,
+                669.3204,
+                1062.9884
+              ],
+              "medianMs": 957.4031
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                1181.0916,
+                748.5427,
+                1194.3173
+              ],
+              "medianMs": 1181.0916
+            },
+            "restoreOne": {
+              "ms": [
+                1095.1535,
+                1006.1806,
+                1028.7346
+              ],
+              "medianMs": 1028.7346
+            }
+          }
+        },
+        "json-gzip": {
+          "bytes": 865950,
+          "ingestion": {
+            "compressMs": 191.774365
+          },
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                683.9184,
+                825.5888,
+                1007.6088
+              ],
+              "medianMs": 825.5888
+            },
+            "conditional": {
+              "ms": [
+                1129.1064,
+                866.228,
+                1099.8995
+              ],
+              "medianMs": 1099.8995
+            },
+            "orderedEvents": {
+              "ms": [
+                1125.9093,
+                984.7,
+                931.038
+              ],
+              "medianMs": 984.7
+            },
+            "analysisInputs": {
+              "ms": [
+                796.8091,
+                957.9504,
+                822.724
+              ],
+              "medianMs": 822.724
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                1922.4206,
+                852.1515,
+                1079.4373
+              ],
+              "medianMs": 1079.4373
+            },
+            "restoreOne": {
+              "ms": [
+                778.8161,
+                936.6015,
+                902.342
+              ],
+              "medianMs": 902.342
+            }
+          }
+        },
+        "json-parsed-memory": {
+          "bytes": null,
+          "inputParseMs": 936.947945,
+          "warmInput": {
+            "perBattle": {
+              "ms": [
+                15.7993,
+                14.5048,
+                14.1204
+              ],
+              "medianMs": 14.5048
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0074,
+                0.0061,
+                0.0058
+              ],
+              "medianMs": 0.0061
+            }
+          }
+        },
+        "sqlite-disk": {
+          "bytes": 43675648,
+          "ingestion": {
+            "loadMs": [
+              112.1949,
+              100.9765,
+              102.5898
+            ],
+            "indexMs": [
+              12.047,
+              12.6558,
+              12.2288
+            ],
+            "checkpointMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                23.7971,
+                23.4793,
+                23.9808
+              ],
+              "medianMs": 23.7971
+            },
+            "conditional": {
+              "ms": [
+                82.6255,
+                93.0283,
+                45.9436
+              ],
+              "medianMs": 82.6255
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0643,
+                0.0421,
+                0.1222
+              ],
+              "medianMs": 0.0643
+            },
+            "analysisInputs": {
+              "ms": [
+                19.985,
+                32.9309,
+                3.3975
+              ],
+              "medianMs": 19.985
+            },
+            "restoreOne": {
+              "ms": [
+                1.2365,
+                1.3235,
+                1.1514
+              ],
+              "medianMs": 1.2365
+            },
+            "restoreAll": {
+              "ms": [
+                1577.307,
+                1281.5283,
+                1182.4565
+              ],
+              "medianMs": 1281.5283
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              0.3822,
+              0.2946,
+              0.1487
+            ],
+            "medianMs": 0.2946
+          }
+        },
+        "sqlite-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              76.64,
+              67.8668,
+              77.4223
+            ],
+            "indexMs": [
+              10.6861,
+              10.0682,
+              7.2396
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                40.3929,
+                28.7144,
+                23.8791
+              ],
+              "medianMs": 28.7144
+            },
+            "conditional": {
+              "ms": [
+                25.8983,
+                31.237,
+                32.8088
+              ],
+              "medianMs": 31.237
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0484,
+                0.0355,
+                0.0357
+              ],
+              "medianMs": 0.0357
+            },
+            "analysisInputs": {
+              "ms": [
+                3.9416,
+                4.2473,
+                3.5323
+              ],
+              "medianMs": 3.9416
+            },
+            "restoreOne": {
+              "ms": [
+                1.2626,
+                1.8033,
+                1.7726
+              ],
+              "medianMs": 1.7726
+            },
+            "restoreAll": {
+              "ms": [
+                1431.1917,
+                892.658,
+                1486.1185
+              ],
+              "medianMs": 1431.1917
+            }
+          }
+        },
+        "duckdb-disk": {
+          "bytes": 10235904,
+          "ingestion": {
+            "loadMs": [
+              692.7198,
+              459.4206,
+              419.1243
+            ],
+            "indexMs": [],
+            "checkpointMs": [
+              242.8244,
+              200.8653,
+              202.3373
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                11.315,
+                14.8491,
+                10.8821
+              ],
+              "medianMs": 11.315
+            },
+            "conditional": {
+              "ms": [
+                7.9131,
+                9.3286,
+                6.7279
+              ],
+              "medianMs": 7.9131
+            },
+            "orderedEvents": {
+              "ms": [
+                0.7052,
+                0.6614,
+                0.656
+              ],
+              "medianMs": 0.6614
+            },
+            "analysisInputs": {
+              "ms": [
+                4.7082,
+                4.882,
+                4.2356
+              ],
+              "medianMs": 4.7082
+            },
+            "restoreOne": {
+              "ms": [
+                3.4148,
+                3.2407,
+                3.0509
+              ],
+              "medianMs": 3.2407
+            },
+            "restoreAll": {
+              "ms": [
+                1139.5353,
+                1308.6866,
+                1330.1434
+              ],
+              "medianMs": 1308.6866
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              18.2155,
+              18.9342,
+              15.857
+            ],
+            "medianMs": 18.2155
+          }
+        },
+        "duckdb-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              306.3605,
+              308.0426,
+              334.857
+            ],
+            "indexMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                10.1942,
+                10.7564,
+                10.7353
+              ],
+              "medianMs": 10.7353
+            },
+            "conditional": {
+              "ms": [
+                4.4984,
+                4.3582,
+                4.4391
+              ],
+              "medianMs": 4.4391
+            },
+            "orderedEvents": {
+              "ms": [
+                0.5299,
+                0.4894,
+                0.546
+              ],
+              "medianMs": 0.5299
+            },
+            "analysisInputs": {
+              "ms": [
+                3.0101,
+                2.6271,
+                2.7293
+              ],
+              "medianMs": 2.7293
+            },
+            "restoreOne": {
+              "ms": [
+                2.8054,
+                2.8529,
+                2.7981
+              ],
+              "medianMs": 2.8054
+            },
+            "restoreAll": {
+              "ms": [
+                1829.2739,
+                1420.5709,
+                1188.6704
+              ],
+              "medianMs": 1420.5709
+            }
+          }
+        },
+        "parquet-uncompressed": {
+          "bytes": 31318975,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              74.629,
+              60.2654,
+              46.8212
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                12.4116,
+                12.5943,
+                11.9318
+              ],
+              "medianMs": 12.4116
+            },
+            "conditional": {
+              "ms": [
+                7.2883,
+                7.8913,
+                9.9738
+              ],
+              "medianMs": 7.8913
+            },
+            "orderedEvents": {
+              "ms": [
+                1.3338,
+                1.3066,
+                1.2892
+              ],
+              "medianMs": 1.3066
+            },
+            "analysisInputs": {
+              "ms": [
+                6.2582,
+                5.4642,
+                5.7005
+              ],
+              "medianMs": 5.7005
+            },
+            "restoreOne": {
+              "ms": [
+                15.5356,
+                15.4366,
+                14.3678
+              ],
+              "medianMs": 15.4366
+            },
+            "restoreAll": {
+              "ms": [
+                1636.6241,
+                1342.1012,
+                1026.0438
+              ],
+              "medianMs": 1342.1012
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              22.7752,
+              17.7301,
+              14.6202
+            ],
+            "medianMs": 17.7301
+          }
+        },
+        "parquet-zstd": {
+          "bytes": 197033,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              55.5175,
+              45.3003,
+              64.2948
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                13.4782,
+                13.357,
+                12.2087
+              ],
+              "medianMs": 13.357
+            },
+            "conditional": {
+              "ms": [
+                5.8844,
+                5.8009,
+                5.9233
+              ],
+              "medianMs": 5.8844
+            },
+            "orderedEvents": {
+              "ms": [
+                3.9379,
+                1.4724,
+                1.1344
+              ],
+              "medianMs": 1.4724
+            },
+            "analysisInputs": {
+              "ms": [
+                5.1708,
+                5.2442,
+                4.8293
+              ],
+              "medianMs": 5.1708
+            },
+            "restoreOne": {
+              "ms": [
+                10.2368,
+                10.0945,
+                9.4981
+              ],
+              "medianMs": 10.0945
+            },
+            "restoreAll": {
+              "ms": [
+                1271.9237,
+                862.3445,
+                1460.2261
+              ],
+              "medianMs": 1271.9237
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              19.7182,
+              15.6243,
+              16.2534
+            ],
+            "medianMs": 16.2534
+          }
+        }
+      },
+      "unavailable": {
+        "postgres": {
+          "stage": "local server startup",
+          "error": "PermissionError",
+          "errno": 1
+        }
+      },
+      "processPeakRssBytes": 883519488,
+      "fsharp": {
+        "available": true,
+        "parseMs": 1266.4083,
+        "runtime": "11.0.0",
+        "trials": [
+          {
+            "managedBytes": 12437360,
+            "ms": 82.9399
+          },
+          {
+            "managedBytes": 12437360,
+            "ms": 81.0328
+          },
+          {
+            "managedBytes": 12405584,
+            "ms": 81.547
+          }
+        ]
+      },
+      "generation": {
+        "aggregateMs": 121.53010000000008,
+        "battles": 256,
+        "generationAndWriteMs": 7727.3454,
+        "os": "Unix 6.18.64.0",
+        "peakBytes": 335032320,
+        "processors": 9,
+        "runtime": "11.0.0"
+      }
+    },
+    "skew-32": {
+      "battles": 32,
+      "frames": 488,
+      "events": 3177,
+      "rosters": {
+        "0": 30,
+        "1": 1,
+        "2": 1
+      },
+      "engine": "48eb08b7e84efda5b0f3f54a2cccad17.ded824858719642480e4309c8bcaea72.32d53dcaeb67fcac5f5d40154ff7b3ab.769f96c08876d8c706e522275faf9477",
+      "content": "db01-synthetic-v1",
+      "probeBattle": 16,
+      "hashes": {
+        "perBattle": "6d02b6f2589fad4eb22cf325e788ff2bf533805c2b8fc72385171ac9267d4c03",
+        "conditional": "b55a68204f30dca21fe511d3d93de78b9425eb2dd260d35b149556fa5879e9b4",
+        "orderedEvents": "f637c8e9391b5d5934b72d216b0f88321c4c71990c95837eb5be495e7687799c",
+        "analysisInputs": "fd9694be11f3cae2413e6ef40898a33f8fe2b013be71a0d4877d6cc9122ad3c7",
+        "restoreOne": "6de5e9ca0839d7e05eb2dc0c5539f2ee03662270543a58ebf888f0035bbc9134",
+        "restoreAll": "ccea26262fa63c2221ccb93819185c994979623384ef9cfeb8ba365e8d56de39"
+      },
+      "inputParseMs": 37.261483,
+      "rowEncodingMs": 35.068933,
+      "environment": {
+        "python": "3.12.16",
+        "system": "Linux",
+        "release": "6.18.64",
+        "machine": "x86_64",
+        "sqlite": "3.55.0",
+        "logicalCpus": 9,
+        "duckdb": "2.0.1"
+      },
+      "methods": {
+        "json": {
+          "bytes": 3558722,
+          "ingestion": null,
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                44.7177,
+                53.0594,
+                45.0393
+              ],
+              "medianMs": 45.0393
+            },
+            "conditional": {
+              "ms": [
+                43.192,
+                62.9287,
+                289.0863
+              ],
+              "medianMs": 62.9287
+            },
+            "orderedEvents": {
+              "ms": [
+                56.9294,
+                65.0549,
+                33.7109
+              ],
+              "medianMs": 56.9294
+            },
+            "analysisInputs": {
+              "ms": [
+                32.5138,
+                45.1939,
+                35.7125
+              ],
+              "medianMs": 35.7125
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                41.3959,
+                34.8904,
+                97.6128
+              ],
+              "medianMs": 41.3959
+            },
+            "restoreOne": {
+              "ms": [
+                33.8842,
+                33.9234,
+                43.8287
+              ],
+              "medianMs": 33.9234
+            }
+          }
+        },
+        "json-gzip": {
+          "bytes": 82430,
+          "ingestion": {
+            "compressMs": 17.126233
+          },
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                34.4275,
+                35.3476,
+                54.9515
+              ],
+              "medianMs": 35.3476
+            },
+            "conditional": {
+              "ms": [
+                36.0544,
+                37.5954,
+                57.5038
+              ],
+              "medianMs": 37.5954
+            },
+            "orderedEvents": {
+              "ms": [
+                37.0094,
+                38.4032,
+                63.752
+              ],
+              "medianMs": 38.4032
+            },
+            "analysisInputs": {
+              "ms": [
+                36.0752,
+                35.6083,
+                53.9077
+              ],
+              "medianMs": 36.0752
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                33.1795,
+                31.2,
+                60.0197
+              ],
+              "medianMs": 33.1795
+            },
+            "restoreOne": {
+              "ms": [
+                332.9731,
+                248.4129,
+                38.7289
+              ],
+              "medianMs": 248.4129
+            }
+          }
+        },
+        "json-parsed-memory": {
+          "bytes": null,
+          "inputParseMs": 37.261483,
+          "warmInput": {
+            "perBattle": {
+              "ms": [
+                1.037,
+                0.7454,
+                0.8262
+              ],
+              "medianMs": 0.8262
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0074,
+                0.0063,
+                0.006
+              ],
+              "medianMs": 0.0063
+            }
+          }
+        },
+        "sqlite-disk": {
+          "bytes": 4075520,
+          "ingestion": {
+            "loadMs": [
+              19.8469,
+              11.7312,
+              12.1379
+            ],
+            "indexMs": [
+              3.7468,
+              3.6888,
+              3.641
+            ],
+            "checkpointMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                2.404,
+                2.4232,
+                2.375
+              ],
+              "medianMs": 2.404
+            },
+            "conditional": {
+              "ms": [
+                2.4184,
+                2.337,
+                2.3733
+              ],
+              "medianMs": 2.3733
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0503,
+                0.0375,
+                0.0375
+              ],
+              "medianMs": 0.0375
+            },
+            "analysisInputs": {
+              "ms": [
+                0.3319,
+                0.2353,
+                0.244
+              ],
+              "medianMs": 0.244
+            },
+            "restoreOne": {
+              "ms": [
+                14.5024,
+                0.9694,
+                0.9153
+              ],
+              "medianMs": 0.9694
+            },
+            "restoreAll": {
+              "ms": [
+                63.8475,
+                61.2629,
+                38.0563
+              ],
+              "medianMs": 61.2629
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              0.3455,
+              0.1559,
+              0.1359
+            ],
+            "medianMs": 0.1559
+          }
+        },
+        "sqlite-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              6.6096,
+              5.6168,
+              5.3293
+            ],
+            "indexMs": [
+              0.6041,
+              0.6789,
+              0.5744
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                2.3964,
+                2.4202,
+                2.3806
+              ],
+              "medianMs": 2.3964
+            },
+            "conditional": {
+              "ms": [
+                2.3604,
+                2.3494,
+                2.3458
+              ],
+              "medianMs": 2.3494
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0443,
+                0.0354,
+                0.0348
+              ],
+              "medianMs": 0.0354
+            },
+            "analysisInputs": {
+              "ms": [
+                0.3649,
+                0.2494,
+                0.2436
+              ],
+              "medianMs": 0.2494
+            },
+            "restoreOne": {
+              "ms": [
+                1.1551,
+                0.8862,
+                0.8751
+              ],
+              "medianMs": 0.8862
+            },
+            "restoreAll": {
+              "ms": [
+                66.8504,
+                32.3558,
+                54.2327
+              ],
+              "medianMs": 54.2327
+            }
+          }
+        },
+        "duckdb-disk": {
+          "bytes": 2895872,
+          "ingestion": {
+            "loadMs": [
+              58.1178,
+              54.3914,
+              50.7566
+            ],
+            "indexMs": [],
+            "checkpointMs": [
+              16.9036,
+              13.8911,
+              13.2951
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                3.692,
+                4.3625,
+                3.5369
+              ],
+              "medianMs": 3.692
+            },
+            "conditional": {
+              "ms": [
+                3.3604,
+                3.3977,
+                3.3042
+              ],
+              "medianMs": 3.3604
+            },
+            "orderedEvents": {
+              "ms": [
+                0.5163,
+                0.5342,
+                0.5265
+              ],
+              "medianMs": 0.5265
+            },
+            "analysisInputs": {
+              "ms": [
+                0.7006,
+                0.615,
+                0.6224
+              ],
+              "medianMs": 0.6224
+            },
+            "restoreOne": {
+              "ms": [
+                2.7538,
+                2.5886,
+                3.0481
+              ],
+              "medianMs": 2.7538
+            },
+            "restoreAll": {
+              "ms": [
+                76.4233,
+                37.622,
+                69.7792
+              ],
+              "medianMs": 69.7792
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              16.8241,
+              15.1852,
+              14.8469
+            ],
+            "medianMs": 15.1852
+          }
+        },
+        "duckdb-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              75.6214,
+              98.1914,
+              43.9741
+            ],
+            "indexMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                3.4557,
+                3.3526,
+                3.2231
+              ],
+              "medianMs": 3.3526
+            },
+            "conditional": {
+              "ms": [
+                3.389,
+                3.3606,
+                3.9114
+              ],
+              "medianMs": 3.389
+            },
+            "orderedEvents": {
+              "ms": [
+                0.6559,
+                1.0532,
+                1.0091
+              ],
+              "medianMs": 1.0091
+            },
+            "analysisInputs": {
+              "ms": [
+                0.7715,
+                0.7457,
+                0.6398
+              ],
+              "medianMs": 0.7457
+            },
+            "restoreOne": {
+              "ms": [
+                3.1869,
+                2.5834,
+                2.5636
+              ],
+              "medianMs": 2.5834
+            },
+            "restoreAll": {
+              "ms": [
+                38.8402,
+                68.0757,
+                71.4016
+              ],
+              "medianMs": 68.0757
+            }
+          }
+        },
+        "parquet-uncompressed": {
+          "bytes": 3069739,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              17.7842,
+              13.5252,
+              10.4567
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                5.9008,
+                5.337,
+                5.5366
+              ],
+              "medianMs": 5.5366
+            },
+            "conditional": {
+              "ms": [
+                5.1277,
+                4.8055,
+                5.0058
+              ],
+              "medianMs": 5.0058
+            },
+            "orderedEvents": {
+              "ms": [
+                1.0104,
+                0.9274,
+                0.9661
+              ],
+              "medianMs": 0.9661
+            },
+            "analysisInputs": {
+              "ms": [
+                1.1737,
+                1.0579,
+                1.101
+              ],
+              "medianMs": 1.101
+            },
+            "restoreOne": {
+              "ms": [
+                4.3839,
+                4.085,
+                4.8872
+              ],
+              "medianMs": 4.3839
+            },
+            "restoreAll": {
+              "ms": [
+                68.0202,
+                72.7454,
+                38.4154
+              ],
+              "medianMs": 68.0202
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              19.8623,
+              16.6528,
+              19.0584
+            ],
+            "medianMs": 19.0584
+          }
+        },
+        "parquet-zstd": {
+          "bytes": 39093,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              12.0255,
+              12.5008,
+              8.9969
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                5.3138,
+                4.7116,
+                4.6011
+              ],
+              "medianMs": 4.7116
+            },
+            "conditional": {
+              "ms": [
+                4.8659,
+                4.905,
+                4.6512
+              ],
+              "medianMs": 4.8659
+            },
+            "orderedEvents": {
+              "ms": [
+                0.9266,
+                0.9339,
+                0.9209
+              ],
+              "medianMs": 0.9266
+            },
+            "analysisInputs": {
+              "ms": [
+                1.1543,
+                1.0868,
+                1.0362
+              ],
+              "medianMs": 1.0868
+            },
+            "restoreOne": {
+              "ms": [
+                4.7956,
+                4.1311,
+                3.951
+              ],
+              "medianMs": 4.1311
+            },
+            "restoreAll": {
+              "ms": [
+                65.2708,
+                38.1341,
+                61.8367
+              ],
+              "medianMs": 61.8367
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              17.8727,
+              16.1035,
+              17.4919
+            ],
+            "medianMs": 17.4919
+          }
+        }
+      },
+      "unavailable": {
+        "postgres": {
+          "stage": "local server startup",
+          "error": "PermissionError",
+          "errno": 1
+        }
+      },
+      "processPeakRssBytes": 166322176,
+      "fsharp": {
+        "available": true,
+        "parseMs": 68.9559,
+        "runtime": "11.0.0",
+        "trials": [
+          {
+            "managedBytes": 1465504,
+            "ms": 2.8908
+          },
+          {
+            "managedBytes": 1465504,
+            "ms": 2.2669
+          },
+          {
+            "managedBytes": 1465504,
+            "ms": 2.1887
+          }
+        ]
+      },
+      "generation": {
+        "aggregateMs": 7.754600000000003,
+        "battles": 32,
+        "generationAndWriteMs": 644.4415,
+        "os": "Unix 6.18.64.0",
+        "peakBytes": 319758336,
+        "processors": 9,
+        "runtime": "11.0.0"
+      }
+    },
+    "skew-256": {
+      "battles": 256,
+      "frames": 3908,
+      "events": 25523,
+      "rosters": {
+        "0": 239,
+        "1": 9,
+        "2": 8
+      },
+      "engine": "48eb08b7e84efda5b0f3f54a2cccad17.ded824858719642480e4309c8bcaea72.32d53dcaeb67fcac5f5d40154ff7b3ab.769f96c08876d8c706e522275faf9477",
+      "content": "db01-synthetic-v1",
+      "probeBattle": 128,
+      "hashes": {
+        "perBattle": "3da4ab3c213366087b8b1cfbb4418cca740aa01176b8542547da3591408488ee",
+        "conditional": "4cfedf12d629c8ffa87de07af47bf28d82f632be59fd6780fa12fa2ffb67858a",
+        "orderedEvents": "3404100271491432f79d5ccd439ae9c1f129ace804ed31bb5fcf58f2b652be66",
+        "analysisInputs": "1ff813d20b65ca6a2633df752f35b71772616f3a495c51c39c8adefa39e68708",
+        "restoreOne": "2220bafc8f0167ee50bb4d5c23f002b5ae3d09cff14f8a975edee2a1ed302235",
+        "restoreAll": "2f986298db5561e3dd094e755417a345033ac32b2c713843cbe35ec6071c1f64"
+      },
+      "inputParseMs": 599.846611,
+      "rowEncodingMs": 267.963842,
+      "environment": {
+        "python": "3.12.16",
+        "system": "Linux",
+        "release": "6.18.64",
+        "machine": "x86_64",
+        "sqlite": "3.55.0",
+        "logicalCpus": 9,
+        "duckdb": "2.0.1"
+      },
+      "methods": {
+        "json": {
+          "bytes": 28661565,
+          "ingestion": null,
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                809.5696,
+                733.5604,
+                491.9935
+              ],
+              "medianMs": 733.5604
+            },
+            "conditional": {
+              "ms": [
+                754.042,
+                693.6392,
+                787.8069
+              ],
+              "medianMs": 754.042
+            },
+            "orderedEvents": {
+              "ms": [
+                1755.6518,
+                1388.4921,
+                1370.3792
+              ],
+              "medianMs": 1388.4921
+            },
+            "analysisInputs": {
+              "ms": [
+                1139.0324,
+                509.296,
+                661.935
+              ],
+              "medianMs": 661.935
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                1029.9763,
+                1302.895,
+                612.9059
+              ],
+              "medianMs": 1029.9763
+            },
+            "restoreOne": {
+              "ms": [
+                672.4518,
+                932.4535,
+                645.6383
+              ],
+              "medianMs": 672.4518
+            }
+          }
+        },
+        "json-gzip": {
+          "bytes": 660686,
+          "ingestion": {
+            "compressMs": 145.621833
+          },
+          "readAndQuery": {
+            "perBattle": {
+              "ms": [
+                822.6185,
+                789.3682,
+                853.8226
+              ],
+              "medianMs": 822.6185
+            },
+            "conditional": {
+              "ms": [
+                787.0481,
+                930.8513,
+                621.4649
+              ],
+              "medianMs": 787.0481
+            },
+            "orderedEvents": {
+              "ms": [
+                881.0015,
+                821.2134,
+                1015.5822
+              ],
+              "medianMs": 881.0015
+            },
+            "analysisInputs": {
+              "ms": [
+                930.6912,
+                1020.4856,
+                970.1292
+              ],
+              "medianMs": 970.1292
+            }
+          },
+          "readAndRestore": {
+            "restoreAll": {
+              "ms": [
+                796.7409,
+                839.0059,
+                1228.2628
+              ],
+              "medianMs": 839.0059
+            },
+            "restoreOne": {
+              "ms": [
+                1016.8959,
+                699.0759,
+                702.5024
+              ],
+              "medianMs": 702.5024
+            }
+          }
+        },
+        "json-parsed-memory": {
+          "bytes": null,
+          "inputParseMs": 599.846611,
+          "warmInput": {
+            "perBattle": {
+              "ms": [
+                84.0146,
+                14.8443,
+                14.1787
+              ],
+              "medianMs": 14.8443
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0047,
+                0.0038,
+                0.0036
+              ],
+              "medianMs": 0.0038
+            }
+          }
+        },
+        "sqlite-disk": {
+          "bytes": 32686080,
+          "ingestion": {
+            "loadMs": [
+              108.8172,
+              93.1478,
+              90.9711
+            ],
+            "indexMs": [
+              11.2595,
+              10.613,
+              10.3258
+            ],
+            "checkpointMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                24.2925,
+                22.9302,
+                22.4974
+              ],
+              "medianMs": 22.9302
+            },
+            "conditional": {
+              "ms": [
+                22.7165,
+                21.9181,
+                22.0699
+              ],
+              "medianMs": 22.0699
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0412,
+                0.0244,
+                0.0381
+              ],
+              "medianMs": 0.0381
+            },
+            "analysisInputs": {
+              "ms": [
+                3.1785,
+                2.2159,
+                2.6645
+              ],
+              "medianMs": 2.6645
+            },
+            "restoreOne": {
+              "ms": [
+                0.6992,
+                0.5832,
+                0.6059
+              ],
+              "medianMs": 0.6059
+            },
+            "restoreAll": {
+              "ms": [
+                1408.9714,
+                1381.1258,
+                704.27
+              ],
+              "medianMs": 1381.1258
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              0.5744,
+              0.2083,
+              0.1821
+            ],
+            "medianMs": 0.2083
+          }
+        },
+        "sqlite-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              65.547,
+              66.5884,
+              59.0328
+            ],
+            "indexMs": [
+              7.3135,
+              6.8225,
+              6.7053
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                24.4151,
+                23.1619,
+                24.0285
+              ],
+              "medianMs": 24.0285
+            },
+            "conditional": {
+              "ms": [
+                24.5479,
+                23.597,
+                23.6019
+              ],
+              "medianMs": 23.6019
+            },
+            "orderedEvents": {
+              "ms": [
+                0.0378,
+                0.022,
+                0.0215
+              ],
+              "medianMs": 0.022
+            },
+            "analysisInputs": {
+              "ms": [
+                3.4252,
+                2.1099,
+                2.7627
+              ],
+              "medianMs": 2.7627
+            },
+            "restoreOne": {
+              "ms": [
+                0.6726,
+                0.837,
+                0.7077
+              ],
+              "medianMs": 0.7077
+            },
+            "restoreAll": {
+              "ms": [
+                1618.2923,
+                1258.8484,
+                709.6556
+              ],
+              "medianMs": 1258.8484
+            }
+          }
+        },
+        "duckdb-disk": {
+          "bytes": 8663040,
+          "ingestion": {
+            "loadMs": [
+              376.4989,
+              341.3881,
+              325.3519
+            ],
+            "indexMs": [],
+            "checkpointMs": [
+              119.6806,
+              108.2043,
+              100.2389
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                9.8009,
+                9.3933,
+                8.8221
+              ],
+              "medianMs": 9.3933
+            },
+            "conditional": {
+              "ms": [
+                4.7001,
+                4.4955,
+                4.5141
+              ],
+              "medianMs": 4.5141
+            },
+            "orderedEvents": {
+              "ms": [
+                0.4923,
+                0.5085,
+                0.6073
+              ],
+              "medianMs": 0.5085
+            },
+            "analysisInputs": {
+              "ms": [
+                2.9078,
+                2.7064,
+                2.5006
+              ],
+              "medianMs": 2.7064
+            },
+            "restoreOne": {
+              "ms": [
+                2.5353,
+                2.4349,
+                2.4928
+              ],
+              "medianMs": 2.4928
+            },
+            "restoreAll": {
+              "ms": [
+                1046.8314,
+                1210.9511,
+                1324.6492
+              ],
+              "medianMs": 1210.9511
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              22.5091,
+              24.4704,
+              20.2831
+            ],
+            "medianMs": 22.5091
+          }
+        },
+        "duckdb-memory": {
+          "bytes": null,
+          "ingestion": {
+            "loadMs": [
+              308.2985,
+              274.5732,
+              312.332
+            ],
+            "indexMs": []
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                12.5263,
+                9.5759,
+                8.9764
+              ],
+              "medianMs": 9.5759
+            },
+            "conditional": {
+              "ms": [
+                5.6513,
+                4.6679,
+                4.7356
+              ],
+              "medianMs": 4.7356
+            },
+            "orderedEvents": {
+              "ms": [
+                0.4849,
+                0.6332,
+                0.5142
+              ],
+              "medianMs": 0.5142
+            },
+            "analysisInputs": {
+              "ms": [
+                2.7068,
+                2.7634,
+                2.4112
+              ],
+              "medianMs": 2.7068
+            },
+            "restoreOne": {
+              "ms": [
+                2.2587,
+                2.2,
+                2.2288
+              ],
+              "medianMs": 2.2288
+            },
+            "restoreAll": {
+              "ms": [
+                1212.4946,
+                1139.1552,
+                812.0404
+              ],
+              "medianMs": 1139.1552
+            }
+          }
+        },
+        "parquet-uncompressed": {
+          "bytes": 24105699,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              67.4176,
+              49.5139,
+              38.5954
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                12.298,
+                12.1353,
+                17.013
+              ],
+              "medianMs": 12.298
+            },
+            "conditional": {
+              "ms": [
+                7.1879,
+                6.3735,
+                9.3568
+              ],
+              "medianMs": 7.1879
+            },
+            "orderedEvents": {
+              "ms": [
+                1.0258,
+                1.0021,
+                1.689
+              ],
+              "medianMs": 1.0258
+            },
+            "analysisInputs": {
+              "ms": [
+                3.8854,
+                4.2521,
+                4.5644
+              ],
+              "medianMs": 4.2521
+            },
+            "restoreOne": {
+              "ms": [
+                12.8755,
+                15.8539,
+                11.7451
+              ],
+              "medianMs": 12.8755
+            },
+            "restoreAll": {
+              "ms": [
+                1139.9063,
+                979.8815,
+                819.2667
+              ],
+              "medianMs": 979.8815
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              33.0031,
+              28.6375,
+              31.1059
+            ],
+            "medianMs": 31.1059
+          }
+        },
+        "parquet-zstd": {
+          "bytes": 209157,
+          "ingestion": {
+            "exportFromDuckdbMs": [
+              69.184,
+              44.7217,
+              49.821
+            ]
+          },
+          "warmConnection": {
+            "perBattle": {
+              "ms": [
+                18.4999,
+                14.1761,
+                12.58
+              ],
+              "medianMs": 14.1761
+            },
+            "conditional": {
+              "ms": [
+                8.19,
+                8.7744,
+                11.2564
+              ],
+              "medianMs": 8.7744
+            },
+            "orderedEvents": {
+              "ms": [
+                1.16,
+                1.1617,
+                1.3184
+              ],
+              "medianMs": 1.1617
+            },
+            "analysisInputs": {
+              "ms": [
+                4.0381,
+                4.9075,
+                4.1654
+              ],
+              "medianMs": 4.1654
+            },
+            "restoreOne": {
+              "ms": [
+                8.9187,
+                8.7606,
+                7.7503
+              ],
+              "medianMs": 8.7606
+            },
+            "restoreAll": {
+              "ms": [
+                1189.2863,
+                805.0168,
+                1144.5634
+              ],
+              "medianMs": 1144.5634
+            }
+          },
+          "newConnectionOrderedEvents": {
+            "ms": [
+              21.3147,
+              19.1881,
+              22.9164
+            ],
+            "medianMs": 21.3147
+          }
+        }
+      },
+      "unavailable": {
+        "postgres": {
+          "stage": "local server startup",
+          "error": "PermissionError",
+          "errno": 1
+        }
+      },
+      "processPeakRssBytes": 714121216,
+      "fsharp": {
+        "available": true,
+        "parseMs": 562.1123,
+        "runtime": "11.0.0",
+        "trials": [
+          {
+            "managedBytes": 11969000,
+            "ms": 99.201
+          },
+          {
+            "managedBytes": 11969000,
+            "ms": 71.7387
+          },
+          {
+            "managedBytes": 11969000,
+            "ms": 94.6249
+          }
+        ]
+      },
+      "generation": {
+        "aggregateMs": 110.22929999999992,
+        "battles": 256,
+        "generationAndWriteMs": 5268.7659,
+        "os": "Unix 6.18.64.0",
+        "peakBytes": 326029312,
+        "processors": 9,
+        "runtime": "11.0.0"
+      }
+    }
+  }
+}
