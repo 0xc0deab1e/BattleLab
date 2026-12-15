@@ -4,7 +4,7 @@ export type GearCandidate = GearOptimizationResult['candidates'][number];
 
 /** Change only validated item owner fields, keeping uint64 ID text exact.
  * JSON string tokens are consumed whole before considering a property/value pair. */
-export function assignedInventory(input: ImportRequest, candidate: GearCandidate): ImportRequest {
+export function assignedInventory(input: ImportRequest, candidate: Pick<GearCandidate, 'changes' | 'assignment'>): ImportRequest {
     const source = input.files.find(doc => doc.file === 'user_item.json');
     if (!source) throw new Error('배정에 필요한 user_item.json이 없습니다.');
     const idFields = /"((?:[^"\\]|\\.)*)"(\s*:\s*)(\d+)(?=\s*[,}])|"(?:[^"\\]|\\.)*"/g;

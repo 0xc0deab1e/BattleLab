@@ -2,7 +2,8 @@ namespace BattleLab.Outerplane;
 
 public sealed record SpecPreviewGear(int DefinitionId, string? Name, string? Slot, int? Enhancement, int? Breakthrough);
 public sealed record SpecPreviewRow(string Kind, string Status, bool Complete,
-    IReadOnlyDictionary<string, string>? Stats, IReadOnlyList<SpecPreviewGear> Gear, IReadOnlyList<string> Diagnostics);
+    IReadOnlyDictionary<string, string>? Stats, IReadOnlyList<SpecPreviewGear> Gear, IReadOnlyList<string> Diagnostics, SpecPreviewPower? DisplayPower);
+public sealed record SpecPreviewPower(int Value, bool Complete);
 public sealed record SpecPreviewResult(int Position, int DefinitionId, int EffectiveDefinitionId,
     IReadOnlyList<SpecLevelCap> LevelCaps, IReadOnlyList<SpecTranscendence> Ranks, IReadOnlyList<SpecPreviewRow> Rows);
 
@@ -17,7 +18,7 @@ public static class SpecPreview
         var actor = snapshot.Characters.Values.ElementAt(position - 1);
         var profile = SpecCharacterSpace.Describe(tables, actor.EffectiveDefinitionId);
         var original = snapshot.Items.Values.Where(item => item.EquippedTo == actor.Id).OrderBy(item => item.Id).ToArray();
-        var equipped = SpecLoadout.Assess(tables, actor, original, snapshot);
+        var equipped = SpecLoadout.Assess(tables, actor, original, snapshot, includeDisplayPower: true);
         var rows = new List<SpecPreviewRow> { Witness("equipped", equipped, original) };
 
         ItemInstance? selected = null;
@@ -29,7 +30,7 @@ public static class SpecPreview
             var replacement = original.Where(row =>
                     SpecGearSpace.SlotKey(tables.FindEquipment(row.DefinitionId)?.Slot) != SpecGearSpace.SlotKey(item.Slot))
                 .Append(selected).ToArray();
-            var reassignment = SpecLoadout.Assess(tables, actor, replacement, snapshot);
+            var reassignment = SpecLoadout.Assess(tables, actor, replacement, snapshot, includeDisplayPower: true);
             rows.Add(Witness("reassignment", reassignment, replacement));
 
             if (previewAscension)
@@ -44,7 +45,7 @@ public static class SpecPreview
                             ? "RejectedByCheckedRules" : "Undetermined",
                         null, after, prerequisite.Reasons.Concat(reassignment.Validation.Diagnostics.Select(x => x.Code))));
                 else
-                    rows.Add(Row("ascension", "CheckedGrowthProjection", SpecLoadout.Project(tables, snapshot, actor, after),
+                    rows.Add(Row("ascension", "CheckedGrowthProjection", SpecLoadout.Project(tables, snapshot, actor, after, includeDisplayPower: true),
                         after, ["spec-ascension-cost-not-verified"]));
             }
         }
@@ -59,7 +60,7 @@ public static class SpecPreview
             var rejected = check.Feasibility == SpecFeasibility.RejectedByCheckedRules;
             var unknown = diagnostics.Any(x => x != "spec-acquisition-and-growth-not-proven");
             rows.Add(Row("growth", rejected ? "RejectedByCheckedRules" : unknown ? "Undetermined" : "ConformsToCheckedRules",
-                rejected || unknown ? null : SpecLoadout.Project(tables, snapshot, grown, original, level), original, diagnostics));
+                rejected || unknown ? null : SpecLoadout.Project(tables, snapshot, grown, original, level, includeDisplayPower: true), original, diagnostics));
         }
         return new(position, actor.DefinitionId, actor.EffectiveDefinitionId, profile?.LevelCaps ?? [],
             profile?.Ranks ?? [], rows.AsReadOnly());
@@ -79,7 +80,8 @@ public static class SpecPreview
                     return new SpecPreviewGear(row.DefinitionId, definition?.Name, definition?.Slot,
                         tables.EnhancementLevel(row), row.Breakthrough);
                 }).ToArray()),
-                Array.AsReadOnly(diagnostics.Concat(projection?.Diagnostics.Select(x => x.Code) ?? []).Distinct().ToArray()));
+                Array.AsReadOnly(diagnostics.Concat(projection?.Diagnostics.Select(x => x.Code) ?? []).Distinct().ToArray()),
+                projection?.DisplayPower is { } power ? new(power.Value, power.IsComplete) : null);
         }
     }
 }

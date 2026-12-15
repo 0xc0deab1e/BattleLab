@@ -22,7 +22,7 @@ public static class SpecLoadout
         IEnumerable<ItemInstance> gear, AccountState? snapshot = null,
         IReadOnlyDictionary<ulong, SpecGearRules>? gearRules = null,
         IReadOnlyDictionary<ulong, SpecOrigin>? origins = null,
-        bool projectSnapshot = true)
+        bool projectSnapshot = true, bool includeDisplayPower = false)
     {
         var candidate = gear.ToArray();
         var rules = SpecSpace.Validate(tables, character, candidate, gearRules: gearRules, origins: origins);
@@ -48,7 +48,7 @@ public static class SpecLoadout
             var previous = snapshot.Items.Values.Where(x => x.EquippedTo == character.Id).Select(x => x.Id);
             var currentLoadout = chosen.SetEquals(previous);
             // Keep shared growth, synchro, and import diagnostics. Never mutate the caller's inventory.
-            var projection = projectSnapshot ? Project(tables, snapshot, character, candidate) : null;
+            var projection = projectSnapshot ? Project(tables, snapshot, character, candidate, includeDisplayPower: includeDisplayPower) : null;
             return new(currentLoadout ? SpecLoadoutStatus.SnapshotEquipped : SpecLoadoutStatus.SnapshotInventory,
                 rules, Array.AsReadOnly(chosen.Order().ToArray()), projection);
         }
@@ -62,7 +62,7 @@ public static class SpecLoadout
     }
 
     internal static AssemblyResult Project(StaticData tables, AccountState snapshot, CharacterInstance character,
-        IReadOnlyList<ItemInstance> gear, LevelOverride? level = null)
+        IReadOnlyList<ItemInstance> gear, LevelOverride? level = null, bool includeDisplayPower = false)
     {
         var items = snapshot.Items.ToDictionary(entry => entry.Key, entry => entry.Value.EquippedTo == character.Id
             ? entry.Value.WithOwner(null) : entry.Value);
@@ -70,7 +70,7 @@ public static class SpecLoadout
         var actors = snapshot.Characters.ToDictionary();
         actors[character.Id] = character;
         return StatAssembly.Compose(tables, snapshot with { Characters = actors, Items = items }, character.Id,
-            new AssemblyOptions(EffectiveLevel: level));
+            new AssemblyOptions(EffectiveLevel: level), includeDisplayPower);
     }
 
     private static bool SameItem(ItemInstance candidate, ItemInstance actual) =>
