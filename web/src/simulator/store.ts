@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla';
+import { fromBatch, type Run } from './compare';
 import type { LibraryUse } from '../content-library/library';
 import { maxDslDocuments, type Data, type Decision, type Document, type Handle, type Request, type RuntimeError } from '../contracts/protocol';
 import type { WorkerState } from '../wasm/client';
@@ -504,6 +505,17 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 request.op === 'inverse_search' ? '스탯 역탐색' : '행동 순서 분석', async token => {
                 result = await send(request, token);
             }).then(() => result);
+        },
+        comparisonBatch(documents: Document[]) {
+            let result: Run | undefined;
+            return perform('성장 비교 전투', async token => {
+                const data = await send({ op: 'batch', documents }, token);
+                if (!data || (data.kind !== 'simulation_ended' && data.kind !== 'turn_limit')) return;
+                const snapshot = frame(data).snapshot;
+                const provenance: Provenance = { protocol: 1, mode: 'batch', seed: data.state.seed,
+                    limit: data.state.turnLimit, engine: current().metrics?.engine, documents, actions: [] };
+                result = fromBatch({ ...snapshot, provenance });
+            }).then(() => ({ run: result, error: result ? undefined : current().error?.message }));
         },
         openArchivedBatch(snapshot: Snapshot) {
             return perform('저장 실행 열기', async token => {

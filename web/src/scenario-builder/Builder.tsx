@@ -24,6 +24,8 @@ import { WorkbenchDrawer, type Resource } from './WorkbenchDrawer';
 import { CharacterChooser, type Destination } from './CharacterChooser';
 
 import {cardCharacter} from './assembledCard';
+import { GrowthBattle, type BattleCandidate, type ComparisonBattle } from './GrowthBattle';
+import type { Comparison } from '../workspace/model';
 import { OpponentLineup } from './OpponentLineup';
 import type {CardBatch} from './AssembledCards';
 
@@ -36,6 +38,9 @@ type Props = {
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
+    compareBatch: (documents: Document[]) => Promise<ComparisonBattle>;
+    compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
+    openComparison: (value: Comparison) => void;
     invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
     optimizeGear: (request: GearOptimizationRequest) => Promise<GearOptimizationResult | undefined>;
     optimizeParty: (request: PartyOptimizationRequest) => Promise<PartyOptimizationResult | undefined>;
@@ -96,6 +101,8 @@ export function Builder(props: Props) {
     const [roster, setRoster] = useState<OuterplaneImport>();
     const [gearSession, setGearSession] = useState<GearSession>();
     const [gearRevision, setGearRevision] = useState(0);
+    const [projected, setProjected] = useState<BattleCandidate>();
+    const [comparedOwned, setComparedOwned] = useState<Participant>();
     const [specReport, setSpecReport] = useState<ScopedSpec>();
     const [catalog, setCatalog] = useState<Catalog>();
     const [publicEntries, setPublicEntries] = useState<Map<string, Registered>>();
@@ -487,11 +494,23 @@ export function Builder(props: Props) {
                     {current.preset === 'training-dummy-v1' && <p className="muted">실험용 중립 상대입니다. 기본 최대 HP 100,000, 속도 1, 대상 없는 대기 스킬을 사용합니다. 실제 보스, 무한 HP 또는 턴 건너뛰기가 아닙니다.</p>}
                     {current.imported && <VirtualStats participant={current} patch={patch}/>}
                     {!current.preset && <SpecEvidence key={current.id + ':spec:' + gearRevision} actor={current}
-                        session={gearSession} run={props.accountRequest} busy={busy} onResult={setSpecReport} replace={(before, after) => {
+                        session={gearSession} run={props.accountRequest} busy={busy} onResult={setSpecReport}
+                        projectForBattle={setProjected} replace={(before, after) => {
                             if (latest.current.participants[selected] !== before) return false;
+                            setComparedOwned(after);
                             setDraft(old => ({ ...old, participants: old.participants.map(p => p === before ? after : p) }));
                             return true;
                         }}/>}
+                    {!current.preset && <GrowthBattle key={current.id + ':' + current.definition} actor={current} draft={draft}
+                        catalog={catalog} reserved={props.documents.map(doc => doc.file)} busy={busy} sheet={props.sheet}
+                        simulate={props.compareBatch} analyze={props.compareGoal} open={props.openComparison}
+                        useCandidate={lineup => { setDraft(lineup); props.enterAnalysis(); }}
+                        projected={projected?.actor.id === current.id && projected.actor.definition === current.definition ? projected : undefined}
+                        owned={comparedOwned} actorName={row => nameOf(row.definition)}
+                        skillName={(actor, skill) => goalLabels.skill(actor, skill)}
+                        contentReady={!!executionSet && !projection.planProblem && !unsupported}
+                        versionCompatible={!current.imported || !gearSession || (current.imported.version.hash === gearSession.result.version.hash &&
+                            current.imported.version.resource === gearSession.result.version.resource)}/>}
                     <div className="builder-fields">{statFields.filter(([key]) => baselineFields.has(key)).map(statField)}</div>
                     <details><summary>고급 전투 스탯</summary>
                         <div className="builder-fields">{statFields.filter(([key]) => !baselineFields.has(key)).map(statField)}</div>

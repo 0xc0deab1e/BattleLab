@@ -221,6 +221,12 @@ export function Simulator() {
                         const result = await store.query(request);
                         if (result?.kind === 'analysis_conditions') { setCurrentAnalysis({ kind: 'analysis', result }); return result; }
                     }}
+                    compareBatch={documents => store.comparisonBatch(documents)}
+                    compareGoal={async request => {
+                        const result = await store.query(request);
+                        if (result?.kind === 'analysis_conditions') return result;
+                    }}
+                    openComparison={openComparison}
                     invert={async request => {
                         const result = await store.query(request);
                         if (result?.kind === 'inverse_search') { setCurrentInverse({ kind: 'inverse', result }); return result; }

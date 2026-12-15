@@ -4,6 +4,7 @@ import type { SpecPreviewRequest, SpecPreviewResult } from '../contracts/specPre
 import { Button } from '../shared/ui';
 import { ownedParticipant, type Participant } from './draft';
 import { assignedInventory } from './gearApply';
+import type { BattleCandidate } from './GrowthBattle';
 import type { GearSession } from './GearAnalysis';
 
 type Row = SpecPreviewResult['rows'][number];
@@ -21,8 +22,9 @@ const kinds = {
 const axes = [['speed', '속도'], ['attack', '공격력'], ['defense', '방어력'], ['max_hp', '최대 HP'], ['critical_damage', '치명 피해']] as const;
 const numberOrUnset = (raw: string) => raw === '' ? undefined : Number(raw);
 
-export function SpecEvidence({ actor, session, run, busy, onResult, replace }: { actor: Participant; session?: GearSession;
+export function SpecEvidence({ actor, session, run, busy, onResult, replace, projectForBattle }: { actor: Participant; session?: GearSession;
     run: (request: ImportRequest) => Promise<OuterplaneImport | undefined>; busy: boolean;
+    projectForBattle: (candidate: BattleCandidate | undefined) => void;
     onResult: (result: ScopedSpec | undefined) => void; replace: (before: Participant, after: Participant) => boolean }) {
     const [positionChoice, setPosition] = useState('');
     const [swap, setSwap] = useState('');
@@ -48,15 +50,36 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace }: {
     const sourceActor = owned.find(row => row.position === position);
     const accountId = session?.result.inventory?.characters.find(row => row.position === position)?.characterId;
     const occupied = new Set(['weapon', 'accessory', 'helmet', 'armor', 'gloves', 'boots']);
-    const canApply = Boolean(candidate?.stats && candidate.complete && candidate.status === 'SnapshotInventory'
-        && selectedItem?.equippedTo === null && selectedItem.slot && occupied.has(selectedItem.slot)
-        && actor.imported && sourceActor?.progress
+    const sameSnapshot = Boolean(actor.imported && sourceActor?.progress
         && actor.imported.progress.transcendence === sourceActor.progress.transcendence
         && actor.imported.progress.effectiveLevel === sourceActor.progress.effectiveLevel && baseline?.stats && Object.entries(baseline.stats).every(([key,value]) => actor.stats[key as keyof Participant['stats']] === value)
         && JSON.stringify(actor.equipment) === JSON.stringify(sourceActor.equipment)
         && JSON.stringify(actor.equipmentRanks ?? {}) === JSON.stringify(sourceActor.equipmentRanks ?? {})
         && JSON.stringify(actor.sharedEquipment ?? []) === JSON.stringify(sourceActor.sharedEquipment ?? [])
-        && !differentVersion && !actor.assembledBaseline && !actor.equipmentBaseline && !actor.assembledSkillBaseline && accountId && !applied);
+        && !differentVersion && !actor.assembledBaseline && !actor.equipmentBaseline && !actor.assembledSkillBaseline && accountId);
+    const canApply = sameSnapshot && Boolean(candidate?.stats && candidate.complete && candidate.status === 'SnapshotInventory'
+        && selectedItem?.equippedTo === null && selectedItem.slot && occupied.has(selectedItem.slot) && !applied);
+    function project(row: Row): BattleCandidate | undefined {
+        if (!sameSnapshot || !actor.imported || !present || !row.complete || !row.stats ||
+            !['growth', 'ascension'].includes(row.kind)) return;
+        const imported = actor.imported;
+        const mapped = present.ranks.find(value => value.internalRank === (numberOrUnset(rank) ?? imported.progress.transcendence));
+        if (row.kind === 'growth' && !mapped) return;
+        // Ascension evidence here supplies static stats only, not a new combat
+        // effect for a special item. Restrict to the ordinary gear slot path.
+        if (row.kind === 'ascension' && (!selectedItem?.slot || !occupied.has(selectedItem.slot)
+            || selectedItem.equippedTo !== null && selectedItem.equippedTo !== accountId)) return;
+        const progress = row.kind === 'growth' && mapped ? { ...imported.progress,
+            effectiveLevel: numberOrUnset(level) ?? imported.progress.effectiveLevel,
+            transcendence: mapped.internalRank, displayStars: mapped.displayStars, plusSteps: mapped.plusSteps } : imported.progress;
+        const hp = actor.stats.hp && actor.stats.hp !== actor.stats.max_hp
+            ? String(Math.min(Number(actor.stats.hp), Number(row.stats.max_hp))) : undefined;
+        const projected = { ...actor, stats: { ...actor.stats, ...row.stats, hp, growth: String(progress.displayStars) },
+            imported: { ...imported, progress, complete: false } };
+        return { name: row.kind === 'growth'
+            ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps)
+            : '특이점 직후 스탯', actor: projected, evidence: 'projection' };
+    }
     async function applyGear() {
         if (!canApply || !session || !candidate?.stats || !selectedItem?.slot || !accountId || pending || busy) return;
         setPending(true); setMessage('');
@@ -83,7 +106,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace }: {
         } catch (error) { setMessage((error as Error).message); }
         finally { setPending(false); }
     }
-    function clearReport() { setReport(undefined); onResult(undefined); }
+    function clearReport() { setReport(undefined); onResult(undefined); projectForBattle(undefined); }
     async function inspect(event: FormEvent) {
         event.preventDefault();
         if (!session || !position || busy || pending || differentVersion) return;
@@ -145,13 +168,15 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace }: {
                     label + ' ' + (baseline?.stats?.[key] ?? '–') + ' → ' + (row.stats?.[key] ?? '–')).join(' · ')}</p>}
                 <p>표시 전투력 추정: {baseline?.displayPower?.value.toLocaleString() ?? '미확인'} → {row.displayPower?.value.toLocaleString() ?? '미확인'}
                     {row.displayPower && (!baseline?.displayPower?.complete || !row.displayPower.complete) && ' · 부분 추정'}</p>
+                {project(row) && <Button type="button" size="compact" variant="outline"
+                    onClick={() => projectForBattle(project(row))}>전투 비교로 보내기</Button>}
                 <details><summary>구성 증인과 진단</summary>
                     <ul>{row.gear.map((item, j) => <li key={j}>{item.slot ?? '미확인'} · {item.name ?? item.definitionId}
                         {' · '}강화 {item.enhancement ?? '미확인'} · 돌파 {item.breakthrough ?? '미확인'}</li>)}</ul>
                     {!!row.diagnostics.length && <p>{row.diagnostics.join(' · ')}</p>}
                 </details>
             </li>)}</ul>
-            <p className="muted">이 비교는 한 참가자만 기준으로 합니다. 팀 전체의 장비 중복·재배정은 장비 최적화에서 검증하세요. 가상 성장·특이점 및 다른 캐릭터가 쓰는 장비는 미리보기만 합니다. 성장 비용은 내 계정 → 성장 재료·골드 계산에서 별도로 확인하세요.</p>
+            <p className="muted">이 비교는 한 참가자만 기준으로 합니다. 팀 전체의 장비 중복·재배정은 장비 최적화에서 검증하세요. 가상 성장·특이점 및 다른 캐릭터가 쓰는 장비는 계정을 바꾸지 않습니다. 성장 비용은 내 계정 → 성장 재료·골드 계산에서 별도로 확인하세요.</p>
             {canApply && <Button type="button" size="compact" disabled={busy || pending} onClick={() => void applyGear()}>미장착 장비를 이 편성에 적용</Button>}
         </section>}
     </details>;

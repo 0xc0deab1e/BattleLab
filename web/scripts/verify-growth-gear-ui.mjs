@@ -56,6 +56,9 @@ export async function verifyGearUi(browser, url, native, init, location = "wasm"
         await field('보유 캐릭터').waitFor();
         await buttons('가져오기 닫기').click();
         await page.locator('.participant-order button').filter({ has: page.locator('[title="santa"]') }).click();
+        const comparison = page.locator('details[aria-label="성장 전투 비교"]');
+        await comparison.getByText('성장·장비의 전투 결과 비교', {exact:true}).click();
+        await buttons('현재 편성을 기준으로 고정', comparison).click();
         const spec = page.locator('details[aria-label="유효 스펙 비교"]');
         await spec.getByText('유효 스펙 비교 (계정 기준)', { exact: true }).click();
         await field('스펙 비교 교체할 보유 장비', spec).selectOption('302');
@@ -72,6 +75,17 @@ export async function verifyGearUi(browser, url, native, init, location = "wasm"
         await buttons('장비 적용 원복', spec).waitFor();
         assert.match(await DSL(), /\(speed 218\)/);
         assert.match(await DSL(), /talisman-mages-charm/);
+        await buttons('현재 캐릭터를 대안에 담기', comparison).click();
+        await buttons('같은 조건으로 전투 비교', comparison).click();
+        const results = comparison.getByRole('region', {name:'성장 전투 비교 결과'});
+        const before = results.getByRole('row').nth(1);
+        const after = results.getByRole('row').nth(2);
+        await before.getByText(/턴 한도/).waitFor();
+        assert(Number((await before.locator('td').nth(1).innerText()).replaceAll(',','')) > 0);
+        await after.getByText(/실행 실패/).waitFor();
+        await after.getByText('실패 원인', {exact:true}).click();
+        assert.match(await after.innerText(), /foe.*santa/s);
+        console.log({before: await before.innerText(), after: await after.innerText()});
         await buttons('장비 적용 원복', spec).click();
         assert.match(await DSL(), /\(speed 230\)/);
     } finally { await page.close(); }
@@ -85,5 +99,5 @@ try {
     const native = (await import('./native-runtime.mjs')).nativeRuntime();
     try { await verifyGearUi(browser,host.resolvedUrls.local[0],native.request,undefined,'server'); }
     finally { native.close(); }
-    console.log('Chromium: exact owned gear apply/undo and display-power preview verified');
+    console.log('Chromium: owned gear apply/undo, display-power preview and fixed action mismatch verified');
 } finally { await browser?.close(); await host.close(); }
