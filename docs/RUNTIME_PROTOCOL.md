@@ -85,6 +85,18 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 
 행동 Trace의 `isArea`는 행동 시작의 범위다. 적용된 행동 패치가 있으면 Trace에 `damagePolicy`도 포함한다. 표준 정책과 다른 정량 피해 및 정책이 명시된 비정량 접촉은 각각 피해 `context.damagePolicy`와 `unquantified_attack_hit.data.damagePolicy`를 제공한다. 정책 객체는 `isArea`, `preventsRevival`, Rational `penetrationBonus`, `suppressedResponses` 배열을 포함한다. 배열 값은 `counter`, `revenge`, `swift_response`다. 정량 피해가 표준 정책이면 필드를 생략한다. 요청 단위 패치로 해당 정책이 원인 행동의 정책과 달라질 수 있다. [피해 정책의 실행 경계](ENGINE_GUIDE.md#피해-정책의-실행-경계)
 
+### 전투 결과 변곡점 탐색
+
+`find_battle_boundaries`는 `inverse_search` Seed 평가 입력에서 `variables` 대신 단일 `variable`을 받는다. 값 목록 또는 오름차순 범위로 최대 64개의 유한 격자점을 지정한다. 기존 역탐색 축과 초기 HP, 최대 HP, 성장, 장비 효과 사용 여부를 지원한다. 장비 효과는 `field: "equipment"`, `equipmentId`와 값 `0`·`1`로 지정한다. 분석 지평·정책·목표·제약은 모든 점에서 공유한다.
+
+`strategy: "uniform"`은 지정된 예산에 맞춰 양 끝을 포함한 등간격 격자점을 평가한다. `"adaptive"`는 양 끝에서 출발해 양 끝의 출력이 다른 가장 넓은 구간을 우선 이분한다. 다르면 중간점 주변 경계를 확인하고, 같은 경우도 예산이 남아 있으면 조사한다. 목표 판정, 행동·스킬 선택지, 사건 종류·순서, HP·생존, AP·CP·쿨다운 및 누적 피해 커버리지의 차이를 검사한다. 관측한 입력의 기록에는 Seed별 사건, 종료 상태, 행동 선택지와 목표 판정이 들어 있다.
+
+`boundaries`는 비교 구간의 양 끝 인덱스와 성공률 변화량, Seed별 최초 사건 차이를 포함한다. 실행이 완결된 인접 격자점 사이만 `provenOnGrid`가 참이다. 끝점이 같은 구간에도 내부 경계가 있을 수 있다. `untested`는 평가하지 않은 격자점이며 `unresolved`는 건너뛴 점이나 미확정 평가가 있는 구간이다. 최초 사건 차이는 관찰 결과다. 연속 구간 전체의 성질이나 사건의 인과관계를 증명하는 근거로 쓰지 않는다.
+
+[verify-boundaries.mjs](../web/scripts/verify-boundaries.mjs)의 `--request`는 속도 사례를 출력한다. `dotnet build src/BattleLab.Console -c Release` 후 해당 스크립트를 실행하면 8점 완전 탐색과 5점 균등·적응 탐색을 비교한다. 선턴은 속도 100, 버스트에 따른 목표 성공은 초기 AP 5, 생존 경계는 공격력 30에서 확인했다. 별도 피해 목표 사례에는 상승과 하강 경계가 모두 있다. Seed 표본의 목표 성공률 변화이며 Exact 변곡점은 이 계약에서 지원하지 않는다.
+
+5점 예산에서 속도의 검증된 인접 경계는 균등 0/1, 적응형 1/1이었다. AP에서는 두 방식 모두 1/7, 공격력에서는 모두 1/4이었다. AP에는 잔여 자원만 바뀐 인접 구간도 포함된다. 중간 점을 건너뛴 구간의 관찰 차이는 검출률 분자에서 제외했다.
+
 ### 행동 계획 일괄 실행
 
 ```json

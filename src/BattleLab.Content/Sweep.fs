@@ -135,7 +135,7 @@ module Sweep =
     let private gather map values =
         List.foldBack (fun value acc -> map value |> Result.bind (fun item -> acc |> Result.map (fun rest -> item :: rest))) values (Ok [])
 
-    let internal configureScenario variables values (scenario: Scenario) =
+    let configureScenario variables values (scenario: Scenario) =
         let assignments = List.zip variables values
         let configure (unit: ConfiguredUnit) =
             let id = unit.Input.Participant.Combatant.Id

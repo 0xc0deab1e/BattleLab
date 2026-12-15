@@ -92,6 +92,7 @@ try {
     console.log('Chromium WASM initialized');
     const coldAssets = [...resources.keys()];
     assert(coldAssets.some(name => name.endsWith('.wasm')), 'Browser did not load WASM');
+    await (await import('./verify-boundaries.mjs')).verifyBoundaries(native, async request => (await wasm(request)).response);
     const first = await wasm({ op: 'batch', documents: relay });
     assert.deepEqual(data(first.response), data(await native({ op: 'batch', documents: relay })));
     const broken = { op: 'validate', documents: [{ file: '잘못된-예제.battle', source: '(scenario' }] };

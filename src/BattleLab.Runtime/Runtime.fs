@@ -403,6 +403,11 @@ type RuntimeSession() =
                             | AnalysisProtocolError message -> fail "invalid_analysis" message
                             | :? ArgumentException as error -> fail "import_error" error.Message
                             | :? OverflowException -> fail "import_error" "Inventory values exceed the supported numeric range.")
+                    | "find_battle_boundaries" ->
+                        let scenario = measure "parseMs" (fun () -> load request)
+                        measure "analysisMs" (fun () ->
+                            try BoundaryProtocol.run engineVersion scenario request
+                            with AnalysisProtocolError message -> fail "invalid_analysis" message)
                     | "analyze_conditions" | "inverse_search" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         measure "analysisMs" (fun () ->
