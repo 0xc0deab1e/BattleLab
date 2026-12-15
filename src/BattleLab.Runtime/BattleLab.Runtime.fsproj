@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(BattleLabC05)' == 'true'">
+    <DefineConstants>$(DefineConstants);C05</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="Projection.fs" />
     <Compile Include="AnalysisProtocol.fs" />
@@ -9,6 +12,7 @@
     <Compile Include="JointProtocol.fs" />
     <Compile Include="BoundaryProtocol.fs" />
     <Compile Include="HypothesisProtocol.fs" />
+    <Compile Include="C05Protocol.fs" Condition="'$(BattleLabC05)' == 'true'" />
     <Compile Include="Runtime.fs" />
     <EmbeddedResource Include="../../contracts/dsl-limits.json" LogicalName="BattleLab.Runtime.dsl-limits.json" />
     <ProjectReference Include="../BattleLab.Dsl/BattleLab.Dsl.fsproj" />

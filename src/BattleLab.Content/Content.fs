@@ -799,9 +799,27 @@ module Scenario =
         advanceThrough latest (mapRandom (BattleRandom.attach cursor) simulation)
         |> Result.map (Option.map detachStep)
 
+#if C05
+    exception internal C05SubmitPaused of ProbabilityRequest * ProbabilityAnswer list * (ReplayCursor -> Result<SimulationStep, BattleError>)
+
+    let private submitWithResearch decision run =
+        let rec invoke run =
+            try run () |> Result.map (progress decision.Simulation >> detachStep)
+            with C05TurnPaused(point, prefix, resume) ->
+                raise (C05SubmitPaused(point, prefix, fun cursor -> invoke (fun () -> resume cursor)))
+        invoke run
+#endif
+
     let internal submitReplay cursor choice decision =
         let replay = { decision with Engine = Battle.mapDecisionRandom (BattleRandom.attach cursor) decision.Engine }
+#if C05
+        if cursor.Research.IsSome then
+            submitWithResearch replay (fun () -> Battle.resume choice replay.Engine)
+        else
+            submit choice replay |> Result.map detachStep
+#else
         submit choice replay |> Result.map detachStep
+#endif
 
     let describeRunError = function
         | ScenarioRunError.Preparation message -> message
