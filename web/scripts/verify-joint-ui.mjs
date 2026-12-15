@@ -56,15 +56,26 @@ export async function verifyJointUi(browser,url,setup=async()=>{},location='wasm
         await field('계정 JSON').setInputFiles(rows.filter(row=>/^(user_|synchro)/.test(row.file)).map(file));
         await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
         const before = sent('import_outerplane');
-        await button('스탯 조립').click();
-        if (location === 'server' && !await transfer.isChecked()) {
-            await consentProblem();
-            assert.equal(sent('import_outerplane'), before, 'Unconsented import must not send an HTTP request');
-            await transfer.check();
-            await button('스탯 조립').click();
-        }
+        if (location === 'server') {
+            if (!await transfer.isChecked()) {
+                await button('스탯 조립').click();
+                await consentProblem();
+                assert.equal(sent('import_outerplane'), before, 'Unconsented import must not send an HTTP request');
+                await transfer.check();
+            }
+            // On re-import the previous roster field is still visible. Synchronize
+            // with the actual new request, not with that stale readiness signal.
+            const [response] = await Promise.all([
+                page.waitForResponse(row => row.request().method() === 'POST' &&
+                    new URL(row.url()).pathname === '/api/v1/execute/import_outerplane'),
+                button('스탯 조립').click()
+            ]);
+            assert.equal(response.status(), 200);
+            assert.equal(sent('import_outerplane'), before + 1);
+            // The roster and shared inventory publish before the pending label clears.
+            await button('스탯 조립').waitFor();
+        } else await button('스탯 조립').click();
         await field('보유 캐릭터').waitFor();
-        if (location === 'server') assert.equal(sent('import_outerplane'), before + 1);
         await button('가져오기 닫기').click();
         await openAnalysis(page,'장비 최적화');
         if (!await panel.evaluate(el=>el.open)) await panel.locator('summary').first().click();
