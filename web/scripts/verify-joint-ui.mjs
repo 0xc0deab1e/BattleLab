@@ -19,6 +19,7 @@ const draft = {version:1, seed:'77',limit:'1', teams:['blue','red'],
 export async function verifyJointUi(browser,url,setup=async()=>{}) {
     const page = await browser.newPage();
     await setup(page);
+    if (process.env.D20_SMOKE_TIMEOUT) page.setDefaultTimeout(Number(process.env.D20_SMOKE_TIMEOUT));
     const button = (name,root=page) => root.getByRole('button',{name,exact:true});
     const field = (name,root=page) => root.getByLabel(name,{exact:true});
     const example = await jointExample();
@@ -33,7 +34,7 @@ export async function verifyJointUi(browser,url,setup=async()=>{}) {
     const results = page.getByRole('region',{name:'통합 최적화 결과',exact:true});
     async function loadAccount(rows) {
         await button('내 계정 자료 열기',page.getByRole('navigation',{name:'분석 도구'})).click();
-        const summary = page.getByText('OUTERPLANE 계정 가져오기',{exact:true});
+        const summary = page.locator('summary').filter({hasText:/^OUTERPLANE 계정 가져오기/});
         if (!await summary.evaluate(el=>el.parentElement.open)) await summary.click();
         await field('정적 테이블').setInputFiles(rows.filter(row=>! /^(user_|synchro)/.test(row.file)).map(file));
         await field('계정 JSON').setInputFiles(rows.filter(row=>/^(user_|synchro)/.test(row.file)).map(file));
@@ -47,7 +48,7 @@ export async function verifyJointUi(browser,url,setup=async()=>{}) {
         await field('delta 기준 보유 인스턴스',panel).selectOption('102');
         const santa = field('santa 기준 보유 인스턴스',panel).locator('..').locator('..');
         for (const option of await field('santa 기준 보유 인스턴스',panel).locator('option[value="101"],option[value="111"]').allTextContents())
-            await santa.getByLabel(option,{exact:true}).check();
+            await santa.getByLabel(option).check();
         await field('행동 정책',panel).selectOption('priorities');
         await field('목적함수',panel).selectOption('attack');
     }
@@ -93,14 +94,14 @@ export async function verifyJointUi(browser,url,setup=async()=>{}) {
         await results.getByText(/전체 12 · 평가 12 · 미평가 0 · 최적성 미증명/).waitFor();
         await results.getByText(/최선 .*목적값 141.*잠정 결과/).waitFor();
         await results.getByText('위반 또는 미확인 조합은 적용하지 않습니다.').waitFor();
+        const usable = results.locator('option').filter({hasText:'장착 평가 가능'}).first();
+        await field('평가 후보',results).selectOption(await usable.getAttribute('value'));
+        await button('후보를 빌더 편성에 적용',results).click();
+        await button('통합 적용 원복',panel).click();
         await field('최대 후보 평가',panel).fill('3');
         await button('통합 최적화 실행',panel).click();
         await results.getByText(/전체 12 · 평가 3 · 미평가 9 · 예산 소진/).waitFor();
         await loadAccount(data);
-        const updatedGoal=page.getByRole('region',{name:'편성 목표 분석',exact:true});
-        // For the rejection case only the execution/gear classification matters.
-        const hidden = await updatedGoal.getByText('고급: 경로 제외 제약 및 분석 텍스트',{exact:true}).evaluate(el=>!el.parentElement.open);
-        if(hidden) await updatedGoal.getByText('고급: 경로 제외 제약 및 분석 텍스트',{exact:true}).click();
         await addSlot('santa','weapon',[1]);
         await button('통합 최적화 실행',panel).click();
         const option = results.locator('option').filter({hasText:'장착 위반'}).first();
