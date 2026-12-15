@@ -23,7 +23,10 @@
         "outerplane/outerplane-petrify",
         "outerplane/outerplane-stun",
         "outerplane/outerplane-silence",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/santa-sweetheart-luna-ee",
+        "outerplane/santa-luna-ee-water-equipped",
+        "outerplane/santa-luna-ee-water-legacy"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -31,10 +34,12 @@
         "https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/ee.json",
+        "https://outerpedia.com/characters/santa-sweetheart-luna",
+        "https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/damage/buffs.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); 전용장비 수속성 대상 피해율",
       "observations": [
         "observations/santa-sweetheart-luna.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -46,6 +51,10 @@
         },
         {
           "rule": "5성 명·암 대상 공격 상성 우위",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "전용장비 장착자의 수속성 대상 피해율 +0~+10, 170–230‰",
           "level": "SourceDerived"
         }
       ],
@@ -68,11 +77,11 @@
           "observation": "observations/santa-sweetheart-luna.md"
         },
         {
-          "subject": "WG·체인·수속 상대 장비 주옵션",
-          "specification": "WG·체인·수속 상대 장비 주옵션",
-          "missing": "약점·체인 실행 및 장비의 조건부 수치",
-          "required": "엔진 지원 또는 재현 가능한 인게임 관측",
-          "impact": "해당 효과는 계산에 포함하지 않습니다.",
+          "subject": "일부 WG·체인 경계",
+          "specification": "선택/자동타의 약점 게이지 및 체인 경계",
+          "missing": "상황별 약점 차감 및 체인 변형 선택",
+          "required": "원본 또는 재현 가능한 인게임 관측",
+          "impact": "확인하지 못한 자동타/체인 경계는 추정하지 않습니다.",
           "observation": "observations/santa-sweetheart-luna.md"
         }
       ],
@@ -255,6 +264,87 @@
       "evidence": [
         {
           "rule": "5성 명·암 대상 공격 상성 우위",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-sweetheart-luna-ee",
+      "kind": "equipment",
+      "name": "기프트 포 너티",
+      "file": "equipment/santa-sweetheart-luna-ee.battle",
+      "dependencies": [
+        "outerplane/santa-luna-ee-water-equipped",
+        "outerplane/santa-luna-ee-water-legacy"
+      ],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/characters/santa-sweetheart-luna",
+        "https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "전용장비 장착자의 수속성 대상 정량 공격 피해율",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_WATER",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-ee-water-equipped",
+      "kind": "status",
+      "name": "기프트 포 너티 수속성 피해 적용 확인",
+      "file": "statuses/santa-luna-ee-water-equipped.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/characters/santa-sweetheart-luna",
+        "https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "전용장비 장착자의 수속성 대상 정량 공격 피해율",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_WATER",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "santa-luna-ee-water-legacy",
+      "kind": "status",
+      "name": "기프트 포 너티 +10 레거시 피해율",
+      "file": "statuses/santa-luna-ee-water-legacy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/characters/santa-sweetheart-luna",
+        "https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "전용장비 장착자의 수속성 대상 정량 공격 피해율",
+      "observations": [
+        "observations/santa-sweetheart-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_WATER",
           "level": "SourceDerived"
         }
       ],
