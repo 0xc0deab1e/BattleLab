@@ -74,7 +74,7 @@ public static class AccountImport
                 Optional(row, "SelectSubOptionNum", path),
                 isGear ? Required(row, "SingularityStep", path) : null,
                 isGear ? Required(row, "SingularityLevel", path) : null,
-                isGear ? Required(row, "SingularityOptionID", path) : null, main, sub);
+                isGear ? SingularityOption(row, path, tables.FindEquipment(definition)!.Slot) : null, main, sub);
             if (isGear)
             {
                 foreach (var option in main ?? [])
@@ -105,6 +105,25 @@ public static class AccountImport
         return new(state, state.Diagnostics);
 
         void Add(string code, string path, Impact impact) => diagnostics.Add(new(code, path, impact));
+        int? SingularityOption(JsonElement row, string path, string slot)
+        {
+            const string legacyKey = "SingularityOptionID";
+            const string currentKey = "SpecialOptionID";
+            var current = row.Property(currentKey);
+            // The newer field is overloaded by Chaos modules. Only ordinary
+            // equipment known to the static kit can use this compatibility alias.
+            if (!SpecGearSpace.IsOrdinarySlot(slot) || current.ValueKind == JsonValueKind.Undefined)
+                return Required(row, legacyKey, path);
+
+            var legacy = row.Property(legacyKey);
+            if (legacy.ValueKind == JsonValueKind.Undefined)
+                return Required(row, currentKey, path);
+            if (current.Nonnegative() is { } value && legacy.Nonnegative() == value)
+                return value;
+
+            Add("conflicting-singularity-option-fields", path, Impact.Incomplete);
+            return null;
+        }
         int? Optional(JsonElement row, string key, string path)
         {
             var field = row.Property(key);
