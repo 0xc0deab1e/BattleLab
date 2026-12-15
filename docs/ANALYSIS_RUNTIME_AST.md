@@ -45,7 +45,7 @@ Web 편성 분석의 **누적 정산 피해** 목표에서 출처와 대상을 �
 
 `DamageResolved.Context`를 기준으로 해당 출처·대상의 실제 HP 감소량 `HpLost`만 합산한다. 분담 피해는 최종 수신자에게 적용된 개별 정산을 센다. 보호막 흡수, 오버킬, 치유, 요청 피해와 정산의 보조 사건은 합계에 들어가지 않는다. 대응하는 정산이나 미산정 접촉이 없으면 0이다. 선택자에 속하는 미산정 접촉이 하나라도 있는 구간, 없는 참가자·팀 또는 관측하지 못한 구간 경계에서는 값이 미확정이다.
 
-`range`의 `before`, `after`, `between`은 Count와 같은 사건 회차를 사용한다. 경계 사건은 제외하며 첫 번째 궁극기의 `skill_used` 이후 발생한 피해 정산은 두 번째 궁극기 시작 전까지 들어간다. 텍스트에서는 `DAMAGE FROM "santa" TO TEAM "red" BETWEEN 1 OF SKILL "santa" USING "gifty-holiday" AND 2 OF SKILL "santa" USING "gifty-holiday"`로 표현한다. 피해 비교는 [후보의 수치 목적함수](INVERSE_RUNTIME.md#피해-목적함수)에서도 같은 집계를 사용한다.
+`range`의 `before`, `after`, `between`은 Count와 같은 사건 회차를 사용한다. F# AST의 피해 지표에서 `BeforeFirst`는 1회차 `Before`와 같다. 전투가 끝나거나 탐색 한도에 도달했을 때도 경계를 관측하지 못했다면 피해 지표는 미확정이다. 경계 사건은 제외하며 첫 번째 궁극기의 `skill_used` 이후 발생한 피해 정산은 두 번째 궁극기 시작 전까지 들어간다. 텍스트에서는 `DAMAGE FROM "santa" TO TEAM "red" BETWEEN 1 OF SKILL "santa" USING "gifty-holiday" AND 2 OF SKILL "santa" USING "gifty-holiday"`로 표현한다. 피해 비교는 [후보의 수치 목적함수](INVERSE_RUNTIME.md#피해-목적함수)에서도 같은 집계를 사용한다.
 
 ## Exact 목표 전용 판정
 

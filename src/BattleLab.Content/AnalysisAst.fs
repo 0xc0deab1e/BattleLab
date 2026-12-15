@@ -175,6 +175,10 @@ module AnalysisAst =
                 let ids = context.State.Units |> Map.filter (fun _ unit -> unit.Team = team)
                 if ids.IsEmpty then None else Some ids.ContainsKey
             | _ -> None
+        let range =
+            match range with
+            | EventRange.BeforeFirst pattern -> EventRange.Before { Pattern = pattern; Number = 1 }
+            | other -> other
         match participants source, participants target, rangeEvents range context.Events with
         | Some from, Some toward, Some events ->
             let mutable hp = 0I
