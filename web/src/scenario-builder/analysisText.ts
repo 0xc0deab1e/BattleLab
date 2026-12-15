@@ -67,6 +67,8 @@ function formatExpression(expr: Expression): string {
         case 'or': return 'ANY OF (' + expr.items.map(formatExpression).join('; ') + ')';
         case 'not': return 'NOT (' + formatExpression(expr.item) + ')';
         case 'occurs': return 'HAPPENS ' + formatEvent(expr.event);
+        case 'action_prefix': return 'ACTION_PREFIX (' + expr.actions.map(action =>
+            q(action.actorId) + ' USING ' + q(action.skillId)).join('; ') + ')';
         case 'precedes': return formatOccurrence(expr.first) + ' PRECEDES ' + formatOccurrence(expr.last);
         case 'compare': return formatMetric(expr.metric) + ' ' + operators[expr.operator] + ' ' + formatNumber(expr.value);
     }
@@ -270,6 +272,21 @@ class Reader {
             }
             this.expect(')');
             return { kind: group, items };
+        }
+        if (this.accept('ACTION_PREFIX')) {
+            this.expect('(');
+            const action = () => {
+                const actor = this.actor();
+                this.expect('USING');
+                return { actorId: actor.id, skillId: this.skill(actor) };
+            };
+            const actions = [action()];
+            while (this.accept(';')) {
+                if (actions.length >= 32) this.fail(this.lookahead, '행동 순서는 최대 32개까지 지정할 수 있습니다.');
+                actions.push(action());
+            }
+            this.expect(')');
+            return { kind: 'action_prefix', actions };
         }
         if (this.accept('HAPPENS')) return { kind: 'occurs', event: this.event() };
         if (signedDigits.test(this.lookahead.text)) {

@@ -94,7 +94,7 @@ export function redactParty(result: Result): Result {
         })), evidence: row.evidence.kind === 'error' ? { ...row.evidence, message } :
             row.evidence.kind === 'seed' ? { ...row.evidence, samples: row.evidence.samples.map(sample =>
                 ({ ...sample, error: sample.error === null ? null : message })) } :
-                { ...row.evidence, errors: row.evidence.errors.map(() => message) }
+                row.evidence.kind === 'seed_summary' ? row.evidence : { ...row.evidence, errors: row.evidence.errors.map(() => message) }
     });
     return { ...result, input: safeInput, baseline: candidate(result.baseline),
         candidates: result.candidates.map(candidate), untested: result.untested.map(assignment) };

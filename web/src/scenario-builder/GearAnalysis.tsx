@@ -378,6 +378,8 @@ function Candidate({ candidate, baseline, itemLabel, ownerName }: { candidate: G
         <p>목표 {verbs[candidate.verdict]} · 목적함수 {amount(candidate.objective)}</p>
         {evidence.kind !== 'error' ? <p>{evidence.kind === 'seed' ?
             `Seed 성공 ${evidence.samples.filter(row => row.status === 'success').length}/${evidence.samples.length + evidence.unrunSeeds.length}` :
+            evidence.kind === 'seed_summary' ?
+                `Seed 성공 ${evidence.groups.find(row => row.status === 'success')?.count ?? 0}/${evidence.sampleCount + evidence.unrunSeedCount} (요약)` :
             `Exact 성공 질량 ${exact(evidence.success)}`} · 성공 범위 {exact(evidence.successLowerBound)}~{exact(evidence.successUpperBound)}
             {' · '}{evidence.complete ? '실행 완결' : '실행 불완전'}</p> : <p role="alert">{evidence.message}</p>}
         {candidate.goalObservations.map(row => <p key={row.name}>{row.name}: {row.observed.map(v => v === 'Yes' ? '충족' : v === 'No' ? '불충족' : '미확정').join(' / ')}</p>)}

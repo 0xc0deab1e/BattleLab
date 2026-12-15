@@ -1,0 +1,7 @@
+{
+  "seed": "12",
+  "turns": "2",
+  "outcome": { "kind": "ongoing" },
+  "hp": { "snow": 7412, "mene": 8489, "gustav": 4255279 },
+  "skills": ["frostblow", "gluttony"]
+}

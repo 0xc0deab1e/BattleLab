@@ -22,6 +22,9 @@ const goal = expression => 'GOAL "목표" AT FINAL: ' + expression;
 test('AST ↔ canonical text covers all event, occurrence, comparison, range and scope forms', () => {
     const rows = {
         goals: [{ name: '산타 "재사용"\\스택', condition: { kind: 'and', items: [
+            { kind: 'action_prefix', actions: [
+                { actorId: 'santa', skillId: 'gifty-holiday' }, { actorId: 'delta', skillId: 'forbidden-technique' }
+            ] },
             occurs(skill), occurs({ kind: 'unquantified_contact' }),
             { kind: 'or', items: ['hp_changed', 'break_entered', 'break_recovered'].map(kind => occurs({ kind, actorId: 'foe' })) },
             occurs({ ...status, kind: 'status_applied' }), occurs({ ...status, kind: 'status_removed' }),

@@ -16,6 +16,10 @@ const ownedCharacter = z.object({
     position: z.int(), definitionId: z.int(), effectiveDefinitionId: z.int(), fusionDefinitionId: z.int().nullable(),
     name: z.string().nullable(), variant: z.string().nullable(), contentId: z.string().nullable(), evidence: z.string(),
     stats: z.record(z.string(), z.string()).nullable(), progress: importProgressSchema.nullable(),
+    displayPower: z.object({ value: z.int().nonnegative(), complete: z.boolean(), model: z.string(),
+        omissions: z.array(z.string()), affinityHypotheses: z.array(z.object({
+            stat: z.enum(['ST_ATK', 'ST_DEF', 'ST_HP']), amount: z.int().positive(), value: z.int().nonnegative()
+        })).optional() }).optional(),
     skillLevels: z.array(z.int().nullable()), levels: z.record(z.string(), z.int()), equipment: z.array(z.string()),
     equipmentRanks: equipmentRanksSchema.optional(), sharedEquipment: z.array(z.string()).optional(),
     gear: z.array(importGearSchema), complete: z.boolean(), diagnostics: z.array(importDiagnostic),
@@ -38,7 +42,7 @@ const outerplaneImport = z.object({ kind: z.literal('outerplane_import'), versio
     specPreview: specPreviewResult.optional() });
 export type OuterplaneImport = z.infer<typeof outerplaneImport>;
 export type OwnedCharacter = z.infer<typeof ownedCharacter>;
-export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean;
+export type ImportRequest = { op: 'import_outerplane'; files: Document[]; includeInventory?: boolean; displayPowerAffinityAt?: number;
     version: z.infer<typeof importVersionSchema>; overrides?: { position: number; level: number }[] };
 
 const decimal = z.string().regex(/^-?\d+$/);
@@ -191,6 +195,7 @@ const analysisMetric = z.discriminatedUnion('kind', [
 ]);
 type AnalysisExpression =
     | { kind: 'occurs'; event: z.infer<typeof analysisEvent> }
+    | { kind: 'action_prefix'; actions: { actorId: string; skillId: string }[] }
     | { kind: 'precedes'; first: z.infer<typeof occurrence>; last: z.infer<typeof occurrence> }
     | { kind: 'compare'; metric: z.infer<typeof analysisMetric>; operator: 'eq' | 'lt' | 'lte' | 'gt' | 'gte';
         value: number | z.infer<typeof rationalSchema> }
@@ -198,6 +203,7 @@ type AnalysisExpression =
     | { kind: 'not'; item: AnalysisExpression };
 const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('occurs'), event: analysisEvent }),
+    z.object({ kind: z.literal('action_prefix'), actions: z.array(z.object({ actorId: z.string(), skillId: z.string() })).min(1).max(32) }),
     z.object({ kind: z.literal('precedes'), first: occurrence, last: occurrence }),
     z.object({ kind: z.literal('compare'), metric: analysisMetric, operator: z.enum(['eq', 'lt', 'lte', 'gt', 'gte']),
         value: z.union([z.number(), rationalSchema]) }),
@@ -211,6 +217,7 @@ export const analyzeConditionsSchema = z.object({
     horizon: z.object({ maxDepth: z.int().min(0).max(250) }),
     budget: z.object({ maxNodes: z.int().positive().optional(), maxAttempts: z.int().positive().optional(),
         maxSplits: z.int().nonnegative().optional() }).optional(),
+    conditionResult: z.literal('goal_only').optional(),
     goals: z.array(namedCondition).min(1).max(16), constraints: z.array(namedCondition).max(16).optional()
 });
 export const analysisConditionsResult = analysisDiagnostics.extend({
@@ -221,7 +228,9 @@ export const analysisConditionsResult = analysisDiagnostics.extend({
             failurePaths: z.int(), indeterminatePaths: z.int(), constraintExcludedPaths: z.int(), noValidActionPaths: z.int() }),
         z.object({ complete: z.boolean(), determinate: z.boolean(), success: rationalSchema, failure: rationalSchema, total: rationalSchema,
             unexplored: rationalSchema, error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,
-            indeterminate: rationalSchema, successLowerBound: rationalSchema, successUpperBound: rationalSchema })
+            indeterminate: rationalSchema, successLowerBound: rationalSchema, successUpperBound: rationalSchema,
+            stoppedMass: rationalSchema.optional(), attempts: natural.optional(), splits: natural.optional(),
+            choiceNodes: natural.optional(), settledTurns: natural.optional(), settledEvents: natural.optional() })
     ])
 });
 const inverseChoice = z.object({ skillId: z.string(), burstLevel: z.int().min(0).max(3), targets: z.array(z.string()) });
@@ -241,8 +250,9 @@ const inverseVariable = z.intersection(
         z.object({ range: z.object({ start: z.number(), end: z.number(), step: z.number().positive() }) })
     ]))
 );
-const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true }).extend({
+const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true, conditionResult: true }).extend({
     op: z.literal('inverse_search'),
+    evidenceDetail: z.literal('summary').optional(),
     variables: z.array(inverseVariable).min(1).max(6),
     minSuccess: z.union([z.number(), rationalSchema]),
     policy: inversePolicy
@@ -256,11 +266,14 @@ const inverseRequest = z.discriminatedUnion('mode', [
         maxAttempts: z.int().min(1).max(5000).optional(), maxSplits: z.int().min(0).max(1000).optional()
     }).optional() })
 ]);
+const seedStatus = z.enum(['success', 'failure', 'undetermined', 'constraint_excluded', 'policy_rejected', 'error']);
 const inverseEvidence = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('seed'), complete: z.boolean(), unrunSeeds: z.array(natural),
-        samples: z.array(z.object({ seed: natural, status: z.enum([
-            'success', 'failure', 'undetermined', 'constraint_excluded', 'policy_rejected', 'error'
-        ]), error: z.string().nullable() })), successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
+        samples: z.array(z.object({ seed: natural, status: seedStatus, error: z.string().nullable() })), successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
+    z.object({ kind: z.literal('seed_summary'), complete: z.boolean(),
+        sampleCount: z.int().nonnegative(), unrunSeedCount: z.int().nonnegative(), firstUnrunSeed: natural.nullable(),
+        groups: z.array(z.object({ status: seedStatus, count: z.int().positive(), representativeSeed: natural })),
+        successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
     z.object({ kind: z.literal('exact'), complete: z.boolean(),
         success: rationalSchema, failure: rationalSchema, indeterminate: rationalSchema, total: rationalSchema,
         unexplored: rationalSchema, error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,

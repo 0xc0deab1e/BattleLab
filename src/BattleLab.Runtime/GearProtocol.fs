@@ -71,6 +71,7 @@ module internal GearProtocol =
         compare (left.Numerator * right.Denominator) (right.Numerator * left.Denominator)
 
     let run engine (scenario: Scenario) (request: JsonObject) =
+        let summary = AnalysisProtocol.summarizeEvidence request
         let version, tables, account, overrides = OuterplaneImport.read (asObject request["inventory"])
         if account.Diagnostics |> Seq.exists (fun diagnostic -> diagnostic.Impact = Impact.Invalid) then
             invalid "Resolve invalid inventory rows before optimizing."
@@ -233,7 +234,7 @@ module internal GearProtocol =
             (verdict, objectiveValue, evidence),
             obj ["assignment",projectAssignment choices; "changes",array id changed; "stats",statsJson
                  "verdict",str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations",observed
-                 "objective",optional rational objectiveValue; "evidence",AnalysisProtocol.inverseEvidence evidence
+                 "objective",optional rational objectiveValue; "evidence",AnalysisProtocol.inverseEvidence summary evidence
                  "specEvidence",specEvidence
                  "deferred",obj (unsupported |> Map.toList |> List.map (fun (actor, keys) -> actor,array str keys))]
         let baselineResult, original = evaluate baseline

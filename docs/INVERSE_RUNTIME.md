@@ -32,6 +32,12 @@
 
 응답의 `input`은 재현용 요청이며 `engine`은 호스트 빌드 식별자다. 후보별 실행 오류는 증거에 남고 잘못된 요청은 공통 오류 응답으로 반환된다. Runtime에는 실행 핸들이 생기지 않는다.
 
+## Seed 증거 요약
+
+`inverse_search`, `optimize_gear`, `optimize_party`는 선택적으로 `"evidenceDetail": "summary"`를 받는다. Seed 평가의 증거 종류는 `seed_summary`다. `sampleCount`, `unrunSeedCount`, 첫 미실행 `firstUnrunSeed`와 판정별 `groups`를 반환한다. 그룹의 `representativeSeed`는 그 판정을 처음 얻은 Seed이며 `count`는 그 판정의 전체 표본 수다. 성공·실패·미확정·제약 제외·정책 거부·실행 오류를 독립적으로 집계한다. 전체 표본별 이력과 오류 문자열은 기본 `seed` 증거에서 조회할 수 있다.
+
+성공 확률의 하한과 상한, 완료 여부, 후보 ID와 정렬, 목적함수, 최적성 증명, 미평가 후보는 기존 값과 같다. 입력에 Seed 목록과 요약 지정이 남으므로 같은 후보와 대표 Seed를 재실행할 수 있다. Exact는 이미 요약 질량을 사용하므로 기존 `exact` 증거를 반환한다. 전투 상태·엔진 내부 사건·기보의 의미는 기존 분석과 같다. [제품 검증과 측정](PRODUCT_EVIDENCE_SUMMARY.md)
+
 ## 편성 빌더에서 사용
 
 [스탯 역탐색 UI 사용 및 재현 안내](OUTERPLANE_D26_INVERSE_UI.md)를 참고한다.

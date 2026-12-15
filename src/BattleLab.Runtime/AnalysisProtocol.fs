@@ -180,6 +180,13 @@ module internal AnalysisProtocol =
         | "occurs" ->
             let event = pattern row["event"]
             ConditionExpr.Occurs event, [event]
+        | "action_prefix" ->
+            let actions =
+                rows "actions" 1 32 row |> List.map (fun node ->
+                    let action = objectValue node
+                    text "actorId" action, text "skillId" action)
+            ConditionExpr.ActionPrefix actions, (actions |> List.map (fun (actor, skill) ->
+                EventPattern.SkillUsed(actor, Some skill, Some Selected)))
         | "precedes" ->
             let first, last = occurrence row["first"], occurrence row["last"]
             ConditionExpr.Precedes(first, last), [first.Pattern; last.Pattern]
@@ -194,7 +201,11 @@ module internal AnalysisProtocol =
             ConditionExpr.Not operand, related
         | _ -> invalid "Unknown analysis condition."
 
-    let private condition node : DiagnosticCondition =
+    type private ProofInput =
+        { Last: Lazy<EvaluationContext>
+          Points: Lazy<EvaluationContext array> }
+
+    let private conditionAndProof node =
         let row = objectValue node
         let ast, related = expression row["condition"]
         let scope =
@@ -203,19 +214,32 @@ module internal AnalysisProtocol =
             | Some "ever" -> EvaluationScope.Ever
             | Some "always" -> EvaluationScope.Always
             | _ -> invalid "Unknown analysis scope."
-        let assess, related =
+        let assess, related, proof =
             match row["checkpointAfter"] with
-            | null -> (AnalysisAst.assessHistory scope (fun _ -> true) ast >> fst), related
+            | null ->
+                let proof =
+                    match scope with
+                    | EvaluationScope.Final when AnalysisAst.canProveFinal ast ->
+                        Some(fun input -> AnalysisAst.proveFinal ast input.Last.Value)
+                    | EvaluationScope.Final -> None
+                    | EvaluationScope.Ever | EvaluationScope.Always ->
+                        let decisive = if scope = EvaluationScope.Ever then Verdict.Yes else Verdict.No
+                        Some(fun input ->
+                            if Array.exists (fun point -> AnalysisAst.assess ast point = decisive) input.Points.Value then Some decisive
+                            else None)
+                (AnalysisAst.assessHistory scope (fun _ -> true) ast >> fst), related, proof
             | node when row["scope"] = null ->
                 let anchor = occurrence node
                 let assess history =
                     AnalysisAst.checkpointAfter anchor history
                     |> Option.map (AnalysisAst.assess ast)
                     |> Option.defaultValue Verdict.Unknown
-                assess, anchor.Pattern :: related
+                let proof input =
+                    AnalysisAst.checkpointAfterIn anchor input.Points.Value |> Option.map (AnalysisAst.assess ast)
+                assess, anchor.Pattern :: related, Some proof
             | _ -> invalid "Use scope or checkpointAfter."
         { Name = text "name" row; Assess = assess
-          Related = fun event -> related |> List.exists (fun pattern -> AnalysisAst.matchesEvent pattern event) }
+          Related = fun event -> related |> List.exists (fun pattern -> AnalysisAst.matchesEvent pattern event) }, proof
 
     let private assessAll conditions history =
         let verdicts = conditions |> List.map (fun condition -> condition.Assess history)
@@ -223,16 +247,43 @@ module internal AnalysisProtocol =
         elif List.contains Verdict.Unknown verdicts then Verdict.Unknown
         else Verdict.Yes
 
-    let private readConditions request =
-        let goals = rows "goals" 1 16 request |> List.map condition
+    let private readConditionsAndProofs request =
+        let goals = rows "goals" 1 16 request |> List.map conditionAndProof
         let constraints =
-            if request["constraints"] = null then [] else rows "constraints" 0 16 request |> List.map condition
-        let names = goals @ constraints |> List.map _.Name
+            if request["constraints"] = null then [] else rows "constraints" 0 16 request |> List.map conditionAndProof
+        let names = goals @ constraints |> List.map (fst >> _.Name)
         if List.distinct names <> names then invalid "Analysis condition names must be distinct."
         goals, constraints
 
+    let private readConditions request =
+        let goals, constraints = readConditionsAndProofs request
+        List.map fst goals, List.map fst constraints
+
+    let private prefixDecision goals constraints =
+        let collect proofs =
+            if List.forall Option.isSome proofs then Some(List.choose id proofs) else None
+        match collect goals, collect constraints with
+        | Some goalProofs, Some constraintProofs ->
+            Some(fun prior checkpoints ->
+                let input =
+                    { Last = lazy (Analysis.prefixContext prior checkpoints)
+                      Points = lazy (Analysis.prefixCheckpoints prior checkpoints |> Seq.toArray) }
+                let assess proofs =
+                    let verdicts = List.map (fun prove -> prove input) proofs
+                    if List.exists Option.isNone verdicts then None
+                    elif List.contains (Some Verdict.No) verdicts then Some Verdict.No
+                    elif List.contains (Some Verdict.Unknown) verdicts then Some Verdict.Unknown
+                    else Some Verdict.Yes
+                match assess goalProofs, assess constraintProofs with
+                | Some goal, Some eligibility -> Some(eligibility, goal)
+                | _ -> None)
+        | _ -> None
+
     let run engineVersion (scenario: Scenario) (request: JsonObject) =
-        let goals, constraints = readConditions request
+        let namedGoals, namedConstraints = readConditionsAndProofs request
+        let goals, constraints = List.map fst namedGoals, List.map fst namedConstraints
+        let detail = optional "conditionResult" text request
+        if detail |> Option.exists (fun value -> value <> "goal_only") then invalid "Unknown conditionResult."
         let horizon = objectValue request["horizon"]
         let cap =
             if request["budget"] = null then JsonObject()
@@ -261,6 +312,24 @@ module internal AnalysisProtocol =
                                     "constraintExcludedPaths",Projection.intNode result.ConstraintExcludedPaths
                                     "noValidActionPaths",Projection.intNode result.NoValidActionPaths])
                 result.Counterexamples
+        | "exact" when detail = Some "goal_only" ->
+            let caps = { MaxAttempts = Some(budget "maxAttempts" 1 50000 5000)
+                         MaxSplits = Some(budget "maxSplits" 0 5000 128) }
+            let decide = prefixDecision (List.map snd namedGoals) (List.map snd namedConstraints)
+            let report =
+                ExactAnalysis.runGoalOnly decide (assessAll constraints) (fun history -> assessAll goals history, None)
+                    settings (fun view -> Seq.tryHead view.Choices) limits caps scenario |> unwrap
+            let count value = Projection.str (string value)
+            output (Projection.obj [
+                "complete",Projection.flag report.Complete; "determinate",Projection.flag report.Determinate
+                "success",Projection.rational report.Success; "failure",Projection.rational report.Failure
+                "indeterminate",Projection.rational report.Indeterminate; "total",Projection.rational report.Total
+                "unexplored",Projection.rational report.Unexplored; "error",Projection.rational report.Error
+                "policyRejected",Projection.rational report.PolicyRejected; "constraintExcluded",Projection.rational report.ConstraintExcluded
+                "successLowerBound",Projection.rational report.Lower; "successUpperBound",Projection.rational report.Upper
+                "stoppedMass",Projection.rational report.StoppedMass; "attempts",count report.Attempts
+                "splits",count report.Splits; "choiceNodes",count report.ChoiceNodes
+                "settledTurns",count report.SettledTurns; "settledEvents",count report.SettledEvents ]) []
         | "exact" ->
             let configured : Constraint =
                 { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
@@ -366,21 +435,46 @@ module internal AnalysisProtocol =
 
     let private inverseValues = Projection.array (fun (value: decimal) -> Projection.str (value.ToString(Globalization.CultureInfo.InvariantCulture)))
 
-    let inverseEvidence = function
+    let summarizeEvidence (request: JsonObject) =
+        match optional "evidenceDetail" text request with
+        | None -> false
+        | Some "summary" -> true
+        | _ -> invalid "Unknown evidenceDetail."
+
+    let private sampleStatus = function
+        | InverseSampleOutcome.Success -> "success", None
+        | InverseSampleOutcome.Failure -> "failure", None
+        | InverseSampleOutcome.Undetermined -> "undetermined", None
+        | InverseSampleOutcome.ConstraintExcluded -> "constraint_excluded", None
+        | InverseSampleOutcome.PolicyRejected -> "policy_rejected", None
+        | InverseSampleOutcome.Error message -> "error", Some message
+
+    let inverseEvidence summary = function
+        | InverseEvidence.SeedResults report when summary ->
+            let counts = Collections.Generic.SortedDictionary<string, int * uint64>(StringComparer.Ordinal)
+            for seed, outcome in report.Samples do
+                let status, _ = sampleStatus outcome
+                match counts.TryGetValue status with
+                | true, (count, first) -> counts[status] <- count + 1, first
+                | _ -> counts.Add(status, (1, seed))
+            let groups =
+                counts |> Projection.array (fun (KeyValue(status, (count, seed))) ->
+                    Projection.obj ["status",Projection.str status; "count",Projection.intNode count
+                                    "representativeSeed",Projection.str (string seed)])
+            Projection.obj ["kind",Projection.str "seed_summary"; "complete",Projection.flag report.Complete
+                            "sampleCount",Projection.intNode report.Samples.Length; "groups",groups
+                            "unrunSeedCount",Projection.intNode report.UnrunSeeds.Length
+                            "firstUnrunSeed",Projection.optional (string >> Projection.str) (List.tryHead report.UnrunSeeds)
+                            "successLowerBound",Projection.rational report.SuccessLowerBound
+                            "successUpperBound",Projection.rational report.SuccessUpperBound]
         | InverseEvidence.SeedResults report ->
             let samples =
-                report.Samples |> List.map (fun (seed, outcome) ->
-                    let status, error =
-                        match outcome with
-                        | InverseSampleOutcome.Success -> "success", null
-                        | InverseSampleOutcome.Failure -> "failure", null
-                        | InverseSampleOutcome.Undetermined -> "undetermined", null
-                        | InverseSampleOutcome.ConstraintExcluded -> "constraint_excluded", null
-                        | InverseSampleOutcome.PolicyRejected -> "policy_rejected", null
-                        | InverseSampleOutcome.Error message -> "error", Projection.str message
-                    Projection.obj ["seed",Projection.str (string seed); "status",Projection.str status; "error",error])
+                report.Samples |> Projection.array (fun (seed, outcome) ->
+                    let status, error = sampleStatus outcome
+                    Projection.obj ["seed",Projection.str (string seed); "status",Projection.str status
+                                    "error",Projection.optional Projection.str error])
             Projection.obj ["kind",Projection.str "seed"; "complete",Projection.flag report.Complete
-                            "samples",Projection.array id samples; "unrunSeeds",Projection.array (string >> Projection.str) report.UnrunSeeds
+                            "samples",samples; "unrunSeeds",Projection.array (string >> Projection.str) report.UnrunSeeds
                             "successLowerBound",Projection.rational report.SuccessLowerBound
                             "successUpperBound",Projection.rational report.SuccessUpperBound]
         | InverseEvidence.ExactResult report ->
@@ -490,6 +584,7 @@ module internal AnalysisProtocol =
             verdict, evidence, Projection.array id labels)
 
     let invert engineVersion (scenario: Scenario) (request: JsonObject) =
+        let summary = summarizeEvidence request
         let variables = rows "variables" 1 6 request |> List.map variable
         let gridCount =
             variables |> List.fold (fun count variable ->
@@ -513,7 +608,7 @@ module internal AnalysisProtocol =
             |> function Ok report -> report | Error message -> invalid message
         let candidate (row: InverseCandidate) =
             Projection.obj ["values",inverseValues row.Values; "verdict",Projection.str (verdictLabel row.Verdict row.Evidence)
-                            "evidence",inverseEvidence row.Evidence]
+                            "evidence",inverseEvidence summary row.Evidence]
         let axisIndex variable = variables |> List.findIndex ((=) variable)
         let boundary row =
             Projection.obj ["axis",Projection.intNode (axisIndex row.Variable)

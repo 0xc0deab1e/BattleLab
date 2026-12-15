@@ -117,7 +117,7 @@ module ExactAnalysis =
     let private add = Rational.add
     let private mul = Rational.multiply
 
-    let private traverse (observer: ExactObserver option) eligibility assess (request: ExactRequest) scenario =
+    let private traverse (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) scenario =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
@@ -144,6 +144,8 @@ module ExactAnalysis =
                 let mutable running = true
                 let mutable success, failure, excluded, rejected, unexplored, errors = zero, zero, zero, zero, zero, zero
                 let mutable unknownDamage = zero
+                let mutable stopped = zero
+                let mutable settledTurns, settledEvents = 0L, 0L
                 let mutable indeterminate = zero
                 let mutable distribution = Map.empty<decimal, Rational>
                 let latest = window |> Option.bind _.ThroughTime
@@ -206,6 +208,9 @@ module ExactAnalysis =
                     finish branch state depth path (point :: checkpoint) PathEnd.EventBoundary
 
                 let settle (simulation: Simulation) depth action events checkpoints =
+                    if trackWork then
+                        if simulation.TurnsCompleted > 0 then settledTurns <- settledTurns + 1L
+                        settledEvents <- settledEvents + int64 (List.length events)
                     let state = simulation.State
                     { State = state; Time = state.Time; TurnsConsumed = state.TurnsConsumed
                       Choice = action; Depth = depth; Events = events } :: checkpoints
@@ -264,16 +269,32 @@ module ExactAnalysis =
                         | Ongoing when window.IsNone && depth = request.Limits.MaxDepth ->
                             finish branch state depth path checkpoints PathEnd.DepthLimit
                         | Ongoing ->
-                            segment branch (fun cursor -> Scenario.advanceReplay cursor latest simulation |> Result.mapError (sprintf "%A"))
-                                (fun child step ->
-                                    match step with
-                                    | None -> finish child state depth path checkpoints (PathEnd.TimeBoundary latest.Value)
-                                    | Some(TurnAdvanced(next, events)) -> proceed child next depth path (settle next depth None events checkpoints)
-                                    | Some(InputRequired decision) -> select child simulation decision depth path checkpoints
-                                    | Some(SimulationEnded(final, outcome)) -> finishBattle child final depth path checkpoints outcome
-                                    | Some(TurnLimitReached _) -> record child (ExactDisposition.Unexplored ExactCutoff.ScenarioTurns) None)
-                                (fun child time events -> cut child state time depth path checkpoints None events)
+                            let proof = decide |> Option.bind (fun probe ->
+                                probe request.Settings.PriorHistory (List.rev checkpoints))
+                            match proof with
+                            | Some(eligibility, goal) ->
+                                stopped <- add stopped branch.Weight
+                                let disposition =
+                                    match eligibility, goal with
+                                    | Verdict.No, _ -> ExactDisposition.ConstraintExcluded
+                                    | Verdict.Unknown, _ | _, Verdict.Unknown -> ExactDisposition.Indeterminate
+                                    | Verdict.Yes, Verdict.Yes -> ExactDisposition.Succeeded 0m
+                                    | Verdict.Yes, Verdict.No -> ExactDisposition.Failed 0m
+                                record branch disposition None
+                            | None -> advance branch simulation depth path checkpoints
                         | outcome -> finishBattle branch simulation depth path checkpoints outcome
+
+                and advance branch (simulation: Simulation) depth path checkpoints =
+                    let state = simulation.State
+                    segment branch (fun cursor -> Scenario.advanceReplay cursor latest simulation |> Result.mapError (sprintf "%A"))
+                        (fun child step ->
+                            match step with
+                            | None -> finish child state depth path checkpoints (PathEnd.TimeBoundary latest.Value)
+                            | Some(TurnAdvanced(next, events)) -> proceed child next depth path (settle next depth None events checkpoints)
+                            | Some(InputRequired decision) -> select child simulation decision depth path checkpoints
+                            | Some(SimulationEnded(final, outcome)) -> finishBattle child final depth path checkpoints outcome
+                            | Some(TurnLimitReached _) -> record child (ExactDisposition.Unexplored ExactCutoff.ScenarioTurns) None)
+                        (fun child time events -> cut child state time depth path checkpoints None events)
 
                 and select branch prior (decision: SimulationDecision) depth path checkpoints =
                     let action = decision.Action
@@ -369,18 +390,38 @@ module ExactAnalysis =
                           Minimum = values |> List.tryHead |> Option.map fst
                           Maximum = values |> List.tryLast |> Option.map fst })
                 timer.Stop()
-                Ok { Summary = summary; Leaves = List.ofSeq leaves; Attempts = attempts; ChoiceNodes = choiceNodes; Splits = splits
-                     MaxDepthReached = depthReached; AttemptLimitReached = attemptCap; NodeLimitReached = nodeCap
-                     SplitLimitReached = splitCap; ErrorMessages = Set.toList errorMessages; Elapsed = timer.Elapsed }
+                let report =
+                    { Summary = summary; Leaves = List.ofSeq leaves; Attempts = attempts; ChoiceNodes = choiceNodes; Splits = splits
+                      MaxDepthReached = depthReached; AttemptLimitReached = attemptCap; NodeLimitReached = nodeCap
+                      SplitLimitReached = splitCap; ErrorMessages = Set.toList errorMessages; Elapsed = timer.Elapsed }
+                Ok(report, stopped, settledTurns, settledEvents)
 
-    let runWithEligibility eligibility assess request scenario = traverse None eligibility assess request scenario
+    let runWithEligibility eligibility assess request scenario = traverse None None false eligibility assess request scenario |> Result.map (fun (report, _, _, _) -> report)
 
     let runAssessing assess request scenario = runWithEligibility (fun _ -> Verdict.Yes) assess request scenario
 
     let run (request: ExactRequest) scenario = runAssessing (Analysis.assessConstraint request.Goal) request scenario
 
+    /// Opt-in probability of an AST goal. A stopped branch is not a validated suffix.
+    let runGoalOnly decide eligibility assess settings select limits budget scenario =
+        let request =
+            { Settings = { settings with Window = None }; Mode = ExactMode.Single select; Limits = limits; Budget = budget
+              Goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
+              Constraints = []; Metric = (fun _ -> 0m); RetainLeaves = false }
+        traverse None decide true eligibility assess request scenario
+        |> Result.map (fun (report, stopped, turns, events) ->
+            let result = report.Summary.Value
+            {| Complete = result.IsComplete; Determinate = result.IsDeterminate
+               Success = result.Success; Failure = result.Failure; Indeterminate = result.Indeterminate
+               Total = result.Total; Unexplored = result.Unexplored; Error = result.Error
+               PolicyRejected = result.PolicyRejected; ConstraintExcluded = result.ConstraintExcluded
+               Lower = result.SuccessLowerBound; Upper = result.SuccessUpperBound; StoppedMass = stopped
+               Attempts = report.Attempts; Splits = report.Splits; ChoiceNodes = report.ChoiceNodes
+               SettledTurns = turns; SettledEvents = events |})
+
     let internal observe observer request scenario =
-        traverse (Some observer) (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
+        traverse (Some observer) None false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
+        |> Result.map (fun (report, _, _, _) -> report)
 
     let internal sweepWithEligibility eligibility assess variables maxInputs request scenario =
         Sweep.inputSpace variables maxInputs scenario

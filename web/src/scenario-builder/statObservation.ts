@@ -9,13 +9,14 @@ export const statFields = [
     ['damage_increase', '피해 증가', true], ['damage_reduction', '피해 감소', true],
     ['critical_damage_reduction', '치명타 피해 감소', true]
 ] as const;
-export type StatKey = typeof statFields[number][0];
+export const observationFields = [...statFields, ['battle_power', '전투력', false]] as const;
+export type StatKey = typeof observationFields[number][0];
 export type Stats = Partial<Record<StatKey, string>>;
 type Decimal = { coefficient: bigint; places: number };
 const pow10 = (n: number) => 10n ** BigInt(n);
 const abs = (value: bigint) => value < 0n ? -value : value;
 
-const keys = z.enum(statFields.map(([key]) => key));
+const keys = z.enum(observationFields.map(([key]) => key));
 export const observationSchema = z.strictObject({
     format: z.literal('battlelab-outerplane-stat-observation'),
     version: z.literal(1),
@@ -77,7 +78,7 @@ export function readObservation(raw: unknown, character: Observation['character'
     if (value.character.definitionId !== character.definitionId ||
         value.character.effectiveDefinitionId !== character.effectiveDefinitionId)
         throw new Error('관측 파일의 캐릭터·융합 정의 ID가 현재 선택과 다릅니다.');
-    const present = statFields.filter(([key]) => value.stats[key]?.trim());
+    const present = observationFields.filter(([key]) => value.stats[key]?.trim());
     if (!present.length || present.some(([key, , percent]) => !observedDecimal(value.stats[key]!, percent)))
         throw new Error('관측값을 하나 이상 입력하세요. 쉼표 없이 소수점을 쓰고, %는 비율 항목에만 사용할 수 있습니다.');
     return { gameVersion: value.gameVersion ?? '', source: value.source, stats: value.stats };

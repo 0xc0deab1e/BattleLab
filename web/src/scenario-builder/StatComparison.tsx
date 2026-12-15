@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { OuterplaneImport, OwnedCharacter } from '../contracts/protocol';
 import { Button } from '../shared/ui';
-import { compareStat, readObservation, statFields, type Observation, type ObservationDraft } from './statObservation';
+import { compareStat, readObservation, observationFields, type Observation, type ObservationDraft } from './statObservation';
 
 type Props = {
     character: OwnedCharacter;
@@ -15,8 +15,10 @@ export function StatComparison({ character, version, observation, change }: Prop
     const [reading, setReading] = useState(false);
     const load = useRef(0);
     const identity = { definitionId: character.definitionId, effectiveDefinitionId: character.effectiveDefinitionId };
-    const rows = statFields.map(([key, label, ratio]) => ({ key, label, ratio,
-        ...compareStat(observation.stats[key], character.stats?.[key], ratio) }));
+    const displayPower = character.displayPower;
+    const rows = observationFields.map(([key, label, ratio]) => ({ key, label, ratio,
+        ...compareStat(observation.stats[key],
+            key === 'battle_power' ? displayPower?.value.toString() : character.stats?.[key], ratio) }));
     const compared = rows.filter(row => row.equal !== undefined);
     const exact = compared.filter(row => row.equal).length;
     const versionMessage = !observation.gameVersion.trim() ? '관측 버전 미확인'
@@ -87,6 +89,8 @@ export function StatComparison({ character, version, observation, change }: Prop
                     <td>{row.relative === undefined ? '—' : row.relative + '%'}</td>
                 </tr>)}</tbody>
             </table></div>
+            {displayPower && <p>전투력은 Gear Solver를 참고한 전투 전 표시값 추정치입니다. 전투 성능 점수가 아닙니다.
+                {!displayPower.complete && ' 미확인 성장·장비 또는 부분 스탯 조립을 제외한 계산값입니다.'}</p>}
             <p>상대 오차는 절대 오차 ÷ 관측값의 절댓값입니다. 관측값이 0이거나 한쪽 값이 없으면 표시하지 않습니다.
                 화면 표시 정밀도에 맞춰 BattleLab 값에 임의 보정을 적용하지 않습니다.</p>
             {character.progress && <p>비교 기준: 유효 Lv.{character.progress.effectiveLevel} · 표시 {character.progress.displayStars}성
