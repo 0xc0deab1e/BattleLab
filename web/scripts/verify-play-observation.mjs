@@ -88,9 +88,9 @@ export async function observationRequests() {
 const selected = result => result.events.filter(row => row.kind === 'skill_used')
     .map(row => row.data.action).filter(action => action.actionKind === 'Selected');
 const unit = (result, id) => result.state.units.find(row => row.id === id);
-function santaDamage(result) {
-    assert(!result.events.some(row => row.kind === 'unquantified_attack_hit'));
-    return result.events.filter(row => row.kind === 'damage_resolved' && row.data.context.actorId === 'santa'
+function santaDamage(events) {
+    assert(!events.some(row => row.kind === 'unquantified_attack_hit'));
+    return events.filter(row => row.kind === 'damage_resolved' && row.data.context.actorId === 'santa'
         && row.data.context.targetId === 'foe').reduce((sum, event) => {
         assert(Number.isSafeInteger(event.data.hpLost));
         return sum + event.data.hpLost;
@@ -114,8 +114,22 @@ export async function verifyObservationCases(runtime, requests) {
     assert.deepEqual(['battle200', 'battle199', 'growth4'].map(name => selected(results[name])
         .filter(action => action.actorId === 'santa' && action.skillId === 'gifty-holiday').length), [2, 1, 1]);
     assert.equal(unit(results.growth4, 'santa').actionPoints, 200);
-    const damage = Object.fromEntries(['battle200', 'battle199', 'growth4'].map(name => [name, santaDamage(results[name])]));
+    const damage = Object.fromEntries(['battle200', 'battle199', 'growth4'].map(name => [name, santaDamage(results[name].events)]));
     assert(damage.battle200 > damage.battle199);
+    // This event JSON is a fixture for a future scoped metric, not a second engine.
+    const betweenUltimates = battle => {
+        const events = results[battle].events;
+        const anchors = events.flatMap((event, index) => event.kind === 'skill_used' &&
+            event.data.action.actorId === 'santa' && event.data.action.skillId === 'gifty-holiday' &&
+            event.data.action.actionKind === 'Selected' ? [index] : []);
+        return anchors.length === 2 ? events.slice(anchors[0] + 1, anchors[1]) : undefined;
+    };
+    const window = betweenUltimates('battle200');
+    assert(window);
+    const windowDamage = santaDamage(window);
+    assert.equal(windowDamage, 465 + 369 + 600); // First S3, B3 S1, gift settlement. No Delta or second S3.
+    assert.equal(betweenUltimates('battle199'), undefined);
+    assert(window.some(row => row.kind === 'damage_resolved' && row.data.context.actorId === 'delta'));
     for (const name of Object.keys(damage)) {
         const result = results[name];
         assert(!result.events.some(row => (row.kind === 'healed' || row.kind === 'revived') && row.data.targetId === 'foe'));
@@ -145,26 +159,33 @@ export async function verifyObservationCases(runtime, requests) {
     assert.deepEqual(stats('freeze-budget').unexplored, rational(1));
     assert.deepEqual(stats('freeze-budget').successLowerBound, rational(0));
     assert.deepEqual(stats('freeze-budget').successUpperBound, rational(1));
-    return { damage, santaS3: [2, 1, 1], replaySeed: '77', opponentHp,
+    return { damage, windowDamage, santaS3: [2, 1, 1], replaySeed: '77', opponentHp,
         gauge: { matched: 1, incompatible: stats('gauge-other').failurePaths, unobserved: 1, budgetLimited: true, speedGrid: '8/9' },
         freeze: { exact: '4/5', budgetRange: '[0,1]' } };
 }
 
-async function verifyBrowser(native) {
+async function verifyBrowser(native, location) {
     const { chromium } = await import('playwright');
     const { createServer } = await import('vite');
+    const { browserHost } = await import('./execution-hosts.mjs');
+    const { verifyRunComparison } = await import('./verify-run-comparison.mjs');
     const { verifyWorkspace } = await import('./verify-workspace.mjs');
     const { verifyCombatContributions } = await import('./verify-combat-contributions.mjs');
     const web = fileURLToPath(new URL('../', import.meta.url));
-    const host = await createServer({ root: web, server: {host:'127.0.0.1', port:0, hmr:false, watch:null} });
+    const host = location === 'server' ? await browserHost(web, true)
+        : await createServer({ root: web, server: {host:'127.0.0.1', port:0, hmr:false, watch:null} });
     let browser;
     try {
         await host.listen();
         browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
         const url = host.resolvedUrls.local[0];
-        await verifyWorkspace(browser, url, native);
-        await verifyCombatContributions(browser, url, native);
-        console.log('Chromium/WASM: Builder, goal and batch save/rerun, comparison restore, kifu and contribution checks.');
+        await verifyRunComparison(browser, url, native, undefined, location);
+        console.log(`Chromium (${location}): recorded and batch run comparison, settled damage, and goal replay.`);
+        if (location === 'wasm') {
+            await verifyWorkspace(browser, url, native);
+            await verifyCombatContributions(browser, url, native);
+            console.log('Chromium/WASM: Builder, goal and batch save/rerun, comparison restore, kifu and contribution checks.');
+        }
     } finally {
         try { await browser?.close(); }
         finally { await host.close(); }
@@ -177,11 +198,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         assert(Object.hasOwn(requests, process.argv[3]), 'Unknown case');
         console.log(JSON.stringify(requests[process.argv[3]]));
     } else {
-        assert([undefined, '--browser'].includes(process.argv[2]), 'Use --browser or --request CASE');
+        assert([undefined, '--browser', '--browser-native'].includes(process.argv[2]), 'Use --browser, --browser-native or --request CASE');
         const native = nativeRuntime();
         try {
             console.log(JSON.stringify(await verifyObservationCases(native.request, requests), null, 2));
-            if (process.argv[2] === '--browser') await verifyBrowser(native.request);
+            if (process.argv[2]) await verifyBrowser(native.request, process.argv[2] === '--browser-native' ? 'server' : 'wasm');
         } finally { native.close(); }
     }
 }

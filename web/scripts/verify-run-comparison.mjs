@@ -42,7 +42,7 @@ const santa = success => ({
     ].map(([actor, skill, burst]) => ({ actor, skill, burst, targets: 'foe' }))
 });
 
-export async function verifyRunComparison(browser, url, native, setup = async () => {}) {
+export async function verifyRunComparison(browser, url, native, setup = async () => {}, location = 'wasm') {
     const page = await browser.newPage({ viewport: {width: 1280, height: 900} });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -87,6 +87,10 @@ export async function verifyRunComparison(browser, url, native, setup = async ()
     }
     try {
         await page.goto(url);
+        if (location === 'server') {
+            await button('설정').click();
+            await page.getByLabel('실행 위치', { exact: true }).selectOption('server');
+        }
         await button('전투 시뮬레이터').click();
         await button('고급 DSL 편집').click();
         await dsl(speedFixture(110, 'a'));
@@ -115,6 +119,13 @@ export async function verifyRunComparison(browser, url, native, setup = async ()
         await dsl(contactFixture(true));
         await choose('B', 7);
         await area.getByText('미산정 공격 접촉: A 0건 / B 1건.', { exact: false }).waitFor();
+        await area.getByText('가한 정산 피해 합계 비교', { exact: true }).click();
+        const damageTable = area.getByRole('table', {name: '출처별 정산 피해'});
+        const sourceRow = id => damageTable.getByRole('row').filter({
+            has: page.getByRole('rowheader', {name:id, exact:true})
+        });
+        await sourceRow('a').getByText(/5 HP · 미산정 1건/).waitFor();
+        assert.equal(await sourceRow('a').getByText(/5 HP/).count(), 2);
         await button('최초 사건 차이 열기', area).click();
         await area.getByRole('region', { name: '분기 사건' }).waitFor();
         view = await exported();
@@ -151,6 +162,8 @@ export async function verifyRunComparison(browser, url, native, setup = async ()
         await choose('A', 77);
         await builderRun(false);
         await choose('B', 77);
+        await sourceRow('santa').getByText(/2,761 HP/).waitFor();
+        await sourceRow('santa').getByText(/1,353 HP/).waitFor();
         view = await exported();
         assert.deepEqual(view.comparison.initial.differences.find(delta => delta.field === 'santa AP'),
             { field: 'santa AP', left: 200, right: 199 });
