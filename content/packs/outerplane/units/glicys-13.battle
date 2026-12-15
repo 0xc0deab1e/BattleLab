@@ -1,0 +1,16 @@
+; Ecology Study stage 13. https://outerpedia.com/guides/special-request/glicys
+; A partial model of the turn-start element filter, not the summon or Enrage phase.
+(unit glicys-13 (element water) (combat_tags boss)
+  (stats (speed 181) (max_hp 236429) (attack 7297) (defense 3873)
+    (critical_rate 10%) (critical_damage 150%) (damage_increase 19.5%) (damage_reduction 13%)
+    (effectiveness 105) (resilience 202))
+  (innate_immunity outerplane-stun outerplane-freeze outerplane-petrify outerplane-silence)
+  (passive (trigger queen-turn-start turn_started owner unlimited
+    (each (where enemies (or (element_is target fire) (element_is target water)))
+      (attempt outerplane-speed-down skip normal check (apply_for outerplane-speed-down 1))
+      (attempt outerplane-freeze skip normal check (apply_for outerplane-freeze 1)))))
+  (skill come-forth-guards (slot 1) (display_name 근위병은 나오라) (input_targets enemies 1)
+    (effect contact (targets chosen (attack_contact))))
+  (skill receive-your-blessings (slot 2) (display_name 총애를 받으라) (input_targets none)
+    (cooldown 5) (damage_policy area allow_revival)
+    (effect contact (targets enemies (attack_contact)))))
