@@ -103,6 +103,7 @@
       "dependencies": [
         "outerplane/outerplane-stun",
         "outerplane/outerplane-freeze",
+        "outerplane/outerplane-petrify",
         "outerplane/outerplane-silence",
         "outerplane/outerplane-taunt",
         "outerplane/shichifuja-opener-attack-loss"

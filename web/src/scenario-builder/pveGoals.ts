@@ -11,6 +11,20 @@ const precedes: GoalRequest['goals'][number] = {
     name: '이터널이 키메라보다 먼저 공격',
     condition: { kind: 'precedes', first: action('eternal', 'feast-of-the-dead'), last: action('chimera', 'who-are-you') }
 };
+const fromGlicys = (actorId: string, statusId: string) => ({
+    kind: 'status_applied' as const, actorId, statusId, sourceId: 'glicys'
+});
+const glicysElementFilter: GoalRequest['goals'][number] = {
+    name: '화·수 속성만 빙결·속도 감소',
+    condition: { kind: 'and', items: [
+        ...['aer', 'snow'].flatMap(actorId => ['outerplane-freeze', 'outerplane-speed-down'].map(statusId => ({
+            kind: 'occurs' as const, event: fromGlicys(actorId, statusId)
+        }))),
+        ...['outerplane-freeze', 'outerplane-speed-down'].map(statusId => ({
+            kind: 'not' as const, item: { kind: 'occurs' as const, event: fromGlicys('rhona', statusId) }
+        }))
+    ] }
+};
 export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: number; goals: GoalRequest['goals'] }> = [
     { id: 'gustav-very-hard-wg-opening', name: '구스타프 베리 하드 1-5 · 선행 공격', depth: 2, goals: [{
         name: '광역기 전에 스노우의 서릿발 사용',
@@ -22,6 +36,7 @@ export const pveOpenings: ReadonlyArray<{ id: string; name: string; depth: numbe
         name: '첫 공격으로 Break 진입',
         condition: { kind: 'occurs', event: { kind: 'break_entered', actorId: 'chimera' } }
     }] },
+    { id: 'glicys-13-turn-start-elements', name: '글리시스 13 · 화·수·지속성 첫 빙결', depth: 1, goals: [glicysElementFilter] },
     { id: 'shichifuja-very-hard-wg', name: '시치후샤 베리 하드 · 마법형', depth: 2, goals: [damage('shichifuja', 1)] },
     { id: 'shichifuja-very-hard-non-mage', name: '시치후샤 베리 하드 · 비마법형', depth: 2, goals: [damage('shichifuja', 1)] }
 ];

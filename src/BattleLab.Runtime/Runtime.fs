@@ -389,6 +389,12 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "evaluate_opponents" ->
+                        let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
+                        let scenario = checkScenario scenario
+                        measure "analysisMs" (fun () ->
+                            try HypothesisProtocol.run engineVersion validateDepth scenario assemble request
+                            with AnalysisProtocolError message -> fail "invalid_analysis" message)
                     | "optimize_party" ->
                         let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
                         let scenario = checkScenario scenario

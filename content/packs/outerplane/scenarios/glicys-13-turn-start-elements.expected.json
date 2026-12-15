@@ -1,0 +1,16 @@
+{
+  "seed": "12",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "aer": 7618,
+    "snow": 7412,
+    "rhona": 5623,
+    "glicys": 236429
+  },
+  "skills": [
+    "come-forth-guards"
+  ]
+}

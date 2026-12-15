@@ -36,12 +36,12 @@ module internal AnalysisProtocol =
             | _ -> invalid $"Invalid integer {key}."
         | _ -> invalid $"Expected integer {key}."
 
-    let private rows (key: string) minCount maxCount (row: JsonObject) =
+    let rows (key: string) minCount maxCount (row: JsonObject) =
         match row[key] with
         | :? JsonArray as data when data.Count >= minCount && data.Count <= maxCount -> Seq.toList data
         | _ -> invalid $"Invalid array {key}."
 
-    let private rational (node: JsonNode) =
+    let rational (node: JsonNode) =
         match node with
         | :? JsonValue as value ->
             match value.TryGetValue<decimal>() with

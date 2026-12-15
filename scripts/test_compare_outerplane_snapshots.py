@@ -278,6 +278,70 @@ class SnapshotCli(unittest.TestCase):
         self.assertIn("manually edited", result["outcomes"][0]["reason"])
         self.assertTrue(self.dsl.read_text().endswith("; manually reviewed note\n"))
 
+    def test_generated_bindings_stay_review_only_then_merge_same_file_edits(self):
+        self.stage_refresh()
+        source = (
+            "; 동일한 숫자를 보존\n"
+            "(unit keep-this (stats (speed 1200) (attack 1100))\n"
+            " (skill authored (slot 1) (cooldown 2)"
+            " (effect attack (targets chosen (integer_damage 1100 roll)))"
+            " (effect source-wg (targets (contacts action) (wg_damage 1)))"
+            " (burst 1 80 0) (burst 2 120 3) (burst 3 160 5)))\n"
+        )
+        self.dsl.write_text(source, encoding="utf-8")
+        key = "scripts/outerplane-static-bindings.json"
+        self.save(self.repo, {key: {"schema": 1, "bindings": []}})
+        for root, speed in [(self.before, 1200), (self.after, 1201)]:
+            data = json.loads((root / "damage/characters.json").read_text())
+            data["characters"]["70001"]["baseStats"]["Speed"] = {"min": speed, "max": speed}
+            costs = [80, 120 if root == self.before else 130, 160]
+            data["skills"]["10"]["burstAP"] = costs
+            public = json.loads((root / "skills.json").read_text())
+            public["10"]["burstAP"] = costs
+            self.save(root, {"damage/characters.json": data, "skills.json": public})
+        result = self.invoke(mode="--suggest-bindings")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, self.invoke(mode="--suggest-bindings").stdout)
+        proposals = json.loads(result.stdout)["bindingProposals"]
+        generated = proposals["bindings"]
+        self.assertEqual(proposals["status"], "review-required")
+        self.assertEqual({row["table"] for row in generated}, {"characters", "skills"})
+        self.assertEqual(json.loads(self.invoke(mode="--apply").stdout)["refresh"]["files"], [])
+        self.assertEqual(self.dsl.read_text(), source)
+
+        # Simulate explicit maintainer approval of reviewed proposals.
+        self.save(self.repo, {key: {"schema": 1, "bindings": generated}})
+        result = self.invoke(mode="--apply")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([row["disposition"] for row in json.loads(result.stdout)["refresh"]["outcomes"]],
+                         ["applied", "applied"])
+        self.assertEqual(self.dsl.read_text(), source.replace("(speed 1200)", "(speed 1201)")
+                         .replace("(integer_damage 1100", "(integer_damage 1200")
+                         .replace("(cooldown 2)", "(cooldown 3)").replace("(wg_damage 1)", "(wg_damage 2)")
+                         .replace("(burst 2 120 3)", "(burst 2 130 3)"))
+
+    def test_generated_binding_holds_public_semantic_delta_and_ambiguous_target(self):
+        self.stage_refresh()
+        source = "(unit keep-this (skill authored (slot 1) (cooldown 2) (effect attack (targets chosen (integer_damage 1100 roll)))))"
+        self.dsl.write_text(source)
+        key = "scripts/outerplane-static-bindings.json"
+        self.save(self.repo, {key: {"schema": 1, "bindings": []}})
+        generated = json.loads(self.invoke(mode="--suggest-bindings").stdout)["bindingProposals"]["bindings"]
+        self.assertEqual(len(generated), 1)
+        self.save(self.repo, {key: {"schema": 1, "bindings": generated}})
+        public = json.loads((self.after / "skills.json").read_text())
+        public["10"]["offensive"] = False
+        self.save(self.after, {"skills.json": public})
+        plan = json.loads(self.invoke(mode="--apply").stdout)["refresh"]
+        self.assertEqual(plan["files"], [])
+        self.assertEqual(self.dsl.read_text(), source)
+        self.assertIn("source context changed", plan["outcomes"][0]["reason"])
+
+        self.save(self.repo, {key: {"schema": 1, "bindings": []}})
+        self.dsl.write_text(source[:-1] + " (skill competing (slot 1) (cooldown 2)))")
+        proposals = json.loads(self.invoke(mode="--suggest-bindings").stdout)["bindingProposals"]
+        self.assertEqual(proposals["bindings"], [])
+
     def test_real_candidate_only_for_manifest_mapped_unchanged_identity(self):
         rows = self.success()["registrationCandidates"]
         santa = next(row for row in rows if row["rowKind"] == "character")

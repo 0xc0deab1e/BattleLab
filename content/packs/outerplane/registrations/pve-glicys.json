@@ -1,0 +1,59 @@
+{
+  "entries": [
+    {
+      "id": "glicys-13",
+      "kind": "unit",
+      "name": "Glicys",
+      "localizedNames": {
+        "ko": "글리시스"
+      },
+      "file": "units/glicys-13.battle",
+      "dependencies": [
+        "outerplane/outerplane-stun",
+        "outerplane/outerplane-freeze",
+        "outerplane/outerplane-petrify",
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-speed-down"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/guides/special-request/glicys"
+      ],
+      "baseline": "Outerpedia GV 1.11.802, Stage 13 · 2026-12-13 guide",
+      "scope": "생태 조사 13단계 보스. 턴 시작 속성별 속도 감소·빙결과 기본 공격 범위.",
+      "evidence": [
+        {
+          "rule": "화속성·수속성 적에게 턴 시작 시 1턴 속도 감소·빙결",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "공격 피해·소환·추가타·WG 보정·격노·클리어는 재현하지 않음."
+      ],
+      "omissions": [
+        {
+          "subject": "하수인 및 격노",
+          "specification": "보스 행동에 따라 좌우 하수인 배치가 바뀌고 생존 여부가 WG와 피해율에 영향을 줌.",
+          "missing": "동적 소환 및 배치 계약과 발동 경계.",
+          "required": "새 참가자 배치·회복 경계와 버전별 격노 진입 HP.",
+          "impact": "턴 시작 속성 대상 검증에만 사용.",
+          "observation": "공개 자료와 합성 입력, 실게임 미사용."
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "glicys-13-turn-start-elements",
+      "file": "scenarios/glicys-13-turn-start-elements.battle",
+      "definitions": [
+        "outerplane/glicys-13",
+        "outerplane/aer",
+        "outerplane/snow",
+        "outerplane/rhona"
+      ],
+      "description": "생태 조사 13단계 글리시스: 동일한 저항 합성 입력에서 첫 턴의 화·수·지속성 대상 비교."
+    }
+  ]
+}

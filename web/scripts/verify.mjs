@@ -73,6 +73,7 @@ try {
     });
     assert(init.response.ok);
     const wasm = request => page.evaluate(request => testClient.request(request), request);
+    await (await import('./verify-opponents.mjs')).verifyOpponents(native, async request => (await wasm(request)).response);
     await verifyInverse(native, async request => (await wasm(request)).response);
     const gearRequest = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
     const { engine: nativeGearEngine, ...nativeGear } = data(await native(gearRequest));

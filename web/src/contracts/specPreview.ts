@@ -7,12 +7,12 @@ export const specPreviewResult = z.object({
     levelCaps: z.array(z.object({ limitBreak: z.int(), maximumLevel: z.int(), modifierPermille: z.int(), assemblyFallback: z.boolean() })),
     ranks: z.array(z.object({ internalRank: z.int(), displayStars: z.int(), plusSteps: z.int(), passiveSkillRank: z.int() })),
     rows: z.array(specEvidence.extend({
-        kind: z.enum(['equipped', 'reassignment', 'ascension', 'growth']), complete: z.boolean(),
+        kind: z.enum(['equipped', 'reassignment', 'ascension', 'growth', 'growth_reassignment']), complete: z.boolean(),
         stats: z.record(z.string(), z.string()).nullable(),
         displayPower: z.object({ value: z.int(), complete: z.boolean() }).nullish(),
         gear: z.array(z.object({ definitionId: z.int(), name: z.string().nullable(), slot: z.string().nullable(),
             enhancement: z.int().nullable(), breakthrough: z.int().nullable() }))
-    })).max(4)
+    })).max(5)
 });
 export type SpecPreviewResult = z.infer<typeof specPreviewResult>;
 export type SpecPreviewRequest = { position: number; swapItemId?: string; previewAscension?: boolean;
