@@ -366,21 +366,46 @@ module internal AnalysisProtocol =
 
     let private inverseValues = Projection.array (fun (value: decimal) -> Projection.str (value.ToString(Globalization.CultureInfo.InvariantCulture)))
 
-    let inverseEvidence = function
+    let summarizeEvidence (request: JsonObject) =
+        match optional "evidenceDetail" text request with
+        | None -> false
+        | Some "summary" -> true
+        | _ -> invalid "Unknown evidenceDetail."
+
+    let private sampleStatus = function
+        | InverseSampleOutcome.Success -> "success", None
+        | InverseSampleOutcome.Failure -> "failure", None
+        | InverseSampleOutcome.Undetermined -> "undetermined", None
+        | InverseSampleOutcome.ConstraintExcluded -> "constraint_excluded", None
+        | InverseSampleOutcome.PolicyRejected -> "policy_rejected", None
+        | InverseSampleOutcome.Error message -> "error", Some message
+
+    let inverseEvidence summary = function
+        | InverseEvidence.SeedResults report when summary ->
+            let counts = Collections.Generic.SortedDictionary<string, int * uint64>(StringComparer.Ordinal)
+            for seed, outcome in report.Samples do
+                let status, _ = sampleStatus outcome
+                match counts.TryGetValue status with
+                | true, (count, first) -> counts[status] <- count + 1, first
+                | _ -> counts.Add(status, (1, seed))
+            let groups =
+                counts |> Projection.array (fun (KeyValue(status, (count, seed))) ->
+                    Projection.obj ["status",Projection.str status; "count",Projection.intNode count
+                                    "representativeSeed",Projection.str (string seed)])
+            Projection.obj ["kind",Projection.str "seed_summary"; "complete",Projection.flag report.Complete
+                            "sampleCount",Projection.intNode report.Samples.Length; "groups",groups
+                            "unrunSeedCount",Projection.intNode report.UnrunSeeds.Length
+                            "firstUnrunSeed",Projection.optional (string >> Projection.str) (List.tryHead report.UnrunSeeds)
+                            "successLowerBound",Projection.rational report.SuccessLowerBound
+                            "successUpperBound",Projection.rational report.SuccessUpperBound]
         | InverseEvidence.SeedResults report ->
             let samples =
-                report.Samples |> List.map (fun (seed, outcome) ->
-                    let status, error =
-                        match outcome with
-                        | InverseSampleOutcome.Success -> "success", null
-                        | InverseSampleOutcome.Failure -> "failure", null
-                        | InverseSampleOutcome.Undetermined -> "undetermined", null
-                        | InverseSampleOutcome.ConstraintExcluded -> "constraint_excluded", null
-                        | InverseSampleOutcome.PolicyRejected -> "policy_rejected", null
-                        | InverseSampleOutcome.Error message -> "error", Projection.str message
-                    Projection.obj ["seed",Projection.str (string seed); "status",Projection.str status; "error",error])
+                report.Samples |> Projection.array (fun (seed, outcome) ->
+                    let status, error = sampleStatus outcome
+                    Projection.obj ["seed",Projection.str (string seed); "status",Projection.str status
+                                    "error",Projection.optional Projection.str error])
             Projection.obj ["kind",Projection.str "seed"; "complete",Projection.flag report.Complete
-                            "samples",Projection.array id samples; "unrunSeeds",Projection.array (string >> Projection.str) report.UnrunSeeds
+                            "samples",samples; "unrunSeeds",Projection.array (string >> Projection.str) report.UnrunSeeds
                             "successLowerBound",Projection.rational report.SuccessLowerBound
                             "successUpperBound",Projection.rational report.SuccessUpperBound]
         | InverseEvidence.ExactResult report ->
@@ -490,6 +515,7 @@ module internal AnalysisProtocol =
             verdict, evidence, Projection.array id labels)
 
     let invert engineVersion (scenario: Scenario) (request: JsonObject) =
+        let summary = summarizeEvidence request
         let variables = rows "variables" 1 6 request |> List.map variable
         let gridCount =
             variables |> List.fold (fun count variable ->
@@ -513,7 +539,7 @@ module internal AnalysisProtocol =
             |> function Ok report -> report | Error message -> invalid message
         let candidate (row: InverseCandidate) =
             Projection.obj ["values",inverseValues row.Values; "verdict",Projection.str (verdictLabel row.Verdict row.Evidence)
-                            "evidence",inverseEvidence row.Evidence]
+                            "evidence",inverseEvidence summary row.Evidence]
         let axisIndex variable = variables |> List.findIndex ((=) variable)
         let boundary row =
             Projection.obj ["axis",Projection.intNode (axisIndex row.Variable)

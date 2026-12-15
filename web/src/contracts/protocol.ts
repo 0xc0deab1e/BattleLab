@@ -245,6 +245,7 @@ const inverseVariable = z.intersection(
 );
 const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true }).extend({
     op: z.literal('inverse_search'),
+    evidenceDetail: z.literal('summary').optional(),
     variables: z.array(inverseVariable).min(1).max(6),
     minSuccess: z.union([z.number(), rationalSchema]),
     policy: inversePolicy
@@ -258,11 +259,14 @@ const inverseRequest = z.discriminatedUnion('mode', [
         maxAttempts: z.int().min(1).max(5000).optional(), maxSplits: z.int().min(0).max(1000).optional()
     }).optional() })
 ]);
+const seedStatus = z.enum(['success', 'failure', 'undetermined', 'constraint_excluded', 'policy_rejected', 'error']);
 const inverseEvidence = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('seed'), complete: z.boolean(), unrunSeeds: z.array(natural),
-        samples: z.array(z.object({ seed: natural, status: z.enum([
-            'success', 'failure', 'undetermined', 'constraint_excluded', 'policy_rejected', 'error'
-        ]), error: z.string().nullable() })), successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
+        samples: z.array(z.object({ seed: natural, status: seedStatus, error: z.string().nullable() })), successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
+    z.object({ kind: z.literal('seed_summary'), complete: z.boolean(),
+        sampleCount: z.int().nonnegative(), unrunSeedCount: z.int().nonnegative(), firstUnrunSeed: natural.nullable(),
+        groups: z.array(z.object({ status: seedStatus, count: z.int().positive(), representativeSeed: natural })),
+        successLowerBound: rationalSchema, successUpperBound: rationalSchema }),
     z.object({ kind: z.literal('exact'), complete: z.boolean(),
         success: rationalSchema, failure: rationalSchema, indeterminate: rationalSchema, total: rationalSchema,
         unexplored: rationalSchema, error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,

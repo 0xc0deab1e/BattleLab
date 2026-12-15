@@ -80,6 +80,7 @@ function redactGear(input: GearOptimizationResult): GearOptimizationResult {
             ? { ...value.evidence, message: '실행 오류 (개인 정보 제외)' }
             : value.evidence.kind === 'seed' ? { ...value.evidence, samples: value.evidence.samples.map(sample =>
                 ({ ...sample, error: sample.error === null ? null : '실행 오류 (개인 정보 제외)' })) }
+                : value.evidence.kind === 'seed_summary' ? value.evidence
                 : { ...value.evidence, errors: value.evidence.errors.map(() => '실행 오류 (개인 정보 제외)') }
     });
     return {
