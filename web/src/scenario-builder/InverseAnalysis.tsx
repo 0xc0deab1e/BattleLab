@@ -1,6 +1,7 @@
+import { BattleBoundaryReport, BoundaryAxisEditor, emptyBoundaryAxis, parseBoundaryAxis, type BoundaryAxis } from './BattleBoundaries';
 import { DamageObjectiveEditor, DamageObjectiveSummary, emptyDamage, validDamage } from './DamageMetric';
 import { useState, type FormEvent } from 'react';
-import type { Catalog, Document, InverseSearchRequest as Request, InverseSearchResult as Result, Rational } from '../contracts/protocol';
+import type { Catalog, Document, InverseSearchRequest as Request, InverseSearchResult as Result, BattleBoundaryRequest, BattleBoundaryResult, Rational } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { AnalysisConditionSummary } from './GoalConditions';
 import type { AnalysisLabels } from './analysisLabels';
@@ -47,6 +48,7 @@ function makeAxis(choice: AxisChoice, draft: Draft, units: Catalog['units'], inp
 type PriorityRow = Choice & { actorId: string };
 export type InverseProps = { actors: GoalActor[]; display: AnalysisLabels; documents?: Document[]; goal?: Goal; busy: boolean;
     draft: Draft; units: Catalog['units']; run: (request: Request) => Promise<Result | undefined>;
+    boundaryRun: (request: BattleBoundaryRequest) => Promise<BattleBoundaryResult | undefined>; equipment: Catalog['equipment'];
     spec?: ScopedSpec; save: (file: string, source: string) => void; updateDraft: (draft: Draft) => void; runBattle: () => void };
 type Report = { display: AnalysisLabels; objectiveKey?: string; result: Result; original: Draft; units: Catalog['units'] };
 const rational = ({ numerator, denominator }: Rational) => denominator === '1' ? numerator : numerator + '/' + denominator;
@@ -156,8 +158,14 @@ const sameDocuments = (a: Document[], b?: Document[]) => a.length === b?.length 
     a.every((d, i) => d.file === b[i].file && d.source === b[i].source);
 function changedDraft(a: Draft, b: Draft) { return JSON.stringify(a) !== JSON.stringify(b); }
 
-export function InverseAnalysis({ actors, display, documents, goal, busy, draft, units, run, save, updateDraft, runBattle, spec }: InverseProps) {
+export function InverseAnalysis({ actors, display, documents, goal, busy, draft, units, run, save, updateDraft, runBattle, spec, boundaryRun, equipment }: InverseProps) {
     const [axes, setAxes] = useState<Axis[]>([]);
+    const [boundary, setBoundary] = useState(false);
+    const [boundaryAxis, setBoundaryAxis] = useState<BoundaryAxis>(emptyBoundaryAxis);
+    const [strategy, setStrategy] = useState<'uniform' | 'adaptive'>('uniform');
+    const [boundaryReport, setBoundaryReport] = useState<{ result: BattleBoundaryResult; request: BattleBoundaryRequest }>();
+    const activeBoundaryAxis = boundaryAxis.actorId || !actors.length ? boundaryAxis : { ...boundaryAxis, actorId: actors[0].id };
+
     const choices = actors.flatMap(actor => [
         ...(Object.keys(statKeys) as Exclude<Field, 'skill_level'>[]).map(field => ({ actorId: actor.id, field, skillId: '' })),
         ...actor.skills.map(skill => ({ actorId: actor.id, field: 'skill_level' as const, skillId: skill.id }))
@@ -170,7 +178,8 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
     const nextChoice = available(-1)[0];
     const [useDamage, setUseDamage] = useState(false);
     const [damage, setDamage] = useState(emptyDamage);
-    const [mode, setMode] = useState<'seed' | 'exact'>('seed');
+    const [inverseMode, setMode] = useState<'seed' | 'exact'>('seed');
+    const mode = boundary ? 'seed' : inverseMode;
     const [seeds, setSeeds] = useState('');
     const [policy, setPolicy] = useState<Request['policy']['kind']>('first_legal');
     const [priorities, setPriorities] = useState<PriorityRow[]>([]);
@@ -191,6 +200,10 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
     const locked = busy || running;
     const grid = (() => {
         try {
+            if (boundary) {
+                const { count } = parseBoundaryAxis(activeBoundaryAxis, actors);
+                return { data: { counts: [BigInt(count)], total: BigInt(count) } };
+            }
             return { data: gridSize(parseVariables(visibleAxes, actors)) };
         } catch (error) { return { error: (error as Error).message }; }
     })();
@@ -201,7 +214,10 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
         } catch { return undefined; }
     })();
     const overGrid = !!grid.data && grid.data.total > 256n;
-    const overBudget = !!budgetPreview && budgetPreview.work > budgetPreview.maxWork;
+    const boundaryTurns = boundary && budgetPreview && goal
+        ? budgetPreview.planned * tokens(seeds || draft.seed).length * goal.horizon.maxDepth : 0;
+    const overBudget = !!budgetPreview && (budgetPreview.work > budgetPreview.maxWork ||
+        (boundary && (boundaryTurns > 8192 || budgetPreview.maxCombinations < 2)));
     const stale = !!report && (!sameDocuments(report.result.input.documents, documents) ||
         JSON.stringify(report.result.input.goals) !== JSON.stringify(goal?.goals) ||
         report.result.input.horizon.maxDepth !== goal?.horizon.maxDepth ||
@@ -231,6 +247,34 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (!documents || !goal || locked) return;
+        if (boundary) {
+            let request: BattleBoundaryRequest;
+            try {
+                const { variable, count } = parseBoundaryAxis(activeBoundaryAxis, actors);
+                const seedsForRun = tokens(seeds || draft.seed).map(canonicalSeed);
+                const options = searchBudget('seed', nodes, combinations, seedLimit, seedsForRun.length, attempts, BigInt(count));
+                if (options.maxCombinations < 2 || options.work > options.maxWork || boundaryTurns > 8192)
+                    throw new Error('경계 탐색의 조합·노드·Seed·턴 예산을 확인하세요.');
+                if (!seedsForRun.length || seedsForRun.length > 64 || new Set(seedsForRun).size !== seedsForRun.length)
+                    throw new Error('서로 다른 Seed를 1~64개 입력하세요.');
+                if (constraints.length > 16 || new Set([...goal.goals, ...constraints].map(row => row.name)).size !== goal.goals.length + constraints.length)
+                    throw new Error('제약은 16개까지이며 이름을 중복할 수 없습니다.');
+                request = { ...goal, op: 'find_battle_boundaries', mode: 'seed', documents, constraints, variable,
+                    strategy, seeds: seedsForRun, minSuccess: percentageThreshold(minSuccess),
+                    policy: policy === 'priorities' ? buildPriorities(priorities, actors) : { kind: policy },
+                    budget: { maxNodes: options.maxNodes, maxCombinations: options.maxCombinations, maxSeeds: finite(seedLimit, 1, 64, true) } };
+            } catch (error) {
+                setMessage(error instanceof Error ? error.message : '입력을 확인하세요.');
+                return;
+            }
+            setBoundaryReport(undefined); setMessage(''); setRunning(true);
+            try {
+                const result = await boundaryRun(request);
+                if (result) setBoundaryReport({ request, result });
+                else setMessage('변곡점 탐색에 실패했습니다. Runtime 오류를 확인하세요.');
+            } finally { setRunning(false); }
+            return;
+        }
         let request: Request;
         try {
             const variables = parseVariables(visibleAxes, actors);
@@ -277,7 +321,16 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
             <p>위 목표와 행동 깊이를 재사용합니다. 변수는 입장 효과 전 입력값이며, 실제 장비 조합으로 달성 가능한지는 별도로 확인해야 합니다.</p>
             <form onSubmit={submit}>
                 <fieldset aria-label="역탐색 입력" disabled={locked || !documents || !goal}>
-                    <label><input type="checkbox" checked={useDamage} onChange={e => setUseDamage(e.target.checked)}/> 누적 정산 피해로도 순위 매기기</label>
+                    <label>분석 목적<select aria-label="분석 목적" value={boundary ? 'boundary' : 'inverse'} onChange={event => {
+                        setBoundary(event.target.value === 'boundary'); setMessage('');
+                    }}><option value="inverse">스탯 역탐색</option><option value="boundary">전투 결과 변곡점</option></select></label>
+                    {boundary && <>
+                        <BoundaryAxisEditor axis={activeBoundaryAxis} change={setBoundaryAxis} actors={actors} equipment={equipment} display={display}/>
+                        <label>경계 탐색 방식<select aria-label="경계 탐색 방식" value={strategy} onChange={event => setStrategy(event.target.value as typeof strategy)}>
+                            <option value="uniform">균등</option><option value="adaptive">적응형</option>
+                        </select></label>
+                    </>}
+                    {!boundary && <><label><input type="checkbox" checked={useDamage} onChange={e => setUseDamage(e.target.checked)}/> 누적 정산 피해로도 순위 매기기</label>
                     {useDamage && <DamageObjectiveEditor value={damage} change={setDamage} actors={actors} teams={draft.teams} labels={display}/>}
                     {visibleAxes.map((axis, i) => {
                         const options = available(i);
@@ -318,10 +371,10 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                             {visibleAxes.length > 1 && <Button type="button" variant="outline" size="compact"
                                 onClick={() => setAxes(visibleAxes.filter((_, j) => i !== j))}>변수 {i + 1} 제거</Button>}
                         </div>;
-                    })}
+                    })}</>}
                     <div className="builder-tools">
-                        <Button type="button" variant="outline" size="compact" disabled={visibleAxes.length === 6 || !nextChoice}
-                            onClick={() => nextChoice && setAxes([...visibleAxes, makeAxis(nextChoice, draft, units)])}>변수 추가</Button>
+                        {!boundary && <Button type="button" variant="outline" size="compact" disabled={visibleAxes.length === 6 || !nextChoice}
+                            onClick={() => nextChoice && setAxes([...visibleAxes, makeAxis(nextChoice, draft, units)])}>변수 추가</Button>}
                         <Button type="button" variant="outline" size="compact" disabled={!goal || constraints.length === 16}
                             onClick={addConstraint}>현재 목표를 제약으로 복사</Button>
                     </div>
@@ -330,9 +383,9 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                     </li>)}</ul>}
                     <p className="muted">제약은 복사 시점 값을 유지합니다. 제약을 복사한 다음 위에서 실제 목표를 설정하세요.</p>
                     <div className="builder-fields">
-                        <label>역탐색 방식<select aria-label="역탐색 방식" value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
+                        {!boundary && <label>역탐색 방식<select aria-label="역탐색 방식" value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
                             <option value="seed">Seed 표본</option><option value="exact">정확 확률</option>
-                        </select></label>
+                        </select></label>}
                         <label>행동 정책<select aria-label="행동 정책" value={policy} onChange={e => setPolicy(e.target.value as typeof policy)}>
                             <option value="first_legal">첫 유효 행동</option><option value="recorded">기존 행동 계획 우선</option>
                             <option value="priorities">참가자별 우선순위</option>
@@ -341,7 +394,7 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                         <label>조합 한도<input inputMode="numeric" value={combinations} onChange={e => setCombinations(e.target.value)}/></label>
                         <label>노드 한도<input inputMode="numeric" value={nodes} onChange={e => setNodes(e.target.value)}/></label>
                         {mode === 'seed' ? <>
-                            <label>역탐색 Seed<input value={seeds} placeholder={draft.seed} onChange={e => setSeeds(e.target.value)}/></label>
+                            <label>{boundary ? '경계 Seed' : '역탐색 Seed'}<input value={seeds} placeholder={draft.seed} onChange={e => setSeeds(e.target.value)}/></label>
                             <label>Seed 실행 한도<input inputMode="numeric" value={seedLimit} onChange={e => setSeedLimit(e.target.value)}/></label>
                         </> : <>
                             <label>정확 시도 한도<input inputMode="numeric" value={attempts} onChange={e => setAttempts(e.target.value)}/></label>
@@ -358,7 +411,9 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                             <p role="status">위 조합 한도(1~256), 노드 한도(1~5,000), {mode === 'seed' ? 'Seed 실행 한도(1~64)' : '정확 시도 한도(1~5,000)'}를 확인하세요.</p>}
                         {overGrid && <p role="alert">전체 후보는 최대 256개입니다. 위 후보 목록을 줄이거나 범위 간격을 늘리세요.
                             조합 한도만 줄여도 전체 후보 공간은 바뀌지 않습니다.</p>}
-                        {overBudget && <div role="alert">
+                        {boundary && (boundaryTurns > 8192 || (budgetPreview && budgetPreview.maxCombinations < 2))
+                            && <p role="alert">경계 탐색은 최소 2점이며 후보 × Seed × 턴은 8,192 이하여야 합니다.</p>}
+                        {overBudget && budgetPreview && budgetPreview.work > budgetPreview.maxWork && <div role="alert">
                             <p>실행 예산 {budgetPreview?.work.toLocaleString()} / {budgetPreview?.maxWork.toLocaleString()} 초과.
                                 위 조합·노드·Seed/시도 한도를 낮추세요.</p>
                             {budgetPreview && budgetPreview.safeCombinations > 0 &&
@@ -395,11 +450,11 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                                     burstLevel: Number(a.burst), targets: tokens(a.targets) })))}>기존 행동 계획 복사</Button>
                         </div>
                     </>}
-                    <Button type="submit" disabled={!grid.data || overGrid || overBudget || !budgetPreview}>{running ? '역탐색 중' : '역탐색 실행'}</Button>
+                    <Button type="submit" disabled={!grid.data || overGrid || overBudget || !budgetPreview}>{running ? '탐색 중' : boundary ? '변곡점 탐색 실행' : '역탐색 실행'}</Button>
                 </fieldset>
             </form>
             {message && <p role="alert">{message}</p>}
-            {applied && <div className="builder-tools">
+            {!boundary && applied && <div className="builder-tools">
                 <Button type="button" variant="outline" size="compact" disabled={locked || !canRestore} onClick={() => {
                     updateDraft(applied.before); setApplied(undefined);
                 }}>기존 편성으로 복귀</Button>
@@ -409,7 +464,8 @@ export function InverseAnalysis({ actors, display, documents, goal, busy, draft,
                 <p className="muted">{canRestore ? '전투는 빌더 Seed와 행동 계획을 사용합니다. 역탐색 정책 및 확률 분기와 다를 수 있습니다.' :
                     '적용 후 편성이 다시 편집되었습니다. 편집을 덮어쓰지 않도록 자동 복귀를 막았습니다.'}</p>
             </div>}
-            {report && <Results report={report} stale={stale} selected={selected} select={select} spec={spec}
+            {boundary && boundaryReport && <BattleBoundaryReport report={boundaryReport.result} request={boundaryReport.request} display={display} save={save}/>}
+            {!boundary && report && <Results report={report} stale={stale} selected={selected} select={select} spec={spec}
                 canApply={!locked && !stale && !applied} apply={apply} save={save}/>}
         </section>
     </details>;

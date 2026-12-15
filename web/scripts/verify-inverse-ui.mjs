@@ -181,4 +181,86 @@ export async function verifyInverseUi(browser, url, native, init, location = "wa
     } finally {
         await page.close();
     }
+    await verifyBoundaryUi(browser, url, native, init, location);
+}
+
+export async function verifyBoundaryUi(browser, url, native, init, location = 'wasm') {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    if (init) await init(page);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (name, at = page) => at.getByRole('button', { name, exact: true });
+    const control = (name, at = page) => at.getByLabel(name, { exact: true });
+    const goal = page.getByRole('region', { name: '편성 목표 분석' });
+    const inverse = page.getByRole('region', { name: '스탯 역탐색', exact: true });
+    const result = inverse.getByRole('region', { name: '변곡점 탐색 결과' });
+    try {
+        await page.goto(url);
+        if (location === 'server') {
+            await button('설정').click();
+            await control('실행 위치').selectOption('server');
+        }
+        await button('시나리오 빌더').click();
+        const draft = santaDraft(true);
+        draft.participants[0].stats.ap = '149';
+        await control('초안 파일').setInputFiles({ name: 'd22-boundary.json', mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(draft)) });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        await button('편성 검증').click();
+        await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page, '스탯 역탐색');
+        await goal.locator('summary').getByText('스탯 역탐색', { exact: true }).click();
+        await control('목표 참가자', goal).selectOption('santa');
+        await control('목표 스킬', goal).selectOption('gifty-holiday');
+        await control('비교 조건', goal).selectOption('eq');
+        await control('기준값', goal).fill('2');
+        await control('분석 목적', inverse).selectOption('boundary');
+        assert(!(await control('역탐색 방식', inverse).isVisible()));
+        await control('경계 입력 축', inverse).selectOption('initial_ap');
+        await control('경계 후보', inverse).fill('147,148,149,150,151');
+        await control('행동 정책', inverse).selectOption('priorities');
+        await button('기존 행동 계획 복사', inverse).click();
+        await button('우선 행동 추가', inverse).click();
+        await control('우선순위 5 스킬', inverse).selectOption('santa-cannon');
+        await control('우선순위 5 대상', inverse).selectOption(['foe']);
+        await button('우선 행동 추가', inverse).click();
+        await control('우선순위 6 참가자', inverse).selectOption('delta');
+        await control('우선순위 6 스킬', inverse).selectOption('delta-burst');
+        await control('우선순위 6 대상', inverse).selectOption(['foe']);
+        await control('조합 한도', inverse).fill('3');
+        await button('변곡점 탐색 실행', inverse).click();
+        await result.getByText(/평가 3\/5점/).waitFor();
+        await result.getByText('격자점 성공률 범위와 미탐색', { exact: true }).click();
+        await result.getByText('148: 미탐색', { exact: true }).waitFor();
+        await control('조합 한도', inverse).fill('5');
+        await control('경계 탐색 방식', inverse).selectOption('adaptive');
+        await button('변곡점 탐색 실행', inverse).click();
+        await result.getByText(/평가 5\/5점/).waitFor();
+        await button('149 ↔ 150', result).click();
+        await result.getByText('경계 전후 A/B 사건 비교', { exact: true }).click();
+        await result.getByText('목표: A 불충족 / B 충족', { exact: true }).waitFor();
+        await result.getByText(/Runtime 최초 사건 차이 \(관측\): #/).waitFor();
+        const pending = page.waitForEvent('download');
+        await button('변곡점 요청과 결과 내보내기', result).click();
+        const exported = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+        const replay = await native(exported.request);
+        assert(replay.ok, JSON.stringify(replay.error));
+        const withoutEngine = ({ engine, ...data }) => data;
+        assert.deepEqual(withoutEngine(exported.result), withoutEngine(replay.data));
+        assert.deepEqual(exported.request.variable.values, [147,148,149,150,151]);
+        await control('경계 후보', inverse).fill('149,150');
+        await control('경계 Seed', inverse).fill('77,78');
+        await control('Seed 실행 한도', inverse).fill('1');
+        await button('변곡점 탐색 실행', inverse).click();
+        await result.getByText(/평가 2\/2점.*평가 미완료/).waitFor();
+        await result.getByText('격자점 성공률 범위와 미탐색', { exact: true }).click();
+        await result.getByText('149: 0 ~ 1/2 · 일부 미확정', { exact: true }).waitFor();
+        await result.getByText('150: 1/2 ~ 1 · 일부 미확정', { exact: true }).waitFor();
+        await result.getByRole('cell', { name: '추가 검사 필요' }).waitFor();
+
+        assert.deepEqual(errors, []);
+        await button('시나리오 빌더').click();
+        assert.match(await page.getByTestId('generated-dsl').textContent(), /\(ap 149\)/);
+    } finally { await page.close(); }
 }

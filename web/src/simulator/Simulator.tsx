@@ -232,6 +232,10 @@ export function Simulator() {
                         if (result?.kind === 'analysis_conditions') return result;
                     }}
                     openComparison={openComparison}
+                    battleBoundaries={async request => {
+                        const result = await store.query(request);
+                        return result?.kind === 'battle_boundaries' ? result : undefined;
+                    }}
                     invert={async request => {
                         const result = await store.query(request);
                         if (result?.kind === 'inverse_search') { setCurrentInverse({ kind: 'inverse', result }); return result; }
