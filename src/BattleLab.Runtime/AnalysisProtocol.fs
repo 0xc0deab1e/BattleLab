@@ -28,7 +28,7 @@ module internal AnalysisProtocol =
     let optional (key: string) read (row: JsonObject) =
         if row[key] = null then None else Some(read key row)
 
-    let private integer low high (key: string) (row: JsonObject) =
+    let integer low high (key: string) (row: JsonObject) =
         match row[key] with
         | :? JsonValue as value ->
             match value.TryGetValue<int>() with
@@ -382,7 +382,7 @@ module internal AnalysisProtocol =
             | _ -> invalid "Expected a bounded decimal candidate."
         | _ -> invalid "Expected a numeric candidate."
 
-    let private variable node =
+    let variableWith readAdditional node =
         let row = objectValue node
         let field =
             match text "field" row with
@@ -392,7 +392,7 @@ module internal AnalysisProtocol =
             | "attack" -> InputField.Stat AttackStat
             | "defense" -> InputField.Stat DefenseStat
             | "skill_level" -> InputField.SkillLevel(text "skillId" row)
-            | _ -> invalid "Unsupported inverse search field."
+            | field -> readAdditional field row
         let values =
             match row["values"], row["range"] with
             | _, null -> rows "values" 1 64 row |> List.map decimalValue |> InputValues.Discrete
@@ -411,6 +411,8 @@ module internal AnalysisProtocol =
                 InputValues.Discrete values
             | _ -> invalid "Use values or range for each inverse search variable."
         { ActorId = text "actorId" row; Field = field; Values = values }
+
+    let private variable = variableWith (fun _ _ -> invalid "Unsupported inverse search field.")
 
     let private inversePolicy (scenario: Scenario) node =
         let row = objectValue node
