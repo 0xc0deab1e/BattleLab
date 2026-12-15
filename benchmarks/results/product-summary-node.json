@@ -1,0 +1,558 @@
+{
+  "node": "v24.12.0",
+  "platform": "win32",
+  "records": [
+    {
+      "id": "one-seed",
+      "candidates": 1,
+      "detailed": [
+        {
+          "roundTripMs": 1.2138000000001057,
+          "runtimeMs": 0.8162,
+          "analysisMs": 0.4047,
+          "bytes": 1556
+        },
+        {
+          "roundTripMs": 1.147199999999998,
+          "runtimeMs": 0.7295,
+          "analysisMs": 0.3691,
+          "bytes": 1556
+        },
+        {
+          "roundTripMs": 1.0238000000000511,
+          "runtimeMs": 0.7101,
+          "analysisMs": 0.3836,
+          "bytes": 1556
+        },
+        {
+          "roundTripMs": 0.9367999999999483,
+          "runtimeMs": 0.6586,
+          "analysisMs": 0.3524,
+          "bytes": 1556
+        },
+        {
+          "roundTripMs": 0.9755999999999858,
+          "runtimeMs": 0.6649,
+          "analysisMs": 0.3463,
+          "bytes": 1556
+        },
+        {
+          "roundTripMs": 0.9479999999999791,
+          "runtimeMs": 0.6467,
+          "analysisMs": 0.3443,
+          "bytes": 1556
+        },
+        {
+          "roundTripMs": 0.9659000000000333,
+          "runtimeMs": 0.6542,
+          "analysisMs": 0.3562,
+          "bytes": 1556
+        }
+      ],
+      "summary": [
+        {
+          "roundTripMs": 1.086400000000026,
+          "runtimeMs": 0.7626,
+          "analysisMs": 0.3873,
+          "bytes": 1642
+        },
+        {
+          "roundTripMs": 2.875099999999975,
+          "runtimeMs": 2.3195,
+          "analysisMs": 1.9728,
+          "bytes": 1642
+        },
+        {
+          "roundTripMs": 1.060200000000009,
+          "runtimeMs": 0.6974,
+          "analysisMs": 0.3657,
+          "bytes": 1642
+        },
+        {
+          "roundTripMs": 1.4239000000000033,
+          "runtimeMs": 0.9938,
+          "analysisMs": 0.6964,
+          "bytes": 1642
+        },
+        {
+          "roundTripMs": 1.3622000000000298,
+          "runtimeMs": 0.9977,
+          "analysisMs": 0.3992,
+          "bytes": 1641
+        },
+        {
+          "roundTripMs": 1.0039999999999054,
+          "runtimeMs": 0.6714,
+          "analysisMs": 0.35,
+          "bytes": 1640
+        },
+        {
+          "roundTripMs": 0.9519000000000233,
+          "runtimeMs": 0.6622,
+          "analysisMs": 0.3523,
+          "bytes": 1642
+        }
+      ]
+    },
+    {
+      "id": "seed-sweep",
+      "candidates": 32,
+      "detailed": [
+        {
+          "roundTripMs": 269.06709999999975,
+          "runtimeMs": 266.4929,
+          "analysisMs": 266.0596,
+          "bytes": 55648
+        },
+        {
+          "roundTripMs": 272.2452999999996,
+          "runtimeMs": 269.5705,
+          "analysisMs": 269.1179,
+          "bytes": 55648
+        },
+        {
+          "roundTripMs": 182.64499999999998,
+          "runtimeMs": 176.076,
+          "analysisMs": 175.6292,
+          "bytes": 55647
+        },
+        {
+          "roundTripMs": 150.44079999999985,
+          "runtimeMs": 143.4706,
+          "analysisMs": 140.8927,
+          "bytes": 55648
+        },
+        {
+          "roundTripMs": 122.02040000000034,
+          "runtimeMs": 116.865,
+          "analysisMs": 116.4794,
+          "bytes": 55647
+        },
+        {
+          "roundTripMs": 118.68369999999959,
+          "runtimeMs": 110.7263,
+          "analysisMs": 110.3589,
+          "bytes": 55646
+        },
+        {
+          "roundTripMs": 128.60530000000017,
+          "runtimeMs": 124.7716,
+          "analysisMs": 123.449,
+          "bytes": 55647
+        }
+      ],
+      "summary": [
+        {
+          "roundTripMs": 249.20890000000009,
+          "runtimeMs": 248.4479,
+          "analysisMs": 247.9987,
+          "bytes": 12283
+        },
+        {
+          "roundTripMs": 188.77520000000004,
+          "runtimeMs": 187.9627,
+          "analysisMs": 187.3898,
+          "bytes": 12283
+        },
+        {
+          "roundTripMs": 194.70249999999987,
+          "runtimeMs": 192.7064,
+          "analysisMs": 192.2343,
+          "bytes": 12283
+        },
+        {
+          "roundTripMs": 148.93690000000015,
+          "runtimeMs": 143.7457,
+          "analysisMs": 143.3072,
+          "bytes": 12283
+        },
+        {
+          "roundTripMs": 122.70330000000013,
+          "runtimeMs": 121.8041,
+          "analysisMs": 121.4211,
+          "bytes": 12283
+        },
+        {
+          "roundTripMs": 119.91830000000027,
+          "runtimeMs": 117.3152,
+          "analysisMs": 116.9107,
+          "bytes": 12283
+        },
+        {
+          "roundTripMs": 122.17439999999988,
+          "runtimeMs": 121.0347,
+          "analysisMs": 120.6617,
+          "bytes": 12283
+        }
+      ]
+    },
+    {
+      "id": "gear-6",
+      "candidates": 6,
+      "detailed": [
+        {
+          "roundTripMs": 222.14570000000003,
+          "runtimeMs": 197.4242,
+          "analysisMs": 185.6835,
+          "bytes": 47204
+        },
+        {
+          "roundTripMs": 210.3779000000004,
+          "runtimeMs": 200.3511,
+          "analysisMs": 191.6903,
+          "bytes": 47203
+        },
+        {
+          "roundTripMs": 236.11040000000048,
+          "runtimeMs": 209.0448,
+          "analysisMs": 203.2319,
+          "bytes": 47203
+        },
+        {
+          "roundTripMs": 163.95569999999952,
+          "runtimeMs": 149.3838,
+          "analysisMs": 142.5434,
+          "bytes": 47203
+        },
+        {
+          "roundTripMs": 256.35819999999967,
+          "runtimeMs": 245.5401,
+          "analysisMs": 241.0817,
+          "bytes": 47203
+        },
+        {
+          "roundTripMs": 255.59109999999964,
+          "runtimeMs": 213.4973,
+          "analysisMs": 208.2543,
+          "bytes": 47203
+        },
+        {
+          "roundTripMs": 117.29470000000038,
+          "runtimeMs": 115.5777,
+          "analysisMs": 111.8623,
+          "bytes": 47203
+        }
+      ],
+      "summary": [
+        {
+          "roundTripMs": 164.67280000000028,
+          "runtimeMs": 155.249,
+          "analysisMs": 146.4752,
+          "bytes": 37737
+        },
+        {
+          "roundTripMs": 154.8090999999995,
+          "runtimeMs": 146.0607,
+          "analysisMs": 139.6598,
+          "bytes": 37738
+        },
+        {
+          "roundTripMs": 223.11039999999957,
+          "runtimeMs": 208.1405,
+          "analysisMs": 202.9437,
+          "bytes": 37738
+        },
+        {
+          "roundTripMs": 213.45609999999942,
+          "runtimeMs": 201.7638,
+          "analysisMs": 197.1356,
+          "bytes": 37738
+        },
+        {
+          "roundTripMs": 162.9444999999996,
+          "runtimeMs": 158.548,
+          "analysisMs": 153.6903,
+          "bytes": 37737
+        },
+        {
+          "roundTripMs": 299.7452000000003,
+          "runtimeMs": 297.4569,
+          "analysisMs": 291.55,
+          "bytes": 37736
+        },
+        {
+          "roundTripMs": 161.28379999999925,
+          "runtimeMs": 160.1701,
+          "analysisMs": 154.1841,
+          "bytes": 37738
+        }
+      ]
+    },
+    {
+      "id": "party-56",
+      "candidates": 56,
+      "detailed": [
+        {
+          "roundTripMs": 206.2391000000007,
+          "runtimeMs": 200.3171,
+          "analysisMs": 199.9921,
+          "bytes": 145694
+        },
+        {
+          "roundTripMs": 206.97389999999905,
+          "runtimeMs": 194.1727,
+          "analysisMs": 193.868,
+          "bytes": 145693
+        },
+        {
+          "roundTripMs": 175.8137999999999,
+          "runtimeMs": 173.3703,
+          "analysisMs": 173.057,
+          "bytes": 145693
+        },
+        {
+          "roundTripMs": 192.48879999999917,
+          "runtimeMs": 175.4417,
+          "analysisMs": 175.2181,
+          "bytes": 145694
+        },
+        {
+          "roundTripMs": 166.28340000000026,
+          "runtimeMs": 163.864,
+          "analysisMs": 163.6181,
+          "bytes": 145693
+        },
+        {
+          "roundTripMs": 162.77030000000013,
+          "runtimeMs": 158.0125,
+          "analysisMs": 157.7844,
+          "bytes": 145694
+        },
+        {
+          "roundTripMs": 285.16460000000006,
+          "runtimeMs": 202.405,
+          "analysisMs": 202.1781,
+          "bytes": 145693
+        }
+      ],
+      "summary": [
+        {
+          "roundTripMs": 227.77109999999993,
+          "runtimeMs": 226.4493,
+          "analysisMs": 226.1253,
+          "bytes": 68429
+        },
+        {
+          "roundTripMs": 198.6366999999991,
+          "runtimeMs": 192.6983,
+          "analysisMs": 192.3878,
+          "bytes": 68429
+        },
+        {
+          "roundTripMs": 182.81540000000132,
+          "runtimeMs": 176.3531,
+          "analysisMs": 176.0917,
+          "bytes": 68429
+        },
+        {
+          "roundTripMs": 157.97150000000147,
+          "runtimeMs": 156.7593,
+          "analysisMs": 156.527,
+          "bytes": 68428
+        },
+        {
+          "roundTripMs": 164.43329999999878,
+          "runtimeMs": 163.1301,
+          "analysisMs": 162.8954,
+          "bytes": 68429
+        },
+        {
+          "roundTripMs": 166.16710000000057,
+          "runtimeMs": 164.8919,
+          "analysisMs": 164.657,
+          "bytes": 68428
+        },
+        {
+          "roundTripMs": 181.93910000000142,
+          "runtimeMs": 180.6915,
+          "analysisMs": 180.4506,
+          "bytes": 68428
+        }
+      ]
+    },
+    {
+      "id": "capped",
+      "candidates": 5,
+      "detailed": [
+        {
+          "roundTripMs": 2.623599999998987,
+          "runtimeMs": 2.2376,
+          "analysisMs": 2.0878,
+          "bytes": 4639
+        },
+        {
+          "roundTripMs": 1.886000000000422,
+          "runtimeMs": 1.5296,
+          "analysisMs": 1.3792,
+          "bytes": 4639
+        },
+        {
+          "roundTripMs": 1.987199999999575,
+          "runtimeMs": 1.6221,
+          "analysisMs": 1.4646,
+          "bytes": 4639
+        },
+        {
+          "roundTripMs": 2.6040999999986525,
+          "runtimeMs": 2.2096,
+          "analysisMs": 2.0523,
+          "bytes": 4639
+        },
+        {
+          "roundTripMs": 2.610999999998967,
+          "runtimeMs": 2.2458,
+          "analysisMs": 1.4289,
+          "bytes": 4639
+        },
+        {
+          "roundTripMs": 2.681300000000192,
+          "runtimeMs": 2.0677,
+          "analysisMs": 1.9187,
+          "bytes": 4638
+        },
+        {
+          "roundTripMs": 2.339299999999639,
+          "runtimeMs": 1.9726,
+          "analysisMs": 1.7862,
+          "bytes": 4638
+        }
+      ],
+      "summary": [
+        {
+          "roundTripMs": 2.561600000000908,
+          "runtimeMs": 2.2213,
+          "analysisMs": 2.0508,
+          "bytes": 3621
+        },
+        {
+          "roundTripMs": 2.6662000000014814,
+          "runtimeMs": 2.3197,
+          "analysisMs": 2.1702,
+          "bytes": 3621
+        },
+        {
+          "roundTripMs": 3.5126000000000204,
+          "runtimeMs": 3.1383,
+          "analysisMs": 2.9726,
+          "bytes": 3621
+        },
+        {
+          "roundTripMs": 2.543499999999767,
+          "runtimeMs": 2.1796,
+          "analysisMs": 2.0268,
+          "bytes": 3620
+        },
+        {
+          "roundTripMs": 1.8994999999995343,
+          "runtimeMs": 1.5808,
+          "analysisMs": 1.3838,
+          "bytes": 3621
+        },
+        {
+          "roundTripMs": 2.7766999999985273,
+          "runtimeMs": 2.4272,
+          "analysisMs": 2.2043,
+          "bytes": 3621
+        },
+        {
+          "roundTripMs": 2.662800000000061,
+          "runtimeMs": 2.3155,
+          "analysisMs": 2.1631,
+          "bytes": 3621
+        }
+      ]
+    },
+    {
+      "id": "exact-control",
+      "candidates": 1,
+      "detailed": [
+        {
+          "roundTripMs": 7.893099999999322,
+          "runtimeMs": 7.5908,
+          "analysisMs": 7.34,
+          "bytes": 2248
+        },
+        {
+          "roundTripMs": 7.400400000000445,
+          "runtimeMs": 7.0969,
+          "analysisMs": 6.7784,
+          "bytes": 2250
+        },
+        {
+          "roundTripMs": 7.238599999998769,
+          "runtimeMs": 6.92,
+          "analysisMs": 6.6614,
+          "bytes": 2248
+        },
+        {
+          "roundTripMs": 8.592599999999948,
+          "runtimeMs": 7.8848,
+          "analysisMs": 7.4792,
+          "bytes": 2250
+        },
+        {
+          "roundTripMs": 7.659600000000864,
+          "runtimeMs": 7.2984,
+          "analysisMs": 6.9919,
+          "bytes": 2250
+        },
+        {
+          "roundTripMs": 8.787599999999657,
+          "runtimeMs": 8.4588,
+          "analysisMs": 8.1929,
+          "bytes": 2250
+        },
+        {
+          "roundTripMs": 7.242199999998775,
+          "runtimeMs": 6.9478,
+          "analysisMs": 6.6865,
+          "bytes": 2250
+        }
+      ],
+      "summary": [
+        {
+          "roundTripMs": 6.872400000000198,
+          "runtimeMs": 6.5732,
+          "analysisMs": 6.3061,
+          "bytes": 2277
+        },
+        {
+          "roundTripMs": 9.103399999999965,
+          "runtimeMs": 8.8199,
+          "analysisMs": 8.5561,
+          "bytes": 2277
+        },
+        {
+          "roundTripMs": 7.155699999999342,
+          "runtimeMs": 6.8056,
+          "analysisMs": 6.5474,
+          "bytes": 2277
+        },
+        {
+          "roundTripMs": 7.253500000000713,
+          "runtimeMs": 6.8703,
+          "analysisMs": 6.5977,
+          "bytes": 2277
+        },
+        {
+          "roundTripMs": 9.624300000001313,
+          "runtimeMs": 9.2398,
+          "analysisMs": 8.9669,
+          "bytes": 2277
+        },
+        {
+          "roundTripMs": 7.11160000000018,
+          "runtimeMs": 6.7964,
+          "analysisMs": 6.5388,
+          "bytes": 2277
+        },
+        {
+          "roundTripMs": 8.584999999999127,
+          "runtimeMs": 8.2443,
+          "analysisMs": 7.981,
+          "bytes": 2275
+        }
+      ]
+    }
+  ]
+}

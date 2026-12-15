@@ -51,6 +51,7 @@ module internal PartyProtocol =
 
     let run engine validateDepth (baseline: Scenario)
             (assemble: (string * string * string * string) list -> Result<Scenario, Diagnostic>) (request: JsonObject) =
+        let summary = AnalysisProtocol.summarizeEvidence request
         let actorId (unit: ConfiguredUnit) = unit.Input.Participant.Combatant.Id
         let team = identifier request["teamId"]
         let allies = baseline.Units |> List.filter (fun unit -> unit.Input.Participant.Team = team)
@@ -171,7 +172,7 @@ module internal PartyProtocol =
                 obj ["actorId",str actor; "beforeDefinitionId",str baselineDefinitions[actor]
                      "afterDefinitionId",str candidate.Definition; "candidateId",str candidate.Id
                      "beforeInstanceId",optional str (Map.tryFind actor instances); "afterInstanceId",optional str candidate.Instance])
-            let evidenceJson = AnalysisProtocol.inverseEvidence evidence
+            let evidenceJson = AnalysisProtocol.inverseEvidence summary evidence
             let completed = evidenceJson["complete"].GetValue<bool>()
             (verdict, score, definite, completed),
             obj ["assignment",assignment choices; "changes",changes; "verdict",str label

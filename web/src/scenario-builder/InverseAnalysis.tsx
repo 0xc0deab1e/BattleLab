@@ -475,6 +475,15 @@ function Evidence({ row }: { row: Result['candidates'][number] }) {
     const { evidence: e } = row;
     if (e.kind === 'error') return <>실행 오류: {e.message}</>;
     const bounds = rational(e.successLowerBound) + ' ~ ' + rational(e.successUpperBound);
+    if (e.kind === 'seed_summary') {
+        const passed = e.groups.find(group => group.status === 'success')?.count ?? 0;
+        return <details><summary>표본 성공 {passed}/{e.sampleCount + e.unrunSeedCount} · 범위 {bounds} (요약)</summary>
+            <ul>{e.groups.map(group => <li key={group.status}>
+                {group.status === 'policy_rejected' ? '정책 거부' : group.status === 'error' ? '실행 오류' : verdicts[group.status]}
+                {' '}{group.count}건 · 대표 Seed {group.representativeSeed}</li>)}</ul>
+            {e.unrunSeedCount > 0 && <p>미실행 Seed {e.unrunSeedCount}건 · 첫 Seed {e.firstUnrunSeed}</p>}
+        </details>;
+    }
     if (e.kind === 'seed') {
         const passed = e.samples.filter(s => s.status === 'success').length;
         return <details><summary>표본 성공 {passed}/{e.samples.length + e.unrunSeeds.length} · 범위 {bounds}</summary>
