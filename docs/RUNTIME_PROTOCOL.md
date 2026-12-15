@@ -20,6 +20,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | `diagnose_analysis` | `documents`, `depth`, `mode`, `goals`로 조건 미충족 경로와 재현 정보를 조회한다 |
 | `validate` | `documents: [{file, source}]`의 DSL과 구성을 검사한다 |
 | `batch` | `documents`의 행동 계획 전체를 실행한다 |
+| `batch_plans` | 같은 `documents`에서 `plans`에 명시한 여러 행동 계획을 [공통 접두부를 공유하며 실행](#행동-계획-일괄-실행)한다 |
 | `prepare` | `documents`로 초기 시뮬레이션을 만들고 `simulationId`를 반환한다 |
 | `advance` | `simulationId`에서 다음 수동 선택 또는 종료 지점까지 전진한다 |
 | `submit` | `decisionId`, `skillId`, `targets`와 선택적 `burstLevel`을 받고 한 턴을 완료한다 |
@@ -83,3 +84,13 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 산식 피해 사건의 `context.resolvedElementMultiplier`는 해당 피해 요청에 들어간 최종 속성 상성 배율을 Rational로 제공한다. 기본 상성과 강제 상성 우위를 반영한다. 고정 피해, DoT, 분담, 정수 산식이 무적 때문에 생략된 요청에는 이 필드가 없다. 광역과 자동 행동도 각 요청의 `targetId`와 `actionId`로 판독한다.
 
 행동 Trace의 `isArea`는 행동 시작의 범위다. 적용된 행동 패치가 있으면 Trace에 `damagePolicy`도 포함한다. 표준 정책과 다른 정량 피해 및 정책이 명시된 비정량 접촉은 각각 피해 `context.damagePolicy`와 `unquantified_attack_hit.data.damagePolicy`를 제공한다. 정책 객체는 `isArea`, `preventsRevival`, Rational `penetrationBonus`, `suppressedResponses` 배열을 포함한다. 배열 값은 `counter`, `revenge`, `swift_response`다. 정량 피해가 표준 정책이면 필드를 생략한다. 요청 단위 패치로 해당 정책이 원인 행동의 정책과 달라질 수 있다. [피해 정책의 실행 경계](ENGINE_GUIDE.md#피해-정책의-실행-경계)
+
+### 행동 계획 일괄 실행
+
+```json
+{"op":"batch_plans","documents":[{"file":"battle.battle","source":"..."}],"plans":[{"actions":[{"actorId":"a","skillId":"hit","targets":["b"],"burstLevel":0}]}]}
+```
+
+같은 시나리오에서 1~32개 계획을 실행한다. 한 계획은 선택 행동 최대 250개로 구성하며 자세한 순서와 대상은 위의 `actions`가 지정한다. `documents`의 `act`는 DSL 유효성 검사에 참여하고 실행 계획은 `plans`에서 온다. `targets` 배열의 순서와 `burstLevel`을 포함해 같은 선택까지 상태를 공유한다. 가변 효과나 난수는 같은 접두부 안에서 엔진이 한 번만 실행한다. 분기한 계획 각각은 자기 이후의 선택과 사건을 보존한다.
+
+응답 `kind: "plan_batch"`의 `results`는 입력 순서다. 성공 항목 `{ok: true, data}`는 기존 `batch`의 상태·승패·피해 커버리지·전체 기보를 반환한다. 실패 항목 `{ok: false, code, message}`는 해당 계획의 오류다. 턴 한도에 닿은 후에도 행동이 남았거나 다음 선택을 제공하지 않은 경우 기존 계획 오류와 같다. `statistics`에는 실제 진행·제출·정산 턴·발생 사건과, 공유로 생략한 진행·제출 횟수를 담는다. 이 횟수는 공유 없는 같은 계획을 각각 다시 실행할 때 필요한 횟수와의 차이다. [측정과 재현](PRODUCT_POLICY_PREFIX.md)

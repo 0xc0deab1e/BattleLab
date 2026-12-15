@@ -289,6 +289,39 @@ type RuntimeSession() =
         | :? JsonValue as value -> value.TryGetValue<bool>() = (true, true)
         | _ -> false
 
+    let scenarioErrorCode = function
+        | ScenarioRunError.Preparation _ -> "prepare_error"
+        | ScenarioRunError.MissingAction _ -> "missing_action"
+        | ScenarioRunError.ActionOrderMismatch _ -> "action_order_mismatch"
+        | ScenarioRunError.UnconsumedAction _ -> "unconsumed_action"
+        | ScenarioRunError.Engine error -> engineCode error
+
+    let batchResult meta (result: ScenarioResult) =
+        Projection.obj ["kind",Projection.str (if result.Outcome = Ongoing then "turn_limit" else "simulation_ended")
+                        "state",battle meta result.State; "outcome",Projection.outcome result.Outcome
+                        "damageCoverage",result.Events |> DamageCoverage.ofEvents |> Projection.damageCoverage
+                        "events",Projection.array Projection.event result.Events]
+
+    let readAction request =
+        let targets =
+            items "targets" request |> List.map (fun node ->
+                match node with
+                | :? JsonValue as v ->
+                    let mutable id = ""
+                    if v.TryGetValue<string>(&id) && not (isNull id) then id
+                    else fail "invalid_request" "Targets must be strings."
+                | _ -> fail "invalid_request" "Targets must be strings.")
+        let burst =
+            let mutable node: JsonNode = null
+            match request.TryGetPropertyValue("burstLevel", &node), node with
+            | false, _ -> 0
+            | true, (:? JsonValue as value) ->
+                match value.TryGetValue<int>() with
+                | true, level when level >= 0 && level <= 3 -> level
+                | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
+            | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
+        { SkillId = text "skillId" request; BurstLevel = burst; Targets = targets }
+
     let capture enabled offset =
         let points = ResizeArray<int * string * BattleState>()
         let mutable index = offset
@@ -412,21 +445,38 @@ type RuntimeSession() =
                             measure "executeMs" (fun () ->
                                 match Scenario.runDetailed scenario with
                                 | Ok result -> result
-                                | Error error ->
-                                    let code =
-                                        match error with
-                                        | ScenarioRunError.Preparation _ -> "prepare_error"
-                                        | ScenarioRunError.MissingAction _ -> "missing_action"
-                                        | ScenarioRunError.ActionOrderMismatch _ -> "action_order_mismatch"
-                                        | ScenarioRunError.UnconsumedAction _ -> "unconsumed_action"
-                                        | ScenarioRunError.Engine error -> engineCode error
-                                    fail code (Scenario.describeRunError error))
+                                | Error error -> fail (scenarioErrorCode error) (Scenario.describeRunError error))
+                        measure "projectionMs" (fun () -> batchResult (metadata None scenario) result)
+                    | "batch_plans" ->
+                        let scenario = measure "parseMs" (fun () -> load request)
+                        let plans = items "plans" request
+                        if plans.IsEmpty || plans.Length > 32 then fail "invalid_request" "Expected 1 to 32 plans."
+                        let plans =
+                            plans |> List.map (fun node ->
+                                let row = asObject node
+                                items "actions" row |> List.map (fun node ->
+                                    let action = asObject node
+                                    text "actorId" action, readAction action)) |> List.toArray
+                        if plans |> Array.exists (fun plan -> plan.Length > maxTurns) then
+                            fail "invalid_request" "Plan exceeds the action limit."
+                        let report = measure "executeMs" (fun () -> Scenario.runPlans scenario plans)
+                        let meta = metadata None scenario
                         measure "projectionMs" (fun () ->
-                            Projection.obj ["kind",Projection.str (if result.Outcome = Ongoing then "turn_limit" else "simulation_ended")
-                                            "state",battle (metadata None scenario) result.State
-                                            "outcome",Projection.outcome result.Outcome
-                                            "damageCoverage",result.Events |> DamageCoverage.ofEvents |> Projection.damageCoverage
-                                            "events",Projection.array Projection.event result.Events])
+                            let rows =
+                                report.Results |> Projection.array (function
+                                    | Ok result -> Projection.obj ["ok",Projection.flag true; "data",batchResult meta result]
+                                    | Error error -> Projection.obj ["ok",Projection.flag false
+                                                                     "code",Projection.str (scenarioErrorCode error)
+                                                                     "message",Projection.str (Scenario.describeRunError error)])
+                            let count value = Projection.str (string value)
+                            Projection.obj ["kind",Projection.str "plan_batch"; "results",rows
+                                            "statistics",Projection.obj [
+                                               "advances",Projection.intNode report.Advances
+                                               "submissions",Projection.intNode report.Submissions
+                                               "settledTurns",Projection.intNode report.SettledTurns
+                                               "generatedEvents",count report.GeneratedEvents
+                                               "reusedSubmissions",count report.ReusedSubmissions
+                                               "reusedAdvances",count report.ReusedAdvances]])
                     | "prepare" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         let enabled = observed request
@@ -455,24 +505,7 @@ type RuntimeSession() =
                     | "submit" ->
                         match get (text "decisionId" request) with
                         | DecisionValue(meta,decision) ->
-                            let targets =
-                                items "targets" request |> List.map (fun node ->
-                                    match node with
-                                    | :? JsonValue as v ->
-                                        let mutable id = ""
-                                        if v.TryGetValue<string>(&id) && not (isNull id) then id
-                                        else fail "invalid_request" "Targets must be strings."
-                                    | _ -> fail "invalid_request" "Targets must be strings.")
-                            let burst =
-                                let mutable node: JsonNode = null
-                                match request.TryGetPropertyValue("burstLevel", &node), node with
-                                | false, _ -> 0
-                                | true, (:? JsonValue as value) ->
-                                    match value.TryGetValue<int>() with
-                                    | true, level when level >= 0 && level <= 3 -> level
-                                    | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
-                                | _ -> fail "invalid_request" "Burst level must be an integer from 0 to 3."
-                            let choice = { SkillId = text "skillId" request; BurstLevel = burst; Targets = targets }
+                            let choice = readAction request
                             let enabled = observed request
                             let observe, points = capture enabled (if enabled then decision.Action.Events.Length else 0)
                             let step = measure "executeMs" (fun () -> Scenario.submitObserved observe choice decision |> engine)

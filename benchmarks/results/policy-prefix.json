@@ -1,0 +1,193 @@
+{
+  "Cases": [
+    {
+      "Candidates": 2,
+      "Id": "diverge-at-four",
+      "Reference": {
+        "Bytes": [
+          362512,
+          362512,
+          362512,
+          362512,
+          362512,
+          362512,
+          362512
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          1.0097,
+          1.0993,
+          1.141,
+          1.1473,
+          1.3803,
+          2.9339,
+          2.9576
+        ]
+      },
+      "RegularEvents": 79,
+      "RegularTurns": 8,
+      "ResponseBytes": 15530,
+      "ReusedSubmissions": 3,
+      "SearchCandidates": 12,
+      "Shared": {
+        "Bytes": [
+          209264,
+          209264,
+          209264,
+          209264,
+          209264,
+          209264,
+          209264
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          0.5922,
+          0.5951,
+          0.6109,
+          0.6187,
+          0.6538,
+          0.694,
+          2.1534
+        ]
+      },
+      "SharedEvents": 49,
+      "SharedTurns": 5,
+      "Submissions": 5
+    },
+    {
+      "Candidates": 32,
+      "Id": "r4-depth-six",
+      "Reference": {
+        "Bytes": [
+          8573112,
+          8573112,
+          8573112,
+          8573112,
+          8573112,
+          8573112,
+          8573112
+        ],
+        "Collections": [
+          1,
+          1,
+          0
+        ],
+        "Ms": [
+          30.9105,
+          33.3583,
+          41.4276,
+          45.5344,
+          49.1488,
+          83.2881,
+          152.7996
+        ]
+      },
+      "RegularEvents": 1904,
+      "RegularTurns": 192,
+      "ResponseBytes": 314522,
+      "ReusedSubmissions": 129,
+      "SearchCandidates": 48,
+      "Shared": {
+        "Bytes": [
+          2180048,
+          2180048,
+          2180048,
+          2180048,
+          2180048,
+          2180048,
+          2180048
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          5.8238,
+          5.9329,
+          7.1817,
+          7.4804,
+          8.5865,
+          8.7317,
+          9.5798
+        ]
+      },
+      "SharedEvents": 601,
+      "SharedTurns": 63,
+      "Submissions": 63
+    },
+    {
+      "Candidates": 7,
+      "Id": "different-targets",
+      "Reference": {
+        "Bytes": [
+          888784,
+          888784,
+          888784,
+          888784,
+          888784,
+          888784,
+          888784
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          3.3708,
+          3.3827,
+          3.485,
+          3.7075,
+          3.7435,
+          5.4651,
+          5.7345
+        ]
+      },
+      "RegularEvents": 154,
+      "RegularTurns": 7,
+      "ResponseBytes": 119597,
+      "ReusedSubmissions": 0,
+      "SearchCandidates": 7,
+      "Shared": {
+        "Bytes": [
+          365312,
+          365312,
+          365312,
+          365312,
+          365312,
+          365312,
+          365312
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          1.2126,
+          1.2129,
+          1.2396,
+          1.2458,
+          1.3097,
+          1.521,
+          2.3689
+        ]
+      },
+      "SharedEvents": 106,
+      "SharedTurns": 7,
+      "Submissions": 7
+    }
+  ],
+  "Framework": ".NET 11.0.0",
+  "OS": "Microsoft Windows 10.0.19045",
+  "PeakWorkingSet": 325087232
+}
