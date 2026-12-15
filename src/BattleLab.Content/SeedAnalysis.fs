@@ -188,8 +188,8 @@ module SeedAnalysis =
             let radius = z * sqrt (p * (1.0 - p) / n + z * z / (4.0 * n * n)) / scale
             max 0.0 (center - radius), min 1.0 (center + radius))
 
-    let private evaluate eligibility assess (request: SeedRequest) scenario =
-        Scenario.prepare scenario |> Result.mapError SeedFailure.Input
+    let private evaluate eligibility assess (request: SeedRequest) prepared =
+        prepared |> Result.mapError SeedFailure.Input
         |> Result.bind (fun simulation ->
             let mutable success = None
             let mutable failure = None
@@ -247,7 +247,14 @@ module SeedAnalysis =
         let clock = Stopwatch.StartNew()
         let selected = request.MaxSeeds |> Option.map (fun cap -> List.truncate cap seeds) |> Option.defaultValue seeds
         let samples =
-            selected |> List.map (fun seed -> { Seed = seed; Evaluation = evaluate eligibility assess request { scenario with Seed = seed } })
+            match selected with
+            | [] -> []
+            | [seed] ->
+                [{ Seed = seed; Evaluation = evaluate eligibility assess request (Scenario.prepare { scenario with Seed = seed }) }]
+            | first :: _ ->
+                let prepare = Scenario.prepareSeedBatch first scenario
+                selected |> List.map (fun seed ->
+                    { Seed = seed; Evaluation = evaluate eligibility assess request (prepare |> Result.bind (fun run -> run seed)) })
         let evaluations = samples |> List.choose (fun row -> Result.toOption row.Evaluation)
         let completed = evaluations |> List.filter (fun item -> item.Statistics.IsComplete)
         let exists = evaluations |> List.map _.Exists |> rate

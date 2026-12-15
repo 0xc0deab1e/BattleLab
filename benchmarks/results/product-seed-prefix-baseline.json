@@ -1,0 +1,1176 @@
+{
+  "Cases": [
+    {
+      "Cost": {
+        "Bytes": [
+          64040,
+          64040,
+          64040,
+          64040,
+          64040,
+          64040,
+          64040
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          0.1957,
+          0.196,
+          0.1975,
+          0.2023,
+          0.2042,
+          0.2135,
+          0.2209
+        ]
+      },
+      "Count": 1,
+      "Depth": 1,
+      "Id": "coin-1",
+      "Observations": [
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "0",
+          "State": "{ Stream = 11400714819323198485UL\n  Count = 1\n  Replay = None }"
+        }
+      ]
+    },
+    {
+      "Cost": {
+        "Bytes": [
+          2047936,
+          2047936,
+          2047936,
+          2047936,
+          2047936,
+          2047936,
+          2047936
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          6.5869,
+          6.7424,
+          6.7749,
+          6.8995,
+          7.6325,
+          8.8196,
+          9.6369
+        ]
+      },
+      "Count": 32,
+      "Depth": 1,
+      "Id": "coin-32",
+      "Observations": [
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "0",
+          "State": "{ Stream = 11400714819323198485UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "1",
+          "State": "{ Stream = 11400714819323198486UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "2",
+          "State": "{ Stream = 11400714819323198487UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "3",
+          "State": "{ Stream = 11400714819323198488UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "4",
+          "State": "{ Stream = 11400714819323198489UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "5",
+          "State": "{ Stream = 11400714819323198490UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "6",
+          "State": "{ Stream = 11400714819323198491UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "7",
+          "State": "{ Stream = 11400714819323198492UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "8",
+          "State": "{ Stream = 11400714819323198493UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "9",
+          "State": "{ Stream = 11400714819323198494UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "10",
+          "State": "{ Stream = 11400714819323198495UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "11",
+          "State": "{ Stream = 11400714819323198496UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "12",
+          "State": "{ Stream = 11400714819323198497UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "13",
+          "State": "{ Stream = 11400714819323198498UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "14",
+          "State": "{ Stream = 11400714819323198499UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "15",
+          "State": "{ Stream = 11400714819323198500UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "16",
+          "State": "{ Stream = 11400714819323198501UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "17",
+          "State": "{ Stream = 11400714819323198502UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "18",
+          "State": "{ Stream = 11400714819323198503UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "19",
+          "State": "{ Stream = 11400714819323198504UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "20",
+          "State": "{ Stream = 11400714819323198505UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "21",
+          "State": "{ Stream = 11400714819323198506UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "22",
+          "State": "{ Stream = 11400714819323198507UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "23",
+          "State": "{ Stream = 11400714819323198508UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "24",
+          "State": "{ Stream = 11400714819323198509UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "25",
+          "State": "{ Stream = 11400714819323198510UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "26",
+          "State": "{ Stream = 11400714819323198511UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "27",
+          "State": "{ Stream = 11400714819323198512UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "28",
+          "State": "{ Stream = 11400714819323198513UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "29",
+          "State": "{ Stream = 11400714819323198514UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "30",
+          "State": "{ Stream = 11400714819323198515UL\n  Count = 1\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "31",
+          "State": "{ Stream = 11400714819323198516UL\n  Count = 1\n  Replay = None }"
+        }
+      ]
+    },
+    {
+      "Cost": {
+        "Bytes": [
+          2815008,
+          2815008,
+          2815008,
+          2815008,
+          2815008,
+          2815008,
+          2815008
+        ],
+        "Collections": [
+          0,
+          0,
+          0
+        ],
+        "Ms": [
+          9.559,
+          9.7162,
+          10.075,
+          10.5293,
+          10.7727,
+          10.999,
+          11.1636
+        ]
+      },
+      "Count": 32,
+      "Depth": 1,
+      "Id": "entry-chance-32",
+      "Observations": [
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 3,
+          "Nodes": 2,
+          "Seed": "0",
+          "State": "{ Stream = 4354685564936845354UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "1",
+          "State": "{ Stream = 4354685564936845355UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "2",
+          "State": "{ Stream = 4354685564936845356UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "3",
+          "State": "{ Stream = 4354685564936845357UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "4",
+          "State": "{ Stream = 4354685564936845358UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "5",
+          "State": "{ Stream = 4354685564936845359UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "6",
+          "State": "{ Stream = 4354685564936845360UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 3,
+          "Nodes": 2,
+          "Seed": "7",
+          "State": "{ Stream = 4354685564936845361UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "8",
+          "State": "{ Stream = 4354685564936845362UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "9",
+          "State": "{ Stream = 4354685564936845363UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "10",
+          "State": "{ Stream = 4354685564936845364UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "11",
+          "State": "{ Stream = 4354685564936845365UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "12",
+          "State": "{ Stream = 4354685564936845366UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "13",
+          "State": "{ Stream = 4354685564936845367UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "14",
+          "State": "{ Stream = 4354685564936845368UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 3,
+          "Nodes": 2,
+          "Seed": "15",
+          "State": "{ Stream = 4354685564936845369UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "16",
+          "State": "{ Stream = 4354685564936845370UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "17",
+          "State": "{ Stream = 4354685564936845371UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "18",
+          "State": "{ Stream = 4354685564936845372UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "19",
+          "State": "{ Stream = 4354685564936845373UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "20",
+          "State": "{ Stream = 4354685564936845374UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 2,
+          "Nodes": 2,
+          "Seed": "21",
+          "State": "{ Stream = 4354685564936845375UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "22",
+          "State": "{ Stream = 4354685564936845376UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "23",
+          "State": "{ Stream = 4354685564936845377UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "24",
+          "State": "{ Stream = 4354685564936845378UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 3,
+          "Nodes": 2,
+          "Seed": "25",
+          "State": "{ Stream = 4354685564936845379UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "No",
+          "Metric": 0,
+          "Nodes": 2,
+          "Seed": "26",
+          "State": "{ Stream = 4354685564936845380UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "27",
+          "State": "{ Stream = 4354685564936845381UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "28",
+          "State": "{ Stream = 4354685564936845382UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "29",
+          "State": "{ Stream = 4354685564936845383UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "30",
+          "State": "{ Stream = 4354685564936845384UL\n  Count = 2\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 1,
+          "Nodes": 2,
+          "Seed": "31",
+          "State": "{ Stream = 4354685564936845385UL\n  Count = 2\n  Replay = None }"
+        }
+      ]
+    },
+    {
+      "Cost": {
+        "Bytes": [
+          5734656,
+          5734656,
+          5734656,
+          5734656,
+          5734656,
+          5734656,
+          5734656
+        ],
+        "Collections": [
+          1,
+          1,
+          0
+        ],
+        "Ms": [
+          15.9628,
+          16.7784,
+          16.9273,
+          18.1125,
+          19.4818,
+          20.3263,
+          34.99
+        ]
+      },
+      "Count": 8,
+      "Depth": 1,
+      "Id": "d16-opening-8",
+      "Observations": [
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "0",
+          "State": "{ Stream = 0UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "1",
+          "State": "{ Stream = 1UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "2",
+          "State": "{ Stream = 2UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "3",
+          "State": "{ Stream = 3UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "4",
+          "State": "{ Stream = 4UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "5",
+          "State": "{ Stream = 5UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "6",
+          "State": "{ Stream = 6UL\n  Count = 0\n  Replay = None }"
+        },
+        {
+          "Choices": 1,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 200,
+          "Nodes": 2,
+          "Seed": "7",
+          "State": "{ Stream = 7UL\n  Count = 0\n  Replay = None }"
+        }
+      ]
+    },
+    {
+      "Cost": {
+        "Bytes": [
+          126551664,
+          126591792,
+          126763832,
+          126909800,
+          127187424,
+          127544648,
+          128941808
+        ],
+        "Collections": [
+          59,
+          0,
+          0
+        ],
+        "Ms": [
+          105.5631,
+          109.9882,
+          112.8887,
+          115.753,
+          121.2883,
+          128.4472,
+          164.3873
+        ]
+      },
+      "Count": 32,
+      "Depth": 7,
+      "Id": "d16-32",
+      "Observations": [
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "0",
+          "State": "{ Stream = 13064056694810536062UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "1",
+          "State": "{ Stream = 13064056694810536063UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "2",
+          "State": "{ Stream = 1663341875487337579UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "3",
+          "State": "{ Stream = 1663341875487337580UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "4",
+          "State": "{ Stream = 13064056694810536066UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "5",
+          "State": "{ Stream = 13064056694810536067UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "6",
+          "State": "{ Stream = 1663341875487337583UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "7",
+          "State": "{ Stream = 1663341875487337584UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "8",
+          "State": "{ Stream = 6018027440424182939UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "9",
+          "State": "{ Stream = 6018027440424182940UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "10",
+          "State": "{ Stream = 6018027440424182941UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "11",
+          "State": "{ Stream = 1663341875487337588UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "12",
+          "State": "{ Stream = 1663341875487337589UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "13",
+          "State": "{ Stream = 6018027440424182944UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "14",
+          "State": "{ Stream = 10372713005361028299UL\n  Count = 9\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "15",
+          "State": "{ Stream = 6018027440424182946UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "16",
+          "State": "{ Stream = 13064056694810536078UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "17",
+          "State": "{ Stream = 1663341875487337594UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "18",
+          "State": "{ Stream = 13064056694810536080UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "19",
+          "State": "{ Stream = 13064056694810536081UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "20",
+          "State": "{ Stream = 17418742259747381436UL\n  Count = 8\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "21",
+          "State": "{ Stream = 6018027440424182952UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "22",
+          "State": "{ Stream = 13064056694810536084UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "23",
+          "State": "{ Stream = 3326683750974675177UL\n  Count = 10\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "24",
+          "State": "{ Stream = 13064056694810536086UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "25",
+          "State": "{ Stream = 13064056694810536087UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "26",
+          "State": "{ Stream = 13064056694810536088UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "27",
+          "State": "{ Stream = 13064056694810536089UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "28",
+          "State": "{ Stream = 6018027440424182959UL\n  Count = 7\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "29",
+          "State": "{ Stream = 1663341875487337606UL\n  Count = 5\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "30",
+          "State": "{ Stream = 13064056694810536092UL\n  Count = 6\n  Replay = None }"
+        },
+        {
+          "Choices": 7,
+          "Coverage": 0,
+          "Goal": "Yes",
+          "Metric": 225,
+          "Nodes": 8,
+          "Seed": "31",
+          "State": "{ Stream = 1663341875487337608UL\n  Count = 5\n  Replay = None }"
+        }
+      ]
+    }
+  ],
+  "Framework": ".NET 11.0.0",
+  "OS": "Microsoft Windows 10.0.19045",
+  "PeakWorkingSet": 327213056,
+  "Runtime": [
+    {
+      "Candidates": 8,
+      "Cost": {
+        "Bytes": [
+          9527784,
+          9527784,
+          9527792,
+          9527792,
+          9527792,
+          9527792,
+          9527792
+        ],
+        "Collections": [
+          4,
+          0,
+          0
+        ],
+        "Ms": [
+          10.584,
+          10.5918,
+          11.8186,
+          12.3891,
+          12.5941,
+          13.2049,
+          13.447
+        ]
+      },
+      "DataSha256": "445A3E720176EE1AC344713CE675E5142A99A0004B45C8B2574CE61C6CD20DE2",
+      "Id": "speed-inverse-8",
+      "SeedCount": 16
+    },
+    {
+      "Candidates": 6,
+      "Cost": {
+        "Bytes": [
+          17795960,
+          17797304,
+          17798744,
+          17806520,
+          17806520,
+          17806520,
+          17806520
+        ],
+        "Collections": [
+          6,
+          0,
+          0
+        ],
+        "Ms": [
+          25.8747,
+          26.0268,
+          26.5789,
+          28.5615,
+          29.0441,
+          29.4615,
+          31.0665
+        ]
+      },
+      "DataSha256": "5552231006B49E622D819B09A972ACC38024B7DC29D6EED681995532315A109E",
+      "Id": "gear-4-slots",
+      "SeedCount": 8
+    }
+  ]
+}

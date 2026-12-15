@@ -148,3 +148,31 @@ let sweepUsesSameSeedsAndKeepsAllThreeCompletionLimitsSeparate () =
     eq false cut.SeedsComplete
     eq true cut.PathsComplete
     eq false cut.IsBestOnSampleGrid
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let batchPreparationPreservesEntryHistoryAndIndividualRandomStreams stochasticEntry =
+    let entry = if stochasticEntry then "(each self (chance 50% (apply marked) (ap 4)))" else "(targets self (apply marked))"
+    let source = $"""
+(status marked)
+(unit coin (stats (speed 100) (max_hp 100))
+  (passive (trigger entry entered_battle owner 1 {entry}))
+  (skill marked-choice (input_targets none) (effect roll (each self (chance 50%% (ap 2) (ap 0)))))
+  (skill plain-choice (input_targets none) (effect roll (each self (chance 50%% (ap 3) (ap 1))))))
+(unit observer (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 77) (max_turns 2) (fighter a coin blue (gauge 101)) (fighter b observer red))
+"""
+    let world = load source |> ok
+    let mode = SeedMode.Single(fun view ->
+        let marked = view.SinceStart.Events |> List.exists (function StatusApplied("a", "marked", _) -> true | _ -> false)
+        let id = if marked then "marked-choice" else "plain-choice"
+        view.Choices |> Seq.find (fun choice -> choice.SkillId = id) |> Some)
+    let input = { request mode with Seeds = SeedSet.Explicit [7UL; 0UL; 2UL; UInt64.MaxValue]; Limits = { MaxDepth = 2; MaxNodes = Some 10 } }
+    let observable (sample: SeedResult) =
+        sample.Evaluation |> Result.map (fun value -> { value with Statistics = { value.Statistics with Elapsed = TimeSpan.Zero } })
+    let many = SeedAnalysis.run input world |> ok
+    for row in many.Samples do
+        let reference = SeedAnalysis.run { input with Seeds = SeedSet.Explicit [row.Seed] } world |> ok
+        eq (observable reference.Samples.Head) (observable row)
+        let evaluation = row.Evaluation |> ok
+        eq (if stochasticEntry then 3I else 2I) evaluation.Maximum.Value.Path.FinalState.Random.DrawCount
