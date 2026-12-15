@@ -27,6 +27,56 @@ let private objective direction = { Metric = metric; Direction = direction }
 let private named (matched: ConditionMatch) = matched.At.Actions |> List.map (fun item -> item.Choice.SkillId)
 
 [<Test>]
+let damageBeforeFirstRequiresAnObservedBoundary () =
+    let simulation = initial ()
+    let point : EvaluationContext =
+        { State = simulation.State; Time = simulation.State.Time; Actions = []; Events = simulation.InitialEvents
+          PriorHistory = SearchSettings.Default.PriorHistory; Depth = 0; TurnsConsumed = 0L
+          Outcome = simulation.Result; End = None }
+    let boundary = EventPattern.SkillUsed("a", Some "now", Some Selected)
+    eq None (AnalysisAst.tryValue (MetricExpr.Damage(None, None, EventRange.BeforeFirst boundary)) point)
+
+[<Test>]
+let damageBeforeFirstFollowsTheBoundaryAcrossSearchEndings () =
+    let battle =
+        load """
+        (unit attacker (stats (speed 100) (max_hp 100))
+          (skill strike (input_targets enemies 1) (effect hit (targets chosen (damage 7)))))
+        (unit defender (stats (speed 1) (max_hp 100))
+          (skill finish (input_targets enemies 1) (effect hit (targets chosen (damage 200)))))
+        (scenario (seed 12) (max_turns 3)
+          (fighter a attacker blue (gauge 101)) (fighter b defender red (gauge 100)))
+        """ |> ok |> Scenario.prepare |> ok
+    let start = SearchStart.Simulation battle
+    let boundary = EventPattern.SkillUsed("b", Some "finish", Some Selected)
+    let neverObserved = EventPattern.SkillUsed("b", None, Some Reaction)
+    let damage range = MetricExpr.Damage(None, None, range)
+    let before = damage (EventRange.BeforeFirst boundary)
+    let equalTo amount metric = ConditionExpr.CompareValues(metric, NumericComparison.Equal, Rational.ofInt amount)
+    let find limit goal =
+        AnalysisAst.findUsing SearchSettings.Default true EvaluationScope.Final (fun _ -> true) goal limit start |> ok
+
+    let observed = find limits (equalTo 7 before)
+    eq (Verdict.Yes, 1, 0) (observed.Exists, observed.MatchCount, observed.IndeterminatePaths)
+    let final = observed.Matches.Head.At
+    match final.End with
+    | Some (PathEnd.BattleFinished _) -> ()
+    | other -> failwithf "Expected a finished battle, got %A" other
+    eq (Some(Rational.ofInt 107)) (AnalysisAst.tryValue (damage EventRange.ThroughCheckpoint) final)
+    let missing = find limits (equalTo 107 (damage (EventRange.BeforeFirst neverObserved)))
+    eq (Verdict.Unknown, 0, 1, true)
+       (missing.Exists, missing.MatchCount, missing.IndeterminatePaths, missing.Statistics.IsComplete)
+
+    let depthLimited = { limits with MaxDepth = 1 }
+    let partial = find depthLimited (equalTo 7 before)
+    eq (Verdict.Unknown, 0, 1) (partial.Exists, partial.MatchCount, partial.IndeterminatePaths)
+    let prefix = (find depthLimited (equalTo 7 (damage EventRange.ThroughCheckpoint))).Matches.Head.At
+    eq (Some PathEnd.DepthLimit) prefix.End
+    eq None (AnalysisAst.tryValue before prefix)
+    let nodeLimited = find { limits with MaxNodes = Some 1 } (equalTo 7 before)
+    eq (Verdict.Unknown, true) (nodeLimited.Exists, nodeLimited.Statistics.NodeLimitReached)
+
+[<Test>]
 let firstDiscoveredPathAndShallowestWitnessAreDifferent () =
     let report = Analysis.find true (condition EvaluationScope.Ever hasAp) limits (initial ()) |> ok
     eq 2 report.MatchCount
