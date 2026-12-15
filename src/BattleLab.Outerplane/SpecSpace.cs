@@ -30,8 +30,15 @@ public static class SpecSpace
         Nonnegative(character.Experience, actor + "/experience");
         Nonnegative(character.LimitBreak, actor + "/limit-break");
         Nonnegative(character.Transcendence, actor + "/transcendence");
+        if (character.FusionDefinitionId is not null || character.FusionLevel is not null)
+            Nonnegative(character.FusionLevel, actor + "/fusion");
+        if (character.TrustExperience is not null) Nonnegative(character.TrustExperience, actor + "/trust-experience");
+        if (character.TrustResetLevel is not null) Nonnegative(character.TrustResetLevel, actor + "/trust-reset");
         if (tables.Characters.TryGetValue(character.EffectiveDefinitionId, out var definition))
         {
+            if (character.FusionDefinitionId.HasValue && character.FusionLevel is >= 0 and var fusion &&
+                !definition.Fusion.ContainsKey(fusion))
+                Unknown("spec-unmapped-fusion-level", actor + "/fusion");
             if (character.Transcendence is >= 0 and var rank && !definition.Transcendence.ContainsKey(rank))
                 Unknown("spec-unmapped-transcendence", actor);
             if (character.LimitBreak is >= 0 and var stage)
@@ -89,8 +96,27 @@ public static class SpecSpace
                 Reject("spec-inactive-singularity-level", path);
             if (item.SingularityStep is >= 0 and <= 1 && item.SingularityLevel > tables.Enhance.SingularitySteps.Length)
                 Unknown("spec-singularity-level-not-in-table", path);
-            if (tables.EnhancementLevel(item) is null)
+            var enhancement = tables.EnhancementLevel(item);
+            if (enhancement is null)
                 Unknown("spec-enhancement-not-calculable", path);
+
+            // For these two wire slots SubOptionList positions are sockets, including zero padding.
+            // The derived gem table is optional; never turn missing data into zero slots.
+            if (identity.Slot is "exclusive" or "ooparts" &&
+                item.SubOptions is { } sockets && sockets.Any(s => s.Id > 0))
+            {
+                var capacity = enhancement.HasValue ? SpecGearSpace.GemSlotsAt(tables, item.DefinitionId, enhancement.Value) : null;
+                if (capacity is null)
+                    Unknown("spec-gem-socket-capacity-unknown", path);
+                for (var index = 0; index < sockets.Count; index++)
+                {
+                    var socket = sockets[index];
+                    if (socket.Id <= 0) continue;
+                    if (!tables.Gems.ContainsKey(socket.Id)) Unknown("spec-socket-option-not-mapped-as-gem", path);
+                    if (capacity.HasValue && index >= capacity.Value)
+                        Reject("spec-gem-in-locked-socket", path + "/socket/" + (index + 1));
+                }
+            }
 
             if (item.MainOptions is null) Unknown("spec-missing-main-options", path);
             foreach (var id in item.MainOptions ?? [])
@@ -116,6 +142,16 @@ public static class SpecSpace
                     Unknown("spec-unmapped-sub-option", path);
                 else
                 {
+                    if (ordinary && identity is { Grade: "unique", Stars: 6 } &&
+                        SpecGearSpace.IsOrdinarySlot(identity.Slot) &&
+                        origins?.GetValueOrDefault(item.Id) == SpecOrigin.LegendaryTransistoneAll)
+                    {
+                        var axis = SpecGearSpace.DescribeOption(tables, sub.Id);
+                        if (axis is not { Deferred: false, AssemblyKey: { } key })
+                            Unknown("spec-transistone-sub-stat-type-unknown", path);
+                        else if (!SpecGearSpace.IsTransistoneAllAxis(key))
+                            Reject("spec-transistone-all-sub-stat-outside-pool", path);
+                    }
                     if (ordinary)
                     {
                         var type = (option.Stat, option.Apply);
@@ -132,7 +168,7 @@ public static class SpecSpace
             {
                 var profile = SpecGearSpace.Describe(tables, item.DefinitionId)!;
                 if (!ordinary || identity is not { Grade: "unique", Stars: 6 } ||
-                    identity.Slot is not ("weapon" or "accessory" or "helmet" or "armor" or "gloves" or "boots"))
+                    !SpecGearSpace.IsOrdinarySlot(identity.Slot))
                     Unknown("spec-origin-profile-outside-scope", path);
                 else
                 {

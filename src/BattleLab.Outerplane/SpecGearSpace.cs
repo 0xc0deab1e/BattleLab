@@ -10,6 +10,8 @@ public sealed record SpecAffixProfile(SpecOrigin Origin, IReadOnlyList<int>? Ord
 public sealed record SpecAffixLine(int Initial, int Final);
 public sealed record SpecAffixCheck(SpecConstraintStatus Status, IReadOnlyList<string> Reasons,
     int? Increments, int? SharedBudget);
+public sealed record SpecAscensionPrerequisites(SpecConstraintStatus Status, IReadOnlyList<string> Reasons,
+    int? EnhancementLevel, int? RequiredEnhancement, int? ReforgesUsed, int? RequiredReforges);
 public sealed record SpecGearProfile(TableVersion Version, EquipmentIdentity Identity, string? ClassLimit, int? OrdinaryMaxEnhance,
     int? SingularityLevelsInTable, int? BaseReforgeBudget, int? ActivationReforgeBonus,
     int? MaxSegmentsPerAffixInTable, decimal? ActivationRawFactor, string Evidence);
@@ -23,6 +25,17 @@ public sealed record SpecSetEffect(string SourceStat, string ApplyingType, strin
 /// <summary>Small projections and necessary constraints, not a generator of acquired gear.</summary>
 public static class SpecGearSpace
 {
+    internal static bool IsOrdinarySlot(string slot) =>
+        slot is "weapon" or "accessory" or "helmet" or "armor" or "gloves" or "boots";
+
+    // Official Transistone (All) result types, mapped to BattleLab's existing assembly axes.
+    // Not a pool for other acquisition routes or for retained rows of a partial reroll.
+    public static IReadOnlyList<string> TransistoneAllAxes { get; } = Array.AsReadOnly(new[]
+        { "atk", "atkPct", "def", "defPct", "dmgInc", "dmgRed", "hp", "hpPct", "chc", "chd", "effRate", "resRate", "spd" });
+
+    internal static bool IsTransistoneAllAxis(string key) =>
+        TransistoneAllAxes.Contains(key, StringComparer.Ordinal);
+
     private static IReadOnlyList<int> Vector(params int[] ranks) => Array.AsReadOnly(ranks);
 
     /// <summary>Source-specific rules for ordinary 6-star Legendary equipment only.
@@ -42,7 +55,7 @@ public static class SpecGearSpace
     {
         if (!tables.Equipment.TryGetValue(definitionId, out var equipment)) return null;
         var gear = equipment.Identity;
-        var ordinary = gear.Slot is "weapon" or "accessory" or "helmet" or "armor" or "gloves" or "boots";
+        var ordinary = IsOrdinarySlot(gear.Slot);
         var curve = tables.Enhance.Curves.GetValueOrDefault($"{gear.Slot}|{gear.Grade}|{gear.Stars}");
         return new(tables.Version, gear, equipment.ClassLimit, curve is { Length: > 0 } ? curve.Length - 1 : null,
             ordinary && gear is { Stars: 6, Grade: "unique" } && tables.Enhance.SingularitySteps.Length > 0
@@ -52,6 +65,44 @@ public static class SpecGearSpace
             ordinary ? tables.MaxReforgeSegments : null,
             ordinary && gear is { Stars: 6, Grade: "unique" } && tables.Enhance.SingularityActivation is { } factor
                 ? (decimal)factor : null, "derived-table/not-live-verified");
+    }
+
+    /// <summary>Check the two documented preconditions on the pre-activation record of an
+    /// ordinary six-star Legendary item. This does not check resources or predict the +15 effect.</summary>
+    public static SpecAscensionPrerequisites CheckAscensionPrerequisites(StaticData tables, ItemInstance item)
+    {
+        var profile = Describe(tables, item.DefinitionId);
+        if (item.Kind != ItemKind.Equipment ||
+            profile is not { Identity: { Grade: "unique", Stars: 6 } } || !IsOrdinarySlot(profile.Identity.Slot))
+            return new(SpecConstraintStatus.Undetermined, ["ascension-item-outside-documented-scope"],
+                null, null, item.Smelting, null);
+
+        var expectedLevel = tables.Enhance.Limit == profile.OrdinaryMaxEnhance ? tables.Enhance.Limit : null;
+        var level = tables.EnhancementLevel(item);
+        var budget = profile.BaseReforgeBudget;
+        SpecAscensionPrerequisites Report(SpecConstraintStatus status, params string[] reasons) =>
+            new(status, Array.AsReadOnly(reasons), level, expectedLevel, item.Smelting, budget);
+
+        if (item.SingularityStep == 1)
+            return Report(SpecConstraintStatus.ViolatesCheckedRules, "ascension-already-activated");
+        if (item.SingularityStep != 0)
+            return Report(SpecConstraintStatus.Undetermined, "ascension-missing-preactivation-record");
+        if (item.SingularityLevel > 0)
+            return Report(SpecConstraintStatus.ViolatesCheckedRules, "ascension-inactive-with-level");
+
+        var failures = new List<string>();
+        if (expectedLevel.HasValue && level.HasValue && level != expectedLevel)
+            failures.Add("ascension-first-requires-max-enhancement");
+        if (item.Smelting is < 0 || (budget.HasValue && item.Smelting.HasValue && item.Smelting != budget))
+            failures.Add("ascension-first-requires-max-reforge");
+        if (failures.Count > 0)
+            return Report(SpecConstraintStatus.ViolatesCheckedRules, failures.ToArray());
+
+        // The captured SmeltingCount is the pre-activation counter. Do not substitute
+        // sums of displayed substat levels or infer this prerequisite from activated gear.
+        if (expectedLevel is null || level is null || budget is null || item.Smelting is null)
+            return Report(SpecConstraintStatus.Undetermined, "ascension-prerequisites-incomplete");
+        return Report(SpecConstraintStatus.ConformsToCheckedRules);
     }
 
     /// <summary>Returns known stat/units for caller-supplied option IDs, not an item-specific roll pool.</summary>

@@ -4,9 +4,15 @@ public sealed record SpecBaseStat(string Stat, int LevelOne, int LevelHundred, b
 public sealed record SpecLevelCap(int LimitBreak, int MaximumLevel, int ModifierPermille, bool AssemblyFallback);
 public sealed record SpecTranscendence(int InternalRank, int DisplayStars, int PlusSteps, int PassiveSkillRank);
 public sealed record SpecEvolution(int Stage, int? MinimumEffectiveLevel);
+public sealed record SpecGeasRows(int NodeId, string Source, IReadOnlyList<int> AccountLevels);
 public sealed record SpecCharacterProfile(TableVersion Version, CharacterIdentity Identity,
     IReadOnlyList<SpecBaseStat> BaseStats, IReadOnlyList<SpecLevelCap> LevelCaps,
-    IReadOnlyList<SpecTranscendence> Ranks, IReadOnlyList<SpecEvolution> Evolutions);
+    IReadOnlyList<SpecTranscendence> Ranks, IReadOnlyList<SpecEvolution> Evolutions)
+{
+    /// <summary>Stat contribution rows only; not an unlock or growth graph.</summary>
+    public IReadOnlyList<int> FusionStatRows { get; init; } = [];
+    public IReadOnlyList<SpecGeasRows> GeasStatRows { get; init; } = [];
+}
 
 /// <summary>Table-backed assembly bounds, not proof of reachable progression.</summary>
 public static class SpecCharacterSpace
@@ -27,7 +33,13 @@ public static class SpecCharacterSpace
             Array.AsReadOnly(definition.Transcendence.OrderBy(x => x.Key).Select(x =>
                 new SpecTranscendence(x.Key, x.Value.DisplayStars, x.Value.PlusSteps, x.Value.SkillLevel)).ToArray()),
             Array.AsReadOnly(definition.Evolution.Keys.Order().Select(stage => new SpecEvolution(stage,
-                tables.EvolutionLevels.TryGetValue(stage, out var minimum) ? minimum : null)).ToArray()));
+                tables.EvolutionLevels.TryGetValue(stage, out var minimum) ? minimum : null)).ToArray()))
+        {
+            FusionStatRows = Array.AsReadOnly(definition.Fusion.Keys.Order().ToArray()),
+            GeasStatRows = Array.AsReadOnly(definition.Geas.OrderBy(pair => pair.Key)
+                .Select(pair => new SpecGeasRows(pair.Key, pair.Value.Source,
+                    Array.AsReadOnly(pair.Value.Levels.Keys.Order().ToArray()))).ToArray())
+        };
     }
 
     /// <summary>Pre-gear static assembly with the same account-level bonuses and uncertainties.
