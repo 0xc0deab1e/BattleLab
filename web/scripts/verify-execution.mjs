@@ -15,6 +15,7 @@ import { boundaryExample } from './verify-boundaries.mjs';
 import { verifyJointUi } from './verify-joint-ui.mjs';
 import { verifyOpponentUi } from './verify-opponent-ui.mjs';
 import { verifyBoundaryUi } from './verify-inverse-ui.mjs';
+import { verifyEquipmentGrowthUi } from './verify-equipment-growth-ui.mjs';
 
 const fixture = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
 const documents = await Promise.all(['examples/scenarios/relay.battle', 'examples/content/relay.battle']
@@ -108,6 +109,7 @@ try {
     await verifyJointUi(browser, host.resolvedUrls.local[0], undefined, 'server', native.request);
     await verifyOpponentUi(browser, host.resolvedUrls.local[0], native.request, undefined, 'server');
     await verifyBoundaryUi(browser, host.resolvedUrls.local[0], native.request, undefined, 'server');
+    await verifyEquipmentGrowthUi(browser, host.resolvedUrls.local[0], native.request);
     console.log(`Chromium WASM, HTTP Native and Console agree on ${requests.length} requests, Relay steps and SQLite replay; new HTTP analysis journeys passed.`);
 } finally {
     native.close();
