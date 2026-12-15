@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "reviewedSource": "https://github.com/Sevih/outerpedia/tree/f22523849a0265ed747401053f75a92e983b9aa3/data/generated",
+  "bindings": [
+    {
+      "table": "skills",
+      "sourceId": "12502",
+      "heroId": "2000125",
+      "sourceSlot": 2,
+      "contentId": "outerplane/santa-sweetheart-luna",
+      "basis": "Registered selected S2 and reviewed raw slot; identical anchors for inherited source levels. No initial cooldown or AP/CP mapping.",
+      "operands": [
+        {
+          "sourcePaths": [
+            "/levels/1/damageFactor"
+          ],
+          "anchor": "\n   (effect attack (targets enemies (integer_damage {value} roll (hit 200 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)))))",
+          "min": 1
+        },
+        {
+          "sourcePaths": [
+            "/levels/2/damageFactor",
+            "/levels/3/damageFactor"
+          ],
+          "anchor": "(level 2 (effect attack (targets enemies (integer_damage {value} roll (hit 200 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)))))",
+          "min": 1
+        },
+        {
+          "sourcePaths": [
+            "/levels/4/damageFactor",
+            "/levels/5/damageFactor"
+          ],
+          "anchor": "(level 4 (effect attack (targets enemies (integer_damage {value} roll (hit 200 5 reuse) (damage_rate (* (status_stacks actor santa-luna-gift-boxes) 200)))))",
+          "min": 1
+        },
+        {
+          "sourcePaths": [
+            "/levels/1/cool",
+            "/levels/2/cool"
+          ],
+          "anchor": "(damage_policy area allow_revival) (cooldown {value})\n   (effect attack (targets enemies (integer_damage 1430",
+          "min": 0
+        },
+        {
+          "sourcePaths": [
+            "/levels/3/cool",
+            "/levels/4/cool",
+            "/levels/5/cool"
+          ],
+          "anchor": "(level 3 (cooldown {value}))\n   (level 4 (effect attack (targets enemies",
+          "min": 0
+        },
+        {
+          "sourcePaths": [
+            "/levels/1/wgReduce"
+          ],
+          "anchor": "(effect source-wg (targets (contacts action) (wg_damage {value}))))\n\n (skill gifty-holiday",
+          "min": 1
+        },
+        {
+          "sourcePaths": [
+            "/levels/2/wgReduce",
+            "/levels/3/wgReduce"
+          ],
+          "anchor": "(effect source-wg (targets (contacts action) (wg_damage {value}))))\n   (level 3 (cooldown",
+          "min": 1
+        },
+        {
+          "sourcePaths": [
+            "/levels/4/wgReduce",
+            "/levels/5/wgReduce"
+          ],
+          "anchor": "(effect source-wg (targets (contacts action) (wg_damage {value}))))\n   (level 5 (effect attack-up",
+          "min": 1
+        }
+      ],
+      "sourceContextSha256": "4466862544ac405dc2f3edf61ecad11e5e6c54c264a4fa3e5785160c140bd3fe",
+      "dslSha256": "9d8eb1eb919fc15a69ef0e709bcb09b689838b2643804fec5d3a8d5b862c5abe"
+    },
+    {
+      "table": "characters",
+      "sourceId": "2700070",
+      "heroId": "2700070",
+      "contentId": "outerplane/core-fusion-epsilon",
+      "basis": "Unit source header pins GV801 max extract/evolution; fixed speed interval equals its baseline DSL speed.",
+      "operands": [
+        {
+          "sourcePaths": [
+            "/baseStats/Speed/min",
+            "/baseStats/Speed/max"
+          ],
+          "anchor": "(stats (speed {value})",
+          "min": 1
+        }
+      ],
+      "sourceContextSha256": "503211e726b84bc8800d5b3d4dee72cab119537215c63a7565ec15b5b8d33969",
+      "dslSha256": "68fffbd6f7015f988ee206ff4678bd93102174b8f1d82419bdecb93d1133e3a8"
+    }
+  ]
+}

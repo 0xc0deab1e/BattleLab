@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two local, pinned Outerpedia generated-data snapshots; never apply changes."""
+"""Compare two local, pinned Outerpedia generated-data snapshots and optionally apply reviewed DSL scalars."""
 from __future__ import annotations
 
 import argparse
@@ -303,6 +303,10 @@ def category(table, path, row):
         return "availability"
     if table == "skills" and path and path[-1] in {"damageFactor"}:
         return "skill-coefficient"
+    if table == "skills" and path and path[-1] in {"cool", "startCool"}:
+        return "skill-cooldown"
+    if table in {"skills", "publicSkills"} and path and path[-1] in {"wgReduce", "gainAP", "gainCP"}:
+        return "skill-resource"
     if table in {"characters", "maxLevelSteps", "awakening", "archive", "guildMaxHp", "titleMaxHp", "monad"}:
         return "stats-growth" if table != "characters" or path and path[0] in {"baseStats", "evolution"} else "manual"
     if table == "publicCharacters" and path and path[0] == "stats":
@@ -419,11 +423,27 @@ def main(argv=None):
     parser.add_argument("--before-ref", help="optional pinned upstream commit or label")
     parser.add_argument("--after-ref", help="optional pinned upstream commit or label")
     parser.add_argument("--repo", default=Path(__file__).resolve().parent.parent, type=Path,
-                        help="BattleLab checkout used only to resolve existing content IDs")
+                        help="BattleLab checkout used for content lookup and optional guarded worktree update")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="show a guarded DSL patch without modifying files")
+    mode.add_argument("--apply", action="store_true", help="apply only approved scalar bindings to the worktree")
     args = parser.parse_args(argv)
     try:
         old, new = snapshot(args.before, args.before_ref), snapshot(args.after, args.after_ref)
-        output = report(old, new, content_index(args.repo))
+        repo = args.repo.resolve()
+        mapping = content_index(repo)
+        output = report(old, new, mapping)
+        if args.plan or args.apply:
+            from outerplane_static_update import refresh
+            import subprocess
+            rules, _ = load_json(repo / "scripts/outerplane-static-bindings.json")
+            require(rules.get("schema") == 1 and isinstance(rules.get("bindings"), list),
+                    "bindings", "unsupported binding schema")
+            try:
+                output["refresh"] = refresh(repo, old, new, output, mapping, rules["bindings"], args.apply)
+            except (subprocess.CalledProcessError, KeyError, TypeError, ValueError) as exc:
+                raise SourceError(f"static refresh refused: {exc}") from exc
+            output["notice"] = "Review unmapped changes and run the reported CI bundles before committing."
         print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
     except (OSError, SourceError) as exc:
         parser.exit(2, f"OUTERPLANE input error: {exc}\n")

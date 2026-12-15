@@ -1,10 +1,14 @@
-"""Synthetic end-to-end fixtures for the read-only D35 CLI."""
+"""Synthetic end-to-end fixtures for snapshot diff and guarded refresh."""
 import json
+from hashlib import sha256
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 import sys
 import tempfile
 import unittest
+
+from outerplane_static_update import digest
 
 
 SCRIPT = Path(__file__).with_name("compare-outerplane-snapshots.py").resolve()
@@ -91,10 +95,11 @@ class SnapshotCli(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(obj), encoding="utf-8")
 
-    def invoke(self, before=None, after=None):
+    def invoke(self, before=None, after=None, mode=None):
         return subprocess.run([sys.executable, str(SCRIPT), str(before or self.before),
                                str(after or self.after), "--repo", str(self.repo),
-                               "--before-ref", "synthetic-1", "--after-ref", "synthetic-2"],
+                               "--before-ref", "synthetic-1", "--after-ref", "synthetic-2",
+                               *([mode] if mode else [])],
                               check=False, capture_output=True, text=True)
 
     def success(self, before=None, after=None):
@@ -196,6 +201,82 @@ class SnapshotCli(unittest.TestCase):
         (self.after / "game-version.json").write_text(
             '{"resVersion":"9.9.2","resVersion":"9.9.3"}', encoding="utf-8")
         self.error("duplicate key")
+
+    def stage_refresh(self):
+        base = minimal("9.9.1")
+        post = minimal("9.9.1")
+        for name, doc in post.items():
+            if "resVersion" in doc:
+                doc["resVersion"] = "9.9.3"
+        post["damage/characters.json"]["skills"]["10"]["levels"][0].update(damageFactor=1200, cool=3, wgReduce=2)
+        for collection in (base, post):
+            levels = collection["damage/characters.json"]["skills"]["10"]["levels"]
+            levels.append(dict(levels[0], level=2))
+        self.save(self.before, base)
+        self.save(self.after, post)
+        self.dsl.write_text("(unit keep-this (skill authored (cooldown 2)"
+                            " (effect a (integer_damage 1100 roll)) (effect b (wg_damage 1))))\n")
+        before_skill = base["damage/characters.json"]["skills"]["10"]
+        levels = {str(level["level"]): dict(level, damageFactor=None, cool=None, wgReduce=None)
+                  for level in before_skill["levels"]}
+        before_skill["levels"] = levels
+        key = lambda field, anchor, minimum: {"sourcePaths": [f"/levels/{i}/{field}" for i in (1, 2)],
+                                               "anchor": anchor, "min": minimum}
+        self.save(self.repo, {"scripts/outerplane-static-bindings.json": {"schema": 1, "bindings": [{
+            "table": "skills", "heroId": "70001", "sourceSlot": 1, "sourceId": "10",
+            "contentId": "outerplane/keep-this",
+            "sourceContextSha256": digest([before_skill, base["damage/buffs.json"]["buffs"]]),
+            "dslSha256": sha256(self.dsl.read_bytes()).hexdigest(),
+            "operands": [key("damageFactor", "(integer_damage {value} roll)", 1),
+                         key("cool", "(cooldown {value})", 0),
+                         key("wgReduce", "(wg_damage {value})", 1)]
+        }]}})
+        impact = self.repo / "tools/ci/impact.py"
+        impact.parent.mkdir(parents=True)
+        copyfile(SCRIPT.parents[1] / "tools/ci/impact.py", impact)
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+
+    def test_guarded_cli_plan_and_apply(self):
+        self.stage_refresh()
+        original = self.dsl.read_bytes()
+        plan = self.invoke(mode="--plan")
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        self.assertEqual(self.dsl.read_bytes(), original)
+        refresh = json.loads(plan.stdout)["refresh"]
+        self.assertEqual(refresh["verification"], ["audit", "native", "parity"])
+        self.assertEqual(refresh["outcomes"][0]["disposition"], "planned")
+        self.assertEqual(refresh["manualReviewCount"], 0)
+        result = self.invoke(mode="--apply")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["refresh"]["outcomes"][0]["disposition"], "applied")
+        self.assertEqual(self.dsl.read_bytes(), original.replace(b"cooldown 2", b"cooldown 3")
+                         .replace(b"integer_damage 1100", b"integer_damage 1200").replace(b"wg_damage 1", b"wg_damage 2"))
+        self.assertEqual(json.loads(self.invoke(mode="--apply").stdout)["refresh"]["files"], [])
+
+    def test_guard_rejects_partial_levels_related_effect_and_local_edit(self):
+        self.stage_refresh()
+        snapshot = self.after / "damage/characters.json"
+        post = json.loads(snapshot.read_text())
+        post["skills"]["10"]["levels"][1]["wgReduce"] = 1
+        self.save(self.after, {"damage/characters.json": post})
+        result = json.loads(self.invoke(mode="--apply").stdout)["refresh"]
+        self.assertEqual(result["files"], [])
+        self.assertIn("all change together", result["outcomes"][0]["reason"])
+        post["skills"]["10"]["levels"][1]["wgReduce"] = 2
+        self.save(self.after, {"damage/characters.json": post})
+        effects = json.loads((self.after / "damage/buffs.json").read_text())
+        effects["buffs"]["buff"][0]["value"] = 999
+        self.save(self.after, {"damage/buffs.json": effects})
+        result = json.loads(self.invoke(mode="--apply").stdout)["refresh"]
+        self.assertEqual(result["files"], [])
+        self.assertIn("source context changed", result["outcomes"][0]["reason"])
+        effects["buffs"]["buff"][0]["value"] = 10
+        self.save(self.after, {"damage/buffs.json": effects})
+        self.dsl.write_text(self.dsl.read_text() + "; manually reviewed note\n")
+        result = json.loads(self.invoke(mode="--apply").stdout)["refresh"]
+        self.assertEqual(result["files"], [])
+        self.assertIn("manually edited", result["outcomes"][0]["reason"])
+        self.assertTrue(self.dsl.read_text().endswith("; manually reviewed note\n"))
 
     def test_real_candidate_only_for_manifest_mapped_unchanged_identity(self):
         rows = self.success()["registrationCandidates"]
