@@ -1,0 +1,7 @@
+; Synthetic seed, gauges and target resilience isolate the public elemental filter.
+(scenario (seed 12) (max_turns 1)
+  (fighter aer aer blue (growth 3) (resilience 0))
+  (fighter snow snow blue (growth 3) (resilience 0))
+  (fighter rhona rhona blue (growth 3) (resilience 0))
+  (fighter glicys glicys-13 red (gauge 100) (weakness_gauge 60))
+  (act glicys come-forth-guards rhona))

@@ -65,6 +65,17 @@ export async function verifyLibrary(request, compare) {
             scenarios++;
         }
 
+        // The Glicys guide defines a one-turn Fire/Water filter, independent of contact targets.
+        const glicys = results.get('outerplane/glicys-13-turn-start-elements');
+        for (const id of ['aer', 'snow', 'rhona']) {
+            const unit = glicys.state.units.find(unit => unit.id === id);
+            const applied = unit.statuses.filter(status => status.sourceId === 'glicys')
+                .map(status => [status.id, status.remainingTurns]).sort();
+            assert.deepEqual(applied, id === 'rhona' ? [] : [['outerplane-freeze', 1], ['outerplane-speed-down', 1]], id);
+        }
+        assert(glicys.events.some(event => event.kind === 'unquantified_attack_hit' &&
+            event.data.sourceId === 'glicys' && event.data.targetId === 'rhona'));
+
         const pveWg = (id, bossId) => results.get('outerplane/' + id).state.units
             .find(unit => unit.id === bossId).weaknessGauge.current;
         assert.equal(pveWg('chimera-13-break-opening', 'chimera'), 0);
