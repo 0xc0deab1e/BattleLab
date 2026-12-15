@@ -357,8 +357,24 @@ export const partyResult = z.object({ kind: z.literal('party_optimization'), eng
 export type PartyOptimizationRequest = z.infer<typeof partyRequest>;
 export type PartyOptimizationResult = z.infer<typeof partyResult>;
 
+const planBatch = z.object({
+    kind: z.literal('plan_batch'),
+    results: z.array(z.discriminatedUnion('ok', [
+        z.object({ ok: z.literal(true), data: z.object({
+            kind: z.enum(['simulation_ended', 'turn_limit']), state: stateSchema, outcome: outcomeSchema,
+            damageCoverage, events: z.array(eventSchema)
+        }) }),
+        z.object({ ok: z.literal(false), code: z.string(), message: z.string() })
+    ])),
+    statistics: z.object({
+        advances: z.int().nonnegative(), submissions: z.int().nonnegative(), settledTurns: z.int().nonnegative(),
+        generatedEvents: natural, reusedSubmissions: natural, reusedAdvances: natural
+    })
+});
+type PlanAction = { actorId: string; skillId: string; targets: string[]; burstLevel?: number };
+
 const dataSchema = z.discriminatedUnion('kind', [
-    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult,
+    catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult, planBatch,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
@@ -401,6 +417,7 @@ export type Request =
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
     | { op: 'analyze_turn_order'; participants: TurnParticipant[]; actionCount: number }
+    | { op: 'batch_plans'; documents: Document[]; plans: { actions: PlanAction[] }[] }
     | { op: 'analyze_prefix'; documents: Document[]; prefix: number; depth: number }
     | { op: 'advance'; simulationId: Handle; observe?: boolean }
     | { op: 'submit'; decisionId: Handle; skillId: string; targets: string[]; burstLevel?: number; observe?: boolean }

@@ -839,3 +839,59 @@ module Scenario =
             |> Result.bind (consume scenario.Actions [simulation.InitialEvents]))
 
     let run scenario = runDetailed scenario |> Result.mapError describeRunError
+
+    /// Evaluate complete recorded policies from the same initial scenario.
+    /// Each branch owns its plan remainder and retains its own event history.
+    let runPlans (scenario: Scenario) (plans: (string * ActionChoice) list array) =
+        let results = Array.zeroCreate<Result<ScenarioResult, ScenarioRunError>> plans.Length
+        let mutable advances, submissions, turns, events = 0, 0, 0, 0L
+        let mutable reusedSubmissions, reusedAdvances = 0L, 0L
+        let reject paths error =
+            for index, _ in paths do results[index] <- Error error
+        let finish (paths: (int * (string * ActionChoice) list) list) history (simulation: Simulation) reason =
+            let result = lazy { State = simulation.State; Events = List.rev history |> List.concat; Outcome = simulation.Result }
+            for index, remaining in paths do
+                results[index] <-
+                    match remaining with
+                    | [] -> Ok result.Value
+                    | (actor, choice) :: _ -> Error(ScenarioRunError.UnconsumedAction(actor, choice.SkillId, reason))
+        let rec advance paths history simulation =
+            advances <- advances + 1
+            reusedAdvances <- reusedAdvances + int64 (List.length paths - 1)
+            consume paths history (advanceObserved None simulation)
+        and consume paths history step =
+            match step with
+            | Error error -> reject paths (ScenarioRunError.Engine error)
+            | Ok(TurnAdvanced(next, added)) ->
+                turns <- turns + 1
+                events <- events + int64 (List.length added)
+                advance paths (added :: history) next
+            | Ok(SimulationEnded(simulation, _)) -> finish paths history simulation "battle ended"
+            | Ok(TurnLimitReached simulation) -> finish paths history simulation "turn limit"
+            | Ok(InputRequired decision) ->
+                let actor = decision.Action.Turn.ActorId
+                let branches =
+                    paths |> List.choose (fun (index, remaining) ->
+                        match remaining with
+                        | (expected, choice) :: tail when expected = actor -> Some(choice, (index, tail))
+                        | (expected, _) :: _ ->
+                            results[index] <- Error(ScenarioRunError.ActionOrderMismatch(actor, expected))
+                            None
+                        | [] ->
+                            results[index] <- Error(ScenarioRunError.MissingAction actor)
+                            None)
+                    |> List.groupBy fst
+                for choice, routes in branches do
+                    let children = List.map snd routes
+                    submissions <- submissions + 1
+                    reusedSubmissions <- reusedSubmissions + int64 (List.length children - 1)
+                    consume children history (submit choice decision)
+        if plans.Length > 0 then
+            let indexed = Array.indexed plans |> Array.toList
+            match prepare scenario with
+            | Error message -> reject indexed (ScenarioRunError.Preparation message)
+            | Ok simulation ->
+                events <- int64 (List.length simulation.InitialEvents)
+                advance indexed [simulation.InitialEvents] simulation
+        {| Results = results; Advances = advances; Submissions = submissions; SettledTurns = turns
+           GeneratedEvents = events; ReusedSubmissions = reusedSubmissions; ReusedAdvances = reusedAdvances |}

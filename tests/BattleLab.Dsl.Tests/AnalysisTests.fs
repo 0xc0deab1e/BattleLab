@@ -329,3 +329,23 @@ let declarativeContactCountLeavesDamageUnquantified () =
     eq (Verdict.Unknown, Verdict.Unknown, 1, 0) (sample.Exists, sample.All, sample.IndeterminatePaths, sample.FailurePaths)
     eq (Rational.ofInt 0, Rational.ofInt 1, Rational.ofInt 1) (probability.Failure, probability.Indeterminate, probability.UnquantifiedDamageMass)
     eq (true, false, None) (probability.IsComplete, probability.IsDeterminate, probability.ConditionalSuccess)
+
+[<Test>]
+let recordedPlanBatchSharesCommonTurnsAndKeepsBranchRng () =
+    let source = """
+(unit probe (stats (speed 100) (max_hp 100))
+  (skill wait (input_targets none))
+  (skill spin (input_targets none) (effect roll (each self (chance 50% (ap 1) (ap 0))))))
+(unit other (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(scenario (seed 77) (max_turns 4) (fighter a probe blue (gauge 100)) (fighter b other red))
+"""
+    let scenario = load source |> ok
+    let action skill = "a", { SkillId = skill; BurstLevel = 0; Targets = [] }
+    let shared = [action "spin"; action "wait"; action "wait"]
+    let plans = [| shared @ [action "spin"]; shared @ [action "wait"]; [] |]
+    let reference = plans |> Array.map (fun actions -> Scenario.runDetailed { scenario with Actions = actions })
+    let result = Scenario.runPlans scenario plans
+    eq reference result.Results
+    eq (5, 5, 3L) (result.Submissions, result.SettledTurns, result.ReusedSubmissions)
+    eq 2I (result.Results[0] |> ok).State.Random.DrawCount
+    eq 1I (result.Results[1] |> ok).State.Random.DrawCount
