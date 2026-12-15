@@ -163,6 +163,26 @@ public sealed class SpecLoadoutTests
     }
 
     [Test]
+    public void CombinedGrowthReassemblesAnUnusedOrdinaryItemWithoutMutatingSnapshot()
+    {
+        var t = Fixture.Tables();
+        var original = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, main: [11]), Fixture.Item(202, 201, 0, main: [14], owner: 0)]);
+        var result = SpecPreview.Compare(t, original, 1, 202, projectedEffectiveLevel: 2);
+        var growth = result.Rows.Single(x => x.Kind == "growth");
+        var combined = result.Rows.Single(x => x.Kind == "growth_reassignment");
+        Assert.That(combined.Status, Is.EqualTo("ConformsToCheckedRules"));
+        Assert.That(combined.Complete, Is.True);
+        Assert.That(int.Parse(growth.Stats!["attack"]) - int.Parse(combined.Stats!["attack"]), Is.EqualTo(20));
+        Assert.That(original.Items[202].EquippedTo, Is.Null);
+        Assert.That(original.Items[201].EquippedTo, Is.EqualTo(101));
+        var occupied = original with { Items = original.Items.ToDictionary(pair => pair.Key,
+            pair => pair.Key == 202 ? pair.Value.WithOwner(102) : pair.Value) };
+        Assert.That(SpecPreview.Compare(t, occupied, 1, 202, projectedEffectiveLevel: 2)
+            .Rows.Select(x => x.Kind), Does.Not.Contain("growth_reassignment"));
+    }
+
+    [Test]
     public void OopartsAndTalismanAliasesDoNotCreateAnExtraSlot()
     {
         var inputs = Fixture.Input();
