@@ -214,6 +214,8 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                     label + ' ' + (baseline?.stats?.[key] ?? '–') + ' → ' + (row.stats?.[key] ?? '–')).join(' · ')}</p>}
                 <p>표시 전투력 추정: {baseline?.displayPower?.value.toLocaleString() ?? '미확인'} → {row.displayPower?.value.toLocaleString() ?? '미확인'}
                     {row.displayPower && (!baseline?.displayPower?.complete || !row.displayPower.complete) && ' · 부분 추정'}</p>
+                {row.growth && row.diagnostics.includes('gear-growth-breakthrough-transition-not-established') &&
+                    <p>돌파 도달 경로 미확인</p>}
                 {row.growth && <p>{row.growth.activated ? '특이점 활성화 직후 · ' : ''}
                     {row.growth.reforge.map(edit => edit.row + '번 부옵션 +' + edit.increments).join(' · ')}
                     {!row.growth.battleReady && ' · 이 후보는 전투에 적용할 수 없습니다.'}</p>}

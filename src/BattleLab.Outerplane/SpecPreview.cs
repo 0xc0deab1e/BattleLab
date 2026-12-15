@@ -77,6 +77,7 @@ public static class SpecPreview
             var diagnostics = transition.Reasons.ToList();
             var status = transition.Status;
             AssemblyResult? projected = null;
+            var loadoutChecksComplete = false;
             if (transition.Candidate is not null)
             {
                 var rules = new Dictionary<ulong, SpecGearRules> { [selected.Id] = SpecGearRules.OrdinaryReforge2026 };
@@ -85,14 +86,16 @@ public static class SpecPreview
                 // profile is inferred from the rows.
                 var checkedInputs = SpecSpace.Validate(tables, actor, original, gearRules: rules);
                 var checkedCandidate = SpecSpace.Validate(tables, actor, after, gearRules: rules);
-                diagnostics.AddRange(checkedInputs.Diagnostics.Concat(checkedCandidate.Diagnostics)
-                    .Where(d => d.Code != "spec-acquisition-and-growth-not-proven").Select(d => d.Code));
+                var loadoutDiagnostics = checkedInputs.Diagnostics.Concat(checkedCandidate.Diagnostics)
+                    .Where(d => d.Code != "spec-acquisition-and-growth-not-proven").Select(d => d.Code).ToArray();
+                diagnostics.AddRange(loadoutDiagnostics);
                 if (checkedInputs.Feasibility == SpecFeasibility.RejectedByCheckedRules ||
                     checkedCandidate.Feasibility == SpecFeasibility.RejectedByCheckedRules)
                     status = SpecConstraintStatus.ViolatesCheckedRules;
                 else
                 {
-                    if (diagnostics.Count > 0) status = SpecConstraintStatus.Undetermined;
+                    loadoutChecksComplete = loadoutDiagnostics.Length == 0;
+                    if (!loadoutChecksComplete) status = SpecConstraintStatus.Undetermined;
                     projected = SpecLoadout.Project(tables, snapshot, actor, after, includeDisplayPower: true);
                 }
             }
@@ -104,11 +107,20 @@ public static class SpecPreview
                 before.DeferredEffects.SequenceEqual(projected.DeferredEffects);
             if (projected is not null && !effectsUnchanged)
                 diagnostics.Add("gear-growth-deferred-effects-changed");
+            // The same opaque passive marker can stand for different effects at
+            // different breakthrough tiers. Equality of those markers is not enough.
+            var unresolvedTierPassive = transition.Candidate is { } grown && grown.Breakthrough != selected.Breakthrough &&
+                (tables.CombatPassives.Contains(identity.Id) ||
+                 (tables.EquipmentPassives.TryGetValue(identity.Id, out var tiers) && tiers.Length == 0));
+            if (unresolvedTierPassive)
+                diagnostics.Add("gear-growth-breakthrough-passive-not-resolved");
             var row = Row("equipment_growth", status switch {
                 SpecConstraintStatus.ViolatesCheckedRules => "RejectedByCheckedRules",
                 _ => status.ToString()
             }, projected, after, diagnostics);
-            rows.Add(row with { Growth = new(status == SpecConstraintStatus.ConformsToCheckedRules &&
+            // A concrete hypothetical loadout is enough for battle; an unverified
+            // transition to that loadout is not a missing combat input.
+            rows.Add(row with { Growth = new(loadoutChecksComplete && !unresolvedTierPassive &&
                 row.Complete && equipped.SnapshotProjection?.IsComplete == true && effectsUnchanged,
                 identity.Slot, equipmentGrowth.Reforge, transition.Candidate is { SingularityStep: 1 } &&
                     selected.SingularityStep == 0) });

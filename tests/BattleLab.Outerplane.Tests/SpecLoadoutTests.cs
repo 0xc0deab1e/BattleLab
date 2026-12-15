@@ -236,9 +236,13 @@ public sealed class SpecLoadoutTests
         Assert.That(snapshot.Items[201].Smelting, Is.EqualTo(5));
         Assert.That(snapshot.Items[201].SubOptions![0].Level, Is.EqualTo(2));
         Assert.That(snapshot.Items[201].SingularityStep, Is.Zero);
-        Assert.That(Run(new(null, 4, false, [])).Status, Is.EqualTo("Undetermined"));
-        Assert.That(Run(new(null, 4, false, [])).Growth?.BattleReady, Is.False);
-        Assert.That(Run(new(null, null, false, [new(5, 1)])).Status, Is.EqualTo("Undetermined"));
+        var combined = Run(new(10, 4, true, [new(1, 1)]));
+        Assert.That(combined.Growth?.BattleReady, Is.True);
+        Assert.That(combined.Growth?.Activated, Is.True);
+        Assert.That(combined.Status, Is.EqualTo("Undetermined"));
+        Assert.That(combined.Stats!["speed"], Is.EqualTo("113"));
+        Assert.That(Run(new(10, 4, true, [new(1, 1), new(2, 1)])).Growth?.BattleReady, Is.False);
+        Assert.That(Run(new(null, null, false, [new(5, 1)])).Growth?.BattleReady, Is.False);
     }
 
     [Test]
@@ -254,7 +258,36 @@ public sealed class SpecLoadoutTests
         Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-deferred-effects-changed"));
     }
 
-    private static StaticData OrdinaryTables()
+    [TestCase("known", true)]
+    [TestCase("changed", false)]
+    [TestCase("opaque", false)]
+    [TestCase("missing", false)]
+    public void BreakthroughKeepsTransitionUncertaintySeparateFromBattleReadiness(string passive, bool ready)
+    {
+        var t = OrdinaryTables(passive);
+        var snapshot = Fixture.Account(t, Fixture.Character(0, 1, 200), [Fixture.Item(201, 201, 0, main: [11])]);
+        var item = snapshot.Items[201];
+        var preview = SpecPreview.Compare(t, snapshot, 1, item.Id, equipmentGrowth: new(null, 4, false, []));
+        var candidate = preview.Rows.Single(row => row.Kind == "equipment_growth");
+        Assert.That(candidate.Status, Is.EqualTo("Undetermined"));
+        Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-breakthrough-transition-not-established"));
+        Assert.That(candidate.Growth?.BattleReady, Is.EqualTo(ready));
+        if (ready)
+        {
+            var baseline = preview.Rows.Single(row => row.Kind == "equipped").Stats!;
+            Assert.That(int.Parse(candidate.Stats!["attack"]) - int.Parse(baseline["attack"]), Is.EqualTo(11));
+        }
+        if (passive == "changed") Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-deferred-effects-changed"));
+        if (passive == "opaque") Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-breakthrough-passive-not-resolved"));
+        if (passive == "missing") Assert.That(candidate.Diagnostics, Does.Contain("missing-equipment-passive-tier"));
+        Assert.That(snapshot.Items[201].Breakthrough, Is.Zero);
+        var invalid = SpecPreview.Compare(t, snapshot, 1, item.Id, equipmentGrowth: new(null, 5, false, []))
+            .Rows.Single(row => row.Kind == "equipment_growth");
+        Assert.That(invalid.Status, Is.EqualTo("RejectedByCheckedRules"));
+        Assert.That(invalid.Growth?.BattleReady, Is.False);
+    }
+
+    private static StaticData OrdinaryTables(string passive = "known")
     {
         var files = Fixture.Input();
         files["equipment.json"] = """{"201":{"slot":"weapon","grade":"unique","star":6}}""";
@@ -265,6 +298,12 @@ public sealed class SpecLoadoutTests
             files["options.json"].TrimStart()[1..];
         files["stat-keys.json"] = """{"ST_PIERCE":{"add":{"key":"pen","percent":true}},"ST_DEF":{"add":{"key":"def"}},"ST_HP":{"add":{"key":"hp"}},""" +
             files["stat-keys.json"].TrimStart()[1..];
+        if (passive == "changed")
+            files["equipment-passives.json"] = """{"201":{"statsByTier":[[],[],[],[],[{"st":"ST_KILL_AP","ap":"add","v":3}]]}}""";
+        if (passive == "opaque")
+            files["multi-tier-passives.json"] = """{"201":{}}""";
+        if (passive == "missing")
+            files["equipment-passives.json"] = """{"201":{"statsByTier":[[],[],[],[]]}}""";
         return StaticImport.Read(files.GetValueOrDefault, Fixture.Version).Value!;
     }
 }

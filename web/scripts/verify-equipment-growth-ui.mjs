@@ -141,6 +141,13 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
             assert.deepEqual([baseGoal.successPaths, highAttackGoal.successPaths, fastGoal.successPaths], [0, 0, 1]);
             console.log(JSON.stringify({ speed: [baseSpeed, fastSpeed], foeSpeed: baseSpeed + 1,
                 successfulPaths: [baseGoal.successPaths, highAttackGoal.successPaths, fastGoal.successPaths] }));
+            const breakthroughInput = { ...input, specPreview: { ...input.specPreview, equipmentGrowth: { breakthrough: 4 } } };
+            const breakthrough = await native(breakthroughInput);
+            assert(breakthrough.ok, JSON.stringify(breakthrough.error));
+            const tier = breakthrough.data.specPreview.rows.find(x => x.kind === 'equipment_growth');
+            assert.equal(tier.status, 'Undetermined');
+            assert.equal(tier.growth.battleReady, true);
+            assert.equal(tier.stats.attack, '152');
             if (verifyParity) {
                 const parity = await page.evaluate(async input => {
                     const { WasmExecutionClient, ServerExecutionClient, compareExecution, comparableResponse } =
@@ -151,16 +158,25 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
                         return { equal: result.equal, results: result.outcomes.map(x => x.reply ? comparableResponse(x.reply.response) : x.transportError),
                             labels: result.outcomes.map(x => x.location) };
                     } finally { await server.close(); await wasm.close(); }
-                }, input);
+                }, breakthroughInput);
                 assert.equal(parity.equal, true, JSON.stringify(parity));
                 const comparable = await page.evaluate(async response =>
-                    (await import('/src/execution/client.ts')).comparableResponse(response), expected);
+                    (await import('/src/execution/client.ts')).comparableResponse(response), breakthrough);
                 assert.deepEqual(parity.results, [comparable, comparable]);
             }
         }
         await button('전투 비교로 보내기', candidate).click();
         assert.equal(await dsl(), initialDsl);
         await button('장비 성장 후보 대안에 담기', comparison).click();
+        await field('장비 성장 목표 강화', spec).fill('');
+        await field('장비 성장 목표 돌파', spec).fill('4');
+        await button('계정과 가상 스펙 비교', spec).click();
+        await candidate.getByText(/공격력 141 → 152/).waitFor();
+        await candidate.getByText('돌파 도달 경로 미확인', { exact: true }).waitFor();
+        await button('전투 비교로 보내기', candidate).click();
+        await button('장비 성장 후보 대안에 담기', comparison).click();
+        assert.equal(await dsl(), initialDsl);
+        assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
         await button('같은 조건으로 전투 비교', comparison).click();
         const results = comparison.getByRole('region', { name: '성장 전투 비교 결과' });
         const before = results.locator('tbody tr').nth(0), after = results.locator('tbody tr').nth(1);
@@ -168,10 +184,12 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         const hpLost = async row => Number((await row.locator('td').nth(1).innerText()).replaceAll(',', ''));
         const initialDamage = await hpLost(before), grownDamage = await hpLost(after);
         // Settled HP loss from the same recorded S2 and Seed, not an inferred damage gain.
-        assert.deepEqual([initialDamage, grownDamage], [282, 602]);
-        await button('기준과 A/B 비교', after).click();
+        const breakthroughRow = results.locator('tbody tr').nth(2);
+        const breakthroughDamage = await hpLost(breakthroughRow);
+        assert.deepEqual([initialDamage, grownDamage, breakthroughDamage], [282, 602, 304]);
+        await button('기준과 A/B 비교', breakthroughRow).click();
         await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
-        console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage], requestParity: Boolean(sent && verifyParity) }));
+        console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], requestParity: Boolean(sent && verifyParity) }));
     } finally { await page.close(); }
 }
 
