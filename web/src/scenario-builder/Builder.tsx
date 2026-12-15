@@ -8,6 +8,8 @@ import { LibraryPicker } from '../content-library/Picker';
 import { draftSchema, emptyDraft, emptyParticipant, generateFighter, generateScenario, ownedParticipant, statFields, type Draft, type Participant } from './draft';
 import { GoalAnalysis, type GoalRequest, type GoalResult, type GoalSheet, type AnalysisTool } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
+import { JointAnalysis } from './JointAnalysis';
+import type { JointOptimizationRequest, JointOptimizationResult } from '../contracts/protocol';
 import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
@@ -43,6 +45,7 @@ type Props = {
     compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
     openComparison: (value: Comparison) => void;
     invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
+    optimizeJoint: (request: JointOptimizationRequest) => Promise<JointOptimizationResult | undefined>;
     optimizeGear: (request: GearOptimizationRequest) => Promise<GearOptimizationResult | undefined>;
     optimizeParty: (request: PartyOptimizationRequest) => Promise<PartyOptimizationResult | undefined>;
     accountRequest: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
@@ -699,7 +702,9 @@ export function Builder(props: Props) {
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
-            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} display={goalLabels} documents={documents} busy={disabled}
+            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><JointAnalysis key={'joint:'+gearRevision} openAccount={openAccount} session={gearSession} goal={goal} display={goalLabels}
+                documents={documents} busy={disabled} browserOnlyBlocked={!!props.accountConsent} draft={draft} catalog={catalog} updateDraft={setDraft} run={props.optimizeJoint}
+                account={props.accountRequest} loadContent={loadPartyPresetContent}/><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} display={goalLabels} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
                     if (planSet) props.execute(planSet, 'batch', library);
