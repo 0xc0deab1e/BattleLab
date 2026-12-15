@@ -102,6 +102,8 @@ const factsSql = `
     select *, case when unknown = 0 then modeled end as total from facts order by id
 `;
 
+writeFileSync(join(directory, 'db01-facts.sql'), factsSql);
+
 function sqlite(rows, stem, flat, reference) {
     const file = stem + (flat ? '-flat.sqlite' : '-normalized.sqlite');
     if (existsSync(file)) throw new Error('Use a new output directory for each comparison.');

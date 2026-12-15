@@ -37,3 +37,16 @@ Windows 10, Ryzen 3 3200G, .NET 11 Release, Node 24.12.0, DuckDB 2.0.1에서 각
 | 편향 | 1,024 / 101,968 | 114.53 MB | 130.99 MB | 25.18 MB | 765 KB | 260.7 / 81.0 / 132.7 ms |
 
 1,024전 기본 입력에서 Delta는 상태를 76.20 MB에서 64.64 MB로 줄였고 전체 복원은 780.3 ms에서 741.3 ms로 줄었다. 32전에서는 복원 비용이 거의 같았다. Parquet 압축률에는 반복되는 합성 상태와 DSL의 영향이 크다. 더 작은 SQLite의 기동비용, 편향 입력에서 Parquet 조회 비용과 상태 복원 비용도 제품 적용 판단에 필요하다. PostgreSQL 서버 운영·동시성, 장기 보관 및 실제 콘텐츠 분포는 이 실행에서 실측하지 않았다. 제품 채택은 별도 결정이다.
+
+## F#에서 SQLite 집계 실행
+
+`db01-compare.mjs`가 출력 디렉터리에 보존한 `db01-facts.sql`을 두 방식에서 공통으로 호출한다. `BattleLab.StorageChecks`는 제품 서버와 같은 Microsoft.Data.Sqlite 11.0.0으로 정규화 DB를 읽기 전용으로 연다. 한 경로에서는 전투별 SQL 결과를 DataReader로 읽고 F#에서 합산한다. 다른 경로에서는 결과의 최종 집계도 SQLite가 수행하고 F#은 한 행을 읽는다. 승리, 정산 피해, 미산정 전투 수, probe 사용 조건부 승리 및 사망 상태 도달 수의 동치를 같은 DB에서 대조했다.
+
+```powershell
+$files = Get-ChildItem .local/db01-*/*-normalized.sqlite
+dotnet run --project benchmarks/BattleLab.StorageChecks -c Release -- ($files.FullName)
+```
+
+동일 연결에서 워밍업한 뒤 두 경로의 실행 순서를 번갈아 5회씩 측정했다. 측정값에는 명령 준비 및 DataReader 접근이 포함된다. 관리 할당량과 원시 시간은 [F# SQLite 측정](../benchmarks/results/db01-fsharp-sqlite.json)에 있다. 전투 단위의 DSL 해석과 기보 의미는 F#에서 유지하고, 기존 SQL 연산자의 조인과 최종 rollup을 적용할 때 전송 행 수가 줄어든다. 행별 후처리를 위해 결과가 필요한 호출에서는 SQLite 결과를 스트리밍하는 F# 집계가 전체 행 배열 저장을 피할 수 있다.
+
+기본 분포 1,024전에서 F# rollup과 SQLite rollup 중앙값은 각각 298.2 ms와 289.8 ms였다. 편향 분포에서는 282.5 ms와 283.5 ms였다. 두 분포에서 1,024전의 호출당 관리 할당량은 각각 약 76.9 KB와 4.4 KB였다. 같은 전투별 SQL 연산이 두 경로의 대부분을 차지하므로 이 차이를 다른 질의 형태나 PostgreSQL에 일반화할 수 없다.
