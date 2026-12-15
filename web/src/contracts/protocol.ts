@@ -417,6 +417,38 @@ const planBatch = z.object({
         generatedEvents: natural, reusedSubmissions: natural, reusedAdvances: natural
     })
 });
+const boundaryStrategy = z.enum(['uniform', 'adaptive']);
+const boundaryVariable = z.object({ actorId: z.string(), field: z.string(), skillId: z.string().optional(),
+    equipmentId: z.string().optional() }).and(z.union([
+    z.object({ values: z.array(z.number()).min(2).max(64) }),
+    z.object({ range: z.object({ start: z.number(), end: z.number(), step: z.number().positive() }) })
+]));
+export type BattleBoundaryRequest = Omit<Extract<InverseSearchRequest, { mode: 'seed' }>, 'op' | 'variables' | 'objective'>
+    & { op: 'find_battle_boundaries'; variable: z.infer<typeof boundaryVariable>; strategy?: z.infer<typeof boundaryStrategy> };
+const boundaryRange = z.object({ beforeIndex: z.int().nonnegative(), afterIndex: z.int().nonnegative() });
+const boundaryReplay = z.object({ events: z.array(eventSchema), state: stateSchema, damageCoverage, end: z.string(),
+    decisions: z.array(z.object({ actorId: z.string(), options: z.array(z.object({
+        skillId: z.string(), burstLevel: z.int(), available: z.boolean()
+    })) }))
+});
+const boundaryPoint = z.object({
+    index: z.int().nonnegative(), value: z.string(), complete: z.boolean(),
+    successLowerBound: rationalSchema, successUpperBound: rationalSchema,
+    samples: z.array(z.object({ seed: natural, goal: z.enum(['Yes', 'No', 'Unknown']), replay: boundaryReplay.nullable() }))
+});
+export const boundaryResult = z.object({
+    kind: z.literal('battle_boundaries'), engine: z.string(), strategy: boundaryStrategy,
+    grid: z.array(z.string()), evaluatedCount: z.int().nonnegative(), candidates: z.array(boundaryPoint),
+    boundaries: z.array(boundaryRange.extend({
+        provenOnGrid: z.boolean(), successDelta: rationalSchema.nullable(),
+        firstEventDifferences: z.array(z.object({ seed: natural, event: z.object({
+            index: z.int().nonnegative(), before: eventSchema.nullable(), after: eventSchema.nullable()
+        }).nullable() }))
+    })),
+    unresolved: z.array(boundaryRange), untested: z.array(z.int().nonnegative()), complete: z.boolean()
+});
+export type BattleBoundaryResult = z.infer<typeof boundaryResult>;
+
 type PlanAction = { actorId: string; skillId: string; targets: string[]; burstLevel?: number };
 
 const dataSchema = z.discriminatedUnion('kind', [
@@ -425,6 +457,7 @@ const dataSchema = z.discriminatedUnion('kind', [
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     opponentResult,
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
+    boundaryResult,
     z.object({ kind: z.literal('released') }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
     z.object({ kind: z.enum(['decision', 'input_required']), decisionId: handle, state: stateSchema,
@@ -461,6 +494,7 @@ export type Request =
     | GearOptimizationRequest
     | PartyOptimizationRequest
     | z.infer<typeof diagnosticRequest>
+    | BattleBoundaryRequest
     | z.infer<typeof analyzeConditionsSchema>
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }
