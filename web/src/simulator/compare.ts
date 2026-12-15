@@ -98,7 +98,7 @@ function eventKey({ value }: Indexed<Event>) {
         data.sourceId ?? status.sourceId, data.statusId ?? status.id, data.triggerId, data.effect, data.formulaId,
         object(data.consequence).kind]);
 }
-function split(run: Run) {
+function split(run: Holder) {
     const prelude: Indexed<Event>[] = [];
     const actions: { start: Indexed<Event>; events: Indexed<Event>[] }[] = [];
     for (const [index, value] of run.events.entries()) {
@@ -115,7 +115,7 @@ function pairEvents(pair: Pair<Indexed<Event>>): EventPair {
         !equal(stable(pair.left.value, true), stable(pair.right.value, true)) };
 }
 
-export function compare(left: Run, right: Run) {
+export function compare(left: Holder, right: Holder) {
     const a = split(left), b = split(right);
     const actions = align(a.actions, b.actions, item => actionKey(item.start.value));
     const prelude = align(a.prelude, b.prelude, eventKey);
@@ -158,7 +158,7 @@ export function compare(left: Run, right: Run) {
         inputs: inputDeltas(left, right), outcomes: { left: left.outcome, right: right.outcome } };
 }
 
-function inputDeltas(left: Run, right: Run): Delta[] {
+function inputDeltas(left: Holder, right: Holder): Delta[] {
     const a = new Map(left.documents.map(doc => [doc.file, doc.source]));
     const b = new Map(right.documents.map(doc => [doc.file, doc.source]));
     const diffs: Delta[] = [];

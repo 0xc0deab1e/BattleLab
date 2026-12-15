@@ -1,3 +1,4 @@
+import type { InverseProps } from './InverseAnalysis';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { maxDslDocuments, type Catalog, type Document, type GearOptimizationRequest, type GearOptimizationResult, type ImportRequest, type InverseSearchRequest, type InverseSearchResult, type OuterplaneImport, type PartyOptimizationRequest, type PartyOptimizationResult } from '../contracts/protocol';
@@ -44,6 +45,7 @@ type Props = {
     compareBatch: (documents: Document[]) => Promise<ComparisonBattle>;
     compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
     openComparison: (value: Comparison) => void;
+    battleBoundaries: InverseProps['boundaryRun'];
     invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
     optimizeJoint: (request: JointOptimizationRequest) => Promise<JointOptimizationResult | undefined>;
     optimizeGear: (request: GearOptimizationRequest) => Promise<GearOptimizationResult | undefined>;
@@ -714,7 +716,7 @@ export function Builder(props: Props) {
                     source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} loadPresetContent={loadPartyPresetContent} updateDraft={setDraft}
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
             </>}
-            inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
+            inverse={{ draft, boundaryRun: props.battleBoundaries, equipment: catalog?.equipment ?? [], units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
                 spec: specReport?.session === gearSession ? specReport : undefined,
                 runBattle: () => {
                     if (planSet) props.execute(planSet, 'batch', library);

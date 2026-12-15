@@ -71,7 +71,7 @@ function DamageTotals({ left, right }: { left: Run; right: Run }) {
     </details>;
 }
 
-function StateComparison({ title, points }: { title: string; points: Changed }) {
+export function StateComparison({ title, points }: { title: string; points: Changed }) {
     function boundary(point?: Checkpoint) {
         return point ? `${labels[point.kind] ?? point.kind} · 사건 ${Math.max(0, point.after)}건 이후` : '관측 없음';
     }
@@ -82,7 +82,7 @@ function StateComparison({ title, points }: { title: string; points: Changed }) 
             <p className="muted">양쪽의 상태가 없으므로 차이를 판정하지 않습니다.</p>}
     </details>;
 }
-function EventView({ item, brief = false }: { item?: { index: number; value: Event }; brief?: boolean }) {
+export function EventView({ item, brief = false }: { item?: { index: number; value: Event }; brief?: boolean }) {
     if (!item) return <span className="muted">—</span>;
     const action = actionOf(item.value);
     return <><span>#{item.index + 1} · {action
