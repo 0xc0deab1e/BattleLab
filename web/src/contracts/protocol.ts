@@ -189,6 +189,7 @@ const analysisMetric = z.discriminatedUnion('kind', [
 ]);
 type AnalysisExpression =
     | { kind: 'occurs'; event: z.infer<typeof analysisEvent> }
+    | { kind: 'action_prefix'; actions: { actorId: string; skillId: string }[] }
     | { kind: 'precedes'; first: z.infer<typeof occurrence>; last: z.infer<typeof occurrence> }
     | { kind: 'compare'; metric: z.infer<typeof analysisMetric>; operator: 'eq' | 'lt' | 'lte' | 'gt' | 'gte';
         value: number | z.infer<typeof rationalSchema> }
@@ -196,6 +197,7 @@ type AnalysisExpression =
     | { kind: 'not'; item: AnalysisExpression };
 const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('occurs'), event: analysisEvent }),
+    z.object({ kind: z.literal('action_prefix'), actions: z.array(z.object({ actorId: z.string(), skillId: z.string() })).min(1).max(32) }),
     z.object({ kind: z.literal('precedes'), first: occurrence, last: occurrence }),
     z.object({ kind: z.literal('compare'), metric: analysisMetric, operator: z.enum(['eq', 'lt', 'lte', 'gt', 'gte']),
         value: z.union([z.number(), rationalSchema]) }),
@@ -209,6 +211,7 @@ export const analyzeConditionsSchema = z.object({
     horizon: z.object({ maxDepth: z.int().min(0).max(250) }),
     budget: z.object({ maxNodes: z.int().positive().optional(), maxAttempts: z.int().positive().optional(),
         maxSplits: z.int().nonnegative().optional() }).optional(),
+    conditionResult: z.literal('goal_only').optional(),
     goals: z.array(namedCondition).min(1).max(16), constraints: z.array(namedCondition).max(16).optional()
 });
 export const analysisConditionsResult = analysisDiagnostics.extend({
@@ -219,7 +222,9 @@ export const analysisConditionsResult = analysisDiagnostics.extend({
             failurePaths: z.int(), indeterminatePaths: z.int(), constraintExcludedPaths: z.int(), noValidActionPaths: z.int() }),
         z.object({ complete: z.boolean(), determinate: z.boolean(), success: rationalSchema, failure: rationalSchema, total: rationalSchema,
             unexplored: rationalSchema, error: rationalSchema, policyRejected: rationalSchema, constraintExcluded: rationalSchema,
-            indeterminate: rationalSchema, successLowerBound: rationalSchema, successUpperBound: rationalSchema })
+            indeterminate: rationalSchema, successLowerBound: rationalSchema, successUpperBound: rationalSchema,
+            stoppedMass: rationalSchema.optional(), attempts: natural.optional(), splits: natural.optional(),
+            choiceNodes: natural.optional(), settledTurns: natural.optional(), settledEvents: natural.optional() })
     ])
 });
 const inverseChoice = z.object({ skillId: z.string(), burstLevel: z.int().min(0).max(3), targets: z.array(z.string()) });
@@ -239,7 +244,7 @@ const inverseVariable = z.intersection(
         z.object({ range: z.object({ start: z.number(), end: z.number(), step: z.number().positive() }) })
     ]))
 );
-const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true }).extend({
+const inverseBase = analyzeConditionsSchema.omit({ op: true, mode: true, budget: true, conditionResult: true }).extend({
     op: z.literal('inverse_search'),
     variables: z.array(inverseVariable).min(1).max(6),
     minSuccess: z.union([z.number(), rationalSchema]),

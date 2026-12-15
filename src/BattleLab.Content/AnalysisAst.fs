@@ -69,6 +69,7 @@ type ConditionExpr =
     | Occurs of EventPattern
     | Compare of MetricExpr * CountComparison
     | CompareValues of MetricExpr * NumericComparison * threshold: Rational
+    | ActionPrefix of (string * string) list
     | Precedes of first: EventOccurrence * last: EventOccurrence
     | And of ConditionExpr list
     | Or of ConditionExpr list
@@ -165,6 +166,14 @@ module AnalysisAst =
 
     let private verdict passed = if passed then Verdict.Yes else Verdict.No
 
+    let rec private proveActionPrefix expected actions =
+        match expected, actions with
+        | [], _ -> Some Verdict.Yes
+        | _, [] -> None
+        | (actor, skill) :: rest, (choice: SearchAction) :: remaining ->
+            if actor = choice.ActorId && skill = choice.Choice.SkillId then proveActionPrefix rest remaining
+            else Some Verdict.No
+
     let rec assess expression (context: EvaluationContext) =
         let compareValue metric comparison (threshold: Rational) =
             match tryValue metric context with
@@ -179,6 +188,7 @@ module AnalysisAst =
                     | NumericComparison.Greater -> order > 0
                     | NumericComparison.GreaterOrEqual -> order >= 0)
         match expression with
+        | ConditionExpr.ActionPrefix expected -> defaultArg (proveActionPrefix expected context.Actions) Verdict.No
         | ConditionExpr.Occurs pattern -> context.Events |> List.exists (matchesEvent pattern) |> verdict
         | ConditionExpr.Precedes(first, last) ->
             match occurrenceIndex first context.Events, occurrenceIndex last context.Events with
@@ -213,6 +223,77 @@ module AnalysisAst =
             | Verdict.Yes -> Verdict.No
             | Verdict.No -> Verdict.Yes
             | Verdict.Unknown -> Verdict.Unknown
+
+    /// A proof holds for every extension of this settled checkpoint's event list.
+    let rec proveFinal expression (context: EvaluationContext) =
+        let proveCount metric range operator threshold =
+            let closed =
+                match range with
+                | EventRange.BeforeFirst pattern -> List.exists (matchesEvent pattern) context.Events
+                | EventRange.Before anchor -> (occurrenceIndex anchor context.Events).IsSome
+                | EventRange.Between(first, last) ->
+                    (occurrenceIndex first context.Events).IsSome && (occurrenceIndex last context.Events).IsSome
+                | _ -> false
+            if closed then Some(assess expression context)
+            else
+                match tryValue metric context with
+                | None -> None
+                | Some count ->
+                    let order = Rational.compare count threshold
+                    match operator with
+                    | NumericComparison.Equal when order > 0 -> Some Verdict.No
+                    | NumericComparison.Less when order >= 0 -> Some Verdict.No
+                    | NumericComparison.LessOrEqual when order > 0 -> Some Verdict.No
+                    | NumericComparison.Greater when order > 0 -> Some Verdict.Yes
+                    | NumericComparison.GreaterOrEqual when order >= 0 -> Some Verdict.Yes
+                    | _ -> None
+        let combine decisive neutral conditions =
+            let rec loop allKnown = function
+                | [] -> if allKnown then Some neutral else None
+                | condition :: rest ->
+                    match proveFinal condition context with
+                    | Some value when value = decisive -> Some decisive
+                    | Some value when value = neutral -> loop allKnown rest
+                    | _ -> loop false rest
+            loop true conditions
+        match expression with
+        | ConditionExpr.ActionPrefix expected -> proveActionPrefix expected context.Actions
+        | ConditionExpr.Occurs pattern when List.exists (matchesEvent pattern) context.Events -> Some Verdict.Yes
+        | ConditionExpr.Precedes(first, last) ->
+            occurrenceIndex last context.Events |> Option.map (fun latest ->
+                occurrenceIndex first context.Events |> Option.exists (fun earliest -> earliest < latest) |> verdict)
+        | ConditionExpr.Compare((MetricExpr.Count(_, range) as metric), comparison) ->
+            let operator, threshold =
+                match comparison with
+                | CountComparison.Exactly limit -> NumericComparison.Equal, limit
+                | CountComparison.AtLeast limit -> NumericComparison.GreaterOrEqual, limit
+                | CountComparison.AtMost limit -> NumericComparison.LessOrEqual, limit
+            proveCount metric range operator (Rational.ofInt threshold)
+        | ConditionExpr.CompareValues((MetricExpr.Count(_, range) as metric), operator, threshold) ->
+            proveCount metric range operator threshold
+        | ConditionExpr.And conditions -> combine Verdict.No Verdict.Yes conditions
+        | ConditionExpr.Or conditions -> combine Verdict.Yes Verdict.No conditions
+        | ConditionExpr.Not condition ->
+            proveFinal condition context |> Option.map (function
+                | Verdict.Yes -> Verdict.No | Verdict.No -> Verdict.Yes | Verdict.Unknown -> Verdict.Unknown)
+        | _ -> None
+
+    let canProveFinal expression =
+        let rec possible = function
+            | ConditionExpr.Occurs _ -> true, false
+            | ConditionExpr.Precedes _ | ConditionExpr.ActionPrefix _
+            | ConditionExpr.Compare(MetricExpr.Count _, _)
+            | ConditionExpr.CompareValues(MetricExpr.Count _, _, _) -> true, true
+            | ConditionExpr.And operands ->
+                let children = List.map possible operands
+                List.forall fst children, List.exists snd children
+            | ConditionExpr.Or operands ->
+                let children = List.map possible operands
+                List.exists fst children, List.forall snd children
+            | ConditionExpr.Not operand -> let yes, no = possible operand in no, yes
+            | _ -> false, false
+        let yes, no = possible expression
+        yes || no
 
     let toPredicate expression : Predicate = fun context -> assess expression context = Verdict.Yes
 
@@ -257,6 +338,7 @@ module AnalysisAst =
     let findUsing settings retainMatches scope inWindow expression limits start =
         Analysis.findAssessed settings retainMatches (assessHistory scope inWindow expression) limits start
 
-    let checkpointAfter occurrence history =
-        Analysis.checkpoints history
-        |> Seq.tryFind (fun context -> (occurrenceIndex occurrence context.Events).IsSome)
+    let checkpointAfterIn occurrence (checkpoints: seq<EvaluationContext>) =
+        checkpoints |> Seq.tryFind (fun context -> (occurrenceIndex occurrence context.Events).IsSome)
+
+    let checkpointAfter occurrence history = checkpointAfterIn occurrence (Analysis.checkpoints history)

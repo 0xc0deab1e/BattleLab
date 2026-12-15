@@ -77,7 +77,7 @@ module Predicate =
 
 [<RequireQualifiedAccess>]
 module Analysis =
-    let checkpoints (history: SearchHistory) = seq {
+    let private contexts prior terminal checkpoints = seq {
         let rec collect actions events = function
             | [] -> Seq.empty
             | (checkpoint: SearchCheckpoint) :: rest -> seq {
@@ -85,14 +85,26 @@ module Analysis =
                 let events = List.fold (fun prior event -> event :: prior) events checkpoint.Events
                 yield
                     { State = checkpoint.State; Time = checkpoint.Time; Actions = List.rev actions; Events = List.rev events
-                      PriorHistory = history.Prior
+                      PriorHistory = prior
                       Depth = checkpoint.Depth; TurnsConsumed = checkpoint.TurnsConsumed
                       Outcome = Battle.outcome checkpoint.State
-                      End = if rest.IsEmpty then Some history.Path.End else None }
+                      End = if rest.IsEmpty then terminal else None }
                 yield! collect actions events rest
               }
-        yield! collect [] [] history.Checkpoints
+        yield! collect [] [] checkpoints
     }
+
+    let checkpoints (history: SearchHistory) =
+        contexts history.Prior (Some history.Path.End) history.Checkpoints
+
+    let prefixCheckpoints prior checkpoints = contexts prior None checkpoints
+
+    let prefixContext prior (checkpoints: SearchCheckpoint list) =
+        let last = List.last checkpoints
+        { State = last.State; Time = last.Time; Depth = last.Depth; TurnsConsumed = last.TurnsConsumed
+          Actions = List.choose (fun (point: SearchCheckpoint) -> point.Choice) checkpoints
+          Events = List.collect (fun (point: SearchCheckpoint) -> point.Events) checkpoints
+          Outcome = Battle.outcome last.State; PriorHistory = prior; End = None }
 
     let internal finalContext (history: SearchHistory) =
         let last = List.tryLast history.Checkpoints

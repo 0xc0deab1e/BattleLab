@@ -180,6 +180,13 @@ module internal AnalysisProtocol =
         | "occurs" ->
             let event = pattern row["event"]
             ConditionExpr.Occurs event, [event]
+        | "action_prefix" ->
+            let actions =
+                rows "actions" 1 32 row |> List.map (fun node ->
+                    let action = objectValue node
+                    text "actorId" action, text "skillId" action)
+            ConditionExpr.ActionPrefix actions, (actions |> List.map (fun (actor, skill) ->
+                EventPattern.SkillUsed(actor, Some skill, Some Selected)))
         | "precedes" ->
             let first, last = occurrence row["first"], occurrence row["last"]
             ConditionExpr.Precedes(first, last), [first.Pattern; last.Pattern]
@@ -194,7 +201,11 @@ module internal AnalysisProtocol =
             ConditionExpr.Not operand, related
         | _ -> invalid "Unknown analysis condition."
 
-    let private condition node : DiagnosticCondition =
+    type private ProofInput =
+        { Last: Lazy<EvaluationContext>
+          Points: Lazy<EvaluationContext array> }
+
+    let private conditionAndProof node =
         let row = objectValue node
         let ast, related = expression row["condition"]
         let scope =
@@ -203,19 +214,32 @@ module internal AnalysisProtocol =
             | Some "ever" -> EvaluationScope.Ever
             | Some "always" -> EvaluationScope.Always
             | _ -> invalid "Unknown analysis scope."
-        let assess, related =
+        let assess, related, proof =
             match row["checkpointAfter"] with
-            | null -> (AnalysisAst.assessHistory scope (fun _ -> true) ast >> fst), related
+            | null ->
+                let proof =
+                    match scope with
+                    | EvaluationScope.Final when AnalysisAst.canProveFinal ast ->
+                        Some(fun input -> AnalysisAst.proveFinal ast input.Last.Value)
+                    | EvaluationScope.Final -> None
+                    | EvaluationScope.Ever | EvaluationScope.Always ->
+                        let decisive = if scope = EvaluationScope.Ever then Verdict.Yes else Verdict.No
+                        Some(fun input ->
+                            if Array.exists (fun point -> AnalysisAst.assess ast point = decisive) input.Points.Value then Some decisive
+                            else None)
+                (AnalysisAst.assessHistory scope (fun _ -> true) ast >> fst), related, proof
             | node when row["scope"] = null ->
                 let anchor = occurrence node
                 let assess history =
                     AnalysisAst.checkpointAfter anchor history
                     |> Option.map (AnalysisAst.assess ast)
                     |> Option.defaultValue Verdict.Unknown
-                assess, anchor.Pattern :: related
+                let proof input =
+                    AnalysisAst.checkpointAfterIn anchor input.Points.Value |> Option.map (AnalysisAst.assess ast)
+                assess, anchor.Pattern :: related, Some proof
             | _ -> invalid "Use scope or checkpointAfter."
         { Name = text "name" row; Assess = assess
-          Related = fun event -> related |> List.exists (fun pattern -> AnalysisAst.matchesEvent pattern event) }
+          Related = fun event -> related |> List.exists (fun pattern -> AnalysisAst.matchesEvent pattern event) }, proof
 
     let private assessAll conditions history =
         let verdicts = conditions |> List.map (fun condition -> condition.Assess history)
@@ -223,16 +247,43 @@ module internal AnalysisProtocol =
         elif List.contains Verdict.Unknown verdicts then Verdict.Unknown
         else Verdict.Yes
 
-    let private readConditions request =
-        let goals = rows "goals" 1 16 request |> List.map condition
+    let private readConditionsAndProofs request =
+        let goals = rows "goals" 1 16 request |> List.map conditionAndProof
         let constraints =
-            if request["constraints"] = null then [] else rows "constraints" 0 16 request |> List.map condition
-        let names = goals @ constraints |> List.map _.Name
+            if request["constraints"] = null then [] else rows "constraints" 0 16 request |> List.map conditionAndProof
+        let names = goals @ constraints |> List.map (fst >> _.Name)
         if List.distinct names <> names then invalid "Analysis condition names must be distinct."
         goals, constraints
 
+    let private readConditions request =
+        let goals, constraints = readConditionsAndProofs request
+        List.map fst goals, List.map fst constraints
+
+    let private prefixDecision goals constraints =
+        let collect proofs =
+            if List.forall Option.isSome proofs then Some(List.choose id proofs) else None
+        match collect goals, collect constraints with
+        | Some goalProofs, Some constraintProofs ->
+            Some(fun prior checkpoints ->
+                let input =
+                    { Last = lazy (Analysis.prefixContext prior checkpoints)
+                      Points = lazy (Analysis.prefixCheckpoints prior checkpoints |> Seq.toArray) }
+                let assess proofs =
+                    let verdicts = List.map (fun prove -> prove input) proofs
+                    if List.exists Option.isNone verdicts then None
+                    elif List.contains (Some Verdict.No) verdicts then Some Verdict.No
+                    elif List.contains (Some Verdict.Unknown) verdicts then Some Verdict.Unknown
+                    else Some Verdict.Yes
+                match assess goalProofs, assess constraintProofs with
+                | Some goal, Some eligibility -> Some(eligibility, goal)
+                | _ -> None)
+        | _ -> None
+
     let run engineVersion (scenario: Scenario) (request: JsonObject) =
-        let goals, constraints = readConditions request
+        let namedGoals, namedConstraints = readConditionsAndProofs request
+        let goals, constraints = List.map fst namedGoals, List.map fst namedConstraints
+        let detail = optional "conditionResult" text request
+        if detail |> Option.exists (fun value -> value <> "goal_only") then invalid "Unknown conditionResult."
         let horizon = objectValue request["horizon"]
         let cap =
             if request["budget"] = null then JsonObject()
@@ -261,6 +312,24 @@ module internal AnalysisProtocol =
                                     "constraintExcludedPaths",Projection.intNode result.ConstraintExcludedPaths
                                     "noValidActionPaths",Projection.intNode result.NoValidActionPaths])
                 result.Counterexamples
+        | "exact" when detail = Some "goal_only" ->
+            let caps = { MaxAttempts = Some(budget "maxAttempts" 1 50000 5000)
+                         MaxSplits = Some(budget "maxSplits" 0 5000 128) }
+            let decide = prefixDecision (List.map snd namedGoals) (List.map snd namedConstraints)
+            let report =
+                ExactAnalysis.runGoalOnly decide (assessAll constraints) (fun history -> assessAll goals history, None)
+                    settings (fun view -> Seq.tryHead view.Choices) limits caps scenario |> unwrap
+            let count value = Projection.str (string value)
+            output (Projection.obj [
+                "complete",Projection.flag report.Complete; "determinate",Projection.flag report.Determinate
+                "success",Projection.rational report.Success; "failure",Projection.rational report.Failure
+                "indeterminate",Projection.rational report.Indeterminate; "total",Projection.rational report.Total
+                "unexplored",Projection.rational report.Unexplored; "error",Projection.rational report.Error
+                "policyRejected",Projection.rational report.PolicyRejected; "constraintExcluded",Projection.rational report.ConstraintExcluded
+                "successLowerBound",Projection.rational report.Lower; "successUpperBound",Projection.rational report.Upper
+                "stoppedMass",Projection.rational report.StoppedMass; "attempts",count report.Attempts
+                "splits",count report.Splits; "choiceNodes",count report.ChoiceNodes
+                "settledTurns",count report.SettledTurns; "settledEvents",count report.SettledEvents ]) []
         | "exact" ->
             let configured : Constraint =
                 { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
