@@ -289,6 +289,12 @@ def changed(before, after, path=()):
                 yield (*path, key), before[key], None
             else:
                 yield from changed(before[key], after[key], (*path, key))
+    elif (path and path[-1] == "burstAP" and type(before) is list and type(after) is list
+          and len(before) == len(after) == 3 and all(type(value) is int for value in before + after)):
+        # The fixed three-slot cost vector has explicit ordered identities.
+        for index, (old, new) in enumerate(zip(before, after)):
+            if old != new:
+                yield (*path, str(index)), old, new
     elif type(before) is not type(after) or before != after or (
             isinstance(before, list) and json.dumps(before, sort_keys=True) != json.dumps(after, sort_keys=True)):
         # Arrays carry order (hits, DSL-sensitive effects). Never sort or align them heuristically.
@@ -320,7 +326,7 @@ def category(table, path, row):
         return "effect"
     if table in {"optionGroups", "specialGroups", "enchant", "breakLimits", "singularity", "artifacts"}:
         return "equipment-effect"
-    if path and path[-1] == "burstAP":
+    if "burstAP" in path:
         return "burst"
     return "manual"
 
@@ -426,6 +432,7 @@ def main(argv=None):
                         help="BattleLab checkout used for content lookup and optional guarded worktree update")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--plan", action="store_true", help="show a guarded DSL patch without modifying files")
+    mode.add_argument("--suggest-bindings", action="store_true", help="propose review-only mappings against the before snapshot; never apply them")
     mode.add_argument("--apply", action="store_true", help="apply only approved scalar bindings to the worktree")
     args = parser.parse_args(argv)
     try:
@@ -433,14 +440,18 @@ def main(argv=None):
         repo = args.repo.resolve()
         mapping = content_index(repo)
         output = report(old, new, mapping)
-        if args.plan or args.apply:
+        if args.plan or args.apply or args.suggest_bindings:
             from outerplane_static_update import refresh
             import subprocess
             rules, _ = load_json(repo / "scripts/outerplane-static-bindings.json")
             require(rules.get("schema") == 1 and isinstance(rules.get("bindings"), list),
                     "bindings", "unsupported binding schema")
             try:
-                output["refresh"] = refresh(repo, old, new, output, mapping, rules["bindings"], args.apply)
+                if args.suggest_bindings:
+                    from outerplane_binding_candidates import proposals
+                    output["bindingProposals"] = proposals(repo, old, mapping, rules["bindings"])
+                else:
+                    output["refresh"] = refresh(repo, old, new, output, mapping, rules["bindings"], args.apply)
             except (subprocess.CalledProcessError, KeyError, TypeError, ValueError) as exc:
                 raise SourceError(f"static refresh refused: {exc}") from exc
             output["notice"] = "Review unmapped changes and run the reported CI bundles before committing."
