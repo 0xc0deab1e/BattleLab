@@ -1141,6 +1141,7 @@ try {
     await verifyInverseUi(browser, url, native);
     console.log('Chromium goal analysis workflow and Native replay verified');
     await verifyGearUi(browser, url, native);
+    await (await import('./verify-joint-ui.mjs')).verifyJointUi(browser, url);
     await verifyStatComparison(browser, url, native);
 
     console.log(JSON.stringify({
