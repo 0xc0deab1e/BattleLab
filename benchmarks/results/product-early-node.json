@@ -1,0 +1,1166 @@
+{
+  "node": "v24.12.0",
+  "platform": "win32",
+  "records": [
+    {
+      "id": "proof-random-success",
+      "detailed": [
+        {
+          "roundTripMs": 18.019699999999943,
+          "runtimeMs": 17.575,
+          "analysisMs": 17.1173,
+          "bytes": 4722
+        },
+        {
+          "roundTripMs": 20.048000000000002,
+          "runtimeMs": 19.4435,
+          "analysisMs": 18.7321,
+          "bytes": 4723
+        },
+        {
+          "roundTripMs": 22.07249999999999,
+          "runtimeMs": 21.4798,
+          "analysisMs": 21.1157,
+          "bytes": 4723
+        },
+        {
+          "roundTripMs": 21.863699999999994,
+          "runtimeMs": 21.3894,
+          "analysisMs": 20.8503,
+          "bytes": 4722
+        },
+        {
+          "roundTripMs": 21.916799999999967,
+          "runtimeMs": 21.489,
+          "analysisMs": 21.0395,
+          "bytes": 4722
+        },
+        {
+          "roundTripMs": 19.136300000000006,
+          "runtimeMs": 18.7028,
+          "analysisMs": 18.3035,
+          "bytes": 4722
+        },
+        {
+          "roundTripMs": 18.94259999999997,
+          "runtimeMs": 18.5292,
+          "analysisMs": 18.0789,
+          "bytes": 4722
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 8.754699999999957,
+          "runtimeMs": 8.3451,
+          "analysisMs": 7.9828,
+          "bytes": 1848
+        },
+        {
+          "roundTripMs": 8.32370000000003,
+          "runtimeMs": 7.883,
+          "analysisMs": 7.5131,
+          "bytes": 1847
+        },
+        {
+          "roundTripMs": 15.006799999999998,
+          "runtimeMs": 14.5608,
+          "analysisMs": 14.1603,
+          "bytes": 1850
+        },
+        {
+          "roundTripMs": 11.123899999999935,
+          "runtimeMs": 10.7757,
+          "analysisMs": 10.3035,
+          "bytes": 1850
+        },
+        {
+          "roundTripMs": 8.984800000000064,
+          "runtimeMs": 8.6393,
+          "analysisMs": 8.2017,
+          "bytes": 1848
+        },
+        {
+          "roundTripMs": 9.766300000000001,
+          "runtimeMs": 9.4484,
+          "analysisMs": 9.0506,
+          "bytes": 1848
+        },
+        {
+          "roundTripMs": 8.964699999999993,
+          "runtimeMs": 8.635,
+          "analysisMs": 8.2139,
+          "bytes": 1847
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "failure": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "stoppedMass": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "attempts": "161",
+        "splits": "32",
+        "choiceNodes": "33",
+        "settledTurns": "64",
+        "settledEvents": "610"
+      },
+      "detailedWitnesses": 1
+    },
+    {
+      "id": "proof-reversed-order",
+      "detailed": [
+        {
+          "roundTripMs": 19.686800000000176,
+          "runtimeMs": 19.226,
+          "analysisMs": 18.8858,
+          "bytes": 6552
+        },
+        {
+          "roundTripMs": 18.37130000000002,
+          "runtimeMs": 17.9241,
+          "analysisMs": 17.5173,
+          "bytes": 6553
+        },
+        {
+          "roundTripMs": 18.94640000000004,
+          "runtimeMs": 18.456,
+          "analysisMs": 18.1103,
+          "bytes": 6552
+        },
+        {
+          "roundTripMs": 20.448799999999892,
+          "runtimeMs": 19.9882,
+          "analysisMs": 19.5505,
+          "bytes": 6553
+        },
+        {
+          "roundTripMs": 18.53379999999993,
+          "runtimeMs": 18.0745,
+          "analysisMs": 17.7346,
+          "bytes": 6553
+        },
+        {
+          "roundTripMs": 20.9217000000001,
+          "runtimeMs": 20.4594,
+          "analysisMs": 19.9756,
+          "bytes": 6553
+        },
+        {
+          "roundTripMs": 22.524700000000166,
+          "runtimeMs": 22.0629,
+          "analysisMs": 21.5914,
+          "bytes": 6553
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 1.253500000000031,
+          "runtimeMs": 0.9682,
+          "analysisMs": 0.552,
+          "bytes": 1991
+        },
+        {
+          "roundTripMs": 1.0880000000001928,
+          "runtimeMs": 0.8317,
+          "analysisMs": 0.4496,
+          "bytes": 1994
+        },
+        {
+          "roundTripMs": 1.9190000000000964,
+          "runtimeMs": 1.3706,
+          "analysisMs": 0.8779,
+          "bytes": 1994
+        },
+        {
+          "roundTripMs": 1.0860999999999876,
+          "runtimeMs": 0.8334,
+          "analysisMs": 0.4576,
+          "bytes": 1994
+        },
+        {
+          "roundTripMs": 1.2030999999999494,
+          "runtimeMs": 0.9139,
+          "analysisMs": 0.5406,
+          "bytes": 1994
+        },
+        {
+          "roundTripMs": 1.391300000000001,
+          "runtimeMs": 1.1009,
+          "analysisMs": 0.5728,
+          "bytes": 1994
+        },
+        {
+          "roundTripMs": 1.0916999999999462,
+          "runtimeMs": 0.8376,
+          "analysisMs": 0.4628,
+          "bytes": 1994
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "failure": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "stoppedMass": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "attempts": "6",
+        "splits": "1",
+        "choiceNodes": "2",
+        "settledTurns": "2",
+        "settledEvents": "21"
+      },
+      "detailedWitnesses": 1
+    },
+    {
+      "id": "proof-prefix-mismatch",
+      "detailed": [
+        {
+          "roundTripMs": 18.497499999999945,
+          "runtimeMs": 18.0866,
+          "analysisMs": 17.7453,
+          "bytes": 6109
+        },
+        {
+          "roundTripMs": 16.48109999999997,
+          "runtimeMs": 16.0439,
+          "analysisMs": 15.6845,
+          "bytes": 6109
+        },
+        {
+          "roundTripMs": 21.183699999999817,
+          "runtimeMs": 20.7723,
+          "analysisMs": 20.4316,
+          "bytes": 6109
+        },
+        {
+          "roundTripMs": 18.870200000000068,
+          "runtimeMs": 18.3131,
+          "analysisMs": 17.9506,
+          "bytes": 6109
+        },
+        {
+          "roundTripMs": 18.28539999999998,
+          "runtimeMs": 17.812,
+          "analysisMs": 17.4034,
+          "bytes": 6108
+        },
+        {
+          "roundTripMs": 18.513999999999896,
+          "runtimeMs": 17.9418,
+          "analysisMs": 17.5708,
+          "bytes": 6109
+        },
+        {
+          "roundTripMs": 18.150300000000016,
+          "runtimeMs": 17.6326,
+          "analysisMs": 17.1757,
+          "bytes": 6109
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 1.0710999999998876,
+          "runtimeMs": 0.8202,
+          "analysisMs": 0.4433,
+          "bytes": 1830
+        },
+        {
+          "roundTripMs": 1.062400000000025,
+          "runtimeMs": 0.8101,
+          "analysisMs": 0.4243,
+          "bytes": 1830
+        },
+        {
+          "roundTripMs": 1.1165000000000873,
+          "runtimeMs": 0.8715,
+          "analysisMs": 0.4764,
+          "bytes": 1830
+        },
+        {
+          "roundTripMs": 1.375300000000152,
+          "runtimeMs": 1.0216,
+          "analysisMs": 0.5408,
+          "bytes": 1830
+        },
+        {
+          "roundTripMs": 1.1153000000001612,
+          "runtimeMs": 0.8323,
+          "analysisMs": 0.443,
+          "bytes": 1829
+        },
+        {
+          "roundTripMs": 1.291400000000067,
+          "runtimeMs": 1.0479,
+          "analysisMs": 0.5533,
+          "bytes": 1829
+        },
+        {
+          "roundTripMs": 1.391099999999824,
+          "runtimeMs": 1.0551,
+          "analysisMs": 0.5553,
+          "bytes": 1830
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "failure": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "stoppedMass": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "attempts": "6",
+        "splits": "1",
+        "choiceNodes": "2",
+        "settledTurns": "2",
+        "settledEvents": "21"
+      },
+      "detailedWitnesses": 1
+    },
+    {
+      "id": "proof-checkpoint",
+      "detailed": [
+        {
+          "roundTripMs": 21.265099999999848,
+          "runtimeMs": 20.9038,
+          "analysisMs": 20.5321,
+          "bytes": 1811
+        },
+        {
+          "roundTripMs": 22.001600000000053,
+          "runtimeMs": 21.6229,
+          "analysisMs": 21.1276,
+          "bytes": 1811
+        },
+        {
+          "roundTripMs": 21.72510000000011,
+          "runtimeMs": 21.3526,
+          "analysisMs": 20.8454,
+          "bytes": 1811
+        },
+        {
+          "roundTripMs": 19.09979999999996,
+          "runtimeMs": 18.7167,
+          "analysisMs": 18.3653,
+          "bytes": 1811
+        },
+        {
+          "roundTripMs": 23.01319999999987,
+          "runtimeMs": 22.6434,
+          "analysisMs": 22.1328,
+          "bytes": 1811
+        },
+        {
+          "roundTripMs": 18.8134,
+          "runtimeMs": 18.3716,
+          "analysisMs": 18.0042,
+          "bytes": 1811
+        },
+        {
+          "roundTripMs": 22.308099999999968,
+          "runtimeMs": 21.917,
+          "analysisMs": 21.5317,
+          "bytes": 1810
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 3.4143000000001393,
+          "runtimeMs": 3.0859,
+          "analysisMs": 2.5853,
+          "bytes": 1977
+        },
+        {
+          "roundTripMs": 3.4644000000000688,
+          "runtimeMs": 3.1025,
+          "analysisMs": 2.5926,
+          "bytes": 1978
+        },
+        {
+          "roundTripMs": 2.4510999999999967,
+          "runtimeMs": 2.1602,
+          "analysisMs": 1.776,
+          "bytes": 1977
+        },
+        {
+          "roundTripMs": 4.130700000000161,
+          "runtimeMs": 3.7585,
+          "analysisMs": 3.3132,
+          "bytes": 1978
+        },
+        {
+          "roundTripMs": 2.5251999999998134,
+          "runtimeMs": 2.1899,
+          "analysisMs": 1.7723,
+          "bytes": 1978
+        },
+        {
+          "roundTripMs": 4.442299999999932,
+          "runtimeMs": 4.0895,
+          "analysisMs": 3.6487,
+          "bytes": 1978
+        },
+        {
+          "roundTripMs": 3.6248999999997977,
+          "runtimeMs": 3.2515,
+          "analysisMs": 2.7922,
+          "bytes": 1978
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "failure": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "stoppedMass": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "attempts": "36",
+        "splits": "7",
+        "choiceNodes": "8",
+        "settledTurns": "14",
+        "settledEvents": "135"
+      },
+      "detailedWitnesses": 0
+    },
+    {
+      "id": "proof-deferred",
+      "detailed": [
+        {
+          "roundTripMs": 19.286999999999807,
+          "runtimeMs": 18.8036,
+          "analysisMs": 18.4019,
+          "bytes": 4847
+        },
+        {
+          "roundTripMs": 18.116600000000062,
+          "runtimeMs": 17.6239,
+          "analysisMs": 17.2409,
+          "bytes": 4847
+        },
+        {
+          "roundTripMs": 16.287000000000035,
+          "runtimeMs": 15.7526,
+          "analysisMs": 15.2156,
+          "bytes": 4846
+        },
+        {
+          "roundTripMs": 17.38760000000002,
+          "runtimeMs": 16.8193,
+          "analysisMs": 16.0653,
+          "bytes": 4847
+        },
+        {
+          "roundTripMs": 17.76319999999987,
+          "runtimeMs": 17.1212,
+          "analysisMs": 16.6697,
+          "bytes": 4847
+        },
+        {
+          "roundTripMs": 17.524799999999914,
+          "runtimeMs": 17.0523,
+          "analysisMs": 16.5841,
+          "bytes": 4847
+        },
+        {
+          "roundTripMs": 17.64580000000001,
+          "runtimeMs": 17.1811,
+          "analysisMs": 16.6944,
+          "bytes": 4847
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 16.626800000000003,
+          "runtimeMs": 16.2194,
+          "analysisMs": 15.8401,
+          "bytes": 1976
+        },
+        {
+          "roundTripMs": 16.9538,
+          "runtimeMs": 16.5211,
+          "analysisMs": 16.0781,
+          "bytes": 1976
+        },
+        {
+          "roundTripMs": 16.27150000000006,
+          "runtimeMs": 15.9268,
+          "analysisMs": 15.4202,
+          "bytes": 1976
+        },
+        {
+          "roundTripMs": 18.002099999999928,
+          "runtimeMs": 17.611,
+          "analysisMs": 16.9412,
+          "bytes": 1975
+        },
+        {
+          "roundTripMs": 17.60609999999997,
+          "runtimeMs": 17.227,
+          "analysisMs": 16.7251,
+          "bytes": 1975
+        },
+        {
+          "roundTripMs": 15.723399999999856,
+          "runtimeMs": 15.3649,
+          "analysisMs": 14.8165,
+          "bytes": 1976
+        },
+        {
+          "roundTripMs": 15.97160000000008,
+          "runtimeMs": 15.6152,
+          "analysisMs": 15.163,
+          "bytes": 1975
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "failure": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "2"
+        },
+        "stoppedMass": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "attempts": "316",
+        "splits": "63",
+        "choiceNodes": "64",
+        "settledTurns": "126",
+        "settledEvents": "1199"
+      },
+      "detailedWitnesses": 1
+    },
+    {
+      "id": "proof-pending",
+      "detailed": [
+        {
+          "roundTripMs": 15.121000000000095,
+          "runtimeMs": 14.6491,
+          "analysisMs": 14.2228,
+          "bytes": 4742
+        },
+        {
+          "roundTripMs": 15.30379999999991,
+          "runtimeMs": 14.8173,
+          "analysisMs": 14.4007,
+          "bytes": 4742
+        },
+        {
+          "roundTripMs": 15.57179999999994,
+          "runtimeMs": 15.0679,
+          "analysisMs": 14.6433,
+          "bytes": 4742
+        },
+        {
+          "roundTripMs": 15.940699999999651,
+          "runtimeMs": 15.5001,
+          "analysisMs": 14.9185,
+          "bytes": 4741
+        },
+        {
+          "roundTripMs": 16.075600000000122,
+          "runtimeMs": 15.5899,
+          "analysisMs": 15.1745,
+          "bytes": 4742
+        },
+        {
+          "roundTripMs": 18.838200000000143,
+          "runtimeMs": 18.2434,
+          "analysisMs": 17.712,
+          "bytes": 4740
+        },
+        {
+          "roundTripMs": 18.891499999999724,
+          "runtimeMs": 18.0446,
+          "analysisMs": 17.5291,
+          "bytes": 4742
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 13.690400000000182,
+          "runtimeMs": 13.3357,
+          "analysisMs": 12.8457,
+          "bytes": 1872
+        },
+        {
+          "roundTripMs": 13.644199999999955,
+          "runtimeMs": 13.3022,
+          "analysisMs": 12.8679,
+          "bytes": 1872
+        },
+        {
+          "roundTripMs": 15.41879999999992,
+          "runtimeMs": 15.053,
+          "analysisMs": 14.6303,
+          "bytes": 1871
+        },
+        {
+          "roundTripMs": 16.87830000000031,
+          "runtimeMs": 16.5228,
+          "analysisMs": 16.0965,
+          "bytes": 1872
+        },
+        {
+          "roundTripMs": 13.328499999999622,
+          "runtimeMs": 12.9616,
+          "analysisMs": 12.5355,
+          "bytes": 1872
+        },
+        {
+          "roundTripMs": 12.746900000000096,
+          "runtimeMs": 12.3664,
+          "analysisMs": 11.8781,
+          "bytes": 1872
+        },
+        {
+          "roundTripMs": 12.954200000000128,
+          "runtimeMs": 12.5724,
+          "analysisMs": 12.0866,
+          "bytes": 1872
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "failure": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "stoppedMass": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "attempts": "316",
+        "splits": "63",
+        "choiceNodes": "64",
+        "settledTurns": "126",
+        "settledEvents": "1199"
+      },
+      "detailedWitnesses": 1
+    },
+    {
+      "id": "proof-d27",
+      "detailed": [
+        {
+          "roundTripMs": 17.790100000000166,
+          "runtimeMs": 16.345,
+          "analysisMs": 1.9405,
+          "bytes": 37204
+        },
+        {
+          "roundTripMs": 18.611499999999978,
+          "runtimeMs": 17.3522,
+          "analysisMs": 2.7123,
+          "bytes": 37205
+        },
+        {
+          "roundTripMs": 16.171299999999974,
+          "runtimeMs": 14.8115,
+          "analysisMs": 1.7588,
+          "bytes": 37205
+        },
+        {
+          "roundTripMs": 18.50149999999985,
+          "runtimeMs": 17.1598,
+          "analysisMs": 3.7974,
+          "bytes": 37205
+        },
+        {
+          "roundTripMs": 18.996300000000247,
+          "runtimeMs": 17.6204,
+          "analysisMs": 2.3334,
+          "bytes": 37205
+        },
+        {
+          "roundTripMs": 17.748099999999795,
+          "runtimeMs": 16.3871,
+          "analysisMs": 4.009,
+          "bytes": 37204
+        },
+        {
+          "roundTripMs": 14.36140000000023,
+          "runtimeMs": 13.1727,
+          "analysisMs": 1.7299,
+          "bytes": 37205
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 13.749299999999948,
+          "runtimeMs": 12.5418,
+          "analysisMs": 1.4055,
+          "bytes": 37371
+        },
+        {
+          "roundTripMs": 15.78399999999965,
+          "runtimeMs": 14.2559,
+          "analysisMs": 1.9829,
+          "bytes": 37371
+        },
+        {
+          "roundTripMs": 13.735000000000127,
+          "runtimeMs": 12.5537,
+          "analysisMs": 1.4191,
+          "bytes": 37371
+        },
+        {
+          "roundTripMs": 13.40079999999989,
+          "runtimeMs": 11.9638,
+          "analysisMs": 1.5297,
+          "bytes": 37371
+        },
+        {
+          "roundTripMs": 13.93809999999985,
+          "runtimeMs": 12.88,
+          "analysisMs": 1.8389,
+          "bytes": 37368
+        },
+        {
+          "roundTripMs": 13.701799999999821,
+          "runtimeMs": 12.4399,
+          "analysisMs": 1.7927,
+          "bytes": 37369
+        },
+        {
+          "roundTripMs": 12.580399999999827,
+          "runtimeMs": 11.3171,
+          "analysisMs": 1.4742,
+          "bytes": 37370
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "failure": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "stoppedMass": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "attempts": "4",
+        "splits": "0",
+        "choiceNodes": "2",
+        "settledTurns": "1",
+        "settledEvents": "37"
+      },
+      "detailedWitnesses": 0
+    },
+    {
+      "id": "proof-d16",
+      "detailed": [
+        {
+          "roundTripMs": 21.554999999999836,
+          "runtimeMs": 20.3543,
+          "analysisMs": 10.0957,
+          "bytes": 37107
+        },
+        {
+          "roundTripMs": 21.82109999999966,
+          "runtimeMs": 20.2512,
+          "analysisMs": 8.9498,
+          "bytes": 37107
+        },
+        {
+          "roundTripMs": 18.81389999999965,
+          "runtimeMs": 17.5677,
+          "analysisMs": 7.9522,
+          "bytes": 37106
+        },
+        {
+          "roundTripMs": 19.109999999999673,
+          "runtimeMs": 17.8097,
+          "analysisMs": 7.8722,
+          "bytes": 37105
+        },
+        {
+          "roundTripMs": 21.997699999999895,
+          "runtimeMs": 20.9145,
+          "analysisMs": 8.1803,
+          "bytes": 37107
+        },
+        {
+          "roundTripMs": 19.721000000000004,
+          "runtimeMs": 18.3837,
+          "analysisMs": 7.1368,
+          "bytes": 37107
+        },
+        {
+          "roundTripMs": 19.698599999999715,
+          "runtimeMs": 18.5423,
+          "analysisMs": 8.0083,
+          "bytes": 37107
+        }
+      ],
+      "goalOnly": [
+        {
+          "roundTripMs": 14.760299999999916,
+          "runtimeMs": 13.4388,
+          "analysisMs": 1.6782,
+          "bytes": 37273
+        },
+        {
+          "roundTripMs": 12.623099999999795,
+          "runtimeMs": 11.45,
+          "analysisMs": 1.1631,
+          "bytes": 37271
+        },
+        {
+          "roundTripMs": 15.93309999999974,
+          "runtimeMs": 14.8076,
+          "analysisMs": 1.2207,
+          "bytes": 37273
+        },
+        {
+          "roundTripMs": 12.203500000000076,
+          "runtimeMs": 10.9621,
+          "analysisMs": 1.358,
+          "bytes": 37271
+        },
+        {
+          "roundTripMs": 13.697299999999814,
+          "runtimeMs": 12.4641,
+          "analysisMs": 1.4131,
+          "bytes": 37273
+        },
+        {
+          "roundTripMs": 15.204799999999977,
+          "runtimeMs": 14.0553,
+          "analysisMs": 2.4052,
+          "bytes": 37273
+        },
+        {
+          "roundTripMs": 11.996600000000399,
+          "runtimeMs": 10.7763,
+          "analysisMs": 1.1715,
+          "bytes": 37272
+        }
+      ],
+      "statistics": {
+        "complete": true,
+        "determinate": true,
+        "success": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "failure": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "indeterminate": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "total": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "unexplored": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "error": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "policyRejected": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "constraintExcluded": {
+          "numerator": "0",
+          "denominator": "1"
+        },
+        "successLowerBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "successUpperBound": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "stoppedMass": {
+          "numerator": "1",
+          "denominator": "1"
+        },
+        "attempts": "4",
+        "splits": "0",
+        "choiceNodes": "2",
+        "settledTurns": "1",
+        "settledEvents": "57"
+      },
+      "detailedWitnesses": 0
+    }
+  ]
+}

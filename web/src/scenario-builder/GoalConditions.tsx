@@ -51,6 +51,8 @@ export function formatExpression(expr: Expression, labels: AnalysisLabels = fall
         case 'or': return '(' + expr.items.map(item => formatExpression(item, labels)).join(' 또는(OR) ') + ')';
         case 'not': return '아님(NOT) {' + formatExpression(expr.item, labels) + '}';
         case 'occurs': return '[' + eventText(expr.event, labels) + '] 발생';
+        case 'action_prefix': return '첫 선택 순서 ' + expr.actions.map(action =>
+            labels.actor(action.actorId) + ' · ' + labels.skill(action.actorId, action.skillId)).join(' → ');
         case 'precedes': return occurrenceText(expr.first, labels) + '가 ' + occurrenceText(expr.last, labels) + '보다 먼저';
         case 'compare': {
             const value = typeof expr.value === 'number' ? String(expr.value) :
