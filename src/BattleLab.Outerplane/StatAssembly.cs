@@ -6,7 +6,11 @@ public static class StatAssembly
         AssemblyOptions? options = null) => Compose(tables, account, characterId, options, false);
 
     public static AssemblyResult Compose(StaticData tables, AccountState account, ulong characterId,
-        AssemblyOptions? options, bool includeDisplayPower)
+        AssemblyOptions? options, bool includeDisplayPower) =>
+        Compose(tables, account, characterId, options, includeDisplayPower, false);
+
+    public static AssemblyResult Compose(StaticData tables, AccountState account, ulong characterId,
+        AssemblyOptions? options, bool includeDisplayPower, bool includeAffinityHypotheses)
     {
         options ??= new();
         var path = $"characters/{characterId}";
@@ -124,7 +128,7 @@ public static class StatAssembly
             if (sheet.MaxHp <= 0 || sheet.Speed <= 0) Issue("invalid-battle-stat-range", path);
             var result = Result(progress, sheet, definition.Identity.Id);
             return includeDisplayPower
-                ? result with { DisplayPower = BattlePower.FromAssembly(tables, character, equipped, result) }
+                ? result with { DisplayPower = BattlePower.FromAssembly(tables, character, equipped, result, includeAffinityHypotheses) }
                 : result;
         }
         catch (OverflowException)

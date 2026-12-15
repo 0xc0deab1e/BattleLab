@@ -61,6 +61,7 @@ public sealed class StaticData
     internal Dictionary<int, Option?[]> ExclusivePassives { get; init; } = [];
     internal Dictionary<string, SetTier[]> Sets { get; init; } = [];
     internal StatBlock[] ArchiveRates { get; init; } = [];
+    internal (string Stat, int Amount)[] AffinityCandidates { get; init; } = [];
     internal (int Count, int Level)[] ArchiveThresholds { get; init; } = [];
     public CharacterIdentity? FindCharacter(int id) => Characters.GetValueOrDefault(id)?.Identity;
     public EquipmentIdentity? FindEquipment(int id) => Equipment.GetValueOrDefault(id)?.Identity;
@@ -298,6 +299,11 @@ public static class StaticImport
                 row.Property("statsByTier").Rows().Select(tier => OptionRows(tier, path)).ToArray()),
             CombatPassives = ById(tables["multi-tier-passives"], "multi-tier-passives", (_, _) => true).Keys.ToHashSet(),
             ExclusivePassives = ById(tables["ee-passives"], "ee-passives", OptionRows),
+            AffinityCandidates = tables["trust-buffs"].Rows()
+                .Where(row => row.Property("apply").Text() == "OAT_ADD")
+                .Select(row => (Stat: row.Property("stat").Text(), Amount: row.Property("value").Nonnegative()))
+                .Where(row => (row.Stat is "ST_ATK" or "ST_DEF" or "ST_HP") && row.Amount is > 0 and <= 100_000)
+                .Select(row => (row.Stat!, row.Amount!.Value)).Distinct().OrderBy(row => row.Item1).ThenBy(row => row.Item2).ToArray(),
             ArchiveRates = tables["codex-curve"].Rows().Select(row => Block(row, "codex-curve")).ToArray(),
             ArchiveThresholds = tables["archive-bonus"].Rows().Select(row =>
                 (RequiredInt(row, "requiredCount", "archive-bonus"), RequiredInt(row, "level", "archive-bonus"))).ToArray()

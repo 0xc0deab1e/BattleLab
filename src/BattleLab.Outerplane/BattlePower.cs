@@ -4,7 +4,10 @@ public sealed record BattlePowerEstimate(int Value, IReadOnlyList<string> Omissi
 {
     public const string Model = "gear-solver-cformula-1.4.9";
     public bool IsComplete => Omissions.Count == 0;
+    public IReadOnlyList<AffinityPowerHypothesis> AffinityHypotheses { get; init; } = [];
 }
+
+public sealed record AffinityPowerHypothesis(string Stat, int Amount, int Value);
 
 public sealed record BattlePowerGear(int Enhancement, int Stars);
 public sealed record PartyPowerEstimate(long Value, bool IsComplete);
@@ -25,7 +28,7 @@ public static class BattlePower
     }
 
     internal static BattlePowerEstimate? FromAssembly(StaticData tables, CharacterInstance character,
-        IReadOnlyList<ItemInstance> equipped, AssemblyResult assembly)
+        IReadOnlyList<ItemInstance> equipped, AssemblyResult assembly, bool includeAffinityHypotheses)
     {
         if (assembly.Stats is not { } stats || assembly.Progress is not { } progress ||
             stats.MaxHp <= 0 || stats.Speed <= 0)
@@ -45,15 +48,32 @@ public static class BattlePower
         var exclusive = EquipmentBonus("exclusive-equipment", "exclusive");
         var talisman = EquipmentBonus("talisman", "ooparts", "talisman");
 
-        try
+        var knownSkills = new Skills(first, second, ultimate, chain);
+        int Power(StatSheet sheet) => Accumulate(sheet, progress, knownSkills,
+            character.FusionDefinitionId.HasValue, exclusive, talisman);
+        BattlePowerEstimate estimate;
+        try { estimate = new(Power(stats), missing.ToArray()); }
+        catch (OverflowException) { return null; }
+        if (!includeAffinityHypotheses) return estimate;
+
+        // These are separate, post-sheet sensitivity trials using one observed raw
+        // OAT_ADD row each. Do not map them to real character ranks or combine them.
+        var trials = new List<AffinityPowerHypothesis>();
+        foreach (var (stat, amount) in tables.AffinityCandidates)
         {
-            return new(Accumulate(stats, progress, new(first, second, ultimate, chain),
-                character.FusionDefinitionId.HasValue, exclusive, talisman), missing.ToArray());
+            try
+            {
+                var trial = stat switch
+                {
+                    "ST_ATK" => stats with { Attack = checked(stats.Attack + amount) },
+                    "ST_DEF" => stats with { Defense = checked(stats.Defense + amount) },
+                    _ => stats with { MaxHp = checked(stats.MaxHp + amount) }
+                };
+                trials.Add(new(stat, amount, Power(trial)));
+            }
+            catch (OverflowException) { /* Baseline remains valid; this trial does not. */ }
         }
-        catch (OverflowException)
-        {
-            return null;
-        }
+        return estimate with { AffinityHypotheses = trials.ToArray() };
 
         int Skill(int? level, string field)
         {

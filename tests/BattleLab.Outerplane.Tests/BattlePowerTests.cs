@@ -65,6 +65,31 @@ public sealed class BattlePowerTests
     }
 
     [Test]
+    public void AffinitySensitivityIsOptInSingleRowAndPostSheet()
+    {
+        var input = Fixture.Input();
+        input["trust-buffs.json"] = """
+            [{"stat":"ST_ATK","apply":"OAT_ADD","value":60},
+             {"stat":"ST_ATK","apply":"OAT_ADD","value":60},
+             {"stat":"ST_DEF","apply":"OAT_ADD","value":40},
+             {"stat":"ST_HP","apply":"OAT_ADD","value":300},
+             {"stat":"ST_ATK","apply":"OAT_RATE","value":27},
+             {"stat":"ST_SPEED","apply":"OAT_ADD","value":5}]
+            """;
+        var tables = StaticImport.Read(input.GetValueOrDefault, Fixture.Version).Value!;
+        var raw = Fixture.Account(tables, Fixture.Character(0, 1, 200));
+        var defaultPower = StatAssembly.Compose(tables, raw, 101, null, true);
+        Assert.That(defaultPower.DisplayPower!.AffinityHypotheses, Is.Empty);
+        var preview = StatAssembly.Compose(tables, raw, 101, null, true, true);
+        Assert.That(preview.Stats, Is.EqualTo(defaultPower.Stats));
+        Assert.That(preview.DisplayPower!.Value, Is.EqualTo(defaultPower.DisplayPower.Value));
+        Assert.That(preview.DisplayPower.Omissions, Is.EqualTo(defaultPower.DisplayPower.Omissions));
+        Assert.That(preview.DisplayPower.AffinityHypotheses, Is.EquivalentTo(new AffinityPowerHypothesis[] {
+            new("ST_ATK", 60, 1248), new("ST_DEF", 40, 1249), new("ST_HP", 300, 1563)
+        }));
+    }
+
+    [Test]
     public void MissingGeasIsPartialWhileKnownEmptyAndRankedGeasAreDistinct()
     {
         var input = Fixture.Input();

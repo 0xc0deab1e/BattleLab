@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { verifyDisplayPowerComparison } from './verify-display-power-comparison.mjs';
 
 const gear = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
 const reference = Object.fromEntries(gear.inventory.files.map(({ file, source }) => [file, JSON.parse(source)]));
@@ -152,6 +153,7 @@ export async function verifyStatComparison(browser, url, native, setup = async (
         await valueIn('공격력', ['101', '0', '0%']);
         assert.deepEqual(errors, []);
         console.log('D34 Chromium stat observations and Native/WASM parity: ' + cases.length + ' synthetic assembly cases.');
+        await verifyDisplayPowerComparison(browser, url, native);
     } finally {
         await page.close();
     }

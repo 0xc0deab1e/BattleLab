@@ -11,6 +11,7 @@ import type { Registered } from '../content-library/manifest';
 import { AccountInventory } from './AccountInventory';
 import { assembleCard } from './assembledCard';
 import { StatComparison } from './StatComparison';
+import { DisplayPowerComparison } from './DisplayPowerComparison';
 import { newObservation, type ObservationDraft } from './statObservation';
 
 type Props = {
@@ -40,6 +41,7 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
     const [level, setLevel] = useState('');
     const latest = useRef<ImportRequest>(undefined);
     const inFlight = useRef(false);
+    const comparisonOnly = useRef(false);
     const row = result?.characters.find(character => character.position === selected);
     const [accountNotice, setAccountNotice] = useState('');
     const [exporting, setExporting] = useState(false);
@@ -65,7 +67,7 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
 
     function select(position?: number) { setSelected(position); setLevel(''); setPartial(false); }
 
-    async function apply(makeRequest: () => Promise<ImportRequest>, replace: boolean) {
+    async function apply(makeRequest: () => Promise<ImportRequest>, replace: boolean, register = replace) {
         if (inFlight.current || busy) return;
         inFlight.current = true;
         setPending(true);
@@ -76,12 +78,13 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
             if (!response) { fail('계정 데이터를 가져오지 못했습니다. 파일과 오류 내용을 확인하세요.'); return; }
             setRevision(++currentRevision.current);
             latest.current = input;
+            if (replace) comparisonOnly.current = !register;
             setResult(response);
             if (!localizedNames) void readIndex().then(index => {
                 const units = index.packs.flatMap(pack => pack.entries.filter(entry => entry.kind === 'unit'));
                 setLocalizedNames(new Map(units.map(entry => [entry.id, entry.localizedNames?.ko ?? entry.name])));
             }).catch(() => { /* Account table names remain available if the catalog is unavailable. */ });
-            if (replace) {
+            if (register) {
                 const target=saveTo;
                 setSaveTo('new');
                 try {
@@ -91,8 +94,10 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
                     setAccountNotice('보유 카드를 저장하지 못했습니다. '+(error instanceof Error?error.message:'이 탭의 계산값은 유지됩니다.'));
                 }
             }
-            rosterChanged?.(response);
-            inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
+            if (!comparisonOnly.current) {
+                rosterChanged?.(response);
+                inventoryChanged(input.includeInventory && response.inventory ? { input, result: response } : undefined);
+            }
             if (replace) {
                 setObservations({});
                 select(response.characters.find(character => character.contentId)?.position ?? response.characters[0]?.position);
@@ -141,7 +146,8 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
             event.preventDefault();
             const inputs = new FormData(event.currentTarget);
             const files = ['tables', 'account'].flatMap(key => inputs.getAll(key).filter((value): value is File => value instanceof File && value.name !== ''));
-            void apply(() => read(files, inputs.has('inventory')), true);
+            const register = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') !== 'compare';
+            void apply(() => read(files, inputs.has('inventory')), true, register);
         }}>
             <label className="builder-file">정적 테이블<input name="tables" type="file" accept=".json" multiple disabled={disabled}/></label>
             <label className="builder-file">계정 JSON<input name="account" type="file" accept=".json" multiple disabled={disabled}/></label>
@@ -152,6 +158,7 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
                 {slots.map(slot=><option key={slot.id} value={slot.id}>{slot.label} 갱신</option>)}
             </select><small>같은 계정이라면 기존 보유 목록을 선택하세요. 별도로 등록한 카드는 그대로 둡니다.</small></label>}
             <Button size="compact" type="submit" disabled={disabled}>{pending ? '계산 중' : '스탯 조립'}</Button>
+            <Button size="compact" variant="outline" type="submit" value="compare" disabled={disabled}>저장 없이 비교용으로 불러오기</Button>
         </form>
         {slots.length>0&&<details><summary>저장된 보유 목록 관리</summary>
             {slots.map(slot=><div className="builder-tools" key={slot.id}>
@@ -165,6 +172,7 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
         </details>}
         {accountNotice && <p className="notice" role="status">{accountNotice}</p>}
         {result && <>
+            {comparisonOnly.current && <p>비교용 자료입니다. 기존 보유 목록과 편성은 유지됩니다.</p>}
             <details><summary>데이터 버전과 가져오기 진단</summary><p>데이터 {result.version.resource} · {result.version.hash}</p>
                 {[...new Set(result.diagnostics.map(d => d.code))].join(' · ')}</details>
             {controls}
@@ -180,6 +188,18 @@ export function OwnedRoster({ busy, destinations, profiles, request, add, addBat
                 </option>)}
             </select></label>
         </>}
+        {result && <DisplayPowerComparison roster={result} label={characterLabel} selected={selectedHidden ? undefined : row}
+            busy={disabled} tryAffinity={async position => {
+                const input = latest.current;
+                if (!input || inFlight.current) return;
+                inFlight.current = true;
+                try {
+                    const preview = await request({ ...input, includeInventory: false, displayPowerAffinityAt: position });
+                    return preview?.characters.find(character => character.position === position)?.displayPower;
+                } catch (error) {
+                    fail(error instanceof Error ? error.message : '애정도 가설을 계산하지 못했습니다.');
+                } finally { inFlight.current = false; }
+            }}/>}
         {result && <details>
             <summary>장착·미장착 장비 인벤토리</summary>
             {result.inventory ? <AccountInventory result={result} key={revision} characterName={characterLabel}

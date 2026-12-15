@@ -31,3 +31,12 @@
 [공개 파생 신뢰 테이블](https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/trust-buffs.json)에는 각 5개의 ATK +60, DEF +40, HP +300 행이 있습니다. 위 합성 캐릭터에 이 **수치 하나를 별도로 가상 대입**하면 점수는 각각 1248, 1249, 1563입니다. 이는 민감도 예시이며 실제 Lv.20 효과나 동시 적용 여부를 뜻하지 않습니다.
 
 직접 실측 시 동일 캐릭터의 호감도 19→20 등 각 경계 전후를 비교합니다. 장비, 초월, 싱크로, 스킬, 기아스와 도감 수치를 고정하고, 일일 유대 부여 여부, 리소스 버전, 영웅 상세 스탯·전투력 및 전투 진입 직후 스탯을 구분하여 기록합니다. 팀 전투력은 개인 합계와 같은 장착 상태에서 별도 측정합니다. 계정 식별자·미정제 캡처는 기록에 포함하지 않습니다.
+
+
+## Builder에서 A/B 비교와 가산 가설 실행
+
+내 계정에서 데이터를 불러오고 **개인·편성 전투력 비교**를 펼친다. 현재 한 명 또는 비교 편성에 담은 최대 네 명을 A에 저장한다. **유효 레벨 적용**으로 현재 장비를 그대로 둔 채 성장만 바꾸거나, 게임 또는 Gear Solver에서 변경한 장착·성장 구성을 **저장 없이 비교용으로 불러오기**로 읽은 뒤 B에 담는다. A/B는 이름·성장·장착 표시·조립 스탯·전투력만 열린 화면에 보관한다. 기존 편성의 구성과 보유 카드를 변경하지 않는다. 전투력 미산정 개체가 있으면 합계를 생략하고, 데이터 버전 또는 계산 모델이 다르면 차이를 표시하지 않는다. 점수가 부분 계산이면 합계와 차이에 부분 결과임을 표시한다. 실제 배정 가능성은 별도이며 전투력 합은 승률이나 팀 버프를 평가하지 않는다.
+
+[Outerpedia 공개 성장 데이터](https://github.com/Sevih/outerpediaV2/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/hero-growth.json)는 보상 단계의 합집합만 제공한다. [생성기](https://github.com/Sevih/outerpediaV2/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/datagen/generators/hero-growth.ts#L397-L427)는 원본 TrustRewardTemplet의 CharacterID/TrustLevel/RewardBuffID를 읽지만 이 연결은 공개 산출물에 남기지 않는다. [파생 Solver의 가산 행](https://github.com/Sevih/outerpediaV2/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/solver/trust-buffs.json)은 수치의 근거이지 연결의 근거가 아니다. [5/19 후속 공식 공지](https://annoucements.outerplane.vagames.co.kr/2026/05/19/notice-5-19tue-sequential-rolling-patch/)는 일부 캐릭터의 적용 오류도 보고한다. 이 작업에는 보상 전후의 정제된 관측 자료가 없어 보상 층이나 모든 캐릭터의 동일 동작을 확정하지 않았다.
+
+현재 Import 자료에 TrustBuff 가산 행이 있다면 애정도 수치 민감도에서 한 캐릭터를 선택하고 **가설 계산**을 실행할 수 있다. 확인한 통계의 OAT_ADD 행을 하나씩 독립적으로 조립이 끝난 스탯에 더한 뒤 같은 전투력 식에 넣는다. 서로 다른 보상은 합산하지 않는다. 가설 입력은 기존 선택 실행 경로(브라우저 또는 허용된 Native 서버)의 Import 요청에만 적용하며, 정식 스탯·전투력·편성·보유 카드에 반영하지 않는다. 실제 모델 적용의 선행 조건은 캐릭터별 보상 링크, 상세 화면·전투력·전투 진입 시점 중 적용 층 구분 및 통제된 전후 관측이다.
