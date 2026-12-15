@@ -1,0 +1,396 @@
+{
+  "OS": "Microsoft Windows NT 10.0.19045.0",
+  "Runs": [
+    {
+      "Input": "db01-skew-1024/db01-1024-normalized.sqlite",
+      "QueryResult": {
+        "Battles": 1024,
+        "Wins": 268,
+        "Modeled": 145634,
+        "MissingBattles": 511,
+        "ProbeBattles": 511,
+        "WinsWithProbe": 34,
+        "ReachedDeath": 915
+      },
+      "Samples": [
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 278.0159
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 283.5128
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 279.3036
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 286.8535
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 283.6648
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 282.9032
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 287.4424
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 280.1253
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 282.5382
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 292.5641
+          }
+        }
+      ],
+      "Sqlite": "3.53.4"
+    },
+    {
+      "Input": "db01-skew-256/db01-256-normalized.sqlite",
+      "QueryResult": {
+        "Battles": 256,
+        "Wins": 63,
+        "Modeled": 36241,
+        "MissingBattles": 127,
+        "ProbeBattles": 127,
+        "WinsWithProbe": 9,
+        "ReachedDeath": 226
+      },
+      "Samples": [
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 68.7533
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 65.162
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 66.9396
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 66.142
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 66.2924
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 68.4946
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 64.0885
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 67.5587
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 64.7971
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 74.0606
+          }
+        }
+      ],
+      "Sqlite": "3.53.4"
+    },
+    {
+      "Input": "db01-skew-32/db01-32-normalized.sqlite",
+      "QueryResult": {
+        "Battles": 32,
+        "Wins": 4,
+        "Modeled": 4361,
+        "MissingBattles": 15,
+        "ProbeBattles": 15,
+        "WinsWithProbe": 1,
+        "ReachedDeath": 25
+      },
+      "Samples": [
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 7.7335
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 5.5254
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 6.6243
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 5.7686
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 5.5023
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 6.3691
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 5.9272
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 5.6141
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 7.3577
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 6.0773
+          }
+        }
+      ],
+      "Sqlite": "3.53.4"
+    },
+    {
+      "Input": "db01-uniform-1024/db01-1024-normalized.sqlite",
+      "QueryResult": {
+        "Battles": 1024,
+        "Wins": 346,
+        "Modeled": 145861,
+        "MissingBattles": 341,
+        "ProbeBattles": 341,
+        "WinsWithProbe": 170,
+        "ReachedDeath": 916
+      },
+      "Samples": [
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 327.7711
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 292.5022
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 298.1609
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 289.8345
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 298.6628
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 281.6519
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 292.6937
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 278.4389
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 76888,
+            "Ms": 291.3356
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 297.6129
+          }
+        }
+      ],
+      "Sqlite": "3.53.4"
+    },
+    {
+      "Input": "db01-uniform-256/db01-256-normalized.sqlite",
+      "QueryResult": {
+        "Battles": 256,
+        "Wins": 81,
+        "Modeled": 36389,
+        "MissingBattles": 85,
+        "ProbeBattles": 85,
+        "WinsWithProbe": 42,
+        "ReachedDeath": 225
+      },
+      "Samples": [
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 77.2241
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 75.6594
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 78.2094
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 78.2179
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 77.1077
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 80.6571
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 76.9418
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 74.8695
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 21592,
+            "Ms": 75.2316
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 74.764
+          }
+        }
+      ],
+      "Sqlite": "3.53.4"
+    },
+    {
+      "Input": "db01-uniform-32/db01-32-normalized.sqlite",
+      "QueryResult": {
+        "Battles": 32,
+        "Wins": 9,
+        "Modeled": 4462,
+        "MissingBattles": 10,
+        "ProbeBattles": 10,
+        "WinsWithProbe": 5,
+        "ReachedDeath": 26
+      },
+      "Samples": [
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 6.8292
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 7.6114
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 7.122
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 6.9371
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 7.4546
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 6.975
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 7.0887
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 7.6323
+          }
+        },
+        {
+          "Functional": {
+            "AllocatedBytes": 5464,
+            "Ms": 7.3984
+          },
+          "Sql": {
+            "AllocatedBytes": 4392,
+            "Ms": 6.8227
+          }
+        }
+      ],
+      "Sqlite": "3.53.4"
+    }
+  ],
+  "Runtime": "11.0.0"
+}
