@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "id": "gustav-very-hard-wg-opening",
+      "file": "scenarios/gustav-very-hard-wg-opening.battle",
+      "definitions": ["outerplane/snow", "outerplane/mene"],
+      "description": "베리 하드 1-5 구스타프의 공개 스탯으로 스노우 첫 WG 감소와 보스 광역 접촉을 비교한다. 웨이브·공명·보스 피해는 미모델링."
+    }
+  ]
+}
