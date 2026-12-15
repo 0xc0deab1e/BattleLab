@@ -25,6 +25,8 @@ public sealed record SpecSetEffect(string SourceStat, string ApplyingType, strin
 /// <summary>Small projections and necessary constraints, not a generator of acquired gear.</summary>
 public static class SpecGearSpace
 {
+    internal static string SlotKey(string? slot) => slot == "ooparts" ? "talisman" : slot ?? "";
+
     internal static bool IsOrdinarySlot(string slot) =>
         slot is "weapon" or "accessory" or "helmet" or "armor" or "gloves" or "boots";
 

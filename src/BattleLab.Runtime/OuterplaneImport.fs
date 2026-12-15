@@ -350,6 +350,44 @@ module internal OuterplaneImport =
                  "subOptions",(if isNull row.SubOptions then null else array subOption row.SubOptions)]
         obj ["characters",array id characters; "items",array item items]
 
+    let private previewOptions = System.Text.Json.JsonSerializerOptions(PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase)
+
+    let private specPreview tables account (node: JsonNode) =
+        let invalid () = raise (ArgumentException "Invalid specPreview position or candidate fields.")
+        let value = match node with :? JsonObject as row -> row | _ -> invalid ()
+        let integer (key: string) low high =
+            match value[key] with
+            | null -> Nullable()
+            | :? JsonValue as raw ->
+                match raw.TryGetValue<int>() with
+                | true, n when n >= low && n <= high -> Nullable n
+                | _ -> invalid ()
+            | _ -> invalid ()
+        let position = integer "position" 1 100000
+        if not position.HasValue then invalid ()
+        let selected =
+            match value["swapItemId"] with
+            | null -> Nullable()
+            | :? JsonValue as raw ->
+                match raw.TryGetValue<string>() with
+                | true, text ->
+                    match UInt64.TryParse(text, Globalization.NumberStyles.None, Globalization.CultureInfo.InvariantCulture) with
+                    | true, id when id > 0UL -> Nullable id
+                    | _ -> invalid ()
+                | _ -> invalid ()
+            | _ -> invalid ()
+        let ascend =
+            match value["previewAscension"] with
+            | null -> false
+            | :? JsonValue as raw ->
+                match raw.TryGetValue<bool>() with
+                | true, result -> result
+                | _ -> invalid ()
+            | _ -> invalid ()
+        let result = SpecPreview.Compare(tables, account, position.Value, selected, ascend,
+                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100)
+        System.Text.Json.JsonSerializer.SerializeToNode(result, previewOptions)
+
     let run (request: JsonObject) =
         let includeInventory =
             match request["includeInventory"] with
@@ -363,4 +401,5 @@ module internal OuterplaneImport =
         obj ["kind",str "outerplane_import"; "version",obj ["schema",intNode expected.Schema; "resource",str expected.Resource; "hash",str expected.Hash]
              "characters",array id (roster tables account overrides)
              if includeInventory then "inventory",inventory tables account
-             "diagnostics",array diagnostic account.Diagnostics]
+             "diagnostics",array diagnostic account.Diagnostics
+             if not (isNull request["specPreview"]) then "specPreview",specPreview tables account request["specPreview"]]

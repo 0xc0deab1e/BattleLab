@@ -16,6 +16,7 @@ import { StatusRules } from './StatusRules';
 import { analysisLabels, type StatusCategory } from './analysisLabels';
 import { trainingDummy, trainingDummyDocument, trainingDummyId, trainingDummyName } from './training';
 import { VirtualStats } from './VirtualStats';
+import { SpecEvidence, type ScopedSpec } from './SpecEvidence';
 import { ExperimentalSkills } from './ExperimentalSkills';
 import { ExperimentalEquipment } from './ExperimentalEquipment';
 import { BulkSkillLevels } from './BulkSkillLevels';
@@ -94,6 +95,7 @@ export function Builder(props: Props) {
     const [roster, setRoster] = useState<OuterplaneImport>();
     const [gearSession, setGearSession] = useState<GearSession>();
     const [gearRevision, setGearRevision] = useState(0);
+    const [specReport, setSpecReport] = useState<ScopedSpec>();
     const [catalog, setCatalog] = useState<Catalog>();
     const [publicEntries, setPublicEntries] = useState<Map<string, Registered>>();
     useEffect(() => {
@@ -474,6 +476,8 @@ export function Builder(props: Props) {
                     </details> : <div className="builder-tools"><Button size="compact" variant="outline" onClick={() => patch({ stats: {}, element: '' })}>스탯 기본값 복원</Button></div>}
                     {current.preset === 'training-dummy-v1' && <p className="muted">실험용 중립 상대입니다. 기본 최대 HP 100,000, 속도 1, 대상 없는 대기 스킬을 사용합니다. 실제 보스, 무한 HP 또는 턴 건너뛰기가 아닙니다.</p>}
                     {current.imported && <VirtualStats participant={current} patch={patch}/>}
+                    {!current.preset && <SpecEvidence key={current.id + ':spec:' + gearRevision} actor={current}
+                        session={gearSession} run={props.accountRequest} busy={busy} onResult={setSpecReport}/>}
                     <div className="builder-fields">{statFields.filter(([key]) => baselineFields.has(key)).map(statField)}</div>
                     <details><summary>고급 전투 스탯</summary>
                         <div className="builder-fields">{statFields.filter(([key]) => !baselineFields.has(key)).map(statField)}</div>
@@ -647,6 +651,7 @@ export function Builder(props: Props) {
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
             </>}
             inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
+                spec: specReport?.session === gearSession ? specReport : undefined,
                 runBattle: () => {
                     if (planSet) props.execute(planSet, 'batch', library);
                     else if (executionSet) props.execute(executionSet, 'prepare', library);

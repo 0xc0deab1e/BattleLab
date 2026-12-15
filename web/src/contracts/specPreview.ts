@@ -1,0 +1,18 @@
+import { z } from 'zod';
+const status = z.enum(['SnapshotEquipped', 'SnapshotInventory', 'ConformsToCheckedRules',
+    'CheckedGrowthProjection', 'RejectedByCheckedRules', 'Undetermined']);
+export const specEvidence = z.object({ status, diagnostics: z.array(z.string()) });
+export const specPreviewResult = z.object({
+    position: z.int().positive(), definitionId: z.int(), effectiveDefinitionId: z.int(),
+    levelCaps: z.array(z.object({ limitBreak: z.int(), maximumLevel: z.int(), modifierPermille: z.int(), assemblyFallback: z.boolean() })),
+    ranks: z.array(z.object({ internalRank: z.int(), displayStars: z.int(), plusSteps: z.int(), passiveSkillRank: z.int() })),
+    rows: z.array(specEvidence.extend({
+        kind: z.enum(['equipped', 'reassignment', 'ascension', 'growth']), complete: z.boolean(),
+        stats: z.record(z.string(), z.string()).nullable(),
+        gear: z.array(z.object({ definitionId: z.int(), name: z.string().nullable(), slot: z.string().nullable(),
+            enhancement: z.int().nullable(), breakthrough: z.int().nullable() }))
+    })).max(4)
+});
+export type SpecPreviewResult = z.infer<typeof specPreviewResult>;
+export type SpecPreviewRequest = { position: number; swapItemId?: string; previewAscension?: boolean;
+    projectedEffectiveLevel?: number; projectedRank?: number };

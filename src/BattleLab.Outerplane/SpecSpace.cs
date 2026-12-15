@@ -87,7 +87,7 @@ public static class SpecSpace
                     Unknown("spec-equipment-class-not-mapped", path);
                 else if (requiredClass != characterClass) Reject("spec-equipment-class-mismatch", path);
             }
-            if (!occupiedSlots.Add(identity.Slot)) Reject("spec-repeated-equipment-slot", path);
+            if (!occupiedSlots.Add(SpecGearSpace.SlotKey(identity.Slot))) Reject("spec-repeated-equipment-slot", path);
             Nonnegative(item.Experience, path + "/experience");
             Nonnegative(item.Breakthrough, path + "/breakthrough");
             Nonnegative(item.SingularityStep, path + "/ascension");

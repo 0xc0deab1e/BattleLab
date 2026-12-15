@@ -137,6 +137,43 @@ public sealed class SpecLoadoutTests
             Does.Contain("ascension-already-activated"));
     }
 
+    [Test]
+    public void BoundedPreviewProjectsOnlyCheckedActivationAndKeepsVirtualGrowthSeparate()
+    {
+        var t = OrdinaryTables();
+        var original = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, xp: 1000, main: [11])]);
+        var snapshot = original with
+        {
+            Items = new Dictionary<ulong, ItemInstance> { [201] = original.Items[201] with { Smelting = 6 } }
+        };
+        var result = SpecPreview.Compare(t, snapshot, 1, 201, true, projectedEffectiveLevel: 120);
+        Assert.That(result.Rows.Select(row => row.Status), Is.EqualTo(new[]
+            { "SnapshotEquipped", "SnapshotEquipped", "CheckedGrowthProjection", "RejectedByCheckedRules" }));
+        var before = result.Rows[0].Stats!;
+        var after = result.Rows[2].Stats!;
+        Assert.That(int.Parse(after["attack"]) - int.Parse(before["attack"]), Is.EqualTo(6));
+        Assert.That(result.Rows[2].Diagnostics, Does.Contain("spec-ascension-cost-not-verified"));
+        Assert.That(result.Rows[3].Stats, Is.Null);
+        Assert.That(snapshot.Items[201].SingularityStep, Is.EqualTo(0));
+
+        var missingCostGeometry = SpecPreview.Compare(t, original, 1, 201, true);
+        Assert.That(missingCostGeometry.Rows[2].Status, Is.EqualTo("Undetermined"));
+        Assert.That(missingCostGeometry.Rows[2].Stats, Is.Null);
+    }
+
+    [Test]
+    public void OopartsAndTalismanAliasesDoNotCreateAnExtraSlot()
+    {
+        var inputs = Fixture.Input();
+        inputs["equipment.json"] = """{"205":{"slot":"ooparts","grade":"test","star":5},"208":{"slot":"talisman","grade":"test","star":5}}""";
+        var t = StaticImport.Read(inputs.GetValueOrDefault, Fixture.Version).Value!;
+        var account = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(205, 205, 0), Fixture.Item(208, 208, 0)]);
+        var result = SpecSpace.Validate(t, account.Characters[101], account.Items.Values);
+        Assert.That(result.Diagnostics.Select(row => row.Code), Does.Contain("spec-repeated-equipment-slot"));
+    }
+
     private static StaticData OrdinaryTables()
     {
         var files = Fixture.Input();

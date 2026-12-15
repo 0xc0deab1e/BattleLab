@@ -21,7 +21,8 @@ public static class SpecLoadout
     public static SpecLoadoutAssessment Assess(StaticData tables, CharacterInstance character,
         IEnumerable<ItemInstance> gear, AccountState? snapshot = null,
         IReadOnlyDictionary<ulong, SpecGearRules>? gearRules = null,
-        IReadOnlyDictionary<ulong, SpecOrigin>? origins = null)
+        IReadOnlyDictionary<ulong, SpecOrigin>? origins = null,
+        bool projectSnapshot = true)
     {
         var candidate = gear.ToArray();
         var rules = SpecSpace.Validate(tables, character, candidate, gearRules: gearRules, origins: origins);
@@ -47,10 +48,7 @@ public static class SpecLoadout
             var previous = snapshot.Items.Values.Where(x => x.EquippedTo == character.Id).Select(x => x.Id);
             var currentLoadout = chosen.SetEquals(previous);
             // Keep shared growth, synchro, and import diagnostics. Never mutate the caller's inventory.
-            var items = snapshot.Items.ToDictionary(entry => entry.Key, entry => chosen.Contains(entry.Key)
-                ? entry.Value.WithOwner(character.Id) : entry.Value.EquippedTo == character.Id
-                    ? entry.Value.WithOwner(null) : entry.Value);
-            var projection = StatAssembly.Compose(tables, snapshot with { Items = items }, character.Id);
+            var projection = projectSnapshot ? Project(tables, snapshot, character, candidate) : null;
             return new(currentLoadout ? SpecLoadoutStatus.SnapshotEquipped : SpecLoadoutStatus.SnapshotInventory,
                 rules, Array.AsReadOnly(chosen.Order().ToArray()), projection);
         }
@@ -61,6 +59,18 @@ public static class SpecLoadout
             rules with { Diagnostics = Array.AsReadOnly(rules.Diagnostics.Append(new Diagnostic(code, "build", Impact.Incomplete)).ToArray()) },
             [], null);
 
+    }
+
+    internal static AssemblyResult Project(StaticData tables, AccountState snapshot, CharacterInstance character,
+        IReadOnlyList<ItemInstance> gear, LevelOverride? level = null)
+    {
+        var items = snapshot.Items.ToDictionary(entry => entry.Key, entry => entry.Value.EquippedTo == character.Id
+            ? entry.Value.WithOwner(null) : entry.Value);
+        foreach (var item in gear) items[item.Id] = item.WithOwner(character.Id);
+        var actors = snapshot.Characters.ToDictionary();
+        actors[character.Id] = character;
+        return StatAssembly.Compose(tables, snapshot with { Characters = actors, Items = items }, character.Id,
+            new AssemblyOptions(EffectiveLevel: level));
     }
 
     private static bool SameItem(ItemInstance candidate, ItemInstance actual) =>
