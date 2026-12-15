@@ -1,8 +1,16 @@
+using System.Text.Json.Serialization;
+
 namespace BattleLab.Outerplane;
 
 public sealed record SpecPreviewGear(int DefinitionId, string? Name, string? Slot, int? Enhancement, int? Breakthrough);
 public sealed record SpecPreviewRow(string Kind, string Status, bool Complete,
-    IReadOnlyDictionary<string, string>? Stats, IReadOnlyList<SpecPreviewGear> Gear, IReadOnlyList<string> Diagnostics, SpecPreviewPower? DisplayPower);
+    IReadOnlyDictionary<string, string>? Stats, IReadOnlyList<SpecPreviewGear> Gear, IReadOnlyList<string> Diagnostics, SpecPreviewPower? DisplayPower)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SpecPreviewEquipmentGrowth? Growth { get; init; }
+}
+public sealed record SpecPreviewEquipmentGrowth(bool BattleReady, string Slot,
+    IReadOnlyList<SpecReforgeIncrement> Reforge, bool Activated);
 public sealed record SpecPreviewPower(int Value, bool Complete);
 public sealed record SpecPreviewResult(int Position, int DefinitionId, int EffectiveDefinitionId,
     IReadOnlyList<SpecLevelCap> LevelCaps, IReadOnlyList<SpecTranscendence> Ranks, IReadOnlyList<SpecPreviewRow> Rows);
@@ -11,7 +19,8 @@ public sealed record SpecPreviewResult(int Position, int DefinitionId, int Effec
 public static class SpecPreview
 {
     public static SpecPreviewResult Compare(StaticData tables, AccountState snapshot, int position,
-        ulong? swapItemId = null, bool previewAscension = false, int? projectedEffectiveLevel = null, int? projectedRank = null)
+        ulong? swapItemId = null, bool previewAscension = false, int? projectedEffectiveLevel = null, int? projectedRank = null,
+        SpecEquipmentGrowthRequest? equipmentGrowth = null)
     {
         if (position < 1 || position > snapshot.Characters.Count)
             throw new ArgumentException("Spec comparison requires an imported character position.");
@@ -53,7 +62,69 @@ public static class SpecPreview
                         after, ["spec-ascension-cost-not-verified"]));
             }
         }
-        else if (previewAscension) throw new ArgumentException("Select an equipment item for the ascension comparison.");
+        else if (previewAscension || equipmentGrowth is not null)
+            throw new ArgumentException("Select an equipment item for the growth comparison.");
+
+        if (equipmentGrowth is not null && selected is not null)
+        {
+            var identity = tables.FindEquipment(selected.DefinitionId)!;
+            // Reassignment is a separate operation. This growth experiment holds
+            // the captured loadout fixed except for the state of its worn item.
+            var selectedIsWorn = selected.EquippedTo == actor.Id;
+            var transition = selectedIsWorn ? SpecEquipmentGrowth.Project(tables, selected, equipmentGrowth)
+                : new SpecEquipmentTransition(SpecConstraintStatus.Undetermined, null, ["gear-growth-requires-currently-equipped-item"]);
+            var after = original.Select(row => row.Id == selected.Id ? transition.Candidate ?? row : row).ToArray();
+            var diagnostics = transition.Reasons.ToList();
+            var status = transition.Status;
+            AssemblyResult? projected = null;
+            var loadoutChecksComplete = false;
+            if (transition.Candidate is not null)
+            {
+                var rules = new Dictionary<ulong, SpecGearRules> { [selected.Id] = SpecGearRules.OrdinaryReforge2026 };
+                // Check the original and resulting ordinary-item shapes. Snapshot
+                // option identity/initial ranks are retained; no acquisition
+                // profile is inferred from the rows.
+                var checkedInputs = SpecSpace.Validate(tables, actor, original, gearRules: rules);
+                var checkedCandidate = SpecSpace.Validate(tables, actor, after, gearRules: rules);
+                var loadoutDiagnostics = checkedInputs.Diagnostics.Concat(checkedCandidate.Diagnostics)
+                    .Where(d => d.Code != "spec-acquisition-and-growth-not-proven").Select(d => d.Code).ToArray();
+                diagnostics.AddRange(loadoutDiagnostics);
+                if (checkedInputs.Feasibility == SpecFeasibility.RejectedByCheckedRules ||
+                    checkedCandidate.Feasibility == SpecFeasibility.RejectedByCheckedRules)
+                    status = SpecConstraintStatus.ViolatesCheckedRules;
+                else
+                {
+                    loadoutChecksComplete = loadoutDiagnostics.Length == 0;
+                    if (!loadoutChecksComplete) status = SpecConstraintStatus.Undetermined;
+                    projected = SpecLoadout.Project(tables, snapshot, actor, after, includeDisplayPower: true);
+                }
+            }
+
+            // This path only carries assembled combat stats. The current
+            // importer carries EE/talisman effects separately; unrelated gear
+            // and set effects must not silently change in the projection.
+            var effectsUnchanged = projected is not null && equipped.SnapshotProjection is { } before &&
+                before.DeferredEffects.SequenceEqual(projected.DeferredEffects);
+            if (projected is not null && !effectsUnchanged)
+                diagnostics.Add("gear-growth-deferred-effects-changed");
+            // The same opaque passive marker can stand for different effects at
+            // different breakthrough tiers. Equality of those markers is not enough.
+            var unresolvedTierPassive = transition.Candidate is { } grown && grown.Breakthrough != selected.Breakthrough &&
+                (tables.CombatPassives.Contains(identity.Id) ||
+                 (tables.EquipmentPassives.TryGetValue(identity.Id, out var tiers) && tiers.Length == 0));
+            if (unresolvedTierPassive)
+                diagnostics.Add("gear-growth-breakthrough-passive-not-resolved");
+            var row = Row("equipment_growth", status switch {
+                SpecConstraintStatus.ViolatesCheckedRules => "RejectedByCheckedRules",
+                _ => status.ToString()
+            }, projected, after, diagnostics);
+            // A concrete hypothetical loadout is enough for battle; an unverified
+            // transition to that loadout is not a missing combat input.
+            rows.Add(row with { Growth = new(loadoutChecksComplete && !unresolvedTierPassive &&
+                row.Complete && equipped.SnapshotProjection?.IsComplete == true && effectsUnchanged,
+                identity.Slot, equipmentGrowth.Reforge, transition.Candidate is { SingularityStep: 1 } &&
+                    selected.SingularityStep == 0) });
+        }
 
         if (projectedEffectiveLevel.HasValue || projectedRank.HasValue)
         {

@@ -194,17 +194,116 @@ public sealed class SpecLoadoutTests
         Assert.That(result.Diagnostics.Select(row => row.Code), Does.Contain("spec-repeated-equipment-slot"));
     }
 
-    private static StaticData OrdinaryTables()
+    [Test]
+    public void GearGrowthUsesAssemblyForExactEnhancementAndDoesNotChangeSource()
+    {
+        var t = OrdinaryTables();
+        var snapshot = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, main: [11])]);
+        var input = new SpecEquipmentGrowthRequest(1, null, false, []);
+        var result = SpecPreview.Compare(t, snapshot, 1, 201, equipmentGrowth: input);
+        var candidate = result.Rows.Single(row => row.Kind == "equipment_growth");
+        var stats = result.Rows.Single(row => row.Kind == "equipped").Stats!;
+        Assert.That(candidate.Growth?.BattleReady, Is.True);
+        Assert.That(candidate.Gear.Single().Enhancement, Is.EqualTo(1));
+        Assert.That(int.Parse(candidate.Stats!["attack"]) - int.Parse(stats["attack"]), Is.EqualTo(16));
+        var independentlyAssembled = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, xp: 100, main: [11])]);
+        Assert.That(candidate.Stats, Is.EquivalentTo(BattleStatInput.FromAssembly(
+            StatAssembly.Compose(t, independentlyAssembled, 101), true)!.ToDslFields()));
+        Assert.That(snapshot.Items[201].Experience, Is.Zero);
+    }
+
+    [Test]
+    public void GearGrowthChecksJointReforgeBudgetAndActivationBeforeAnActualAssembly()
+    {
+        var t = OrdinaryTables();
+        var snapshot = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, xp: 900, main: [11], sub: [(12, 2, 2), (19, 1, 1), (20, 1, 1), (21, 1, 1)])]);
+        snapshot = snapshot with { Items = new Dictionary<ulong, ItemInstance> { [201] = snapshot.Items[201] with { Smelting = 5 } } };
+        var current = snapshot.Items[201];
+        SpecPreviewRow Run(SpecEquipmentGrowthRequest request) => SpecPreview
+            .Compare(t, snapshot, 1, 201, equipmentGrowth: request).Rows.Single(row => row.Kind == "equipment_growth");
+        var chosen = Run(new(10, null, true, [new(1, 1)]));
+        Assert.That(chosen.Growth?.BattleReady, Is.True);
+        Assert.That(chosen.Growth?.Activated, Is.True);
+        Assert.That(chosen.Stats!["speed"], Is.EqualTo("113")); // 101 base + 4 visible speed ticks x 3.
+        Assert.That(Run(new(10, null, true, [])).Diagnostics, Does.Contain("ascension-first-requires-max-reforge"));
+        Assert.That(Run(new(10, null, true, [new(1, 1), new(2, 1)])).Diagnostics,
+            Does.Contain("gear-growth-shared-reforge-budget-exceeded"));
+        Assert.That(SpecEquipmentGrowth.Project(t, current with { Smelting = 0 }, new(null, null, false, [new(1, 4)]))
+            .Reasons, Does.Contain("gear-growth-reforge-option-cap-exceeded"));
+        Assert.That(snapshot.Items[201].Smelting, Is.EqualTo(5));
+        Assert.That(snapshot.Items[201].SubOptions![0].Level, Is.EqualTo(2));
+        Assert.That(snapshot.Items[201].SingularityStep, Is.Zero);
+        var combined = Run(new(10, 4, true, [new(1, 1)]));
+        Assert.That(combined.Growth?.BattleReady, Is.True);
+        Assert.That(combined.Growth?.Activated, Is.True);
+        Assert.That(combined.Status, Is.EqualTo("Undetermined"));
+        Assert.That(combined.Stats!["speed"], Is.EqualTo("113"));
+        Assert.That(Run(new(10, 4, true, [new(1, 1), new(2, 1)])).Growth?.BattleReady, Is.False);
+        Assert.That(Run(new(null, null, false, [new(5, 1)])).Growth?.BattleReady, Is.False);
+    }
+
+    [Test]
+    public void GearGrowthWithAlteredDeferredCombatEffectsIsComparisonOnly()
+    {
+        var t = OrdinaryTables();
+        var snapshot = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, main: [11, 15])]);
+        var candidate = SpecPreview.Compare(t, snapshot, 1, 201, equipmentGrowth: new(1, null, false, []))
+            .Rows.Single(row => row.Kind == "equipment_growth");
+        Assert.That(candidate.Stats, Is.Not.Null);
+        Assert.That(candidate.Growth?.BattleReady, Is.False);
+        Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-deferred-effects-changed"));
+    }
+
+    [TestCase("known", true)]
+    [TestCase("changed", false)]
+    [TestCase("opaque", false)]
+    [TestCase("missing", false)]
+    public void BreakthroughKeepsTransitionUncertaintySeparateFromBattleReadiness(string passive, bool ready)
+    {
+        var t = OrdinaryTables(passive);
+        var snapshot = Fixture.Account(t, Fixture.Character(0, 1, 200), [Fixture.Item(201, 201, 0, main: [11])]);
+        var item = snapshot.Items[201];
+        var preview = SpecPreview.Compare(t, snapshot, 1, item.Id, equipmentGrowth: new(null, 4, false, []));
+        var candidate = preview.Rows.Single(row => row.Kind == "equipment_growth");
+        Assert.That(candidate.Status, Is.EqualTo("Undetermined"));
+        Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-breakthrough-transition-not-established"));
+        Assert.That(candidate.Growth?.BattleReady, Is.EqualTo(ready));
+        if (ready)
+        {
+            var baseline = preview.Rows.Single(row => row.Kind == "equipped").Stats!;
+            Assert.That(int.Parse(candidate.Stats!["attack"]) - int.Parse(baseline["attack"]), Is.EqualTo(11));
+        }
+        if (passive == "changed") Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-deferred-effects-changed"));
+        if (passive == "opaque") Assert.That(candidate.Diagnostics, Does.Contain("gear-growth-breakthrough-passive-not-resolved"));
+        if (passive == "missing") Assert.That(candidate.Diagnostics, Does.Contain("missing-equipment-passive-tier"));
+        Assert.That(snapshot.Items[201].Breakthrough, Is.Zero);
+        var invalid = SpecPreview.Compare(t, snapshot, 1, item.Id, equipmentGrowth: new(null, 5, false, []))
+            .Rows.Single(row => row.Kind == "equipment_growth");
+        Assert.That(invalid.Status, Is.EqualTo("RejectedByCheckedRules"));
+        Assert.That(invalid.Growth?.BattleReady, Is.False);
+    }
+
+    private static StaticData OrdinaryTables(string passive = "known")
     {
         var files = Fixture.Input();
         files["equipment.json"] = """{"201":{"slot":"weapon","grade":"unique","star":6}}""";
         files["enhance.json"] = """{"reforge":{"countByStar":{"6":6}},""" +
             files["enhance.json"].TrimStart()[1..].Replace("\"weapon|test|5\":[0,100,200]",
                 "\"weapon|unique|6\":[0,100,200,300,400,500,600,700,800,900,1000]");
-        files["options.json"] = """{"19":{"st":"ST_PIERCE","ap":"add","v":10},""" +
+        files["options.json"] = """{"19":{"st":"ST_PIERCE","ap":"add","v":10},"20":{"st":"ST_DEF","ap":"add","v":2},"21":{"st":"ST_HP","ap":"add","v":5},""" +
             files["options.json"].TrimStart()[1..];
-        files["stat-keys.json"] = """{"ST_PIERCE":{"add":{"key":"pen","percent":true}},""" +
+        files["stat-keys.json"] = """{"ST_PIERCE":{"add":{"key":"pen","percent":true}},"ST_DEF":{"add":{"key":"def"}},"ST_HP":{"add":{"key":"hp"}},""" +
             files["stat-keys.json"].TrimStart()[1..];
+        if (passive == "changed")
+            files["equipment-passives.json"] = """{"201":{"statsByTier":[[],[],[],[],[{"st":"ST_KILL_AP","ap":"add","v":3}]]}}""";
+        if (passive == "opaque")
+            files["multi-tier-passives.json"] = """{"201":{}}""";
+        if (passive == "missing")
+            files["equipment-passives.json"] = """{"201":{"statsByTier":[[],[],[],[]]}}""";
         return StaticImport.Read(files.GetValueOrDefault, Fixture.Version).Value!;
     }
 }

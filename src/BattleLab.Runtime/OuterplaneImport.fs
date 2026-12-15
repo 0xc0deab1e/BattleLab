@@ -364,14 +364,15 @@ module internal OuterplaneImport =
     let private specPreview tables account (node: JsonNode) =
         let invalid () = raise (ArgumentException "Invalid specPreview position or candidate fields.")
         let value = match node with :? JsonObject as row -> row | _ -> invalid ()
-        let integer (key: string) low high =
-            match value[key] with
+        let integerAt (row: JsonObject) (key: string) low high =
+            match row[key] with
             | null -> Nullable()
             | :? JsonValue as raw ->
                 match raw.TryGetValue<int>() with
                 | true, n when n >= low && n <= high -> Nullable n
                 | _ -> invalid ()
             | _ -> invalid ()
+        let integer = integerAt value
         let position = integer "position" 1 100000
         if not position.HasValue then invalid ()
         let selected =
@@ -385,16 +386,35 @@ module internal OuterplaneImport =
                     | _ -> invalid ()
                 | _ -> invalid ()
             | _ -> invalid ()
-        let ascend =
-            match value["previewAscension"] with
+        let flagOn (row: JsonObject) (key: string) =
+            match row[key] with
             | null -> false
             | :? JsonValue as raw ->
                 match raw.TryGetValue<bool>() with
                 | true, result -> result
                 | _ -> invalid ()
             | _ -> invalid ()
-        let result = SpecPreview.Compare(tables, account, position.Value, selected, ascend,
-                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100)
+        let growth =
+            match value["equipmentGrowth"] with
+            | null -> null
+            | :? JsonObject as row ->
+                let reforge =
+                    match row["reforge"] with
+                    | null -> [||]
+                    | :? JsonArray as entries when entries.Count <= 4 ->
+                        entries |> Seq.map (fun entry ->
+                            let entry = match entry with :? JsonObject as edit -> edit | _ -> invalid ()
+                            let index = integerAt entry "row" 1 100
+                            let increments = integerAt entry "increments" 1 5
+                            if not index.HasValue || not increments.HasValue then invalid ()
+                            SpecReforgeIncrement(index.Value, increments.Value)
+                        ) |> Seq.toArray
+                    | _ -> invalid ()
+                SpecEquipmentGrowthRequest(integerAt row "enhancement" 0 15, integerAt row "breakthrough" 0 4,
+                    flagOn row "activate", reforge)
+            | _ -> invalid ()
+        let result = SpecPreview.Compare(tables, account, position.Value, selected, flagOn value "previewAscension",
+                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth)
         System.Text.Json.JsonSerializer.SerializeToNode(result, previewOptions)
 
     let run (request: JsonObject) =

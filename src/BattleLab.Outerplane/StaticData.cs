@@ -79,6 +79,23 @@ public sealed class StaticData
             ? item.SingularityStep == 1 ? 10 + level : StatMath.LevelAt(xp, curve, (float)(definition.EnchantCostRate ?? 0))
             : null;
     }
+    // Invert the same (possibly cost-adjusted) threshold lookup used by assembly.
+    // A skipped, unrepresentable or unknown exact level is not a projection.
+    internal int? ExperienceAtEnhancement(ItemInstance item, int level)
+    {
+        if (item.SingularityStep != 0 ||
+            EnhancementLevel(item with { Experience = int.MaxValue }) < level)
+            return null;
+        var low = 0;
+        var high = int.MaxValue;
+        while (low < high)
+        {
+            var middle = low + (high - low) / 2;
+            if (EnhancementLevel(item with { Experience = middle }) >= level) high = middle;
+            else low = middle + 1;
+        }
+        return EnhancementLevel(item with { Experience = low }) == level ? low : null;
+    }
     public ItemKind ClassifyItem(int id) => Equipment.ContainsKey(id) ? ItemKind.Equipment :
         MaterialIds?.Contains(id) == true ? ItemKind.Material : ItemKind.Unclassified;
 }

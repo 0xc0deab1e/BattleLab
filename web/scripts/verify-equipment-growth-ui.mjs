@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { browserHost } from './execution-hosts.mjs';
+import { nativeRuntime } from './native-runtime.mjs';
+
+const fixture = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
+const inventory = fixture.inventory.files.map(doc => {
+    if (!['equipment.json', 'enhance.json', 'user_item.json', 'options.json', 'stat-keys.json'].includes(doc.file)) return doc;
+    const data = JSON.parse(doc.source);
+    // Synthetic data, not a copy of an actual game account or static table.
+    if (doc.file === 'equipment.json') Object.assign(data['201'], { grade: 'unique', star: 6 });
+    if (doc.file === 'enhance.json') {
+        data.expCurves['weapon|unique|6'] = Array.from({ length: 11 }, (_, level) => 100 * level);
+        data.reforge = { countByStar: { 6: 6 }, ascendedBonus: 3, maxTicksPerSub: 6 };
+    }
+    const extraAxes = [[19, 'ST_HP', 'hp'], [20, 'ST_DEF', 'def'], [21, 'ST_RES', 'resRate']];
+    if (doc.file === 'options.json') for (const [id, st] of extraAxes) data[id] = { st, ap: 'add', v: 1 };
+    if (doc.file === 'stat-keys.json') for (const [, st, key] of extraAxes) data[st] = { add: { key, percent: key === 'resRate' } };
+    if (doc.file === 'user_item.json') {
+        const weapon = data.ItemList.find(x => x.ItemUID === 301);
+        weapon.SmeltingCount = 3;
+        weapon.SubOptionList = weapon.SubOptionList.filter(x => x.OptionID === 12).concat(
+            extraAxes.map(([id]) => ({ OptionID: id, Level: 0, BaseLevel: 0 })));
+    }
+    return { ...doc, source: JSON.stringify(data) };
+});
+const req = { ...fixture.inventory, files: inventory, op: 'import_outerplane', includeInventory: true };
+const payload = docs => docs.map(doc => ({ name: doc.file, mimeType: 'application/json', buffer: Buffer.from(doc.source) }));
+
+export async function verifyEquipmentGrowthUi(browser, url, native, location = 'server', verifyParity = true) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const button = (name, root = page) => root.getByRole('button', { name, exact: true });
+    const field = (name, root = page) => root.getByLabel(name, { exact: true });
+    const account = await native(req);
+    assert(account.ok, JSON.stringify(account.error));
+    const row = account.data.characters.find(value => value.contentId === 'santa-sweetheart-luna');
+    assert(row?.complete, JSON.stringify(row?.diagnostics));
+    assert.equal(account.data.inventory.items.find(x => x.itemId === '301').enhancement, 0);
+    try {
+        await page.goto(url);
+        if (location === 'server') {
+            await button('설정').click();
+            await field('실행 위치').selectOption('server');
+            assert.equal(await page.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용', exact: true }).isChecked(), false);
+            await page.getByRole('checkbox', { name: '계정 원본 및 인벤토리를 실행 서버로 보내기 허용', exact: true }).check();
+        }
+        await button('시나리오 빌더').click();
+        const actor = await page.evaluate(async ({ row, version }) => (await import('/src/scenario-builder/draft.ts'))
+            .ownedParticipant(row, version, 'blue', false), { row, version: account.data.version });
+        const draft = { version: 1, seed: '77', limit: '1', teams: ['blue', 'red'],
+            libraryRoots: ['outerplane/santa-sweetheart-luna', 'synthetic/reserve', 'outerplane/talisman-mages-charm'],
+            participants: [
+                { ...actor, id: 'santa', stats: { ...actor.stats, gauge: '90', ap: '120' } },
+                { id: 'foe', definition: 'reserve', team: 'red', stats: { speed: '1', max_hp: '20000' },
+                    levels: {}, element: '', equipment: [], immunity: [], restrictions: [] }
+            ],
+            actions: [{ actor: 'santa', skill: 'santas-spree', burst: '0', targets: '' }] };
+        await field('초안 파일').setInputFiles({ name: 'equipment-growth.json', mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(draft)) });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        await button('편성 검증').click();
+        await page.getByText(/검증 완료 · 2개 객체/).waitFor();
+        await button('보유에서 추가').click();
+        await page.getByText('OUTERPLANE 계정 가져오기', { exact: true }).click();
+        await field('정적 테이블').setInputFiles(payload(inventory.filter(doc => !/^(user_|synchro)/.test(doc.file))));
+        await field('계정 JSON').setInputFiles(payload(inventory.filter(doc => /^(user_|synchro)/.test(doc.file))));
+        await field('이 탭에서 장비 인벤토리도 불러오기 (자동 저장하지 않음)').check();
+        await button('스탯 조립').click();
+        await field('보유 캐릭터').waitFor();
+        await button('가져오기 닫기').click();
+        await page.locator('.participant-order button').filter({ has: page.locator('[title="santa"]') }).click();
+        const comparison = page.locator('details[aria-label="성장 전투 비교"]');
+        await comparison.getByText('성장·장비의 전투 결과 비교', { exact: true }).click();
+        await button('현재 편성을 기준으로 고정', comparison).click();
+        const spec = page.locator('details[aria-label="유효 스펙 비교"]');
+        await spec.getByText('유효 스펙 비교 (계정 기준)', { exact: true }).click();
+        const dsl = () => page.getByTestId('generated-dsl').textContent();
+        const initialDsl = await dsl();
+        assert.match(initialDsl, /talisman-mages-charm/);
+        const item = field('스펙 비교 교체할 보유 장비', spec);
+        const originalOption = await item.locator('option[value="301"]').innerText();
+        assert.match(originalOption, /\+0/);
+        await item.selectOption('301');
+        await field('선택 장비 성장 후보', spec).check();
+        await field('장비 성장 목표 강화', spec).fill('10');
+        const sent = location === 'server' ? page.waitForRequest(request => {
+            if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/execute/import_outerplane') return false;
+            try { return Boolean(JSON.parse(request.postData()).specPreview?.equipmentGrowth); } catch { return false; }
+        }) : null;
+        sent?.catch(() => {});
+        await button('계정과 가상 스펙 비교', spec).click();
+        const preview = spec.getByRole('region', { name: '유효 스펙 비교 결과' });
+        const candidate = preview.locator('li').filter({ has: page.getByText(/^선택 장비 가상 성장 ·/) }).first();
+        await candidate.getByText(/공격력 \d+ → \d+/).waitFor();
+        const stats = /공격력 (\d+) → (\d+)/.exec(await candidate.innerText()).slice(1).map(Number);
+        // Fixture supplies raw +40 attack and +0.4/raw per enhancement step, so
+        // ten steps add exactly 160 attack with all other inputs unchanged.
+        assert.equal(stats[0], Number(row.stats.attack));
+        assert.equal(stats[1] - stats[0], 160);
+        assert.equal(await dsl(), initialDsl);
+        assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
+        if (sent) {
+            const input = JSON.parse((await sent).postData());
+            assert.equal(input.op, 'import_outerplane');
+            assert.equal(input.includeInventory, false);
+            const expected = await native(input);
+            assert(expected.ok, JSON.stringify(expected.error));
+            const equipmentGrowth = expected.data.specPreview.rows.find(x => x.kind === 'equipment_growth');
+            assert.equal(equipmentGrowth.status, 'ConformsToCheckedRules');
+            assert.equal(equipmentGrowth.growth.battleReady, true);
+            assert.equal(equipmentGrowth.stats.attack, String(stats[1]));
+            assert.equal(equipmentGrowth.gear.find(x => x.definitionId === 201).enhancement, 10);
+            const reforgeInput = { ...input, specPreview: { ...input.specPreview,
+                equipmentGrowth: { reforge: [{ row: 1, increments: 1 }] } } };
+            const ref = await native(reforgeInput);
+            assert(ref.ok, JSON.stringify(ref.error));
+            const faster = ref.data.specPreview.rows.find(x => x.kind === 'equipment_growth');
+            assert.equal(faster.growth.battleReady, true);
+            assert.equal(faster.stats.attack, row.stats.attack);
+            const baseSpeed = Number(row.stats.speed), fastSpeed = Number(faster.stats.speed);
+            assert(fastSpeed > baseSpeed + 1);
+            // Keep AP, gauge, Seed and policy fixed. Set the enemy's speed between the two
+            // discrete speeds so pure attack growth loses the first-action goal.
+            const firstAction = async stats => {
+                const source = `(scenario (seed 77) (max_turns 1)
+                    (fighter santa santa-sweetheart-luna blue (gauge 90) (ap 120)
+                     (stat_source assembled) (growth 5) ${Object.entries(stats).map(([field, value]) => `(${field} ${value})`).join(" ")})
+                    (fighter foe reserve red (max_hp 20000) (gauge 90) (speed ${baseSpeed + 1})))`;
+                const response = await native({ op: 'analyze_conditions', mode: 'seed', seeds: ['77'],
+                    documents: [...fixture.documents.slice(0, -1), { file: 'growth-speed.battle', source }],
+                    goals: [fixture.goals[0]], horizon: { maxDepth: 1 }, policy: fixture.policy });
+                assert(response.ok, JSON.stringify(response.error));
+                return response.data.statistics;
+            };
+            const [baseGoal, highAttackGoal, fastGoal] = [await firstAction(row.stats), await firstAction(equipmentGrowth.stats),
+                await firstAction(faster.stats)];
+            assert([baseGoal, highAttackGoal, fastGoal].every(goal => goal.complete));
+            assert.deepEqual([baseGoal.successPaths, highAttackGoal.successPaths, fastGoal.successPaths], [0, 0, 1]);
+            console.log(JSON.stringify({ speed: [baseSpeed, fastSpeed], foeSpeed: baseSpeed + 1,
+                successfulPaths: [baseGoal.successPaths, highAttackGoal.successPaths, fastGoal.successPaths] }));
+            const breakthroughInput = { ...input, specPreview: { ...input.specPreview, equipmentGrowth: { breakthrough: 4 } } };
+            const breakthrough = await native(breakthroughInput);
+            assert(breakthrough.ok, JSON.stringify(breakthrough.error));
+            const tier = breakthrough.data.specPreview.rows.find(x => x.kind === 'equipment_growth');
+            assert.equal(tier.status, 'Undetermined');
+            assert.equal(tier.growth.battleReady, true);
+            assert.equal(tier.stats.attack, '152');
+            if (verifyParity) {
+                const parity = await page.evaluate(async input => {
+                    const { WasmExecutionClient, ServerExecutionClient, compareExecution, comparableResponse } =
+                        await import('/src/execution/client.ts');
+                    const wasm = new WasmExecutionClient(), server = new ServerExecutionClient();
+                    try {
+                        const result = await compareExecution(input, [wasm, server]);
+                        return { equal: result.equal, results: result.outcomes.map(x => x.reply ? comparableResponse(x.reply.response) : x.transportError),
+                            labels: result.outcomes.map(x => x.location) };
+                    } finally { await server.close(); await wasm.close(); }
+                }, breakthroughInput);
+                assert.equal(parity.equal, true, JSON.stringify(parity));
+                const comparable = await page.evaluate(async response =>
+                    (await import('/src/execution/client.ts')).comparableResponse(response), breakthrough);
+                assert.deepEqual(parity.results, [comparable, comparable]);
+            }
+        }
+        await button('전투 비교로 보내기', candidate).click();
+        assert.equal(await dsl(), initialDsl);
+        await button('장비 성장 후보 대안에 담기', comparison).click();
+        await field('장비 성장 목표 강화', spec).fill('');
+        await field('장비 성장 목표 돌파', spec).fill('4');
+        await button('계정과 가상 스펙 비교', spec).click();
+        await candidate.getByText(/공격력 141 → 152/).waitFor();
+        await candidate.getByText('돌파 도달 경로 미확인', { exact: true }).waitFor();
+        await button('전투 비교로 보내기', candidate).click();
+        await button('장비 성장 후보 대안에 담기', comparison).click();
+        assert.equal(await dsl(), initialDsl);
+        assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
+        await button('같은 조건으로 전투 비교', comparison).click();
+        const results = comparison.getByRole('region', { name: '성장 전투 비교 결과' });
+        const before = results.locator('tbody tr').nth(0), after = results.locator('tbody tr').nth(1);
+        await after.getByText(/장비 성장 후보/).waitFor();
+        const hpLost = async row => Number((await row.locator('td').nth(1).innerText()).replaceAll(',', ''));
+        const initialDamage = await hpLost(before), grownDamage = await hpLost(after);
+        // Settled HP loss from the same recorded S2 and Seed, not an inferred damage gain.
+        const breakthroughRow = results.locator('tbody tr').nth(2);
+        const breakthroughDamage = await hpLost(breakthroughRow);
+        assert.deepEqual([initialDamage, grownDamage, breakthroughDamage], [282, 602, 304]);
+        await button('기준과 A/B 비교', breakthroughRow).click();
+        await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
+        console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], requestParity: Boolean(sent && verifyParity) }));
+    } finally { await page.close(); }
+}
+
+const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (invoked) {
+    const root = fileURLToPath(new URL('../', import.meta.url));
+    const configuration = process.env.BATTLELAB_CONFIGURATION ?? 'Debug';
+    const location = process.env.BATTLELAB_GROWTH_TEST_LOCATION ?? 'server';
+    const host = await browserHost(root, location === 'server', configuration);
+    const native = nativeRuntime(configuration);
+    let browser;
+    try {
+        await host.listen();
+        browser = await chromium.launch({ executablePath: process.env.BATTLELAB_CHROMIUM });
+        await verifyEquipmentGrowthUi(browser, host.resolvedUrls.local[0], native.request, location,
+            process.env.BATTLELAB_GROWTH_PARITY !== 'native-only');
+    } finally {
+        native.close();
+        await browser?.close();
+        await host.close();
+    }
+}
