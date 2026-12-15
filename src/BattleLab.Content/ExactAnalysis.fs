@@ -117,7 +117,11 @@ module ExactAnalysis =
     let private add = Rational.add
     let private mul = Rational.multiply
 
-    let private traverse (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) scenario =
+    let private traverseCore
+#if C05
+            (research: C05Counter option)
+#endif
+            (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) scenario =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
@@ -217,14 +221,47 @@ module ExactAnalysis =
 
                 let push (work: seq<Work>) = pending.Push(work.GetEnumerator())
 
+                let split branch point continueChild =
+                    if request.Budget.MaxSplits |> Option.exists (fun limit -> splits >= int64 limit) then
+                        splitCap <- true
+                        record branch (ExactDisposition.Unexplored ExactCutoff.Splits) None
+                    else
+                        splits <- splits + 1L
+                        observer |> Option.iter (fun capture -> capture.Chance (List.rev branch.Route) point)
+                        ProbabilityRequest.outcomes point
+                        |> Seq.map (fun (result, weight) ->
+                            let answer = { Request = point; Outcome = result }
+                            let child = { Route = ExactStep.Random(answer, weight) :: branch.Route; Weight = mul branch.Weight weight }
+                            continueChild child answer)
+                        |> push
+
                 // Retry only this entry, advance, or submit, starting from its immutable boundary.
-                let segment branch run complete cut =
+                let segment
+#if C05
+                        resumeSubmit
+#endif
+                        branch run complete cut =
+#if C05
+                    let rec work branch answers currentRun currentAnswers resumed =
+#else
                     let rec work branch answers =
+#endif
                         { Branch = branch
                           Execute = fun () ->
+#if C05
+                            let cursor = ReplayCursor(currentAnswers, stopEvent)
+                            cursor.Research <- research
+                            if resumed then
+                                research |> Option.iter (fun counter -> counter.Resumes <- counter.Resumes + 1L)
+#else
                             let cursor = ReplayCursor(List.rev answers, stopEvent)
+#endif
                             try
+#if C05
+                                let result = currentRun cursor
+#else
                                 let result = run cursor
+#endif
                                 if not cursor.IsConsumed then
                                     record branch (ExactDisposition.ExecutionError "Unused probability replay answers.") None
                                 else
@@ -232,25 +269,35 @@ module ExactAnalysis =
                                     | Ok value -> complete branch value
                                     | Error error -> record branch (ExactDisposition.ExecutionError error) None
                             with
+#if C05
+                            | Scenario.C05SubmitPaused(point, prefix, resume) ->
+                                match resumeSubmit with
+                                | Some resumeSubmit ->
+                                    split branch point (fun child answer ->
+                                        work child (answer :: answers) (resumeSubmit resume) (prefix @ [answer]) true)
+                                | None -> invalidOp "Unexpected action suspension outside submit."
+#endif
                             | ProbabilityRequired point ->
-                                if request.Budget.MaxSplits |> Option.exists (fun limit -> splits >= int64 limit) then
-                                    splitCap <- true
-                                    record branch (ExactDisposition.Unexplored ExactCutoff.Splits) None
-                                else
-                                    splits <- splits + 1L
-                                    observer |> Option.iter (fun capture -> capture.Chance (List.rev branch.Route) point)
-                                    ProbabilityRequest.outcomes point
-                                    |> Seq.map (fun (result, weight) ->
-                                        let answer = { Request = point; Outcome = result }
-                                        let child = { Route = ExactStep.Random(answer, weight) :: branch.Route; Weight = mul branch.Weight weight }
-                                        work child (answer :: answers))
-                                    |> push
+#if C05
+                                if resumed then
+                                    research |> Option.iter (fun counter -> counter.Fallbacks <- counter.Fallbacks + 1L)
+                                split branch point (fun child answer ->
+                                    let full = answer :: answers
+                                    work child full run (List.rev full) false)
+#else
+                                split branch point (fun child answer -> work child (answer :: answers))
+#endif
                             | ProbabilityReplayMismatch message ->
                                 record branch (ExactDisposition.ExecutionError message) None
                             | ProbabilityEventBoundary(time, events) ->
                                 if cursor.IsConsumed then cut branch time events
                                 else record branch (ExactDisposition.ExecutionError "Unused replay answers at event boundary.") None }
+#if C05
+                    push (Seq.singleton (work branch [] run [] false))
+#else
                     push (Seq.singleton (work branch []))
+#endif
+
 
                 let finishBattle branch (simulation: Simulation) depth path checkpoints outcome =
                     if window.IsNone || boundaries |> List.exists (function WindowBoundary.BattleEnd -> true | _ -> false) then
@@ -286,7 +333,11 @@ module ExactAnalysis =
 
                 and advance branch (simulation: Simulation) depth path checkpoints =
                     let state = simulation.State
-                    segment branch (fun cursor -> Scenario.advanceReplay cursor latest simulation |> Result.mapError (sprintf "%A"))
+                    segment
+#if C05
+                        None
+#endif
+                        branch (fun cursor -> Scenario.advanceReplay cursor latest simulation |> Result.mapError (sprintf "%A"))
                         (fun child step ->
                             match step with
                             | None -> finish child state depth path checkpoints (PathEnd.TimeBoundary latest.Value)
@@ -329,7 +380,11 @@ module ExactAnalysis =
                                     choiceNodes <- choiceNodes + 1L
                                     depthReached <- max depthReached (depth + 1)
                                     let nextDepth, path = depth + 1, selected :: path
-                                    segment child (fun cursor -> Scenario.submitReplay cursor choice decision |> Result.mapError (sprintf "%A"))
+                                    segment
+#if C05
+                                        (Some(fun resume cursor -> resume cursor |> Result.mapError (sprintf "%A")))
+#endif
+                                        child (fun cursor -> Scenario.submitReplay cursor choice decision |> Result.mapError (sprintf "%A"))
                                         (fun result step ->
                                             match step with
                                             | TurnAdvanced(next, events) -> proceed result next nextDepth path (settle next nextDepth (Some selected) events checkpoints)
@@ -343,7 +398,11 @@ module ExactAnalysis =
                     | Error message -> record root (ExactDisposition.ExecutionError message) None
                     | Ok entry ->
                         choiceNodes <- 1L
-                        segment root (fun cursor -> Scenario.enterReplay cursor entry)
+                        segment
+#if C05
+                            None
+#endif
+                            root (fun cursor -> Scenario.enterReplay cursor entry)
                             (fun child prepared -> proceed child prepared 0 [] (settle prepared 0 None prepared.InitialEvents []))
                             (fun child time events -> cut child entry.State time 0 [] [] None events)
 
@@ -395,6 +454,25 @@ module ExactAnalysis =
                       MaxDepthReached = depthReached; AttemptLimitReached = attemptCap; NodeLimitReached = nodeCap
                       SplitLimitReached = splitCap; ErrorMessages = Set.toList errorMessages; Elapsed = timer.Elapsed }
                 Ok(report, stopped, settledTurns, settledEvents)
+
+#if C05
+    let private traverse = traverseCore None
+
+    let runC05Baseline proof (request: ExactRequest) scenario =
+        traverseCore None None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request scenario
+        |> Result.map (fun (report, stopped, _, _) -> report, stopped)
+
+    let runC05 mode proof (request: ExactRequest) scenario =
+        let counter = C05Counter mode
+        traverseCore (Some counter) None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request scenario
+        |> Result.map (fun (report, stopped, _, _) ->
+            report, stopped,
+            {| ProgramEvaluations = counter.ProgramEvaluations; Operations = counter.Operations
+               Captures = counter.Captures; Resumes = counter.Resumes; Fallbacks = counter.Fallbacks
+               MaximumPending = counter.MaximumPending |})
+#else
+    let private traverse = traverseCore
+#endif
 
     let runWithEligibility eligibility assess request scenario = traverse None None false eligibility assess request scenario |> Result.map (fun (report, _, _, _) -> report)
 

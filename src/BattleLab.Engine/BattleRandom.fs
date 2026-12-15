@@ -29,6 +29,20 @@ type ProbabilityAnswer =
 exception internal ProbabilityRequired of ProbabilityRequest
 exception internal ProbabilityReplayMismatch of string
 
+#if C05
+type C05Mode = Replay | Continuation | Frame
+
+// Request-scoped instrumentation. A fresh cursor still owns each answer list.
+type internal C05Counter(mode: C05Mode) =
+    member _.Mode = mode
+    member val ProgramEvaluations = 0L with get, set
+    member val Operations = 0L with get, set
+    member val Captures = 0L with get, set
+    member val Resumes = 0L with get, set
+    member val Fallbacks = 0L with get, set
+    member val MaximumPending = 0 with get, set
+#endif
+
 // A cursor belongs to one execution attempt of one boundary. It is never returned in a settled state.
 type internal ReplayCursor(answers: ProbabilityAnswer list, stopEvent: (obj -> bool) option) =
     let mutable remaining = answers
@@ -40,6 +54,11 @@ type internal ReplayCursor(answers: ProbabilityAnswer list, stopEvent: (obj -> b
             remaining <- rest
             answer.Outcome
         | _ -> raise (ProbabilityReplayMismatch "The replayed probability request changed.")
+
+#if C05
+    member val Research: C05Counter option = None with get, set
+    member _.Remaining = remaining
+#endif
 
     member _.IsConsumed = remaining.IsEmpty
     member _.StopsAt event = stopEvent |> Option.exists (fun stop -> stop event)
@@ -62,6 +81,10 @@ module BattleRandom =
     let initialize seed = { Stream = seed; Count = 0I; Replay = None }
     let internal attach cursor state = { state with Replay = Some cursor }
     let internal detach state = { state with Replay = None }
+#if C05
+    let internal c05Cursor state =
+        state.Replay |> Option.bind (fun cursor -> cursor.Research |> Option.map (fun counter -> cursor, counter))
+#endif
     let internal isReplaying state = state.Replay.IsSome
     let internal stopsAt event state = state.Replay |> Option.exists (fun cursor -> cursor.StopsAt event)
 

@@ -3,6 +3,9 @@
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(BattleLabC05)' == 'true'">
+    <DefineConstants>$(DefineConstants);C05</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BattleLab.PropertyTests" />
     <InternalsVisibleTo Include="BattleLab.Content" />

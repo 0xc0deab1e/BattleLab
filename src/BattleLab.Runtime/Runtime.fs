@@ -380,6 +380,13 @@ type RuntimeSession() =
                     fail "request_limit" "Request exceeds the JSON limit."
                 let data =
                     match operation with
+#if C05
+                    | "research_c05" ->
+                        let scenario = measure "parseMs" (fun () -> load request)
+                        measure "analysisMs" (fun () ->
+                            try C05Protocol.run scenario request
+                            with :? InvalidOperationException as error -> fail "c05_verification" error.Message)
+#endif
                     | "ping" -> Projection.obj ["kind",Projection.str "ready"; "engine",Projection.str engineVersion]
                     | "import_outerplane" ->
                         measure "importMs" (fun () ->

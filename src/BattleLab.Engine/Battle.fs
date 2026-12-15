@@ -54,6 +54,19 @@ type BattleProgress =
     | TurnCompleted of BattleState * BattleEvent list * BattleOutcome
     | BattleEnded of BattleOutcome
 
+#if C05
+type private C05Work =
+    | EffectSteps of EffectStep list
+    | Operations of BattleOperation list
+    | Program of EffectProgram
+    | AfterBatch of BattleEvent list * (BattleEvent list -> EffectProgram option)
+
+type private C05Frame = { Execution: TurnExecution; Work: C05Work list }
+
+exception private C05ActionPaused of ProbabilityRequest * ProbabilityAnswer list * (ReplayCursor -> obj)
+exception internal C05TurnPaused of ProbabilityRequest * ProbabilityAnswer list * (ReplayCursor -> Result<BattleProgress, BattleError>)
+#endif
+
 [<RequireQualifiedAccess>]
 module EffectiveStats =
     let baseValue (unit: BattleUnit) = function
@@ -1385,11 +1398,68 @@ module Battle =
             | UseSkill(KeepCooldown | SetCooldownOnUse _) -> true
             | _ -> false
 
-        let newEvents before after =
-            let rec collect events accumulated =
-                if LanguagePrimitives.PhysicalEquality events before.Events then accumulated
-                else collect (List.tail events) (List.head events :: accumulated)
+        let newEvents events (after: TurnExecution) =
+            let rec collect remaining accumulated =
+                if LanguagePrimitives.PhysicalEquality remaining events then accumulated
+                else collect (List.tail remaining) (List.head remaining :: accumulated)
             collect after.Events []
+
+        let countProgram (current: TurnExecution) =
+#if C05
+            BattleRandom.c05Cursor current.State.Random |> Option.iter (fun (_, counter) ->
+                counter.ProgramEvaluations <- counter.ProgramEvaluations + 1L)
+#else
+            ()
+#endif
+
+        let primitive (current: TurnExecution) operation =
+#if C05
+            BattleRandom.c05Cursor current.State.Random |> Option.iter (fun (_, counter) ->
+                counter.Operations <- counter.Operations + 1L)
+#endif
+            match operation with
+            | SetCooldown(actor, skill, _) when managesCooldown && actor = action.ActorId && skill = action.Choice.SkillId -> current
+            | _ -> apply rules origin current operation
+
+        let runtime current =
+            { Roles = roles
+              StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
+              ResolveSkillSlot = fun unit slot ->
+                  current.ActionContract |> Option.bind (fun contract ->
+                      let candidate =
+                          match slot with
+                          | UltimateSlot -> unit.UltimateSkill
+                          | NumberedSlot number -> contract.SkillInSlot unit.Id number
+                      candidate |> Option.filter (contract.HasSkill FollowUp unit.Id))
+              DamageRatesFor = fun actor ->
+                  let fromStatuses =
+                      actor.Statuses |> Map.toList |> List.choose (fun (id, instances) ->
+                          if List.isEmpty instances then None
+                          else Map.tryFind id current.StatusDefinitions |> Option.bind _.DamageRates)
+                  fromStatuses @ (current.ActionContract |> Option.map _.EquipmentDamageRates |> Option.defaultValue [])
+              NextApplicationOrdinal = current.NextApplicationOrdinal }
+        let evaluateProgram current (EffectProgram evaluate) =
+            countProgram current
+            evaluate (runtime current) current.State |> Result.mapError (fun error -> EffectFailed(action, error))
+
+        let observeBatch current batch =
+            let randomized = useRandom batch.Random batch.Traces current
+            match batch.ApplicationCheck with
+            | None -> randomized
+            | Some check ->
+                let applicationChecked =
+                    logEvent (EffectApplicationChecked check)
+                        { randomized with NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
+                if check.Result = ResistedApplication then emit rules origin (EffectResisted check) applicationChecked
+                else applicationChecked
+
+        let finish current =
+            let settled =
+                match action.Payload, current.Failure with
+                | UseSkill(SetCooldownOnUse turns), None ->
+                    updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
+                | _ -> current
+            emit rules origin (ActionFinished action) settled
 
         let rec runOperations current operations =
             operations
@@ -1398,59 +1468,84 @@ module Battle =
                     match execution.Failure, operation with
                     | Some error, _ -> Error error
                     | None, RunEffectProgram program -> runProgram execution program
-                    | None, SetCooldown(actor, skill, _)
-                        when managesCooldown && actor = action.ActorId && skill = action.Choice.SkillId -> Ok execution
-                    | None, primitive -> Ok(apply rules origin execution primitive))) (Ok current)
+                    | None, operation -> Ok(primitive execution operation))) (Ok current)
 
-        and runProgram current (EffectProgram evaluate) =
-            let runtime =
-                { Roles = roles
-                  StatusPolicyOf = fun id -> Map.tryFind id current.StatusDefinitions |> Option.map _.Policy
-                  ResolveSkillSlot = fun unit slot ->
-                      current.ActionContract |> Option.bind (fun contract ->
-                          let candidate =
-                              match slot with
-                              | UltimateSlot -> unit.UltimateSkill
-                              | NumberedSlot number -> contract.SkillInSlot unit.Id number
-                          candidate |> Option.filter (contract.HasSkill FollowUp unit.Id))
-                  DamageRatesFor = fun actor ->
-                      let fromStatuses =
-                          actor.Statuses |> Map.toList |> List.choose (fun (id, instances) ->
-                              if List.isEmpty instances then None
-                              else Map.tryFind id current.StatusDefinitions |> Option.bind _.DamageRates)
-                      fromStatuses @ (current.ActionContract |> Option.map _.EquipmentDamageRates |> Option.defaultValue [])
-                  NextApplicationOrdinal = current.NextApplicationOrdinal }
-            evaluate runtime current.State
-            |> Result.mapError (fun error -> EffectFailed(action, error))
+        and runProgram current program =
+            evaluateProgram current program
             |> Result.bind (fun batch ->
-                let randomized = useRandom batch.Random batch.Traces current
-                let observed =
-                    match batch.ApplicationCheck with
-                    | None -> randomized
-                    | Some check ->
-                        let applicationChecked =
-                            logEvent (EffectApplicationChecked check)
-                                { randomized with NextApplicationOrdinal = randomized.NextApplicationOrdinal + 1L }
-                        if check.Result = ResistedApplication then emit rules origin (EffectResisted check) applicationChecked
-                        else applicationChecked
-
-                runOperations observed batch.Operations
+                runOperations (observeBatch current batch) batch.Operations
                 |> Result.bind (fun next ->
-                    match batch.Continue (newEvents current next) with
+                    match batch.Continue (newEvents current.Events next) with
                     | Some continuation -> runProgram next continuation
                     | None -> Ok next))
 
-        effects action
-        |> List.fold (fun result effect ->
-            result |> Result.bind (fun current ->
-                runOperations current (effect current.State (newEvents started current)))) (Ok(emit rules origin activation started))
-        |> Result.map (fun current ->
-            let settled =
-                match action.Payload, current.Failure with
-                | UseSkill(SetCooldownOnUse turns), None ->
-                    updateUnit action.ActorId (setCooldown action.Choice.SkillId turns) current
-                | _ -> current
-            emit rules origin (ActionFinished action) settled)
+        let effectSteps = effects action
+        let initial = emit rules origin activation started
+        let runProduct () =
+            effectSteps
+            |> List.fold (fun result effect ->
+                result |> Result.bind (fun current ->
+                    runOperations current (effect current.State (newEvents started.Events current)))) (Ok initial)
+            |> Result.map finish
+
+#if C05
+        match BattleRandom.c05Cursor execution.State.Random with
+        | Some(_, counter) when counter.Mode <> Replay && action.Kind = Selected ->
+            let transition current work pending =
+                let next current work = Ok(current, work)
+                match work with
+                | EffectSteps [] | Operations [] -> next current pending
+                | EffectSteps(effect :: rest) ->
+                    let operations = effect current.State (newEvents started.Events current)
+                    next current (Operations operations :: EffectSteps rest :: pending)
+                | Operations(operation :: rest) ->
+                    match current.Failure, operation with
+                    | Some error, _ -> Error error
+                    | None, RunEffectProgram program -> next current (Program program :: Operations rest :: pending)
+                    | None, primitiveOperation -> next (primitive current primitiveOperation) (Operations rest :: pending)
+                | Program program ->
+                    evaluateProgram current program
+                    |> Result.map (fun batch ->
+                        observeBatch current batch,
+                        Operations batch.Operations :: AfterBatch(current.Events, batch.Continue) :: pending)
+                | AfterBatch(events, proceed) ->
+                    match proceed (newEvents events current) with
+                    | Some program -> next current (Program program :: pending)
+                    | None -> next current pending
+
+            let rec drive current work =
+                match work with
+                | [] -> Ok(finish current)
+                | head :: tail ->
+                    let cursor, _ = (BattleRandom.c05Cursor current.State.Random).Value
+                    let available = cursor.Remaining
+                    let result =
+                        try transition current head tail
+                        with ProbabilityRequired point ->
+                            counter.Captures <- counter.Captures + 1L
+                            counter.MaximumPending <- max counter.MaximumPending work.Length
+                            // A partially executed primitive or batch is retried from its entry.
+                            // Only its already consumed answers are prepended to the new answer.
+                            let attach cursor execution =
+                                { execution with State = { execution.State with Random = BattleRandom.attach cursor execution.State.Random } }
+                            let resume =
+                                match counter.Mode with
+                                | Frame ->
+                                    let frame = { Execution = current; Work = work }
+                                    fun cursor -> drive (attach cursor frame.Execution) frame.Work
+                                | Continuation ->
+                                    let continuation cursor = drive (attach cursor current) work
+                                    continuation
+                                | Replay -> invalidOp "Unexpected research mode."
+                            raise (C05ActionPaused(point, available, resume >> box))
+                    match result with
+                    | Ok(next, rest) -> drive next rest
+                    | Error error -> Error error
+            drive initial [EffectSteps effectSteps]
+        | _ -> runProduct ()
+#else
+        runProduct ()
+#endif
 
     let private runAction rules execution action parent queuedWeakness chain trigger =
         let metadata =
@@ -1992,8 +2087,17 @@ module Battle =
             let execution = { decision.Execution with Observe = observe }
             let execution = if cost = 0 then execution
                             else apply decision.Rules None execution (ModifyActionPoints(actor, -cost))
-            runAction decision.Rules execution action None [] None None
-            |> Result.bind (drain decision.Rules)
-            |> Result.bind (consumeTurn decision.Rules))
+            let settle result = result |> Result.bind (drain decision.Rules) |> Result.bind (consumeTurn decision.Rules)
+#if C05
+            let rec complete run =
+                let result =
+                    try run ()
+                    with C05ActionPaused(point, prefix, resume) ->
+                        raise (C05TurnPaused(point, prefix, fun cursor -> complete (fun () -> unbox<Result<TurnExecution, BattleError>> (resume cursor))))
+                settle result
+            complete (fun () -> runAction decision.Rules execution action None [] None None))
+#else
+            runAction decision.Rules execution action None [] None None |> settle)
+#endif
 
     let resume choice decision = resumeObserved None choice decision
