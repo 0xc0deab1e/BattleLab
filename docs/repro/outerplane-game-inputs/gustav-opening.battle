@@ -1,0 +1,12 @@
+; Origin Story S1 Very Hard 1-5: fixed-seed opening check, not a stage simulation.
+; Boss stat reference: https://outerpedia.com/guides/adventure/s1vh-1-5 (2026-12-12 guide).
+; All actions, blue stats, initial gauges, seed and turn limit are synthetic.
+(unit gustav-opening-proxy (element fire) (combat_tags boss)
+  (stats (speed 325) (max_hp 4256022) (attack 12378) (defense 3387))
+  (skill wait (input_targets none)))
+(unit water-initiative-probe (element water)
+  (stats (speed 350) (max_hp 10000))
+  (skill wait (input_targets none)))
+(scenario (seed 12) (max_turns 1)
+  (fighter probe water-initiative-probe blue (gauge 0))
+  (fighter gustav gustav-opening-proxy red (gauge 0) (weakness_gauge 90)))
