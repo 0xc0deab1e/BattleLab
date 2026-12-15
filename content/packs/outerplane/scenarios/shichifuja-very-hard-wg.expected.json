@@ -5,8 +5,8 @@
     "kind": "ongoing"
   },
   "hp": {
-    "attacker": "9340",
-    "shichifuja": "1999802"
+    "attacker": 9340,
+    "shichifuja": 1999802
   },
   "skills": [
     "feast-of-the-dead",

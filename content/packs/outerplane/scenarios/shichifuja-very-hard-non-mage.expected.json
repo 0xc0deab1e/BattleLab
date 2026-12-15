@@ -5,8 +5,8 @@
     "kind": "ongoing"
   },
   "hp": {
-    "attacker": "7618",
-    "shichifuja": "1999600"
+    "attacker": 7618,
+    "shichifuja": 1999600
   },
   "skills": [
     "whatever",

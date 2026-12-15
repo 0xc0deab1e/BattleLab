@@ -5,9 +5,9 @@
     "kind": "ongoing"
   },
   "hp": {
-    "aer": "7618",
-    "eternal": "9340",
-    "chimera": "166594"
+    "aer": 7618,
+    "eternal": 9340,
+    "chimera": 166594
   },
   "skills": [
     "whatever"
