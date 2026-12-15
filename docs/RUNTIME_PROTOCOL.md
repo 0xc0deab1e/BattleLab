@@ -63,6 +63,16 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 Native와 WASM의 `import_outerplane` 요청은 [OUTERPLANE Import 계약](OUTERPLANE_IMPORT.md#runtime-요청)을 따른다.
 
+### 복수 상대 가설 평가
+
+`evaluate_opponents`는 공통 `documents`, 아군 `teamId`, `horizon`, `goals`·`constraints`, `minSuccess` 및 기존 Seed/Exact 예산을 받는다. `hypotheses`의 각 행은 `id`, 적 팀의 `actors` 우선순위, `fighters` 교체 목록을 받는다. 교체에는 `actorId`, `definitionId`, 기존 DSL `fighter` 형식을 넣는다. 캐릭터 정의, 장비 효과, 스탯과 초기 상태가 가설별로 달라질 수 있다. 슬롯 ID와 팀은 공통 문서의 범위에서 유지한다. 각 정책·가설은 자신이 제어하는 참가자들의 우선순위를 명시해야 한다.
+
+`policies`에 여러 아군 정책을 입력하면 모든 가설에 같은 정책 목록을 적용한다. 정책은 해당 행동 시점의 공개 합법 선택지와 고정 우선순위로 선택한다. 숨은 스탯과 상대 가설 ID를 정책에 노출하지 않는다. `completeInformation`은 가설 ID를 알고 가설별로 제공된 정책 중 하나를 고르는 기준선이다. 탐색이 잘렸으면 최고 하한의 정책 ID와 정책 집합의 가능한 상한을 함께 반환한다. 가설에 대한 새 정책을 생성하는 방식은 별도 연구 범위다.
+
+결과는 목표 성공 하한·상한, 목표 관측, 각 가설의 승리율·기대 생존 인원·아군 누적 정산 HP 피해를 포함한다. 측정 질량이 1 미만이면 기대값은 null이다. 아군 피해에 미산정 접촉이 포함돼도 기대 피해는 null이다. `aggregate`는 목표 성공률의 산술 평균, 최악값과 가중 평균을 반환한다. 가중치는 모두 생략하거나 모두 명시한다. 총합이 양수인 비음수 가중치는 정규화하며 전투 내부 Exact 확률과 구분한다. 가중치를 생략하면 `weighted`는 null이다.
+
+[verify-opponents.mjs](../web/scripts/verify-opponents.mjs)의 `--request`는 전체 JSON 예제다. `dotnet build src/BattleLab.Console -c Release` 후 인수 없이 실행한다. 합성 예제에서 위험·안전 정책의 Exact 성공률은 각각 [0.75, 0] 및 [0.5, 0.5]다. 가설 가중치 [0.75, 0.25]에서는 위험 정책의 평균 0.5625가 높고 최악 가설에서는 안전 정책의 0.5가 높다. 가설 ID를 아는 기준선의 가중 성공률은 0.6875다. 정책의 실제 정보 경계와 전이 한계는 [#431 연구](RESEARCH_IMPERFECT_INFORMATION.md)를 참고한다.
+
 ### 입장 사건, AP와 버스트
 
 `prepare` 응답의 `events`는 턴 0의 입장·초기 반응을 담는다. `batch`는 같은 사건을 결과 앞에 포함한다. 객체의 `actionPoints`와 결정 선택지의 `burstLevel`, `apCost`, `available`을 추가했다. `submit`은 선택적 정수 `burstLevel`을 받으며 생략 시 0이다. 대상 입력 조건은 각 단계 선택지에서 확정한 `count`와 `eligibleTargets`로 검증한다. 대상 조건 실패와 버스트 비용·해금 실패는 각각 `invalid_action`과 `unavailable_burst`를 반환한다. `entered_battle`, `action_points_changed`, `unquantified_attack_hit`은 각각 입장, AP 변동, 피해 미산정 접촉을 투영한다. 오래된 브라우저 저장본에서 AP와 단계가 빠졌으면 0으로 읽는다. [단계별 실행](SIMULATION_GUIDE.md#입장-효과와-행동-계약)

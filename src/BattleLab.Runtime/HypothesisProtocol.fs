@@ -1,0 +1,160 @@
+namespace BattleLab.Runtime
+
+open System.Text.Json.Nodes
+open BattleLab.Content
+open BattleLab.Dsl
+open BattleLab.Engine
+
+module internal HypothesisProtocol =
+    open Projection
+
+    let private invalid message = raise (AnalysisProtocolError message)
+    let private zero = Rational.ofInt 0
+    let private one = Rational.ofInt 1
+    let private exact numerator denominator = Rational.tryCreate numerator denominator |> Option.get
+    let private add (a: Rational) (b: Rational) =
+        exact (a.Numerator * b.Denominator + b.Numerator * a.Denominator) (a.Denominator * b.Denominator)
+    let private sum items = Seq.fold add zero items
+    let private divide (a: Rational) (b: Rational) = exact (a.Numerator * b.Denominator) (a.Denominator * b.Numerator)
+    let private multiply (a: Rational) (b: Rational) = exact (a.Numerator * b.Numerator) (a.Denominator * b.Denominator)
+    let private greater = AnalysisProtocol.improves OptimizationDirection.Maximize
+    let private minR a b = if greater a b then b else a
+    let private maxR a b = if greater a b then a else b
+
+    let run engine validateDepth (baseline: Scenario)
+            (assemble: (string * string * string * string) list -> Result<Scenario, Diagnostic>) (request: JsonObject) =
+        let team = AnalysisProtocol.text "teamId" request
+        let actorId (unit: ConfiguredUnit) = unit.Input.Participant.Combatant.Id
+        let teamByActor = baseline.Units |> List.map (fun unit -> actorId unit, unit.Input.Participant.Team) |> Map.ofList
+        let allies, opponents = teamByActor |> Map.partition (fun _ value -> value = team)
+        if allies.IsEmpty || opponents.IsEmpty then invalid "teamId must have allies and opponents."
+        let damageTeam = DamageParticipant.Team team
+        let damage = MetricExpr.Damage(Some damageTeam, None, EventRange.ThroughCheckpoint)
+        let priorities permitted row =
+            let actors = AnalysisProtocol.rows "actors" 1 32 row |> List.map AnalysisProtocol.objectValue
+            let ids = actors |> List.map (AnalysisProtocol.text "actorId")
+            if List.distinct ids <> ids || Set.ofList ids <> (permitted |> Map.keys |> Set.ofSeq) then
+                invalid "Provide priorities for exactly the participants controlled by the policy."
+            actors
+        let policies =
+            AnalysisProtocol.rows "policies" 1 8 request |> List.map (fun node ->
+                let row = AnalysisProtocol.objectValue node
+                AnalysisProtocol.text "id" row, priorities allies row)
+        let hypotheses =
+            AnalysisProtocol.rows "hypotheses" 1 12 request |> List.map (fun node ->
+                let row = AnalysisProtocol.objectValue node
+                let swaps =
+                    AnalysisProtocol.rows "fighters" 0 32 row |> List.map (fun node ->
+                        let replacement = AnalysisProtocol.objectValue node
+                        let actor = AnalysisProtocol.text "actorId" replacement
+                        let opponent = opponents |> Map.tryFind actor |> Option.defaultWith (fun () -> invalid "Only opposing fighters may be replaced.")
+                        let fighter = AnalysisProtocol.text "fighter" replacement
+                        if fighter.Length > 8192 then invalid "A fighter form may contain up to 8,192 characters."
+                        validateDepth fighter
+                        actor, opponent, AnalysisProtocol.text "definitionId" replacement, fighter)
+                if (swaps |> List.distinctBy (fun (actor, _, _, _) -> actor)).Length <> swaps.Length then
+                    invalid "Each opponent may be replaced once per hypothesis."
+                let world = assemble swaps |> function Ok world -> world | Error e -> invalid e.Message
+                let weight = AnalysisProtocol.optional "weight" (fun key row -> AnalysisProtocol.rational row[key]) row
+                if weight |> Option.exists (fun w -> w.Numerator < 0I) then invalid "Hypothesis weights must be nonnegative."
+                AnalysisProtocol.text "id" row, world, priorities opponents row, weight)
+        let distinct = List.map (fun (id, _) -> id) policies
+        let hypothesisIds = List.map (fun (id, _, _, _) -> id) hypotheses
+        if List.distinct distinct <> distinct || List.distinct hypothesisIds <> hypothesisIds then
+            invalid "Policy IDs and hypothesis IDs must be unique."
+        let weights =
+            let explicit = hypotheses |> List.choose (fun (_, _, _, weight) -> weight)
+            if explicit.IsEmpty then None
+            elif explicit.Length <> hypotheses.Length || (sum explicit).Numerator = 0I then
+                invalid "Provide weights on every hypothesis and positive total weight."
+            else Some (List.map (fun value -> divide value (sum explicit)) explicit)
+        let detail = AnalysisProtocol.summarizeEvidence request
+        let cases = policies.Length * hypotheses.Length
+        let options world ally rival =
+            let input = request.DeepClone().AsObject()
+            input["policy"] <- obj ["kind", str "priorities"; "actors", array (fun (row: JsonObject) -> row.DeepClone()) (ally @ rival)]
+            AnalysisProtocol.readEvaluation world input cases
+        let measure (history: SearchHistory) =
+            let final = history.Path.FinalState
+            let units = allies |> Map.keys |> Seq.map (fun id -> final.Units[id])
+            let surviving = units |> Seq.sumBy (fun unit -> if unit.IsDead then 0 else 1) |> Rational.ofInt
+            let victory = if history.Path.End = PathEnd.BattleFinished (Victory team) then one else zero
+            let amount =
+                Analysis.measurePath (fun context ->
+                    AnalysisAst.tryValue damage context |> Option.map (fun value -> decimal value.Numerator) |> Option.defaultValue -1m) history
+                |> fun row -> if row.Value < 0m then None else Some(Rational.ofDecimal row.Value)
+            victory, surviving, amount
+        let evaluate world ally rival =
+            let threshold, goals, eligible, requested, _ = options world ally rival
+            let observations = ResizeArray<_>()
+            let evaluateEligibility history =
+                match requested with
+                | AnalysisProtocol.SeedEvaluation _ -> observations.Add(measure history)
+                | _ -> ()
+                eligible history
+            let evaluation =
+                match requested with
+                | AnalysisProtocol.ExactEvaluation exact -> AnalysisProtocol.ExactEvaluation { exact with RetainLeaves = true }
+                | value -> value
+            let verdict, evidence, goals =
+                AnalysisProtocol.evaluate world threshold goals evaluateEligibility evaluation
+                |> function Ok value -> value | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id []
+            let bounds, samples =
+                match evidence with
+                | InverseEvidence.SeedResults seed ->
+                    let requested = seed.Samples.Length + seed.UnrunSeeds.Length
+                    let weight = divide one (Rational.ofInt requested)
+                    (seed.SuccessLowerBound, seed.SuccessUpperBound), (observations |> Seq.map (fun row -> weight, row) |> Seq.toList)
+                | InverseEvidence.ExactResult exact ->
+                    let result = exact.Summary.Value
+                    let rows =
+                        exact.Leaves |> List.choose (fun leaf ->
+                            match leaf.Disposition, leaf.History with
+                            | ExactDisposition.Succeeded _, Some history
+                            | ExactDisposition.Failed _, Some history
+                            | ExactDisposition.Indeterminate, Some history
+                            | ExactDisposition.ConstraintExcluded, Some history -> Some(leaf.Weight, measure history)
+                            | _ -> None)
+                    (result.SuccessLowerBound, result.SuccessUpperBound), rows
+                | _ -> (zero, one), []
+            let mass = samples |> Seq.map fst |> sum
+            let mean project = samples |> Seq.map (fun (weight, sample) -> multiply weight (project sample)) |> sum
+            let fullMean project = if mass = one then Some(mean project) else None
+            let modeledDamage =
+                if mass = one && List.forall (fun (_, (_, _, amount)) -> Option.isSome amount) samples then
+                    fullMean (fun (_, _, amount) -> amount.Value)
+                else None
+            let lower, upper = bounds
+            bounds, obj ["verdict", str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations", goals
+                         "evidence", AnalysisProtocol.inverseEvidence detail evidence
+                         "success", obj ["lower", rational lower; "upper", rational upper]
+                         "observedMass", rational mass; "victoryRate", optional rational (fullMean (fun (v, _, _) -> v))
+                         "expectedSurvivors", optional rational (fullMean (fun (_, n, _) -> n))
+                         "expectedDamage", optional rational modeledDamage]
+        let average rows = divide (sum rows) (Rational.ofInt (List.length rows))
+        let bounds lower upper = obj ["lower", rational lower; "upper", rational upper]
+        let aggregate pairs =
+            let lower, upper = List.unzip pairs
+            let weighted values = weights |> Option.map (fun w -> List.map2 multiply values w |> sum)
+            obj ["mean", bounds (average lower) (average upper)
+                 "worst", bounds (List.reduce minR lower) (List.reduce minR upper)
+                 "weighted", (match weighted lower, weighted upper with Some lo, Some hi -> bounds lo hi | _ -> null)]
+        let results =
+            policies |> List.map (fun (policyId, ally) ->
+                let rows = hypotheses |> List.map (fun (_, world, rival, _) -> evaluate world ally rival)
+                policyId, List.map fst rows, List.map snd rows)
+        let oracle =
+            hypothesisIds |> List.mapi (fun index id ->
+                let scores = results |> List.map (fun (policy, values, _) -> policy, values[index])
+                let winner, (lower, _) =
+                    scores |> List.reduce (fun ((_, (best, _)) as previous) ((_, (candidate, _)) as next) ->
+                        if greater candidate best then next else previous)
+                let upper = scores |> List.map (snd >> snd) |> List.reduce maxR
+                (lower, upper), obj ["hypothesisId", str id; "policyId", str winner; "success", bounds lower upper])
+        obj ["kind", str "opponent_hypothesis_evaluation"; "engine", str engine; "teamId", str team
+             "hypotheses", array id (hypothesisIds |> List.mapi (fun i id ->
+                 obj ["id", str id; "weight", optional rational (weights |> Option.map (fun rows -> rows[i]))]))
+             "policies", results |> array (fun (policyId, values, rows) ->
+                 obj ["id", str policyId; "information", str "public_legal_choices"
+                      "results", array id rows; "aggregate", aggregate values])
+             "completeInformation", obj ["information", str "hypothesis_id"; "results", array snd oracle; "aggregate", aggregate (List.map fst oracle)]]

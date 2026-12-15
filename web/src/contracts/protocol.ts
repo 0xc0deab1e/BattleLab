@@ -300,6 +300,42 @@ export const inverseResult = z.object({ kind: z.literal('inverse_search'), engin
 export type InverseSearchRequest = z.infer<typeof inverseRequest>;
 export type InverseSearchResult = z.infer<typeof inverseResult>;
 
+const opponentActor = z.object({
+    actorId: z.string().min(1), choices: z.array(z.object({
+        skillId: z.string().min(1), burstLevel: z.int().min(0).max(3), targets: z.array(z.string()).max(32)
+    })).min(1).max(16)
+});
+const opponentFields = {
+    op: z.literal('evaluate_opponents'), teamId: z.string().min(1),
+    policies: z.array(z.object({ id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32) })).min(1).max(8),
+    hypotheses: z.array(z.object({
+        id: z.string().min(1), actors: z.array(opponentActor).min(1).max(32),
+        weight: z.union([z.number().nonnegative(), rationalSchema]).optional(),
+        fighters: z.array(z.object({ actorId: z.string(), definitionId: z.string(), fighter: z.string().min(1).max(8192) })).max(32)
+    })).min(1).max(12)
+};
+type OpponentFields = z.infer<z.ZodObject<typeof opponentFields>>;
+type OpponentEvaluation<Mode extends 'seed' | 'exact'> =
+    Omit<Extract<InverseSearchRequest, { mode: Mode }>, 'op' | 'variables' | 'policy' | 'objective'> & OpponentFields;
+export type OpponentEvaluationRequest = OpponentEvaluation<'seed'> | OpponentEvaluation<'exact'>;
+const probabilityBounds = z.object({ lower: rationalSchema, upper: rationalSchema });
+const hypothesisAggregate = z.object({ mean: probabilityBounds, worst: probabilityBounds, weighted: probabilityBounds.nullable() });
+const opponentEvidence = z.object({
+    verdict: z.enum(['success', 'failure', 'undetermined', 'constraint_excluded']),
+    goalObservations: z.array(z.object({ name: z.string(), observed: z.array(z.enum(['Yes', 'No', 'Unknown'])) })),
+    evidence: inverseEvidence, success: probabilityBounds, observedMass: rationalSchema,
+    victoryRate: rationalSchema.nullable(), expectedSurvivors: rationalSchema.nullable(), expectedDamage: rationalSchema.nullable()
+});
+export const opponentResult = z.object({
+    kind: z.literal('opponent_hypothesis_evaluation'), engine: z.string(), teamId: z.string(),
+    hypotheses: z.array(z.object({ id: z.string(), weight: rationalSchema.nullable() })),
+    policies: z.array(z.object({ id: z.string(), information: z.literal('public_legal_choices'),
+        results: z.array(opponentEvidence), aggregate: hypothesisAggregate })),
+    completeInformation: z.object({ information: z.literal('hypothesis_id'), aggregate: hypothesisAggregate,
+        results: z.array(z.object({ hypothesisId: z.string(), policyId: z.string(), success: probabilityBounds })) })
+});
+export type OpponentEvaluationResult = z.infer<typeof opponentResult>;
+
 const gearObjective = z.discriminatedUnion('kind', [
     damageObjective,
     z.object({ kind: z.literal('success_probability') }),
@@ -387,6 +423,7 @@ const dataSchema = z.discriminatedUnion('kind', [
     catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult, planBatch,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
+    opponentResult,
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
     z.object({ kind: z.literal('released') }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
@@ -420,6 +457,7 @@ export type Handle = string;
 export type Request =
     | ImportRequest
     | InverseSearchRequest
+    | OpponentEvaluationRequest
     | GearOptimizationRequest
     | PartyOptimizationRequest
     | z.infer<typeof diagnosticRequest>

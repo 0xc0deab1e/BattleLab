@@ -12,12 +12,12 @@ exception internal AnalysisExecutionError of string
 module internal AnalysisProtocol =
     let private invalid message = raise (AnalysisProtocolError message)
 
-    let private objectValue (node: JsonNode) =
+    let objectValue (node: JsonNode) =
         match node with
         | :? JsonObject as row -> row
         | _ -> invalid "Expected analysis object."
 
-    let private text (key: string) (row: JsonObject) =
+    let text (key: string) (row: JsonObject) =
         match row[key] with
         | :? JsonValue as value ->
             match value.TryGetValue<string>() with
@@ -25,7 +25,7 @@ module internal AnalysisProtocol =
             | _ -> invalid $"Expected string {key}."
         | _ -> invalid $"Expected string {key}."
 
-    let private optional (key: string) read (row: JsonObject) =
+    let optional (key: string) read (row: JsonObject) =
         if row[key] = null then None else Some(read key row)
 
     let private integer low high (key: string) (row: JsonObject) =
@@ -36,12 +36,12 @@ module internal AnalysisProtocol =
             | _ -> invalid $"Invalid integer {key}."
         | _ -> invalid $"Expected integer {key}."
 
-    let private rows (key: string) minCount maxCount (row: JsonObject) =
+    let rows (key: string) minCount maxCount (row: JsonObject) =
         match row[key] with
         | :? JsonArray as data when data.Count >= minCount && data.Count <= maxCount -> Seq.toList data
         | _ -> invalid $"Invalid array {key}."
 
-    let private rational (node: JsonNode) =
+    let rational (node: JsonNode) =
         match node with
         | :? JsonValue as value ->
             match value.TryGetValue<decimal>() with
