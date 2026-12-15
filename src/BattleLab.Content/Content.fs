@@ -723,6 +723,25 @@ module Scenario =
 
     let prepare scenario = prepareObserved None scenario
 
+    let internal prepareSeedBatch firstSeed scenario =
+        build { scenario with Seed = firstSeed }
+        |> Result.map (fun initial ->
+            let first = enter None initial
+            fun seed ->
+                if seed = firstSeed then first
+                else
+                    let random = BattleRandom.initialize seed
+                    let beforeEntry = { initial.Current with Random = random }
+                    match first with
+                    // Entry has no policy input. An unchanged RNG means that no
+                    // entry transition depended on a sampled value.
+                    | Ok prepared when prepared.Current.Random = initial.Current.Random ->
+                        Ok { prepared with
+                               Current = { prepared.Current with Random = random }
+                               BeforeEntry = beforeEntry }
+                    | _ ->
+                        enter None { initial with Current = beforeEntry; BeforeEntry = beforeEntry })
+
     let private mapRandom map (simulation: Simulation) =
         { simulation with Current = { simulation.Current with Random = map simulation.Current.Random } }
 
