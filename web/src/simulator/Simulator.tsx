@@ -221,6 +221,11 @@ export function Simulator() {
                         const result = await store.query(request);
                         if (result?.kind === 'analysis_conditions') { setCurrentAnalysis({ kind: 'analysis', result }); return result; }
                     }}
+                    opponentWasm={browser}
+                    evaluateOpponents={async request => {
+                        const result = await store.query(request);
+                        return result?.kind === 'opponent_hypothesis_evaluation' ? result : undefined;
+                    }}
                     compareBatch={documents => store.comparisonBatch(documents)}
                     compareGoal={async request => {
                         const result = await store.query(request);

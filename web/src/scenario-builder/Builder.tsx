@@ -28,6 +28,8 @@ import { CharacterChooser, type Destination } from './CharacterChooser';
 import {cardCharacter} from './assembledCard';
 import { GrowthBattle, type BattleCandidate, type ComparisonBattle } from './GrowthBattle';
 import type { Comparison } from '../workspace/model';
+import { OpponentAnalysis } from './OpponentAnalysis';
+import type { OpponentEvaluationRequest, OpponentEvaluationResult } from '../contracts/protocol';
 import { OpponentLineup } from './OpponentLineup';
 import { PveOpenings } from './PveOpenings';
 import type {CardBatch} from './AssembledCards';
@@ -41,6 +43,8 @@ type Props = {
     validation: string; validated: Document[] | null;
     catalogRequest: (documents: Document[]) => Promise<Catalog | undefined>;
     analyze: (request: GoalRequest) => Promise<GoalResult | undefined>;
+    opponentWasm: boolean;
+    evaluateOpponents: (request: OpponentEvaluationRequest) => Promise<OpponentEvaluationResult | undefined>;
     compareBatch: (documents: Document[]) => Promise<ComparisonBattle>;
     compareGoal: (request: GoalRequest) => Promise<GoalResult | undefined>;
     openComparison: (value: Comparison) => void;
@@ -713,6 +717,9 @@ export function Builder(props: Props) {
                 <div hidden={tool !== 'party'}><PartyAnalysis goal={goal} display={goalLabels} documents={documents} busy={disabled} catalog={catalog} draft={draft}
                     source={current} roster={roster} name={nameOf} loadContent={loadPartyContent} loadPresetContent={loadPartyPresetContent} updateDraft={setDraft}
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
+                <div hidden={tool !== 'goal'}><OpponentAnalysis draft={draft} catalog={catalog} documents={executionSet}
+                    goal={goal} busy={disabled} wasm={props.opponentWasm} run={props.evaluateOpponents}
+                    open={docs => props.execute(docs, 'prepare')}/></div>
             </>}
             inverse={{ draft, units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
                 spec: specReport?.session === gearSession ? specReport : undefined,
