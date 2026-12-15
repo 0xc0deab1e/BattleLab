@@ -80,8 +80,11 @@ try {
     const { engine: exampleGearEngine, ...exampleGear } = JSON.parse(await readFile(
         new URL('../../examples/analysis/gear-result.json', import.meta.url), 'utf8'));
     assert(nativeGearEngine && wasmGearEngine && exampleGearEngine);
-    assert.deepEqual(wasmGear, nativeGear);
-    assert.deepEqual(nativeGear, exampleGear);
+    for (const { specEvidence } of [exampleGear.baseline, ...exampleGear.candidates])
+        assert.deepStrictEqual(Object.keys(specEvidence ?? {}).sort(), ['delta', 'santa'],
+            'Gear fixture must record evidence for both participants on every evaluated assignment');
+    assert.deepStrictEqual(wasmGear, nativeGear, 'Native/WASM gear response (including specEvidence)');
+    assert.deepStrictEqual(nativeGear, exampleGear, 'Gear response fixture (including specEvidence)');
     const inventoryRequest = { ...gearRequest.inventory, op: 'import_outerplane', includeInventory: true };
     const importedGear = data(await native(inventoryRequest));
     assert.deepEqual(data((await wasm(inventoryRequest)).response), importedGear);

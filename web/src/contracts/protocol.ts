@@ -333,7 +333,7 @@ export const partyRequest = z.discriminatedUnion('mode', [
 ]);
 const partyAssignment = z.array(z.object({ actorId: z.string(), teamId: z.string(), definitionId: z.string(),
     instanceId: z.string().nullable(), candidateId: z.string().nullable() }));
-const partyCandidate = gearCandidate.omit({ assignment: true, changes: true, stats: true, deferred: true }).extend({
+const partyCandidate = gearCandidate.omit({ assignment: true, changes: true, stats: true, deferred: true, specEvidence: true }).extend({
     assignment: partyAssignment,
     changes: z.array(z.object({ actorId: z.string(), beforeDefinitionId: z.string(), afterDefinitionId: z.string(),
         candidateId: z.string(), beforeInstanceId: z.string().nullable(), afterInstanceId: z.string().nullable() })),
