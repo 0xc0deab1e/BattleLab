@@ -24,6 +24,7 @@
 | WASM·성능 | [WASM 가이드](WASM_GUIDE.md), [벤치마크](BENCHMARKS.md) | 핸들·전송은 [Runtime 계약](RUNTIME_PROTOCOL.md), 엔진 최적화는 [아키텍처의 검증 절](ARCHITECTURE.md#검증과-재현) | [WASM 호스트](../src/BattleLab.Wasm/), [Worker](../web/src/workers/), [벤치마크](../benchmarks/). 호스트 간 결과 비교, 성능 변경은 동일 조건 재측정 | [0014](adr/0014-testing-and-measured-optimization.md), [0016](adr/0016-wasm-worker-and-aot.md) |
 | 테스트 | [속성 기반 테스트](PROPERTY_TESTING.md) | 대상 기능은 해당 행의 규칙·계약과 [실행 명령](../README.md) | [테스트 프로젝트](../tests/), [웹 검증](../web/scripts/), [콘텐츠 회귀 입력](../content/packs/). 변경을 관측하는 테스트와 필요한 회귀만 실행 | [0014](adr/0014-testing-and-measured-optimization.md) |
 | 아키텍처 변경 | [아키텍처](ARCHITECTURE.md) | 변경하려는 경계의 계약과 [관련 결정](adr/README.md) | [프로젝트](../src/) 및 영향을 받는 [테스트](../tests/). 의존성 방향과 변경한 모듈 경계를 검증 | [ADR 인덱스](adr/README.md) |
+| 데이터 모델링·저장·분석 연구 | [Roadmap의 데이터 연구](ROADMAP.md#데이터-모델링저장분석-연구) | [아키텍처](ARCHITECTURE.md#저장과-캐싱), [서버 저장](SERVER_STORAGE.md), [벤치마크](BENCHMARKS.md) | 기존 Runtime 결과와 연구별 재현 코드·원시 측정 결과. 제품 저장 계약과 별도 비교 | |
 | 신규 기술 채택 | [프로젝트 명세](project_spec.md) | [Roadmap](ROADMAP.md)의 적용 조건, [관련 결정](adr/README.md) | [영향받는 프로젝트](../src/) 및 [해당 테스트](../tests/). 필요성과 대안을 기록하고 실험 시 기존 경로와 비교 | [0001](adr/0001-functional-engine.md), [0017](adr/0017-planned-application-stack.md) |
 
 `npm` 스크립트는 `web`에서 실행한다. 명령과 준비 조건은 [루트 README](../README.md)와 [WASM 가이드](WASM_GUIDE.md)에 있다. 순수 문서 변경은 수정한 링크·경로와 근거를 확인한다. 코드나 실행 계약을 바꾸지 않았다면 별도 빌드·전투 테스트를 기본 요구로 두지 않는다.
