@@ -67,9 +67,6 @@ module internal GearProtocol =
             | InverseEvidence.ExactResult exact -> Some exact.Summary.Value.SuccessLowerBound
             | _ -> None
 
-    let private compareRational (left: Rational) (right: Rational) =
-        compare (left.Numerator * right.Denominator) (right.Numerator * left.Denominator)
-
     let run engine (scenario: Scenario) (request: JsonObject) =
         let summary = AnalysisProtocol.summarizeEvidence request
         let version, tables, account, overrides = OuterplaneImport.read (asObject request["inventory"])
@@ -154,7 +151,7 @@ module internal GearProtocol =
                     | _ -> invalid "Gear maxCombinations must be between 1 and 128."
                 | _ -> invalid "Expected an integer gear combination limit."
         let selected = List.truncate maxCombinations assignments
-        let threshold, goals, eligible, evaluation = AnalysisProtocol.readEvaluation scenario request (selected.Length + 1)
+        let threshold, goals, eligible, evaluation, direction = AnalysisProtocol.readEvaluation scenario request (selected.Length + 1)
         let objective =
             let row = asObject request["objective"]
             match asText row["kind"] with
@@ -163,6 +160,7 @@ module internal GearProtocol =
                 let actor = asText row["actorId"]
                 if not (byActor.ContainsKey actor) then invalid "Objective actor must be imported."
                 field, Some actor
+            | "damage" -> "damage", None
             | _ -> invalid "Unknown gear objective."
         let before = initial |> Map.toList |> List.map (fun (id, key) -> key, id) |> Map.ofList
         let baseline = keys |> List.map (fun key -> Map.tryFind key before)
@@ -214,7 +212,7 @@ module internal GearProtocol =
                 match result with
                 | Ok data -> data
                 | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id [], Map.empty, Map.empty
-            let objectiveValue = score objective stats evidence
+            let objectiveValue = if direction.IsSome then AnalysisProtocol.damageScore evidence else score objective stats evidence
             let statsJson = stats |> Map.toList |> List.map (fun (actor, stats) ->
                 actor, obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))) |> obj
             let changed =
@@ -244,14 +242,15 @@ module internal GearProtocol =
             candidates |> List.indexed |> List.fold (fun best (index, ((verdict, score, _), _)) ->
                 match verdict, score, best with
                 | Verdict.Yes, Some value, None -> Some(index, value)
-                | Verdict.Yes, Some value, Some(_, previous) when compareRational value previous > 0 -> Some(index, value)
+                | Verdict.Yes, Some value, Some(_, previous) when AnalysisProtocol.improves (defaultArg direction OptimizationDirection.Maximize) value previous -> Some(index, value)
                 | _ -> best) None
         let complete = selected.Length = assignments.Length
         let proven =
-            complete && best.IsSome && candidates |> List.forall (fun ((verdict, _, evidence), _) ->
+            complete && best.IsSome && candidates |> List.forall (fun ((verdict, score, evidence), _) ->
                 verdict = Verdict.No ||
                 (verdict = Verdict.Yes &&
                   match objective, evidence with
+                  | ("damage", _), _ -> score.IsSome
                   | ("success_probability", _), InverseEvidence.ExactResult result ->
                       result.Summary.Value.SuccessLowerBound = result.Summary.Value.SuccessUpperBound
                   | ("success_probability", _), InverseEvidence.SeedResults result ->

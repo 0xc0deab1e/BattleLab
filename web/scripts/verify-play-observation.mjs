@@ -14,8 +14,9 @@ const rational = (numerator, denominator = 1) => ({ numerator: String(numerator)
 const batch = documents => ({ op: 'batch', documents });
 const changeScenario = (documents, marker, replacement) => {
     const scenario = documents.at(-1);
-    const source = scenario.source.replace(marker, replacement);
-    assert.notEqual(source, scenario.source, 'Expected contrast input pattern is missing');
+    const original = scenario.source.replaceAll('\r\n', '\n');
+    const source = original.replace(marker, replacement);
+    assert.notEqual(source, original, 'Expected contrast input pattern is missing');
     return [...documents.slice(0, -1), { ...scenario, source }];
 };
 

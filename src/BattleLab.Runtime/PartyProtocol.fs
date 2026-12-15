@@ -46,9 +46,6 @@ module internal PartyProtocol =
         | InverseEvidence.ExactResult exact -> exact.Summary.Value.Error.Numerator <> 0I
         | _ -> false
 
-    let private compareScore (a: Rational) (b: Rational) =
-        compare (a.Numerator * b.Denominator) (b.Numerator * a.Denominator)
-
     let run engine validateDepth (baseline: Scenario)
             (assemble: (string * string * string * string) list -> Result<Scenario, Diagnostic>) (request: JsonObject) =
         let summary = AnalysisProtocol.summarizeEvidence request
@@ -123,11 +120,11 @@ module internal PartyProtocol =
                 | _ -> invalid "Party maxCombinations must be between 1 and 128."
             | _ -> invalid "Expected a party combination limit."
         let selected = List.truncate maxCombinations legal
-        let threshold, goals, eligible, evaluation = AnalysisProtocol.readEvaluation baseline request (selected.Length + 1)
+        let threshold, goals, eligible, evaluation, direction = AnalysisProtocol.readEvaluation baseline request (selected.Length + 1)
         let objective = record request["objective"]
         let stat =
             match stringValue objective["kind"] with
-            | "success_probability" -> None
+            | "success_probability" | "damage" -> None
             | ("attack" | "speed") as field ->
                 let actor = identifier objective["actorId"]
                 if not (knownActors.Contains actor) then invalid "Unknown objective actor."
@@ -160,6 +157,9 @@ module internal PartyProtocol =
                                 if field = "attack" then Rational.ofInt unit.Input.Attack
                                 else Rational.ofDecimal unit.Input.Participant.Combatant.Speed
                             Some value, true
+                        | None when direction.IsSome ->
+                            let score = AnalysisProtocol.damageScore evidence
+                            score, score.IsSome
                         | None ->
                             match probabilityBounds evidence with
                             | Some(lower, upper) -> Some lower, lower = upper
@@ -185,7 +185,7 @@ module internal PartyProtocol =
             candidates |> List.indexed |> List.fold (fun best (index, ((verdict, score, _, _), _)) ->
                 match verdict, score, best with
                 | Verdict.Yes, Some value, None -> Some(index, value)
-                | Verdict.Yes, Some value, Some(_, old) when compareScore value old > 0 -> Some(index, value)
+                | Verdict.Yes, Some value, Some(_, old) when AnalysisProtocol.improves (defaultArg direction OptimizationDirection.Maximize) value old -> Some(index, value)
                 | _ -> best) None
         let untested = List.skip selected.Length legal
         let proven =

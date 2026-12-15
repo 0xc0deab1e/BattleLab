@@ -43,6 +43,11 @@ function metricText(metric: Metric, labels: AnalysisLabels) {
     const when = !range || range.kind === 'through_checkpoint' ? '이 평가 시점까지'
         : range.kind === 'between' ? occurrenceText(range.first, labels) + ' 이후 ~ ' + occurrenceText(range.last, labels) + ' 이전'
         : occurrenceText(range.anchor, labels) + (range.kind === 'before' ? ' 이전' : ' 이후');
+    if (metric.kind === 'damage') {
+        const participant = (value: typeof metric.source) =>
+            value ? ('actorId' in value ? labels.actor(value.actorId) : labels.team(value.teamId)) : '전체';
+        return when + ' ' + participant(metric.source) + ' → ' + participant(metric.target) + ' 누적 HP 피해';
+    }
     return when + ' [' + eventText(metric.event, labels) + '] 횟수';
 }
 export function formatExpression(expr: Expression, labels: AnalysisLabels = fallbackLabels): string {

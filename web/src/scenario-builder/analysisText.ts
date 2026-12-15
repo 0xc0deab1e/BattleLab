@@ -46,7 +46,13 @@ function formatRange(range: EventRange | undefined) {
     return ' ' + range.kind.toUpperCase() + ' ' + formatOccurrence(range.anchor);
 }
 function formatMetric(metric: Metric) {
-    if (metric.kind === 'count') return 'COUNT ' + formatEvent(metric.event) + formatRange(metric.range);
+    if (metric.kind === 'damage') {
+        const label = (participant: NonNullable<(typeof metric)['source']>) =>
+            'actorId' in participant ? q(participant.actorId) : 'TEAM ' + q(participant.teamId);
+        return 'DAMAGE' + (metric.source ? ' FROM ' + label(metric.source) : '') +
+            (metric.target ? ' TO ' + label(metric.target) : '') + formatRange(metric.range);
+    }
+    if (metric.kind === 'count') return  'COUNT ' + formatEvent(metric.event) + formatRange(metric.range);
     return metric.field.toUpperCase() + arg(metric.actorId ?? metric.teamId) + arg(metric.skillId) +
         arg(metric.statusId) + (metric.stat === undefined ? '' : ' ' + metric.stat) + arg(metric.sourceId, 'FROM ') +
         (metric.instanceId === undefined ? '' : ' INSTANCE ' + metric.instanceId);
@@ -221,17 +227,31 @@ class Reader {
         this.expect('OF');
         return { event: this.event(), number };
     }
+    private range(): EventRange | undefined {
+        if (this.accept('BEFORE')) return { kind: 'before', anchor: this.occurrence() };
+        if (this.accept('AFTER')) return { kind: 'after', anchor: this.occurrence() };
+        if (this.accept('BETWEEN')) {
+            const first = this.occurrence();
+            this.expect('AND');
+            return { kind: 'between', first, last: this.occurrence() };
+        }
+    }
+    private damageParticipant() {
+        if (!this.accept('TEAM')) return { actorId: this.actor().id };
+        const team = this.quoted('팀 ID');
+        if (!this.refs.actors.some(actor => actor.team === team.value)) this.fail(team, '현재 편성에 없는 팀입니다: ' + team.value);
+        return { teamId: team.value };
+    }
     private metric(): Metric {
+        if (this.accept('DAMAGE')) {
+            const source = this.accept('FROM') ? this.damageParticipant() : undefined;
+            const target = this.accept('TO') ? this.damageParticipant() : undefined;
+            const range = this.range();
+            return { kind: 'damage', ...(source ? { source } : {}), ...(target ? { target } : {}), ...(range ? { range } : {}) };
+        }
         if (this.accept('COUNT')) {
-            const event = this.event();
-            if (this.accept('BEFORE')) return { kind: 'count', event, range: { kind: 'before', anchor: this.occurrence() } };
-            if (this.accept('AFTER')) return { kind: 'count', event, range: { kind: 'after', anchor: this.occurrence() } };
-            if (this.accept('BETWEEN')) {
-                const first = this.occurrence();
-                this.expect('AND');
-                return { kind: 'count', event, range: { kind: 'between', first, last: this.occurrence() } };
-            }
-            return { kind: 'count', event };
+            const event = this.event(), range = this.range();
+            return { kind: 'count', event, ...(range ? { range } : {}) };
         }
         const field = this.choice(['AP', 'CP', 'GAUGE', 'COOLDOWN', 'HP', 'STATUS_COUNT', 'STATUS_STACKS', 'STATUS_VALUE', 'STAT'], '지원하는 지표가 필요합니다');
         if (field === 'CP') {
