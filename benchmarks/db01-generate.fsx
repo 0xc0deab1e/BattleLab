@@ -73,8 +73,8 @@ let battle skew id =
        engine = runtime.EngineVersion; content = "db01-synthetic-v1"; won = finalTeam = "blue"
        actions = actions.ToArray(); frames = frames.ToArray() |}
 
-let facts (battle: {| actions: obj array; content: string; engine: string; frames: JsonNode array; id: int; input: {| documents: {| file: string; source: string |} array; observe: bool; op: string |}; policy: string; roster: int; seed: string; won: bool |}) =
-    let events = battle.frames |> Seq.collect (fun frame -> nodes frame["events"]) |> Seq.toArray
+let facts (id: int) (won: bool) (frames: JsonNode array) =
+    let events = frames |> Seq.collect (fun frame -> nodes frame["events"]) |> Seq.toArray
     let byKind kind = events |> Array.filter (fun node -> str "kind" node = kind)
     let skill (event: JsonNode) = event["data"]["action"]
     let used = byKind "skill_used" |> Array.map skill
@@ -85,7 +85,7 @@ let facts (battle: {| actions: obj array; content: string; engine: string; frame
         death |> Option.map (fun index ->
             events[..index] |> Array.filter (fun row -> str "kind" row = "skill_used") |> Array.map skill
             |> Array.map (str "actorId") |> String.concat ",")
-    {| id = battle.id; won = int (if battle.won then 1 else 0); modeled = lost
+    {| id = id; won = int (if won then 1 else 0); modeled = lost
        unknown = missing; total = (if missing = 0 then Nullable lost else Nullable())
        strike = used |> Array.filter (fun row -> str "skillId" row = "strike") |> Array.length
        probe = used |> Array.filter (fun row -> str "skillId" row = "probe") |> Array.length
@@ -102,7 +102,7 @@ let generate output maximum skew =
         let row = battle skew id
         writer.WriteLine(JsonSerializer.Serialize row)
         let aggregation = Stopwatch.StartNew()
-        let query = facts row
+        let query = facts row.id row.won row.frames
         aggregateMs <- aggregateMs + aggregation.Elapsed.TotalMilliseconds
         expected.WriteLine(JsonSerializer.Serialize query)
     writer.Flush()
@@ -112,4 +112,5 @@ let generate output maximum skew =
                                              os = Environment.OSVersion.ToString(); processors = Environment.ProcessorCount;
                                              peakBytes = Process.GetCurrentProcess().PeakWorkingSet64 |})
 
-generate fsi.CommandLineArgs[1] (Int32.Parse fsi.CommandLineArgs[2]) (fsi.CommandLineArgs[3] = "skew")
+if Path.GetFileName fsi.CommandLineArgs[0] = "db01-generate.fsx" then
+    generate fsi.CommandLineArgs[1] (Int32.Parse fsi.CommandLineArgs[2]) (fsi.CommandLineArgs[3] = "skew")
