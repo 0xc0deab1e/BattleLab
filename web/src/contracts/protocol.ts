@@ -380,13 +380,17 @@ export const jointRequest = z.discriminatedUnion('mode', [
     gearModes.seed.omit({ actors: true }).extend(jointFields),
     gearModes.exact.omit({ actors: true }).extend(jointFields)
 ]);
+const jointGearPlacement = gearAssignment.extend({ actorId: z.string() });
 const jointAssignment = z.object({ index: z.int().nonnegative(), partyIndex: z.int().nonnegative(),
-    party: partyAssignment, gear: z.array(gearAssignment) });
+    party: partyAssignment, gear: z.array(jointGearPlacement) });
 export const jointResult = z.object({
     kind: z.literal('joint_optimization'), engine: z.string(), strategy: jointStrategy,
-    legalAssignments: z.int().nonnegative(), evaluatedCount: z.int().nonnegative(), maxCombinations: z.int().positive(),
+    candidateAssignments: z.int().nonnegative(), evaluatedCount: z.int().nonnegative(), maxCombinations: z.int().positive(),
     budgetExhausted: z.boolean(), untested: z.array(jointAssignment), bestIndex: z.int().nonnegative().nullable(),
-    isProvenOptimal: z.boolean(), candidates: z.array(jointAssignment.extend({ result: gearCandidate }))
+    isProvenOptimal: z.boolean(), candidates: z.array(z.discriminatedUnion('loadoutStatus', [
+        jointAssignment.extend({ loadoutStatus: z.literal('rejected'), result: z.null(), specEvidence: z.record(z.string(), specEvidence) }),
+        jointAssignment.extend({ loadoutStatus: z.enum(['evaluatable', 'unconfirmed']), result: gearCandidate.extend({ assignment: z.array(jointGearPlacement) }) })
+    ]))
 });
 export type JointOptimizationRequest = z.infer<typeof jointRequest> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };
 export type JointOptimizationResult = z.infer<typeof jointResult>;

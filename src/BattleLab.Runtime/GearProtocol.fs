@@ -67,6 +67,8 @@ module internal GearProtocol =
             | InverseEvidence.ExactResult exact -> Some exact.Summary.Value.SuccessLowerBound
             | _ -> None
 
+    type LoadoutFit = Rejected | Unconfirmed | Evaluatable
+
     let readInventory (request: JsonObject) = OuterplaneImport.read (asObject request["inventory"])
 
     let prepare joint (version, tables: StaticData, account: AccountState, overrides) (scenario: Scenario) actorRows (request: JsonObject) =
@@ -109,11 +111,9 @@ module internal GearProtocol =
                             slot <> "exclusive" || equipment.DefinitionId = character.EffectiveDefinitionId
                             || (OuterplaneImport.contentId character = Some "core-fusion-lisha" && equipment.DefinitionId = 2000005)
                         if not compatible && not joint then invalid "Exclusive equipment is incompatible with the destination character."
-                        compatible &&
-                        (not joint || SpecLoadout.Assess(tables, character, [equipment], null, null, null, false).Status
-                                      <> SpecLoadoutStatus.RejectedByCheckedRules)
-                (character.Id, slot), List.filter fits choices)
-        let keys = List.map fst slots
+                        compatible
+                (actor, character.Id, slot), List.filter fits choices)
+        let keys = slots |> List.map (fun ((_, owner, slot), _) -> owner, slot)
         let movable = Set.ofList keys
         if movable.Count <> slots.Length then invalid "Use distinct character and slot pairs."
         let initial =
@@ -161,9 +161,13 @@ module internal GearProtocol =
             | _ -> invalid "Unknown gear objective."
         let before = initial |> Map.toList |> List.map (fun (id, key) -> key, id) |> Map.ofList
         let baseline = keys |> List.map (fun key -> Map.tryFind key before)
+        let placement choices =
+            List.zip slots choices |> List.map (fun (((actor, _, slot), _), itemId) -> (actor, slot), itemId)
+            |> Map.ofList
         let projectAssignment choices =
-            List.zip slots choices |> array (fun (((owner, slot), _), choice) ->
-                obj ["characterId",str (string owner); "slot",str slot; "itemId",optional (string >> str) choice])
+            List.zip slots choices |> array (fun (((actor, owner, slot), _), choice) ->
+                obj ["characterId",str (string owner); "slot",str slot; "itemId",optional (string >> str) choice
+                     if joint then "actorId",str actor])
         let compose account =
             actors |> List.fold (fun result (actor, character) ->
                 result |> Result.bind (fun (configured, statInputs, unsupported) ->
@@ -200,38 +204,49 @@ module internal GearProtocol =
             let updated = AccountState(account.Characters, items, account.GiftLevels, account.Archive, account.Synchro,
                                        account.Diagnostics, account.CharacterRows, account.ItemRows,
                                        items.Values |> Seq.sumBy (fun item -> if item.EquippedTo.HasValue then 1 else 0))
-            let result =
-                compose updated |> Result.bind (fun (configured, stats, unsupported) ->
-                    let battle = { scenario with Units = scenario.Units |> List.map (fun unit -> configured[unit.Input.Participant.Combatant.Id]) }
-                    AnalysisProtocol.evaluate battle threshold goals eligible evaluation
-                    |> Result.map (fun (verdict, evidence, observed) -> verdict, evidence, observed, stats, unsupported))
-            let verdict, evidence, observed, stats, unsupported =
-                match result with
-                | Ok data -> data
-                | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id [], Map.empty, Map.empty
-            let objectiveValue = if direction.IsSome then AnalysisProtocol.damageScore evidence else score objective stats evidence
-            let statsJson = stats |> Map.toList |> List.map (fun (actor, stats) ->
-                actor, obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))) |> obj
-            let changed =
-                List.zip3 keys baseline choices |> List.choose (fun ((owner, slot), old, next) ->
-                    if old = next then None
-                    else Some(obj ["characterId",str (string owner); "slot",str slot
-                                   "before",optional (string >> str) old; "after",optional (string >> str) next]))
-            let specEvidence =
+            let assessments =
                 actors |> List.map (fun (actor, character) ->
                     let equipped = updated.Items.Values |> Seq.filter (fun row -> row.EquippedTo = Nullable character.Id)
-                    let check = SpecLoadout.Assess(tables, character, equipped, account, null, null, false)
+                    actor, SpecLoadout.Assess(tables, character, equipped, account, null, null, false))
+            let diagnostics (check: SpecLoadoutAssessment) =
+                check.Validation.Diagnostics |> Seq.filter (fun row -> row.Code <> "spec-acquisition-and-growth-not-proven")
+            let specEvidence =
+                assessments |> List.map (fun (actor, check) ->
                     actor, obj ["status",str (string check.Status)
-                                "diagnostics",check.Validation.Diagnostics
-                                    |> Seq.filter (fun row -> row.Code <> "spec-acquisition-and-growth-not-proven")
-                                    |> Seq.map _.Code |> Seq.distinct |> array str])
+                                "diagnostics",diagnostics check |> Seq.map _.Code |> Seq.distinct |> array str])
                 |> obj
-            (verdict, objectiveValue, evidence),
-            obj ["assignment",projectAssignment choices; "changes",array id changed; "stats",statsJson
-                 "verdict",str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations",observed
-                 "objective",optional rational objectiveValue; "evidence",AnalysisProtocol.inverseEvidence summary evidence
-                 "specEvidence",specEvidence
-                 "deferred",obj (unsupported |> Map.toList |> List.map (fun (actor, keys) -> actor,array str keys))]
+            let fit =
+                if assessments |> List.exists (fun (_, check) -> check.Status = SpecLoadoutStatus.RejectedByCheckedRules) then Rejected
+                elif assessments |> List.exists (fun (_, check) ->
+                    check.Status = SpecLoadoutStatus.Undetermined || (diagnostics check |> Seq.isEmpty |> not)) then Unconfirmed
+                else Evaluatable
+            let battleResult =
+                if joint && fit = Rejected then None
+                else
+                    let result =
+                        compose updated |> Result.bind (fun (configured, stats, unsupported) ->
+                            let battle = { scenario with Units = scenario.Units |> List.map (fun unit -> configured[unit.Input.Participant.Combatant.Id]) }
+                            AnalysisProtocol.evaluate battle threshold goals eligible evaluation
+                            |> Result.map (fun (verdict, evidence, observed) -> verdict, evidence, observed, stats, unsupported))
+                    let verdict, evidence, observed, stats, unsupported =
+                        match result with
+                        | Ok data -> data
+                        | Error message -> Verdict.Unknown, InverseEvidence.Error message, array id [], Map.empty, Map.empty
+                    let objectiveValue = if direction.IsSome then AnalysisProtocol.damageScore evidence else score objective stats evidence
+                    let statsJson = stats |> Map.toList |> List.map (fun (actor, stats) ->
+                        actor, obj (stats.ToDslFields() |> Seq.map (fun pair -> pair.Key,str pair.Value))) |> obj
+                    let changed =
+                        List.zip3 keys baseline choices |> List.choose (fun ((owner, slot), old, next) ->
+                            if old = next then None
+                            else Some(obj ["characterId",str (string owner); "slot",str slot
+                                           "before",optional (string >> str) old; "after",optional (string >> str) next]))
+                    Some((verdict, objectiveValue, evidence),
+                    obj ["assignment",projectAssignment choices; "changes",array id changed; "stats",statsJson
+                         "verdict",str (AnalysisProtocol.verdictLabel verdict evidence); "goalObservations",observed
+                         "objective",optional rational objectiveValue; "evidence",AnalysisProtocol.inverseEvidence summary evidence
+                         "specEvidence",specEvidence
+                         "deferred",obj (unsupported |> Map.toList |> List.map (fun (actor, keys) -> actor,array str keys))])
+            fit, battleResult, specEvidence
         let determinate (result: Verdict * Rational option * InverseEvidence) =
             let verdict, score, evidence = result
             verdict = Verdict.No ||
@@ -244,10 +259,10 @@ module internal GearProtocol =
                       result.SuccessLowerBound = result.SuccessUpperBound
                   | ("success_probability", _), _ -> false
                   | _ -> true)
-        version, total, visited, assignments, baseline, projectAssignment, evaluate, determinate
+        version, total, visited, assignments, baseline, projectAssignment, placement, evaluate, determinate
 
     let run engine (scenario: Scenario) (request: JsonObject) =
-        let version, total, visited, assignments, baseline, projectAssignment, evaluate, determinate = prepare false (readInventory request) scenario request["actors"] request
+        let version, total, visited, assignments, baseline, projectAssignment, _, evaluate, determinate = prepare false (readInventory request) scenario request["actors"] request
         let summary = AnalysisProtocol.summarizeEvidence request
         let maxCombinations =
             match request["budget"] with
@@ -263,7 +278,9 @@ module internal GearProtocol =
                 | _ -> invalid "Expected an integer gear combination limit."
         let selected = List.truncate maxCombinations assignments
         let threshold, goals, eligible, evaluation, direction = AnalysisProtocol.readEvaluation scenario request (selected.Length + 1)
-        let evaluate = evaluate summary (threshold, goals, eligible, evaluation, direction)
+        let evaluate choices =
+            let _, result, _ = evaluate summary (threshold, goals, eligible, evaluation, direction) choices
+            result.Value
         let baselineResult, original = evaluate baseline
         let candidates = selected |> List.map (fun choices ->
             if choices = baseline then (baselineResult, original.DeepClone()) else evaluate choices)

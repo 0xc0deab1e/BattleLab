@@ -38,7 +38,7 @@ module internal JointProtocol =
                 | _ -> invalid "Joint maxCombinations must be between 1 and 128."
             | _ -> invalid "Expected a joint combination limit."
 
-        // Enumerate legal assignments before spending the battle evaluation budget.
+        // Enumerate structurally valid assignments before inspecting full loadouts.
         let inventory = GearProtocol.readInventory request
         let mutable product = 0I
         let team = party["teamId"].GetValue<string>()
@@ -52,26 +52,26 @@ module internal JointProtocol =
                         let actor = unit.Input.Participant.Combatant.Id
                         let owner = instance partyChoices actor |> Option.defaultWith (fun () -> invalid "Each allied participant requires an owned instance ID.")
                         obj ["actorId", str actor; "characterId", str owner])
-                let _, total, _, choices, _, project, evaluate, determinate = GearProtocol.prepare true inventory scenario actors request
+                let _, total, _, choices, _, project, placement, evaluate, determinate = GearProtocol.prepare true inventory scenario actors request
                 product <- product + total
                 if product > 4096I then invalid "The joint slot product exceeds 4,096 combinations."
                 let assigned = assignment partyChoices
-                choices |> List.map (fun choice -> partyIndex, choice, assigned, project choice, evaluate, determinate))
+                choices |> List.map (fun choice -> partyIndex, choice, placement choice, assigned, project choice, evaluate, determinate))
             |> List.toArray
 
         let threshold, goals, eligible, evaluation, direction =
             AnalysisProtocol.readEvaluation baseline request (min maximum candidates.Length)
         let summary = AnalysisProtocol.summarizeEvidence request
         let order = defaultArg direction OptimizationDirection.Maximize
-        let results = Dictionary<int, (Verdict * Rational option * InverseEvidence) * JsonNode>()
+        let results = Dictionary<int, GearProtocol.LoadoutFit * ((Verdict * Rational option * InverseEvidence) * JsonNode) option * JsonNode>()
         let evaluate index =
             match results.TryGetValue index with
-            | true, row -> Some(fst row)
+            | true, (_, row, _) -> Option.map fst row
             | false, _ when results.Count < maximum ->
-                let _, gear, _, _, run, _ = candidates[index]
-                let result = run summary (threshold, goals, eligible, evaluation, direction) gear
-                results.Add(index, result)
-                Some(fst result)
+                let _, gear, _, _, _, run, _ = candidates[index]
+                let fit, result, spec = run summary (threshold, goals, eligible, evaluation, direction) gear
+                results.Add(index, (fit, result, spec))
+                Option.map fst result
             | _ -> None
 
         let better left right =
@@ -83,14 +83,15 @@ module internal JointProtocol =
         let searchBetter left right =
             match left, right with
             | Some(Verdict.No, Some value, _), Some(Verdict.No, Some previous, _) -> AnalysisProtocol.improves order value previous
+            | Some(Verdict.No, Some _, _), None -> true
             | _ -> better left right
 
         let indices = [| 0 .. candidates.Length - 1 |]
         let axis same anchor =
             indices |> Array.fold (fun best index ->
                 if same candidates[anchor] candidates[index] && searchBetter (evaluate index) (evaluate best) then index else best) anchor
-        let sameParty (party, _, _, _, _, _) (other, _, _, _, _, _) = party = other
-        let sameGear (_, gear, _, _, _, _) (_, other, _, _, _, _) = gear = other
+        let sameParty (party, _, _, _, _, _, _) (other, _, _, _, _, _, _) = party = other
+        let sameGear (_, _, gear, _, _, _, _) (_, _, other, _, _, _, _) = gear = other
         let rec alternate anchor =
             let next = axis sameParty (axis sameGear anchor)
             if next <> anchor && searchBetter (evaluate next) (evaluate anchor) then alternate next
@@ -104,11 +105,11 @@ module internal JointProtocol =
         let best =
             indices |> Array.fold (fun best index ->
                 match results.TryGetValue index, best with
-                | (true, (result, _)), None when better (Some result) None -> Some index
-                | (true, (result, _)), Some prior when better (Some result) (Some(fst results[prior])) -> Some index
+                | (true, (_, Some(result, _), _)), None when better (Some result) None -> Some index
+                | (true, (_, Some(result, _), _)), Some prior when better (Some result) (evaluate prior) -> Some index
                 | _ -> best) None
         let project index =
-            let partyIndex, _, partyAssignment, gearAssignment, _, _ = candidates[index]
+            let partyIndex, _, _, partyAssignment, gearAssignment, _, _ = candidates[index]
             obj ["index", intNode index; "partyIndex", intNode partyIndex
                  "party", partyAssignment.DeepClone(); "gear", gearAssignment.DeepClone()]
         let evaluated = indices |> Array.filter results.ContainsKey
@@ -116,13 +117,24 @@ module internal JointProtocol =
         let proven =
             untested.Length = 0 && best.IsSome &&
             (evaluated |> Array.forall (fun index ->
-                let _, _, _, _, _, determinate = candidates[index]
-                determinate (fst results[index])))
+                let _, _, _, _, _, _, determinate = candidates[index]
+                match results[index] with
+                | GearProtocol.Rejected, _, _ -> true
+                | GearProtocol.Evaluatable, Some(result, _), _ -> determinate result
+                | _ -> false))
         obj ["kind", str "joint_optimization"; "engine", str engine; "strategy", str strategy
-             "legalAssignments", intNode candidates.Length; "evaluatedCount", intNode evaluated.Length
+             "candidateAssignments", intNode candidates.Length; "evaluatedCount", intNode evaluated.Length
              "maxCombinations", intNode maximum; "budgetExhausted", flag (untested.Length > 0 && evaluated.Length = maximum)
              "untested", array project untested; "bestIndex", optional intNode best; "isProvenOptimal", flag proven
              "candidates", evaluated |> array (fun index ->
                  let row = project index
-                 row["result"] <- snd results[index]
+                 let fit, result, spec = results[index]
+                 let label =
+                     match fit with
+                     | GearProtocol.Rejected -> "rejected"
+                     | GearProtocol.Unconfirmed -> "unconfirmed"
+                     | GearProtocol.Evaluatable -> "evaluatable"
+                 row["loadoutStatus"] <- str label
+                 row["result"] <- result |> Option.map snd |> Option.defaultValue null
+                 if result.IsNone then row["specEvidence"] <- spec
                  row)]
