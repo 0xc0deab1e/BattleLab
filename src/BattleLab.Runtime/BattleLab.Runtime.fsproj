@@ -6,6 +6,7 @@
     <Compile Include="OuterplaneImport.fs" />
     <Compile Include="GearProtocol.fs" />
     <Compile Include="PartyProtocol.fs" />
+    <Compile Include="JointProtocol.fs" />
     <Compile Include="BoundaryProtocol.fs" />
     <Compile Include="HypothesisProtocol.fs" />
     <Compile Include="Runtime.fs" />

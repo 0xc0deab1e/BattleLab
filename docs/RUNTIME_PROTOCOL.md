@@ -116,3 +116,15 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 같은 시나리오에서 1~32개 계획을 실행한다. 한 계획은 선택 행동 최대 250개로 구성하며 자세한 순서와 대상은 위의 `actions`가 지정한다. `documents`의 `act`는 DSL 유효성 검사에 참여하고 실행 계획은 `plans`에서 온다. `targets` 배열의 순서와 `burstLevel`을 포함해 같은 선택까지 상태를 공유한다. 가변 효과나 난수는 같은 접두부 안에서 엔진이 한 번만 실행한다. 분기한 계획 각각은 자기 이후의 선택과 사건을 보존한다.
 
 응답 `kind: "plan_batch"`의 `results`는 입력 순서다. 성공 항목 `{ok: true, data}`는 기존 `batch`의 상태·승패·피해 커버리지·전체 기보를 반환한다. 실패 항목 `{ok: false, code, message}`는 해당 계획의 오류다. 턴 한도에 닿은 후에도 행동이 남았거나 다음 선택을 제공하지 않은 경우 기존 계획 오류와 같다. `statistics`에는 실제 진행·제출·정산 턴·발생 사건과, 공유로 생략한 진행·제출 횟수를 담는다. 이 횟수는 공유 없는 같은 계획을 각각 다시 실행할 때 필요한 횟수와의 차이다. [측정과 재현](PRODUCT_POLICY_PREFIX.md)
+
+### 파티·장비 통합 최적화
+
+`optimize_joint`는 `optimize_gear`의 `documents`, `inventory`, `slots`와 공통 Seed/Exact 평가 계약을 받는다. `actors`는 `party`에서 조립한다. `party`에는 `optimize_party`의 `teamId`, `duplicates`, `baselineInstances`, `slots`를 넣는다. 변경하지 않는 아군은 `baselineInstances`로, 파티 후보는 각 `instanceId`로 보유 캐릭터를 지정한다. 상대와 다른 기본 참가자는 DSL로 정한다. 장비 슬롯에 없는 장착 장비는 기존 소유자에게 유지한다. 빈 장비 슬롯 목록도 허용한다.
+
+소유권, 참가자별 장비 슬롯, 전용 장비, 고정 장비 이동 및 장비 인스턴스의 중복을 열거 단계에서 검사한다. 이후 선택 장비와 고정 장비를 합친 각 캐릭터의 최종 장착 목록을 기존 `SpecLoadout.Assess`로 판정한다. 이 함수는 `SpecSpace.Validate`의 장착 규칙을 포함한다. 확인된 위반은 `loadoutStatus: "rejected"`, `result: null` 및 `specEvidence`로 반환하며 전투를 실행하지 않는다. 추가 확인이 필요한 조합은 `"unconfirmed"`로 표시하고 모델에서 실행 가능하면 잠정 전투 결과를 반환한다. 나머지는 `"evaluatable"`이다. 전투 목표·제약 판정은 장착 상태와 별도로 기존 `result`에 표시한다.
+
+`strategy`는 `joint`(기본값), `party_first`, `gear_first`, `alternating` 중 하나다. 편성 축은 선언된 참가자 슬롯별 캐릭터 후보를 변경하면서 요청에 지정한 장비 슬롯 배치를 고정한다. 장비 배치는 참가자 `actorId`와 정규화된 `slot`을 키로, 장비 `itemId` 또는 빈 슬롯을 값으로 비교한다. `characterId`는 해당 평가에서 실제로 장착하는 보유 캐릭터를 나타낸다. 편성이 바뀌면 같은 참가자 슬롯의 보유 캐릭터가 바뀔 수 있다. 고정 장비는 기존 캐릭터 인스턴스에 귀속되고 각 편성에서 다시 검증한다. 장비 축은 편성 후보를 고정하고 장비 배치를 변경한다. 교대 방식은 이 두 단면을 반복한다.
+
+`budget.maxCombinations`는 최대 128개 후보 검사를 허용한다. 위반 후보에 대한 장착 검사도 한 건으로 센다. 전체 슬롯 곱 상한은 4,096이다. `candidateAssignments`는 장착 검증 전 구조적 후보 수이며 `candidates`와 `untested`에 쓰는 `index`의 범위를 정한다. `bestIndex`는 전투 목표·제약을 만족한 후보 중 목적값이 가장 좋은 후보의 인덱스다. 미확인 후보가 선택되면 그 값은 잠정 결과다. `isProvenOptimal`은 최선 후보가 있고, 남은 후보가 없으며, 각 후보가 확인된 장착 위반으로 제외됐거나 장착과 전투 판정이 확정된 경우에 참이다. 미확인 조합이 하나라도 있으면 증명을 보류한다. Seed의 증명 범위는 지정된 Seed 집합이다.
+
+[#430의 합성 반례](RESEARCH_JOINT_INVENTORY_SEARCH.md)와 추가 회귀 입력은 [verify-joint.mjs](../web/scripts/verify-joint.mjs)에 있다. `node web/scripts/verify-joint.mjs --request`로 JSON을 출력하고, `dotnet build src/BattleLab.Console -c Release` 후 해당 스크립트를 인수 없이 실행한다. 최초의 12개 배정을 기존 장비 API의 전투 결과와 대조한다. 공격력 141 배치는 선턴과 AP 제약을 충족하지만 이동한 특수 장비의 적합성이 미확인이어서 전수 평가에서도 최적성 증명을 보류한다. 추가 사례에서는 같은 슬롯의 개별 장비가 각각 허용돼도 함께 유지하면 제외되는 경우, 고정 장비 이동과 중복 장착 제외, 캐릭터별 클래스 제한, 참가자 슬롯과 보유 캐릭터가 서로 바뀌는 탐색, 그리고 위반을 제외한 뒤 Seed·Exact 최적성을 증명하는 경우를 검증한다.

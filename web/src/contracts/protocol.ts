@@ -403,6 +403,34 @@ export const partyResult = z.object({ kind: z.literal('party_optimization'), eng
 export type PartyOptimizationRequest = z.infer<typeof partyRequest>;
 export type PartyOptimizationResult = z.infer<typeof partyResult>;
 
+const jointStrategy = z.enum(['joint', 'party_first', 'gear_first', 'alternating']);
+const jointParty = z.object({
+    teamId: partyFields.teamId, duplicates: partyFields.duplicates, slots: partyFields.slots,
+    baselineInstances: partyFields.baselineInstances
+});
+const jointFields = {
+    op: z.literal('optimize_joint'), party: jointParty, strategy: jointStrategy.optional(),
+    slots: z.array(gearBase.shape.slots.element).max(12)
+};
+export const jointRequest = z.discriminatedUnion('mode', [
+    gearModes.seed.omit({ actors: true }).extend(jointFields),
+    gearModes.exact.omit({ actors: true }).extend(jointFields)
+]);
+const jointGearPlacement = gearAssignment.extend({ actorId: z.string() });
+const jointAssignment = z.object({ index: z.int().nonnegative(), partyIndex: z.int().nonnegative(),
+    party: partyAssignment, gear: z.array(jointGearPlacement) });
+export const jointResult = z.object({
+    kind: z.literal('joint_optimization'), engine: z.string(), strategy: jointStrategy,
+    candidateAssignments: z.int().nonnegative(), evaluatedCount: z.int().nonnegative(), maxCombinations: z.int().positive(),
+    budgetExhausted: z.boolean(), untested: z.array(jointAssignment), bestIndex: z.int().nonnegative().nullable(),
+    isProvenOptimal: z.boolean(), candidates: z.array(z.discriminatedUnion('loadoutStatus', [
+        jointAssignment.extend({ loadoutStatus: z.literal('rejected'), result: z.null(), specEvidence: z.record(z.string(), specEvidence) }),
+        jointAssignment.extend({ loadoutStatus: z.enum(['evaluatable', 'unconfirmed']), result: gearCandidate.extend({ assignment: z.array(jointGearPlacement) }) })
+    ]))
+});
+export type JointOptimizationRequest = z.infer<typeof jointRequest> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };
+export type JointOptimizationResult = z.infer<typeof jointResult>;
+
 const planBatch = z.object({
     kind: z.literal('plan_batch'),
     results: z.array(z.discriminatedUnion('ok', [
@@ -452,6 +480,7 @@ export type BattleBoundaryResult = z.infer<typeof boundaryResult>;
 type PlanAction = { actorId: string; skillId: string; targets: string[]; burstLevel?: number };
 
 const dataSchema = z.discriminatedUnion('kind', [
+    jointResult,
     catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult, planBatch,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
@@ -493,6 +522,7 @@ export type Request =
     | OpponentEvaluationRequest
     | GearOptimizationRequest
     | PartyOptimizationRequest
+    | JointOptimizationRequest
     | z.infer<typeof diagnosticRequest>
     | BattleBoundaryRequest
     | z.infer<typeof analyzeConditionsSchema>

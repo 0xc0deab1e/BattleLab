@@ -31,7 +31,7 @@ module internal PartyProtocol =
         | :? JsonArray as data when data.Count >= minimum && data.Count <= maximum -> Seq.toList data
         | _ -> invalid $"Expected {minimum}–{maximum} party entries."
 
-    type private Candidate = { Id: string; Definition: string; Instance: string option; Fighter: string }
+    type Candidate = { Id: string; Definition: string; Instance: string option; Fighter: string }
     type private Slot = { Actor: string; Choices: Candidate list }
 
     let private probabilityBounds = function
@@ -46,10 +46,10 @@ module internal PartyProtocol =
         | InverseEvidence.ExactResult exact -> exact.Summary.Value.Error.Numerator <> 0I
         | _ -> false
 
-    let run engine validateDepth (baseline: Scenario)
+    let private actorId (unit: ConfiguredUnit) = unit.Input.Participant.Combatant.Id
+
+    let prepare validateDepth (baseline: Scenario)
             (assemble: (string * string * string * string) list -> Result<Scenario, Diagnostic>) (request: JsonObject) =
-        let summary = AnalysisProtocol.summarizeEvidence request
-        let actorId (unit: ConfiguredUnit) = unit.Input.Participant.Combatant.Id
         let team = identifier request["teamId"]
         let allies = baseline.Units |> List.filter (fun unit -> unit.Input.Participant.Team = team)
         let allyIds = allies |> List.map actorId |> Set.ofList
@@ -110,6 +110,26 @@ module internal PartyProtocol =
         let legal =
             if (List.distinct fixedKeys).Length <> fixedKeys.Length then []
             else enumerate (Set.ofList fixedKeys) slots |> Seq.toList
+        let assignment choices =
+            let byActor = Map.ofList choices
+            baseline.Units |> array (fun unit ->
+                let actor = actorId unit
+                let candidate = Map.tryFind actor byActor
+                let definition = candidate |> Option.map _.Definition |> Option.defaultValue unit.DefinitionId
+                let instance = match candidate with Some row -> row.Instance | None -> Map.tryFind actor instances
+                obj ["actorId",str actor; "teamId",str unit.Input.Participant.Team; "definitionId",str definition
+                     "instanceId",optional str instance; "candidateId",optional (fun row -> str row.Id) candidate])
+        let scenario choices =
+            choices |> List.map (fun (actor, candidate) -> actor, team, candidate.Definition, candidate.Fighter)
+            |> assemble |> Result.mapError (fun error -> $"{error.Code}: {error.Message}")
+        let instance choices actor =
+            choices |> List.tryFind (fun (id, _) -> id = actor)
+            |> function Some(_, candidate) -> candidate.Instance | None -> Map.tryFind actor instances
+        total, legal, assignment, scenario, instance, knownActors
+
+    let run engine validateDepth baseline assemble (request: JsonObject) =
+        let summary = AnalysisProtocol.summarizeEvidence request
+        let total, legal, assignment, scenario, instance, knownActors = prepare validateDepth baseline assemble request
         let maxCombinations =
             let cap = if request["budget"] = null then JsonObject() else record request["budget"]
             match cap["maxCombinations"] with
@@ -130,15 +150,6 @@ module internal PartyProtocol =
                 if not (knownActors.Contains actor) then invalid "Unknown objective actor."
                 Some(actor, field)
             | _ -> invalid "Unknown party objective."
-        let assignment choices =
-            let byActor = Map.ofList choices
-            baseline.Units |> array (fun unit ->
-                let actor = actorId unit
-                let candidate = Map.tryFind actor byActor
-                let definition = candidate |> Option.map _.Definition |> Option.defaultValue unit.DefinitionId
-                let instance = match candidate with Some row -> row.Instance | None -> Map.tryFind actor instances
-                obj ["actorId",str actor; "teamId",str unit.Input.Participant.Team; "definitionId",str definition
-                     "instanceId",optional str instance; "candidateId",optional (fun row -> str row.Id) candidate])
         let baselineDefinitions = baseline.Units |> List.map (fun unit -> actorId unit, unit.DefinitionId) |> Map.ofList
         let evaluate choices scenario =
             let assessed =
@@ -171,16 +182,13 @@ module internal PartyProtocol =
             let changes = choices |> array (fun (actor, candidate) ->
                 obj ["actorId",str actor; "beforeDefinitionId",str baselineDefinitions[actor]
                      "afterDefinitionId",str candidate.Definition; "candidateId",str candidate.Id
-                     "beforeInstanceId",optional str (Map.tryFind actor instances); "afterInstanceId",optional str candidate.Instance])
+                     "beforeInstanceId",optional str (instance [] actor); "afterInstanceId",optional str candidate.Instance])
             let evidenceJson = AnalysisProtocol.inverseEvidence summary evidence
             let completed = evidenceJson["complete"].GetValue<bool>()
             (verdict, score, definite, completed),
             obj ["assignment",assignment choices; "changes",changes; "verdict",str label
                  "objective",optional rational score; "evidence",evidenceJson; "goalObservations",observed]
-        let candidates =
-            selected |> List.map (fun choices ->
-                choices |> List.map (fun (actor, candidate) -> actor, team, candidate.Definition, candidate.Fighter)
-                |> assemble |> Result.mapError (fun error -> $"{error.Code}: {error.Message}") |> evaluate choices)
+        let candidates = selected |> List.map (fun choices -> scenario choices |> evaluate choices)
         let best =
             candidates |> List.indexed |> List.fold (fun best (index, ((verdict, score, _, _), _)) ->
                 match verdict, score, best with
