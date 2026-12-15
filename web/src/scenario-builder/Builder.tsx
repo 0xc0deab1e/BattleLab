@@ -23,6 +23,7 @@ import { WorkbenchDrawer, type Resource } from './WorkbenchDrawer';
 import { CharacterChooser, type Destination } from './CharacterChooser';
 
 import {cardCharacter} from './assembledCard';
+import { OpponentLineup } from './OpponentLineup';
 import type {CardBatch} from './AssembledCards';
 
 type Props = {
@@ -262,23 +263,28 @@ export function Builder(props: Props) {
         if (compiled) append(latest.current, entry.id, undefined, compiled.growthRange?.[0], destination);
         else void refresh([...new Set([...roots, ref])], ref, true, undefined, false, undefined, undefined, destination);
     }
-    const addCardBatch: CardBatch = async (cards, destination) => {
+    const addCardBatch = async (cards: Parameters<CardBatch>[0], destination: string, opponent = false): ReturnType<CardBatch> => {
         const result: Awaited<ReturnType<CardBatch>> = {added:[],failures:[]};
         if(inFlight.current||props.busy)return {added:[],failures:['다른 작업이 끝난 뒤 다시 추가하세요.']};
         if(unsupported||!teams.slice(0,2).includes(destination)) return {added:[],failures:['선택한 진영을 사용할 수 없습니다.']};
-        const content = registry((await readIndex()).packs).registered;
+        const index = await readIndex();
+        const content = registry(index.packs).registered;
+        if (opponent && latest.current.participants.some(row => row.team === destination))
+            return {added:[],failures:['적군 편성을 먼저 비우세요.']};
         const candidates = cards.flatMap((card,index)=>{
             const unit=content.get('outerplane/'+card.content.definition);
             const name=unit?.entry.localizedNames?.ko??unit?.entry.name??card.content.definition;
             try {
                 if(unit?.entry.kind!=='unit')throw new Error('현재 도감에 없는 캐릭터입니다.');
+                if (opponent && unit.pack.version !== card.content.version)
+                    throw new Error('상대 카드의 콘텐츠 버전이 현재 도감과 일치하지 않습니다.');
                 const participant=ownedParticipant(cardCharacter(card,name),card.dataVersion,destination,true);
                 const shared=(participant.sharedEquipment??[]).map(id=>'outerplane/'+id);
                 if(shared.some(ref=>content.get(ref)?.entry.kind!=='equipment'))throw new Error('필요한 공통 장비 정의를 찾지 못했습니다.');
                 return [{participant,name,index,refs:[unit.ref,...shared]}];
             } catch(error){result.failures.push(name+': '+(error instanceof Error?error.message:String(error)));return [];}
         });
-        if(!candidates.length)return result;
+        if(!candidates.length || (opponent && result.failures.length))return result;
         const remaining=(base:Draft)=>4-base.participants.filter(row=>row.team===destination).length;
         if(candidates.length>remaining(latest.current)){
             result.failures.push('선택한 진영에 자리가 부족합니다. 편성할 카드를 줄이세요.');
@@ -308,6 +314,7 @@ export function Builder(props: Props) {
                     used.add(next.id);added.push(next);result.added.push(index);
                 } catch(error){result.failures.push(name+': '+(error instanceof Error?error.message:String(error)));}
             }
+            if (opponent && result.failures.length) { result.added = []; return; }
             if(added.length){
                 setSelected(base.participants.length);
                 const updated={...base,teams,participants:[...base.participants,...added],libraryRoots:nextRoots};
@@ -429,6 +436,9 @@ export function Builder(props: Props) {
                             onClick={() => void refresh(roots, undefined, false, undefined, false, trainingDummy(id))}>고체력 더미 추가</Button>}
                         {index < 2 && <Button size="compact" variant="outline" disabled={unsupported || draft.participants.filter(row => row.team === id).length >= 4}
                             onClick={() => openResource('catalog',id)}><Plus/>{sideLabel(id)} 캐릭터 추가</Button>}</div>
+                    {index === 1 && <OpponentLineup team={id} nameOf={nameOf}
+                        canAdd={!busy && !unsupported && !draft.participants.some(row => row.team === id)}
+                        addBatch={(cards, side) => addCardBatch(cards, side, true)}/>}
                     <ol className="participant-order">{draft.participants.map((p, i) => p.team === id && <li key={i}>
                         <button type="button" data-current={selected === i} onClick={() => setSelected(i)}>
                             <span title={p.id}>{actorName(p)}</span>
