@@ -725,6 +725,7 @@ export function Builder(props: Props) {
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
                 <div hidden={tool !== 'goal'}><OpponentAnalysis draft={draft} catalog={catalog} documents={executionSet}
                     goal={goal} busy={disabled} run={props.evaluateOpponents}
+                    versionOf={id => publicEntries?.get('unit/' + id)?.pack.version}
                     open={docs => props.execute(docs, 'prepare')}/></div>
             </>}
             inverse={{ draft, boundaryRun: props.battleBoundaries, equipment: catalog?.equipment ?? [], units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
