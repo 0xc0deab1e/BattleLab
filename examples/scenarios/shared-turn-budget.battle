@@ -1,0 +1,20 @@
+; Synthetic C18 demonstration of a turn budget across a selected skill and its descendants.
+(status shared-budget
+  (interceptor incoming 0
+    (turn_budget 45% hp_loss (cap attack additional shared) (consume attack additional shared))))
+(unit attacker (stats (speed 100) (max_hp 10000))
+  (skill opener (input_targets enemies 1)
+    (effect hit (targets chosen (damage 2500)))
+    (effect chance (each chosen (chance 50% (damage 3500) (damage 1500))))
+    (effect queue (targets self (follow_up follow chosen))))
+  (skill follow (selectable false) (input_targets enemies 1)
+    (effect hit (targets chosen (damage 3000)))
+    (effect again (targets self (invoke last chosen))))
+  (skill last (selectable false) (input_targets enemies 1)
+    (effect hit (targets chosen (damage 1000)))))
+(unit budget-receiver (stats (speed 10) (max_hp 10000))
+  (passive (trigger budget entered_battle owner 1 (targets self (apply shared-budget))))
+  (skill idle (input_targets none)))
+(scenario (seed 13) (max_turns 1)
+  (fighter a attacker blue (gauge 101)) (fighter b budget-receiver red)
+  (act a opener b))

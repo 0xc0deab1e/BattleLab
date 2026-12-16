@@ -16,6 +16,7 @@ import { verifyJointUi } from './verify-joint-ui.mjs';
 import { verifyOpponentUi } from './verify-opponent-ui.mjs';
 import { verifyBoundaryUi } from './verify-inverse-ui.mjs';
 import { verifyEquipmentGrowthUi } from './verify-equipment-growth-ui.mjs';
+import { sharedTurnBudgetRequests } from './verify-shared-turn-budget.mjs';
 
 const fixture = file => readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
 const documents = await Promise.all(['examples/scenarios/relay.battle', 'examples/content/relay.battle']
@@ -40,7 +41,7 @@ const requests = [
     { ...analysis, op: 'analyze_conditions', mode: 'seed', budget: { maxNodes: 30 } },
     inverse, gear, party, { op: 'import_outerplane', ...gear.inventory, includeInventory: true },
     await jointExample(), opponentExample, boundaryExample('ap'),
-    { ...fallback, mode: 'seed' }, { ...fallback, mode: 'exact' }
+    { ...fallback, mode: 'seed' }, { ...fallback, mode: 'exact' }, ...await sharedTurnBudgetRequests()
 ];
 const configuration = process.env.BATTLELAB_CONFIGURATION ?? 'Debug';
 const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true, configuration);

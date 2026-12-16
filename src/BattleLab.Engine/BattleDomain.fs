@@ -134,6 +134,14 @@ type DamageCondition =
     | DamageAtLeast of int
     | AllDamageConditions of DamageCondition list
 
+type DamageBudgetBasis = HpLoss | HpLossAndShield
+
+type DamageBudgetPolicy =
+    { MaxHpFraction: Rational
+      Basis: DamageBudgetBasis
+      CappedKinds: Set<DamageKind>
+      ConsumingKinds: Set<DamageKind> }
+
 type DamageIntervention =
     | AddDamage of int
     | ScaleDamage of Rational
@@ -142,6 +150,7 @@ type DamageIntervention =
     | ShareDamageByMaxHp of Rational
     | AbsorbWithStatusValue
     | RetainHp of minimum: int
+    | SharedTurnBudget of DamageBudgetPolicy
 
 type DamageInterceptor =
     { Scope: DamageScope

@@ -56,6 +56,40 @@ let private complete battleRules triggers state =
 let private turn actor skill operations triggers state =
     state |> arm actor |> complete (rule skill (fun _ -> [ fun _ _ -> operations ])) triggers
 
+[<TestCase(false, false, 4500)>]
+[<TestCase(false, true, 3900)>]
+[<TestCase(true, false, 3500)>]
+[<TestCase(true, true, 2900)>]
+let sameTurnBlocksLaterHitsPerReceiverAndTracksOptionalSpend includeShield spendPeriodic expected =
+    let normal = Set.ofList [AttackDamageKind; AdditionalDamage; SharedDamage]
+    let budget =
+        { MaxHpFraction = Rational.ofDecimal 0.45m
+          Basis = if includeShield then HpLossAndShield else HpLoss
+          CappedKinds = normal
+          ConsumingKinds = if spendPeriodic then Set.add PeriodicDamage normal else normal }
+    let cap = define "budget" [DamageInterceptor.incoming (SharedTurnBudget budget)]
+    let triggers = TriggerEvaluator.compileWithStatuses [cap; shield] []
+    let initial =
+        [participant "e" "blue" 10000; participant "a" "red" 10000; participant "b" "red" 10000]
+        |> Battle.initialize |> ok
+    let hitsOnA = List.replicate 12 (Strike("a", 600, false))
+    let first, events =
+        turn "e" "strike"
+            ([ grant "a" "budget" 0; grant "b" "budget" 0
+               InflictDamage("a", 600, DamageProfile.periodic); grant "a" "shield" 1000 ]
+             @ hitsOnA @ [Strike("b", 6000, false); GrantExtraTurn "e"]) triggers initial
+    let firstStrikes = hits events |> List.filter (fun hit -> hit.TargetId = "a")
+    eq 12 firstStrikes.Length
+    eq 0 (List.last firstStrikes).HpLost
+    eq expected (firstStrikes |> List.sumBy _.HpLost)
+    eq (9400 - expected, 5500) (first.Units["a"].Hp, first.Units["b"].Hp)
+    let second, secondEvents = turn "e" "strike" [Strike("b", 6000, false)] triggers first
+    eq [4500] (hits secondEvents |> List.map _.HpLost)
+    eq (Some Extra) (secondEvents |> List.tryPick (function TurnAcquired picked -> Some picked.Source | _ -> None))
+    let _, thirdEvents = turn "e" "strike" [Strike("b", 6000, false)] triggers second
+    eq [1000] (hits thirdEvents |> List.map _.HpLost)
+    eq (Some Normal) (thirdEvents |> List.tryPick (function TurnAcquired picked -> Some picked.Source | _ -> None))
+
 [<Test>]
 let mixedClipSettlesOnceBeforeSharingShieldFloorsAndSourceDeath () =
     let mark = { Policy = { StatusPolicy.create "mark" with Duration = OwnerTurnEnd 2; EndsOnSourceDeath = true }; Triggers = []; DamageRateModifiers = [] }

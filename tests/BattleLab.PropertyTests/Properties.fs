@@ -151,7 +151,7 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
         let context =
             { Id = { TurnNumber = 1L; Index = 1L }; SourceId = "a"; TargetId = "b"; Origin = None
               Profile = DamageProfile.attack true; Basis = FixedAmount; ResolvedElementMultiplier = None; Requested = amount; CurrentAmount = amount; Transfer = None }
-        let result = Damage.resolve state context
+        let result = Damage.resolve Map.empty state context
         let allocation = amount / 4
         let absorbed = min shield (amount - allocation)
         let attempted = amount - allocation - absorbed
@@ -166,7 +166,7 @@ let ``damage accounting holds per hit with shield sharing and HP floor`` () =
             && x.HpAttempted = x.Limited+x.HpLost+x.Overkill
             && x.HpBefore-x.HpAfter = x.HpLost && x.HpAfter >= 0 && x.HpAfter <= x.HpBefore
             && x.Shared >= 0 && x.HpAttempted >= 0 && x.Absorbed >= 0
-        result = Damage.resolve state context && List.forall consistent result
+        result = Damage.resolve Map.empty state context && List.forall consistent result
         && (match result with
             | [root] -> rootExpected root && allocation = 0
             | [root;child] ->
