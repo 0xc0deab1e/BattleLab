@@ -375,8 +375,8 @@ module internal OuterplaneImport =
         let integer = integerAt value
         let position = integer "position" 1 100000
         if not position.HasValue then invalid ()
-        let selected =
-            match value["swapItemId"] with
+        let itemId (node: JsonNode) =
+            match node with
             | null -> Nullable()
             | :? JsonValue as raw ->
                 match raw.TryGetValue<string>() with
@@ -386,6 +386,7 @@ module internal OuterplaneImport =
                     | _ -> invalid ()
                 | _ -> invalid ()
             | _ -> invalid ()
+        let selected = itemId value["swapItemId"]
         let flagOn (row: JsonObject) (key: string) =
             match row[key] with
             | null -> false
@@ -394,8 +395,8 @@ module internal OuterplaneImport =
                 | true, result -> result
                 | _ -> invalid ()
             | _ -> invalid ()
-        let growth =
-            match value["equipmentGrowth"] with
+        let readGrowth (node: JsonNode) =
+            match node with
             | null -> null
             | :? JsonObject as row ->
                 let reforge =
@@ -413,8 +414,27 @@ module internal OuterplaneImport =
                 SpecEquipmentGrowthRequest(integerAt row "enhancement" 0 15, integerAt row "breakthrough" 0 4,
                     flagOn row "activate", reforge)
             | _ -> invalid ()
+        let growth = readGrowth value["equipmentGrowth"]
+        let candidates: System.Collections.Generic.IReadOnlyList<SpecGrowthCandidate> =
+            match value["growthCandidates"] with
+            | null -> null
+            | :? JsonArray as rows when rows.Count <= 32 ->
+                let parsed = rows |> Seq.map (fun row ->
+                    let edits =
+                        match row with
+                        | :? JsonArray as entries when entries.Count >= 1 && entries.Count <= 6 ->
+                            entries |> Seq.map (fun entry ->
+                                let edit = match entry with :? JsonObject as edit -> edit | _ -> invalid ()
+                                let uid = itemId edit["itemId"]
+                                let request = readGrowth edit["growth"]
+                                if not uid.HasValue || isNull request then invalid ()
+                                SpecGrowthEdit(uid.Value, request)) |> Seq.toArray
+                        | _ -> invalid ()
+                    SpecGrowthCandidate(edits)) |> Seq.toArray
+                parsed :> System.Collections.Generic.IReadOnlyList<_>
+            | _ -> invalid ()
         let result = SpecPreview.Compare(tables, account, position.Value, selected, flagOn value "previewAscension",
-                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth)
+                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth, candidates)
         System.Text.Json.JsonSerializer.SerializeToNode(result, previewOptions)
 
     let run (request: JsonObject) =
