@@ -67,4 +67,3 @@ let prepare passes (scenario: Scenario) =
         { value with Effects = value.Effects |> List.map (fun (name, ast) -> name, convert ast)
                      Burst = value.Burst |> List.map (fun tier -> { tier with Changes = List.map change tier.Changes }) }
     { scenario with Units = scenario.Units |> List.map (fun unit -> { unit with Skills = Map.map (fun _ -> skill) unit.Skills }) }, lowered, retained
-
