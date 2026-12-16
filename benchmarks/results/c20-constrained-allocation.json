@@ -1,0 +1,2784 @@
+{
+  "referenceMain": "fd895761a561cf6999809663cab58a8521669391",
+  "environment": {
+    "node": "v24.12.0",
+    "os": "win32 10.0.19045",
+    "cpu": "AMD Ryzen 3 3200G with Radeon Vega Graphics    "
+  },
+  "samples": 7,
+  "warmup": 1,
+  "cases": [
+    {
+      "name": "sparse",
+      "goal": "sum",
+      "domainSizes": [
+        8,
+        8,
+        8
+      ],
+      "budget": 40,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": {
+            "score": "45",
+            "ids": [
+              3,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 585,
+            "assignments": 512,
+            "knownFeasible": 109,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 403,
+            "removedCandidates": 0,
+            "checks": 1382,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.004300000000000637,
+          "searchMs": 16.540900000000008,
+          "samples": [
+            {
+              "modelMs": 0.0031000000000034333,
+              "searchMs": 2.9208,
+              "totalMs": 2.9239000000000033
+            },
+            {
+              "modelMs": 0.0016999999999995907,
+              "searchMs": 0.7590000000000003,
+              "totalMs": 0.7606999999999999
+            },
+            {
+              "modelMs": 0.0017999999999886995,
+              "searchMs": 11.280699999999996,
+              "totalMs": 11.282499999999985
+            },
+            {
+              "modelMs": 0.002600000000001046,
+              "searchMs": 6.523799999999994,
+              "totalMs": 6.526399999999995
+            },
+            {
+              "modelMs": 0.0020999999999986585,
+              "searchMs": 2.2587000000000046,
+              "totalMs": 2.2608000000000033
+            },
+            {
+              "modelMs": 0.001300000000000523,
+              "searchMs": 0.4070999999999998,
+              "totalMs": 0.4084000000000003
+            },
+            {
+              "modelMs": 0.0006000000000057071,
+              "searchMs": 1.1393000000000058,
+              "totalMs": 1.1399000000000115
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 33,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 33,
+              "removedCandidates": 0,
+              "checks": 99,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0021000000000128694,
+            "searchMs": 0.16629999999999256,
+            "regret": null
+          }
+        },
+        {
+          "mode": "early",
+          "best": {
+            "score": "45",
+            "ids": [
+              3,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 140,
+            "assignments": 109,
+            "knownFeasible": 109,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 109,
+            "checks": 310,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.003299999999995862,
+          "searchMs": 1.4924000000000035,
+          "samples": [
+            {
+              "modelMs": 0.000999999999990564,
+              "searchMs": 0.3190000000000026,
+              "totalMs": 0.3199999999999932
+            },
+            {
+              "modelMs": 0.001300000000000523,
+              "searchMs": 0.27710000000000434,
+              "totalMs": 0.27840000000000487
+            },
+            {
+              "modelMs": 0.0006999999999948159,
+              "searchMs": 0.22390000000000043,
+              "totalMs": 0.22459999999999525
+            },
+            {
+              "modelMs": 0.0006000000000057071,
+              "searchMs": 0.21659999999999968,
+              "totalMs": 0.2172000000000054
+            },
+            {
+              "modelMs": 0.0005000000000023874,
+              "searchMs": 1.6552000000000078,
+              "totalMs": 1.6557000000000102
+            },
+            {
+              "modelMs": 0.0010999999999938836,
+              "searchMs": 0.2115000000000009,
+              "totalMs": 0.2125999999999948
+            },
+            {
+              "modelMs": 0.0005999999999914962,
+              "searchMs": 0.21529999999999916,
+              "totalMs": 0.21589999999999065
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "43",
+              "ids": [
+                1,
+                2,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 30,
+              "knownFeasible": 30,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 25,
+              "checks": 85,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0005000000000023874,
+            "searchMs": 0.05750000000000455,
+            "regret": "2"
+          }
+        },
+        {
+          "mode": "bound",
+          "best": {
+            "score": "45",
+            "ids": [
+              3,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 41,
+            "assignments": 20,
+            "knownFeasible": 20,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 24,
+            "checks": 64,
+            "bounded": 13
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.013300000000000978,
+          "searchMs": 1.2815999999999974,
+          "samples": [
+            {
+              "modelMs": 0.0005999999999914962,
+              "searchMs": 0.18200000000000216,
+              "totalMs": 0.18259999999999366
+            },
+            {
+              "modelMs": 0.0005999999999914962,
+              "searchMs": 0.13519999999999754,
+              "totalMs": 0.13579999999998904
+            },
+            {
+              "modelMs": 0.0005000000000023874,
+              "searchMs": 0.21229999999999905,
+              "totalMs": 0.21280000000000143
+            },
+            {
+              "modelMs": 0.0005999999999914962,
+              "searchMs": 0.13870000000000005,
+              "totalMs": 0.13929999999999154
+            },
+            {
+              "modelMs": 0.0005000000000023874,
+              "searchMs": 0.09099999999999397,
+              "totalMs": 0.09149999999999636
+            },
+            {
+              "modelMs": 0.00030000000000995897,
+              "searchMs": 0.09380000000000166,
+              "totalMs": 0.09410000000001162
+            },
+            {
+              "modelMs": 0.0002999999999957481,
+              "searchMs": 0.08790000000000475,
+              "totalMs": 0.0882000000000005
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "45",
+              "ids": [
+                3,
+                0,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 20,
+              "knownFeasible": 20,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 23,
+              "checks": 64,
+              "bounded": 12
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0002999999999957481,
+            "searchMs": 4.665999999999997,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "cp",
+          "best": {
+            "score": "45",
+            "ids": [
+              3,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 140,
+            "assignments": 109,
+            "knownFeasible": 109,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 37,
+            "checks": 1757,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.09689999999999088,
+          "searchMs": 2.9639999999999986,
+          "samples": [
+            {
+              "modelMs": 0.06200000000001182,
+              "searchMs": 1.0227999999999895,
+              "totalMs": 1.0848000000000013
+            },
+            {
+              "modelMs": 0.35259999999999536,
+              "searchMs": 0.8962999999999965,
+              "totalMs": 1.248899999999992
+            },
+            {
+              "modelMs": 1.015199999999993,
+              "searchMs": 0.7579000000000065,
+              "totalMs": 1.7730999999999995
+            },
+            {
+              "modelMs": 1.1407999999999845,
+              "searchMs": 0.8354999999999961,
+              "totalMs": 1.9762999999999806
+            },
+            {
+              "modelMs": 0.2815999999999974,
+              "searchMs": 0.9738999999999862,
+              "totalMs": 1.2554999999999836
+            },
+            {
+              "modelMs": 0.04050000000000864,
+              "searchMs": 1.286500000000018,
+              "totalMs": 1.3270000000000266
+            },
+            {
+              "modelMs": 0.03860000000000241,
+              "searchMs": 1.0415000000000134,
+              "totalMs": 1.0801000000000158
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "43",
+              "ids": [
+                1,
+                2,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 30,
+              "knownFeasible": 30,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 16,
+              "checks": 704,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.04099999999999682,
+            "searchMs": 0.7235000000000014,
+            "regret": "2"
+          }
+        }
+      ],
+      "heapDelta": 181624,
+      "processPeakRssKiB": 40044
+    },
+    {
+      "name": "dense",
+      "goal": "sum",
+      "domainSizes": [
+        9,
+        9,
+        9,
+        9,
+        9
+      ],
+      "budget": 120,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": {
+            "score": "128",
+            "ids": [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 66430,
+            "assignments": 59049,
+            "knownFeasible": 166,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 58883,
+            "removedCandidates": 0,
+            "checks": 204034,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0012000000000114142,
+          "searchMs": 69.43719999999999,
+          "samples": [
+            {
+              "modelMs": 0.002299999999991087,
+              "searchMs": 20.91209999999998,
+              "totalMs": 20.914399999999972
+            },
+            {
+              "modelMs": 0.0027000000000043656,
+              "searchMs": 16.478200000000015,
+              "totalMs": 16.48090000000002
+            },
+            {
+              "modelMs": 0.0024000000000228283,
+              "searchMs": 15.480200000000025,
+              "totalMs": 15.482600000000048
+            },
+            {
+              "modelMs": 0.002399999999965985,
+              "searchMs": 16.545299999999997,
+              "totalMs": 16.547699999999963
+            },
+            {
+              "modelMs": 0.0024999999999977263,
+              "searchMs": 15.569699999999955,
+              "totalMs": 15.572199999999953
+            },
+            {
+              "modelMs": 0.002299999999991087,
+              "searchMs": 16.939300000000003,
+              "totalMs": 16.941599999999994
+            },
+            {
+              "modelMs": 0.002599999999972624,
+              "searchMs": 15.37990000000002,
+              "totalMs": 15.382499999999993
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 103,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 103,
+              "removedCandidates": 0,
+              "checks": 715,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.002299999999991087,
+            "searchMs": 0.04349999999999454,
+            "regret": null
+          }
+        },
+        {
+          "mode": "early",
+          "best": {
+            "score": "128",
+            "ids": [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 484,
+            "assignments": 166,
+            "knownFeasible": 166,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 2379,
+            "checks": 4425,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0027999999999792635,
+          "searchMs": 1.532999999999987,
+          "samples": [
+            {
+              "modelMs": 0.0005999999999630745,
+              "searchMs": 1.4927999999999884,
+              "totalMs": 1.4933999999999514
+            },
+            {
+              "modelMs": 0.0014999999999645297,
+              "searchMs": 2.9943999999999846,
+              "totalMs": 2.995899999999949
+            },
+            {
+              "modelMs": 0.0018000000000029104,
+              "searchMs": 1.0346000000000117,
+              "totalMs": 1.0364000000000146
+            },
+            {
+              "modelMs": 0.001599999999996271,
+              "searchMs": 0.6038999999999533,
+              "totalMs": 0.6054999999999495
+            },
+            {
+              "modelMs": 0.0005999999999630745,
+              "searchMs": 0.5034999999999741,
+              "totalMs": 0.5040999999999372
+            },
+            {
+              "modelMs": 0.0004000000000132786,
+              "searchMs": 0.5794999999999959,
+              "totalMs": 0.5799000000000092
+            },
+            {
+              "modelMs": 0.0006000000000199179,
+              "searchMs": 0.40620000000001255,
+              "totalMs": 0.40680000000003247
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "124",
+              "ids": [
+                1,
+                5,
+                0,
+                0,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 47,
+              "knownFeasible": 47,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 517,
+              "checks": 1043,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0003000000000383807,
+            "searchMs": 0.09890000000001464,
+            "regret": "4"
+          }
+        },
+        {
+          "mode": "bound",
+          "best": {
+            "score": "128",
+            "ids": [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 123,
+            "assignments": 9,
+            "knownFeasible": 9,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 301,
+            "checks": 582,
+            "bounded": 67
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0016999999999995907,
+          "searchMs": 0.7019999999999982,
+          "samples": [
+            {
+              "modelMs": 0.0004999999999881766,
+              "searchMs": 0.5741999999999621,
+              "totalMs": 0.5746999999999503
+            },
+            {
+              "modelMs": 0.0013000000000147338,
+              "searchMs": 0.4228999999999701,
+              "totalMs": 0.4241999999999848
+            },
+            {
+              "modelMs": 0.0011000000000080945,
+              "searchMs": 0.5953999999999837,
+              "totalMs": 0.5964999999999918
+            },
+            {
+              "modelMs": 0.001699999999971169,
+              "searchMs": 0.37939999999997553,
+              "totalMs": 0.3810999999999467
+            },
+            {
+              "modelMs": 0.0010000000000331966,
+              "searchMs": 0.37220000000002074,
+              "totalMs": 0.37320000000005393
+            },
+            {
+              "modelMs": 0.0004000000000132786,
+              "searchMs": 0.40219999999999345,
+              "totalMs": 0.40260000000000673
+            },
+            {
+              "modelMs": 0.0003999999999564352,
+              "searchMs": 0.40739999999999554,
+              "totalMs": 0.407799999999952
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "128",
+              "ids": [
+                7,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 9,
+              "knownFeasible": 9,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 297,
+              "checks": 579,
+              "bounded": 64
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0004000000000132786,
+            "searchMs": 0.5563999999999965,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "cp",
+          "best": {
+            "score": "128",
+            "ids": [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 294,
+            "assignments": 166,
+            "knownFeasible": 166,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 466,
+            "checks": 15849,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.15680000000000405,
+          "searchMs": 4.768599999999992,
+          "samples": [
+            {
+              "modelMs": 0.11629999999996699,
+              "searchMs": 3.1861000000000104,
+              "totalMs": 3.3023999999999774
+            },
+            {
+              "modelMs": 0.15109999999998536,
+              "searchMs": 2.9933000000000334,
+              "totalMs": 3.1444000000000187
+            },
+            {
+              "modelMs": 0.116800000000012,
+              "searchMs": 3.0797000000000025,
+              "totalMs": 3.1965000000000146
+            },
+            {
+              "modelMs": 0.07600000000002183,
+              "searchMs": 3.032699999999977,
+              "totalMs": 3.108699999999999
+            },
+            {
+              "modelMs": 0.07409999999998718,
+              "searchMs": 3.3641000000000076,
+              "totalMs": 3.438199999999995
+            },
+            {
+              "modelMs": 0.07729999999997972,
+              "searchMs": 2.795099999999991,
+              "totalMs": 2.8723999999999705
+            },
+            {
+              "modelMs": 0.07229999999998427,
+              "searchMs": 3.019799999999975,
+              "totalMs": 3.0920999999999594
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "124",
+              "ids": [
+                1,
+                5,
+                0,
+                0,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 65,
+              "knownFeasible": 65,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 208,
+              "checks": 7150,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.07569999999998345,
+            "searchMs": 1.1544999999999845,
+            "regret": "4"
+          }
+        }
+      ],
+      "heapDelta": -372736,
+      "processPeakRssKiB": 49192
+    },
+    {
+      "name": "dense-reuse",
+      "goal": "sum",
+      "domainSizes": [
+        9,
+        9,
+        9,
+        9,
+        9
+      ],
+      "budget": 120,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": {
+            "score": "134",
+            "ids": [
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 66430,
+            "assignments": 59049,
+            "knownFeasible": 10584,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 48465,
+            "removedCandidates": 0,
+            "checks": 590490,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0015000000000213731,
+          "searchMs": 36.521199999999965,
+          "samples": [
+            {
+              "modelMs": 0.002200000000016189,
+              "searchMs": 33.48989999999998,
+              "totalMs": 33.49209999999999
+            },
+            {
+              "modelMs": 0.0020999999999844476,
+              "searchMs": 28.020500000000027,
+              "totalMs": 28.02260000000001
+            },
+            {
+              "modelMs": 0.002399999999965985,
+              "searchMs": 22.7358999999999,
+              "totalMs": 22.738299999999867
+            },
+            {
+              "modelMs": 0.0018000000000029104,
+              "searchMs": 26.144700000000057,
+              "totalMs": 26.14650000000006
+            },
+            {
+              "modelMs": 0.0020999999999276042,
+              "searchMs": 24.785300000000007,
+              "totalMs": 24.787399999999934
+            },
+            {
+              "modelMs": 0.002399999999965985,
+              "searchMs": 23.912199999999984,
+              "totalMs": 23.91459999999995
+            },
+            {
+              "modelMs": 0.002299999999991087,
+              "searchMs": 28.70569999999998,
+              "totalMs": 28.70799999999997
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 103,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 103,
+              "removedCandidates": 0,
+              "checks": 1030,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0018999999999778083,
+            "searchMs": 0.03989999999998872,
+            "regret": null
+          }
+        },
+        {
+          "mode": "early",
+          "best": {
+            "score": "134",
+            "ids": [
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 12691,
+            "assignments": 10584,
+            "knownFeasible": 10584,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 6273,
+            "checks": 48258,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0020999999999844476,
+          "searchMs": 5.368499999999983,
+          "samples": [
+            {
+              "modelMs": 0.0003999999998995918,
+              "searchMs": 4.893199999999979,
+              "totalMs": 4.8935999999998785
+            },
+            {
+              "modelMs": 0.002399999999965985,
+              "searchMs": 5.858699999999999,
+              "totalMs": 5.861099999999965
+            },
+            {
+              "modelMs": 0.0025000000000545697,
+              "searchMs": 5.912500000000023,
+              "totalMs": 5.915000000000077
+            },
+            {
+              "modelMs": 0.0017000000000280124,
+              "searchMs": 4.836999999999989,
+              "totalMs": 4.838700000000017
+            },
+            {
+              "modelMs": 0.0015999999999394277,
+              "searchMs": 5.622999999999934,
+              "totalMs": 5.624599999999873
+            },
+            {
+              "modelMs": 0.0017000000000280124,
+              "searchMs": 6.831200000000081,
+              "totalMs": 6.832900000000109
+            },
+            {
+              "modelMs": 0.002300000000104774,
+              "searchMs": 5.041000000000054,
+              "totalMs": 5.043300000000158
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "134",
+              "ids": [
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 97,
+              "knownFeasible": 97,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 57,
+              "checks": 450,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0013000000000147338,
+            "searchMs": 0.041600000000016735,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "bound",
+          "best": {
+            "score": "134",
+            "ids": [
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 33,
+            "assignments": 6,
+            "knownFeasible": 6,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 13,
+            "checks": 63,
+            "bounded": 22
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.002200000000016189,
+          "searchMs": 0.5310000000000059,
+          "samples": [
+            {
+              "modelMs": 0.0003000000000383807,
+              "searchMs": 0.08510000000001128,
+              "totalMs": 0.08540000000004966
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.07240000000001601,
+              "totalMs": 0.0725999999999658
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0706000000000131,
+              "totalMs": 0.07079999999996289
+            },
+            {
+              "modelMs": 0.00020000000006348273,
+              "searchMs": 0.07110000000000127,
+              "totalMs": 0.07130000000006476
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0704000000000633,
+              "totalMs": 0.0706000000000131
+            },
+            {
+              "modelMs": 0.00020000000006348273,
+              "searchMs": 0.1494000000000142,
+              "totalMs": 0.14960000000007767
+            },
+            {
+              "modelMs": 0.0007000000000516593,
+              "searchMs": 0.09159999999997126,
+              "totalMs": 0.09230000000002292
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "134",
+              "ids": [
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 33,
+              "assignments": 6,
+              "knownFeasible": 6,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 13,
+              "checks": 63,
+              "bounded": 22
+            },
+            "uncertain": false,
+            "proof": "optimal",
+            "modelMs": 0.0003000000000383807,
+            "searchMs": 0.088799999999992,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "cp",
+          "best": {
+            "score": "134",
+            "ids": [
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 12355,
+            "assignments": 10584,
+            "knownFeasible": 10584,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 13,
+            "checks": 297650,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.02379999999999427,
+          "searchMs": 62.42259999999999,
+          "samples": [
+            {
+              "modelMs": 0.027699999999981628,
+              "searchMs": 50.84619999999995,
+              "totalMs": 50.873899999999935
+            },
+            {
+              "modelMs": 0.02729999999996835,
+              "searchMs": 52.36289999999997,
+              "totalMs": 52.390199999999936
+            },
+            {
+              "modelMs": 0.028500000000008185,
+              "searchMs": 53.4615,
+              "totalMs": 53.49000000000001
+            },
+            {
+              "modelMs": 0.02250000000003638,
+              "searchMs": 52.75750000000005,
+              "totalMs": 52.780000000000086
+            },
+            {
+              "modelMs": 0.03319999999996526,
+              "searchMs": 57.70709999999997,
+              "totalMs": 57.740299999999934
+            },
+            {
+              "modelMs": 0.022600000000011278,
+              "searchMs": 51.797199999999975,
+              "totalMs": 51.81979999999999
+            },
+            {
+              "modelMs": 0.02299999999991087,
+              "searchMs": 51.99940000000015,
+              "totalMs": 52.02240000000006
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "134",
+              "ids": [
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 120,
+              "assignments": 99,
+              "knownFeasible": 99,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 13,
+              "checks": 3978,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.023500000000012733,
+            "searchMs": 0.44420000000013715,
+            "regret": "0"
+          }
+        }
+      ],
+      "heapDelta": 622568,
+      "processPeakRssKiB": 49360
+    },
+    {
+      "name": "infeasible",
+      "goal": "all_success",
+      "domainSizes": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "budget": 80,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": null,
+          "cut": false,
+          "stats": {
+            "nodes": 9331,
+            "assignments": 7776,
+            "knownFeasible": 0,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 7776,
+            "removedCandidates": 0,
+            "checks": 26868,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "infeasible",
+          "modelMs": 0.0012000000001535227,
+          "searchMs": 1.8567000000000462,
+          "samples": [
+            {
+              "modelMs": 0.001299999999901047,
+              "searchMs": 1.9201000000000477,
+              "totalMs": 1.9213999999999487
+            },
+            {
+              "modelMs": 0.002100000000154978,
+              "searchMs": 1.7226000000000568,
+              "totalMs": 1.7247000000002117
+            },
+            {
+              "modelMs": 0.0018000000000029104,
+              "searchMs": 2.060899999999947,
+              "totalMs": 2.06269999999995
+            },
+            {
+              "modelMs": 0.0016999999998006388,
+              "searchMs": 1.7960000000000491,
+              "totalMs": 1.7976999999998498
+            },
+            {
+              "modelMs": 0.00200000000018008,
+              "searchMs": 1.721599999999853,
+              "totalMs": 1.723600000000033
+            },
+            {
+              "modelMs": 0.0015000000000782165,
+              "searchMs": 1.7836999999999534,
+              "totalMs": 1.7852000000000317
+            },
+            {
+              "modelMs": 0.002300000000104774,
+              "searchMs": 1.8634999999999309,
+              "totalMs": 1.8658000000000357
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 80,
+              "assignments": 64,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 64,
+              "removedCandidates": 0,
+              "checks": 375,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0014000000001033186,
+            "searchMs": 0.018299999999953798,
+            "regret": null
+          }
+        },
+        {
+          "mode": "early",
+          "best": null,
+          "cut": false,
+          "stats": {
+            "nodes": 139,
+            "assignments": 0,
+            "knownFeasible": 0,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 696,
+            "checks": 1528,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "infeasible",
+          "modelMs": 0.0017000000000280124,
+          "searchMs": 0.15790000000015425,
+          "samples": [
+            {
+              "modelMs": 0.00020000000017716957,
+              "searchMs": 0.07529999999997017,
+              "totalMs": 0.07550000000014734
+            },
+            {
+              "modelMs": 0.00010000000020227162,
+              "searchMs": 0.07309999999984029,
+              "totalMs": 0.07320000000004256
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.07330000000001746,
+              "totalMs": 0.07349999999996726
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0727999999999156,
+              "totalMs": 0.0729999999998654
+            },
+            {
+              "modelMs": 0.00009999999997489795,
+              "searchMs": 0.07320000000004256,
+              "totalMs": 0.07330000000001746
+            },
+            {
+              "modelMs": 0.00010000000020227162,
+              "searchMs": 0.0725999999999658,
+              "totalMs": 0.07270000000016807
+            },
+            {
+              "modelMs": 0.00009999999997489795,
+              "searchMs": 0.07209999999986394,
+              "totalMs": 0.07219999999983884
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 80,
+              "assignments": 0,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 398,
+              "checks": 886,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.00009999999997489795,
+            "searchMs": 0.04179999999996653,
+            "regret": null
+          }
+        },
+        {
+          "mode": "bound",
+          "best": null,
+          "cut": false,
+          "stats": {
+            "nodes": 139,
+            "assignments": 0,
+            "knownFeasible": 0,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 696,
+            "checks": 1528,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "infeasible",
+          "modelMs": 0.0003999999998995918,
+          "searchMs": 0.07369999999991705,
+          "samples": [
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.07339999999999236,
+              "totalMs": 0.07359999999994216
+            },
+            {
+              "modelMs": 0.00009999999997489795,
+              "searchMs": 0.07240000000001601,
+              "totalMs": 0.0724999999999909
+            },
+            {
+              "modelMs": 0.00009999999997489795,
+              "searchMs": 0.07319999999981519,
+              "totalMs": 0.07329999999979009
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0965000000001055,
+              "totalMs": 0.0967000000000553
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.07359999999994216,
+              "totalMs": 0.07379999999989195
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0728999999998905,
+              "totalMs": 0.07309999999984029
+            },
+            {
+              "modelMs": 0.00009999999997489795,
+              "searchMs": 0.1794999999999618,
+              "totalMs": 0.1795999999999367
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 80,
+              "assignments": 0,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 398,
+              "checks": 886,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.00020000000017716957,
+            "searchMs": 0.04259999999999309,
+            "regret": null
+          }
+        },
+        {
+          "mode": "cp",
+          "best": null,
+          "cut": false,
+          "stats": {
+            "nodes": 51,
+            "assignments": 0,
+            "knownFeasible": 0,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 225,
+            "checks": 3738,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "infeasible",
+          "modelMs": 0.037400000000161526,
+          "searchMs": 0.5338999999999032,
+          "samples": [
+            {
+              "modelMs": 0.033800000000155705,
+              "searchMs": 0.4636000000000422,
+              "totalMs": 0.4974000000001979
+            },
+            {
+              "modelMs": 0.02790000000004511,
+              "searchMs": 0.6282999999998538,
+              "totalMs": 0.6561999999998989
+            },
+            {
+              "modelMs": 0.030600000000049477,
+              "searchMs": 0.47899999999981446,
+              "totalMs": 0.5095999999998639
+            },
+            {
+              "modelMs": 0.1789000000001124,
+              "searchMs": 0.8802000000000589,
+              "totalMs": 1.0591000000001713
+            },
+            {
+              "modelMs": 0.03389999999990323,
+              "searchMs": 0.4599000000000615,
+              "totalMs": 0.4937999999999647
+            },
+            {
+              "modelMs": 0.026900000000068758,
+              "searchMs": 0.60550000000012,
+              "totalMs": 0.6324000000001888
+            },
+            {
+              "modelMs": 0.0284999999998945,
+              "searchMs": 0.45100000000002183,
+              "totalMs": 0.4794999999999163
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": false,
+            "stats": {
+              "nodes": 51,
+              "assignments": 0,
+              "knownFeasible": 0,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 225,
+              "checks": 3738,
+              "bounded": 0
+            },
+            "uncertain": false,
+            "proof": "infeasible",
+            "modelMs": 0.02729999999996835,
+            "searchMs": 0.5582000000001699,
+            "regret": null
+          }
+        }
+      ],
+      "heapDelta": -801424,
+      "processPeakRssKiB": 49360
+    },
+    {
+      "name": "uncertain-count",
+      "goal": "success_count",
+      "domainSizes": [
+        6,
+        6,
+        6
+      ],
+      "budget": 40,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": {
+            "score": "3",
+            "ids": [
+              2,
+              2,
+              2
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 259,
+            "assignments": 216,
+            "knownFeasible": 36,
+            "uncertainFeasible": 40,
+            "invalidAssignments": 140,
+            "removedCandidates": 0,
+            "checks": 568,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.0009999999999763531,
+          "searchMs": 0.4669000000001233,
+          "samples": [
+            {
+              "modelMs": 0.002199999999902502,
+              "searchMs": 0.13210000000003674,
+              "totalMs": 0.13429999999993925
+            },
+            {
+              "modelMs": 0.00040000000012696546,
+              "searchMs": 0.13249999999993634,
+              "totalMs": 0.1329000000000633
+            },
+            {
+              "modelMs": 0.0003999999998995918,
+              "searchMs": 0.13949999999999818,
+              "totalMs": 0.13989999999989777
+            },
+            {
+              "modelMs": 0.0004999999998744897,
+              "searchMs": 0.16550000000006548,
+              "totalMs": 0.16599999999993997
+            },
+            {
+              "modelMs": 0.0007000000000516593,
+              "searchMs": 0.3993000000000393,
+              "totalMs": 0.40000000000009095
+            },
+            {
+              "modelMs": 0.0008000000000265572,
+              "searchMs": 0.19229999999993197,
+              "totalMs": 0.19309999999995853
+            },
+            {
+              "modelMs": 0.0005000000001018634,
+              "searchMs": 0.19980000000009568,
+              "totalMs": 0.20030000000019754
+            }
+          ],
+          "capped": {
+            "best": null,
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 32,
+              "knownFeasible": 0,
+              "uncertainFeasible": 21,
+              "invalidAssignments": 11,
+              "removedCandidates": 0,
+              "checks": 96,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0005000000001018634,
+            "searchMs": 0.024200000000064392,
+            "regret": null
+          }
+        },
+        {
+          "mode": "early",
+          "best": {
+            "score": "3",
+            "ids": [
+              2,
+              2,
+              2
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 103,
+            "assignments": 76,
+            "knownFeasible": 36,
+            "uncertainFeasible": 40,
+            "invalidAssignments": 0,
+            "removedCandidates": 60,
+            "checks": 223,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.0017000000000280124,
+          "searchMs": 0.08400000000006003,
+          "samples": [
+            {
+              "modelMs": 0.00029999999992469384,
+              "searchMs": 0.08960000000001855,
+              "totalMs": 0.08989999999994325
+            },
+            {
+              "modelMs": 0.00029999999992469384,
+              "searchMs": 0.10989999999992506,
+              "totalMs": 0.11019999999984975
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.06009999999992033,
+              "totalMs": 0.060400000000072396
+            },
+            {
+              "modelMs": 0.00029999999992469384,
+              "searchMs": 0.058200000000169894,
+              "totalMs": 0.05850000000009459
+            },
+            {
+              "modelMs": 0.00020000000017716957,
+              "searchMs": 0.05819999999994252,
+              "totalMs": 0.05840000000011969
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.05819999999994252,
+              "totalMs": 0.058399999999892316
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0627999999999247,
+              "totalMs": 0.06299999999987449
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "2",
+              "ids": [
+                1,
+                1,
+                1
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 29,
+              "knownFeasible": 7,
+              "uncertainFeasible": 22,
+              "invalidAssignments": 0,
+              "removedCandidates": 15,
+              "checks": 81,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.00020000000017716957,
+            "searchMs": 0.02060000000005857,
+            "regret": "1"
+          }
+        },
+        {
+          "mode": "bound",
+          "best": {
+            "score": "3",
+            "ids": [
+              2,
+              2,
+              2
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 103,
+            "assignments": 76,
+            "knownFeasible": 36,
+            "uncertainFeasible": 40,
+            "invalidAssignments": 0,
+            "removedCandidates": 60,
+            "checks": 223,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.0006000000000767614,
+          "searchMs": 0.5103999999998905,
+          "samples": [
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.10839999999984684,
+              "totalMs": 0.10859999999979664
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.09619999999995343,
+              "totalMs": 0.0965000000001055
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.0963000000001557,
+              "totalMs": 0.0965000000001055
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.09699999999997999,
+              "totalMs": 0.09719999999992979
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.09589999999980137,
+              "totalMs": 0.09609999999975116
+            },
+            {
+              "modelMs": 0.00029999999992469384,
+              "searchMs": 0.09600000000000364,
+              "totalMs": 0.09629999999992833
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.09569999999985157,
+              "totalMs": 0.09589999999980137
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "2",
+              "ids": [
+                1,
+                1,
+                1
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 29,
+              "knownFeasible": 7,
+              "uncertainFeasible": 22,
+              "invalidAssignments": 0,
+              "removedCandidates": 15,
+              "checks": 81,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0001999999999497959,
+            "searchMs": 0.02430000000003929,
+            "regret": "1"
+          }
+        },
+        {
+          "mode": "cp",
+          "best": {
+            "score": "3",
+            "ids": [
+              2,
+              2,
+              2
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 103,
+            "assignments": 76,
+            "knownFeasible": 36,
+            "uncertainFeasible": 40,
+            "invalidAssignments": 0,
+            "removedCandidates": 27,
+            "checks": 1247,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.020999999999958163,
+          "searchMs": 1.1847000000000207,
+          "samples": [
+            {
+              "modelMs": 0.015399999999999636,
+              "searchMs": 0.30559999999991305,
+              "totalMs": 0.3209999999999127
+            },
+            {
+              "modelMs": 0.00909999999998945,
+              "searchMs": 0.4147000000000389,
+              "totalMs": 0.4238000000000284
+            },
+            {
+              "modelMs": 0.009199999999964348,
+              "searchMs": 0.23059999999986758,
+              "totalMs": 0.23979999999983193
+            },
+            {
+              "modelMs": 0.008100000000013097,
+              "searchMs": 0.23779999999987922,
+              "totalMs": 0.24589999999989232
+            },
+            {
+              "modelMs": 0.008100000000013097,
+              "searchMs": 0.34940000000005966,
+              "totalMs": 0.35750000000007276
+            },
+            {
+              "modelMs": 0.00909999999998945,
+              "searchMs": 0.23039999999991778,
+              "totalMs": 0.23949999999990723
+            },
+            {
+              "modelMs": 0.0079000000000633,
+              "searchMs": 0.2337999999999738,
+              "totalMs": 0.2417000000000371
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "2",
+              "ids": [
+                1,
+                1,
+                1
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 40,
+              "assignments": 29,
+              "knownFeasible": 7,
+              "uncertainFeasible": 22,
+              "invalidAssignments": 0,
+              "removedCandidates": 11,
+              "checks": 582,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.008100000000013097,
+            "searchMs": 0.18220000000019354,
+            "regret": "1"
+          }
+        }
+      ],
+      "heapDelta": -1558392,
+      "processPeakRssKiB": 49360
+    }
+  ],
+  "runtimeRuns": [
+    {
+      "name": "c14-budget-1",
+      "goal": "sum",
+      "domainSizes": [
+        4,
+        4
+      ],
+      "budget": 12,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 21,
+            "assignments": 16,
+            "knownFeasible": 1,
+            "uncertainFeasible": 3,
+            "invalidAssignments": 12,
+            "removedCandidates": 0,
+            "checks": 16,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.0008000000002539309,
+          "searchMs": 0.15909999999985303,
+          "samples": [
+            {
+              "modelMs": 0.0005999999998493877,
+              "searchMs": 0.015300000000024738,
+              "totalMs": 0.015899999999874126
+            },
+            {
+              "modelMs": 0.00040000000035433914,
+              "searchMs": 0.011999999999716238,
+              "totalMs": 0.012400000000070577
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.011599999999816646,
+              "totalMs": 0.011899999999968713
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.011499999999614374,
+              "totalMs": 0.011799999999311694
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.011299999999664578,
+              "totalMs": 0.011599999999816646
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.011299999999664578,
+              "totalMs": 0.011599999999816646
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.011300000000119326,
+              "totalMs": 0.011500000000069122
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 12,
+              "assignments": 8,
+              "knownFeasible": 1,
+              "uncertainFeasible": 1,
+              "invalidAssignments": 6,
+              "removedCandidates": 0,
+              "checks": 8,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0001999999999497959,
+            "searchMs": 0.00709999999980937,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "early",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 9,
+            "assignments": 4,
+            "knownFeasible": 1,
+            "uncertainFeasible": 3,
+            "invalidAssignments": 0,
+            "removedCandidates": 12,
+            "checks": 16,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.0001999999999497959,
+          "searchMs": 0.02930000000014843,
+          "samples": [
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.010700000000269938,
+              "totalMs": 0.011000000000422006
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.009999999999763531,
+              "totalMs": 0.010299999999460852
+            },
+            {
+              "modelMs": 0.00020000000040454324,
+              "searchMs": 0.009799999999813735,
+              "totalMs": 0.010000000000218279
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.009799999999813735,
+              "totalMs": 0.009999999999763531
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.009799999999813735,
+              "totalMs": 0.009999999999763531
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.00959999999986394,
+              "totalMs": 0.009900000000016007
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.009700000000066211,
+              "totalMs": 0.009999999999763531
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 9,
+              "assignments": 4,
+              "knownFeasible": 1,
+              "uncertainFeasible": 3,
+              "invalidAssignments": 0,
+              "removedCandidates": 12,
+              "checks": 16,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0001999999999497959,
+            "searchMs": 0.010999999999967258,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "bound",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 9,
+            "assignments": 4,
+            "knownFeasible": 1,
+            "uncertainFeasible": 3,
+            "invalidAssignments": 0,
+            "removedCandidates": 12,
+            "checks": 16,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.0001999999999497959,
+          "searchMs": 0.07780000000002474,
+          "samples": [
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.017600000000129512,
+              "totalMs": 0.01790000000028158
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.014900000000125146,
+              "totalMs": 0.015100000000074942
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.01470000000017535,
+              "totalMs": 0.01499999999987267
+            },
+            {
+              "modelMs": 0.00020000000040454324,
+              "searchMs": 0.04459999999971842,
+              "totalMs": 0.044800000000122964
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.01499999999987267,
+              "totalMs": 0.015300000000024738
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.027399999999943248,
+              "totalMs": 0.027700000000095315
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.015899999999874126,
+              "totalMs": 0.016200000000026193
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 9,
+              "assignments": 4,
+              "knownFeasible": 1,
+              "uncertainFeasible": 3,
+              "invalidAssignments": 0,
+              "removedCandidates": 12,
+              "checks": 16,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0001999999999497959,
+            "searchMs": 0.01710000000002765,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "cp",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 5,
+            "assignments": 4,
+            "knownFeasible": 1,
+            "uncertainFeasible": 3,
+            "invalidAssignments": 0,
+            "removedCandidates": 12,
+            "checks": 70,
+            "bounded": 0
+          },
+          "uncertain": true,
+          "proof": "open",
+          "modelMs": 0.036200000000008004,
+          "searchMs": 0.09900000000016007,
+          "samples": [
+            {
+              "modelMs": 0.009800000000268483,
+              "searchMs": 0.025200000000040745,
+              "totalMs": 0.03500000000030923
+            },
+            {
+              "modelMs": 0.007599999999911233,
+              "searchMs": 0.0227999999997337,
+              "totalMs": 0.030399999999644933
+            },
+            {
+              "modelMs": 0.007799999999861029,
+              "searchMs": 0.03290000000015425,
+              "totalMs": 0.04070000000001528
+            },
+            {
+              "modelMs": 0.007499999999708962,
+              "searchMs": 0.022100000000136788,
+              "totalMs": 0.02959999999984575
+            },
+            {
+              "modelMs": 0.0072000000000116415,
+              "searchMs": 0.02359999999998763,
+              "totalMs": 0.030799999999999272
+            },
+            {
+              "modelMs": 0.007499999999708962,
+              "searchMs": 0.031300000000101136,
+              "totalMs": 0.0387999999998101
+            },
+            {
+              "modelMs": 0.007799999999861029,
+              "searchMs": 0.030600000000049477,
+              "totalMs": 0.038399999999910506
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 5,
+              "assignments": 4,
+              "knownFeasible": 1,
+              "uncertainFeasible": 3,
+              "invalidAssignments": 0,
+              "removedCandidates": 12,
+              "checks": 70,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.0072000000000116415,
+            "searchMs": 0.04239999999981592,
+            "regret": "0"
+          }
+        }
+      ],
+      "heapDelta": 1762088,
+      "processPeakRssKiB": 49360,
+      "evaluationBudget": 1,
+      "runtimeMs": 1057.4977999999999,
+      "engine": "e9611a1516442205d7f391b66d896a10.1e0cf0e3bebbc44bba54af4569fc008a.bee939da30a3ed251dfdd91aaaf918b9.80edb846be15e9fe68089f2cfd80f99f",
+      "evaluations": [
+        1,
+        4
+      ],
+      "runtimeBestIndex": 3,
+      "runtimeProven": false,
+      "denominator": "1",
+      "evidence": [
+        [
+          {
+            "id": 0,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "301"
+            ],
+            "score": "144"
+          },
+          {
+            "id": 1,
+            "status": "unknown",
+            "evidence": "unexplored_battle",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "302"
+            ],
+            "score": "0"
+          },
+          {
+            "id": 2,
+            "status": "unknown",
+            "evidence": "unexplored_battle",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "301",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "0"
+          },
+          {
+            "id": 3,
+            "status": "unknown",
+            "evidence": "unexplored_battle",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "302",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "0"
+          }
+        ],
+        [
+          {
+            "id": 0,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "301"
+            ],
+            "score": "144"
+          },
+          {
+            "id": 1,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "302"
+            ],
+            "score": "176"
+          },
+          {
+            "id": 2,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "301",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "141"
+          },
+          {
+            "id": 3,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "302",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "173"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "c14-budget-4",
+      "goal": "sum",
+      "domainSizes": [
+        4,
+        4
+      ],
+      "budget": 12,
+      "runs": [
+        {
+          "mode": "enumeration",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 21,
+            "assignments": 16,
+            "knownFeasible": 4,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 12,
+            "removedCandidates": 0,
+            "checks": 16,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0009999999997489795,
+          "searchMs": 0.033399999999801366,
+          "samples": [
+            {
+              "modelMs": 0.0005000000001018634,
+              "searchMs": 0.01859999999987849,
+              "totalMs": 0.019099999999980355
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.015599999999722058,
+              "totalMs": 0.01589999999941938
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.015300000000024738,
+              "totalMs": 0.015600000000176806
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.04260000000022046,
+              "totalMs": 0.04289999999991778
+            },
+            {
+              "modelMs": 0.0003999999998995918,
+              "searchMs": 0.015399999999772263,
+              "totalMs": 0.015799999999671854
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.015199999999822467,
+              "totalMs": 0.015499999999974534
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.015399999999772263,
+              "totalMs": 0.015699999999469583
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": true,
+            "stats": {
+              "nodes": 12,
+              "assignments": 8,
+              "knownFeasible": 2,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 6,
+              "removedCandidates": 0,
+              "checks": 8,
+              "bounded": 0
+            },
+            "uncertain": true,
+            "proof": "open",
+            "modelMs": 0.00029999999969732016,
+            "searchMs": 0.00930000000016662,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "early",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 9,
+            "assignments": 4,
+            "knownFeasible": 4,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 12,
+            "checks": 16,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0003999999998995918,
+          "searchMs": 0.014400000000023283,
+          "samples": [
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.014699999999720603,
+              "totalMs": 0.01499999999987267
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.012600000000020373,
+              "totalMs": 0.012899999999717693
+            },
+            {
+              "modelMs": 0.00020000000040454324,
+              "searchMs": 0.01239999999961583,
+              "totalMs": 0.012600000000020373
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.012400000000070577,
+              "totalMs": 0.012600000000020373
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.012300000000323053,
+              "totalMs": 0.012500000000272848
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.03010000000040236,
+              "totalMs": 0.030400000000554428
+            },
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.024999999999636202,
+              "totalMs": 0.025299999999333522
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 9,
+              "assignments": 4,
+              "knownFeasible": 4,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 12,
+              "checks": 16,
+              "bounded": 0
+            },
+            "uncertain": false,
+            "proof": "optimal",
+            "modelMs": 0.00029999999969732016,
+            "searchMs": 0.012699999999767897,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "bound",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 9,
+            "assignments": 4,
+            "knownFeasible": 4,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 12,
+            "checks": 16,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.0003000000001520675,
+          "searchMs": 0.029299999999693682,
+          "samples": [
+            {
+              "modelMs": 0.00029999999969732016,
+              "searchMs": 0.023299999999835563,
+              "totalMs": 0.023599999999532884
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.029100000000198634,
+              "totalMs": 0.0294000000003507
+            },
+            {
+              "modelMs": 0.0003999999998995918,
+              "searchMs": 0.019699999999829743,
+              "totalMs": 0.020099999999729334
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.01970000000028449,
+              "totalMs": 0.020000000000436557
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.01960000000008222,
+              "totalMs": 0.019900000000234286
+            },
+            {
+              "modelMs": 0.0001999999999497959,
+              "searchMs": 0.019499999999879947,
+              "totalMs": 0.019699999999829743
+            },
+            {
+              "modelMs": 0.0003000000001520675,
+              "searchMs": 0.019500000000334694,
+              "totalMs": 0.01980000000048676
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 9,
+              "assignments": 4,
+              "knownFeasible": 4,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 12,
+              "checks": 16,
+              "bounded": 0
+            },
+            "uncertain": false,
+            "proof": "optimal",
+            "modelMs": 0.0001999999999497959,
+            "searchMs": 0.019699999999829743,
+            "regret": "0"
+          }
+        },
+        {
+          "mode": "cp",
+          "best": {
+            "score": "317",
+            "ids": [
+              0,
+              3
+            ]
+          },
+          "cut": false,
+          "stats": {
+            "nodes": 5,
+            "assignments": 4,
+            "knownFeasible": 4,
+            "uncertainFeasible": 0,
+            "invalidAssignments": 0,
+            "removedCandidates": 12,
+            "checks": 70,
+            "bounded": 0
+          },
+          "uncertain": false,
+          "proof": "optimal",
+          "modelMs": 0.014000000000123691,
+          "searchMs": 0.03780000000006112,
+          "samples": [
+            {
+              "modelMs": 0.012499999999818101,
+              "searchMs": 0.048699999999826105,
+              "totalMs": 0.061199999999644206
+            },
+            {
+              "modelMs": 0.010099999999965803,
+              "searchMs": 0.03710000000000946,
+              "totalMs": 0.04719999999997526
+            },
+            {
+              "modelMs": 0.00959999999986394,
+              "searchMs": 0.025899999999637657,
+              "totalMs": 0.0354999999995016
+            },
+            {
+              "modelMs": 0.553599999999733,
+              "searchMs": 0.02599999999983993,
+              "totalMs": 0.5795999999995729
+            },
+            {
+              "modelMs": 0.009800000000268483,
+              "searchMs": 0.016599999999925785,
+              "totalMs": 0.026400000000194268
+            },
+            {
+              "modelMs": 0.008499999999912689,
+              "searchMs": 0.017600000000129512,
+              "totalMs": 0.0261000000000422
+            },
+            {
+              "modelMs": 0.023400000000037835,
+              "searchMs": 0.01710000000002765,
+              "totalMs": 0.040500000000065484
+            }
+          ],
+          "capped": {
+            "best": {
+              "score": "317",
+              "ids": [
+                0,
+                3
+              ]
+            },
+            "cut": false,
+            "stats": {
+              "nodes": 5,
+              "assignments": 4,
+              "knownFeasible": 4,
+              "uncertainFeasible": 0,
+              "invalidAssignments": 0,
+              "removedCandidates": 12,
+              "checks": 70,
+              "bounded": 0
+            },
+            "uncertain": false,
+            "proof": "optimal",
+            "modelMs": 0.007300000000213913,
+            "searchMs": 0.016299999999773718,
+            "regret": "0"
+          }
+        }
+      ],
+      "heapDelta": -1696424,
+      "processPeakRssKiB": 49360,
+      "evaluationBudget": 4,
+      "runtimeMs": 32.32420000000002,
+      "engine": "e9611a1516442205d7f391b66d896a10.1e0cf0e3bebbc44bba54af4569fc008a.bee939da30a3ed251dfdd91aaaf918b9.80edb846be15e9fe68089f2cfd80f99f",
+      "evaluations": [
+        4,
+        4
+      ],
+      "runtimeBestIndex": 3,
+      "runtimeProven": true,
+      "denominator": "1",
+      "evidence": [
+        [
+          {
+            "id": 0,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "301"
+            ],
+            "score": "144"
+          },
+          {
+            "id": 1,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "302"
+            ],
+            "score": "176"
+          },
+          {
+            "id": 2,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "301",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "141"
+          },
+          {
+            "id": 3,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "302",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "173"
+          }
+        ],
+        [
+          {
+            "id": 0,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "301"
+            ],
+            "score": "144"
+          },
+          {
+            "id": 1,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "111"
+            ],
+            "equipment": [
+              "302"
+            ],
+            "score": "176"
+          },
+          {
+            "id": 2,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "301",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "141"
+          },
+          {
+            "id": 3,
+            "status": "success",
+            "evidence": "evaluatable",
+            "characters": [
+              "101"
+            ],
+            "equipment": [
+              "302",
+              "303",
+              "304",
+              "305"
+            ],
+            "score": "173"
+          }
+        ]
+      ]
+    }
+  ]
+}
