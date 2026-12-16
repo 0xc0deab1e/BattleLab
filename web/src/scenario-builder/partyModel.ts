@@ -31,7 +31,7 @@ export function actionPolicy(kind: Request['policy']['kind'], draft: Draft): Req
     return { kind, actors };
 }
 export function stableParticipant(source: Participant, slot: Participant): Participant {
-    return { ...source, id: slot.id, team: slot.team };
+    return { ...source, id: slot.id, team: slot.team, weaknessGauge: slot.weaknessGauge };
 }
 export function partySlots(draft: Draft, teamId: string, slots: Slot[], catalog: Catalog, instances: boolean): Request['slots'] {
     if (!slots.length || slots.length > 6 || new Set(slots.map(slot => slot.actorId)).size !== slots.length ||
@@ -44,7 +44,7 @@ export function partySlots(draft: Draft, teamId: string, slots: Slot[], catalog:
         return { actorId: actor.id, candidates: slot.candidates.map(row => ({
             id: row.id, definitionId: row.participant.definition,
             ...(instances ? { instanceId: row.instance } : {}),
-            fighter: generateFighter(stableParticipant(row.participant, actor), catalog)
+            fighter: generateFighter(stableParticipant(row.participant, actor), catalog, false, draft.mode)
         })) };
     });
 }
@@ -63,7 +63,7 @@ export function applyParty(before: Draft, catalog: Catalog, request: Request, sl
             (searched.instanceId !== undefined && searched.instanceId !== option.instanceId))
             throw new Error('선택한 평가의 후보 정의 또는 인스턴스가 다릅니다.');
         const replacement = stableParticipant(row.participant, actor);
-        if (generateFighter(replacement, catalog) !== searched.fighter) throw new Error('적용할 전투 입력이 평가 때의 후보와 다릅니다.');
+        if (generateFighter(replacement, catalog, false, before.mode) !== searched.fighter) throw new Error('적용할 전투 입력이 평가 때의 후보와 다릅니다.');
         return replacement;
     });
     if (chosen.assignment.filter(row => row.candidateId !== null).length !== request.slots.length)

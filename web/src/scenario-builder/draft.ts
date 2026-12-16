@@ -19,7 +19,22 @@ const baseline = z.strictObject({
     ...Object.fromEntries(statKeys.map(key => [key, z.string().optional()])) as Record<StatField, z.ZodOptional<z.ZodString>>,
     version: z.literal(2).optional()
 });
+export const battleModes = ['custom', 'pvp', 'pve-observed'] as const;
+export type BattleMode = typeof battleModes[number];
+const apRules = [
+    'outerplane-natural-turn-ap', 'outerplane-ranger-natural-turn-ap',
+    'outerplane-striker-basic-finish-ap', 'outerplane-defender-hit-ap', 'outerplane-healer-ally-hit-ap'
+] as const;
+const cpRule = 'outerplane-pve-observed-isolated-color-cp';
+export const pveChainOpener = 'outerplane-pve-chain-open';
+export function modeLibraryRoots(mode: BattleMode | undefined, roots: string[]): string[] {
+    if (!mode || mode === 'custom') return roots;
+    return [...new Set([...roots, 'outerplane/class-ap-gv1.11.801', ...(mode === 'pve-observed'
+        ? ['outerplane/pve-observed-cp-gv1.11.801', 'outerplane/' + pveChainOpener] : [])])];
+}
+
 const participant = z.object({
+    weaknessGauge: z.string().optional(),
     preset: z.literal('training-dummy-v1').optional(),
     assembledBaseline: baseline.optional(),
     equipmentBaseline: z.object({ equipment: z.array(z.string()), equipmentRanks: equipmentRanksSchema.optional(),
@@ -36,6 +51,8 @@ const participant = z.object({
 }).strict();
 export const draftSchema = z.object({
     libraryRoots: z.array(z.string()).max(maxDslDocuments).optional(),
+    mode: z.enum(battleModes).optional(),
+    pveInitialCp: z.string().optional(),
     version: z.literal(1), seed: z.string(), limit: z.string(), teams: z.array(z.string()).min(1).max(32),
     participants: z.array(participant).max(32),
     actions: z.array(z.object({ actor: z.string(), skill: z.string(), burst: z.enum(['0','1','2','3']).default('0'), targets: z.string() }).strict()).max(250)
@@ -87,7 +104,7 @@ const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
 const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
-export function generateFighter(p: Participant, catalog: Catalog, includeNote = false): string {
+export function generateFighter(p: Participant, catalog: Catalog, includeNote = false, mode?: BattleMode): string {
     const def = catalog.units.find(unit => unit.id === p.definition);
     if (!def) throw new Error(`${p.id}의 캐릭터 정의 ${p.definition}이 없습니다. 라이브러리에서 추가하거나 콘텐츠 파일을 가져오세요.`);
     if (def.growthRange && p.stats.growth) {
@@ -108,6 +125,10 @@ export function generateFighter(p: Participant, catalog: Catalog, includeNote = 
             return ['(' + key + ' ' + number(raw, integerFields.has(key) || key === 'ap' ? nat : decimalFields.has(key) ? decimal : ratio) + ')'];
         } catch { throw new Error(`${p.id}의 ${statFields.find(([field]) => field === key)?.[1]} 입력을 확인하세요 · ${raw}`); }
     });
+    if (mode === 'pve-observed' && p.weaknessGauge) {
+        const wg = positiveResource(p.weaknessGauge, p.id + ' WG');
+        fields.push('(weakness_gauge ' + wg + ')');
+    }
     if (p.imported) fields.push('(stat_source assembled)');
     if (p.element) {
         if (!['neutral', 'fire', 'water', 'earth', 'light', 'dark'].includes(p.element)) throw new Error('정의되지 않은 속성입니다.');
@@ -140,6 +161,44 @@ export function generateFighter(p: Participant, catalog: Catalog, includeNote = 
     const safe = (value: string) => value.replace(/[^A-Za-z0-9._-]/g, '_');
     return `  ; OUTERPLANE ${safe(version.resource)} / ${safe(version.hash)} · Lv ${progress.effectiveLevel} · TransStar ${progress.transcendence} · ${complete ? 'FormulaDerived' : 'FormulaDerived partial'}\n  ${fighter}`;
 }
+function nonnegativeResource(value: string, label: string) {
+    if (!nat.test(value) || BigInt(value) > 2147483647n) throw new Error(label + '에 0 이상의 정수를 입력하세요.');
+    return value;
+}
+function positiveResource(value: string, label: string) {
+    if (+nonnegativeResource(value, label) === 0) throw new Error(label + '에 양수를 입력하거나 비워 두세요.');
+    return value;
+}
+
+export function chainParticipants(draft: Draft, catalog: Catalog) {
+    if (draft.mode !== 'pve-observed') return [];
+    const members = draft.participants.filter(p => p.team === draft.teams[0]);
+    const opener = catalog.chainOpeners?.find(row => row.id === pveChainOpener);
+    if (!opener || members.length !== opener.memberCount) return [];
+    return members.every(p => catalog.units.find(unit => unit.id === p.definition)?.skills.some(skill => skill.id === opener.memberSkill))
+        ? members : [];
+}
+
+export function modeDeclarations(draft: Draft, catalog: Catalog, chain = chainParticipants(draft, catalog)) {
+    if (!draft.mode || draft.mode === 'custom') return [];
+    for (const id of apRules) if (!catalog.rules.some(row => row.id === id)) throw new Error('직업별 AP 공용 규칙을 불러오세요.');
+    const rules = apRules.map(id => '(enable_rule ' + id + ')');
+    if (draft.mode === 'pvp') {
+        // Omitting a pool does not disable innate/equipment CP writes; cap existing writes instead.
+        return [...rules, ...draft.teams.filter(team => draft.participants.some(p => p.team === team))
+            .map(team => '(team_cp ' + word(team) + ' 0 0)')];
+    }
+    const side = draft.teams[0];
+    if (!draft.participants.some(p => p.team === side)) return rules;
+    if (!catalog.rules.some(row => row.id === cpRule) || !catalog.chainOpeners?.some(row => row.id === pveChainOpener))
+        throw new Error('PvE 공용 CP·체인 규칙을 불러오세요.');
+    const initial = nonnegativeResource(draft.pveInitialCp || '0', '초기 CP');
+    const members = chain.map(p => word(p.id)).join(' ');
+    return [...rules, '(team_cp ' + word(side) + ' ' + initial + ')',
+        '(enable_rule ' + cpRule + ' (team ' + word(side) + '))',
+        ...(members ? ['(enable_chain ' + pveChainOpener + ' (openers ' + members + ') (members ' + members + '))'] : [])];
+}
+
 export function generateScenario(draft: Draft, catalog: Catalog, reserved: string[] = []): Document {
     if (!draft.participants.length) throw new Error('참가 객체를 추가하세요.');
     const teams = new Set(draft.teams.map(word));
@@ -150,25 +209,30 @@ export function generateScenario(draft: Draft, catalog: Catalog, reserved: strin
     if (BigInt(seed) > 18446744073709551615n || BigInt(limit) > 250n) throw new Error('Seed 또는 턴 한도를 확인하세요.');
     const fighters = draft.participants.map(p => {
         if (!teams.has(p.team)) throw new Error(`${p.id}의 진영 ${p.team}을 찾을 수 없습니다. 편성의 진영 설정을 확인하세요.`);
-        return generateFighter(p, catalog, true);
+        return generateFighter(p, catalog, true, draft.mode);
     });
     if (new Set(draft.participants.map(row => row.team)).size !== 2)
         throw new Error('전투를 구성하려면 참가자가 있는 진영이 정확히 두 개여야 합니다.');
+    const chain = chainParticipants(draft, catalog);
+    const declarations = modeDeclarations(draft, catalog, chain);
     const acts = draft.actions.map(action => {
         const targets = action.targets.trim() ? action.targets.trim().split(/\s+/).map(word) : [];
         if (!ids.has(action.actor) || targets.some(target => !ids.has(target)) || new Set(targets).size !== targets.length)
             throw new Error('행동 계획의 참가자와 중복 대상을 확인하세요.');
         const actor = draft.participants.find(row => row.id === action.actor);
-        if (!catalog.units.find(unit => unit.id === actor?.definition)?.skills.some(skill => skill.id === action.skill))
+        const opener = action.skill === pveChainOpener && chain.some(p => p.id === action.actor);
+        if (!opener && !catalog.units.find(unit => unit.id === actor?.definition)?.skills.some(skill => skill.id === action.skill))
             throw new Error(`${action.actor}에게 ${action.skill} 스킬이 없습니다. 행동 계획의 스킬을 확인하세요.`);
         const level = action.burst ?? '0';
+        if (opener && (level !== '0' || targets.length !== chain.length || targets.some(target => !chain.some(p => p.id === target))))
+            throw new Error('체인 공격에는 버스트 없이 아군 참가자 네 명을 순서대로 입력하세요.');
         const burst = level === '0' ? [] : [`(burst ${level})`];
         return '  (act ' + [word(action.actor), word(action.skill), ...burst, ...targets].join(' ') + ')';
     });
     const used = new Set([...catalog.documents.map(doc => doc.file), ...reserved]);
     let file = 'scenario-builder.battle';
     for (let n = 2; used.has(file); n++) file = 'scenario-builder-' + n + '.battle';
-    return { file, source: ['(scenario (seed ' + seed + ') (max_turns ' + limit + ')', ...fighters, ...acts, ')', ''].join('\n') };
+    return { file, source: ['(scenario (seed ' + seed + ') (max_turns ' + limit + ')', ...declarations.map(row => '  ' + row), ...fighters, ...acts, ')', ''].join('\n') };
 }
 
 const storageKey = 'battlelab.builder.v1';

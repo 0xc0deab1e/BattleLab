@@ -51,6 +51,18 @@ OUTERPLANE 팩 0.4.0부터 이전 상태 ID를 직접 참조하는 사용자 DSL
 
 ### 공통 체인 개시 문서
 
-`(chain_opener ID ...)`를 담은 문서와 활성화 선언이 들어 있는 시나리오를 함께 Runtime `documents`로 전달한다. `catalog.chainOpeners`는 공통 정의의 ID·비용·인원·기본 참가 스킬·개시 조건 플래그·파일 위치를 보여 준다. Runtime의 실행 경로에서는 시나리오의 `enable_chain`이 지정한 객체만 개시 선택지를 얻는다. 계정 Import로 조립한 참가자도 같은 `fighter` 객체 ID로 활성화한다. 시나리오 빌더에서 조립한 문서를 사용할 때는 생성된 참가자 ID를 사용해 DSL에 활성화 선언을 추가한다. [공통 개시 DSL](DSL_GUIDE.md#공통-개시기)
+`(chain_opener ID ...)`를 담은 문서와 활성화 선언이 들어 있는 시나리오를 함께 Runtime `documents`로 전달한다. `catalog.chainOpeners`는 공통 정의의 ID·비용·인원·기본 참가 스킬·개시 조건 플래그·파일 위치를 보여 준다. Runtime의 실행 경로에서는 시나리오의 `enable_chain`이 지정한 객체만 개시 선택지를 얻는다. 계정 Import로 조립한 참가자도 같은 `fighter` 객체 ID로 활성화한다. 사용자 정의 DSL에서는 참가자 ID로 활성화 선언을 직접 추가한다. 시나리오 빌더의 관측 PvE 프로필은 아래 조건에서 이 선언을 생성한다. [공통 개시 DSL](DSL_GUIDE.md#공통-개시기)
 
-실제 OUTERPLANE PvE 예시는 [공통 개시 문서](../content/packs/outerplane/rules/outerplane-pve-chain-open.battle)와 [D6 실행 예제](../examples/recipes/outerplane-chain-d6.battle)를 함께 로드한다. 이 문서는 현재 팩 라이브러리에서 자동 공급되지 않으며, 50 CP는 확인된 PvE 사례에만 해당한다. [D6 감사 및 사용법](../content/packs/outerplane/observations/chain-completion-d6-gv1-11-801.md)
+실제 OUTERPLANE PvE 예시는 [공통 개시 문서](../content/packs/outerplane/rules/outerplane-pve-chain-open.battle)와 [D6 실행 예제](../examples/recipes/outerplane-chain-d6.battle)를 함께 로드한다. 이 문서는 기본 모드나 사용자 작성 DSL에 자동 공급되지 않으며, 50 CP는 확인된 PvE 사례에만 해당한다. [D6 감사 및 사용법](../content/packs/outerplane/observations/chain-completion-d6-gv1-11-801.md)
+
+
+### 빌더 전투 모드
+
+**시나리오 설정 → 전투 모드**는 편성을 새로 조립할 때만 적용한다. 기존 초안의 기본값인 **사용자 정의**는 공용 규칙을 자동 공급하거나 활성화하지 않는다. 모드에서 공급한 정의는 초안의 수동 라이브러리 선택에 추가하지 않는다. 모드를 바꾸면 자동 공급한 정의만 다시 결정하며, 수동으로 선택한 정의와 이미 내보낸 DSL·기보는 그대로 둔다. 가져온 계정의 조립 스탯·스킬·장비도 수정하지 않는다.
+
+| 모드 | 공급·활성화 |
+| --- | --- |
+| OUTERPLANE PvP | 기존 GV1.11.801 직업별 AP 모델과 버스트를 유지한다. 사용자가 확인한 CP·체인·WG·Break 부재는 해당 빌더 프로필의 근거다. 두 팀의 CP 상한을 0으로 두어 장비나 캐릭터의 CP 효과도 적립하지 않는다. WG 입력을 전송하지 않으며 이는 WG=0(활성 Break)과 다르다. 체인 개시 선언을 생성하지 않는다. |
+| OUTERPLANE PvE · 관측 규칙 예시 | 첫 진영에 관측 기반 단독 속성 CP와 50 CP 체인 예시를 연결한다. 초기 CP는 시나리오 입력(기본 0)이며, 참가자 WG는 지정한 경우만 활성화한다. 네 아군 모두 정의에 체인 참가 스킬이 있을 때, 현재 행동권을 가진 아군이 기존 개시 조건과 CP 비용에 따라 명시한 순서로 체인을 실행할 수 있다. |
+
+기존 CP 문서는 **모두 살아 있는 경우의 일반 턴 획득**에 단독 속성 +4를 적용한다. 관측 예시의 모델이며 턴 종료라는 사용자 기억과 +4/+6/+7/+8 수치를 정밀 실측한 것이 아니다. 차이가 확인되지 않은 2~4인 동일 속성, 모드별 별도 CP 비용·장비 효과 및 정산 시점 확대는 하지 않았다. 아군 네 명의 체인 개시 설정도 기존 DSL 개시기 사용 범위이며 자동 순서 선정이 아니다. 별도로 등록한 PvE 보스와 명시적으로 작성한 DSL의 규칙은 그대로 실행한다. 자료: [D11.2 공용 정의 공급과 합성 검증](OUTERPLANE_D112_SHARED_SUPPLY.md). 추적: [#355](https://github.com/0xc0deab1e/BattleLab/issues/355), [#357](https://github.com/0xc0deab1e/BattleLab/issues/357), [#360](https://github.com/0xc0deab1e/BattleLab/issues/360), [#391](https://github.com/0xc0deab1e/BattleLab/issues/391).
