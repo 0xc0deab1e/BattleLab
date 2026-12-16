@@ -373,8 +373,8 @@ export async function verifyLibrary(request, compare) {
             .map(({ data }) => [data.action.actorId, data.action.skillId, data.action.burstLevel]),
             [['a', 'sacred-paw', 0], ['a', 'time-of-enlightenment', 2]], d5Recipe);
         assert.deepEqual(d5.events.filter(event => event.kind === 'action_points_changed' && event.data.unitId === 'a')
-            .map(({ data }) => [data.before, data.after]), [[70, 90], [90, 120], [120, 0]], d5Recipe);
-        assert.equal(d5.state.units.find(unit => unit.id === 'a').actionPoints, 0, d5Recipe);
+            .map(({ data }) => [data.before, data.after]), [[70, 90], [90, 120], [120, 140], [140, 20]], d5Recipe);
+        assert.equal(d5.state.units.find(unit => unit.id === 'a').actionPoints, 20, d5Recipe);
         assert.equal(d5.state.turnsConsumed, '2', d5Recipe);
         scenarios++;
 

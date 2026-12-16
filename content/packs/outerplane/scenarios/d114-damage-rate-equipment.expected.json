@@ -1,6 +1,6 @@
 {
   "seed": "7",
-  "turns": "1",
+  "turns": "2",
   "outcome": {
     "kind": "ongoing"
   },
@@ -13,6 +13,7 @@
     "z": 9490
   },
   "skills": [
+    "prime",
     "sweep"
   ]
 }

@@ -34,17 +34,18 @@ let private cp team (state: BattleState) = state.TeamChainPoints |> Map.tryFind 
 [<TestCase("ranger", 20)>]
 [<TestCase("speed", 20)>]
 [<TestCase("unknown", 0)>]
-let naturalTurnApUsesKnownClassAliasesWithoutStacking kind amount =
+let normalAndExtraTurnApUseKnownClassAliasesWithoutStacking kind amount =
     let result = run [] [] $"""
       (unit candidate (battle_type {kind}) (stats (speed 100) (max_hp 1000))
-        (skill wait (input_targets none)))
-      (scenario (seed 7) (max_turns 1)
+        (skill extra (input_targets none) (effect gain (targets self (extra_turn))))
+        (skill wait (input_targets none) (burst 1 5 0)))
+      (scenario (seed 7) (max_turns 2)
         (enable_rule outerplane-natural-turn-ap (team blue))
         (enable_rule outerplane-ranger-natural-turn-ap (team blue))
-        (fighter a candidate blue (gauge 100) (ap 9))
+        (fighter a candidate blue (gauge 100) (ap 301))
         (fighter b reserve red)
-        (act a wait))"""
-    eq (9 + amount) (ap "a" result.State)
+        (act a extra) (act a wait (burst 1)))"""
+    eq (296 + 2 * amount) (ap "a" result.State)
 
 [<TestCase(false, 0)>]
 [<TestCase(true, 25)>]
@@ -103,17 +104,45 @@ let observedMixedPveCpUsesActingColorRatherThanTeamRepresentative actor enabled 
     let awards = result.Events |> List.choose (function ChainPointsChanged("blue",before,after) -> Some(after-before) | _ -> None)
     eq (if expected=0 then [] else [expected]) awards
 
+[<TestCase(1, 4)>]
+[<TestCase(2, 6)>]
+[<TestCase(3, 7)>]
+[<TestCase(4, 8)>]
+let affinityHypothesisCanAwardAfterTurnWithAnOptionalZeroCap count award =
+    let team = List.init (count - 1) (fun index -> $"(fighter ally{index} water blue)") |> String.concat " "
+    let runWith mode = run [] [] $"""
+      (rule affinity-example (scope team)
+        (passive (trigger award turn_ended ally unlimited
+          (targets (life (role owner) any)
+            (cp (if (>= (target_count (where allies (same_element turn_actor target))) 4) 8
+                 (if (= (target_count (where allies (same_element turn_actor target))) 3) 7
+                  (if (= (target_count (where allies (same_element turn_actor target))) 2) 6 4))))))))
+      (unit water (element water) (stats (speed 100) (max_hp 1000))
+        (skill wait (input_targets none) (burst 1 5 0)
+          (effect drains (targets enemies (wg_damage 8)))))
+      (scenario (seed 7) (max_turns 1) (enable_rule affinity-example (team blue)) {mode}
+        (fighter a water blue (gauge 100) (ap 310)) {team} (fighter b reserve red)
+        (act a wait (burst 1)))"""
+    let pve = runWith ""
+    eq award (cp "blue" pve.State)
+    eq ["turn"; "cp"] (pve.Events |> List.choose (function
+        | TurnEnded _ -> Some "turn" | ChainPointsChanged _ -> Some "cp" | _ -> None))
+    let pvpResources = runWith "(team_cp blue 0 0)"
+    eq 0 (cp "blue" pvpResources.State)
+    eq 305 (ap "a" pvpResources.State)
+    eq [] (pvpResources.Events |> List.choose (function WeaknessGaugeChanged _ | BreakEntered _ -> Some () | _ -> None))
+
 [<Test>]
 let innateRangerTwentyAndMageCharmAllowActualAmeSecondBurstOnTheExtraTurn () =
     let script = Path.Combine(__SOURCE_DIRECTORY__, "../../examples/recipes/d5-ame-class-ap.battle")
     let result = run ["mystic-sage-ame"] ["talisman-mages-charm"] (File.ReadAllText script)
     let apTimeline = result.Events |> List.choose (function ActionPointsChanged("a",before,after) -> Some(before,after) | _ -> None)
-    eq [(70,90); (90,120); (120,0)] apTimeline
+    eq [(70,90); (90,120); (120,140); (140,20)] apTimeline
     eq [("sacred-paw",0); ("time-of-enlightenment",2)]
        (result.Events |> List.choose (function
         | SkillUsed t when t.Action.ActorId = "a" && t.Action.Kind = Selected -> Some(t.Action.Choice.SkillId,t.Action.Choice.BurstLevel)
         | _ -> None))
-    eq 0 (ap "a" result.State)
+    eq 20 (ap "a" result.State)
 
 [<Test>]
 let classRuleAndActualParentBurstEchoArePreservedAcrossSearchSweepSeedAndExact () =

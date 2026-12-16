@@ -377,6 +377,7 @@ module internal Projection =
                  yield! item.MaxActionPoints |> Option.map (fun limit -> "maxActionPoints",intNode limit) |> Option.toList
                  yield! item.WeaknessGauge |> Option.map (fun gauge ->
                     "weaknessGauge",obj ["current",intNode gauge.Current; "maximum",intNode gauge.Maximum]) |> Option.toList
+                 if item.WeaknessGauge.IsSome then "isBreakActive",flag item.IsBreakActive
                  "baseStats",stats EffectiveStats.baseValue; "effectiveStats",stats (EffectiveStats.value battle)
                  "element",label (EffectiveStats.element item)
                  "cooldowns",item.Cooldowns |> Map.toList |> List.map (fun (key,n) -> key,intNode n) |> obj

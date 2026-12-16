@@ -1,15 +1,13 @@
-; Opt-in GV1.11.801 rules, restricted to verified natural-turn ranges.
+; Opt-in GV1.11.801 rules. The same class conditions apply on extra turns.
 ; No defaults, mode CP inference, or automatic gear activation.
 (rule outerplane-natural-turn-ap (scope unit)
   (passive (trigger opening turn_acquired owner unlimited
-    (when (and (event_turn_source normal)
-           (or (or (battle_type owner defender) (battle_type owner healer))
-               (or (battle_type owner mage) (or (battle_type owner striker) (battle_type owner attacker))))))
+    (when (or (or (battle_type owner defender) (battle_type owner healer))
+              (or (battle_type owner mage) (or (battle_type owner striker) (battle_type owner attacker)))))
     (targets self (ap 5)))))
 (rule outerplane-ranger-natural-turn-ap (scope unit)
   (passive (trigger opening turn_acquired owner unlimited
-    (when (and (event_turn_source normal)
-           (or (battle_type owner ranger) (battle_type owner speed))))
+    (when (or (battle_type owner ranger) (battle_type owner speed)))
     (targets self (ap 20)))))
 
 ; ATTACKER_PASSIVE_1: source caller types are FIRST, SECOND, ULTIMATE.
@@ -18,8 +16,7 @@
 (rule outerplane-striker-basic-finish-ap (scope unit)
   (passive (trigger finish action_finished owner (per_action 1)
     (when (and (or (battle_type owner striker) (battle_type owner attacker))
-      (and (event_turn_source normal)
-        (and (and (event_action_kind selected) (= event_burst_level 0))
+      (and (and (event_action_kind selected) (= event_burst_level 0))
           (or (or (or (or (or (or (event_skill adamantine-fist)
                                   (or (event_skill antipathy)
                                       (event_skill apocalypse)))
@@ -118,7 +115,7 @@
                               (or (or (event_skill whatever)
                                       (event_skill wolf-kings-fangs))
                                   (or (event_skill worthy-opponent)
-                                      (event_skill youre-fired))))))))))))
+                                      (event_skill youre-fired)))))))))))
     (targets self (ap 20)))))
 
 ; DEFENDER_PASSIVE_1 / PRIEST_PASSIVE_1: quantifiable HP loss from a
@@ -128,11 +125,11 @@
   (passive (trigger hurt attack_hit enemy (per_action 1) (target owner)
     (boundary after_turn_settlement)
     (when (and (battle_type owner defender)
-      (and (event_turn_source normal) (and (event_action_kind selected) (> event_hp_lost 0)))))
+      (and (event_action_kind selected) (> event_hp_lost 0))))
     (targets self (ap 35)))))
 (rule outerplane-healer-ally-hit-ap (scope unit)
   (passive (trigger support attack_hit enemy (per_action 1) (target other_ally)
     (boundary after_turn_settlement)
     (when (and (battle_type owner healer)
-      (and (event_turn_source normal) (and (event_action_kind selected) (> event_hp_lost 0)))))
+      (and (event_action_kind selected) (> event_hp_lost 0))))
     (targets self (ap 25)))))

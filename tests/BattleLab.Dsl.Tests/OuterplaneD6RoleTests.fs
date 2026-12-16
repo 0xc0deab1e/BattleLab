@@ -156,36 +156,65 @@ let findWeaknessFormulaReadsOnlyActiveTargetAndExpiresAfterTwoHolderTurns () =
     eq (Some 1) (status (findWeakness "dianne" "r d u v" 3) "d" findWeaknessId)
     eq None (status (findWeakness "dianne" "r d u v" 4) "d" findWeaknessId)
 
-[<Test>]
-let findWeaknessSharedRateStacksWithAuthoredRateOnceAndStopsAfterRecovery () =
-    let fixture = """
+let private findWeaknessRecoveryBattle settleBeforeRecovery =
+    let refill = """
+    (effect refill (targets chosen (restore_wg)))
+    (effect recovered (targets enemies (integer_damage 1000 normal (damage_rate 200))))"""
+    let finishStrike = if settleBeforeRecovery then "(effect extra (targets self (extra_turn)))" else refill
+    let follow =
+        if settleBeforeRecovery then $"""
+  (skill follow (input_targets enemies 1)
+    (effect broken (targets enemies (integer_damage 1000 normal (damage_rate 200))))
+    {refill})"""
+        else ""
+    let turns, actions = if settleBeforeRecovery then 2, "(act a strike e) (act a follow e)" else 1, "(act a strike e)"
+    let fixture = $"""
 (unit lead (stats (speed 100) (max_hp 2000) (attack 100))
   (skill strike (input_targets enemies 1)
     (effect grant (each self
       (apply outerplane-chain-find-weakness-formula)
       (apply outerplane-chain-find-weakness-formula)))
     (effect weaken (targets chosen (wg_damage 1)))
-    (effect broken (targets enemies (integer_damage 1000 normal (damage_rate 200))))
-    (effect refill (targets chosen (restore_wg)))
-    (effect recovered (targets enemies (integer_damage 1000 normal (damage_rate 200))))))
+    (effect pending (targets enemies (integer_damage 1000 normal (damage_rate 200))))
+    {finishStrike})
+  {follow})
 (unit dummy (stats (speed 1) (max_hp 2000) (defense 0))
   (skill wait (input_targets none)))
-(scenario (seed 23) (max_turns 1)
+(scenario (seed 23) (max_turns {turns})
   (fighter a lead blue (gauge 100))
   (fighter e dummy red (weakness_gauge 1))
   (fighter f dummy red (weakness_gauge 5))
-  (act a strike e))
+  {actions})
 """
     let definition = doc (Path.Combine(root, "statuses", findWeaknessId + ".battle"))
     let result = [("d113-recovery.battle", fixture); definition] |> Dsl.loadMany |> ok |> Scenario.run |> ok
-    let loss target =
+    let boundary =
         result.Events |> List.choose (function
-            | AttackHit h when h.TargetId = target -> Some h.HpLost
+            | WeaknessGaugeChanged("e",1,0,_) -> Some "WG zero"
+            | TurnEnded _ -> Some "turn ended"
+            | BreakEntered "e" -> Some "break entered"
+            | TurnAcquired turn when turn.Source = Extra -> Some "extra turn acquired"
+            | AttackHit h when h.TargetId = "e" -> Some $"HP lost: {h.HpLost}"
+            | WeaknessGaugeChanged("e",0,1,_) -> Some "WG restored"
+            | BreakRecovered "e" -> Some "break recovered"
             | _ -> None)
-    eq [170;120] (loss "e")
-    eq [120;120] (loss "f")
-    eq false result.State.Units["e"].IsBreakActive
+    eq (List.replicate (if settleBeforeRecovery then 3 else 2) 120)
+        (result.Events |> List.choose (function AttackHit h when h.TargetId = "f" -> Some h.HpLost | _ -> None))
+    eq (Some { Current = 1; Maximum = 1 }, false)
+        (result.State.Units["e"].WeaknessGauge, result.State.Units["e"].IsBreakActive)
     eq 1 (result.State.Units["a"].Statuses[findWeaknessId].Length)
+    boundary
+
+[<Test>]
+let findWeaknessDoesNotApplyAtZeroGaugeBeforeTurnEndAndRefillCancelsPendingBreak () =
+    eq ["WG zero"; "HP lost: 120"; "WG restored"; "HP lost: 120"; "turn ended"]
+        (findWeaknessRecoveryBattle false)
+
+[<Test>]
+let findWeaknessSharedRateStacksWithAuthoredRateOnceAndStopsAfterRecovery () =
+    eq ["WG zero"; "HP lost: 120"; "turn ended"; "break entered"; "extra turn acquired"; "HP lost: 170"
+        "WG restored"; "break recovered"; "HP lost: 120"; "turn ended"]
+        (findWeaknessRecoveryBattle true)
 
 let private markedId = "outerplane-chain-marked"
 let private markedDocs =

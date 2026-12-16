@@ -49,6 +49,8 @@ Rational은 `{"numerator":"-3","denominator":"10"}`처럼 정규화한 10진 정
 
 유닛의 `deathCount`는 확정 사망의 누적 횟수를 10진 문자열로 제공한다. 부활로 초기화되지 않으며 현재 사망 여부는 `isDead`에서 확인한다. `defeated` 사건은 직접 사망의 원인과 발동 행동을 제공하고 일반 `died` 사건이 뒤따른다. `attack_variant_declared`는 행동과 공격 형태를 연결한다.
 
+WG가 있는 유닛은 `weaknessGauge.current`와 `isBreakActive`를 함께 제공한다. 턴 중 WG는 0이어도 Break가 대기 중이면 `isBreakActive`는 `false`다. `break_entered` 관측의 상태와 다음 턴에는 `true`가 되며 `break_recovered` 관측에서는 `false`다. [자원 수급과 Break 대조](C19_RESOURCE_SETTLEMENT.md)
+
 유닛의 `revivalProhibited`는 현재 사망에 연결된 부활 차단 여부다. `revival_prohibited`는 원인 피해 문맥을, `revival_attempt_blocked`는 대상과 시도한 행동을 기록한다. 피해 문맥의 `isArea`는 선언된 공격 범위이며 `preventsRevival`은 해당 피해가 사망을 확정할 때 사용할 정책이다.
 
 `catalog`와 `analyze_turn_order`는 핸들을 생성하지 않는다. `catalog`는 정의 ID, 출처의 파일·행·열, 기본 스탯, 스킬의 기본 쿨타임과 대상 정책·강화 범위, 성장 및 장비 조건과 상태 정의를 제공한다. 생성 시나리오와 합쳐 사용할 수 있도록 기존 시나리오 선언의 위치를 공백으로 보존한 콘텐츠 문서를 함께 반환한다.
