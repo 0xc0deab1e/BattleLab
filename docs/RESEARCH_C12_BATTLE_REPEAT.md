@@ -16,9 +16,18 @@
 
 현재 턴 안에서 재사용하려면 C05의 재개 프레임과 마찬가지로 효과 진행 위치, 예약된 반응·추가 행동, 원인 계보 및 정산 중 상태를 함께 확인해야 한다. 정산 지점에서도 상태 지속시간, 발동 한도, 정책 진행 위치, RNG 및 탐색 예산이 후속 동작에 영향을 준다. 관측 등가만 필요한 경우에는 질의별 누적값과 최초 사건 여부, 남은 지평을 별도 보존할 수 있다. 확률 입력의 Exact 3회 결과는 AP 0·1·2·3의 질량 `1/8, 3/8, 3/8, 1/8`이었다. 분할 한도 1에서는 질량 1이 모두 미탐색이었다. 서로 다른 예산과 RNG 위치를 같은 제한 상태에 대응시키면 이 차이를 잃는다.
 
-시간과 할당량은 Windows .NET 11 Release의 7회 측정이며 원시 결과는 사례별로 남겼다. 공개 콘텐츠 한 레시피에서 배치와 단계별 상태·사건이 일치했다. 제품 캐시와 자동 순환 생략은 이 실험에 포함하지 않았다. [원시 결과](../benchmarks/results/c12-repeat-battle.json)
+시간과 할당량은 Windows .NET 11 Release의 7회 측정이며 원시 결과는 사례별로 남겼다. 공개 콘텐츠 한 레시피에서 배치와 단계별 상태·사건이 일치했다. 제품 캐시와 자동 순환 생략은 이 실험에 포함하지 않았다. [엔진 원시 결과](../benchmarks/results/c12-repeat-battle.json)
+
+대표 두 입력을 Native JSONL과 Chromium WASM에서 같은 `batch` 요청으로 실행해 전체 투영의 동치를 확인했다. 짧은 48턴의 Runtime 중앙값은 Native 5.16 ms, WASM 51.9 ms였으며 아메의 두 턴은 각각 26.12 ms와 295.2 ms였다. 아메 요청에는 상태 정의 묶음의 파싱이 포함된다. 이 비교는 Runtime 기준 경로를 측정한다. 구조적 키와 투영 키의 비용은 위 Native FSI 실험에 해당한다. [호스트 원시 결과](../benchmarks/results/c12-host.json)
 
 ```powershell
 dotnet build src/BattleLab.Console -c Release
 dotnet fsi --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/c12-repeat-battle.fsx
+```
+
+```powershell
+dotnet publish src/BattleLab.Wasm/BattleLab.Wasm.csproj -c Release --artifacts-path .local/wasm-c12
+npm --prefix web run stage -- (Resolve-Path .local/wasm-c12/publish/BattleLab.Wasm/release/wwwroot).Path
+dotnet fsi --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/c12-repeat-battle.fsx benchmarks/results/c12-repeat-battle.json .local/c12-host-inputs.json
+node web/scripts/benchmark-analysis.mjs --input .local/c12-host-inputs.json --output benchmarks/results/c12-host.json
 ```

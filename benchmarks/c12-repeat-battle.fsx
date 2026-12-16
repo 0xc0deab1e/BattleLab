@@ -16,24 +16,25 @@ open BattleLab.Engine
 
 let ok = function Ok value -> value | Error error -> failwithf "%A" error
 let file name = name, File.ReadAllText(Path.Combine(__SOURCE_DIRECTORY__, "..", name))
-let synthetic turns cooldown decay =
-    Dsl.load "repeat-turns.battle" $"""
+let syntheticSource turns cooldown decay plan =
+    $"""
     (unit attacker (stats (speed 100) (max_hp 1000))
       (skill repeat (input_targets none) (cooldown {cooldown})
         (effect update (sequence {decay} (targets self (extra_turn)))) )
       (skill wait (input_targets none) (effect loop (targets self (extra_turn)))))
     (unit target (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
     (scenario (seed 13) (max_turns {turns})
-      (fighter a attacker blue (gauge 100)) (fighter b target red))""" |> ok
+      (fighter a attacker blue (gauge 100)) (fighter b target red) {plan})"""
+let synthetic turns cooldown decay = Dsl.load "repeat-turns.battle" (syntheticSource turns cooldown decay "") |> ok
 
-let actual =
+let ameDocuments =
     let statusPath = Path.Combine(__SOURCE_DIRECTORY__, "../content/packs/outerplane/statuses")
     let ameFiles = ["content/packs/outerplane/units/mystic-sage-ame.battle"
                     "content/packs/outerplane/equipment/talisman-mages-charm.battle"
                     "content/packs/outerplane/rules/class-ap-gv1.11.801.battle"
                     "content/packs/synthetic/units/reserve.battle"; "examples/recipes/d5-ame-class-ap.battle"]
     [ yield! Directory.GetFiles(statusPath, "*.battle") |> Array.sort |> Array.map file; yield! List.map file ameFiles ]
-    |> Dsl.loadMany |> ok
+let actual = Dsl.loadMany ameDocuments |> ok
 
 let run (scenario: Scenario) =
     let simulation = Scenario.prepare scenario |> ok
@@ -141,4 +142,15 @@ let results = {| environment = RuntimeInformation.FrameworkDescription + " " + R
                  exact = [|exactLimit 12; exactLimit 1|] |}
 let path = fsi.CommandLineArgs |> Array.tryItem 1 |> Option.defaultValue "benchmarks/results/c12-repeat-battle.json"
 File.WriteAllText(path, JsonSerializer.Serialize(results, JsonSerializerOptions(WriteIndented = true)))
+match fsi.CommandLineArgs |> Array.tryItem 2 with
+| Some hostInputs ->
+    let probe id documents =
+        {| id = id; request = {| op = "batch"; documents = documents |> List.map (fun (file, source) -> {| file = file; source = source |}) |} |}
+    let plans = String.replicate 48 "(act a repeat) "
+    let statuses, recipe = ameDocuments |> List.partition (fun (path, _) -> Path.GetFileName(Path.GetDirectoryName(path)) = "statuses")
+    let recipeDocs = ("ame-statuses.battle", statuses |> List.map snd |> String.concat "\n") ::
+                     (recipe |> List.map (fun (path, source) -> Path.GetFileName(path), source))
+    let inputs = [|probe "c12-short" [("repeat-turns.battle", syntheticSource 48 1 "(targets self (ap 0))" plans)]; probe "c12-ame" recipeDocs|]
+    File.WriteAllText(hostInputs, JsonSerializer.Serialize inputs)
+| None -> ()
 printfn "C12: compared %d engine cases" rows.Length
