@@ -29,3 +29,34 @@ dotnet build src/BattleLab.Console -c Release
 dotnet fsi --optimize+ --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/c24-battle-action-search.fsx
 dotnet test tests/BattleLab.Dsl.Tests -c Release --filter "FullyQualifiedName~ExpectimaxTests|FullyQualifiedName~ExactTests"
 ```
+
+## 참가자·대상·지평을 늘린 추가 실험
+
+기존 결과를 보존했다. 추가 실험의 엔진 기준은 `fd895761a561cf6999809663cab58a8521669391`이다. 확인한 최신 `main` `93d42f4`와 Engine·Content·DSL·Runtime 소스가 일치했다. 세 합성 입력에서 2→4명, 4→8턴, 초기 AP 0→42, 버스트 사용, 추가 턴과 확률 다단계의 조합을 늘렸다. 공개 정의 입력에는 저장소의 Mystic Sage Ame와 상태 정의를 적용했다. 아메의 성장 3, 초기 AP 120, 가상 공격력·HP·속도 및 세 참가자 배치는 비교용이며 실게임 관측은 없다. `sacred-paw`의 광역·확률 약화·추가 턴, `repent`의 단일 대상, `time-of-enlightenment`의 버스트와 쿨타임은 저장소 정의에서 실행한다. 상대는 현재 HP가 가장 낮은 아군에게 고정 스킬을 사용한다. 승리는 지정된 최대 턴 안의 엔진 승리다. [추가 코드](../benchmarks/c24-action-search-scale.fsx) · [아메 정의](../content/packs/outerplane/units/mystic-sage-ame.battle)
+
+| 입력 | 시작 선택 / 최대 선택 깊이 | Exact 시도 | 선택 노드 / 확률 분할 | 탐색 내부 승률 구간 | 중앙값 / 스레드 할당 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 확정 2명 | 3 / 4 | 46 | 18 / 0 | 1 | 2.7 ms / 0.91 MB |
+| 확정 4명 | 6 / 6 | 640 | 267 / 0 | 1 | 53.9 ms / 16.72 MB |
+| 확률 4명·추가 턴 | 6 / 8 | 2,500 | 737 / 340 | [63/64, 1] | 240.7 ms / 76.59 MB |
+| 공개 아메·합성 상대 | 6 / 7 | 2,500 | 662 / 397 | [8041367/8192000, 1] | 716.8 ms / 383.15 MB |
+
+확정 2명에서는 40회 시도, 4명에서는 160회 시도에 이미 최적값을 증명했다. 4명을 40회로 제한하면 구간은 [0, 1]이었다. 확률 입력의 160·640회에서는 [3/4, 1], 아메 입력에서는 [391/1600, 1]과 [1/4, 1]이었다. 아메 2,500회에서 선택 정책에 미탐색 질량 150633/8192000이 남았다. 제한 탐색의 상·하한은 그 탐색 자체의 증명 범위다. 별도 단일 정책 Exact 평가에서는 두 확률 입력 모두 승리 질량 1을 확보했다. 이 정책들의 값은 확률의 상한 1에 닿으므로 같은 목표·지평·상대 정책에서 최적이다.
+
+| 입력 | 고정 정책 | HP 기준 | 행동 기회·자원 추가 | 후보당 4회 Rollout |
+| --- | ---: | ---: | ---: | ---: |
+| 확정 2명 | 1 | 1 | 0 | 1 |
+| 확정 4명 | 0 | 1 | 0 | 1 |
+| 확률 4명·추가 턴 | 981/1024 | 63/64 | 1 | 1 |
+| 공개 아메·합성 상대 | 1/16 | 1 | 1 | 1 |
+
+행동 기회 정책은 현재 HP·생존·게이지상 위협, AP와 LegalChoices, 쿨타임을 함께 본다. 개시 전술에서 사용한 준비 행동 보너스는 고정한 채 다른 크기에 적용했다. 추가 턴 효과가 없는 합성 입력에도 준비 스킬 이름에 같은 보상값을 주었고, 2명 입력에서는 그 행동을 선택해 패배했다. 4명 확정 입력에서는 위협에 대한 가중치가 `strike/1/x`를 택해 패배했고 HP 기준의 `strike/1/y`가 승리했다. 4명 확률 입력에서는 행동 기회 기준이 승리 질량 1이었다. 효과·행동 시점을 관측할 수 있을 때 그 정보를 사용해야 하며, 스킬 이름으로 추정한 보상값은 이식하기 어려웠다.
+
+Rollout은 공통 Seed 200~215에서 후보마다 4회 또는 16회 실행하고, 현재 관측 상태에서만 행동하는 동일한 후속 정책을 사용했다. 정책 평가 Seed 3200~3263은 학습에 사용하지 않았다. 예를 들어 확률 4명에서 후보당 4회는 24전투·120회 행동 제출·28.4 ms였고, Exact 160회 시도는 16.4 ms, 640회는 62.0 ms였다. 아메의 4회 Rollout은 24전투·125회 제출·62.9 ms로 Exact 160회 시도의 52.4 ms와 비슷한 시간대였다. Exact 시도·Seed 전투·행동 제출은 각각 다른 단위다. Rollout 결과는 별도 Exact 단일 정책 평가로 검산했다. 비교 환경은 Windows .NET 11 Native다. Exact 표는 3회, 검산·Rollout 비용은 각 설정에서 1회 표본이다.
+
+확정 입력에서는 기존 Expectimax의 증명 비용이 작았다. 확률과 깊이가 증가한 두 입력에서는 Seed Rollout 또는 저비용 휴리스틱으로 실행 가능한 정책을 먼저 정하고 Exact로 그 정책을 평가하면, 대안 전체를 증명하는 데 드는 비용을 줄일 수 있었다. 작은 지평에서 좋은 단일 정책을 찾았으며 Beam·MCTS 없이 목적값 1에 도달했다. 이번 규모보다 큰 상대 정책·부분 관측·장기 지평에서의 효율은 이 결과에서 일반화할 수 없다. [추가 원시 결과](../benchmarks/results/c24-action-search-scale.json)
+
+```powershell
+dotnet build src/BattleLab.Console -c Release
+dotnet fsi --optimize+ --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/c24-action-search-scale.fsx
+```

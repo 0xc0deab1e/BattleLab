@@ -1,0 +1,1411 @@
+{
+  "cases": [
+    {
+      "budgets": [
+        {
+          "attemptCap": 40,
+          "attempts": 40,
+          "choiceNodes": 16,
+          "complete": false,
+          "depth": 4,
+          "lower": 1,
+          "lowerRatio": "1/1",
+          "observedDamageUnknown": "0/1",
+          "proven": true,
+          "selectedOpenings": [
+            "strike/0/x"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 0,
+          "timings": [
+            {
+              "allocatedBytes": 787320,
+              "ms": 154.6273
+            },
+            {
+              "allocatedBytes": 780528,
+              "ms": 3.3976
+            },
+            {
+              "allocatedBytes": 780528,
+              "ms": 2.3314
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 160,
+          "attempts": 46,
+          "choiceNodes": 18,
+          "complete": true,
+          "depth": 4,
+          "lower": 1,
+          "lowerRatio": "1/1",
+          "observedDamageUnknown": "0/1",
+          "proven": true,
+          "selectedOpenings": [
+            "strike/0/x"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 0,
+          "timings": [
+            {
+              "allocatedBytes": 914296,
+              "ms": 3.7235
+            },
+            {
+              "allocatedBytes": 914296,
+              "ms": 2.7078
+            },
+            {
+              "allocatedBytes": 914296,
+              "ms": 2.568
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 640,
+          "attempts": 46,
+          "choiceNodes": 18,
+          "complete": true,
+          "depth": 4,
+          "lower": 1,
+          "lowerRatio": "1/1",
+          "observedDamageUnknown": "0/1",
+          "proven": true,
+          "selectedOpenings": [
+            "strike/0/x"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 0,
+          "timings": [
+            {
+              "allocatedBytes": 914296,
+              "ms": 2.7197
+            },
+            {
+              "allocatedBytes": 914296,
+              "ms": 3.5399
+            },
+            {
+              "allocatedBytes": 914296,
+              "ms": 3.5882
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        }
+      ],
+      "initialAp": 0,
+      "label": "deterministic-small",
+      "openingBranch": 3,
+      "participants": 2,
+      "policies": [
+        {
+          "opening": "strike/0/x",
+          "policy": "fixed",
+          "result": {
+            "actionSubmissions": 192,
+            "exact": {
+              "attempts": 10,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "p:strike/0/x"
+            ],
+            "timings": {
+              "allocatedBytes": 10889784,
+              "ms": 39.67
+            },
+            "wins": 64
+          }
+        },
+        {
+          "opening": "strike/0/x",
+          "policy": "hp",
+          "result": {
+            "actionSubmissions": 192,
+            "exact": {
+              "attempts": 10,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "p:strike/0/x"
+            ],
+            "timings": {
+              "allocatedBytes": 10969656,
+              "ms": 44.32
+            },
+            "wins": 64
+          }
+        },
+        {
+          "opening": "setup/0/",
+          "policy": "opportunity",
+          "result": {
+            "actionSubmissions": 256,
+            "exact": {
+              "attempts": 13,
+              "indeterminate": "0/1",
+              "lower": "0/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "0/1"
+            },
+            "exampleMiss": [
+              "p:setup/0/",
+              "x:punish/0/p",
+              "p:sweep/0/",
+              "x:punish/0/p"
+            ],
+            "exampleWin": null,
+            "timings": {
+              "allocatedBytes": 13578808,
+              "ms": 58.3922
+            },
+            "wins": 0
+          }
+        }
+      ],
+      "policiesProvingUnitWin": [
+        "fixed",
+        "hp",
+        "rollout-4",
+        "rollout-16"
+      ],
+      "rollouts": [
+        {
+          "assessment": {
+            "actionSubmissions": 192,
+            "exact": {
+              "attempts": 10,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "p:strike/0/x"
+            ],
+            "timings": {
+              "allocatedBytes": 10917432,
+              "ms": 39.1647
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "setup/0/",
+              "submissions": 16,
+              "wins": 0
+            },
+            {
+              "action": "strike/0/x",
+              "submissions": 12,
+              "wins": 4
+            },
+            {
+              "action": "sweep/0/",
+              "submissions": 12,
+              "wins": 4
+            }
+          ],
+          "opening": "strike/0/x",
+          "submissions": 40,
+          "timings": {
+            "allocatedBytes": 2200232,
+            "ms": 12.0861
+          },
+          "trainingEvaluations": 12,
+          "trainingPerChoice": 4,
+          "wins": 4
+        },
+        {
+          "assessment": {
+            "actionSubmissions": 192,
+            "exact": {
+              "attempts": 10,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "p:strike/0/x"
+            ],
+            "timings": {
+              "allocatedBytes": 10917432,
+              "ms": 40.9721
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "setup/0/",
+              "submissions": 64,
+              "wins": 0
+            },
+            {
+              "action": "strike/0/x",
+              "submissions": 48,
+              "wins": 16
+            },
+            {
+              "action": "sweep/0/",
+              "submissions": 48,
+              "wins": 16
+            }
+          ],
+          "opening": "strike/0/x",
+          "submissions": 160,
+          "timings": {
+            "allocatedBytes": 8798400,
+            "ms": 33.4214
+          },
+          "trainingEvaluations": 48,
+          "trainingPerChoice": 16,
+          "wins": 16
+        }
+      ],
+      "turns": 4
+    },
+    {
+      "budgets": [
+        {
+          "attemptCap": 40,
+          "attempts": 40,
+          "choiceNodes": 16,
+          "complete": false,
+          "depth": 6,
+          "lower": 0,
+          "lowerRatio": "0/1",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "setup/0/"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 0,
+          "timings": [
+            {
+              "allocatedBytes": 1073208,
+              "ms": 8.3865
+            },
+            {
+              "allocatedBytes": 1073208,
+              "ms": 3.5931
+            },
+            {
+              "allocatedBytes": 1073208,
+              "ms": 4.0724
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 160,
+          "attempts": 160,
+          "choiceNodes": 66,
+          "complete": false,
+          "depth": 6,
+          "lower": 1,
+          "lowerRatio": "1/1",
+          "observedDamageUnknown": "0/1",
+          "proven": true,
+          "selectedOpenings": [
+            "setup/0/"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 0,
+          "timings": [
+            {
+              "allocatedBytes": 4216552,
+              "ms": 14.5108
+            },
+            {
+              "allocatedBytes": 4216552,
+              "ms": 13.2437
+            },
+            {
+              "allocatedBytes": 4216552,
+              "ms": 13.3858
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 640,
+          "attempts": 640,
+          "choiceNodes": 267,
+          "complete": false,
+          "depth": 6,
+          "lower": 1,
+          "lowerRatio": "1/1",
+          "observedDamageUnknown": "0/1",
+          "proven": true,
+          "selectedOpenings": [
+            "setup/0/"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 0,
+          "timings": [
+            {
+              "allocatedBytes": 16722040,
+              "ms": 50.7788
+            },
+            {
+              "allocatedBytes": 16722040,
+              "ms": 53.8685
+            },
+            {
+              "allocatedBytes": 16722040,
+              "ms": 63.5872
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        }
+      ],
+      "initialAp": 42,
+      "label": "deterministic-targets",
+      "openingBranch": 6,
+      "participants": 4,
+      "policies": [
+        {
+          "opening": "strike/0/x",
+          "policy": "fixed",
+          "result": {
+            "actionSubmissions": 384,
+            "exact": {
+              "attempts": 19,
+              "indeterminate": "0/1",
+              "lower": "0/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "0/1"
+            },
+            "exampleMiss": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "ally:strike/0/x",
+              "y:punish/0/p",
+              "p:strike/0/y",
+              "ally:strike/0/y"
+            ],
+            "exampleWin": null,
+            "timings": {
+              "allocatedBytes": 26027064,
+              "ms": 74.1694
+            },
+            "wins": 0
+          }
+        },
+        {
+          "opening": "strike/1/y",
+          "policy": "hp",
+          "result": {
+            "actionSubmissions": 320,
+            "exact": {
+              "attempts": 16,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/1/y",
+              "x:punish/0/p",
+              "ally:strike/1/x",
+              "y:punish/0/p",
+              "p:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 24054840,
+              "ms": 67.8737
+            },
+            "wins": 64
+          }
+        },
+        {
+          "opening": "strike/1/x",
+          "policy": "opportunity",
+          "result": {
+            "actionSubmissions": 384,
+            "exact": {
+              "attempts": 19,
+              "indeterminate": "0/1",
+              "lower": "0/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "0/1"
+            },
+            "exampleMiss": [
+              "p:strike/1/x",
+              "ally:setup/0/",
+              "y:punish/0/p",
+              "p:setup/0/",
+              "ally:strike/1/y",
+              "y:punish/0/p"
+            ],
+            "exampleWin": null,
+            "timings": {
+              "allocatedBytes": 27292216,
+              "ms": 84.3773
+            },
+            "wins": 0
+          }
+        }
+      ],
+      "policiesProvingUnitWin": [
+        "hp",
+        "rollout-4",
+        "rollout-16"
+      ],
+      "rollouts": [
+        {
+          "assessment": {
+            "actionSubmissions": 384,
+            "exact": {
+              "attempts": 19,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:setup/0/",
+              "x:punish/0/p",
+              "ally:strike/1/x",
+              "y:punish/0/p",
+              "p:strike/1/y",
+              "ally:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 28131896,
+              "ms": 98.6798
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "setup/0/",
+              "submissions": 24,
+              "wins": 4
+            },
+            {
+              "action": "strike/0/x",
+              "submissions": 24,
+              "wins": 0
+            },
+            {
+              "action": "strike/0/y",
+              "submissions": 16,
+              "wins": 4
+            },
+            {
+              "action": "strike/1/x",
+              "submissions": 24,
+              "wins": 0
+            },
+            {
+              "action": "strike/1/y",
+              "submissions": 20,
+              "wins": 4
+            },
+            {
+              "action": "sweep/0/",
+              "submissions": 24,
+              "wins": 0
+            }
+          ],
+          "opening": "setup/0/",
+          "submissions": 132,
+          "timings": {
+            "allocatedBytes": 9740040,
+            "ms": 31.499
+          },
+          "trainingEvaluations": 24,
+          "trainingPerChoice": 4,
+          "wins": 4
+        },
+        {
+          "assessment": {
+            "actionSubmissions": 384,
+            "exact": {
+              "attempts": 19,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 0,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:setup/0/",
+              "x:punish/0/p",
+              "ally:strike/1/x",
+              "y:punish/0/p",
+              "p:strike/1/y",
+              "ally:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 28131896,
+              "ms": 93.0931
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "setup/0/",
+              "submissions": 96,
+              "wins": 16
+            },
+            {
+              "action": "strike/0/x",
+              "submissions": 96,
+              "wins": 0
+            },
+            {
+              "action": "strike/0/y",
+              "submissions": 64,
+              "wins": 16
+            },
+            {
+              "action": "strike/1/x",
+              "submissions": 96,
+              "wins": 0
+            },
+            {
+              "action": "strike/1/y",
+              "submissions": 80,
+              "wins": 16
+            },
+            {
+              "action": "sweep/0/",
+              "submissions": 96,
+              "wins": 0
+            }
+          ],
+          "opening": "setup/0/",
+          "submissions": 528,
+          "timings": {
+            "allocatedBytes": 38958408,
+            "ms": 117.6474
+          },
+          "trainingEvaluations": 96,
+          "trainingPerChoice": 16,
+          "wins": 16
+        }
+      ],
+      "turns": 6
+    },
+    {
+      "budgets": [
+        {
+          "attemptCap": 160,
+          "attempts": 160,
+          "choiceNodes": 45,
+          "complete": false,
+          "depth": 8,
+          "lower": 0.75,
+          "lowerRatio": "3/4",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "setup/0/"
+          ],
+          "selectedUnexplored": "1/4",
+          "splits": 27,
+          "timings": [
+            {
+              "allocatedBytes": 5073408,
+              "ms": 31.4311
+            },
+            {
+              "allocatedBytes": 5070376,
+              "ms": 16.3923
+            },
+            {
+              "allocatedBytes": 5070376,
+              "ms": 14.3983
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 640,
+          "attempts": 640,
+          "choiceNodes": 181,
+          "complete": false,
+          "depth": 8,
+          "lower": 0.75,
+          "lowerRatio": "3/4",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "setup/0/"
+          ],
+          "selectedUnexplored": "1/4",
+          "splits": 99,
+          "timings": [
+            {
+              "allocatedBytes": 19912128,
+              "ms": 65.2668
+            },
+            {
+              "allocatedBytes": 19912128,
+              "ms": 61.969
+            },
+            {
+              "allocatedBytes": 19912128,
+              "ms": 58.4267
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 2500,
+          "attempts": 2500,
+          "choiceNodes": 737,
+          "complete": false,
+          "depth": 8,
+          "lower": 0.984375,
+          "lowerRatio": "63/64",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "setup/0/"
+          ],
+          "selectedUnexplored": "0/1",
+          "splits": 340,
+          "timings": [
+            {
+              "allocatedBytes": 76589488,
+              "ms": 240.7261
+            },
+            {
+              "allocatedBytes": 76589152,
+              "ms": 258.9798
+            },
+            {
+              "allocatedBytes": 76589152,
+              "ms": 205.3223
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        }
+      ],
+      "initialAp": 42,
+      "label": "stochastic-extra",
+      "openingBranch": 6,
+      "participants": 4,
+      "policies": [
+        {
+          "opening": "strike/0/x",
+          "policy": "fixed",
+          "result": {
+            "actionSubmissions": 442,
+            "exact": {
+              "attempts": 198,
+              "indeterminate": "0/1",
+              "lower": "981/1024",
+              "splits": 28,
+              "unexplored": "0/1",
+              "upper": "981/1024"
+            },
+            "exampleMiss": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "ally:strike/0/x",
+              "y:punish/0/p",
+              "p:strike/0/x",
+              "ally:strike/0/y",
+              "y:punish/0/p",
+              "ally:strike/0/y"
+            ],
+            "exampleWin": [
+              "p:strike/0/x",
+              "x:punish/0/p",
+              "ally:strike/0/x",
+              "y:punish/0/p",
+              "p:strike/0/y",
+              "ally:strike/0/y",
+              "y:punish/0/p",
+              "ally:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 30917160,
+              "ms": 74.3445
+            },
+            "wins": 61
+          }
+        },
+        {
+          "opening": "strike/1/y",
+          "policy": "hp",
+          "result": {
+            "actionSubmissions": 328,
+            "exact": {
+              "attempts": 74,
+              "indeterminate": "0/1",
+              "lower": "63/64",
+              "splits": 8,
+              "unexplored": "0/1",
+              "upper": "63/64"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/1/y",
+              "x:punish/0/p",
+              "ally:strike/1/x",
+              "y:punish/0/p",
+              "p:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 25465024,
+              "ms": 71.7859
+            },
+            "wins": 64
+          }
+        },
+        {
+          "opening": "strike/1/x",
+          "policy": "opportunity",
+          "result": {
+            "actionSubmissions": 337,
+            "exact": {
+              "attempts": 57,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 7,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:strike/1/x",
+              "ally:setup/0/",
+              "ally:strike/1/y",
+              "y:punish/0/p",
+              "p:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 25419408,
+              "ms": 54.5114
+            },
+            "wins": 64
+          }
+        }
+      ],
+      "policiesProvingUnitWin": [
+        "opportunity",
+        "rollout-4",
+        "rollout-16"
+      ],
+      "rollouts": [
+        {
+          "assessment": {
+            "actionSubmissions": 401,
+            "exact": {
+              "attempts": 60,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 7,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:setup/0/",
+              "p:strike/1/x",
+              "ally:setup/0/",
+              "ally:strike/1/y",
+              "y:punish/0/p",
+              "p:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 28776472,
+              "ms": 110.1816
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "setup/0/",
+              "submissions": 24,
+              "wins": 4
+            },
+            {
+              "action": "strike/0/x",
+              "submissions": 24,
+              "wins": 4
+            },
+            {
+              "action": "strike/0/y",
+              "submissions": 16,
+              "wins": 4
+            },
+            {
+              "action": "strike/1/x",
+              "submissions": 20,
+              "wins": 4
+            },
+            {
+              "action": "strike/1/y",
+              "submissions": 16,
+              "wins": 4
+            },
+            {
+              "action": "sweep/0/",
+              "submissions": 20,
+              "wins": 4
+            }
+          ],
+          "opening": "setup/0/",
+          "submissions": 120,
+          "timings": {
+            "allocatedBytes": 9066416,
+            "ms": 28.4288
+          },
+          "trainingEvaluations": 24,
+          "trainingPerChoice": 4,
+          "wins": 4
+        },
+        {
+          "assessment": {
+            "actionSubmissions": 401,
+            "exact": {
+              "attempts": 60,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 7,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:setup/0/",
+              "p:strike/1/x",
+              "ally:setup/0/",
+              "ally:strike/1/y",
+              "y:punish/0/p",
+              "p:strike/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 28776472,
+              "ms": 74.1038
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "setup/0/",
+              "submissions": 99,
+              "wins": 16
+            },
+            {
+              "action": "strike/0/x",
+              "submissions": 98,
+              "wins": 16
+            },
+            {
+              "action": "strike/0/y",
+              "submissions": 76,
+              "wins": 16
+            },
+            {
+              "action": "strike/1/x",
+              "submissions": 83,
+              "wins": 16
+            },
+            {
+              "action": "strike/1/y",
+              "submissions": 74,
+              "wins": 15
+            },
+            {
+              "action": "sweep/0/",
+              "submissions": 85,
+              "wins": 16
+            }
+          ],
+          "opening": "setup/0/",
+          "submissions": 515,
+          "timings": {
+            "allocatedBytes": 38389520,
+            "ms": 104.2195
+          },
+          "trainingEvaluations": 96,
+          "trainingPerChoice": 16,
+          "wins": 16
+        }
+      ],
+      "turns": 8
+    },
+    {
+      "budgets": [
+        {
+          "attemptCap": 160,
+          "attempts": 160,
+          "choiceNodes": 47,
+          "complete": false,
+          "depth": 7,
+          "lower": 0.244375,
+          "lowerRatio": "391/1600",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "repent/0/x"
+          ],
+          "selectedUnexplored": "1209/1600",
+          "splits": 21,
+          "timings": [
+            {
+              "allocatedBytes": 21779496,
+              "ms": 93.9758
+            },
+            {
+              "allocatedBytes": 21737744,
+              "ms": 52.3538
+            },
+            {
+              "allocatedBytes": 21737744,
+              "ms": 49.5354
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 640,
+          "attempts": 640,
+          "choiceNodes": 167,
+          "complete": false,
+          "depth": 7,
+          "lower": 0.25,
+          "lowerRatio": "1/4",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "repent/0/x"
+          ],
+          "selectedUnexplored": "3/4",
+          "splits": 105,
+          "timings": [
+            {
+              "allocatedBytes": 99163680,
+              "ms": 246.263
+            },
+            {
+              "allocatedBytes": 98974688,
+              "ms": 228.9936
+            },
+            {
+              "allocatedBytes": 98089168,
+              "ms": 169.6866
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        },
+        {
+          "attemptCap": 2500,
+          "attempts": 2500,
+          "choiceNodes": 662,
+          "complete": false,
+          "depth": 7,
+          "lower": 0.9816121826171875,
+          "lowerRatio": "8041367/8192000",
+          "observedDamageUnknown": "0/1",
+          "proven": false,
+          "selectedOpenings": [
+            "repent/0/x"
+          ],
+          "selectedUnexplored": "150633/8192000",
+          "splits": 397,
+          "timings": [
+            {
+              "allocatedBytes": 383570328,
+              "ms": 749.7919
+            },
+            {
+              "allocatedBytes": 383145216,
+              "ms": 716.7542
+            },
+            {
+              "allocatedBytes": 382044968,
+              "ms": 624.8447
+            }
+          ],
+          "upper": 1,
+          "upperRatio": "1/1"
+        }
+      ],
+      "initialAp": 120,
+      "label": "public-ame-encounter",
+      "openingBranch": 6,
+      "participants": 4,
+      "policies": [
+        {
+          "opening": "repent/0/x",
+          "policy": "fixed",
+          "result": {
+            "actionSubmissions": 440,
+            "exact": {
+              "attempts": 52,
+              "indeterminate": "0/1",
+              "lower": "1/16",
+              "splits": 3,
+              "unexplored": "0/1",
+              "upper": "1/16"
+            },
+            "exampleMiss": [
+              "p:repent/0/x",
+              "x:punish/0/p",
+              "ally:punish/0/x",
+              "y:punish/0/p",
+              "p:repent/0/x",
+              "ally:punish/0/y",
+              "y:punish/0/p"
+            ],
+            "exampleWin": [
+              "p:repent/0/x",
+              "x:punish/0/p",
+              "ally:punish/0/x",
+              "y:punish/0/p",
+              "p:repent/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 220383584,
+              "ms": 179.1503
+            },
+            "wins": 4
+          }
+        },
+        {
+          "opening": "sacred-paw/0/",
+          "policy": "hp",
+          "result": {
+            "actionSubmissions": 288,
+            "exact": {
+              "attempts": 1282,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 159,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:sacred-paw/0/",
+              "p:repent/0/x",
+              "ally:punish/0/y",
+              "y:punish/0/p",
+              "p:repent/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 175046864,
+              "ms": 190.0486
+            },
+            "wins": 64
+          }
+        },
+        {
+          "opening": "sacred-paw/0/",
+          "policy": "opportunity",
+          "result": {
+            "actionSubmissions": 296,
+            "exact": {
+              "attempts": 1346,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 191,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:sacred-paw/0/",
+              "p:repent/0/x",
+              "ally:punish/0/y",
+              "y:punish/0/p",
+              "p:repent/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 178906456,
+              "ms": 184.1276
+            },
+            "wins": 64
+          }
+        }
+      ],
+      "policiesProvingUnitWin": [
+        "hp",
+        "opportunity",
+        "rollout-4",
+        "rollout-16"
+      ],
+      "rollouts": [
+        {
+          "assessment": {
+            "actionSubmissions": 384,
+            "exact": {
+              "attempts": 530,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 143,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:repent/0/x",
+              "x:punish/0/p",
+              "ally:punish/0/x",
+              "y:punish/0/p",
+              "p:sacred-paw/0/",
+              "p:repent/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 214568480,
+              "ms": 206.6349
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "repent/0/x",
+              "submissions": 24,
+              "wins": 4
+            },
+            {
+              "action": "repent/0/y",
+              "submissions": 21,
+              "wins": 4
+            },
+            {
+              "action": "sacred-paw/0/",
+              "submissions": 16,
+              "wins": 4
+            },
+            {
+              "action": "time-of-enlightenment/0/",
+              "submissions": 24,
+              "wins": 2
+            },
+            {
+              "action": "time-of-enlightenment/1/",
+              "submissions": 24,
+              "wins": 2
+            },
+            {
+              "action": "time-of-enlightenment/2/",
+              "submissions": 16,
+              "wins": 4
+            }
+          ],
+          "opening": "repent/0/x",
+          "submissions": 125,
+          "timings": {
+            "allocatedBytes": 72683232,
+            "ms": 62.8969
+          },
+          "trainingEvaluations": 24,
+          "trainingPerChoice": 4,
+          "wins": 4
+        },
+        {
+          "assessment": {
+            "actionSubmissions": 384,
+            "exact": {
+              "attempts": 530,
+              "indeterminate": "0/1",
+              "lower": "1/1",
+              "splits": 143,
+              "unexplored": "0/1",
+              "upper": "1/1"
+            },
+            "exampleMiss": null,
+            "exampleWin": [
+              "p:repent/0/x",
+              "x:punish/0/p",
+              "ally:punish/0/x",
+              "y:punish/0/p",
+              "p:sacred-paw/0/",
+              "p:repent/0/y"
+            ],
+            "timings": {
+              "allocatedBytes": 214438408,
+              "ms": 215.975
+            },
+            "wins": 64
+          },
+          "candidates": [
+            {
+              "action": "repent/0/x",
+              "submissions": 96,
+              "wins": 16
+            },
+            {
+              "action": "repent/0/y",
+              "submissions": 89,
+              "wins": 16
+            },
+            {
+              "action": "sacred-paw/0/",
+              "submissions": 72,
+              "wins": 16
+            },
+            {
+              "action": "time-of-enlightenment/0/",
+              "submissions": 104,
+              "wins": 8
+            },
+            {
+              "action": "time-of-enlightenment/1/",
+              "submissions": 104,
+              "wins": 8
+            },
+            {
+              "action": "time-of-enlightenment/2/",
+              "submissions": 64,
+              "wins": 16
+            }
+          ],
+          "opening": "repent/0/x",
+          "submissions": 529,
+          "timings": {
+            "allocatedBytes": 304937128,
+            "ms": 319.7078
+          },
+          "trainingEvaluations": 96,
+          "trainingPerChoice": 16,
+          "wins": 16
+        }
+      ],
+      "turns": 7
+    }
+  ],
+  "mainChecked": "93d42f4",
+  "os": "Microsoft Windows 10.0.19045",
+  "referenceMain": "fd895761a561cf6999809663cab58a8521669391",
+  "runtime": ".NET 11.0.0",
+  "trainingSeeds": [
+    "200",
+    "201",
+    "202",
+    "203",
+    "204",
+    "205",
+    "206",
+    "207",
+    "208",
+    "209",
+    "210",
+    "211",
+    "212",
+    "213",
+    "214",
+    "215"
+  ],
+  "validationSeeds": [
+    "3200",
+    "3201",
+    "3202",
+    "3203",
+    "3204",
+    "3205",
+    "3206",
+    "3207",
+    "3208",
+    "3209",
+    "3210",
+    "3211",
+    "3212",
+    "3213",
+    "3214",
+    "3215",
+    "3216",
+    "3217",
+    "3218",
+    "3219",
+    "3220",
+    "3221",
+    "3222",
+    "3223",
+    "3224",
+    "3225",
+    "3226",
+    "3227",
+    "3228",
+    "3229",
+    "3230",
+    "3231",
+    "3232",
+    "3233",
+    "3234",
+    "3235",
+    "3236",
+    "3237",
+    "3238",
+    "3239",
+    "3240",
+    "3241",
+    "3242",
+    "3243",
+    "3244",
+    "3245",
+    "3246",
+    "3247",
+    "3248",
+    "3249",
+    "3250",
+    "3251",
+    "3252",
+    "3253",
+    "3254",
+    "3255",
+    "3256",
+    "3257",
+    "3258",
+    "3259",
+    "3260",
+    "3261",
+    "3262",
+    "3263"
+  ]
+}
