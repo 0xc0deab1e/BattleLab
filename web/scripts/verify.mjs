@@ -193,7 +193,7 @@ try {
     }] });
     assert.deepEqual(weakness.events.filter(event => ['weakness_gauge_changed', 'break_entered', 'break_recovered'].includes(event.kind))
         .map(({ kind, data }) => [kind, data.unitId, data.after ?? null]),
-        [['weakness_gauge_changed', 'b', 0], ['break_entered', 'b', null], ['weakness_gauge_changed', 'b', 5], ['break_recovered', 'b', null]]);
+        [['weakness_gauge_changed', 'b', 0], ['weakness_gauge_changed', 'b', 5]]);
     assert.deepEqual(weakness.state.units.find(unit => unit.id === 'b').weaknessGauge, { current: 5, maximum: 5 });
 
     const activeBreak = await bothData({ op: 'batch', documents: [{

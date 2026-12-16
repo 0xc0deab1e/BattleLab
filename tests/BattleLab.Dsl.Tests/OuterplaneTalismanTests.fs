@@ -460,23 +460,25 @@ let d114DamageRateEquipmentResolvesEachTargetAndDoesNotStackAliases element embe
     let result =
         sources ["rogues-charm"] ["summer-knights-dream-ember"; "viella"] $"""
         (unit probe (element {element}) (stats (speed 300) (max_hp 10000) (attack 100))
-          (skill sweep (input_targets enemies 1) (damage_policy area allow_revival)
+          (skill prime (input_targets enemies 1) (damage_policy area allow_revival)
             (effect poison (targets chosen (apply laine-poison)))
             (effect baseline (targets enemies (integer_damage 1000 normal (damage_rate 200))))
             (effect weaken (targets (contacts action) (wg_damage 1)))
+            (effect extra (targets self (extra_turn))))
+          (skill sweep (input_targets enemies 1) (damage_policy area allow_revival)
             (effect active (targets enemies (integer_damage 1000 normal (damage_rate 200))))
             (effect recover (targets enemies (restore_wg)))
             (effect recovered (targets enemies (integer_damage 1000 normal (damage_rate 200))))))
         (unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
         (unit boss (combat_tags boss) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
-        (scenario (seed 7) (max_turns 1)
+        (scenario (seed 7) (max_turns 2)
           (fighter p probe blue (gauge 100) {charm})
           (fighter e summer-knights-dream-ember blue (growth 3) {ember})
           (fighter v viella blue (growth 3) {viella})
           (fighter x boss red (weakness_gauge 1))
           (fighter y dummy red (weakness_gauge 1))
           (fighter z boss red (weakness_gauge 5))
-          (act p sweep y))"""
+          (act p prime y) (act p sweep y))"""
         |> Scenario.run |> ok
     let requests target =
         result.Events |> List.choose (function

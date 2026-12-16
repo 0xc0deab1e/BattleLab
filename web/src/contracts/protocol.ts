@@ -97,6 +97,7 @@ export const stateSchema = z.object({
         element: z.string(), cooldowns: integers, actionPoints: z.int().nonnegative().default(0),
         maxActionPoints: z.int().nonnegative().optional(),
         weaknessGauge: z.object({ current: z.int().nonnegative(), maximum: z.int().positive() }).optional(),
+        isBreakActive: z.boolean().optional(),
         statuses: z.array(z.object({
             id: z.string(), instanceId: natural, sourceId: z.string(), holderId: z.string(), duration: durationSchema.optional(),
             value: rationalSchema, stacks: z.int(), remainingTurns: z.int().nullable(), activeModifierIndices: z.array(z.int())

@@ -84,8 +84,8 @@ let weaknessGaugeSettlesOncePerActionTargetAndRecoversExplicitly restored =
         | WeaknessGaugeChanged(id,before,after,_) -> Some(id,before,after)
         | _ -> None)
     eq (if restored then ["b",3,0; "c",8,4; "b",0,5; "c",4,8] else ["b",3,0; "c",8,4]) transitions
-    eq ["b"] (result.Events |> List.choose (function BreakEntered id -> Some id | _ -> None))
-    eq (if restored then ["b"] else []) (result.Events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
+    eq (if restored then [] else ["b"]) (result.Events |> List.choose (function BreakEntered id -> Some id | _ -> None))
+    eq [] (result.Events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
     eq (not restored) (result.Events |> List.exists (function ActionSkipped(turn,ActionBlocked) -> turn.ActorId = "b" | _ -> false))
     eq 9 result.State.Units["a"].ActionPoints
     eq 98 result.State.Units["b"].Hp

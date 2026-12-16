@@ -282,9 +282,9 @@ D9의 `outerplane-chain-find-weakness-formula`는 7종 캐릭터의 119개 정�
 유닛의 `(ally_growth_max_hp GROWTH RATE)` 선언은 서로 다른 초월 단계에서 반복할 수 있다. 도달한 각 단계의 보정을 합산하여 초기 아군 최대 HP와 현재 HP를 보정한다. 조립 스탯 참가자 자신에게는 자신의 초월 보정을 재적용하지 않는다. 동일 초월 단계의 중복 선언은 거부한다.
 `(fighter boss target red (weakness_gauge 12 8))`는 최대 WG 12와 초기 WG 8을 지정한다. 초기값 생략 시 최대치에서 시작한다. `(targets (contacts action) (wg_damage 3))`는 현재 행동의 접촉 대상에게 WG를 차감한다. 정량 피해량과 AP는 별도로 처리한다. 동일 행동에서 각 대상의 첫 양수 차감만 적용하며, 광역 대상과 별도로 실행되는 협공 행동은 각각 집계한다. 증감 보정은 같은 효과의 최종 차감량에 합산한다.
 
-WG가 0에 닿으면 `break_entered`가 발행되고 활성 브레이크 중 직접 행동은 건너뛴다. `(targets self (restore_wg))`는 WG를 최대로 채우며 브레이크가 활성 중인 경우 `break_recovered`를 발행한다. 시나리오 또는 트리거가 회복 경계를 명시한다. 자동 지속시간, 턴 삽입, 피해·저항 배율과 게이지 초기화는 이 계약에 포함되지 않는다. [WG와 브레이크 용어](https://outerpedia.com/guides/general-guides/terminology)
+WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 처리한 뒤 `break_entered`가 발행된다. 활성 브레이크 중 직접 행동은 건너뛴다. `(targets self (restore_wg))`는 WG를 최대로 채우고 대기 중인 진입을 취소한다. 이미 활성 중이면 `break_recovered`를 발행한다. 시나리오 또는 트리거가 회복 경계를 명시한다. 자동 지속시간, 턴 삽입, 피해·저항 배율과 게이지 초기화는 이 계약에 포함되지 않는다. [WG와 브레이크 용어](https://outerpedia.com/guides/general-guides/terminology)
 
-`(is_break_active ROLE)`은 살아 있는 유닛의 현재 활성 Break를 읽는다. WG 차감으로 Break에 진입한 직후 참이 되고 `restore_wg` 직후 거짓이 된다. 공격 전에 평가하면 차감 전 상태를 읽고, 차감 뒤 효과나 `break_entered` 조건에서는 진입 상태를 읽는다. `break_recovered`는 활성 Break가 해제될 때 발생한다. BattleLab의 상태는 사망 중에도 WG와 기존 Break 진입을 보존하고, 부활 후 명시적 WG 회복까지 활성 Break를 다시 읽는다. 사망 중에는 조건이 거짓이며 WG 회복은 생존 대상에 적용된다. WG 값과 분노 등 개별 상태 효과는 각각 별도 정보다.
+`(is_break_active ROLE)`은 살아 있는 유닛의 현재 활성 Break를 읽는다. WG가 0이 되어도 같은 턴의 후속 효과는 진입 전 상태를 읽는다. `break_entered` 조건과 다음 일반·추가 턴에서는 진입 상태를 읽으며 `restore_wg` 직후에는 거짓이 된다. 이미 활성화된 Break와 WG는 사망 중에도 보존하며, 사망 중에는 조건이 거짓이다. WG 회복은 생존 대상에 적용된다. WG 값과 분노 등 개별 상태 효과는 각각 별도 정보다. [C19 자원 수급과 Break 대조](C19_RESOURCE_SETTLEMENT.md)
 
 `(unit helper (assist_skill assist-hit) ...)`는 `(assist)`로 예약된 행동에서만 지정 스킬을 사용한다. 협공 스킬의 직접 선택 가능 여부는 `(selectable false)`로 선언한다. 전용 스킬이 없으면 일반 기본기를 사용하며 반격과 직접 선택은 기존 기본기 계약을 따른다. 협공은 원래 선택 대상과 기존 대상 검증·봉인·쿨타임 보존 정책을 유지한다.
 
