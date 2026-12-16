@@ -1,0 +1,941 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "sqlite": "3.55.0"
+  },
+  "dataset": {
+    "sha256": "c0126f9fb59d3a1423edfa0577c8ca4ec8eaae792d8bc52e1bda515d70c0f649",
+    "battles": 32,
+    "events": 3336,
+    "engine": "48eb08b7e84efda5b0f3f54a2cccad17.ded824858719642480e4309c8bcaea72.32d53dcaeb67fcac5f5d40154ff7b3ab.769f96c08876d8c706e522275faf9477",
+    "content": "db01-synthetic-v1"
+  },
+  "repeats": 3,
+  "engines": {
+    "sqlite": {
+      "load": {
+        "insert": {
+          "1": [
+            {
+              "ms": 71.7763,
+              "commitMs": [
+                1.5926,
+                1.6541,
+                1.7223,
+                1.7083,
+                1.9581,
+                1.6962,
+                1.3697,
+                1.997,
+                1.537,
+                1.4894,
+                1.8698,
+                1.7204,
+                1.5342,
+                1.6127,
+                1.4586,
+                1.3316,
+                1.9717,
+                1.902,
+                1.7514,
+                17.6726,
+                1.5078,
+                0.3222,
+                1.1435,
+                0.3752,
+                0.3211,
+                0.4347,
+                0.3766,
+                1.1799,
+                0.405,
+                0.3722,
+                0.3522,
+                0.2992
+              ]
+            },
+            {
+              "ms": 34.6935,
+              "commitMs": [
+                0.3302,
+                0.3198,
+                1.1885,
+                0.3881,
+                0.4286,
+                0.4024,
+                0.4636,
+                4.4125,
+                1.2607,
+                0.3304,
+                0.4116,
+                1.0867,
+                0.4032,
+                0.3876,
+                0.3522,
+                0.3673,
+                0.4605,
+                1.0182,
+                0.3386,
+                0.5616,
+                0.4542,
+                1.0374,
+                0.5552,
+                0.3948,
+                0.2782,
+                0.3487,
+                1.321,
+                4.1822,
+                1.288,
+                0.333,
+                0.904,
+                0.3718
+              ]
+            },
+            {
+              "ms": 25.3926,
+              "commitMs": [
+                0.9735,
+                0.34,
+                0.3632,
+                0.2815,
+                0.4005,
+                0.2755,
+                0.7916,
+                0.5029,
+                0.3509,
+                0.3069,
+                0.3961,
+                0.8573,
+                0.3026,
+                0.2701,
+                0.3437,
+                3.381,
+                1.0416,
+                0.3186,
+                0.7847,
+                0.4736,
+                0.302,
+                0.2264,
+                0.3404,
+                0.2708,
+                0.7793,
+                0.2933,
+                0.2778,
+                0.3613,
+                0.3439,
+                0.3466,
+                0.2563,
+                0.8022
+              ]
+            }
+          ],
+          "8": [
+            {
+              "ms": 20.7151,
+              "commitMs": [
+                5.0016,
+                1.7982,
+                1.8549,
+                4.8972
+              ]
+            },
+            {
+              "ms": 22.6566,
+              "commitMs": [
+                2.0214,
+                1.819,
+                7.5117,
+                2.9826
+              ]
+            },
+            {
+              "ms": 27.7349,
+              "commitMs": [
+                1.9576,
+                5.6437,
+                9.8861,
+                2.5144
+              ]
+            }
+          ],
+          "32": [
+            {
+              "ms": 17.6439,
+              "commitMs": [
+                7.7519
+              ]
+            },
+            {
+              "ms": 17.2446,
+              "commitMs": [
+                7.4819
+              ]
+            },
+            {
+              "ms": 16.51,
+              "commitMs": [
+                7.1738
+              ]
+            }
+          ]
+        }
+      },
+      "queries": {
+        "keys": {
+          "facts": {
+            "sha256": "29b3fd8d015fea1fff8212e3585c1aeed0d986899c5b0e1300b879a2cdc9b7ee",
+            "plan": [
+              [
+                2,
+                0,
+                0,
+                "CO-ROUTINE facts"
+              ],
+              [
+                5,
+                2,
+                0,
+                "MATERIALIZE deaths"
+              ],
+              [
+                13,
+                5,
+                140,
+                "SCAN events USING INDEX sqlite_autoindex_events_1"
+              ],
+              [
+                56,
+                2,
+                66,
+                "SCAN b"
+              ],
+              [
+                58,
+                2,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?) LEFT-JOIN"
+              ],
+              [
+                69,
+                2,
+                0,
+                "BLOOM FILTER ON d (battle=?)"
+              ],
+              [
+                79,
+                2,
+                47,
+                "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN"
+              ],
+              [
+                86,
+                2,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                205,
+                2,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                207,
+                2,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                212,
+                0,
+                82,
+                "SCAN facts"
+              ],
+              [
+                232,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              2.7756,
+              2.7524,
+              2.583
+            ],
+            "medianMs": 2.7524
+          },
+          "context": {
+            "sha256": "515db241b8872bc636ea2716e62b7393ec4bcd0ed262a27893ae510d9a7aa5e2",
+            "plan": [
+              [
+                2,
+                0,
+                0,
+                "CO-ROUTINE f"
+              ],
+              [
+                4,
+                2,
+                0,
+                "CO-ROUTINE facts"
+              ],
+              [
+                7,
+                4,
+                0,
+                "MATERIALIZE deaths"
+              ],
+              [
+                15,
+                7,
+                140,
+                "SCAN events USING INDEX sqlite_autoindex_events_1"
+              ],
+              [
+                58,
+                4,
+                66,
+                "SCAN b"
+              ],
+              [
+                60,
+                4,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?) LEFT-JOIN"
+              ],
+              [
+                71,
+                4,
+                0,
+                "BLOOM FILTER ON d (battle=?)"
+              ],
+              [
+                81,
+                4,
+                47,
+                "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN"
+              ],
+              [
+                88,
+                4,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                207,
+                4,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                209,
+                4,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                214,
+                2,
+                82,
+                "SCAN facts"
+              ],
+              [
+                234,
+                2,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ],
+              [
+                257,
+                0,
+                66,
+                "SCAN b"
+              ],
+              [
+                261,
+                0,
+                0,
+                "BLOOM FILTER ON f (id=?)"
+              ],
+              [
+                276,
+                0,
+                47,
+                "SEARCH f USING AUTOMATIC COVERING INDEX (id=?)"
+              ],
+              [
+                281,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ]
+            ],
+            "ms": [
+              2.5593,
+              2.6232,
+              2.6682
+            ],
+            "medianMs": 2.6232
+          },
+          "firstDeath": {
+            "sha256": "f584f106c801c623e41d3bebf019a2ab28288e39eec3f86b1754f31629a2bf21",
+            "plan": [
+              [
+                3,
+                0,
+                0,
+                "MATERIALIZE deaths"
+              ],
+              [
+                11,
+                3,
+                140,
+                "SCAN events USING INDEX sqlite_autoindex_events_1"
+              ],
+              [
+                49,
+                0,
+                66,
+                "SCAN b"
+              ],
+              [
+                55,
+                0,
+                0,
+                "BLOOM FILTER ON d (battle=?)"
+              ],
+              [
+                65,
+                0,
+                47,
+                "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN"
+              ]
+            ],
+            "ms": [
+              0.2503,
+              0.2385,
+              0.2735
+            ],
+            "medianMs": 0.2503
+          },
+          "orderedEvents": {
+            "sha256": "a86ec38e1534bd7c3e2dc1f782eb94111a2462580c3067277f3f51fe878ffd41",
+            "plan": [
+              [
+                4,
+                0,
+                90,
+                "SEARCH events USING INDEX sqlite_autoindex_events_1 (battle=?)"
+              ]
+            ],
+            "ms": [
+              0.0518,
+              0.0416,
+              0.041
+            ],
+            "medianMs": 0.0416
+          },
+          "broad": {
+            "sha256": "c1ad96fd95bcc1d62208f00792b3fd150f22ee84fe09fc465af03548644c7f7d",
+            "plan": [
+              [
+                9,
+                0,
+                49,
+                "SEARCH b USING INTEGER PRIMARY KEY (rowid<?)"
+              ],
+              [
+                14,
+                0,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?)"
+              ],
+              [
+                23,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                73,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              0.4226,
+              0.5235,
+              0.4516
+            ],
+            "medianMs": 0.4516
+          },
+          "narrow": {
+            "sha256": "0f5d5ec67b5146e4dea2d1519b28e34fd9f28979b4a2516ae3723b25e8f43aab",
+            "plan": [
+              [
+                9,
+                0,
+                49,
+                "SEARCH b USING INTEGER PRIMARY KEY (rowid<?)"
+              ],
+              [
+                14,
+                0,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?)"
+              ],
+              [
+                23,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                73,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              0.0133,
+              0.0122,
+              0.0117
+            ],
+            "medianMs": 0.0122
+          },
+          "unknown": {
+            "sha256": "f80006d16222add95061c13ee54d1709c6595105cda02d8ecb2abc4076c0658b",
+            "plan": [
+              [
+                9,
+                0,
+                49,
+                "SEARCH b USING INTEGER PRIMARY KEY (rowid<?)"
+              ],
+              [
+                14,
+                0,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?)"
+              ],
+              [
+                23,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                73,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              0.3209,
+              0.3114,
+              0.3964
+            ],
+            "medianMs": 0.3209
+          }
+        },
+        "covered": {
+          "facts": {
+            "sha256": "29b3fd8d015fea1fff8212e3585c1aeed0d986899c5b0e1300b879a2cdc9b7ee",
+            "plan": [
+              [
+                2,
+                0,
+                0,
+                "CO-ROUTINE facts"
+              ],
+              [
+                5,
+                2,
+                0,
+                "MATERIALIZE deaths"
+              ],
+              [
+                13,
+                5,
+                99,
+                "SEARCH events USING INDEX ev_cover (kind=?)"
+              ],
+              [
+                56,
+                2,
+                66,
+                "SCAN b"
+              ],
+              [
+                58,
+                2,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?) LEFT-JOIN"
+              ],
+              [
+                69,
+                2,
+                0,
+                "BLOOM FILTER ON d (battle=?)"
+              ],
+              [
+                79,
+                2,
+                47,
+                "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN"
+              ],
+              [
+                86,
+                2,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                205,
+                2,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                207,
+                2,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                212,
+                0,
+                82,
+                "SCAN facts"
+              ],
+              [
+                232,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              2.6379,
+              2.4497,
+              2.5043
+            ],
+            "medianMs": 2.5043
+          },
+          "context": {
+            "sha256": "515db241b8872bc636ea2716e62b7393ec4bcd0ed262a27893ae510d9a7aa5e2",
+            "plan": [
+              [
+                2,
+                0,
+                0,
+                "CO-ROUTINE f"
+              ],
+              [
+                4,
+                2,
+                0,
+                "CO-ROUTINE facts"
+              ],
+              [
+                7,
+                4,
+                0,
+                "MATERIALIZE deaths"
+              ],
+              [
+                15,
+                7,
+                99,
+                "SEARCH events USING INDEX ev_cover (kind=?)"
+              ],
+              [
+                58,
+                4,
+                66,
+                "SCAN b"
+              ],
+              [
+                60,
+                4,
+                90,
+                "SEARCH e USING INDEX sqlite_autoindex_events_1 (battle=?) LEFT-JOIN"
+              ],
+              [
+                71,
+                4,
+                0,
+                "BLOOM FILTER ON d (battle=?)"
+              ],
+              [
+                81,
+                4,
+                47,
+                "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN"
+              ],
+              [
+                88,
+                4,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                207,
+                4,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                209,
+                4,
+                0,
+                "USE TEMP B-TREE FOR group_concat(ORDER BY)"
+              ],
+              [
+                214,
+                2,
+                82,
+                "SCAN facts"
+              ],
+              [
+                234,
+                2,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ],
+              [
+                257,
+                0,
+                66,
+                "SCAN b"
+              ],
+              [
+                261,
+                0,
+                0,
+                "BLOOM FILTER ON f (id=?)"
+              ],
+              [
+                276,
+                0,
+                47,
+                "SEARCH f USING AUTOMATIC COVERING INDEX (id=?)"
+              ],
+              [
+                281,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ]
+            ],
+            "ms": [
+              2.4247,
+              2.6797,
+              2.5282
+            ],
+            "medianMs": 2.5282
+          },
+          "firstDeath": {
+            "sha256": "f584f106c801c623e41d3bebf019a2ab28288e39eec3f86b1754f31629a2bf21",
+            "plan": [
+              [
+                3,
+                0,
+                0,
+                "MATERIALIZE deaths"
+              ],
+              [
+                11,
+                3,
+                99,
+                "SEARCH events USING INDEX ev_cover (kind=?)"
+              ],
+              [
+                49,
+                0,
+                66,
+                "SCAN b"
+              ],
+              [
+                55,
+                0,
+                0,
+                "BLOOM FILTER ON d (battle=?)"
+              ],
+              [
+                65,
+                0,
+                47,
+                "SEARCH d USING AUTOMATIC COVERING INDEX (battle=?) LEFT-JOIN"
+              ]
+            ],
+            "ms": [
+              0.0334,
+              0.0282,
+              0.0257
+            ],
+            "medianMs": 0.0282
+          },
+          "orderedEvents": {
+            "sha256": "a86ec38e1534bd7c3e2dc1f782eb94111a2462580c3067277f3f51fe878ffd41",
+            "plan": [
+              [
+                4,
+                0,
+                90,
+                "SEARCH events USING INDEX sqlite_autoindex_events_1 (battle=?)"
+              ]
+            ],
+            "ms": [
+              0.0551,
+              0.0497,
+              0.0413
+            ],
+            "medianMs": 0.0497
+          },
+          "broad": {
+            "sha256": "c1ad96fd95bcc1d62208f00792b3fd150f22ee84fe09fc465af03548644c7f7d",
+            "plan": [
+              [
+                8,
+                0,
+                49,
+                "SEARCH b USING INTEGER PRIMARY KEY (rowid<?)"
+              ],
+              [
+                13,
+                0,
+                48,
+                "SEARCH e USING COVERING INDEX ev_cover (kind=? AND battle=?)"
+              ],
+              [
+                22,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                72,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              0.0974,
+              0.0946,
+              0.0914
+            ],
+            "medianMs": 0.0946
+          },
+          "narrow": {
+            "sha256": "0f5d5ec67b5146e4dea2d1519b28e34fd9f28979b4a2516ae3723b25e8f43aab",
+            "plan": [
+              [
+                8,
+                0,
+                49,
+                "SEARCH b USING INTEGER PRIMARY KEY (rowid<?)"
+              ],
+              [
+                13,
+                0,
+                48,
+                "SEARCH e USING COVERING INDEX ev_cover (kind=? AND battle=?)"
+              ],
+              [
+                22,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                72,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              0.0066,
+              0.0058,
+              0.0058
+            ],
+            "medianMs": 0.0058
+          },
+          "unknown": {
+            "sha256": "f80006d16222add95061c13ee54d1709c6595105cda02d8ecb2abc4076c0658b",
+            "plan": [
+              [
+                8,
+                0,
+                49,
+                "SEARCH b USING INTEGER PRIMARY KEY (rowid<?)"
+              ],
+              [
+                13,
+                0,
+                48,
+                "SEARCH e USING COVERING INDEX ev_cover (kind=? AND battle=?)"
+              ],
+              [
+                22,
+                0,
+                0,
+                "USE TEMP B-TREE FOR GROUP BY"
+              ],
+              [
+                72,
+                0,
+                0,
+                "USE TEMP B-TREE FOR ORDER BY"
+              ]
+            ],
+            "ms": [
+              0.0233,
+              0.0221,
+              0.0219
+            ],
+            "medianMs": 0.0221
+          }
+        },
+        "summary": {
+          "buildMs": 4.062979,
+          "indexMs": 0.358781,
+          "ms": [
+            0.035,
+            0.0302,
+            0.0296
+          ],
+          "medianMs": 0.0302
+        },
+        "restoreOne": {
+          "ms": [
+            1.4799,
+            1.3055,
+            1.5686
+          ],
+          "medianMs": 1.4799
+        },
+        "restoreAll": {
+          "ms": [
+            82.9821,
+            70.4701,
+            75.0488
+          ],
+          "medianMs": 75.0488
+        }
+      },
+      "fileBytes": 5599232
+    }
+  },
+  "postgresUnavailable": {
+    "stage": "local server startup",
+    "reason": "PermissionError",
+    "errno": 1
+  }
+}
