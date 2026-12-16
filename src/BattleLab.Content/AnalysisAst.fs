@@ -29,8 +29,10 @@ type EventRange =
     | ThroughCheckpoint
     | BeforeFirst of EventPattern
     | Before of EventOccurrence
+    | BeforeOrBattleEnd of EventOccurrence
     | After of EventOccurrence
     | Between of first: EventOccurrence * last: EventOccurrence
+    | BetweenOrBattleEnd of first: EventOccurrence * last: EventOccurrence
 
 [<RequireQualifiedAccess>]
 type StatusValueSelection =
@@ -116,17 +118,24 @@ module AnalysisAst =
             if matchesEvent occurrence.Pattern event then Some index else None)
         |> Seq.tryItem (occurrence.Number - 1)
 
-    let private rangeEvents range (events: BattleEvent list) =
+    let private rangeEvents range (context: EvaluationContext) =
+        let events = context.Events
         let interval low high =
             events |> Seq.indexed |> Seq.choose (fun (index, event) ->
                 if index > low && index < high then Some event else None)
         let at occurrence = occurrenceIndex occurrence events
+        let atOrBattleEnd occurrence =
+            match at occurrence, context.End with
+            | None, Some(PathEnd.BattleFinished (Victory _ | Draw)) -> Some events.Length
+            | observed, _ -> observed
         match range with
         | EventRange.ThroughCheckpoint -> Some(List.toSeq events)
         | EventRange.BeforeFirst anchor -> Some(events |> Seq.takeWhile (matchesEvent anchor >> not))
         | EventRange.Before anchor -> at anchor |> Option.map (interval -1)
+        | EventRange.BeforeOrBattleEnd anchor -> atOrBattleEnd anchor |> Option.map (interval -1)
         | EventRange.After anchor -> at anchor |> Option.map (fun index -> interval index events.Length)
         | EventRange.Between(first, last) -> Option.map2 interval (at first) (at last)
+        | EventRange.BetweenOrBattleEnd(first, last) -> Option.map2 interval (at first) (atOrBattleEnd last)
 
     let private stateValue (context: EvaluationContext) field =
         let unit actor read = Map.tryFind actor context.State.Units |> Option.map read
@@ -179,7 +188,7 @@ module AnalysisAst =
             match range with
             | EventRange.BeforeFirst pattern -> EventRange.Before { Pattern = pattern; Number = 1 }
             | other -> other
-        match participants source, participants target, rangeEvents range context.Events with
+        match participants source, participants target, rangeEvents range context with
         | Some from, Some toward, Some events ->
             let mutable hp = 0I
             let mutable known = true
@@ -198,7 +207,7 @@ module AnalysisAst =
     let tryValue expression (context: EvaluationContext) =
         match expression with
         | MetricExpr.Count(pattern, range) ->
-            rangeEvents range context.Events |> Option.map (Seq.filter (matchesEvent pattern) >> Seq.length >> Rational.ofInt)
+            rangeEvents range context |> Option.map (Seq.filter (matchesEvent pattern) >> Seq.length >> Rational.ofInt)
         | MetricExpr.State field -> stateValue context field
         | MetricExpr.Damage(source, target, range) -> damage source target range context
 
@@ -271,6 +280,8 @@ module AnalysisAst =
                 | EventRange.Before anchor -> (occurrenceIndex anchor context.Events).IsSome
                 | EventRange.Between(first, last) ->
                     (occurrenceIndex first context.Events).IsSome && (occurrenceIndex last context.Events).IsSome
+                | EventRange.BeforeOrBattleEnd _ | EventRange.BetweenOrBattleEnd _ ->
+                    (rangeEvents range context).IsSome
                 | _ -> false
             if closed then Some(assess expression context)
             else
