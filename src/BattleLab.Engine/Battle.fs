@@ -17,6 +17,7 @@ type private TurnExecution =
       Events: BattleEvent list
       Observe: (BattleEvent -> BattleState -> unit) option
       GaugeChanges: Map<string, GaugeChange>
+      DamageBudgetUsed: Map<string, (DamageBudgetPolicy * int) list>
       Number: int64
       NextActionOrdinal: int
       NextDamageOrdinal: int64
@@ -852,10 +853,21 @@ module Battle =
             let deaths =
                 if result.HpBefore > 0 && result.HpAfter = 0 then result.Context :: current.PendingDeaths
                 else current.PendingDeaths
+            let budgetUsed =
+                if resolved.BudgetSpend.IsEmpty then current.DamageBudgetUsed
+                else
+                    let previous = Map.tryFind target current.DamageBudgetUsed |> Option.defaultValue []
+                    let spends =
+                        (previous, resolved.BudgetSpend) ||> List.fold (fun used (policy, amount) ->
+                            let matched, other = List.partition (fst >> (=) policy) used
+                            let spent = matched |> List.tryHead |> Option.map snd |> Option.defaultValue 0
+                            (policy, spent + min amount (System.Int32.MaxValue - spent)) :: other)
+                    Map.add target spends current.DamageBudgetUsed
             let committed =
                 { current with
                     State = { current.State with Units = units }
                     NextDamageOrdinal = result.Context.Id.Index
+                    DamageBudgetUsed = budgetUsed
                     PendingDeaths = deaths }
 
             let damageSource =
@@ -887,7 +899,7 @@ module Battle =
             if result.Context.Transfer.IsNone then emitDamage (Hit(target, result.Context.Requested, result.HpLost)) changed
             else changed
 
-        Damage.resolve execution.State context |> List.fold publish execution
+        Damage.resolve execution.DamageBudgetUsed execution.State context |> List.fold publish execution
 
     let private applyDamageWithBasis rules origin source execution id amount profile basis =
         applyDamageRequest rules origin source execution id amount profile basis None None
@@ -1883,6 +1895,7 @@ module Battle =
           Events = []
           Observe = observe
           GaugeChanges = Map.empty
+          DamageBudgetUsed = Map.empty
           Number = number
           NextActionOrdinal = 0
           NextDamageOrdinal = 0L
