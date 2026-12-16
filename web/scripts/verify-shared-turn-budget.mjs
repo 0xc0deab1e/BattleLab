@@ -31,13 +31,30 @@ export async function sharedTurnBudgetRequests() {
   (fighter a leader blue (gauge 101)) (fighter h helper blue) (fighter b responder red)
   (act a open b))`;
     const linked = { op: 'batch', documents: [{ file: 'linked-turn.battle', source: linkedSource }] };
+    const periodicSource = `
+(status shared-budget (interceptor incoming 0
+  (turn_budget 45% hp_loss (cap additional) (consume additional))))
+(status burn (category debuff) (duration owner_turn_end 3)
+  (periodic_damage fire owner_turn_end (fixed 600) 1000 dynamic once))
+(unit caster (stats (speed 100) (max_hp 10000))
+  (skill cast (input_targets enemies 1)
+    (effect before (targets chosen (additional_damage 2500)))
+    (effect ignite (targets chosen (apply burn)))
+    (effect burst (targets chosen (explode_dot (family fire) 1000 keep 0)))
+    (effect after (targets chosen (additional_damage 6000)))))
+(unit defender (stats (speed 1) (max_hp 10000))
+  (passive (trigger budget entered_battle owner 1 (targets self (apply shared-budget))))
+  (skill wait (input_targets none)))
+(scenario (seed 13) (max_turns 2) (fighter a caster blue (gauge 101))
+  (fighter b defender red (gauge 100)) (act a cast b) (act b wait))`;
+    const periodic = { op: 'batch', documents: [{ file: 'periodic-budget.battle', source: periodicSource }] };
     return [{ op: 'batch', documents }, { op: 'analyze_conditions', mode: 'exact', documents, horizon: { maxDepth: 1 },
         goals: [{ name: 'shared across actions', condition: { kind: 'compare', operator: 'eq', value: 4500,
-            metric: { kind: 'damage', target: { actorId: 'b' } } } }] }, linked];
+            metric: { kind: 'damage', target: { actorId: 'b' } } } }] }, linked, periodic];
 }
 
 export async function verifySharedTurnBudget(runtime) {
-    const [batch, exact, linked] = await sharedTurnBudgetRequests();
+    const [batch, exact, linked, periodic] = await sharedTurnBudgetRequests();
     const query = async request => {
         const response = await runtime(request);
         assert(response.ok, JSON.stringify(response.error));
@@ -63,6 +80,11 @@ export async function verifySharedTurnBudget(runtime) {
         event.data.context.targetId === target).map(event => event.data.hpLost);
     assert.deepEqual(linkedHits('a'), [4000, 500, 0]);
     assert.deepEqual(linkedHits('b'), [2500, 2000, 0]);
+    const periodicHits = battle => battle.events.filter(event => event.kind === 'damage_resolved').map(event => event.data.hpLost);
+    assert.deepEqual(periodicHits(await query(periodic)), [2500, 600, 2000, 600]);
+    const consuming = periodic.documents.map(doc => ({ ...doc,
+        source: doc.source.replace('(consume additional)', '(consume additional periodic)') }));
+    assert.deepEqual(periodicHits(await query({ ...periodic, documents: consuming })), [2500, 600, 1400, 600]);
     return { branches: settled.size, hpLost: 4500 };
 }
 
