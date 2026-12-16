@@ -11,7 +11,7 @@ let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outer
 let private pack =
     [ for file in ["units/core-fusion-lisha.battle"; "statuses/cf-lisha-action-pierce.battle"; "statuses/core-fusion-lisha-gear-attack.battle"
                    "statuses/outerplane-attack-up.battle"; "statuses/outerplane-critical-damage-up.battle"
-                   "statuses/outerplane-penetration-up.battle"; "statuses/lisha-growth-critical.battle"] do
+                   "statuses/outerplane-penetration-up.battle"; "statuses/lisha-growth-critical.battle"; "statuses/cf-lisha-team-mage-damage.battle"] do
         yield file, File.ReadAllText(Path.Combine(root, file)) ]
 let private run source = BattleLab.Dsl.ChainPackFixtures.load (("fusion-lisha-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 let private contacts skill events =
@@ -239,3 +239,46 @@ let walpurgisCombinesEarthPierceWithTheExistingStatusAndOriginalBrush gear earth
     let expected = QuantifiedDamage.calculateClip hit [({hit with HitFactor=250I},1);({hit with HitFactor=75I},4);({hit with HitFactor=75I},6)]
     eq (10000 - int expected.RequestedDamage) result.State.Units["x"].Hp
     eq 8 result.State.Units["x"].WeaknessGauge.Value.Current
+
+[<TestCase("", 100)>]
+[<TestCase("(equipment lisha-ee)", 100)>]
+[<TestCase("(equipment core-fusion-lisha-ee)", 150)>]
+[<TestCase("(equipment (core-fusion-lisha-ee (enhancement 10)))", 150)>]
+[<TestCase("(equipment core-fusion-lisha-ee-plus10)", 150)>]
+[<TestCase("(equipment (core-fusion-lisha-ee (enhancement 10)) core-fusion-lisha-ee-plus10)", 150)>]
+let fusionExclusiveOnlyBoostsOtherMageDamageWithoutAliasDoubleCounting gear expected =
+    let result = run $"""
+    (unit mage (battle_type mage) (stats (speed 50) (max_hp 10000) (attack 100))
+      (skill tap (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+    (unit striker (battle_type striker) (stats (speed 40) (max_hp 10000) (attack 100))
+      (skill tap (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+    (unit enemy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 2)
+      (fighter m mage blue (gauge 100))
+      (fighter s striker blue (gauge 100))
+      (fighter l core-fusion-lisha blue {gear})
+      (fighter e enemy red)
+      (act m tap e) (act s tap e))
+    """
+    eq (10000 - expected - 100) result.State.Units["e"].Hp
+    let marked = Map.containsKey "cf-lisha-team-mage-damage"
+    eq false (marked result.State.Units["l"].Statuses)
+    eq false (marked result.State.Units["s"].Statuses)
+    eq (expected=150) (marked result.State.Units["m"].Statuses)
+
+[<Test>]
+let fusionExclusiveStopsOnSourceDeathInTheModel () =
+    let result = run """
+    (unit mage (battle_type mage) (stats (speed 50) (max_hp 10000) (attack 100))
+      (skill tap (input_targets enemies 1) (effect hit (targets chosen (integer_damage 1000 normal)))))
+    (unit enemy (stats (speed 70) (max_hp 10000))
+      (skill kill (input_targets enemies 1) (effect hit (targets chosen (damage 20000)))))
+    (scenario (seed 17) (max_turns 2)
+      (fighter m mage blue (gauge 100))
+      (fighter l core-fusion-lisha blue (equipment core-fusion-lisha-ee))
+      (fighter e enemy red (gauge 100))
+      (act e kill l) (act m tap e))
+    """
+    eq 0 result.State.Units["l"].Hp
+    eq 9900 result.State.Units["e"].Hp
+    eq false (Map.containsKey "cf-lisha-team-mage-damage" result.State.Units["m"].Statuses)
