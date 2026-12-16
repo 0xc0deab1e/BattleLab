@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { createServer } from 'vite';
 import { loadLibrary, withManifest } from './library-assets.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 import { browserHost } from './execution-hosts.mjs';
@@ -12,13 +13,14 @@ import { profilingFixtures, workSummary } from './profiling-fixtures.mjs';
 const { values } = parseArgs({ options: {
     samples: { type: 'string', default: '7' }, warmup: { type: 'string', default: '2' },
     export: { type: 'string' }, extended: { type: 'boolean' }, http: { type: 'boolean' },
-    profiling: { type: 'boolean' }, 'exact-profile': { type: 'boolean' }, case: { type: 'string', multiple: true }
+    profiling: { type: 'boolean' }, 'exact-profile': { type: 'boolean' }, case: { type: 'string', multiple: true },
+    input: { type: 'string' }, output: { type: 'string' }
 } });
 const samples = Number(values.samples), warmup = Number(values.warmup);
 assert(Number.isInteger(samples) && samples >= 3 && samples <= 40, 'Expected 3–40 samples');
 assert(Number.isInteger(warmup) && warmup >= 1 && warmup <= 10, 'Expected 1–10 warm-ups');
 
-const fixtures = await withManifest(async schema => {
+const fixtures = values.input ? JSON.parse(await readFile(values.input, 'utf8')) : await withManifest(async schema => {
     const { packs, resolver, files } = await loadLibrary(schema);
     const pack = packs.find(item => item.id === 'outerplane');
     const docs = scenarioId => {
@@ -60,6 +62,7 @@ const fixtures = await withManifest(async schema => {
         goal('a', 'toss', 2))
     ];
 });
+assert(Array.isArray(fixtures) && fixtures.every(row => typeof row.id === 'string' && row.request?.op), 'Expected a fixture array');
 
 if (values.extended) {
     for (const [id, file] of [['inverse-grid', 'inverse-request.json'], ['gear-assignment', 'gear-request.json']]) {
@@ -91,7 +94,14 @@ function summary(rows) {
 
 async function compareHosts(fixtures) {
     const web = fileURLToPath(new URL('../', import.meta.url));
-    const server = await browserHost(web, values.http, 'Release');
+    const server = values.input && !values.http
+        ? await createServer({ root: web, configFile: false, optimizeDeps: { noDiscovery: true, include: [] },
+            server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } })
+        : await browserHost(web, values.http, 'Release');
+    if (values.input) server.middlewares.use('/__benchmark', (_request, response) => {
+        response.setHeader('Content-Type', 'text/html');
+        response.end('<!doctype html><title>BattleLab runtime benchmark</title>');
+    });
     const nativeStart = performance.now();
     const native = nativeRuntime('Release');
     let browser;
@@ -101,7 +111,7 @@ async function compareHosts(fixtures) {
         await server.listen();
         browser = await chromium.launch();
         const page = await browser.newPage();
-        await page.goto(server.resolvedUrls.local[0]);
+        await page.goto(new URL(values.input ? '/__benchmark' : '/', server.resolvedUrls.local[0]).href);
         const workerInit = await page.evaluate(async () => {
             const { BattleLabClient } = await import('/src/wasm/client.ts');
             globalThis.analysisBenchmark = new BattleLabClient();
@@ -167,10 +177,13 @@ async function compareHosts(fixtures) {
             }));
             results.push({ id, ...(values.profiling ? workSummary(expected) : {}), first, statistics: expected.statistics, counterexamples: expected.counterexamples?.length,
                 assignmentNodes: expected.assignmentNodes, work,
-                native: summary(nativeRows), wasm: summary(wasmRows), http: httpRows.length ? summary(httpRows) : undefined });
+                native: summary(nativeRows), wasm: summary(wasmRows), http: httpRows.length ? summary(httpRows) : undefined,
+                raw: values.input ? { native: nativeRows, wasm: wasmRows, http: httpRows } : undefined });
         }
-        console.log(JSON.stringify({ samples, warmup, browser: browser.version(),
-            platform: platform(), release: release(), cpu: cpus()[0]?.model, nativeInitMs, workerInit, httpPing, results }, null, 2));
+        const report = JSON.stringify({ samples, warmup, browser: browser.version(),
+            platform: platform(), release: release(), cpu: cpus()[0]?.model, nativeInitMs, workerInit, httpPing, results }, null, 2);
+        if (values.output) await writeFile(values.output, report);
+        else console.log(report);
     } finally {
         native.close();
         await browser?.close();
