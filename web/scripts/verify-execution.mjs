@@ -10,6 +10,7 @@ import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
 import { browserHost } from './execution-hosts.mjs';
 import { jointExample } from './verify-joint.mjs';
+import { multiPartyExample } from './verify-multi-party.mjs';
 import { opponentExample } from './verify-opponents.mjs';
 import { boundaryExample } from './verify-boundaries.mjs';
 import { verifyJointUi } from './verify-joint-ui.mjs';
@@ -41,8 +42,9 @@ const requests = [
     { ...analysis, op: 'analyze_conditions', mode: 'exact' },
     { ...analysis, op: 'analyze_conditions', mode: 'seed', budget: { maxNodes: 30 } },
     inverse, gear, party, { op: 'import_outerplane', ...gear.inventory, includeInventory: true },
-    await jointExample(), opponentExample, boundaryExample('ap'),
-    { ...fallback, mode: 'seed' }, { ...fallback, mode: 'exact' }, ...await sharedTurnBudgetRequests(), ...breakSettlementRequests()
+    await jointExample(), await multiPartyExample(), opponentExample, boundaryExample('ap'),
+    { ...fallback, mode: 'seed' }, { ...fallback, mode: 'exact' },
+    ...await sharedTurnBudgetRequests(), ...breakSettlementRequests()
 ];
 const configuration = process.env.BATTLELAB_CONFIGURATION ?? 'Debug';
 const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true, configuration);

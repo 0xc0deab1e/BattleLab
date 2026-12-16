@@ -179,6 +179,14 @@ module internal GearProtocol =
             List.zip slots choices |> array (fun (((actor, owner, slot), _), choice) ->
                 obj ["characterId",str (string owner); "slot",str slot; "itemId",optional (string >> str) choice
                      if joint then "actorId",str actor])
+        let equipmentIds choices =
+            let activeOwners = actors |> List.map (snd >> _.Id) |> Set.ofList
+            seq {
+                for row in account.Items.Values do
+                    if row.Kind = ItemKind.Equipment && row.EquippedTo.HasValue
+                       && activeOwners.Contains row.EquippedTo.Value && not (initial.ContainsKey row.Id) then yield row.Id
+                yield! List.choose id choices
+            } |> Set.ofSeq
         let compose account =
             actors |> List.fold (fun result (actor, character) ->
                 result |> Result.bind (fun (configured, statInputs, unsupported) ->
@@ -275,10 +283,10 @@ module internal GearProtocol =
                       result.SuccessLowerBound = result.SuccessUpperBound
                   | ("success_probability", _), _ -> false
                   | _ -> true)
-        version, total, visited, assignments, baseline, projectAssignment, placement, evaluate, determinate
+        version, total, visited, assignments, baseline, projectAssignment, placement, equipmentIds, evaluate, determinate
 
     let run engine (scenario: Scenario) (request: JsonObject) =
-        let version, total, visited, assignments, baseline, projectAssignment, _, evaluate, determinate = prepare false (readInventory request) scenario request["actors"] request
+        let version, total, visited, assignments, baseline, projectAssignment, _, _, evaluate, determinate = prepare false (readInventory request) scenario request["actors"] request
         let summary = AnalysisProtocol.summarizeEvidence request
         let maxCombinations =
             match request["budget"] with

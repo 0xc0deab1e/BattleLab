@@ -376,7 +376,7 @@ type RuntimeSession() =
                 if isNull json || json.Length > OuterplaneImport.maxRequestChars then fail "request_limit" "Request exceeds the JSON limit."
                 let request = JsonNode.Parse(json) |> asObject
                 let operation = text "op" request
-                if operation <> "import_outerplane" && operation <> "optimize_gear" && operation <> "optimize_joint" && json.Length > 2000000 then
+                if not (List.contains operation ["import_outerplane"; "optimize_gear"; "optimize_joint"; "optimize_multi_party"]) && json.Length > 2000000 then
                     fail "request_limit" "Request exceeds the JSON limit."
                 let data =
                     match operation with
@@ -396,6 +396,16 @@ type RuntimeSession() =
                             | :? OverflowException -> fail "import_error" "Import values exceed the supported numeric range.")
                     | "catalog" -> measure "catalogMs" (fun () -> documents request |> Dsl.loadCatalog |> compile |> Projection.catalog)
                     | "analyze_turn_order" -> measure "analysisMs" (fun () -> analyze request)
+                    | "optimize_multi_party" ->
+                        measure "analysisMs" (fun () ->
+                            let evaluate (battle: JsonObject) =
+                                let scenario, assemble = documents battle |> Dsl.prepareParty |> compile
+                                JointProtocol.runWithResources engineVersion validateDepth (checkScenario scenario) assemble battle
+                            try MultiPartyProtocol.run engineVersion evaluate request
+                            with
+                            | AnalysisProtocolError message -> fail "invalid_analysis" message
+                            | :? ArgumentException as error -> fail "import_error" error.Message
+                            | :? OverflowException as error -> fail "import_error" error.Message)
                     | "optimize_joint" ->
                         let scenario, assemble = measure "parseMs" (fun () -> documents request |> Dsl.prepareParty |> compile)
                         let scenario = checkScenario scenario

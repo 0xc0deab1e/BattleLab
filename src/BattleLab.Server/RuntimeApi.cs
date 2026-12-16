@@ -37,7 +37,7 @@ internal static class RuntimeApi
     private const long StandardBytes = 2_000_000;
     internal static readonly string[] Stateless = ["ping", "validate", "catalog", "batch", "analyze_turn_order",
         "analyze_prefix", "diagnose_analysis", "analyze_conditions", "inverse_search", "optimize_gear", "optimize_party", "import_outerplane",
-        "optimize_joint", "evaluate_opponents", "find_battle_boundaries"];
+        "optimize_joint", "optimize_multi_party", "evaluate_opponents", "find_battle_boundaries"];
     private static readonly string[] Stateful = ["prepare", "advance", "submit", "inspect", "release"];
 
     public static void Map(WebApplication app)
@@ -85,7 +85,7 @@ internal static class RuntimeApi
         Func<(SessionStore.Lease? Lease, int Error)>? acquire)
     {
         if (!context.Request.HasJsonContentType()) return Problem(415);
-        var bytes = operation is "import_outerplane" or "optimize_gear" or "optimize_joint" ? ImportBytes : StandardBytes;
+        var bytes = operation is "import_outerplane" or "optimize_gear" or "optimize_joint" or "optimize_multi_party" ? ImportBytes : StandardBytes;
         if (context.Request.ContentLength > bytes) return Problem(413);
         if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             limit.MaxRequestBodySize = bytes;
