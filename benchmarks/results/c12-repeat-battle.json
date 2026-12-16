@@ -1,0 +1,782 @@
+{
+  "countComposition": {
+    "estimated": 48,
+    "observed": 48,
+    "period": 1,
+    "prefix": 1
+  },
+  "environment": ".NET 11.0.0 Microsoft Windows 10.0.19045",
+  "exact": [
+    {
+      "attempts": 36,
+      "distribution": [
+        [
+          "0",
+          "{ numerator = 1\n  denominator = 8 }"
+        ],
+        [
+          "1",
+          "{ numerator = 3\n  denominator = 8 }"
+        ],
+        [
+          "2",
+          "{ numerator = 3\n  denominator = 8 }"
+        ],
+        [
+          "3",
+          "{ numerator = 1\n  denominator = 8 }"
+        ]
+      ],
+      "splits": 7,
+      "success": "{ numerator = 1\n  denominator = 1 }",
+      "unexplored": "{ numerator = 0\n  denominator = 1 }"
+    },
+    {
+      "attempts": 12,
+      "distribution": [],
+      "splits": 1,
+      "success": "{ numerator = 0\n  denominator = 1 }",
+      "unexplored": "{ numerator = 1\n  denominator = 1 }"
+    }
+  ],
+  "inputs": [
+    {
+      "allHashCollisions": [
+        {
+          "bytes": 3985648,
+          "milliseconds": 10.182
+        },
+        {
+          "bytes": 3985648,
+          "milliseconds": 9.984
+        },
+        {
+          "bytes": 3985648,
+          "milliseconds": 11.5145
+        },
+        {
+          "bytes": 3985648,
+          "milliseconds": 11.2797
+        },
+        {
+          "bytes": 3985648,
+          "milliseconds": 10.7099
+        },
+        {
+          "bytes": 3985648,
+          "milliseconds": 10.9599
+        },
+        {
+          "bytes": 3985648,
+          "milliseconds": 11.0669
+        }
+      ],
+      "baseline": [
+        {
+          "bytes": 1573688,
+          "milliseconds": 4.8837
+        },
+        {
+          "bytes": 1573688,
+          "milliseconds": 5.1071
+        },
+        {
+          "bytes": 1573688,
+          "milliseconds": 4.7887
+        },
+        {
+          "bytes": 1573688,
+          "milliseconds": 4.3004
+        },
+        {
+          "bytes": 1573688,
+          "milliseconds": 4.4784
+        },
+        {
+          "bytes": 1573688,
+          "milliseconds": 4.4243
+        },
+        {
+          "bytes": 1573688,
+          "milliseconds": 10.8292
+        }
+      ],
+      "collisionsChecked": 49,
+      "ending": "turn_limit",
+      "events": 386,
+      "exactRepeats": 0,
+      "examples": [
+        {
+          "drawsElapsed": "0",
+          "first": 1,
+          "later": 2,
+          "sameFullState": false,
+          "turnsElapsed": 1
+        },
+        {
+          "drawsElapsed": "0",
+          "first": 1,
+          "later": 3,
+          "sameFullState": false,
+          "turnsElapsed": 2
+        },
+        {
+          "drawsElapsed": "0",
+          "first": 1,
+          "later": 4,
+          "sameFullState": false,
+          "turnsElapsed": 3
+        },
+        {
+          "drawsElapsed": "0",
+          "first": 1,
+          "later": 5,
+          "sameFullState": false,
+          "turnsElapsed": 4
+        }
+      ],
+      "label": "short",
+      "projected": [
+        {
+          "bytes": 68384,
+          "milliseconds": 0.2033
+        },
+        {
+          "bytes": 68384,
+          "milliseconds": 0.211
+        },
+        {
+          "bytes": 68384,
+          "milliseconds": 0.2033
+        },
+        {
+          "bytes": 68384,
+          "milliseconds": 0.206
+        },
+        {
+          "bytes": 68384,
+          "milliseconds": 0.1997
+        },
+        {
+          "bytes": 68384,
+          "milliseconds": 0.202
+        },
+        {
+          "bytes": 68384,
+          "milliseconds": 0.1996
+        }
+      ],
+      "projectedRepeats": 47,
+      "snapshots": 49,
+      "structural": [
+        {
+          "bytes": 339560,
+          "milliseconds": 0.6983
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 0.6998
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 0.7169
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 0.6839
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 0.6744
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 0.6873
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 0.6879
+        }
+      ]
+    },
+    {
+      "allHashCollisions": [
+        {
+          "bytes": 14192080,
+          "milliseconds": 41.5979
+        },
+        {
+          "bytes": 14192080,
+          "milliseconds": 41.8085
+        },
+        {
+          "bytes": 14192080,
+          "milliseconds": 40.8973
+        },
+        {
+          "bytes": 14192080,
+          "milliseconds": 39.0763
+        },
+        {
+          "bytes": 14192080,
+          "milliseconds": 38.8559
+        },
+        {
+          "bytes": 14192080,
+          "milliseconds": 39.2342
+        },
+        {
+          "bytes": 14192080,
+          "milliseconds": 39.6416
+        }
+      ],
+      "baseline": [
+        {
+          "bytes": 2788232,
+          "milliseconds": 44.8184
+        },
+        {
+          "bytes": 2788232,
+          "milliseconds": 7.058
+        },
+        {
+          "bytes": 2788232,
+          "milliseconds": 6.9327
+        },
+        {
+          "bytes": 2788232,
+          "milliseconds": 7.1959
+        },
+        {
+          "bytes": 2788232,
+          "milliseconds": 8.2202
+        },
+        {
+          "bytes": 2788232,
+          "milliseconds": 7.1925
+        },
+        {
+          "bytes": 2788232,
+          "milliseconds": 7.8235
+        }
+      ],
+      "collisionsChecked": 97,
+      "ending": "turn_limit",
+      "events": 770,
+      "exactRepeats": 0,
+      "examples": [
+        {
+          "drawsElapsed": "0",
+          "first": 1,
+          "later": 15,
+          "sameFullState": false,
+          "turnsElapsed": 14
+        },
+        {
+          "drawsElapsed": "0",
+          "first": 2,
+          "later": 16,
+          "sameFullState": false,
+          "turnsElapsed": 14
+        },
+        {
+          "drawsElapsed": "0",
+          "first": 3,
+          "later": 17,
+          "sameFullState": false,
+          "turnsElapsed": 14
+        },
+        {
+          "drawsElapsed": "0",
+          "first": 4,
+          "later": 18,
+          "sameFullState": false,
+          "turnsElapsed": 14
+        }
+      ],
+      "label": "long",
+      "projected": [
+        {
+          "bytes": 139376,
+          "milliseconds": 0.5767
+        },
+        {
+          "bytes": 139376,
+          "milliseconds": 0.563
+        },
+        {
+          "bytes": 139376,
+          "milliseconds": 0.4011
+        },
+        {
+          "bytes": 139376,
+          "milliseconds": 0.4053
+        },
+        {
+          "bytes": 139376,
+          "milliseconds": 0.4105
+        },
+        {
+          "bytes": 139376,
+          "milliseconds": 0.4039
+        },
+        {
+          "bytes": 139376,
+          "milliseconds": 0.4083
+        }
+      ],
+      "projectedRepeats": 82,
+      "snapshots": 97,
+      "structural": [
+        {
+          "bytes": 680840,
+          "milliseconds": 1.5207
+        },
+        {
+          "bytes": 680840,
+          "milliseconds": 1.5169
+        },
+        {
+          "bytes": 680840,
+          "milliseconds": 1.5567
+        },
+        {
+          "bytes": 680840,
+          "milliseconds": 1.5053
+        },
+        {
+          "bytes": 680840,
+          "milliseconds": 14.4172
+        },
+        {
+          "bytes": 680840,
+          "milliseconds": 1.4007
+        },
+        {
+          "bytes": 680840,
+          "milliseconds": 1.6388
+        }
+      ]
+    },
+    {
+      "allHashCollisions": [
+        {
+          "bytes": 11483440,
+          "milliseconds": 33.8259
+        },
+        {
+          "bytes": 11483440,
+          "milliseconds": 33.9343
+        },
+        {
+          "bytes": 11483440,
+          "milliseconds": 33.7189
+        },
+        {
+          "bytes": 11483440,
+          "milliseconds": 34.5108
+        },
+        {
+          "bytes": 11483440,
+          "milliseconds": 34.5631
+        },
+        {
+          "bytes": 11483440,
+          "milliseconds": 33.623
+        },
+        {
+          "bytes": 11483440,
+          "milliseconds": 34.6595
+        }
+      ],
+      "baseline": [
+        {
+          "bytes": 3276240,
+          "milliseconds": 8.9409
+        },
+        {
+          "bytes": 3276240,
+          "milliseconds": 9.7485
+        },
+        {
+          "bytes": 3276240,
+          "milliseconds": 8.1214
+        },
+        {
+          "bytes": 3276240,
+          "milliseconds": 10.3143
+        },
+        {
+          "bytes": 3276240,
+          "milliseconds": 12.679
+        },
+        {
+          "bytes": 3276240,
+          "milliseconds": 7.851
+        },
+        {
+          "bytes": 3276240,
+          "milliseconds": 9.9529
+        }
+      ],
+      "collisionsChecked": 97,
+      "ending": "turn_limit",
+      "events": 866,
+      "exactRepeats": 0,
+      "examples": [],
+      "label": "no-repeat",
+      "projected": [
+        {
+          "bytes": 120032,
+          "milliseconds": 1.3529
+        },
+        {
+          "bytes": 120032,
+          "milliseconds": 0.9813
+        },
+        {
+          "bytes": 120032,
+          "milliseconds": 0.4543
+        },
+        {
+          "bytes": 120032,
+          "milliseconds": 0.432
+        },
+        {
+          "bytes": 120032,
+          "milliseconds": 0.44
+        },
+        {
+          "bytes": 120032,
+          "milliseconds": 0.4592
+        },
+        {
+          "bytes": 120032,
+          "milliseconds": 0.4504
+        }
+      ],
+      "projectedRepeats": 0,
+      "snapshots": 97,
+      "structural": [
+        {
+          "bytes": 676520,
+          "milliseconds": 2.0007
+        },
+        {
+          "bytes": 676520,
+          "milliseconds": 2.2995
+        },
+        {
+          "bytes": 676520,
+          "milliseconds": 1.8204
+        },
+        {
+          "bytes": 676520,
+          "milliseconds": 1.801
+        },
+        {
+          "bytes": 676520,
+          "milliseconds": 4.3837
+        },
+        {
+          "bytes": 676520,
+          "milliseconds": 1.933
+        },
+        {
+          "bytes": 676520,
+          "milliseconds": 1.8377
+        }
+      ]
+    },
+    {
+      "allHashCollisions": [
+        {
+          "bytes": 2938288,
+          "milliseconds": 11.7305
+        },
+        {
+          "bytes": 2938288,
+          "milliseconds": 7.9875
+        },
+        {
+          "bytes": 2938288,
+          "milliseconds": 9.0708
+        },
+        {
+          "bytes": 2938288,
+          "milliseconds": 9.2034
+        },
+        {
+          "bytes": 2938288,
+          "milliseconds": 9.4248
+        },
+        {
+          "bytes": 2938288,
+          "milliseconds": 7.8928
+        },
+        {
+          "bytes": 2938288,
+          "milliseconds": 8.7112
+        }
+      ],
+      "baseline": [
+        {
+          "bytes": 1738592,
+          "milliseconds": 3.9037
+        },
+        {
+          "bytes": 1738592,
+          "milliseconds": 5.6357
+        },
+        {
+          "bytes": 1738592,
+          "milliseconds": 4.3381
+        },
+        {
+          "bytes": 1738592,
+          "milliseconds": 3.672
+        },
+        {
+          "bytes": 1738592,
+          "milliseconds": 3.6434
+        },
+        {
+          "bytes": 1738592,
+          "milliseconds": 6.1139
+        },
+        {
+          "bytes": 1738592,
+          "milliseconds": 3.6373
+        }
+      ],
+      "collisionsChecked": 49,
+      "ending": "turn_limit",
+      "events": 462,
+      "exactRepeats": 0,
+      "examples": [
+        {
+          "drawsElapsed": "1",
+          "first": 2,
+          "later": 3,
+          "sameFullState": false,
+          "turnsElapsed": 1
+        },
+        {
+          "drawsElapsed": "1",
+          "first": 5,
+          "later": 6,
+          "sameFullState": false,
+          "turnsElapsed": 1
+        },
+        {
+          "drawsElapsed": "1",
+          "first": 7,
+          "later": 8,
+          "sameFullState": false,
+          "turnsElapsed": 1
+        },
+        {
+          "drawsElapsed": "1",
+          "first": 11,
+          "later": 12,
+          "sameFullState": false,
+          "turnsElapsed": 1
+        }
+      ],
+      "label": "probability",
+      "projected": [
+        {
+          "bytes": 63024,
+          "milliseconds": 0.2143
+        },
+        {
+          "bytes": 63024,
+          "milliseconds": 0.2149
+        },
+        {
+          "bytes": 63024,
+          "milliseconds": 0.2131
+        },
+        {
+          "bytes": 63024,
+          "milliseconds": 0.219
+        },
+        {
+          "bytes": 63024,
+          "milliseconds": 0.2112
+        },
+        {
+          "bytes": 63024,
+          "milliseconds": 0.2123
+        },
+        {
+          "bytes": 63024,
+          "milliseconds": 0.2403
+        }
+      ],
+      "projectedRepeats": 20,
+      "snapshots": 49,
+      "structural": [
+        {
+          "bytes": 339560,
+          "milliseconds": 1.1599
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 1.1774
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 1.1392
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 1.1304
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 1.1493
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 1.1219
+        },
+        {
+          "bytes": 339560,
+          "milliseconds": 2.4231
+        }
+      ]
+    },
+    {
+      "allHashCollisions": [
+        {
+          "bytes": 7720,
+          "milliseconds": 0.0232
+        },
+        {
+          "bytes": 7720,
+          "milliseconds": 0.0229
+        },
+        {
+          "bytes": 7720,
+          "milliseconds": 0.0216
+        },
+        {
+          "bytes": 7720,
+          "milliseconds": 0.0209
+        },
+        {
+          "bytes": 7720,
+          "milliseconds": 0.022
+        },
+        {
+          "bytes": 7720,
+          "milliseconds": 0.0216
+        },
+        {
+          "bytes": 7720,
+          "milliseconds": 0.0216
+        }
+      ],
+      "baseline": [
+        {
+          "bytes": 1693240,
+          "milliseconds": 6.3254
+        },
+        {
+          "bytes": 1697152,
+          "milliseconds": 8.8615
+        },
+        {
+          "bytes": 1693240,
+          "milliseconds": 6.5775
+        },
+        {
+          "bytes": 1693240,
+          "milliseconds": 5.3326
+        },
+        {
+          "bytes": 1693240,
+          "milliseconds": 4.9038
+        },
+        {
+          "bytes": 1693240,
+          "milliseconds": 5.9732
+        },
+        {
+          "bytes": 1693240,
+          "milliseconds": 7.1176
+        }
+      ],
+      "collisionsChecked": 3,
+      "ending": "turn_limit",
+      "events": 63,
+      "exactRepeats": 0,
+      "examples": [],
+      "label": "ame-recipe",
+      "projected": [
+        {
+          "bytes": 5048,
+          "milliseconds": 0.0188
+        },
+        {
+          "bytes": 5048,
+          "milliseconds": 0.0178
+        },
+        {
+          "bytes": 5048,
+          "milliseconds": 0.0187
+        },
+        {
+          "bytes": 5048,
+          "milliseconds": 0.018
+        },
+        {
+          "bytes": 5048,
+          "milliseconds": 0.019
+        },
+        {
+          "bytes": 5048,
+          "milliseconds": 0.0184
+        },
+        {
+          "bytes": 5048,
+          "milliseconds": 0.0178
+        }
+      ],
+      "projectedRepeats": 0,
+      "snapshots": 3,
+      "structural": [
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1473
+        },
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1449
+        },
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1457
+        },
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1497
+        },
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1486
+        },
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1435
+        },
+        {
+          "bytes": 37392,
+          "milliseconds": 0.1437
+        }
+      ]
+    }
+  ],
+  "referenceMain": "e547d2f99860e117ea41072a35a9d5e418500e12"
+}
