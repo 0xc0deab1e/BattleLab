@@ -281,6 +281,318 @@ module internal AnalysisProtocol =
         let goals, constraints = readConditionsAndProofs request
         List.map fst goals, List.map fst constraints
 
+    let private policyChoice (choice: ActionChoice) =
+        Projection.obj ["skillId",Projection.str choice.SkillId; "burstLevel",Projection.intNode choice.BurstLevel
+                        "targets",Projection.array Projection.str choice.Targets]
+
+    let searchPolicy engineVersion definitions start prior (request: JsonObject) =
+        let unwrap = function Ok value -> value | Error message -> raise (AnalysisExecutionError message)
+        let scope =
+            let row = objectValue request["optimize"]
+            match optional "teamId" text row, optional "actorId" text row with
+            | Some team, None -> PolicyScope.Team team
+            | None, Some actor -> PolicyScope.Actor actor
+            | _ -> invalid "Specify one optimization teamId or actorId."
+        let teams =
+            match start with
+            | ExactStart.Scenario scenario ->
+                scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit.Input.Participant.Team) |> Map.ofList
+            | ExactStart.Decision decision -> decision.Action.State.Units |> Map.map (fun _ unit -> unit.Team)
+        let optimized actor =
+            match scope with
+            | PolicyScope.Team team -> teams[actor] = team
+            | PolicyScope.Actor id -> id = actor
+            | PolicyScope.Battle -> true
+        if teams |> Map.exists (fun actor _ -> optimized actor) |> not then invalid "Unknown optimization actor or team."
+        let defaultTeam =
+            match scope with
+            | PolicyScope.Team team -> team
+            | PolicyScope.Actor actor -> teams[actor]
+            | PolicyScope.Battle -> invalid "An optimization team or actor is required."
+        let team = optional "victoryTeam" text request |> Option.defaultValue defaultTeam
+        if teams |> Map.exists (fun _ value -> value = team) |> not then invalid "Unknown victoryTeam."
+        let goals, constraints =
+            if request["goals"] = null && request["constraints"] = null then [], []
+            elif request["goals"] = null then
+                [], rows "constraints" 0 16 request |> List.map (conditionAndProof >> fst)
+            else readConditionsAndProofs request |> fun (goals, constraints) -> List.map fst goals, List.map fst constraints
+        let goal history =
+            if goals.IsEmpty then
+                (if Battle.outcome history.Path.FinalState = Victory team then Verdict.Yes else Verdict.No), None
+            else assessAll goals history, None
+        let eligible = assessAll constraints
+        let readChoice node =
+            let row = objectValue node
+            let targets =
+                rows "targets" 0 32 row |> List.map (function
+                    | :? JsonValue as item ->
+                        match item.TryGetValue<string>() with
+                        | true, id when Map.containsKey id teams -> id
+                        | _ -> invalid "Unknown action target."
+                    | _ -> invalid "Expected action target ID.")
+            { SkillId = text "skillId" row
+              BurstLevel = optional "burstLevel" (integer 0 3) row |> Option.defaultValue 0
+              Targets = targets }
+        let priority node =
+            let row = objectValue node
+            let rules =
+                rows "actions" 0 64 row |> List.map (fun node ->
+                    let action = objectValue node
+                    let actor = optional "actorId" text action
+                    if actor |> Option.exists (fun id -> not (Map.containsKey id teams)) then invalid "Unknown policy actor."
+                    actor, readChoice node)
+            let fallback = optional "otherwise" text row |> Option.defaultValue "first_legal"
+            if fallback <> "first_legal" && fallback <> "reject" then invalid "Unknown priority policy fallback."
+            fun (context: PolicyContext) ->
+                rules |> List.tryPick (fun (actor, choice) ->
+                    if Option.forall ((=) context.Turn.ActorId) actor && Seq.contains choice context.Choices then Some choice
+                    else None)
+                |> Option.orElseWith (fun () -> if fallback = "first_legal" then Seq.tryHead context.Choices else None)
+        let baseline = priority request["baseline"]
+        let other = priority request["opponent"]
+        let cap node key lower upper fallback = optional key (integer lower upper) node |> Option.defaultValue fallback
+        let settings =
+            let choiceLimit =
+                { Scope = PolicyScope.Battle
+                  Policy = ActionPolicy.Dynamic(fun context ->
+                      let count (option: SkillOption) =
+                          if not option.Available then 0I
+                          else
+                              let size = option.EligibleTargets.Length
+                              let arrangements length =
+                                  [size - length + 1 .. size] |> List.fold (fun total n -> total * bigint n) 1I
+                              match option.Policy with
+                              | NoInput -> 1I
+                              | SelectTargets(_, length) -> if length > size then 0I else arrangements length
+                              | Unrestricted -> [0 .. size] |> List.sumBy arrangements
+                              | IfTargets _ -> invalidOp "Expected a resolved target policy."
+                      if List.sumBy count context.Options > 5000I then
+                          invalid "Policy search supports at most 5,000 legal choices at a decision."
+                      ActionPolicy.Exhaustive) }
+            let policies =
+                if request["allowedActions"] = null then []
+                else
+                    let filters =
+                        rows "allowedActions" 1 64 request |> List.map (fun node ->
+                            let row = objectValue node
+                            let actor = optional "actorId" text row
+                            let skill = optional "skillId" text row
+                            let burst = optional "burstLevel" (integer 0 3) row
+                            let target = optional "targetId" text row
+                            if actor |> Option.exists (fun id -> not (Map.containsKey id teams) || not (optimized id)) then
+                                invalid "Unknown or non-optimized allowedActions actor."
+                            if target |> Option.exists (fun id -> not (Map.containsKey id teams)) then invalid "Unknown allowedActions target."
+                            actor, skill, burst, target)
+                    [{ Scope = scope
+                       Policy = ActionPolicy.Dynamic(fun context ->
+                           ActionPolicy.Filtered(fun choice ->
+                               filters |> List.exists (fun (actor, skill, burst, target) ->
+                                   Option.forall ((=) context.Turn.ActorId) actor &&
+                                   Option.forall ((=) choice.SkillId) skill &&
+                                   Option.forall ((=) choice.BurstLevel) burst &&
+                                   Option.forall (fun id -> List.contains id choice.Targets) target))) }]
+            { SearchSettings.Default with PriorHistory = prior; Policies = choiceLimit :: policies }
+        let horizon = objectValue request["horizon"]
+        let depth = integer 1 250 "maxDepth" horizon
+        let limits budget maximum = { MaxDepth = depth; MaxNodes = Some(cap budget "maxNodes" 1 maximum (min maximum 1000)) }
+        let exactLimits budget =
+            { MaxAttempts = Some(cap budget "maxAttempts" 1 5000 1000)
+              MaxSplits = Some(cap budget "maxSplits" 0 1024 128) }
+        let seedSet key row =
+            let seeds =
+                rows key 1 32 row |> List.map (function
+                    | :? JsonValue as value ->
+                        match value.TryGetValue<string>() with
+                        | true, raw ->
+                            match UInt64.TryParse(raw, Globalization.NumberStyles.None, Globalization.CultureInfo.InvariantCulture) with
+                            | true, seed -> seed
+                            | _ -> invalid "Invalid unsigned 64-bit seed."
+                        | _ -> invalid "Seed must be a string."
+                    | _ -> invalid "Seed must be a string.")
+            if List.distinct seeds <> seeds then invalid "Seeds must be distinct."
+            seeds
+        let verify = objectValue request["verification"]
+        let verificationMode = text "mode" verify
+        let verificationSeeds = if verificationMode = "seed" then seedSet "seeds" verify else []
+        let configured : Constraint =
+            { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
+        let choose selector (context: PolicyContext) = if optimized context.Turn.ActorId then selector context else other context
+        let key (state: BattleState) (turn: BattleTurn) =
+            let view = Projection.state definitions 0UL 0 state :?> JsonObject
+            view.Remove("drawCount") |> ignore
+            let payload = turn.ActorId + "\n" + string turn.Source + "\n" + view.ToJsonString()
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes payload)
+            |> Convert.ToHexString
+        let one, zero = Rational.ofInt 1, Rational.ofInt 0
+        let ratio n total = Rational.tryCreate (bigint (n: int)) (bigint (total: int)) |> Option.get
+        let r = Projection.rational
+        let count value = Projection.str (string value)
+        let compareRate (a: Rational) (b: Rational) =
+            compare (a.Numerator * b.Denominator) (b.Numerator * a.Denominator)
+        let actions (values: seq<SearchAction>) =
+            Projection.array (fun (action: SearchAction) ->
+                Projection.obj ["actorId",Projection.str action.ActorId; "action",policyChoice action.Choice]) values
+        let exactWork (report: ExactReport) =
+            Projection.obj ["attempts",count report.Attempts; "splits",count report.Splits; "choiceNodes",count report.ChoiceNodes
+                            "depthReached",Projection.intNode report.MaxDepthReached
+                            "attemptLimitReached",Projection.flag report.AttemptLimitReached
+                            "nodeLimitReached",Projection.flag report.NodeLimitReached
+                            "splitLimitReached",Projection.flag report.SplitLimitReached]
+        let exactExamples (report: ExactReport) =
+            report.Leaves
+            |> Seq.filter (fun leaf -> match leaf.Disposition with ExactDisposition.Succeeded _ -> false | _ -> true)
+            |> Seq.truncate 8
+            |> Projection.array (fun leaf ->
+                Projection.obj ["disposition",Projection.label leaf.Disposition; "mass",r leaf.Weight
+                                "actions",leaf.Route |> List.choose (function ExactStep.Action action -> Some action | _ -> None) |> actions
+                                "branch",Projection.array Projection.label leaf.Route])
+        let exact selector =
+            let report =
+                ExactAnalysis.runFrom eligible goal
+                    { Settings = settings; Mode = ExactMode.Single selector; Limits = limits verify 5000
+                      Budget = exactLimits verify; Goal = configured; Constraints = []; Metric = (fun _ -> 0m); RetainLeaves = true }
+                    start |> unwrap
+            let summary = report.Summary.Value
+            let result =
+                Projection.obj ["mode",Projection.str "exact"; "work",exactWork report; "success",r summary.Success
+                                "failure",r summary.Failure; "indeterminate",r summary.Indeterminate
+                                "policyRejected",r summary.PolicyRejected; "constraintExcluded",r summary.ConstraintExcluded
+                                "unexplored",r summary.Unexplored; "error",r summary.Error
+                                "lower",r summary.SuccessLowerBound; "upper",r summary.SuccessUpperBound
+                                "counterexamples",exactExamples report]
+            result, summary.SuccessLowerBound, summary.PolicyRejected = zero && summary.Error = zero
+        let seed seeds budget selector =
+            let scenario =
+                match start with
+                | ExactStart.Scenario scenario -> scenario
+                | _ -> invalid "Seed evaluation requires an initial scenario. Use exact at an observed decision."
+            let report =
+                SeedAnalysis.runWithEligibility eligible goal
+                    { Seeds = SeedSet.Explicit seeds; MaxSeeds = None; Mode = SeedMode.Single selector
+                      Policies = settings.Policies; Window = None; Limits = limits budget 512; Goal = configured; Constraints = []
+                      Objective = { Direction = OptimizationDirection.Maximize; Metric = (fun _ -> 0m) }; Quantiles = [] }
+                    scenario |> unwrap
+            let samples = report.Samples |> List.choose (fun sample -> Result.toOption sample.Evaluation)
+            let sum field = samples |> List.sumBy field
+            let total = report.Seeds.Length
+            let success = sum _.SuccessPaths
+            let unknown = sum _.IndeterminatePaths
+            let unexplored = report.Incomplete + report.UnrunSeeds.Length
+            let lower = ratio success total
+            let result =
+                Projection.obj ["mode",Projection.str "seed"; "success",r lower
+                                "failure",r (ratio (sum _.FailurePaths) total)
+                                "indeterminate",r (ratio unknown total)
+                                "constraintExcluded",r (ratio (sum _.IneligiblePaths) total)
+                                "policyRejected",r (ratio report.PolicyUnavailable total)
+                                "unexplored",r (ratio unexplored total); "error",r (ratio report.Errors total)
+                                "lower",r lower; "upper",r (ratio (success + unknown + unexplored + report.Errors) total)
+                                "work",Projection.obj ["seeds",Projection.intNode report.Samples.Length; "visitedNodes",count report.VisitedNodes]
+                                "counterexamples",report.Samples |> Seq.choose (fun sample ->
+                                    let example reason steps =
+                                        Some(Projection.obj ["seed",count sample.Seed; "disposition",Projection.str reason; "actions",actions steps])
+                                    match sample.Evaluation with
+                                    | Error error -> example (sprintf "%A" error) []
+                                    | Ok evaluation ->
+                                        match evaluation.Rejection, evaluation.Failure with
+                                        | Some path, _ -> example "policy_rejected" path.Actions
+                                        | _, Some path -> example "failure_or_constraint_excluded" path.Actions
+                                        | _ -> None) |> Seq.truncate 8 |> Projection.array id]
+            result, lower, false
+        let verifyPolicy =
+            match verificationMode with
+            | "exact" -> exact
+            | "seed" -> seed verificationSeeds verify
+            | _ -> invalid "Verification mode must be exact or seed."
+        let priorityPolicy (node: JsonNode) =
+            let node = objectValue node
+            let select = priority node
+            let policy = Projection.obj ["kind",Projection.str "priority"; "priority",node.DeepClone()]
+            select, policy
+        let observationPolicy (policy: JsonObject) =
+            if text "otherwise" policy <> "baseline" then invalid "Observation policies use the baseline fallback."
+            let rules =
+                rows "rules" 0 512 policy |> List.map (fun node ->
+                    let row = objectValue node
+                    let observed = text "observation" row
+                    if observed.Length <> 64 || observed |> Seq.exists (Uri.IsHexDigit >> not) then invalid "Invalid policy observation key."
+                    observed.ToUpperInvariant(), readChoice row["action"])
+            if List.distinctBy fst rules <> rules then invalid "Duplicate policy observation key."
+            let table = Map.ofList rules
+            let select (context: PolicyContext) =
+                match Map.tryFind (key context.State context.Turn) table with
+                | Some action when Seq.contains action context.Choices -> Some action
+                | _ -> baseline context
+            select, policy.DeepClone()
+        let search = objectValue request["search"]
+        let (selected, policy), searchResult, searchUpper =
+            match text "mode" search with
+            | "exact" ->
+                let report =
+                    Expectimax.runFrom eligible goal
+                        { Settings = settings; Optimize = scope; Other = other; Limits = limits search 5000
+                          Budget = exactLimits search; Goal = configured; Constraints = []; Purpose = ExpectimaxPurpose.GoalProbability }
+                        start |> unwrap
+                let grouped =
+                    Expectimax.selectedDecisions report |> Seq.filter _.Optimized
+                    |> Seq.groupBy (fun point -> key point.State point.Turn)
+                    |> Seq.map (fun (key, points) -> key, points |> Seq.map _.Selected |> Seq.distinct |> Seq.toList)
+                    |> Seq.toList
+                let consistent = grouped |> List.choose (function observed, [action] -> Some(observed, action) | _ -> None)
+                let rules = List.truncate 512 consistent
+                let policy =
+                    Projection.obj ["kind",Projection.str "observations"; "otherwise",Projection.str "baseline"
+                                    "rules",rules |> Projection.array (fun (observed, action) ->
+                                        Projection.obj ["observation",Projection.str observed; "action",policyChoice action])]
+                let upper = report.Root.Bounds.Upper |> Option.defaultValue one
+                let stats =
+                    Projection.obj ["mode",Projection.str "exact"; "work",exactWork report.Statistics
+                                    "lower",r (report.Root.Bounds.Lower |> Option.defaultValue zero); "upper",r upper
+                                    "explorationComplete",Projection.flag report.ExplorationComplete
+                                    "omittedObservationRules",Projection.intNode (grouped.Length - rules.Length)]
+                observationPolicy (objectValue policy), stats, upper
+            | "seed" ->
+                let seeds = seedSet "seeds" search
+                if verificationSeeds |> List.exists (fun value -> List.contains value seeds) then
+                    invalid "Candidate and verification seeds must be disjoint."
+                let candidates =
+                    (priorityPolicy request["baseline"]) :: (rows "candidates" 1 8 search |> List.map priorityPolicy)
+                let evaluated =
+                    candidates |> List.map (fun (select, policy) ->
+                        let statistics, lower, _ = seed seeds search (choose select)
+                        (select, policy), statistics, lower)
+                let winner =
+                    evaluated |> List.indexed |> List.reduce (fun ((_, (_, _, best)) as incumbent) ((_, (_, _, lower)) as trial) ->
+                        if compareRate lower best > 0 then trial else incumbent)
+                let index, (selected, _, _) = winner
+                let stats =
+                    Projection.obj ["mode",Projection.str "seed"; "selectedIndex",Projection.intNode index
+                                    "candidates",Projection.array (fun (_, statistics, _) -> statistics) evaluated]
+                selected, stats, one
+            | "replay" ->
+                let policy = objectValue search["policy"]
+                let select =
+                    match text "kind" policy with
+                    | "observations" -> observationPolicy policy
+                    | "priority" -> priorityPolicy policy["priority"]
+                    | _ -> invalid "Unknown replay policy kind."
+                select, Projection.obj ["mode",Projection.str "replay"], one
+            | _ -> invalid "Search mode must be exact, seed, or replay."
+        let openings = System.Collections.Generic.HashSet<SearchAction>()
+        let selectedReport, lower, valid =
+            verifyPolicy (fun context ->
+                let action = choose selected context
+                if List.isEmpty context.SinceStart.Actions then
+                    action |> Option.iter (fun choice -> openings.Add({ ActorId = context.Turn.ActorId; Choice = choice }) |> ignore)
+                action)
+        let baselineReport, _, _ = verifyPolicy (choose baseline)
+        let proven = valid && compareRate lower searchUpper >= 0
+        Projection.obj ["kind",Projection.str "policy_search"; "engine",Projection.str engineVersion
+                        "input",request.DeepClone(); "policy",policy
+                        "firstActions",openings |> Seq.sort |> actions
+                        "search",searchResult; "verification",selectedReport; "baseline",baselineReport
+                        "optimalityProven",Projection.flag proven; "optimalUpperBound",r searchUpper]
+
     let private prefixDecision goals constraints =
         let collect proofs =
             if List.forall Option.isSome proofs then Some(List.choose id proofs) else None

@@ -110,6 +110,20 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 
 5점 예산에서 속도의 검증된 인접 경계는 균등 0/1, 적응형 1/1이었다. AP에서는 두 방식 모두 1/7, 공격력에서는 모두 1/4이었다. AP에는 잔여 자원만 바뀐 인접 구간도 포함된다. 중간 점을 건너뛴 구간의 관찰 차이는 검출률 분자에서 제외했다.
 
+### 행동 정책 탐색
+
+`search_policy`는 `documents`의 전투 정의와 초기 편성·장비를 사용한다. `prefix`를 지정하면 문서의 Seed로 앞에서부터 해당 개수의 기록 행동을 복원한 뒤 다음 결정부터 분석한다. `search_policy_from_decision`은 같은 세션의 `decisionId`를 사용하며 핸들을 소비하지 않는다. HTTP Native에서는 각각 `POST /api/v1/execute/search_policy`와 `POST /api/v1/sessions/{id}/execute/search_policy_from_decision`을 사용한다. 기존 요청 크기, 문서·시나리오 제한, 동시 실행 슬롯이 적용된다.
+
+- `optimize`에 `actorId` 또는 `teamId`를 지정한다. `opponent`는 범위 밖 모든 결정에서, `baseline`은 비교 정책에서 사용한다. 두 정책 모두 `{ "actions": [...], "otherwise": "first_legal" }` 형태다. 각 항목에는 `skillId`, `targets`, 선택적 `actorId`와 `burstLevel`이 있다. 순서대로 적용 가능한 합법 행동 하나를 선택한다. `otherwise: "reject"`는 일치하는 행동이 없으면 정책을 거절한다.
+- `allowedActions`는 최적화 범위에서 사용할 허용 목록이다. 각 항목에서 명시한 `actorId`, `skillId`, `burstLevel`, `targetId`를 모두 만족해야 한다. `targetId`는 선택 대상 목록에 포함되어야 한다. Runtime은 한 결정에서 최대 5,000개의 합법 행동을 허용한다. 이 상한을 넘으면 요청 오류를 반환한다.
+- `horizon.maxDepth`는 시작점 이후 선택 횟수이며 1~250이다. 기본 목표는 해당 지평 안에서 최적화 팀의 승리다. `victoryTeam`을 지정하거나 `analyze_conditions`와 같은 형식의 `goals`와 `constraints`를 사용할 수 있다.
+- `search.mode: "exact"`는 Expectimax로 합법 선택과 확률 분기를 탐색한다. `search.mode: "seed"`는 기준 정책과 최대 8개의 `candidates`를 공통 Seed에서 평가하고, 관측 성공률이 가장 높은 정책을 선택한다. 동률이면 기준 정책과 입력 순서를 우선한다. 후보는 위 우선순위 행동 규칙 형식이다. 샘플 비교에서는 미래 난수나 Seed에 따른 개별 행동 목록을 정책으로 사용하지 않는다.
+- `verification.mode`는 `"exact"` 또는 `"seed"`다. 선택 정책과 기준 정책을 각각 같은 조건에서 평가한다. Exact의 `maxNodes`, `maxAttempts`, `maxSplits`는 각각 최대 5,000, 5,000, 1,024이며 기본값은 1,000, 1,000, 128이다. Seed의 `maxNodes`는 Seed마다 최대 512이며 생략 시 512다. `seeds`는 최대 32개의 서로 다른 UInt64 문자열이다. 두 단계에서 Seed를 사용하면 목록은 서로 겹칠 수 없다. 관측된 결정과 복원된 접두부 이후에는 Exact를 사용한다.
+
+`policy_search` 응답에서 `firstActions`는 검증이 실제로 만난 첫 결정의 선택들이다. Exact 탐색은 선택 분기의 관측별 규칙을 `policy.kind: "observations"`로 돌려준다. 관측 키는 행동자, 턴 종류, Seed 및 난수 소비 횟수를 제외한 Runtime 전투 상태 투영에 기반한다. 관측에 해당하는 합법 선택이 없거나 관측 키가 충돌하거나 반환 상한인 512개를 넘긴 규칙에는 기준 정책을 적용한다. Seed 탐색은 선택된 우선순위 정책을 반환한다. `search: { "mode": "replay", "policy": ... }`로 같은 입력에서 정책을 재평가할 수 있다. 현재 결정의 핸들은 세션에 종속된다. 세션 밖에서 재현하려면 행동을 문서에 기록하고 같은 Seed와 `prefix`를 사용한다.
+
+`verification`과 `baseline`은 성공, 실패, 미확정, 제약 제외, 정책 거절, 미탐색, 실행 오류를 모두 보존하며 최대 8개의 반례를 반환한다. Exact의 `lower`와 `upper`는 확률 질량 경계이고 Seed의 경계는 제공된 표본의 미확정분을 반영한다. `search.work` 및 각 검증의 `work`는 실행 단계별 계산량을 기록한다. Exact 탐색의 상한과 독립 Exact 검증의 하한이 만나고 검증 정책이 유효하면 `optimalityProven`이 참이다. 부분 탐색에서도 독립 검증으로 성공률 1에 도달하면 같은 판정을 내린다. 완전 탐색의 결과와 실제로 직렬화된 정책의 결과는 각각 `search`와 `verification`에서 확인할 수 있다.
+
 ### 행동 계획 일괄 실행
 
 ```json

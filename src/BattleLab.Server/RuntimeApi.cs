@@ -37,8 +37,8 @@ internal static class RuntimeApi
     private const long StandardBytes = 2_000_000;
     internal static readonly string[] Stateless = ["ping", "validate", "catalog", "batch", "analyze_turn_order",
         "analyze_prefix", "diagnose_analysis", "analyze_conditions", "inverse_search", "optimize_gear", "optimize_party", "import_outerplane",
-        "optimize_joint", "optimize_multi_party", "evaluate_opponents", "find_battle_boundaries"];
-    private static readonly string[] Stateful = ["prepare", "advance", "submit", "inspect", "release"];
+        "optimize_joint", "optimize_multi_party", "evaluate_opponents", "find_battle_boundaries", "search_policy"];
+    private static readonly string[] Stateful = ["prepare", "advance", "submit", "inspect", "release", "search_policy_from_decision"];
 
     public static void Map(WebApplication app)
     {

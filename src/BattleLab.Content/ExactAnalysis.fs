@@ -10,6 +10,11 @@ type ExactMode =
     | Single of (PolicyContext -> ActionChoice option)
     | AllChoices
 
+[<RequireQualifiedAccess>]
+type ExactStart =
+    | Scenario of Scenario
+    | Decision of SimulationDecision
+
 type ExactLimits =
     { MaxAttempts: int option
       MaxSplits: int option }
@@ -121,15 +126,21 @@ module ExactAnalysis =
 #if C05
             (research: C05Counter option)
 #endif
-            (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) scenario =
+            (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) start =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
             Error "Invalid exact search limits."
         else
-            let initial = Scenario.build { scenario with Seed = 0UL }
+            let initial =
+                match start with
+                | ExactStart.Scenario scenario -> Scenario.build { scenario with Seed = 0UL }
+                | ExactStart.Decision decision -> Ok decision.SettledSimulation
             let window = request.Settings.Window
-            let valid = initial |> Result.map (fun simulation -> SearchSemantics.validWindow simulation.State window)
+            let valid =
+                match start with
+                | ExactStart.Decision decision -> Ok(SearchSemantics.validWindow decision.Action.State window)
+                | _ -> initial |> Result.map (fun simulation -> SearchSemantics.validWindow simulation.State window)
             if valid = Ok false then Error "Invalid analysis window."
             else
                 let timer = Stopwatch.StartNew()
@@ -394,9 +405,21 @@ module ExactAnalysis =
 
                 let root = { Weight = one; Route = [] }
                 try
-                    match initial with
-                    | Error message -> record root (ExactDisposition.ExecutionError message) None
-                    | Ok entry ->
+                    match start, initial with
+                    | _, Error message -> record root (ExactDisposition.ExecutionError message) None
+                    | ExactStart.Decision decision, Ok simulation ->
+                        choiceNodes <- 1L
+                        push (Seq.singleton {
+                            Branch = root
+                            Execute = fun () ->
+                                let state = decision.Action.State
+                                let checkpoint =
+                                    { State = state; Time = state.Time; TurnsConsumed = state.TurnsConsumed
+                                      Choice = None; Depth = 0; Events = decision.Action.Events }
+                                if request.Limits.MaxDepth = 0 && window.IsNone then
+                                    finish root state 0 [] [checkpoint] PathEnd.DepthLimit
+                                else select root simulation decision 0 [] [] })
+                    | ExactStart.Scenario _, Ok entry ->
                         choiceNodes <- 1L
                         segment
 #if C05
@@ -459,12 +482,12 @@ module ExactAnalysis =
     let private traverse = traverseCore None
 
     let runC05Baseline proof (request: ExactRequest) scenario =
-        traverseCore None None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request scenario
+        traverseCore None None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request (ExactStart.Scenario scenario)
         |> Result.map (fun (report, stopped, _, _) -> report, stopped)
 
     let runC05 mode proof (request: ExactRequest) scenario =
         let counter = C05Counter mode
-        traverseCore (Some counter) None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request scenario
+        traverseCore (Some counter) None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request (ExactStart.Scenario scenario)
         |> Result.map (fun (report, stopped, _, _) ->
             report, stopped,
             {| ProgramEvaluations = counter.ProgramEvaluations; Operations = counter.Operations
@@ -474,7 +497,10 @@ module ExactAnalysis =
     let private traverse = traverseCore
 #endif
 
-    let runWithEligibility eligibility assess request scenario = traverse None None false eligibility assess request scenario |> Result.map (fun (report, _, _, _) -> report)
+    let runFrom eligibility assess request start =
+        traverse None None false eligibility assess request start |> Result.map (fun (report, _, _, _) -> report)
+
+    let runWithEligibility eligibility assess request scenario = runFrom eligibility assess request (ExactStart.Scenario scenario)
 
     let runAssessing assess request scenario = runWithEligibility (fun _ -> Verdict.Yes) assess request scenario
 
@@ -486,7 +512,7 @@ module ExactAnalysis =
             { Settings = { settings with Window = None }; Mode = ExactMode.Single select; Limits = limits; Budget = budget
               Goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
               Constraints = []; Metric = (fun _ -> 0m); RetainLeaves = false }
-        traverse None decide true eligibility assess request scenario
+        traverse None decide true eligibility assess request (ExactStart.Scenario scenario)
         |> Result.map (fun (report, stopped, turns, events) ->
             let result = report.Summary.Value
             {| Complete = result.IsComplete; Determinate = result.IsDeterminate
@@ -497,8 +523,8 @@ module ExactAnalysis =
                Attempts = report.Attempts; Splits = report.Splits; ChoiceNodes = report.ChoiceNodes
                SettledTurns = turns; SettledEvents = events |})
 
-    let internal observe observer request scenario =
-        traverse (Some observer) None false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
+    let internal observe observer eligibility assess request start =
+        traverse (Some observer) None false eligibility assess { request with Mode = ExactMode.AllChoices } start
         |> Result.map (fun (report, _, _, _) -> report)
 
     let internal sweepWithEligibility eligibility assess variables maxInputs request scenario =

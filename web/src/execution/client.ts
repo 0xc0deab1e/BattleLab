@@ -30,7 +30,7 @@ export interface ExecutionClient {
     close(): Promise<void>;
 }
 
-const sessionOperations = new Set<Request['op']>(['prepare', 'advance', 'submit', 'inspect', 'release']);
+const sessionOperations = new Set<Request['op']>(['prepare', 'advance', 'submit', 'inspect', 'release', 'search_policy_from_decision']);
 
 export class WasmExecutionClient implements ExecutionClient {
     readonly location = 'wasm' as const;

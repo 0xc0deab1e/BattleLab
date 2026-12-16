@@ -519,6 +519,70 @@ export type BattleBoundaryResult = z.infer<typeof boundaryResult>;
 
 type PlanAction = { actorId: string; skillId: string; targets: string[]; burstLevel?: number };
 
+const policyAction = z.object({ skillId: z.string(), targets: z.array(z.string()).max(32),
+    burstLevel: z.int().min(0).max(3).optional() });
+const priorityPolicy = z.object({
+    actions: z.array(policyAction.extend({ actorId: z.string().optional() })).max(64),
+    otherwise: z.enum(['first_legal', 'reject']).optional()
+});
+const replayPolicy = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('priority'), priority: priorityPolicy }),
+    z.object({ kind: z.literal('observations'), otherwise: z.literal('baseline'),
+        rules: z.array(z.object({ observation: z.string().regex(/^[0-9A-F]{64}$/), action: policyAction })).max(512) })
+]);
+const exactPolicyBudget = {
+    maxNodes: z.int().min(1).max(5000).optional(),
+    maxAttempts: z.int().min(1).max(5000).optional(),
+    maxSplits: z.int().min(0).max(1024).optional()
+};
+const seedPolicyBudget = { maxNodes: z.int().min(1).max(512).optional(), seeds: z.array(natural).min(1).max(32) };
+const policyOptions = z.object({
+    optimize: z.union([z.object({ teamId: z.string() }).strict(), z.object({ actorId: z.string() }).strict()]),
+    baseline: priorityPolicy, opponent: priorityPolicy, victoryTeam: z.string().optional(),
+    horizon: z.object({ maxDepth: z.int().min(1).max(250) }),
+    goals: z.array(namedCondition).min(1).max(16).optional(), constraints: z.array(namedCondition).max(16).optional(),
+    allowedActions: z.array(z.object({ actorId: z.string(), skillId: z.string(),
+        targetId: z.string(), burstLevel: z.int().min(0).max(3) }).partial()).min(1).max(64).optional(),
+    search: z.discriminatedUnion('mode', [
+        z.object({ mode: z.literal('exact'), ...exactPolicyBudget }),
+        z.object({ mode: z.literal('seed'), ...seedPolicyBudget, candidates: z.array(priorityPolicy).min(1).max(8) }),
+        z.object({ mode: z.literal('replay'), policy: replayPolicy })
+    ]),
+    verification: z.discriminatedUnion('mode', [
+        z.object({ mode: z.literal('exact'), ...exactPolicyBudget }),
+        z.object({ mode: z.literal('seed'), ...seedPolicyBudget })
+    ])
+});
+const policyRequest = z.discriminatedUnion('op', [
+    policyOptions.extend({ op: z.literal('search_policy'), documents: documentListSchema,
+        prefix: z.int().nonnegative().optional() }),
+    policyOptions.extend({ op: z.literal('search_policy_from_decision'), decisionId: handle })
+]);
+const policySelectedAction = z.object({ actorId: z.string(), action: policyAction });
+const exactPolicyWork = z.object({ attempts: natural, splits: natural, choiceNodes: natural, depthReached: z.int(),
+    attemptLimitReached: z.boolean(), nodeLimitReached: z.boolean(), splitLimitReached: z.boolean() });
+const policyMass = z.object({ success: rationalSchema, failure: rationalSchema, indeterminate: rationalSchema,
+    policyRejected: rationalSchema, constraintExcluded: rationalSchema, unexplored: rationalSchema, error: rationalSchema,
+    lower: rationalSchema, upper: rationalSchema });
+const exactPolicyEvaluation = policyMass.extend({ mode: z.literal('exact'), work: exactPolicyWork,
+    counterexamples: z.array(z.object({ disposition: z.string(), mass: rationalSchema, actions: z.array(policySelectedAction),
+        branch: z.array(z.string()) })) });
+const seedPolicyEvaluation = policyMass.extend({ mode: z.literal('seed'),
+    work: z.object({ seeds: z.int(), visitedNodes: natural }),
+    counterexamples: z.array(z.object({ disposition: z.string(), seed: natural, actions: z.array(policySelectedAction) })) });
+const policyEvaluation = z.discriminatedUnion('mode', [exactPolicyEvaluation, seedPolicyEvaluation]);
+export const policyResult = z.object({ kind: z.literal('policy_search'), engine: z.string(), input: policyRequest,
+    policy: replayPolicy, firstActions: z.array(policySelectedAction), verification: policyEvaluation, baseline: policyEvaluation,
+    search: z.discriminatedUnion('mode', [
+        z.object({ mode: z.literal('exact'), work: exactPolicyWork, lower: rationalSchema, upper: rationalSchema,
+            explorationComplete: z.boolean(), omittedObservationRules: z.int() }),
+        z.object({ mode: z.literal('seed'), selectedIndex: z.int(), candidates: z.array(seedPolicyEvaluation) }),
+        z.object({ mode: z.literal('replay') })
+    ]),
+    optimalityProven: z.boolean(), optimalUpperBound: rationalSchema });
+export type PolicySearchRequest = z.infer<typeof policyRequest>;
+export type PolicySearchResult = z.infer<typeof policyResult>;
+
 const dataSchema = z.discriminatedUnion('kind', [
     jointResult, multiPartyResult,
     catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult, planBatch,
@@ -526,7 +590,7 @@ const dataSchema = z.discriminatedUnion('kind', [
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
     opponentResult,
     z.object({ kind: z.literal('ready'), engine: z.string().optional() }),
-    boundaryResult,
+    boundaryResult, policyResult,
     z.object({ kind: z.literal('released') }),
     z.object({ kind: z.literal('validated'), seed: natural, turnLimit: z.int(), unitCount: z.int() }),
     z.object({ kind: z.enum(['decision', 'input_required']), decisionId: handle, state: stateSchema,
@@ -566,6 +630,7 @@ export type Request =
     | JointOptimizationRequest
     | z.infer<typeof diagnosticRequest>
     | BattleBoundaryRequest
+    | PolicySearchRequest
     | z.infer<typeof analyzeConditionsSchema>
     | { op: 'ping' }
     | { op: 'validate' | 'batch' | 'prepare' | 'catalog'; documents: Document[]; observe?: boolean }

@@ -276,7 +276,7 @@ module SeedAnalysis =
           VisitedNodes = evaluations |> List.sumBy (fun item -> bigint item.Statistics.VisitedNodes)
           Elapsed = clock.Elapsed }
 
-    let internal runWithEligibility eligibility assess request scenario =
+    let runWithEligibility eligibility assess request scenario =
         validate request |> Result.map (fun seeds -> runResolved eligibility assess seeds request scenario)
 
     let runAssessing assess request scenario =

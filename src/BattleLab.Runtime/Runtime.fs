@@ -449,6 +449,30 @@ type RuntimeSession() =
                             with
                             | AnalysisProtocolError message -> fail "invalid_analysis" message
                             | AnalysisExecutionError message -> fail "analysis_error" message)
+                    | "search_policy" | "search_policy_from_decision" ->
+                        let start, prior, definitions =
+                            if operation = "search_policy_from_decision" then
+                                match get (text "decisionId" request) with
+                                | DecisionValue(meta, decision) ->
+                                    ExactStart.Decision decision, SearchSettings.Default.PriorHistory, meta.Definitions
+                                | _ -> fail "invalid_handle" "A decision handle is required."
+                            else
+                                let scenario = measure "parseMs" (fun () -> load request)
+                                let definitions = (metadata None scenario).Definitions
+                                match request["prefix"] with
+                                | null -> ExactStart.Scenario scenario, SearchSettings.Default.PriorHistory, definitions
+                                | _ ->
+                                    let length =
+                                        try AnalysisProtocol.integer 0 scenario.Actions.Length "prefix" request
+                                        with AnalysisProtocolError message -> fail "invalid_analysis" message
+                                    match RecordedPlan.restoreDecision length scenario with
+                                    | Ok(decision, prior) -> ExactStart.Decision decision, prior, definitions
+                                    | Error message -> fail "recorded_plan_mismatch" message
+                        measure "analysisMs" (fun () ->
+                            try AnalysisProtocol.searchPolicy engineVersion definitions start prior request
+                            with
+                            | AnalysisProtocolError message -> fail "invalid_analysis" message
+                            | AnalysisExecutionError message -> fail "analysis_error" message)
                     | "diagnose_analysis" -> measure "analysisMs" (fun () -> diagnose request)
                     | "analyze_prefix" ->
                         let scenario = measure "parseMs" (fun () -> load request)
