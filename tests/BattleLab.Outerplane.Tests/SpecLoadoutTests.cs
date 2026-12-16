@@ -287,13 +287,49 @@ public sealed class SpecLoadoutTests
         Assert.That(invalid.Growth?.BattleReady, Is.False);
     }
 
-    private static StaticData OrdinaryTables(string passive = "known")
+    [Test]
+    public void BoundedEquipmentGrowthBatchKeepsOrderAndAssemblesJointLoadout()
+    {
+        var t = OrdinaryTables(twoPieces: true);
+        var snapshot = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, main: [11]), Fixture.Item(202, 202, 0, main: [11])]);
+        var first = new SpecGrowthEdit(201, new(1, null, false, []));
+        var second = new SpecGrowthEdit(202, new(2, null, false, []));
+        var bad = new SpecGrowthEdit(202, new(null, 5, false, []));
+        var result = SpecPreview.Compare(t, snapshot, 1, growthCandidates:
+            [new([first]), new([first, bad]), new([first, second])]);
+        var rows = result.GrowthCandidates!;
+        Assert.That(rows[0].Growth!.BattleReady, Is.True);
+        Assert.That(rows[1].Status, Is.EqualTo("RejectedByCheckedRules"));
+        Assert.That(rows[1].Stats, Is.Null);
+        Assert.That(rows[2].Growth!.BattleReady, Is.True);
+        var directly = Fixture.Account(t, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, xp: 100, main: [11]), Fixture.Item(202, 202, 0, xp: 200, main: [11])]);
+        Assert.That(rows[2].Stats, Is.EquivalentTo(BattleStatInput.FromAssembly(
+            StatAssembly.Compose(t, directly, 101), true)!.ToDslFields()));
+        Assert.That(snapshot.Items.Values.Select(item => item.Experience), Is.All.EqualTo(0));
+        Assert.Throws<ArgumentException>(() => SpecPreview.Compare(t, snapshot, 1,
+            growthCandidates: [new([first, first])]));
+        Assert.Throws<ArgumentException>(() => SpecPreview.Compare(t, snapshot, 1,
+            growthCandidates: Enumerable.Repeat(new SpecGrowthCandidate([first]), 33).ToArray()));
+    }
+
+    private static StaticData OrdinaryTables(string passive = "known", bool twoPieces = false)
     {
         var files = Fixture.Input();
         files["equipment.json"] = """{"201":{"slot":"weapon","grade":"unique","star":6}}""";
         files["enhance.json"] = """{"reforge":{"countByStar":{"6":6}},""" +
             files["enhance.json"].TrimStart()[1..].Replace("\"weapon|test|5\":[0,100,200]",
                 "\"weapon|unique|6\":[0,100,200,300,400,500,600,700,800,900,1000]");
+        if (twoPieces)
+        {
+            files["equipment.json"] = files["equipment.json"][..^1] +
+                ""","202":{"slot":"accessory","grade":"unique","star":6}}""";
+            files["enhance.json"] = files["enhance.json"].Replace(
+                "\"weapon|unique|6\":[0,100,200,300,400,500,600,700,800,900,1000]",
+                "\"weapon|unique|6\":[0,100,200,300,400,500,600,700,800,900,1000]," +
+                "\"accessory|unique|6\":[0,100,200,300,400,500,600,700,800,900,1000]");
+        }
         files["options.json"] = """{"19":{"st":"ST_PIERCE","ap":"add","v":10},"20":{"st":"ST_DEF","ap":"add","v":2},"21":{"st":"ST_HP","ap":"add","v":5},""" +
             files["options.json"].TrimStart()[1..];
         files["stat-keys.json"] = """{"ST_PIERCE":{"add":{"key":"pen","percent":true}},"ST_DEF":{"add":{"key":"def"}},"ST_HP":{"add":{"key":"hp"}},""" +
