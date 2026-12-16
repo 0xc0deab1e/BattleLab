@@ -45,6 +45,41 @@ public sealed class ImportTests
         Assert.That(mageRank.TryGetProperty("enhancement", out _), Is.False);
     }
 
+    [TestCase(10005, 4, 0, 0)]
+    [TestCase(10105, 5, 0, 0)]
+    [TestCase(10205, 6, 0, 0)]
+    [TestCase(10205, 6, 900, 9)]
+    [TestCase(10205, 6, 1000, 10)]
+    public void TalismanImportMapsZeroExperienceWithoutInventingEnhancement(
+        int gearId, int stars, int experience, int expectedEnhancement)
+    {
+        var files = TalismanImportFiles();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[gearId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "ooparts", grade = "test", star = stars });
+        files["equipment.json"] = gear.ToJsonString();
+        // The public GV802 4/5-star unique curves have eleven zero thresholds.
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        if (stars < 6)
+            enhance["expCurves"]![$"ooparts|test|{stars}"] = JsonSerializer.SerializeToNode(new int[11]);
+        files["enhance.json"] = enhance.ToJsonString();
+        files["user_item.json"] = """{"ItemList":[]}""";
+        var baseline = ImportRows(files)[DeltaId];
+        files["user_item.json"] = JsonSerializer.Serialize(new
+        {
+            ItemList = new[] { Fixture.Item(301, gearId, 0, xp: experience) }
+        });
+
+        var row = ImportRows(files)[DeltaId];
+        var rank = row.GetProperty("equipmentRanks").GetProperty(Prophet);
+        Assert.That(Equipment(row), Is.EqualTo(new[] { Prophet }));
+        Assert.That(rank.GetProperty("stars").GetInt32(), Is.EqualTo(stars));
+        Assert.That(rank.GetProperty("enhancement").GetInt32(), Is.EqualTo(expectedEnhancement));
+        Assert.That(row.GetProperty("gear")[0].GetProperty("enhancement").GetInt32(), Is.EqualTo(expectedEnhancement));
+        Assert.That(row.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()));
+        int Power(JsonElement card) => card.GetProperty("displayPower").GetProperty("value").GetInt32();
+        Assert.That(Power(row) - Power(baseline), Is.EqualTo(100 * expectedEnhancement + 50 * stars));
+    }
+
     [TestCase(2000110, 0, 2000110, 9, "mystic-sage-ame-ee")]
     [TestCase(2000110, 0, 2000110, 10, "mystic-sage-ame-ee")]
     [TestCase(2000106, 0, 2000106, 10, "summer-knights-dream-ember-ee")]

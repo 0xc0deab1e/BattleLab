@@ -39,6 +39,16 @@ S1·S2·S3 및 초월 상시 패시브의 유효한 단계에 행이 없으면 �
 
 Import 응답의 선택 필드 `sharedEquipment`는 기존 `equipment` 목록에서 공통 전투 효과 정의가 필요한 ID를 식별한다. 빌더에서 해당 공통 장비 문서를 명시적으로 선택하거나 참가자의 **공통 장비 효과** 체크를 해제한다. 체크를 해제하면 생성 DSL에서 해당 장비 효과만 빠진다. Import가 이미 조립한 스탯, 장비 상세, 강화 정보는 유지된다. 기존 장비 게이트는 이전과 동일하게 처리한다. [빌더에서 문서 선택](SCENARIO_BUILDER_GUIDE.md#등록된-정의-사용)
 
+### D23: 0 경험치 탈리스만의 강화 매핑
+
+[Gear Solver 고정본](https://github.com/Sevih/gear-solver/tree/abbd3d93ac816b162ebfa28b929e51757c11aa44)의 스키마 2 / GV 1.11.802 / `9e04e03d6be5`에서 `equipment.json`의 예언가 탈리스만 `10005`(4성), `10105`(5성)는 `enhance.json`의 `ooparts|unique|4/5`를 참조한다. 두 곡선은 0으로 채워져 있다. 기존 Import에서 `Exp: 0`을 최고 충족 임계값으로 해석해 강화 단계가 **+10**으로 잘못 전달됐다. 같은 고정본의 `packages/core/src/parse.ts` `levelFromExp`는 경험치 0을 **+0**으로 처리한다.
+
+검증된 데이터와 같은 0 경험치 입력은 기본 단계로 전달한다. 원본 성급·장비 ID·스탯 효과는 유지하고, `equipmentRanks`, 장착 장비 표시, 전투력 추정의 강화 입력을 바로잡는다. 새 효과나 성장 가능 단계는 정의하지 않는다. 6성 곡선의 +0/+9/+10, 기존 강화 경험치 보정과 특이점 분기, 누락된 경험치의 미확인 처리는 그대로다. 기존 6성 +10 전용 탈리스만의 발동 범위도 변경하지 않는다. 화면 실측이 아닌 공개 Data와 기존 계산 경로의 대조다.
+
+재현: `dotnet test tests/BattleLab.Outerplane.Tests --filter FullyQualifiedName~TalismanImportMapsZeroExperience`. 합성 계정으로 실제 `import_outerplane` 호출을 사용하며 보정 전 4/5성 사례가 +10으로 실패했다. 고친 뒤 장비 후보의 별칭·성급·강화, 동일 조립 스탯, 전투력 추정의 강화 가산을 구분해 검사한다.
+
+[D18 바인딩](OUTERPLANE_D35_DATA_REFRESH.md#구조-기반-검토-매핑-후보-d18)과 [D30 근거](OUTERPLANE_D30_PUBLIC_EVIDENCE.md)를 재사용했다. Outerpedia GV802의 구조 감사에서 플레이어블 132개 원본 ID와 세 기본 슬롯·체인 등록, 탈리스만 15계열·82개 원본 ID를 확인했다. 고정 GV802→D30 최신 GV802의 guarded plan은 변경 파일/패치가 없다. 코어 융합 스노우 S2와 세이란 S3의 D30 원본 CT 불일치, 세트 전투 효과 미지원, 덤프에 없는 효과는 매핑 오류라고 판정하지 않았다. 산타 루나 피해 상한과 발동 규칙은 범위 밖이다.
+
 ## 검증
 
 합성 테스트는 외부 자료 없이 실행한다.
