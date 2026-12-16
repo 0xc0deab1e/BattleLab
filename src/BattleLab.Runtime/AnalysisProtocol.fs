@@ -104,17 +104,26 @@ module internal AnalysisProtocol =
         | null -> EventRange.ThroughCheckpoint, []
         | node ->
             let row = objectValue node
+            let fallback () =
+                match optional "fallback" text row with
+                | None -> false
+                | Some "battle_end" -> true
+                | Some _ -> invalid "Unknown analysis event range fallback."
             match text "kind" row with
             | "through_checkpoint" -> EventRange.ThroughCheckpoint, []
             | "before" ->
                 let anchor = occurrence row["anchor"]
-                EventRange.Before anchor, [anchor.Pattern]
+                let interval = if fallback () then EventRange.BeforeOrBattleEnd anchor else EventRange.Before anchor
+                interval, [anchor.Pattern]
             | "after" ->
                 let anchor = occurrence row["anchor"]
                 EventRange.After anchor, [anchor.Pattern]
             | "between" ->
                 let first, last = occurrence row["first"], occurrence row["last"]
-                EventRange.Between(first, last), [first.Pattern; last.Pattern]
+                let interval =
+                    if fallback () then EventRange.BetweenOrBattleEnd(first, last)
+                    else EventRange.Between(first, last)
+                interval, [first.Pattern; last.Pattern]
             | _ -> invalid "Unknown analysis event range."
 
     let private stat = function

@@ -35,10 +35,10 @@ function skillRows(input: Decision | undefined) {
 }
 
 function SkillCell({ row, choice, onSelect }: { row: Skill; choice: Choice; onSelect: (row: Skill) => void }) {
-    const skillName = row.name ?? row.skillId;
+    const skillName = row.name ?? (row.skillId === 'outerplane-pve-chain-open' ? '체인 공격' : row.skillId);
     const name = row.burstLevel ? `${skillName} · 버스트 ${row.burstLevel} · AP ${row.apCost}` : skillName;
     const status = row.reason ? unavailable[row.reason] : '사용 가능';
-    const description = [`AP ${row.apCost}`, row.cooldown ? `남은 쿨타임 ${row.cooldown}턴` : '', status].filter(Boolean).join(' · ');
+    const description = [row.cpCost ? `CP ${row.cpCost}` : `AP ${row.apCost}`, row.cooldown ? `남은 쿨타임 ${row.cooldown}턴` : '', status].filter(Boolean).join(' · ');
     const shortStatus = row.reason === 'locked' ? '잠김' : row.reason === 'targets' ? '대상 없음' : status;
     return <label className="skill-cell" data-burst={row.burstLevel > 0}
         data-active={choice.skillId === row.skillId && choice.burstLevel === row.burstLevel}
@@ -48,7 +48,7 @@ function SkillCell({ row, choice, onSelect }: { row: Skill; choice: Choice; onSe
             disabled={!row.available} onChange={() => onSelect(row)}/>
         <span className="skill-cell-text">
             <strong>{row.burstLevel ? `B${row.burstLevel}` : skillName}</strong>
-            <small>{row.burstLevel > 0 && `AP ${row.apCost}`}
+            <small>{row.cpCost ? `CP ${row.cpCost} · ` : row.burstLevel > 0 && `AP ${row.apCost}`}
                 {row.cooldown > 0 ? `${row.burstLevel ? ' · ' : ''}CT ${row.cooldown}`
                     : row.reason ? `${row.burstLevel ? ' · ' : ''}${shortStatus}`
                     : !row.burstLevel && status}</small>
@@ -56,9 +56,9 @@ function SkillCell({ row, choice, onSelect }: { row: Skill; choice: Choice; onSe
     </label>;
 }
 
-export function ActionChoices({ input, option, choice, busy, onChoose, onTarget, actorDisplayName }: {
+export function ActionChoices({ input, option, choice, busy, onChoose, onTarget, actorDisplayName, pvpResources }: {
     input?: Decision; option?: TargetOption; choice: Choice; busy: boolean;
-    onChoose: (choice: Choice) => void; onTarget: (id: string) => void; actorDisplayName: (id: string) => string | undefined;
+    onChoose: (choice: Choice) => void; onTarget: (id: string) => void; actorDisplayName: (id: string) => string | undefined; pvpResources?: boolean;
 }) {
     const [showExtraFor, setShowExtraFor] = useState<Decision>();
     const { rows, extra } = skillRows(input);
@@ -96,10 +96,10 @@ export function ActionChoices({ input, option, choice, busy, onChoose, onTarget,
                 {showExtra && <div id="extra-skill-list" className="skill-grid extra-skill-list">{extra.map(group => skillRow(group))}</div>}
             </div>
         </fieldset>
-        <div className="chain-options" role="group" aria-label="체인 공격">
+        {!pvpResources && !input?.presentation?.some(row => row.cpCost) && <div className="chain-options" role="group" aria-label="체인 공격">
             <Button variant="outline" size="compact" disabled aria-describedby="chain-status">체인 공격</Button>
             <small id="chain-status" className="muted">미구현</small>
-        </div>
+        </div>}
         <fieldset className="target-options" disabled={busy || !targets.length}>
             <legend>{targets.length ? `대상 ${choice.targets.length} / ${option?.count ?? '자유'}` : '대상 선택'}</legend>
             <div className="target-grid" data-overflow={targets.length > 8}>

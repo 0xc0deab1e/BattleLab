@@ -34,7 +34,7 @@ function withInitialConditions(assembled: Participant, template: Participant, ca
     const hp = template.stats.hp && Number(template.stats.hp) !== Number(maximum)
         ? String(Math.min(Number(template.stats.hp), Number(assembled.stats.max_hp))) : undefined;
     return { ...assembled, id: template.id, team: template.team, element: template.element,
-        immunity: template.immunity, restrictions: template.restrictions,
+        immunity: template.immunity, restrictions: template.restrictions, weaknessGauge: template.weaknessGauge,
         stats: { ...assembled.stats, hp, gauge: template.stats.gauge, ap: template.stats.ap,
             final_damage_increase: template.stats.final_damage_increase, final_damage_reduction: template.stats.final_damage_reduction } };
 }
@@ -211,7 +211,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                     throw new Error(display.actor(slot.id) + '의 평가 입력을 확인할 수 없습니다.');
                 const template = identity.instanceId === baseline ? slot : owner &&
                     withInitialConditions(ownedParticipant(owner,report.session.result.version,slot.team,true),slot,catalog);
-                if (!template || searched && generateFighter(template,catalog) !== searched.fighter)
+                if (!template || searched && generateFighter(template,catalog,false,report.before.mode) !== searched.fighter)
                     throw new Error(display.actor(slot.id) + '의 원래 평가 입력이 바뀌었습니다.');
                 const built = withInitialConditions(ownedParticipant(row,assembled.version,slot.team,true),template,catalog);
                 const appliedUnit = {...built, levels:template.levels, missingImportedSkillSlots:template.missingImportedSkillSlots};

@@ -58,6 +58,41 @@ try {
     const unresolved = await run(query(files(duel), 2, condition(source(actor('missing'), actor('b')), 0)));
     assert.equal(unresolved.statistics.indeterminatePaths, 1);
 
+    const contact = occurrence(selected('b', 'contact'));
+    const fallback = { kind: 'before', anchor: contact, fallback: 'battle_end' };
+    const throughFinish = source(actor('a'), actor('b'), fallback);
+    const finish = duel.replace('(attack 30)', '(attack 200)');
+    const victory = query(files(finish), 2, condition(throughFinish, 100));
+    const count = range => ({ kind: 'count', event: aStrike.event, range });
+    for (const mode of ['seed', 'exact']) {
+        const stat = async (input, depth, goal, budget) =>
+            (await run({ ...query(files(input), depth, goal, mode), budget })).statistics;
+        const mass = (statistics, name) => mode === 'seed' ? statistics[name + 'Paths'] : numeric(statistics[name]);
+        assert.equal(mass(await stat(duel, 2, condition(throughFinish, 25)), 'success'), 1);
+        assert.equal(mass(await stat(finish, 2, condition(throughFinish, 100)), 'success'), 1);
+        assert.equal(mass(await stat(finish, 2, condition(count(fallback), 1)), 'success'), 1);
+        assert.equal(mass(await stat(finish, 2, condition(count({ kind: 'before', anchor: contact }), 1)), 'indeterminate'), 1);
+        const between = { kind: 'between', first: aStrike, last: occurrence(aStrike.event, 2), fallback: 'battle_end' };
+        assert.equal(mass(await stat(finish, 2, condition(source(actor('a'), actor('b'), between), 100)), 'success'), 1);
+        assert.equal(mass(await stat(finish, 2, condition(count({ ...between, first: contact }), 0)), 'indeterminate'), 1);
+        assert.equal(mass(await stat(duel, 1, condition(throughFinish, 25)), 'indeterminate'), 1);
+        const afterContact = { ...fallback, anchor: occurrence(contact.event, 2) };
+        const defeat = duel.replace('(effect touch (targets chosen (attack_contact)))',
+            '(effect touch (targets chosen (attack_contact))) (effect finish (targets chosen (damage 200)))');
+        assert.equal(mass(await stat(defeat, 2, condition(source(actor('a'), actor('b'), afterContact), 25)), 'success'), 1);
+        assert.equal(mass(await stat(defeat, 2, condition(source(actor('b'), actor('a'), afterContact), 100)), 'indeterminate'), 1);
+    }
+    const mixedBattle = duel.replace('(targets chosen (damage (stat actor attack)))',
+        '(each chosen (chance 50% (damage 200) (chance 50% (damage 30) (damage 0))))');
+    const mixed = query(files(mixedBattle), 1, condition(throughFinish, 100), 'exact');
+    const mixedStats = (await run(mixed)).statistics;
+    assert.equal(numeric(mixedStats.success), 0.5);
+    assert.equal(numeric(mixedStats.indeterminate), 0.5);
+    const limited = { ...mixed, budget: { maxSplits: 1 } };
+    const limitedStats = (await run(limited)).statistics;
+    assert.equal(numeric(limitedStats.success), 0.5);
+    assert.equal(numeric(limitedStats.unexplored), 0.5);
+
     const attackGrid = {
         op: 'inverse_search', mode: 'exact', documents: files(duel),
         horizon: { maxDepth: 1 }, goals: occurs('a', 'strike'), minSuccess: 1,
@@ -103,7 +138,9 @@ try {
     if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify([
         { id: 'damage-santa-window', request: query(observed.battle200.documents, 4, condition(santaDamage, 1434)) },
         { id: 'damage-exact-mean', request: stochastic },
-        { id: 'damage-gear', request: { ...gear, objective: objective(source(actor('santa'), actor('foe'))) } }
+        { id: 'damage-gear', request: { ...gear, objective: objective(source(actor('santa'), actor('foe'))) } },
+        { id: 'damage-battle-end', request: victory },
+        { id: 'damage-battle-end-exact-unexplored', request: limited }
     ]));
     console.log(JSON.stringify({ santaWindow: 1434, attackGrid: maximum.candidates.map(row => numeric(row.objective)),
         gearBest: numeric(equipped.candidates[equipped.bestIndex].objective),

@@ -6,7 +6,7 @@ import { Badge, Button } from '../shared/ui';
 import { checkDefinitions, libraryUse, readIndex, resolveLibrary, type LibraryUse } from '../content-library/library';
 import { documentName, mergeDocuments, registry, type Registered } from '../content-library/manifest';
 import { LibraryPicker } from '../content-library/Picker';
-import { draftSchema, emptyDraft, emptyParticipant, generateFighter, generateScenario, ownedParticipant, statFields, type Draft, type Participant } from './draft';
+import { chainParticipants, draftSchema, emptyDraft, emptyParticipant, generateFighter, generateScenario, modeLibraryRoots, ownedParticipant, pveChainOpener, statFields, type BattleMode, type Draft, type Participant } from './draft';
 import { GoalAnalysis, type GoalRequest, type GoalResult, type GoalSheet, type AnalysisTool } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
 import { JointAnalysis } from './JointAnalysis';
@@ -139,6 +139,7 @@ export function Builder(props: Props) {
     const latestDocuments = useRef(props.documents);
     latestDocuments.current = props.documents;
     const roots = draft.libraryRoots ?? [];
+    const supply = JSON.stringify(modeLibraryRoots(draft.mode, roots));
     const hasDummy = draft.participants.some(row => row.preset === 'training-dummy-v1');
     const busy = props.busy || loading || opening;
     const [definition, setDefinition] = useState('');
@@ -150,7 +151,7 @@ export function Builder(props: Props) {
     const detail = catalog?.units.find(unit => unit.id === definition);
     const config = catalog?.units.find(unit => unit.id === current?.definition);
     const stale = !from || from.length !== props.documents.length || !from.every((doc, index) =>
-        doc.file === props.documents[index].file && doc.source === props.documents[index].source) || loadedRoots !== JSON.stringify(roots) || loadedDummy !== hasDummy;
+        doc.file === props.documents[index].file && doc.source === props.documents[index].source) || loadedRoots !== supply || loadedDummy !== hasDummy;
     const projection = useMemo(() => {
         if (!catalog) return {};
         try {
@@ -179,7 +180,8 @@ export function Builder(props: Props) {
         inFlight.current = true; setLoading(true); setWarning('');
         const documents = props.documents;
         try {
-            const resolved = nextRoots.length ? await resolveLibrary(nextRoots) : undefined;
+            const suppliedRoots = modeLibraryRoots(draft.mode, nextRoots);
+            const resolved = suppliedRoots.length ? await resolveLibrary(suppliedRoots) : undefined;
             const includeDummy = hasDummy || synthetic?.preset === 'training-dummy-v1';
             const suppliedDocuments = [...(resolved?.documents ?? []), ...(includeDummy ? [trainingDummyDocument] : [])];
             const combined = mergeDocuments(documents, suppliedDocuments);
@@ -187,6 +189,7 @@ export function Builder(props: Props) {
             if (!reply) return false;
             if (resolved) checkDefinitions(reply, resolved.entries);
             if (latestDocuments.current !== documents || JSON.stringify(latest.current.libraryRoots ?? []) !== JSON.stringify(roots)
+                || (latest.current.mode ?? 'custom') !== (draft.mode ?? 'custom')
                 || latest.current.participants.some(row => row.preset === 'training-dummy-v1') !== hasDummy) {
                 reportFailure('편성에 사용할 자료가 바뀌었습니다. 다시 추가하세요.');
                 return false;
@@ -198,7 +201,7 @@ export function Builder(props: Props) {
             }
             setCatalog(reply);
             setFrom(documents);
-            setLoadedRoots(JSON.stringify(nextRoots));
+            setLoadedRoots(JSON.stringify(suppliedRoots));
             setLoadedDummy(includeDummy);
             setLibrary(resolved && libraryUse(resolved.index, resolved.entries));
             setLibraryDocuments(resolved?.documents ?? []);
@@ -447,6 +450,7 @@ export function Builder(props: Props) {
     });
     const skillName = (id: string) => (current && publicDefinition('unit', current.definition, config?.location.file)?.skillNames?.[id]) ?? id;
     const goalLabels = analysisLabels(goalActors, statusNames, draft.teams);
+    const chainAvailable = !!catalog && !stale && chainParticipants(draft, catalog).length > 0;
     const supplied = stale ? [] : libraryDocuments.filter(doc => !props.documents.some(row => row.file === doc.file));
     return <div className="builder">
         <div hidden={screen === 'none' || !!drawer}>
@@ -510,6 +514,8 @@ export function Builder(props: Props) {
                         <label>캐릭터 (필수)<select disabled={!!current.imported || !!current.preset} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [], equipmentBaseline: undefined, equipmentRanks: undefined, sharedEquipment: undefined })}>
                             {!config && <option>{current.definition}</option>}
                             {catalog?.units.filter(unit => !!current.preset || !hasDummy || unit.id !== trainingDummyId).map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
+                        {draft.mode === 'pve-observed' && <label>초기·최대 WG<input inputMode="numeric" placeholder="없음" value={current.weaknessGauge ?? ''}
+                            onChange={e => patch({ weaknessGauge: e.target.value })}/></label>}
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
                             <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
                     </div>
@@ -579,11 +585,27 @@ export function Builder(props: Props) {
         <section className="panel builder-output">
             <div className="panel-head"><h2>시나리오 설정과 생성 DSL</h2><Badge>{generated?.file ?? '초안'}</Badge></div>
             <div className="builder-body">
-                <div className="builder-tools"><label>Seed<input value={draft.seed} onChange={e => setDraft({ ...draft, seed: e.target.value })}/></label></div>
+                <div className="builder-tools">
+                    <label>전투 모드<select aria-label="전투 모드" value={draft.mode ?? 'custom'} disabled={busy} onChange={e => {
+                        const selectedMode = e.target.value as BattleMode;
+                        setDraft(before => ({ ...before, mode: selectedMode }));
+                    }}>
+                        <option value="custom">사용자 정의</option><option value="pvp">OUTERPLANE PvP</option>
+                        <option value="pve-observed">OUTERPLANE PvE · 관측 규칙 예시</option>
+                    </select></label>
+                    {draft.mode === 'pve-observed' && <label>아군 초기 CP<input inputMode="numeric" value={draft.pveInitialCp ?? '0'}
+                        onChange={e => setDraft({ ...draft, pveInitialCp: e.target.value })}/></label>}
+                    <label>Seed<input value={draft.seed} onChange={e => setDraft({ ...draft, seed: e.target.value })}/></label></div>
+                {draft.mode === 'pve-observed' && <p className="muted">기존 단독 속성 CP 모델과 50 CP 체인 예시만 적용합니다. 네 명 모두 체인 스킬을 보유해야 체인을 선택할 수 있습니다.</p>}
                 <details><summary>일괄 실행용 행동 계획 {draft.actions.length}개</summary>
                     {draft.actions.map((action,i) => <div className="builder-tools" key={i}>
                         <select aria-label={`행동 ${i + 1} 객체`} value={action.actor} onChange={e => updateAction(i, 'actor', e.target.value)}>
                             <option value="">행동자</option>{draft.participants.map((p,index) => <option key={index} value={p.id}>{actorName(p)} · {sideLabel(p.team)}</option>)}</select>
+                        {chainAvailable && action.actor && draft.participants.some(p => p.team === draft.teams[0] && p.id === action.actor) &&
+                            <Button type="button" variant="outline" size="compact" onClick={() => setDraft(before => ({
+                                ...before, actions: before.actions.map((a, index) => index !== i ? a :
+                                    { ...a, skill: pveChainOpener, burst: '0', targets: '' })
+                            }))}>체인 공격 선택</Button>}
                         <input aria-label={`행동 ${i + 1} 스킬`} placeholder="스킬 ID" value={action.skill} onChange={e => updateAction(i, 'skill', e.target.value)}/>
                         <select aria-label={`행동 ${i + 1} 버스트 단계`} value={action.burst} onChange={e => updateAction(i, 'burst', e.target.value)}>
                             <option value="0">일반</option><option value="1">버스트 1</option><option value="2">버스트 2</option><option value="3">버스트 3</option>
@@ -725,6 +747,7 @@ export function Builder(props: Props) {
                     run={props.optimizeParty} runBattle={runPartyBattle} save={(file, source) => setWarning(download(file, source))}/></div>
                 <div hidden={tool !== 'goal'}><OpponentAnalysis draft={draft} catalog={catalog} documents={executionSet}
                     goal={goal} busy={disabled} run={props.evaluateOpponents}
+                    versionOf={id => publicEntries?.get('unit/' + id)?.pack.version}
                     open={docs => props.execute(docs, 'prepare')}/></div>
             </>}
             inverse={{ draft, boundaryRun: props.battleBoundaries, equipment: catalog?.equipment ?? [], units: catalog?.units ?? [], run: props.invert, updateDraft: setDraft,
