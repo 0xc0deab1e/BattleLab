@@ -75,9 +75,12 @@ public sealed class StaticData
             level < 0 || level > Enhance.SingularitySteps.Length || (item.SingularityStep == 0 && level > 0))
             return null;
         var gear = definition.Identity;
-        return Enhance.Curves.TryGetValue($"{gear.Slot}|{gear.Grade}|{gear.Stars}", out var curve)
-            ? item.SingularityStep == 1 ? 10 + level : StatMath.LevelAt(xp, curve, (float)(definition.EnchantCostRate ?? 0))
-            : null;
+        if (!Enhance.Curves.TryGetValue($"{gear.Slot}|{gear.Grade}|{gear.Stars}", out var curve))
+            return null;
+        if (item.SingularityStep == 1) return 10 + level;
+        // GV802 pads lower-star talisman curves with zero thresholds. An unenhanced
+        // item has zero Exp; the highest matching threshold would misread it as +10.
+        return xp == 0 ? 0 : StatMath.LevelAt(xp, curve, (float)(definition.EnchantCostRate ?? 0));
     }
     // Invert the same (possibly cost-adjusted) threshold lookup used by assembly.
     // A skipped, unrepresentable or unknown exact level is not a projection.
