@@ -193,14 +193,14 @@ module internal OuterplaneImport =
         |> Seq.map (fun item -> item, tables.FindEquipment item.DefinitionId, tables.EnhancementLevel item)
         |> Seq.toList
 
-    let equippedEffects (character: CharacterInstance) (gear: (ItemInstance * EquipmentIdentity * Nullable<int>) list) =
+    let private effectsFromDefinitions (character: CharacterInstance) (gear: (int * EquipmentIdentity * Nullable<int>) list) =
             let exclusiveEquipment, exclusiveRanks =
                 match mapping character, gear |> List.filter (fun (_, definition, _) -> not (isNull definition) && definition.Slot = "exclusive") with
-                | Some(id, _), [(item, definition, level)] when level.HasValue &&
-                    (item.DefinitionId = character.EffectiveDefinitionId ||
-                     (id = "core-fusion-lisha" && item.DefinitionId = 2000005)) ->
+                | Some(id, _), [(rawId, definition, level)] when level.HasValue &&
+                    (rawId = character.EffectiveDefinitionId ||
+                     (id = "core-fusion-lisha" && rawId = 2000005)) ->
                     // Core Fusion Lisha may equip the original Cleaning Brush in the same exclusive slot.
-                    let baseId = if id = "core-fusion-lisha" && item.DefinitionId = 2000005 then "lisha-ee" else id + "-ee"
+                    let baseId = if id = "core-fusion-lisha" && rawId = 2000005 then "lisha-ee" else id + "-ee"
                     let gates = if level.Value >= 10 then [baseId; baseId + "-plus10"] else [baseId]
                     let ranks =
                         [baseId, { Enhancement = Some level.Value
@@ -213,14 +213,17 @@ module internal OuterplaneImport =
                 let isTalisman (_, definition: EquipmentIdentity, _) =
                     not (isNull definition) && (definition.Slot = "ooparts" || definition.Slot = "talisman")
                 match gear |> List.filter isTalisman with
-                | [(item, definition, level)] ->
-                    match Map.tryFind item.DefinitionId talismanDefinitions with
+                | [(rawId, definition, level)] ->
+                    match Map.tryFind rawId talismanDefinitions with
                     | Some(id, stars) when definition.Stars = stars ->
                         let rank = { Stars = Some stars; Enhancement = Option.ofNullable level }
                         [id], [id, rank]
                     | _ -> [], []
                 | _ -> [], []
             exclusiveEquipment, talismanEquipment, exclusiveRanks @ talismanRanks
+
+    let equippedEffects (character: CharacterInstance) (gear: (ItemInstance * EquipmentIdentity * Nullable<int>) list) =
+        effectsFromDefinitions character (gear |> List.map (fun (item, definition, level) -> item.DefinitionId, definition, level))
 
     let private rank (value: EquipmentRank) =
         obj [if value.Stars.IsSome then "stars",intNode value.Stars.Value
@@ -443,7 +446,9 @@ module internal OuterplaneImport =
                 Skills(skill "first" 1 5, skill "second" 1 5, skill "ultimate" 1 5, Nullable())
             | _ -> invalid ()
         let result = SpecPreview.Compare(tables, account, position.Value, selected, flagOn value "previewAscension",
-                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth, candidates, projectedSkills)
+                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth, candidates, projectedSkills,
+                         integer "projectedFusionLevel" 0 100, integer "projectedExclusiveEnhancement" 0 10,
+                         integer "projectedTalismanEnhancement" 0 10)
         let payload = System.Text.Json.JsonSerializer.SerializeToNode(result, previewOptions)
         let actor = account.Characters.Values |> Seq.item (position.Value - 1)
         mapping actor |> Option.iter (fun (_, ids) ->
@@ -454,7 +459,19 @@ module internal OuterplaneImport =
                     let details = payload.["rows"].[i].["characterGrowth"]
                     details["levels"] <-
                         obj (levels |> List.choose (fun (level, id) ->
-                            if level.HasValue then Some(id, intNode level.Value) else None))))
+                            if level.HasValue then Some(id, intNode level.Value) else None))
+                    let gear = row.Gear |> Seq.map (fun entry ->
+                        entry.DefinitionId, tables.FindEquipment entry.DefinitionId, entry.Enhancement) |> Seq.toList
+                    let exclusive, shared, ranks = effectsFromDefinitions actor gear
+                    let missingSpecial =
+                        ((integer "projectedExclusiveEnhancement" 0 10).HasValue && exclusive.IsEmpty)
+                        || ((integer "projectedTalismanEnhancement" 0 10).HasValue && shared.IsEmpty)
+                    details["battleReady"] <- flag (row.CharacterGrowth.BattleReady && not missingSpecial)
+                    if missingSpecial then
+                        (payload.["rows"].[i].["diagnostics"] :?> JsonArray).Add(str "growth-special-combat-rank-not-mapped")
+                    details["equipment"] <- array str (exclusive @ shared)
+                    details["sharedEquipment"] <- array str shared
+                    details["equipmentRanks"] <- obj (ranks |> List.map (fun (id, value) -> id, rank value))))
         payload
 
     let run (request: JsonObject) =

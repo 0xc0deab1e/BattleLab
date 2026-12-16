@@ -220,6 +220,78 @@ public sealed class SpecLoadoutTests
     }
 
     [Test]
+    public void SpecialGrowthKeepsIdentityOwnerAndUnchangedInputs()
+    {
+        var tables = Fixture.Tables();
+        var original = Fixture.Account(tables, Fixture.Character(0, 1, 200),
+            [Fixture.Item(206, 206, 0, main: [11]), Fixture.Item(205, 205, 0)]);
+        var rows = SpecPreview.Compare(tables, original, 1, projectedRank: 2,
+            projectedSkills: new(2, null, null, null), projectedExclusiveEnhancement: 1,
+            projectedTalismanEnhancement: 2).Rows;
+        var candidate = rows.Single(x => x.Kind == "growth");
+        Assert.That(candidate.Complete, Is.True);
+        Assert.That(candidate.CharacterGrowth!.BattleReady, Is.True);
+        Assert.That(candidate.CharacterGrowth.Progress.Transcendence, Is.EqualTo(2));
+        Assert.That(candidate.CharacterGrowth.Skills.First, Is.EqualTo(2));
+        Assert.That(candidate.Gear.Single(x => x.DefinitionId == 206).Enhancement, Is.EqualTo(1));
+        Assert.That(candidate.Gear.Single(x => x.DefinitionId == 205).Enhancement, Is.EqualTo(2));
+        Assert.That(int.Parse(candidate.Stats!["attack"]) - int.Parse(rows[0].Stats!["attack"]), Is.EqualTo(26));
+        Assert.That(original.Items.Values.All(x => x.Experience == 0 && x.EquippedTo == 101), Is.True);
+        Assert.That(SpecPreview.Compare(tables, original, 1, projectedExclusiveEnhancement: 3).Rows.Last().Status,
+            Is.EqualTo("Undetermined"));
+    }
+
+    [Test]
+    public void ZeroPaddedTalismanExperienceDoesNotProveAnEnhancementPath()
+    {
+        var files = Fixture.Input();
+        files["enhance.json"] = files["enhance.json"].Replace(
+            "\"ooparts|test|5\":[0,100,200]", "\"ooparts|test|5\":[0,0,0,0,0,0,0,0,0,0,0]");
+        var tables = StaticImport.Read(files.GetValueOrDefault, Fixture.Version).Value!;
+        var original = Fixture.Account(tables, Fixture.Character(0, 1, 200), [Fixture.Item(205, 205, 0)]);
+        var row = SpecPreview.Compare(tables, original, 1, projectedTalismanEnhancement: 10).Rows.Last();
+        Assert.That(row.Status, Is.EqualTo("Undetermined"));
+        Assert.That(row.CharacterGrowth, Is.Null);
+        Assert.That(row.Diagnostics, Does.Contain("growth-special-enhancement-not-representable"));
+    }
+
+    [Test]
+    public void FusionGrowthHasStatEvidenceButNotStageCombatEvidence()
+    {
+        var files = Fixture.Input();
+        files["characters.json"] = files["characters.json"].Replace(
+            "\"corePassiveByFusion\":{\"1\":{\"atk\":30}}",
+            "\"corePassiveByFusion\":{\"1\":{\"atk\":30},\"2\":{\"atk\":42}}");
+        var tables = StaticImport.Read(files.GetValueOrDefault, Fixture.Version).Value!;
+        var original = Fixture.Account(tables, Fixture.Character(0, 1, 200, fusion: 2));
+        var comparison = SpecPreview.Compare(tables, original, 1, projectedFusionLevel: 2);
+        var row = comparison.Rows.Last();
+        Assert.That(comparison.FusionStatRows, Is.EqualTo(new[] { 1, 2 }));
+        Assert.That(row.Complete, Is.True);
+        Assert.That(int.Parse(row.Stats!["attack"]) - int.Parse(comparison.Rows[0].Stats!["attack"]), Is.EqualTo(12));
+        Assert.That(row.CharacterGrowth!.BattleReady, Is.False);
+        Assert.That(row.Diagnostics, Does.Contain("growth-fusion-stage-combat-effects-not-verified"));
+        Assert.That(original.Characters[101].FusionLevel, Is.EqualTo(1));
+        Assert.That(SpecPreview.Compare(tables, original, 1, projectedFusionLevel: 3).Rows.Last().Stats, Is.Null);
+        Assert.That(SpecPreview.Compare(tables, Fixture.Account(tables, Fixture.Character(0, 1, 200)), 1,
+            projectedFusionLevel: 2).Rows.Last().Status, Is.EqualTo("RejectedByCheckedRules"));
+    }
+
+    [Test]
+    public void GrowthReassignmentWithChangedDeferredEffectsHasOnlyAStatWitness()
+    {
+        var tables = Fixture.Tables();
+        var original = Fixture.Account(tables, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, main: [11]), Fixture.Item(202, 201, 0, main: [15], owner: 0)]);
+        var rows = SpecPreview.Compare(tables, original, 1, swapItemId: 202, projectedSkills: new(2, null, null, null)).Rows;
+        Assert.That(rows.Single(x => x.Kind == "growth").CharacterGrowth!.BattleReady, Is.True);
+        var row = rows.Single(x => x.Kind == "growth_reassignment");
+        Assert.That(row.Complete, Is.True);
+        Assert.That(row.CharacterGrowth!.BattleReady, Is.False);
+        Assert.That(row.Diagnostics, Does.Contain("growth-deferred-effects-changed"));
+    }
+
+    [Test]
     public void OopartsAndTalismanAliasesDoNotCreateAnExtraSlot()
     {
         var inputs = Fixture.Input();

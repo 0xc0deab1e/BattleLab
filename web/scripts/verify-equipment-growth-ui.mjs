@@ -283,6 +283,38 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         const cooldowns = [await cooldown(before), await cooldown(projected)];
         assert.equal(cooldowns[1], cooldowns[0] - 1);
         assert.equal(await dsl(), beforeGrowth);
+        await field('스펙 비교 가상 S2 강화', spec).selectOption('');
+        await field('탈리스만 성장 목표 강화', spec).fill('10');
+        await button('계정과 가상 스펙 비교', spec).click();
+        await skillCandidate.getByText(/talisman-mages-charm · 6성 \+10/).waitFor();
+        await button('전투 비교로 보내기', skillCandidate).click();
+        await comparison.getByRole('button', { name: /^Lv.*대안에 담기/ }).click();
+        await button('같은 조건으로 전투 비교', comparison).click();
+        const talisman = results.locator('tbody tr').nth(5);
+        await talisman.getByText(/Lv\./).waitFor();
+        const finalAp = async row => Number((await row.locator('td').nth(2).innerText()).match(/(\d+) AP/)[1]);
+        assert.equal(await finalAp(talisman) - await finalAp(before), 9, 'existing six-star +10 AoE grant must execute');
+        assert.equal(await hpLost(talisman), initialDamage, 'special rank does not invent a static attack change');
+        assert.equal(await dsl(), initialDsl);
+        const talismanInput = { ...req, specPreview: { position: row.position, projectedTalismanEnhancement: 10 } };
+        const talismanPreview = await native(talismanInput);
+        assert(talismanPreview.ok, JSON.stringify(talismanPreview.error));
+        const rowWitness = talismanPreview.data.specPreview.rows.find(x => x.kind === 'growth');
+        assert.equal(rowWitness.characterGrowth.battleReady, true);
+        assert.deepEqual(rowWitness.characterGrowth.equipmentRanks['talisman-mages-charm'], { stars: 6, enhancement: 10 });
+        if (verifyParity) {
+            const parity = await page.evaluate(async request => {
+                const { WasmExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
+                const wasm = new WasmExecutionClient();
+                try { return comparableResponse((await wasm.request(request)).response); }
+                finally { await wasm.close(); }
+            }, talismanInput);
+            const comparable = await page.evaluate(async response =>
+                (await import('/src/execution/client.ts')).comparableResponse(response), talismanPreview);
+            assert.deepEqual(parity, comparable);
+        }
+        console.log(JSON.stringify({ talismanRank: [0, 10], settledHpLoss: [initialDamage, await hpLost(talisman)],
+            finalAp: [await finalAp(before), await finalAp(talisman)] }));
         await button('기준과 A/B 비교', breakthroughRow).click();
         await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
         console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], skillGrowth: { attack: [141, 158], hpLoss: skillDamage, cooldowns }, requestParity: Boolean(sent && verifyParity) }));
