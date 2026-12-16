@@ -466,6 +466,33 @@ type RuntimeSession() =
                         let scenario = measure "parseMs" (fun () -> load request)
                         Projection.obj ["kind",Projection.str "validated"; "seed",Projection.str(string scenario.Seed)
                                         "turnLimit",Projection.intNode scenario.MaxTurns; "unitCount",Projection.intNode scenario.Units.Length]
+#if C09
+                    | "research_c09" ->
+                        let scenario = measure "parseMs" (fun () -> load request)
+                        let prepared =
+                            match text "variant" request with
+                            | "baseline" -> scenario
+                            | "flatten" ->
+                                measure "prepareMs" (fun () ->
+                                    let openPasses =
+                                        let openSet = Set.ofList [BattleLab.Research.C09Preparation.Fold
+                                                                  BattleLab.Research.C09Preparation.Specialize
+                                                                  BattleLab.Research.C09Preparation.Flatten]
+                                        openSet
+                                    let transformed, _, _ = BattleLab.Research.C09Preparation.prepare openPasses scenario
+                                    transformed)
+                            | _ -> fail "invalid_request" "Unknown C09 variant."
+                        if request["mode"] = null then
+                            let result = measure "executeMs" (fun () ->
+                                match Scenario.runDetailed prepared with
+                                | Ok result -> result
+                                | Error error -> fail (scenarioErrorCode error) (Scenario.describeRunError error))
+                            measure "projectionMs" (fun () -> batchResult (metadata None prepared) result)
+                        else
+                            measure "analysisMs" (fun () ->
+                                try AnalysisProtocol.run engineVersion prepared request
+                                with AnalysisProtocolError message -> fail "invalid_analysis" message)
+#endif
                     | "batch" ->
                         let scenario = measure "parseMs" (fun () -> load request)
                         let result =

@@ -15,9 +15,17 @@
 | 아메, 같은 변환 | 16 / 5 | 0.013 ms | 6.461 / 5.639 ms | 동일 |
 | 아메, 상수 접기만 | 16 / 6 | 0.010 ms | 4.517 / 5.443 ms | 동일 |
 
-Windows .NET 11 Release에서 준비·실행을 각각 7회 기록했다. 가벼운 준비 비용은 확인했으나 아메의 기준 중앙값부터 변환별 편차가 커서 속도 차이나 손익분기 횟수를 일반화할 수 없다. 표현 크기는 명령 수로 기록했다. 상태·대상 조회의 사전 계산과 서로 다른 정산을 하나로 합치는 융합은 별도 정확성 조건이 필요하다. 연구 스크립트는 Native FSI에서 실행하며 변환된 표현의 WASM 성능은 측정하지 않았다. 제품 기본 효과 실행기에는 변경이 없다. [원시 결과](../benchmarks/results/c09-content-effect-ir.json)
+Windows .NET 11 Release에서 준비·실행을 각각 7회 기록했다. 가벼운 준비 비용은 확인했으나 아메의 기준 중앙값부터 변환별 편차가 커서 속도 차이나 손익분기 횟수를 일반화할 수 없다. 표현 크기는 명령 수로 기록했다. 상태·대상 조회의 사전 계산과 서로 다른 정산을 하나로 합치는 융합은 별도 정확성 조건이 필요하다. [Native 원시 결과](../benchmarks/results/c09-content-effect-ir.json)
+
+별도 `BattleLabC09` 빌드에서 `research_c09` 요청으로 합성·Relay·아메 Seed 실행과 합성 Exact를 두 호스트에서 비교했다. 런타임 응답이 일치했고 Exact의 성공과 미산정 미확정 질량은 각각 `1/2`였다. 아메의 전체 Runtime 중앙값은 Native 26.94 → 27.17 ms, Chromium WASM 221.8 → 222.4 ms였다. 변환 준비 중앙값은 각각 0.022 ms와 0.2 ms였다. 파싱·실행·투영을 포함한 시간이며 WASM 할당량은 측정하지 않았다. 제품 기본 빌드에는 연구 요청을 포함하지 않는다. [호스트 원시 결과](../benchmarks/results/c09-host.json)
 
 ```powershell
 dotnet build src/BattleLab.Console -c Release
 dotnet fsi --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/c09-content-effect-ir.fsx
+```
+
+```powershell
+dotnet build src/BattleLab.Console -c Release -p:BattleLabC09=true
+dotnet publish src/BattleLab.Wasm/BattleLab.Wasm.csproj -c Release -p:BattleLabC09=true --artifacts-path .local/wasm-c09
+node benchmarks/c09-host.mjs .local/wasm-c09/publish/BattleLab.Wasm/release/wwwroot
 ```
