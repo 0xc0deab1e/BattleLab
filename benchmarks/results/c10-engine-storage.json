@@ -1,0 +1,786 @@
+{
+  "cases": [
+    {
+      "arrayEvents": [
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0039
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0037
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0037
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0036
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0036
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0037
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0036
+        }
+      ],
+      "arrayRead": [
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0028
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0038
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0026
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0025
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0026
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0032
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0026
+        }
+      ],
+      "arrayReplay": [
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0128
+        },
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0115
+        },
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0117
+        },
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0121
+        },
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0114
+        },
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0113
+        },
+        {
+          "allocatedBytes": 11232,
+          "milliseconds": 0.0121
+        }
+      ],
+      "attempts": 12,
+      "counterActions": 0,
+      "events": 0,
+      "exact": [
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 16.7041
+        },
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 18.0564
+        },
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 17.3144
+        },
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 18.6931
+        },
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 18.8038
+        },
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 18.8544
+        },
+        {
+          "allocatedBytes": 4717632,
+          "milliseconds": 22.3759
+        }
+      ],
+      "followUps": 0,
+      "frames": 0,
+      "indeterminate": "{ numerator = 0\n  denominator = 1 }",
+      "leaves": 2,
+      "listEvents": [
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0072
+        },
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0062
+        },
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0067
+        },
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0062
+        },
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0067
+        },
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0068
+        },
+        {
+          "allocatedBytes": 4832,
+          "milliseconds": 0.0061
+        }
+      ],
+      "lookupCount": 0,
+      "mapRead": [
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0028
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0027
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.004
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0027
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0027
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0035
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0026
+        }
+      ],
+      "mapReplay": [
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0157
+        },
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0152
+        },
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0131
+        },
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0136
+        },
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0173
+        },
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0131
+        },
+        {
+          "allocatedBytes": 13632,
+          "milliseconds": 0.0222
+        }
+      ],
+      "maxSplits": 1,
+      "restoreArray": [
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0043
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.004
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.004
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0039
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0041
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.0041
+        },
+        {
+          "allocatedBytes": 32,
+          "milliseconds": 0.004
+        }
+      ],
+      "splits": 1,
+      "statusApplications": 0,
+      "statusRemovals": 0,
+      "unexplored": "{ numerator = 1\n  denominator = 1 }",
+      "unitReplacements": 0,
+      "units": 2,
+      "unquantified": "{ numerator = 0\n  denominator = 1 }"
+    },
+    {
+      "arrayEvents": [
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 1.7698
+        },
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 1.8593
+        },
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 1.8301
+        },
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 3.2161
+        },
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 1.7919
+        },
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 1.8305
+        },
+        {
+          "allocatedBytes": 1538432,
+          "milliseconds": 20.7001
+        }
+      ],
+      "arrayRead": [
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0758
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.1057
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.1153
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.117
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.1153
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.1054
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.0977
+        }
+      ],
+      "arrayReplay": [
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 0.559
+        },
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 1.2614
+        },
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 2.4931
+        },
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 1.0002
+        },
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 0.8239
+        },
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 0.6062
+        },
+        {
+          "allocatedBytes": 314432,
+          "milliseconds": 0.6089
+        }
+      ],
+      "attempts": 36,
+      "counterActions": 8,
+      "events": 868,
+      "exact": [
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 102.9024
+        },
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 104.5658
+        },
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 115.9687
+        },
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 132.5086
+        },
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 72.699
+        },
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 78.2895
+        },
+        {
+          "allocatedBytes": 21482832,
+          "milliseconds": 58.3846
+        }
+      ],
+      "followUps": 24,
+      "frames": 32,
+      "indeterminate": "{ numerator = 0\n  denominator = 1 }",
+      "leaves": 8,
+      "listEvents": [
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 2.2892
+        },
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 2.2559
+        },
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 3.7357
+        },
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 2.2596
+        },
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 2.373
+        },
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 2.3089
+        },
+        {
+          "allocatedBytes": 2919232,
+          "milliseconds": 2.3921
+        }
+      ],
+      "lookupCount": 64,
+      "mapRead": [
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.3715
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.3991
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.4033
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.4123
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.409
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.3898
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.3986
+        }
+      ],
+      "mapReplay": [
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.0208
+        },
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.0313
+        },
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.079
+        },
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.078
+        },
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.0582
+        },
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.1021
+        },
+        {
+          "allocatedBytes": 777632,
+          "milliseconds": 1.0438
+        }
+      ],
+      "maxSplits": 32,
+      "restoreArray": [
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.0341
+        },
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.0359
+        },
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.059
+        },
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.0173
+        },
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.0131
+        },
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.5523
+        },
+        {
+          "allocatedBytes": 924032,
+          "milliseconds": 1.0871
+        }
+      ],
+      "splits": 7,
+      "statusApplications": 48,
+      "statusRemovals": 24,
+      "unexplored": "{ numerator = 0\n  denominator = 1 }",
+      "unitReplacements": 48,
+      "units": 2,
+      "unquantified": "{ numerator = 7\n  denominator = 8 }"
+    },
+    {
+      "arrayEvents": [
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 3.1546
+        },
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 2.5739
+        },
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 2.6257
+        },
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 3.8935
+        },
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 3.2259
+        },
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 3.4538
+        },
+        {
+          "allocatedBytes": 1615232,
+          "milliseconds": 2.8443
+        }
+      ],
+      "arrayRead": [
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.2751
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.2613
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.2621
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.2541
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.2505
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.2511
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 0.3259
+        }
+      ],
+      "arrayReplay": [
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 0.7301
+        },
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 1.143
+        },
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 1.0825
+        },
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 1.0868
+        },
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 1.108
+        },
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 0.9048
+        },
+        {
+          "allocatedBytes": 429632,
+          "milliseconds": 1.3236
+        }
+      ],
+      "attempts": 36,
+      "counterActions": 8,
+      "events": 916,
+      "exact": [
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 130.1631
+        },
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 161.1418
+        },
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 142.8285
+        },
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 116.8531
+        },
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 146.3276
+        },
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 117.5205
+        },
+        {
+          "allocatedBytes": 39592192,
+          "milliseconds": 119.0752
+        }
+      ],
+      "followUps": 24,
+      "frames": 32,
+      "indeterminate": "{ numerator = 0\n  denominator = 1 }",
+      "leaves": 8,
+      "listEvents": [
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 3.6648
+        },
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 3.7667
+        },
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 3.0059
+        },
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 2.6228
+        },
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 2.4595
+        },
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 3.0385
+        },
+        {
+          "allocatedBytes": 3072832,
+          "milliseconds": 4.2673
+        }
+      ],
+      "lookupCount": 256,
+      "mapRead": [
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 3.9526
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 3.1812
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 3.1109
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 3.0697
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 3.5449
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 3.0084
+        },
+        {
+          "allocatedBytes": 2432,
+          "milliseconds": 2.983
+        }
+      ],
+      "mapReplay": [
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.3098
+        },
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.3682
+        },
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.3723
+        },
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.2648
+        },
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.2444
+        },
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.2333
+        },
+        {
+          "allocatedBytes": 1046432,
+          "milliseconds": 1.2044
+        }
+      ],
+      "maxSplits": 32,
+      "restoreArray": [
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 6.8185
+        },
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 7.1557
+        },
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 12.4995
+        },
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 8.5889
+        },
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 5.9651
+        },
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 6.5301
+        },
+        {
+          "allocatedBytes": 4943232,
+          "milliseconds": 6.1255
+        }
+      ],
+      "splits": 7,
+      "statusApplications": 48,
+      "statusRemovals": 24,
+      "unexplored": "{ numerator = 0\n  denominator = 1 }",
+      "unitReplacements": 48,
+      "units": 8,
+      "unquantified": "{ numerator = 7\n  denominator = 8 }"
+    }
+  ],
+  "exactIterations": 10,
+  "os": "Microsoft Windows 10.0.19045",
+  "referenceMain": "fd895761a561cf6999809663cab58a8521669391",
+  "replayIterations": 100,
+  "runtime": ".NET 11.0.0",
+  "samples": 7,
+  "seed": 19,
+  "warmup": 10
+}
