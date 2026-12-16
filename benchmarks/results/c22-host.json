@@ -1,0 +1,4349 @@
+{
+  "referenceMain": "fd895761a561cf6999809663cab58a8521669391",
+  "environment": {
+    "chromium": "145.0.7632.6",
+    "node": "v24.12.0",
+    "os": "win32 10.0.19045",
+    "cpu": "AMD Ryzen 3 3200G with Radeon Vega Graphics    "
+  },
+  "depths": [
+    {
+      "variant": "non-tail",
+      "depth": 512,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0129
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0032
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0026
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0026
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0025
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 2820384,
+          "interrupted": [
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.5256
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.507
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.5372
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.5085
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.5412
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 790560,
+              "ms": 2.4958
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 4.0771
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 2.2261
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 2.2392
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 3.9333
+            }
+          ],
+          "variant": "non-tail"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 1048,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4205968,
+          "interrupted": [
+            {
+              "allocatedBytes": 1536,
+              "ms": 3
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.9
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.4
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.2
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.3
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 526848,
+              "ms": 35.9
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 7.2
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 7.8
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 8.2
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 7.1
+            }
+          ],
+          "variant": "non-tail"
+        }
+      }
+    },
+    {
+      "variant": "non-tail",
+      "depth": 4096,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0018
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0006
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0003
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0003
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0003
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 3066112,
+          "interrupted": [
+            {
+              "allocatedBytes": 352,
+              "ms": 0.4141
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.4206
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.4051
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.4024
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.3991
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 786976,
+              "ms": 2.1913
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 6.4688
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 1.9161
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 2.2175
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 2.2508
+            }
+          ],
+          "variant": "non-tail"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 152,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4238904,
+          "interrupted": [
+            {
+              "allocatedBytes": 192,
+              "ms": 2.1
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 3.6
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 2.1
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 3.5
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 2.1
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 524608,
+              "ms": 9.2
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 9.9
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 8.1
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 10
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 8.4
+            }
+          ],
+          "variant": "non-tail"
+        }
+      }
+    },
+    {
+      "variant": "non-tail",
+      "depth": 32768,
+      "native": {
+        "status": "stack-overflow",
+        "evidence": "Stack overflow.\r\nRepeated 4186 times:\r\n--------------------------------\r\n   at BattleLab.Research.C22Transitions.apply@11[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=11"
+      },
+      "wasm": {
+        "status": "stack-overflow",
+        "evidence": "[ERROR] FATAL UNHANDLED EXCEPTION: System.StackOverflowException: The requested operation caused a stack overflow."
+      }
+    },
+    {
+      "variant": "non-tail",
+      "depth": 100000,
+      "native": {
+        "status": "beyond-first-failure"
+      },
+      "wasm": {
+        "status": "beyond-first-failure"
+      }
+    },
+    {
+      "variant": "tail",
+      "depth": 512,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.011
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0025
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.002
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.002
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.002
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 675800,
+          "interrupted": [
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.6712
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.4724
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.4605
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.5382
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.3958
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.1218
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.0627
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.053
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.0314
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.1552
+            }
+          ],
+          "variant": "tail"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 1048,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.3
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4205968,
+          "interrupted": [
+            {
+              "allocatedBytes": 1536,
+              "ms": 1.3
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 1.2
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 1.6
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.4
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 1.5
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 2560,
+              "ms": 17.2
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 5.8
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 5.3
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 6.4
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 5
+            }
+          ],
+          "variant": "tail"
+        }
+      }
+    },
+    {
+      "variant": "tail",
+      "depth": 4096,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0019
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0006
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0002
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0002
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 700568,
+          "interrupted": [
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2686
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2679
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2653
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2615
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2617
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 544,
+              "ms": 1.2683
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.7138
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.7124
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.6877
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.7756
+            }
+          ],
+          "variant": "tail"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 152,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4238904,
+          "interrupted": [
+            {
+              "allocatedBytes": 192,
+              "ms": 2
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 1.3
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 1.2
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 1.2
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 1.2
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 320,
+              "ms": 5.9
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 5.6
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 7
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 4.8
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 5.2
+            }
+          ],
+          "variant": "tail"
+        }
+      }
+    },
+    {
+      "variant": "tail",
+      "depth": 32768,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0013
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 1151048,
+          "interrupted": [
+            {
+              "allocatedBytes": 72,
+              "ms": 0.1555
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.1618
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.1547
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.1545
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.1544
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 96,
+              "ms": 0.6941
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.5756
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.5887
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.577
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.5778
+            }
+          ],
+          "variant": "tail"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 4468280,
+          "interrupted": [
+            {
+              "allocatedBytes": 24,
+              "ms": 1.3
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 2.2
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 2
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 1.8
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 1.5
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 40,
+              "ms": 6.2
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 5.6
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 6
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 5.3
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 6.3
+            }
+          ],
+          "variant": "tail"
+        }
+      }
+    },
+    {
+      "variant": "tail",
+      "depth": 100000,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0043
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0003
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0002
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 2226760,
+          "interrupted": [
+            {
+              "allocatedBytes": 72,
+              "ms": 0.4358
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.4374
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.4361
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.436
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.4404
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 96,
+              "ms": 1.9425
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 1.7243
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 2.0398
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 2.591
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 2.9829
+            }
+          ],
+          "variant": "tail"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 5006136,
+          "interrupted": [
+            {
+              "allocatedBytes": 24,
+              "ms": 3.7
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 5.3
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 4.3
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 3.6
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 4
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 40,
+              "ms": 16.8
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 16.3
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 17.3
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 16.4
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 16.2
+            }
+          ],
+          "variant": "tail"
+        }
+      }
+    },
+    {
+      "variant": "fold",
+      "depth": 512,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0085
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0026
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0023
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.7325
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0022
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 3819608,
+          "interrupted": [
+            {
+              "allocatedBytes": 200736,
+              "ms": 0.9569
+            },
+            {
+              "allocatedBytes": 200736,
+              "ms": 0.9007
+            },
+            {
+              "allocatedBytes": 200736,
+              "ms": 0.8884
+            },
+            {
+              "allocatedBytes": 200736,
+              "ms": 1.0793
+            },
+            {
+              "allocatedBytes": 200736,
+              "ms": 0.9353
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 790560,
+              "ms": 1.7752
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 3.5432
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 1.4842
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 1.4348
+            },
+            {
+              "allocatedBytes": 790560,
+              "ms": 1.5619
+            }
+          ],
+          "variant": "fold"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 1048,
+              "ms": 0.3
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.3
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 1.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4205824,
+          "interrupted": [
+            {
+              "allocatedBytes": 133632,
+              "ms": 3.6
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 3.3
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 3
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 2.9
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 2.9
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 526848,
+              "ms": 18
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 4.4
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 4.4
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 3.5
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 3.6
+            }
+          ],
+          "variant": "fold"
+        }
+      }
+    },
+    {
+      "variant": "fold",
+      "depth": 4096,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0017
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0006
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0003
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4106464,
+          "interrupted": [
+            {
+              "allocatedBytes": 197152,
+              "ms": 0.4098
+            },
+            {
+              "allocatedBytes": 197152,
+              "ms": 0.4179
+            },
+            {
+              "allocatedBytes": 197152,
+              "ms": 0.3943
+            },
+            {
+              "allocatedBytes": 197152,
+              "ms": 0.4245
+            },
+            {
+              "allocatedBytes": 197152,
+              "ms": 0.4263
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 786976,
+              "ms": 0.6931
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 1.2411
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 0.4604
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 0.4549
+            },
+            {
+              "allocatedBytes": 786976,
+              "ms": 0.6522
+            }
+          ],
+          "variant": "fold"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 152,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0.1
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4238760,
+          "interrupted": [
+            {
+              "allocatedBytes": 131392,
+              "ms": 3.2
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 3.1
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 4
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 3.2
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 3.1
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 524608,
+              "ms": 5.8
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 4.8
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 4.7
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 4.9
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 4.5
+            }
+          ],
+          "variant": "fold"
+        }
+      }
+    },
+    {
+      "variant": "fold",
+      "depth": 32768,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0017
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 1616328,
+          "interrupted": [
+            {
+              "allocatedBytes": 196704,
+              "ms": 0.635
+            },
+            {
+              "allocatedBytes": 196704,
+              "ms": 0.091
+            },
+            {
+              "allocatedBytes": 196704,
+              "ms": 0.0907
+            },
+            {
+              "allocatedBytes": 196704,
+              "ms": 0.0905
+            },
+            {
+              "allocatedBytes": 196704,
+              "ms": 0.0924
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 786528,
+              "ms": 0.1812
+            },
+            {
+              "allocatedBytes": 786528,
+              "ms": 0.1871
+            },
+            {
+              "allocatedBytes": 786528,
+              "ms": 0.3342
+            },
+            {
+              "allocatedBytes": 786528,
+              "ms": 0.3634
+            },
+            {
+              "allocatedBytes": 786528,
+              "ms": 0.3655
+            }
+          ],
+          "variant": "fold"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 4476112,
+          "interrupted": [
+            {
+              "allocatedBytes": 131112,
+              "ms": 3.5
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 8
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 3.8
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 2.9
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 3.2
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 524328,
+              "ms": 3.7
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 4.3
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 5.2
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 4
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 3.6
+            }
+          ],
+          "variant": "fold"
+        }
+      }
+    },
+    {
+      "variant": "fold",
+      "depth": 100000,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0015
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 2190608,
+          "interrupted": [
+            {
+              "allocatedBytes": 600096,
+              "ms": 1.9479
+            },
+            {
+              "allocatedBytes": 600096,
+              "ms": 0.2011
+            },
+            {
+              "allocatedBytes": 600096,
+              "ms": 0.2225
+            },
+            {
+              "allocatedBytes": 600096,
+              "ms": 0.1889
+            },
+            {
+              "allocatedBytes": 600096,
+              "ms": 1.8713
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 2400096,
+              "ms": 2.5972
+            },
+            {
+              "allocatedBytes": 2400096,
+              "ms": 2.9823
+            },
+            {
+              "allocatedBytes": 2400096,
+              "ms": 4.5401
+            },
+            {
+              "allocatedBytes": 2400096,
+              "ms": 2.4354
+            },
+            {
+              "allocatedBytes": 2400096,
+              "ms": 2.2972
+            }
+          ],
+          "variant": "fold"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 5013968,
+          "interrupted": [
+            {
+              "allocatedBytes": 400040,
+              "ms": 10.5
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 9.8
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 10
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 9.9
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 9.4
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 1600040,
+              "ms": 18.6
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 15
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 13.9
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 13
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 14.5
+            }
+          ],
+          "variant": "fold"
+        }
+      }
+    },
+    {
+      "variant": "composition",
+      "depth": 512,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1050656,
+              "ms": 0.8148
+            },
+            {
+              "allocatedBytes": 1050656,
+              "ms": 1.2703
+            },
+            {
+              "allocatedBytes": 1050656,
+              "ms": 0.5311
+            },
+            {
+              "allocatedBytes": 1050656,
+              "ms": 0.6789
+            },
+            {
+              "allocatedBytes": 1050656,
+              "ms": 0.7673
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4189024,
+          "interrupted": [
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.9936
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 1.2428
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.9692
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.787
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.7785
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 4128,
+              "ms": 0.8984
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 0.8924
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 0.8972
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.049
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.1081
+            }
+          ],
+          "variant": "composition"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 525360,
+              "ms": 12.1
+            },
+            {
+              "allocatedBytes": 525312,
+              "ms": 1.9
+            },
+            {
+              "allocatedBytes": 525312,
+              "ms": 1.4
+            },
+            {
+              "allocatedBytes": 525312,
+              "ms": 2.2
+            },
+            {
+              "allocatedBytes": 525312,
+              "ms": 1.3
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4205896,
+          "interrupted": [
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 3.3
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.8
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 2.6
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 2560,
+              "ms": 6
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 4
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 4.5
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 4
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 3.9
+            }
+          ],
+          "variant": "composition"
+        }
+      }
+    },
+    {
+      "variant": "composition",
+      "depth": 4096,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1048864,
+              "ms": 1.1485
+            },
+            {
+              "allocatedBytes": 1048864,
+              "ms": 1.2201
+            },
+            {
+              "allocatedBytes": 1048864,
+              "ms": 0.3098
+            },
+            {
+              "allocatedBytes": 1048864,
+              "ms": 0.538
+            },
+            {
+              "allocatedBytes": 1048864,
+              "ms": 0.5592
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4683128,
+          "interrupted": [
+            {
+              "allocatedBytes": 352,
+              "ms": 0.7853
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.9853
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 1.9659
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.8695
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.8236
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 544,
+              "ms": 0.9447
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.9192
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.9314
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.9623
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.9342
+            }
+          ],
+          "variant": "composition"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 524440,
+              "ms": 11.4
+            },
+            {
+              "allocatedBytes": 524416,
+              "ms": 1.5
+            },
+            {
+              "allocatedBytes": 524416,
+              "ms": 1.1
+            },
+            {
+              "allocatedBytes": 524416,
+              "ms": 1.2
+            },
+            {
+              "allocatedBytes": 524416,
+              "ms": 1.1
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4238832,
+          "interrupted": [
+            {
+              "allocatedBytes": 192,
+              "ms": 2.5
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 2.5
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 3.4
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 2.8
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 2.5
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 320,
+              "ms": 4.3
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 4.1
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 4.2
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 4.9
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 3.9
+            }
+          ],
+          "variant": "composition"
+        }
+      }
+    },
+    {
+      "variant": "composition",
+      "depth": 32768,
+      "native": {
+        "status": "stack-overflow",
+        "evidence": "Stack overflow.\r\nRepeated 13742 times:\r\n--------------------------------\r\n   at BattleLab.Research.C22Transitions+compose@35-1[[System.Int32, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Versi"
+      },
+      "wasm": {
+        "status": "stack-overflow",
+        "evidence": "[ERROR] FATAL UNHANDLED EXCEPTION: System.StackOverflowException: The requested operation caused a stack overflow."
+      }
+    },
+    {
+      "variant": "composition",
+      "depth": 100000,
+      "native": {
+        "status": "beyond-first-failure"
+      },
+      "wasm": {
+        "status": "beyond-first-failure"
+      }
+    },
+    {
+      "variant": "computation-expression",
+      "depth": 512,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0122
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0034
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0024
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0025
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0023
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 705696,
+          "interrupted": [
+            {
+              "allocatedBytes": 266784,
+              "ms": 0.6346
+            },
+            {
+              "allocatedBytes": 266784,
+              "ms": 0.6343
+            },
+            {
+              "allocatedBytes": 266784,
+              "ms": 0.6294
+            },
+            {
+              "allocatedBytes": 266784,
+              "ms": 0.8034
+            },
+            {
+              "allocatedBytes": 266784,
+              "ms": 0.7453
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 1052704,
+              "ms": 3.1524
+            },
+            {
+              "allocatedBytes": 1052704,
+              "ms": 2.9698
+            },
+            {
+              "allocatedBytes": 1052704,
+              "ms": 2.3902
+            },
+            {
+              "allocatedBytes": 1052704,
+              "ms": 2.6141
+            },
+            {
+              "allocatedBytes": 1052704,
+              "ms": 2.4837
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 1048,
+              "ms": 0.3
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.6
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.2
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4206040,
+          "interrupted": [
+            {
+              "allocatedBytes": 133632,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 2.3
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 2.4
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 3.4
+            },
+            {
+              "allocatedBytes": 133632,
+              "ms": 3.7
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 526848,
+              "ms": 22.2
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 9.8
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 9.7
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 9.5
+            },
+            {
+              "allocatedBytes": 526848,
+              "ms": 10
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      }
+    },
+    {
+      "variant": "computation-expression",
+      "depth": 4096,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0019
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0008
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0003
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0005
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 5834696,
+          "interrupted": [
+            {
+              "allocatedBytes": 262752,
+              "ms": 0.6644
+            },
+            {
+              "allocatedBytes": 262752,
+              "ms": 0.5999
+            },
+            {
+              "allocatedBytes": 262752,
+              "ms": 0.6023
+            },
+            {
+              "allocatedBytes": 262752,
+              "ms": 0.5966
+            },
+            {
+              "allocatedBytes": 262752,
+              "ms": 0.6293
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 1049120,
+              "ms": 2.8561
+            },
+            {
+              "allocatedBytes": 1049120,
+              "ms": 4.4144
+            },
+            {
+              "allocatedBytes": 1049120,
+              "ms": 2.1789
+            },
+            {
+              "allocatedBytes": 1049120,
+              "ms": 2.4305
+            },
+            {
+              "allocatedBytes": 1049120,
+              "ms": 3.0796
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 152,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0.1
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4238976,
+          "interrupted": [
+            {
+              "allocatedBytes": 131392,
+              "ms": 2.7
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 2.7
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 3
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 2.7
+            },
+            {
+              "allocatedBytes": 131392,
+              "ms": 2.6
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 524608,
+              "ms": 11.8
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 10.7
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 10.8
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 12.1
+            },
+            {
+              "allocatedBytes": 524608,
+              "ms": 11.2
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      }
+    },
+    {
+      "variant": "computation-expression",
+      "depth": 32768,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0013
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0005
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 1799880,
+          "interrupted": [
+            {
+              "allocatedBytes": 262248,
+              "ms": 0.7248
+            },
+            {
+              "allocatedBytes": 262248,
+              "ms": 2.7333
+            },
+            {
+              "allocatedBytes": 262248,
+              "ms": 0.8159
+            },
+            {
+              "allocatedBytes": 262248,
+              "ms": 0.6617
+            },
+            {
+              "allocatedBytes": 262248,
+              "ms": 0.5463
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 1048672,
+              "ms": 2.1493
+            },
+            {
+              "allocatedBytes": 1048672,
+              "ms": 2.4051
+            },
+            {
+              "allocatedBytes": 1048672,
+              "ms": 2.7001
+            },
+            {
+              "allocatedBytes": 1048672,
+              "ms": 2.8041
+            },
+            {
+              "allocatedBytes": 1048672,
+              "ms": 2.1407
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0.1
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 4476488,
+          "interrupted": [
+            {
+              "allocatedBytes": 131112,
+              "ms": 2.8
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 7.1
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 3.1
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 131112,
+              "ms": 2.6
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 524328,
+              "ms": 11.9
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 11.5
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 12.5
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 13.2
+            },
+            {
+              "allocatedBytes": 524328,
+              "ms": 10.7
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      }
+    },
+    {
+      "variant": "computation-expression",
+      "depth": 100000,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0015
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 2922536,
+          "interrupted": [
+            {
+              "allocatedBytes": 800104,
+              "ms": 1.7015
+            },
+            {
+              "allocatedBytes": 800104,
+              "ms": 4.9937
+            },
+            {
+              "allocatedBytes": 800104,
+              "ms": 2.4306
+            },
+            {
+              "allocatedBytes": 800104,
+              "ms": 4.5888
+            },
+            {
+              "allocatedBytes": 800104,
+              "ms": 1.6998
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 3200096,
+              "ms": 11.5203
+            },
+            {
+              "allocatedBytes": 3200096,
+              "ms": 9.0061
+            },
+            {
+              "allocatedBytes": 3200096,
+              "ms": 11.6673
+            },
+            {
+              "allocatedBytes": 3200096,
+              "ms": 9.6341
+            },
+            {
+              "allocatedBytes": 3200096,
+              "ms": 10.7035
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 5014344,
+          "interrupted": [
+            {
+              "allocatedBytes": 400040,
+              "ms": 9.2
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 7.5
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 8.6
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 7.2
+            },
+            {
+              "allocatedBytes": 400040,
+              "ms": 10.2
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 1600040,
+              "ms": 37
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 32.3
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 42.5
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 32.3
+            },
+            {
+              "allocatedBytes": 1600040,
+              "ms": 37
+            }
+          ],
+          "variant": "computation-expression"
+        }
+      }
+    },
+    {
+      "variant": "loop",
+      "depth": 512,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0128
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0032
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0027
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0029
+            },
+            {
+              "allocatedBytes": 1568,
+              "ms": 0.0027
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 675800,
+          "interrupted": [
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.2406
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.3991
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.2751
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.2525
+            },
+            {
+              "allocatedBytes": 2592,
+              "ms": 0.4915
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.1892
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.2089
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 1.0082
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 0.9808
+            },
+            {
+              "allocatedBytes": 4128,
+              "ms": 0.9163
+            }
+          ],
+          "variant": "loop"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 1048,
+              "ms": 0.3
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.6
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 3.3
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 1024,
+              "ms": 0.1
+            }
+          ],
+          "depth": 512,
+          "errorIndex": 128,
+          "heapBytesAfter": 4205824,
+          "interrupted": [
+            {
+              "allocatedBytes": 1536,
+              "ms": 0.7
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 0.7
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 0.8
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 0.7
+            },
+            {
+              "allocatedBytes": 1536,
+              "ms": 0.8
+            }
+          ],
+          "iterations": 64,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 2560,
+              "ms": 18.5
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 2.8
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 2.7
+            },
+            {
+              "allocatedBytes": 2560,
+              "ms": 3.3
+            }
+          ],
+          "variant": "loop"
+        }
+      }
+    },
+    {
+      "variant": "loop",
+      "depth": 4096,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0019
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0009
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            },
+            {
+              "allocatedBytes": 224,
+              "ms": 0.0004
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 700568,
+          "interrupted": [
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2248
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2255
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2316
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2248
+            },
+            {
+              "allocatedBytes": 352,
+              "ms": 0.2246
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 544,
+              "ms": 1.0058
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 3.0208
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.9786
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 1.3508
+            },
+            {
+              "allocatedBytes": 544,
+              "ms": 0.8932
+            }
+          ],
+          "variant": "loop"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 152,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 128,
+              "ms": 0
+            }
+          ],
+          "depth": 4096,
+          "errorIndex": 1024,
+          "heapBytesAfter": 4238760,
+          "interrupted": [
+            {
+              "allocatedBytes": 192,
+              "ms": 0.7
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 0.5
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 0.7
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 0.6
+            },
+            {
+              "allocatedBytes": 192,
+              "ms": 0.6
+            }
+          ],
+          "iterations": 8,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 320,
+              "ms": 3
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 3.2
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 2.5
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 320,
+              "ms": 2.5
+            }
+          ],
+          "variant": "loop"
+        }
+      }
+    },
+    {
+      "variant": "loop",
+      "depth": 32768,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0015
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0005
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0003
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 1151048,
+          "interrupted": [
+            {
+              "allocatedBytes": 72,
+              "ms": 0.2285
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.2214
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.2734
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.231
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.2262
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 96,
+              "ms": 0.9169
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.9858
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 1.2153
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.8988
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 0.8967
+            }
+          ],
+          "variant": "loop"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.2
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 32768,
+          "errorIndex": 8192,
+          "heapBytesAfter": 4468136,
+          "interrupted": [
+            {
+              "allocatedBytes": 24,
+              "ms": 0.6
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 0.7
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 0.6
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 0.6
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 0.8
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 40,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 2.8
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 2.5
+            }
+          ],
+          "variant": "loop"
+        }
+      }
+    },
+    {
+      "variant": "loop",
+      "depth": 100000,
+      "native": {
+        "status": "complete",
+        "result": {
+          "architecture": "X64",
+          "construction": [
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0019
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0008
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0001
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0002
+            },
+            {
+              "allocatedBytes": 56,
+              "ms": 0.0002
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 2226760,
+          "interrupted": [
+            {
+              "allocatedBytes": 72,
+              "ms": 0.6915
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.6727
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.6734
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.6723
+            },
+            {
+              "allocatedBytes": 72,
+              "ms": 0.7764
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 96,
+              "ms": 3.1108
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 2.7483
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 2.711
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 3.5469
+            },
+            {
+              "allocatedBytes": 96,
+              "ms": 2.8448
+            }
+          ],
+          "variant": "loop"
+        }
+      },
+      "wasm": {
+        "status": "complete",
+        "result": {
+          "architecture": "Wasm",
+          "construction": [
+            {
+              "allocatedBytes": 40,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0.1
+            },
+            {
+              "allocatedBytes": 16,
+              "ms": 0
+            }
+          ],
+          "depth": 100000,
+          "errorIndex": 25000,
+          "heapBytesAfter": 5005992,
+          "interrupted": [
+            {
+              "allocatedBytes": 24,
+              "ms": 2.3
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 2.8
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 2.6
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 2.4
+            },
+            {
+              "allocatedBytes": 24,
+              "ms": 1.8
+            }
+          ],
+          "iterations": 1,
+          "runtime": ".NET 11.0.0",
+          "success": [
+            {
+              "allocatedBytes": 40,
+              "ms": 8.2
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 7.7
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 8.1
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 8.8
+            },
+            {
+              "allocatedBytes": 40,
+              "ms": 9.1
+            }
+          ],
+          "variant": "loop"
+        }
+      }
+    }
+  ],
+  "battles": [
+    {
+      "name": "relay",
+      "eventCount": 141,
+      "ending": "Ongoing",
+      "signature": "9a60d09e86a136757871c5dd1bc7664362f2156554d2e835f97776486eaec5b5",
+      "native": {
+        "heapBytesAfter": 3340912,
+        "iterations": 10,
+        "name": "relay",
+        "product": [
+          {
+            "allocatedBytes": 11000480,
+            "ms": 37.0652
+          },
+          {
+            "allocatedBytes": 11004032,
+            "ms": 39.7081
+          },
+          {
+            "allocatedBytes": 11007584,
+            "ms": 39.3951
+          },
+          {
+            "allocatedBytes": 11004032,
+            "ms": 38.8663
+          },
+          {
+            "allocatedBytes": 11004032,
+            "ms": 37.3152
+          }
+        ],
+        "variants": [
+          {
+            "samples": [
+              {
+                "allocatedBytes": 10415552,
+                "ms": 37.3571
+              },
+              {
+                "allocatedBytes": 10414880,
+                "ms": 36.1691
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 39.6327
+              },
+              {
+                "allocatedBytes": 10413536,
+                "ms": 76.4413
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 59.0534
+              }
+            ],
+            "variant": "non-tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 10415552,
+                "ms": 42.7135
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 41.3758
+              },
+              {
+                "allocatedBytes": 10413536,
+                "ms": 43.6519
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 44.6246
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 44.5333
+              }
+            ],
+            "variant": "tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 10417472,
+                "ms": 54.3826
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 43.8181
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 46.7675
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 47.4011
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 48.1719
+              }
+            ],
+            "variant": "fold"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 10415552,
+                "ms": 46.7748
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 42.7756
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 50.94
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 48.9796
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 49.0289
+              }
+            ],
+            "variant": "composition"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 10417472,
+                "ms": 51.5639
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 44.3408
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 49.3438
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 47.448
+              },
+              {
+                "allocatedBytes": 10417472,
+                "ms": 44.9308
+              }
+            ],
+            "variant": "computation-expression"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 10415552,
+                "ms": 47.9132
+              },
+              {
+                "allocatedBytes": 10413536,
+                "ms": 47.9935
+              },
+              {
+                "allocatedBytes": 10415552,
+                "ms": 51.9708
+              },
+              {
+                "allocatedBytes": 10413536,
+                "ms": 51.2679
+              },
+              {
+                "allocatedBytes": 10413536,
+                "ms": 48.0902
+              }
+            ],
+            "variant": "loop"
+          }
+        ]
+      },
+      "wasm": {
+        "heapBytesAfter": 5730448,
+        "iterations": 10,
+        "name": "relay",
+        "product": [
+          {
+            "allocatedBytes": 7067072,
+            "ms": 356
+          },
+          {
+            "allocatedBytes": 7066456,
+            "ms": 333
+          },
+          {
+            "allocatedBytes": 7067920,
+            "ms": 317.2
+          },
+          {
+            "allocatedBytes": 7065912,
+            "ms": 306.2
+          },
+          {
+            "allocatedBytes": 7065736,
+            "ms": 294.7
+          }
+        ],
+        "variants": [
+          {
+            "samples": [
+              {
+                "allocatedBytes": 6731832,
+                "ms": 277
+              },
+              {
+                "allocatedBytes": 6731920,
+                "ms": 269.8
+              },
+              {
+                "allocatedBytes": 6731824,
+                "ms": 268
+              },
+              {
+                "allocatedBytes": 6731960,
+                "ms": 272.9
+              },
+              {
+                "allocatedBytes": 6731856,
+                "ms": 274.3
+              }
+            ],
+            "variant": "non-tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 6731760,
+                "ms": 265.4
+              },
+              {
+                "allocatedBytes": 6731792,
+                "ms": 263.3
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 260.9
+              },
+              {
+                "allocatedBytes": 6732000,
+                "ms": 277.8
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 263.4
+              }
+            ],
+            "variant": "tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 6732864,
+                "ms": 261.4
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 252.1
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 260
+              },
+              {
+                "allocatedBytes": 6733120,
+                "ms": 262.1
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 253.2
+              }
+            ],
+            "variant": "fold"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 6731968,
+                "ms": 245
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 263.3
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 266.2
+              },
+              {
+                "allocatedBytes": 6732200,
+                "ms": 276
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 279.4
+              }
+            ],
+            "variant": "composition"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 6732720,
+                "ms": 254.8
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 242.3
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 252.7
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 245.6
+              },
+              {
+                "allocatedBytes": 6732720,
+                "ms": 254.4
+              }
+            ],
+            "variant": "computation-expression"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 6731760,
+                "ms": 267.8
+              },
+              {
+                "allocatedBytes": 6732024,
+                "ms": 350.1
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 261.5
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 273.6
+              },
+              {
+                "allocatedBytes": 6731760,
+                "ms": 272.5
+              }
+            ],
+            "variant": "loop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unquantified",
+      "eventCount": 26,
+      "ending": "Ongoing",
+      "signature": "0655da312f266d9357e3854625ab8f8e9f5a1a403f6e4171366defb5e501a831",
+      "native": {
+        "heapBytesAfter": 3203016,
+        "iterations": 10,
+        "name": "unquantified",
+        "product": [
+          {
+            "allocatedBytes": 1177872,
+            "ms": 2.9887
+          },
+          {
+            "allocatedBytes": 1177872,
+            "ms": 2.0894
+          },
+          {
+            "allocatedBytes": 1177872,
+            "ms": 2.064
+          },
+          {
+            "allocatedBytes": 1177872,
+            "ms": 4.5437
+          },
+          {
+            "allocatedBytes": 1177872,
+            "ms": 3.3867
+          }
+        ],
+        "variants": [
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.8919
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.0447
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.7058
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.9038
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.1893
+              }
+            ],
+            "variant": "non-tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.8926
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.8211
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.7753
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.9145
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.6953
+              }
+            ],
+            "variant": "tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.698
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.7863
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.9633
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.6942
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 2.5241
+              }
+            ],
+            "variant": "fold"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.9562
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.4519
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.7203
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.9845
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.8013
+              }
+            ],
+            "variant": "composition"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.9805
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 2.0251
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 2.5431
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.7959
+              },
+              {
+                "allocatedBytes": 1012432,
+                "ms": 1.9469
+              }
+            ],
+            "variant": "computation-expression"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.1213
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.159
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 1.9448
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.6317
+              },
+              {
+                "allocatedBytes": 1011792,
+                "ms": 2.4122
+              }
+            ],
+            "variant": "loop"
+          }
+        ]
+      },
+      "wasm": {
+        "heapBytesAfter": 4652904,
+        "iterations": 10,
+        "name": "unquantified",
+        "product": [
+          {
+            "allocatedBytes": 684176,
+            "ms": 28.7
+          },
+          {
+            "allocatedBytes": 682136,
+            "ms": 30.9
+          },
+          {
+            "allocatedBytes": 676824,
+            "ms": 27.8
+          },
+          {
+            "allocatedBytes": 677328,
+            "ms": 38.5
+          },
+          {
+            "allocatedBytes": 677264,
+            "ms": 25.4
+          }
+        ],
+        "variants": [
+          {
+            "samples": [
+              {
+                "allocatedBytes": 582080,
+                "ms": 17.3
+              },
+              {
+                "allocatedBytes": 582272,
+                "ms": 20.9
+              },
+              {
+                "allocatedBytes": 582280,
+                "ms": 22.7
+              },
+              {
+                "allocatedBytes": 582280,
+                "ms": 17.6
+              },
+              {
+                "allocatedBytes": 582184,
+                "ms": 17
+              }
+            ],
+            "variant": "non-tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 584344,
+                "ms": 21.4
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 16.7
+              },
+              {
+                "allocatedBytes": 582112,
+                "ms": 15.2
+              },
+              {
+                "allocatedBytes": 582208,
+                "ms": 14.8
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 15.4
+              }
+            ],
+            "variant": "tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 582936,
+                "ms": 21.8
+              },
+              {
+                "allocatedBytes": 582400,
+                "ms": 12.7
+              },
+              {
+                "allocatedBytes": 582400,
+                "ms": 13.6
+              },
+              {
+                "allocatedBytes": 582456,
+                "ms": 15.2
+              },
+              {
+                "allocatedBytes": 582432,
+                "ms": 14.8
+              }
+            ],
+            "variant": "fold"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 582080,
+                "ms": 13.5
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 13.7
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 18.9
+              },
+              {
+                "allocatedBytes": 582128,
+                "ms": 23.9
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 18.1
+              }
+            ],
+            "variant": "composition"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 582400,
+                "ms": 19.6
+              },
+              {
+                "allocatedBytes": 582448,
+                "ms": 17.1
+              },
+              {
+                "allocatedBytes": 582400,
+                "ms": 14.4
+              },
+              {
+                "allocatedBytes": 582400,
+                "ms": 14.2
+              },
+              {
+                "allocatedBytes": 582400,
+                "ms": 13.1
+              }
+            ],
+            "variant": "computation-expression"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 582080,
+                "ms": 14
+              },
+              {
+                "allocatedBytes": 582184,
+                "ms": 25
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 13.6
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 13.7
+              },
+              {
+                "allocatedBytes": 582080,
+                "ms": 12.5
+              }
+            ],
+            "variant": "loop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing-action",
+      "eventCount": 0,
+      "ending": "MissingAction \"c\"",
+      "signature": "6cb661b3d8a4af564cedb1a05d72e4e9f93aaf66fe30f162db12c2befb23921c",
+      "native": {
+        "heapBytesAfter": 1019040,
+        "iterations": 10,
+        "name": "missing-action",
+        "product": [
+          {
+            "allocatedBytes": 2585632,
+            "ms": 7.5615
+          },
+          {
+            "allocatedBytes": 2585632,
+            "ms": 8.6254
+          },
+          {
+            "allocatedBytes": 2585632,
+            "ms": 6.7216
+          },
+          {
+            "allocatedBytes": 2585632,
+            "ms": 6.2579
+          },
+          {
+            "allocatedBytes": 2585632,
+            "ms": 6.6387
+          }
+        ],
+        "variants": [
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.3566
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.128
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.0892
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.0472
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.9595
+              }
+            ],
+            "variant": "non-tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.1888
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.6023
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.6167
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.878
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.6465
+              }
+            ],
+            "variant": "tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1996752,
+                "ms": 5.6124
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 5.1501
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 5.4606
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 5.5395
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 5.9239
+              }
+            ],
+            "variant": "fold"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.7085
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 7.012
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.1099
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 3.9869
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.4878
+              }
+            ],
+            "variant": "composition"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1996752,
+                "ms": 4.9294
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 4.0402
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 4.7361
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 3.9352
+              },
+              {
+                "allocatedBytes": 1996752,
+                "ms": 5.7388
+              }
+            ],
+            "variant": "computation-expression"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.6575
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 3.9935
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 4.7259
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 5.6755
+              },
+              {
+                "allocatedBytes": 1996112,
+                "ms": 9.8395
+              }
+            ],
+            "variant": "loop"
+          }
+        ]
+      },
+      "wasm": {
+        "heapBytesAfter": 4356344,
+        "iterations": 10,
+        "name": "missing-action",
+        "product": [
+          {
+            "allocatedBytes": 1465760,
+            "ms": 75.4
+          },
+          {
+            "allocatedBytes": 1466144,
+            "ms": 70.4
+          },
+          {
+            "allocatedBytes": 1465808,
+            "ms": 66.6
+          },
+          {
+            "allocatedBytes": 1465144,
+            "ms": 51.2
+          },
+          {
+            "allocatedBytes": 1465192,
+            "ms": 53.5
+          }
+        ],
+        "variants": [
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1127608,
+                "ms": 46.9
+              },
+              {
+                "allocatedBytes": 1125448,
+                "ms": 41.9
+              },
+              {
+                "allocatedBytes": 1125456,
+                "ms": 30.7
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 34
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 34.4
+              }
+            ],
+            "variant": "non-tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1125280,
+                "ms": 31.3
+              },
+              {
+                "allocatedBytes": 1127688,
+                "ms": 40.8
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 28.6
+              },
+              {
+                "allocatedBytes": 1125336,
+                "ms": 32
+              },
+              {
+                "allocatedBytes": 1125488,
+                "ms": 30.1
+              }
+            ],
+            "variant": "tail"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1125704,
+                "ms": 32.2
+              },
+              {
+                "allocatedBytes": 1125600,
+                "ms": 27.3
+              },
+              {
+                "allocatedBytes": 1125688,
+                "ms": 31.8
+              },
+              {
+                "allocatedBytes": 1125720,
+                "ms": 33.8
+              },
+              {
+                "allocatedBytes": 1125600,
+                "ms": 29.3
+              }
+            ],
+            "variant": "fold"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1125280,
+                "ms": 28.3
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 33.9
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 28.9
+              },
+              {
+                "allocatedBytes": 1125440,
+                "ms": 38
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 30.4
+              }
+            ],
+            "variant": "composition"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1125600,
+                "ms": 28
+              },
+              {
+                "allocatedBytes": 1125632,
+                "ms": 29.7
+              },
+              {
+                "allocatedBytes": 1125600,
+                "ms": 27.7
+              },
+              {
+                "allocatedBytes": 1125656,
+                "ms": 24.4
+              },
+              {
+                "allocatedBytes": 1125600,
+                "ms": 26.5
+              }
+            ],
+            "variant": "computation-expression"
+          },
+          {
+            "samples": [
+              {
+                "allocatedBytes": 1125280,
+                "ms": 25.9
+              },
+              {
+                "allocatedBytes": 1125328,
+                "ms": 38.6
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 30.6
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 25.4
+              },
+              {
+                "allocatedBytes": 1125280,
+                "ms": 23.1
+              }
+            ],
+            "variant": "loop"
+          }
+        ]
+      }
+    }
+  ]
+}
