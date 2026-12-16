@@ -2,14 +2,17 @@
 """DB06.1 research: private PostgreSQL versus DB06/DB02/DB07 semantics."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 import importlib.util
 import json
 import hashlib
+import os
 from pathlib import Path
 import platform
 import sqlite3
+from threading import Event
 import time
+from uuid import uuid4
 
 
 def module(name):
@@ -26,6 +29,31 @@ plans = module("db02-query-plans")
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+@contextmanager
+def isolated_postgres(connect):
+    """Keep all destructive DDL inside a newly created research schema."""
+    from psycopg import sql
+
+    schema = sql.Identifier("db061_" + uuid4().hex)
+    with connect() as admin:
+        admin.execute(sql.SQL("create schema {}").format(schema))
+
+        def open_session():
+            db = connect()
+            try:
+                db.execute(sql.SQL("set search_path to {}").format(schema))
+                db.execute("set statement_timeout = '60s'")
+                return db
+            except BaseException:
+                db.close()
+                raise
+
+        try:
+            yield open_session
+        finally:
+            admin.execute(sql.SQL("drop schema {} cascade").format(schema))
 
 
 def transfer(db, tables, mode, engine):
@@ -131,18 +159,34 @@ def snapshot_and_retry(open_pg, rows):
             staged = main.execute("select pg_current_wal_insert_lsn()").fetchone()[0]
             main.execute("begin")
             check(stage(main), "new batch must stage")
-            _ , overlapping_read = archive.measure(lambda: reader.execute(fact_sql).fetchall())
+            observed, overlapping_read = archive.measure(lambda: reader.execute(fact_sql).fetchall())
+            check(observed == old, "reader saw uncommitted facts")
+
+            retry_ready = Event()
+            retry_pid = []
 
             def retry():
                 with open_pg() as other:
                     other.execute("begin")
+                    retry_pid.append(other.info.backend_pid)
+                    retry_ready.set()
                     result, duration = archive.measure(lambda: stage(other))
                     other.execute("commit")
                     return result, duration
 
             with ThreadPoolExecutor(max_workers=1) as pool:
                 future = pool.submit(retry)
-                main.execute("commit")
+                try:
+                    check(retry_ready.wait(5), "duplicate attempt did not start")
+                    deadline = time.monotonic() + 5
+                    while True:
+                        blockers = main.execute("select pg_blocking_pids(%s)", (retry_pid[0],)).fetchone()[0]
+                        if main.info.backend_pid in blockers:
+                            break
+                        check(time.monotonic() < deadline and not future.done(), "duplicate did not wait for winner")
+                        time.sleep(0.002)
+                finally:
+                    main.execute("commit")
                 repeated, retry_ms = future.result()
             check(not repeated, "retry inserted twice")
             check(reader.execute(fact_sql).fetchall() == old, "snapshot changed before commit")
@@ -151,12 +195,20 @@ def snapshot_and_retry(open_pg, rows):
             after = main.execute("select pg_current_wal_insert_lsn()").fetchone()[0]
             wal = int(main.execute("select pg_wal_lsn_diff(%s,%s)", (after, staged)).fetchone()[0])
 
+        main.execute("begin")
+        main.execute("insert into ledger values (2,'rolled back')")
+        main.execute("update battles set payload='{}' where id=0")
+        main.execute("rollback")
+        check(main.execute("select id from ledger order by id").fetchall() == [(1,)], "ROLLBACK leaked ledger")
+        check(archive.restore(main, 0, "%s") == [first], "ROLLBACK leaked trace changes")
         # Terminate a private research backend with an uncommitted write. This is not a
         # postmaster/power failure and must not be presented as a durability measurement.
-        with open_pg() as victim:
+        # A terminated session cannot perform psycopg's context-exit COMMIT.
+        with closing(open_pg()) as victim:
             pid = victim.info.backend_pid
             victim.execute("begin")
             victim.execute("insert into ledger values (2,'uncommitted')")
+            victim.execute("update battles set payload='{}' where id=0")
             check(main.execute("select pg_terminate_backend(%s,5000)", (pid,)).fetchone()[0],
                   "backend did not terminate")
         restored, ms = archive.measure(lambda: archive.restore(main, None, "%s"))
@@ -164,6 +216,7 @@ def snapshot_and_retry(open_pg, rows):
         check(main.execute("select id from ledger order by id").fetchall() == [(1,)], "abort leaked ledger")
         return {"overlappingReadMs": overlapping_read, "duplicateAttemptMs": retry_ms,
                 "walInsertBytes": wal, "readSnapshotHeld": True, "duplicateApplied": False,
+                "duplicateWaitVerified": True, "rollbackVerified": True,
                 "backendAbortVerified": True, "postAbortRestoreMs": ms,
                 "postAbortTraceSha256": archive.digest(restored)}
 
@@ -173,8 +226,17 @@ def main():
     options.add_argument("dataset", type=Path)
     options.add_argument("scratch", type=Path, help="new directory for disposable archives")
     options.add_argument("--repeats", type=int, default=3, choices=range(2, 11))
-    options.add_argument("--sqlite-only", action="store_true", help="run comparand without starting PostgreSQL")
+    server_mode = options.add_mutually_exclusive_group()
+    server_mode.add_argument("--sqlite-only", action="store_true", help="run comparand without starting PostgreSQL")
+    server_mode.add_argument("--postgres-local-tcp-port", type=int, help="port of a disposable 127.0.0.1 cluster")
+    options.add_argument("--postgres-db", help="dedicated research database for TCP")
+    options.add_argument("--postgres-user", help="database role for TCP (password from libpq, not the command line)")
     args = options.parse_args()
+    if args.postgres_local_tcp_port is not None:
+        if not (1 <= args.postgres_local_tcp_port <= 65535 and args.postgres_db and args.postgres_user):
+            options.error("TCP requires a valid port, --postgres-db and --postgres-user")
+    elif args.postgres_db or args.postgres_user:
+        options.error("--postgres-db and --postgres-user require --postgres-local-tcp-port")
     args.scratch.mkdir(parents=True)
     raw = (args.dataset / "battles.jsonl").read_bytes()
     rows = [json.loads(line) for line in raw.splitlines()]
@@ -187,7 +249,7 @@ def main():
     chunks = {str(width): [archive.flatten(rows[i:i + width]) for i in range(0, len(rows), width)]
               for width in widths}
     result = {"environment": {"python": platform.python_version(), "os": platform.platform(),
-                              "sqlite": sqlite3.sqlite_version},
+                              "logicalCpus": os.cpu_count(), "sqlite": sqlite3.sqlite_version},
               "dataset": {"sha256": hashlib.sha256(raw).hexdigest(), "battles": len(rows),
                           "events": len(tables[2]), "engine": rows[0]["engine"], "content": rows[0]["content"]},
               "repeats": args.repeats, "engines": {}}
@@ -216,35 +278,52 @@ def main():
     result["engines"]["sqlite"]["fileBytes"] = (args.scratch / "sqlite.db").stat().st_size
 
     if not args.sqlite_only:
-        import pgserver
         import psycopg
 
+        server = None
         try:
-            server = pgserver.get_server(args.scratch.resolve() / "postgres")
-        except OSError as error:
-            result["postgresUnavailable"] = {"stage": "local server startup",
-                                             "reason": type(error).__name__, "errno": error.errno}
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-            return 2
-        try:
-            uri = server.get_uri()
-            if not Path(psycopg.conninfo.conninfo_to_dict(uri).get("host", "")).is_absolute():
-                raise ValueError("DB06.1 supports a private local Unix socket only")
-            opener = lambda: psycopg.connect(uri, autocommit=True, prepare_threshold=None)
-            with opener() as db:
-                result["environment"]["postgres"] = db.execute("show server_version").fetchone()[0]
-                result["environment"]["postgresSettings"] = {
-                    key: db.execute("show " + key).fetchone()[0]
-                    for key in ("fsync", "synchronous_commit", "shared_buffers", "full_page_writes")
-                }
-                pg = run(db, "postgres", ("insert", "copy"))
-                pg["relations"] = {name: db.execute("select pg_relation_size(%s),pg_indexes_size(%s),"
-                                                    "pg_total_relation_size(%s)", (name, name, name)).fetchone()
-                                   for name in ("battles", "frames", "events", "battle_facts")}
-                result["engines"]["postgres"] = pg
-            pg["transactions"] = snapshot_and_retry(opener, rows)
+            defaults = {"autocommit": True, "prepare_threshold": None, "connect_timeout": 5}
+            if args.postgres_local_tcp_port is not None:
+                connect = lambda: psycopg.connect(
+                    host="127.0.0.1", hostaddr="127.0.0.1", port=args.postgres_local_tcp_port,
+                    dbname=args.postgres_db, user=args.postgres_user, **defaults)
+                result["environment"]["postgresTransport"] = "loopback-tcp"
+            else:
+                import pgserver
+
+                try:
+                    server = pgserver.get_server(args.scratch.resolve() / "postgres")
+                except OSError as error:
+                    result["postgresUnavailable"] = {"stage": "local server startup",
+                                                     "reason": type(error).__name__, "errno": error.errno}
+                    print(json.dumps(result, ensure_ascii=False, indent=2))
+                    return 2
+                uri = server.get_uri()
+                if not Path(psycopg.conninfo.conninfo_to_dict(uri).get("host", "")).is_absolute():
+                    raise ValueError("expected a private local Unix socket")
+                connect = lambda: psycopg.connect(uri, **defaults)
+                result["environment"]["postgresTransport"] = "private-unix"
+            with isolated_postgres(connect) as opener:
+                with opener() as db:
+                    result["environment"]["postgres"] = db.execute("select version()").fetchone()[0]
+                    result["environment"]["postgresSettings"] = {
+                        key: db.execute("show " + key).fetchone()[0]
+                        for key in ("fsync", "synchronous_commit", "shared_buffers", "full_page_writes",
+                                    "wal_level", "max_wal_size", "work_mem", "jit",
+                                    "server_encoding", "default_transaction_isolation")
+                    }
+                    result["environment"]["postgresSettings"]["collation"] = db.execute(
+                        "select datcollate from pg_database where datname=current_database()").fetchone()[0]
+                    pg = run(db, "postgres", ("insert", "copy"))
+                    pg["relations"] = {name: db.execute(
+                        "select pg_relation_size(%s::regclass),pg_indexes_size(%s::regclass),"
+                        "pg_total_relation_size(%s::regclass)", (name, name, name)).fetchone()
+                        for name in ("battles", "frames", "events", "battle_facts")}
+                    result["engines"]["postgres"] = pg
+                pg["transactions"] = snapshot_and_retry(opener, rows)
         finally:
-            server.cleanup()
+            if server is not None:
+                server.cleanup()
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
