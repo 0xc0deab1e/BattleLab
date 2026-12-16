@@ -440,6 +440,35 @@ export const jointResult = z.object({
 export type JointOptimizationRequest = z.infer<typeof jointRequest> & { inventory: Omit<ImportRequest, 'op' | 'includeInventory'> };
 export type JointOptimizationResult = z.infer<typeof jointResult>;
 
+const multiPartyGoal = z.enum(['all_success', 'success_count', 'sum']);
+const reusePolicy = z.enum(['allow', 'forbid']);
+export const multiPartyRequest = z.object({
+    op: z.literal('optimize_multi_party'), goal: multiPartyGoal, characterReuse: reusePolicy, equipmentReuse: reusePolicy,
+    maxAssignments: z.int().min(1).max(4096).optional(),
+    battles: z.array(z.object({ id: z.string().min(1), weight: z.union([z.number(), rationalSchema]).optional(),
+        request: jointRequest })).min(2).max(8)
+});
+const multiPartyAssignment = z.object({ index: z.int(), status: z.enum([
+    'scored', 'goal_failed', 'character_reuse', 'equipment_reuse', 'loadout_rejected', 'indeterminate',
+    'unexplored_battle', 'unexplored_assignment'
+]), successfulBattles: z.int().nonnegative(), score: rationalSchema.nullable(), determinate: z.boolean(),
+    choices: z.array(z.object({ battleId: z.string(), candidateIndex: z.int().nonnegative() })) });
+const multiPartyBattleCandidate = z.intersection(z.union([
+    jointResult.shape.candidates.element,
+    jointAssignment.extend({ loadoutStatus: z.undefined() })
+]), z.object({ equippedItemIds: z.array(natural), determinate: z.boolean().optional() }));
+export const multiPartyResult = z.object({
+    kind: z.literal('multi_party_optimization'), engine: z.string(), goal: multiPartyGoal,
+    candidateAssignments: z.int().nonnegative(), visitedAssignments: z.int().nonnegative(),
+    assignments: z.array(multiPartyAssignment), bestIndex: z.int().nonnegative().nullable(), isProvenOptimal: z.boolean(),
+    independentBest: multiPartyAssignment.nullable(), battles: z.array(z.object({ id: z.string(), evaluations: z.int().nonnegative(),
+        candidates: z.array(multiPartyBattleCandidate) }))
+});
+export type MultiPartyOptimizationRequest = Omit<z.infer<typeof multiPartyRequest>, 'battles'> & {
+    battles: (Omit<z.infer<typeof multiPartyRequest>['battles'][number], 'request'> & { request: JointOptimizationRequest })[];
+};
+export type MultiPartyOptimizationResult = z.infer<typeof multiPartyResult>;
+
 const planBatch = z.object({
     kind: z.literal('plan_batch'),
     results: z.array(z.discriminatedUnion('ok', [
@@ -489,7 +518,7 @@ export type BattleBoundaryResult = z.infer<typeof boundaryResult>;
 type PlanAction = { actorId: string; skillId: string; targets: string[]; burstLevel?: number };
 
 const dataSchema = z.discriminatedUnion('kind', [
-    jointResult,
+    jointResult, multiPartyResult,
     catalog, analysis, outerplaneImport, analysisDiagnostics, analysisConditionsResult, inverseResult, gearResult, partyResult, planBatch,
     z.object({ kind: z.literal('prefix_analysis'), actor: z.string(), visited: natural, paths: z.int(), complete: z.boolean(),
         pathsWithUnquantifiedDamage: z.int().nonnegative().optional() }),
@@ -526,6 +555,7 @@ export type RuntimeError = z.infer<typeof errorSchema>;
 export type Response = z.infer<typeof responseSchema>;
 export type Handle = string;
 export type Request =
+    | MultiPartyOptimizationRequest
     | ImportRequest
     | InverseSearchRequest
     | OpponentEvaluationRequest

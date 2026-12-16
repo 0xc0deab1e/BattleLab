@@ -10,7 +10,7 @@ module internal JointProtocol =
 
     let private invalid message = raise (AnalysisProtocolError message)
 
-    let run engine validateDepth baseline assemble (request: JsonObject) =
+    let private runCore includeResources engine validateDepth baseline assemble (request: JsonObject) =
         let party =
             match request["party"] with
             | :? JsonObject as row -> row
@@ -52,11 +52,13 @@ module internal JointProtocol =
                         let actor = unit.Input.Participant.Combatant.Id
                         let owner = instance partyChoices actor |> Option.defaultWith (fun () -> invalid "Each allied participant requires an owned instance ID.")
                         obj ["actorId", str actor; "characterId", str owner])
-                let _, total, _, choices, _, project, placement, evaluate, determinate = GearProtocol.prepare true inventory scenario actors request
+                let _, total, _, choices, _, project, placement, equipmentIds, evaluate, determinate = GearProtocol.prepare true inventory scenario actors request
                 product <- product + total
                 if product > 4096I then invalid "The joint slot product exceeds 4,096 combinations."
                 let assigned = assignment partyChoices
-                choices |> List.map (fun choice -> partyIndex, choice, placement choice, assigned, project choice, evaluate, determinate))
+                choices |> List.map (fun choice ->
+                    let resources = if includeResources then equipmentIds choice else Set.empty
+                    partyIndex, choice, placement choice, assigned, project choice, resources, evaluate, determinate))
             |> List.toArray
 
         let threshold, goals, eligible, evaluation, direction =
@@ -68,7 +70,7 @@ module internal JointProtocol =
             match results.TryGetValue index with
             | true, (_, row, _) -> Option.map fst row
             | false, _ when results.Count < maximum ->
-                let _, gear, _, _, _, run, _ = candidates[index]
+                let _, gear, _, _, _, _, run, _ = candidates[index]
                 let fit, result, spec = run summary (threshold, goals, eligible, evaluation, direction) gear
                 results.Add(index, (fit, result, spec))
                 Option.map fst result
@@ -90,8 +92,8 @@ module internal JointProtocol =
         let axis same anchor =
             indices |> Array.fold (fun best index ->
                 if same candidates[anchor] candidates[index] && searchBetter (evaluate index) (evaluate best) then index else best) anchor
-        let sameParty (party, _, _, _, _, _, _) (other, _, _, _, _, _, _) = party = other
-        let sameGear (_, _, gear, _, _, _, _) (_, _, other, _, _, _, _) = gear = other
+        let sameParty (party, _, _, _, _, _, _, _) (other, _, _, _, _, _, _, _) = party = other
+        let sameGear (_, _, gear, _, _, _, _, _) (_, _, other, _, _, _, _, _) = gear = other
         let rec alternate anchor =
             let next = axis sameParty (axis sameGear anchor)
             if next <> anchor && searchBetter (evaluate next) (evaluate anchor) then alternate next
@@ -109,15 +111,16 @@ module internal JointProtocol =
                 | (true, (_, Some(result, _), _)), Some prior when better (Some result) (evaluate prior) -> Some index
                 | _ -> best) None
         let project index =
-            let partyIndex, _, _, partyAssignment, gearAssignment, _, _ = candidates[index]
+            let partyIndex, _, _, partyAssignment, gearAssignment, resources, _, _ = candidates[index]
             obj ["index", intNode index; "partyIndex", intNode partyIndex
-                 "party", partyAssignment.DeepClone(); "gear", gearAssignment.DeepClone()]
+                 "party", partyAssignment.DeepClone(); "gear", gearAssignment.DeepClone()
+                 if includeResources then "equippedItemIds", array (string >> str) resources]
         let evaluated = indices |> Array.filter results.ContainsKey
         let untested = indices |> Array.filter (results.ContainsKey >> not)
         let proven =
             untested.Length = 0 && best.IsSome &&
             (evaluated |> Array.forall (fun index ->
-                let _, _, _, _, _, _, determinate = candidates[index]
+                let _, _, _, _, _, _, _, determinate = candidates[index]
                 match results[index] with
                 | GearProtocol.Rejected, _, _ -> true
                 | GearProtocol.Evaluatable, Some(result, _), _ -> determinate result
@@ -129,6 +132,10 @@ module internal JointProtocol =
              "candidates", evaluated |> array (fun index ->
                  let row = project index
                  let fit, result, spec = results[index]
+                 if includeResources then
+                     let _, _, _, _, _, _, _, determinate = candidates[index]
+                     let known = fit = GearProtocol.Evaluatable && (result |> Option.exists (fst >> determinate))
+                     row["determinate"] <- flag known
                  let label =
                      match fit with
                      | GearProtocol.Rejected -> "rejected"
@@ -138,3 +145,6 @@ module internal JointProtocol =
                  row["result"] <- result |> Option.map snd |> Option.defaultValue null
                  if result.IsNone then row["specEvidence"] <- spec
                  row)]
+
+    let run engine = runCore false engine
+    let runWithResources engine = runCore true engine

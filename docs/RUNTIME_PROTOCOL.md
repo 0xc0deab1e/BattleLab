@@ -14,6 +14,7 @@ Native Console의 `--runtime-jsonl`은 UTF-8 표준 입력 한 줄당 UTF-8 표�
 | `analyze_turn_order` | `participants: [{id, team, speed, gauge}]`, `actionCount`로 단순 행동 순서를 분석한다 |
 | `analyze_prefix` | `documents`의 `act`에서 앞 `prefix`개 행동을 재제출하고 다음 결정에서 `depth`만큼 탐색한다 |
 | `analyze_conditions` | [선언적 조건과 실행 예산](ANALYSIS_RUNTIME_AST.md)을 받는다 |
+| `optimize_multi_party` | [복수 전투 파티·장비 공동 배정](MULTI_PARTY_RUNTIME.md)을 평가한다 |
 | `inverse_search` | [유한 스탯 역탐색](INVERSE_RUNTIME.md)의 후보별 평가, 최소성 및 경계를 조회한다 |
 | `optimize_gear` | [장비 배정](GEAR_OPTIMIZATION.md)을 재조립하고 전투 목표와 목적함수로 평가한다 |
 | `optimize_party` | [유한 편성 후보](PARTY_OPTIMIZATION.md)를 조립하고 동일한 전투 목표와 목적함수로 평가한다 |
