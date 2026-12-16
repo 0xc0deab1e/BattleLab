@@ -127,6 +127,20 @@ export async function verifyPolicySearch(native, browser) {
     assert.deepEqual(burst.firstActions[0].action, { skillId: 'strike', targets: ['x'], burstLevel: 1 });
     assert.deepEqual(burst.verification.success, q('1'));
     assert.deepEqual(burst.baseline.success, q('0'));
+    assert(burst.policy.rules.some(row => row.action.skillId === 'sweep'));
+
+    const crowded = document('c25-many-targets.battle', `
+        (unit player (stats (speed 100) (max_hp 100))
+            (skill blast (input_targets enemies 7) (effect hit (targets chosen (damage 70)))))
+        (unit enemy (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+        (scenario (seed 0) (max_turns 2)
+            (fighter p player blue (gauge 100)) (fighter e enemy red)
+            ${Array.from({ length: 6 }, (_, index) => `(fighter e${index} enemy red)`).join(' ')})`);
+    for (const host of [native, browser].filter(Boolean)) {
+        const excess = await host({ ...request, documents: crowded });
+        assert.equal(excess.error?.code, 'invalid_analysis');
+        assert.match(excess.error.message, /5,000 legal choices/);
+    }
 
     const content = new URL('../../content/packs/outerplane/', import.meta.url);
     const statuses = new URL('statuses/', content);

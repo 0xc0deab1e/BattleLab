@@ -353,20 +353,22 @@ module ExactAnalysis =
                             match step with
                             | None -> finish child state depth path checkpoints (PathEnd.TimeBoundary latest.Value)
                             | Some(TurnAdvanced(next, events)) -> proceed child next depth path (settle next depth None events checkpoints)
-                            | Some(InputRequired decision) -> select child simulation decision depth path checkpoints
+                            | Some(InputRequired decision) -> select false child simulation decision depth path checkpoints
                             | Some(SimulationEnded(final, outcome)) -> finishBattle child final depth path checkpoints outcome
                             | Some(TurnLimitReached _) -> record child (ExactDisposition.Unexplored ExactCutoff.ScenarioTurns) None)
                         (fun child time events -> cut child state time depth path checkpoints None events)
 
-                and select branch prior (decision: SimulationDecision) depth path checkpoints =
+                and select anchored branch prior (decision: SimulationDecision) depth path checkpoints =
                     let action = decision.Action
+                    let decisionEvents = if anchored then [] else action.Events
+                    let newEvents events = if anchored then List.skip action.Events.Length events else events
                     let choices =
                         match observer with
                         | None ->
-                            SearchSemantics.choices single request.Settings.Policies request.Settings.PriorHistory decision depth path checkpoints action.Events
+                            SearchSemantics.choices single request.Settings.Policies request.Settings.PriorHistory decision depth path checkpoints decisionEvents
                             |> Seq.cache
                         | Some capture ->
-                            let context = SearchSemantics.policyContext request.Settings.PriorHistory decision depth path checkpoints action.Events
+                            let context = SearchSemantics.policyContext request.Settings.PriorHistory decision depth path checkpoints decisionEvents
                             let choices = SearchSemantics.restrict (capture.SelectFor context) request.Settings.Policies context |> Seq.toList
                             if not choices.IsEmpty && depth < request.Limits.MaxDepth then
                                 capture.Decision (List.rev branch.Route) context choices
@@ -374,7 +376,7 @@ module ExactAnalysis =
                     if Seq.isEmpty choices then
                         let point =
                             { State = action.State; Time = action.State.Time; TurnsConsumed = action.State.TurnsConsumed
-                              Choice = None; Depth = depth; Events = action.Events }
+                              Choice = None; Depth = depth; Events = decisionEvents }
                         record branch ExactDisposition.PolicyRejected (Some(history action.State depth path (point :: checkpoints) PathEnd.PolicyRejected))
                     elif depth = request.Limits.MaxDepth then record branch (ExactDisposition.Unexplored ExactCutoff.Depth) None
                     else
@@ -398,9 +400,12 @@ module ExactAnalysis =
                                         child (fun cursor -> Scenario.submitReplay cursor choice decision |> Result.mapError (sprintf "%A"))
                                         (fun result step ->
                                             match step with
-                                            | TurnAdvanced(next, events) -> proceed result next nextDepth path (settle next nextDepth (Some selected) events checkpoints)
+                                            | TurnAdvanced(next, events) ->
+                                                proceed result next nextDepth path (settle next nextDepth (Some selected) (newEvents events) checkpoints)
                                             | _ -> record result (ExactDisposition.ExecutionError "Submit did not settle a turn.") None)
-                                        (fun result time events -> cut result prior.State time nextDepth path checkpoints (Some selected) events) })
+                                        (fun result time events ->
+                                            let before = if anchored then action.State else prior.State
+                                            cut result before time nextDepth path checkpoints (Some selected) (newEvents events)) })
                         |> push
 
                 let root = { Weight = one; Route = [] }
@@ -415,10 +420,16 @@ module ExactAnalysis =
                                 let state = decision.Action.State
                                 let checkpoint =
                                     { State = state; Time = state.Time; TurnsConsumed = state.TurnsConsumed
-                                      Choice = None; Depth = 0; Events = decision.Action.Events }
-                                if request.Limits.MaxDepth = 0 && window.IsNone then
+                                      Choice = None; Depth = 0; Events = [] }
+                                if boundaries |> List.exists (SearchSemantics.stateBoundary state) then
+                                    finish root state 0 [] [checkpoint] PathEnd.StateBoundary
+                                elif request.Limits.MaxDepth = 0 && window.IsNone then
                                     finish root state 0 [] [checkpoint] PathEnd.DepthLimit
-                                else select root simulation decision 0 [] [] })
+                                else
+                                    match latest with
+                                    | Some time when Rational.compare state.Time time > 0 ->
+                                        finish root state 0 [] [checkpoint] (PathEnd.TimeBoundary time)
+                                    | _ -> select true root simulation decision 0 [] [checkpoint] })
                     | ExactStart.Scenario _, Ok entry ->
                         choiceNodes <- 1L
                         segment

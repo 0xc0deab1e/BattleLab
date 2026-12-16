@@ -112,7 +112,7 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 
 ### 행동 정책 탐색
 
-`search_policy`는 `documents`의 전투 정의와 초기 편성·장비를 사용한다. `prefix`를 지정하면 문서의 Seed로 앞에서부터 해당 개수의 기록 행동을 복원한 뒤 다음 결정부터 분석한다. `search_policy_from_decision`은 같은 세션의 `decisionId`를 사용하며 핸들을 소비하지 않는다. HTTP Native에서는 각각 `POST /api/v1/execute/search_policy`와 `POST /api/v1/sessions/{id}/execute/search_policy_from_decision`을 사용한다. 기존 요청 크기, 문서·시나리오 제한, 동시 실행 슬롯이 적용된다.
+`search_policy`는 `documents`의 전투 정의와 초기 편성·장비를 사용한다. `prefix`를 지정하면 문서의 Seed로 앞에서부터 해당 개수의 기록 행동을 복원한 뒤 다음 결정부터 분석한다. 복원된 접두부는 조건 평가에서 이전 이력으로 사용할 수 있다. `search_policy_from_decision`은 같은 세션의 `decisionId`가 가리키는 상태부터 분석하며 핸들을 소비하지 않는다. 두 결정 시작 방식에서는 시작 결정을 얻기까지 이미 정산한 사건을 후속 사건으로 세지 않는다. HTTP Native에서는 각각 `POST /api/v1/execute/search_policy`와 `POST /api/v1/sessions/{id}/execute/search_policy_from_decision`을 사용한다. 기존 요청 크기, 문서·시나리오 제한, 동시 실행 슬롯이 적용된다.
 
 - `optimize`에 `actorId` 또는 `teamId`를 지정한다. `opponent`는 범위 밖 모든 결정에서, `baseline`은 비교 정책에서 사용한다. 두 정책 모두 `{ "actions": [...], "otherwise": "first_legal" }` 형태다. 각 항목에는 `skillId`, `targets`, 선택적 `actorId`와 `burstLevel`이 있다. 순서대로 적용 가능한 합법 행동 하나를 선택한다. `otherwise: "reject"`는 일치하는 행동이 없으면 정책을 거절한다.
 - `allowedActions`는 최적화 범위에서 사용할 허용 목록이다. 각 항목에서 명시한 `actorId`, `skillId`, `burstLevel`, `targetId`를 모두 만족해야 한다. `targetId`는 선택 대상 목록에 포함되어야 한다. Runtime은 한 결정에서 최대 5,000개의 합법 행동을 허용한다. 이 상한을 넘으면 요청 오류를 반환한다.

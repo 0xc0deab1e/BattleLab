@@ -26,6 +26,29 @@ let private value skillId (point: ExpectimaxDecision) =
     point.Candidates |> List.find (fun (choice, _) -> choice.SkillId = skillId) |> snd |> _.SelectedValue
 
 [<Test>]
+let exactDecisionStartHonorsWindowAndExcludesAlreadyObservedEvents () =
+    let decision, prior = RecordedPlan.restoreDecision 0 payoff |> ok
+    let exact =
+        { Settings = { SearchSettings.Default with PriorHistory = prior }
+          Mode = ExactMode.Single first
+          Limits = { MaxDepth = 1; MaxNodes = None }
+          Budget = { MaxAttempts = None; MaxSplits = None }
+          Goal = goal (fun _ -> true); Constraints = []; Metric = (fun _ -> 0m); RetainLeaves = true }
+    let run request =
+        let assess (history: SearchHistory) =
+            let acquired =
+                history.Checkpoints |> List.collect _.Events
+                |> List.exists (function TurnAcquired _ -> true | _ -> false)
+            (if acquired then Verdict.No else Verdict.Yes), None
+        ExactAnalysis.runFrom (fun _ -> Verdict.Yes) assess request (ExactStart.Decision decision) |> ok
+    let report = run exact
+    eq (r 1) report.Summary.Value.Success
+    let boundary = { ThroughTime = None; StopAt = [WindowBoundary.TotalTurns 0L] }
+    let stopped = run { exact with Settings = { exact.Settings with Window = Some boundary } }
+    eq [PathEnd.StateBoundary] (stopped.Leaves |> List.choose (fun leaf -> leaf.History |> Option.map _.Path.End))
+    eq (r 1) stopped.Summary.Value.Success
+
+[<Test>]
 let selectedPolicyReportsUnquantifiedDamageMassWithReplay () =
     let source = """
 (unit a (stats (speed 100) (max_hp 100))
