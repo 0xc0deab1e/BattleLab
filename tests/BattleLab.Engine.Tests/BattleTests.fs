@@ -73,6 +73,39 @@ let restoringZeroGaugeOnlyReportsRecoveryAfterActiveBreak () =
         equal (if active then ["b"] else []) (events |> List.choose (function BreakRecovered id -> Some id | _ -> None))
 
 [<Test>]
+let breakActivatesAfterEndEventsAndBeforeTheExtraTurn () =
+    let initial = battle 100m 0m
+    let target = { initial.Units["b"] with WeaknessGauge = Some { Current = 2; Maximum = 2 } }
+    let setup = { initial with Units = Map.add "b" target initial.Units }
+    let read (state: BattleState) = state.Units["b"].WeaknessGauge.Value.Current, state.Units["b"].IsBreakActive
+    let rules =
+        { noRules with
+            Effects = fun _ ->
+                [ fun state _ ->
+                    if state.TurnsConsumed = 0L then
+                        equal (2, false) (read state)
+                        [ ReduceWeaknessGauge("b", 2); GrantExtraTurn "a" ]
+                    else
+                        equal (0, true) (read state)
+                        [ RestoreWeaknessGauge "b" ]
+                  fun state _ ->
+                    if state.TurnsConsumed = 0L then equal (0, false) (read state)
+                    [] ] }
+    let next, events, _ = setup |> start rules |> choose basic
+    let boundary = events |> List.choose (function
+        | WeaknessGaugeChanged("b", 2, 0, Some _) -> Some "zero"
+        | TurnEnded _ -> Some "turn ended"
+        | BreakEntered "b" -> Some "break"
+        | _ -> None)
+    equal ["zero"; "turn ended"; "break"] boundary
+    equal (0, true) (read next)
+    let extra = start rules next
+    equal Extra extra.Turn.Source
+    let resumed, recovered, _ = choose basic extra
+    equal (2, false) (read resumed)
+    equal ["b"] (recovered |> List.choose (function BreakRecovered id -> Some id | _ -> None))
+
+[<Test>]
 let ``ordered hit results settle Luna gauges before the next normal turn`` () =
     let enemies = [ "b"; "c"; "d"; "e" ]
     let aoe = skill "aoe" enemies

@@ -28,6 +28,7 @@ type private TurnExecution =
       ActionActivations: Map<string * string * int64 option * ActionId * string option, int>
       Failure: BattleError option
       IsSettled: bool
+      PendingBreaks: (string * ActionTrace option) list
       PendingDeaths: DamageContext list
       ChainOpener: ActionTrace option
       FollowUps: PendingReaction list
@@ -222,7 +223,7 @@ module Battle =
 
     let canAct unit =
         alive unit && not (isActionBlocked unit)
-        && not (unit.WeaknessGauge |> Option.exists (fun gauge -> gauge.Current = 0))
+        && not unit.IsBreakActive
 
     let private provokingSources (state: BattleState) (turn: BattleTurn) =
         if turn.Source <> Normal then []
@@ -1191,11 +1192,17 @@ module Battle =
                 match unit.WeaknessGauge with
                 | Some gauge when gauge.Current > 0 ->
                     let remaining = max 0 (gauge.Current - amount)
+                    let entryBreak = remaining = 0 && execution.Number = 0L
+                    let waiting =
+                        if remaining = 0 && not entryBreak then
+                            { execution with PendingBreaks = (id, origin) :: execution.PendingBreaks }
+                        else execution
                     let updated =
-                        execution |> updateUnit id (fun target ->
-                            { target with WeaknessGauge = Some { gauge with Current = remaining }; IsBreakActive = remaining = 0 })
+                        waiting |> updateUnit id (fun target ->
+                            { target with WeaknessGauge = Some { gauge with Current = remaining }; IsBreakActive = entryBreak })
                                   |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, remaining, actionId))
-                    if remaining = 0 then emit rules origin (BreakEntered id) updated else updated
+                    if entryBreak then emit rules origin (BreakEntered id) updated
+                    else updated
                 | _ -> execution
             | _ -> execution
         | RestoreWeaknessGauge id ->
@@ -1203,7 +1210,8 @@ module Battle =
             match unit.WeaknessGauge with
             | Some gauge when alive unit && unit.Hp > 0 && gauge.Current < gauge.Maximum ->
                 let updated =
-                    execution |> updateUnit id (fun target ->
+                    { execution with PendingBreaks = List.filter (fst >> (<>) id) execution.PendingBreaks }
+                              |> updateUnit id (fun target ->
                         { target with WeaknessGauge = Some { gauge with Current = gauge.Maximum }; IsBreakActive = false })
                               |> emit rules origin (WeaknessGaugeChanged(id, gauge.Current, gauge.Maximum, origin |> Option.map _.Id))
                 if unit.IsBreakActive then emit rules origin (BreakRecovered id) updated else updated
@@ -1776,6 +1784,17 @@ module Battle =
                         match execute ready pending None with
                         | Ok(next, _) -> run [] [] next
                         | Error error -> Error error
+                    | None, None when settled.IsSettled && not settled.PendingBreaks.IsEmpty ->
+                        let entered =
+                            ( { settled with PendingBreaks = [] }, List.rev settled.PendingBreaks )
+                            ||> List.fold (fun current (id, origin) ->
+                                let unit = current.State.Units[id]
+                                if alive unit && unit.Hp > 0 && not unit.IsBreakActive
+                                   && (unit.WeaknessGauge |> Option.exists (fun gauge -> gauge.Current = 0)) then
+                                    current |> updateUnit id (fun target -> { target with IsBreakActive = true })
+                                            |> emit rules origin (BreakEntered id)
+                                else current)
+                        run [] [] entered
                     | None, None -> Ok settled
 
         run [] [] execution
@@ -1875,6 +1894,7 @@ module Battle =
           ActionActivations = Map.empty
           Failure = None
           IsSettled = false
+          PendingBreaks = []
           PendingDeaths = []
           ChainOpener = None
           FollowUps = []
