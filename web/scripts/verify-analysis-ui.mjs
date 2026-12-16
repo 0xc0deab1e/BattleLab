@@ -324,3 +324,124 @@ export async function verifyAnalysisUi(browser, url, native, init, location = "w
         await page.close();
     }
 }
+
+export async function verifyFallbackUi(browser, url, native, location = 'wasm') {
+    const page = await browser.newPage();
+    const button = name => page.getByRole('button', {name, exact: true});
+    const panel = page.getByRole('region', {name:'편성 목표 분석'});
+    const field = name => panel.getByLabel(name, {exact:true});
+    async function load(fatal, limit = '2') {
+        const draft = santaDraft(true);
+        draft.limit = limit;
+        draft.actions = draft.actions.slice(0, fatal || limit === '1' ? 1 : 2);
+        if (fatal) draft.participants[2].stats.max_hp = '1';
+        await button('시나리오 빌더').click();
+        await page.getByLabel('초안 파일', {exact:true}).setInputFiles({
+            name:'fallback-fixture.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(draft))
+        });
+        await page.getByText(/초안을 열었습니다. 참가자/).waitFor();
+        await button('콘텐츠 검증').click();
+        await button('편성 검증').click();
+        await page.getByText(/검증 완료 · 3개 객체/).waitFor();
+        await openAnalysis(page);
+    }
+    async function assertResult(state, kind, range, fallback) {
+        await button('목표 분석 실행').click();
+        await panel.getByRole('region', {name:'목표 분석 결과'}).getByText(state + ' 1 경로', {exact:true}).waitFor();
+        const download = page.waitForEvent('download');
+        await button('분석 요청과 결과 내보내기').click();
+        const { request, result } = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+        const metric = request.goals[0].condition.metric;
+        assert.equal(metric.kind, kind);
+        assert.equal(metric.range.kind, range);
+        assert.equal(metric.range.fallback, fallback ? 'battle_end' : undefined);
+        const replay = await native(request);
+        assert(replay.ok, JSON.stringify(replay.error));
+        assert.deepEqual(result.statistics, replay.data.statistics);
+    }
+    async function saveAndRestoreFallback(fallback) {
+        const title = fallback ? '정상 종료 조건' : '기존 종료 조건';
+        await button('작업공간').click();
+        const workspace = page.getByRole('region', {name:'저장 작업공간'});
+        const control = name => workspace.getByRole('button', {name, exact:true});
+        await workspace.getByLabel('저장할 자료').selectOption('analysis');
+        await workspace.getByLabel('새 작업 이름').fill(title);
+        await control('현재 작업 저장').click();
+        await control(title).click();
+        await workspace.getByRole('heading', {name:title, exact:true}).waitFor();
+        const event = page.waitForEvent('download');
+        await control('작업 JSON 내보내기').click();
+        const saved = JSON.parse(await readFile(await (await event).path(), 'utf8'));
+        assert.equal(saved.payload.result.input.goals[0].condition.metric.range.fallback, fallback ? 'battle_end' : undefined);
+        await control('저장 입력으로 재실행').click();
+        await workspace.getByLabel('재실행 결과').waitFor();
+        await openAnalysis(page);
+    }
+    async function before(kind, actor, skill, fallback) {
+        await field('분석 목표').selectOption(kind);
+        if (kind === 'count') {
+            await field('목표 참가자').selectOption('santa');
+            await field('목표 스킬').selectOption('gifty-holiday');
+            await field('사건 집계 구간').selectOption('before');
+            await field('경계 참가자').selectOption(actor);
+            await field('경계 스킬').selectOption(skill);
+        } else {
+            await field('피해 출처').selectOption('a:santa');
+            await field('피해 대상').selectOption('a:foe');
+            await field('피해 집계 구간').selectOption('before');
+            await field('피해 경계 참가자').selectOption(actor);
+            await field('피해 경계 스킬').selectOption(skill);
+        }
+        await field('비교 조건').selectOption('gte');
+        await field('기준값').fill('1');
+        await field('종료 사건이 없을 때').selectOption(fallback ? 'battle_end' : 'strict');
+    }
+    try {
+        await page.goto(url);
+        if (location === 'server') {
+            await button('설정').click();
+            await page.getByLabel('실행 위치', {exact:true}).selectOption('server');
+        }
+        for (const kind of ['count', 'damage']) {
+            await load(true);
+            await before(kind, 'delta', 'forbidden-technique', false);
+            await assertResult('미확정', kind, 'before', false);
+            if (kind === 'count') await saveAndRestoreFallback(false);
+            await field('종료 사건이 없을 때').selectOption('battle_end');
+            await assertResult('성공', kind, 'before', true);
+            if (kind === 'count') await saveAndRestoreFallback(true);
+
+            // Ending normally cannot compensate for an unobserved start anchor.
+            if (kind === 'count') {
+                await field('사건 집계 구간').selectOption('between');
+                await field('시작 경계 참가자').selectOption('delta');
+                await field('시작 경계 스킬').selectOption('forbidden-technique');
+            } else {
+                await field('피해 집계 구간').selectOption('between');
+                await field('피해 시작 경계 참가자').selectOption('delta');
+                await field('피해 시작 경계 스킬').selectOption('forbidden-technique');
+                await field('피해 끝 경계 순번').fill('2');
+            }
+            await assertResult('미확정', kind, 'between', true);
+            if (kind === 'count') {
+                await field('시작 경계 참가자').selectOption('santa');
+                await field('시작 경계 스킬').selectOption('gifty-holiday');
+                await field('비교 조건').selectOption('eq');
+                await field('기준값').fill('0'); // The start event itself is excluded from Count.
+            } else {
+                await field('피해 시작 경계 참가자').selectOption('santa');
+                await field('피해 시작 경계 스킬').selectOption('gifty-holiday');
+            }
+            await assertResult('성공', kind, 'between', true);
+
+            await load(true);
+            await before(kind, 'santa', 'gifty-holiday', true);
+            await assertResult('실패', kind, 'before', true); // The observed end precedes the damage and excludes itself.
+            await load(false, '1');
+            await before(kind, 'delta', 'forbidden-technique', true);
+            await assertResult('미확정', kind, 'before', true);
+        }
+    } finally {
+        await page.close();
+    }
+}

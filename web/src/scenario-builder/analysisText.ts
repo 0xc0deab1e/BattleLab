@@ -42,8 +42,9 @@ function formatEvent(event: Event) {
 const formatOccurrence = ({ event, number }: Occurrence) => number + ' OF ' + formatEvent(event);
 function formatRange(range: EventRange | undefined) {
     if (!range || range.kind === 'through_checkpoint') return '';
-    if (range.kind === 'between') return ' BETWEEN ' + formatOccurrence(range.first) + ' AND ' + formatOccurrence(range.last);
-    return ' ' + range.kind.toUpperCase() + ' ' + formatOccurrence(range.anchor);
+    const fallback = 'fallback' in range && range.fallback ? ' OR BATTLE_END' : '';
+    if (range.kind === 'between') return ' BETWEEN ' + formatOccurrence(range.first) + ' AND ' + formatOccurrence(range.last) + fallback;
+    return ' ' + range.kind.toUpperCase() + ' ' + formatOccurrence(range.anchor) + fallback;
 }
 function formatMetric(metric: Metric) {
     if (metric.kind === 'damage') {
@@ -228,12 +229,17 @@ class Reader {
         return { event: this.event(), number };
     }
     private range(): EventRange | undefined {
-        if (this.accept('BEFORE')) return { kind: 'before', anchor: this.occurrence() };
+        const optionalFallback = () => {
+            if (!this.accept('OR')) return {};
+            this.expect('BATTLE_END');
+            return { fallback: 'battle_end' as const };
+        };
+        if (this.accept('BEFORE')) return { kind: 'before', anchor: this.occurrence(), ...optionalFallback() };
         if (this.accept('AFTER')) return { kind: 'after', anchor: this.occurrence() };
         if (this.accept('BETWEEN')) {
             const first = this.occurrence();
             this.expect('AND');
-            return { kind: 'between', first, last: this.occurrence() };
+            return { kind: 'between', first, last: this.occurrence(), ...optionalFallback() };
         }
     }
     private damageParticipant() {

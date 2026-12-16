@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import type { Catalog, Data, Document, Rational, Request } from '../contracts/protocol';
 import { Button } from '../shared/ui';
 import { matchesStatus, type AnalysisLabels, type StatusNames } from './analysisLabels';
-import { actionKinds, formatCondition, GoalConditions } from './GoalConditions';
+import { actionKinds, EndBoundaryChoice, formatCondition, GoalConditions } from './GoalConditions';
 import { InverseAnalysis, type InverseProps } from './InverseAnalysis';
 import { AnalysisTextPanel } from './AnalysisTextPanel';
 
@@ -59,7 +59,13 @@ export function GoalAnalysis({ actors, statuses, statusNames, display, documents
     const { goals, constraints } = sheet;
     const [ordinal, setOrdinal] = useState('1');
     const [lastOrdinal, setLastOrdinal] = useState('1');
-    const [range, setRange] = useState<'through_checkpoint' | 'before' | 'after'>('through_checkpoint');
+    const [range, setRange] = useState<'through_checkpoint' | 'before' | 'after' | 'between'>('through_checkpoint');
+    const [fallback, setFallback] = useState<'battle_end'>();
+    const [firstActorId, setFirstActor] = useState('');
+    const [firstSkillId, setFirstSkill] = useState('');
+    const firstActor = actors.find(a => a.id === firstActorId) ?? actors[0];
+    const firstSkill = firstActor?.skills.find(s => s.id === firstSkillId) ?? firstActor?.skills[0];
+    const fallbackOption = fallback ? { fallback } : {};
     const [field, setField] = useState<Field>('ap');
     const [op, setOp] = useState<'eq' | 'gte' | 'lte' | 'lt' | 'gt'>('gte');
     const [threshold, setThreshold] = useState('1');
@@ -102,19 +108,23 @@ export function GoalAnalysis({ actors, statuses, statusNames, display, documents
         } else if (skill || anySkill && kind === 'count') {
             const event = action(actor.id, anySkill && kind === 'count' ? undefined : skill?.id, scope);
             if (kind === 'count' && value !== undefined) {
-                if (range === 'through_checkpoint' || other && otherSkill && m !== undefined) {
-                    const interval = range === 'through_checkpoint' || !other || !otherSkill || m === undefined ? undefined :
-                        { kind: range, anchor: { event: action(other.id, otherSkill.id), number: m } };
+                const anchor = other && otherSkill && m !== undefined ? { event: action(other.id, otherSkill.id), number: m } : undefined;
+                const interval = !anchor ? undefined : range === 'before' ? { kind: range, anchor, ...fallbackOption }
+                    : range === 'after' ? { kind: range, anchor }
+                    : range === 'between' && firstActor && firstSkill && n !== undefined
+                        ? { kind: range, first: { event: action(firstActor.id, firstSkill.id), number: n }, last: anchor, ...fallbackOption }
+                        : undefined;
+                if (range === 'through_checkpoint' || interval) {
                     goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event, ...(interval ? {range:interval} : {}) }, operator: op, value } };
                 }
             } else if (kind === 'order' && n !== undefined && m !== undefined && other && otherSkill) {
                 goal = { name, condition: { kind: 'precedes', first: {event, number: n}, last: {event: action(other.id, otherSkill.id, scope), number: m} } };
             } else if (kind === 'before-opponent' && n !== undefined && other) {
-                goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event, range: { kind: 'before', anchor: {
+                goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event, range: { kind: 'before', ...fallbackOption, anchor: {
                     event: action(other.id), number: 1 } } }, operator: 'gte', value: n } };
             } else if (kind === 'until-goal' && n !== undefined && other) {
                 goal = { name, condition: { kind: 'compare', metric: { kind: 'count', event: action(other.id), range: {
-                    kind: 'before', anchor: {event, number: n} } }, operator: 'eq', value: 0 } };
+                    kind: 'before', ...fallbackOption, anchor: {event, number: n} } }, operator: 'eq', value: 0 } };
             } else if (kind === 'checkpoint' && n !== undefined && value !== undefined && other && (field !== 'cooldown' || otherSkill)) {
                 goal = { name, checkpointAfter: {event, number: n}, condition: { kind: 'compare',
                     metric: { kind: 'state', field, actorId: other.id, ...(field === 'cooldown' ? {skillId: otherSkill?.id} : {}) },
@@ -170,14 +180,21 @@ export function GoalAnalysis({ actors, statuses, statusNames, display, documents
                     {kind === 'count' && <>
                         <label><input type="checkbox" checked={anySkill} onChange={e => setAnySkill(e.target.checked)}/> 스킬 무관</label>
                         <label>사건 집계 구간<select aria-label="사건 집계 구간" value={range} onChange={e => setRange(e.target.value as typeof range)}>
-                            <option value="through_checkpoint">평가 시점까지</option><option value="before">지정 사건 이전</option><option value="after">지정 사건 이후</option>
+                            <option value="through_checkpoint">평가 시점까지</option><option value="before">지정 사건 이전</option><option value="after">지정 사건 이후</option><option value="between">지정 사건 사이</option>
                         </select></label>
+                        {range === 'between' && <>
+                            {actorSelect('시작 경계 참가자', actors, firstActor?.id ?? '', setFirstActor)}
+                            {skillSelect('시작 경계 스킬', firstActor, firstSkill?.id ?? '', setFirstSkill)}
+                            <label>시작 경계 스킬 순번<input type="number" min="1" max="250" value={ordinal} onChange={e => setOrdinal(e.target.value)}/></label>
+                        </>}
                         {range !== 'through_checkpoint' && <>
                             {actorSelect('경계 참가자', actors, other?.id ?? '', setOther)}
                             {skillSelect('경계 스킬', other, otherSkill?.id ?? '', setOtherSkill)}
                             <label>경계 스킬 순번<input type="number" min="1" max="250" value={lastOrdinal} onChange={e => setLastOrdinal(e.target.value)}/></label>
                         </>}
                     </>}
+                    {(opponentGoal || kind === 'count' && (range === 'before' || range === 'between')) &&
+                        <EndBoundaryChoice fallback={fallback} change={setFallback}/>}
                     {kind === 'status' && <>
                         <label>목표 상태 검색<input type="search" placeholder="상태 이름 또는 ID" value={statusQuery}
                             onChange={e => setStatusQuery(e.target.value)}/></label>

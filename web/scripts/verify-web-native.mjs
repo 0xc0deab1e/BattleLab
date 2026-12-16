@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { browserHost } from './execution-hosts.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
+import { verifyFallbackUi } from './verify-analysis-ui.mjs';
 import { verifyBattleModes } from './verify-battle-modes.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
@@ -21,6 +22,7 @@ try {
             'Native-only smoke must run without a staged WASM host');
     }
     native = nativeRuntime();
+    await verifyFallbackUi(browser, url, native.request, 'server');
     await verifyBattleModes(browser, url, native.request, !process.argv.includes('--without-wasm'));
     await verifyTrainingUi(browser, url, 'server');
     await verifyWorkbenchUi(browser, url, 'server');

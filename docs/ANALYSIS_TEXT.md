@@ -24,7 +24,11 @@ condition  = ("ALL" | "ANY") "OF" "(" condition (";" condition)* ")"
            | "NOT" "(" condition ")" | "HAPPENS" event | occurrence "PRECEDES" occurrence
            | metric ("=" | "<" | "<=" | ">" | ">=") number
 occurrence = positive-integer "OF" event
-metric     = state | "COUNT" event [ ("BEFORE" | "AFTER") occurrence | "BETWEEN" occurrence "AND" occurrence ]
+metric     = state | "COUNT" event [ range ] | "DAMAGE" [ "FROM" participant ] [ "TO" participant ] [ range ]
+range      = "BEFORE" occurrence [ fallback ] | "AFTER" occurrence
+           | "BETWEEN" occurrence "AND" occurrence [ fallback ]
+fallback   = "OR" "BATTLE_END"
+participant = actor | "TEAM" quoted
 actor      = quoted | "NAMED" quoted
 ```
 
@@ -37,7 +41,7 @@ actor      = quoted | "NAMED" quoted
 | 상태 지표 | `AP actor`, `CP "team-id"`, `GAUGE actor`, `COOLDOWN actor "skill-id"`, `HP actor`, `STAT actor stat_id` |
 | 상태 인스턴스·스택 | `STATUS_COUNT actor "status-id" [FROM actor]`, `STATUS_STACKS actor "status-id" [FROM actor]`, `STATUS_VALUE actor "status-id" [FROM actor \| INSTANCE id]` |
 
-`COUNT`의 구간을 생략하면 평가 시점까지 센다. `BEFORE`/`AFTER` 및 `BETWEEN`의 경계 사건 자체는 포함하지 않는다. `AT FINAL / EVER / ALWAYS`는 마지막 / 관측 중 적어도 하나 / 모든 평가 체크포인트, `AFTER occurrence`는 지정 사건을 처음 포함하는 정산 시점이다. 소수나 분수를 정확한 유리수로 전달한다. 게이지처럼 단위가 있는 지표도 기존 AST 단위를 그대로 사용한다. 예를 들어 100% 행동 게이지는 `GAUGE "santa" >= 1`이다.
+`COUNT`의 구간을 생략하면 평가 시점까지 센다. `BEFORE`/`AFTER` 및 `BETWEEN`의 경계 사건 자체는 포함하지 않는다. `BEFORE` 또는 `BETWEEN`의 끝 사건 뒤에 `OR BATTLE_END`를 붙이면 그 사건이 발생하지 않을 때 정상 전투 종료까지 평가한다. 턴·탐색 한도는 정상 종료가 아니며, 관측되지 않은 `BETWEEN` 시작 경계는 대체하지 않는다. 목표 편집기에서는 **종료 사건이 없을 때**에서 선택한다. `AT FINAL / EVER / ALWAYS`는 마지막 / 관측 중 적어도 하나 / 모든 평가 체크포인트, `AFTER occurrence`는 지정 사건을 처음 포함하는 정산 시점이다. 소수나 분수를 정확한 유리수로 전달한다. 게이지처럼 단위가 있는 지표도 기존 AST 단위를 그대로 사용한다. 예를 들어 100% 행동 게이지는 `GAUGE "santa" >= 1`이다.
 
 ## 설계 및 검증
 
