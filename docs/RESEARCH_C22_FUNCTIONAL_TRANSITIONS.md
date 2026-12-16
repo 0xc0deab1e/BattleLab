@@ -20,3 +20,28 @@ Windows .NET 11 Native의 워밍업 10회 후 배치 7개 중앙값이다. 제�
 dotnet build src/BattleLab.Console -c Release
 dotnet fsi --optimize+ --lib:src/BattleLab.Console/bin/Release/net11.0 benchmarks/c22-functional-transitions.fsx
 ```
+
+## 격리된 깊이 실험과 Chromium WASM
+
+기존 Native 원시 결과를 보존했다. 여섯 전이 구현과 전투 프레임을 공통 소스로 옮겨 Native와 Chromium WASM에서 같은 코드를 컴파일했다. 엔진 기준은 `fd895761a561cf6999809663cab58a8521669391`이며, 확인한 `main` `93d42f4`와 엔진 실행 소스가 일치한다. F# Release의 MSBuild 속성 `Optimize=true`, `Tailcalls=true`를 확인했다. Native는 Windows .NET 11 x64, WASM은 Chromium 145.0.7632.6의 .NET 11 Interpreter다. [공통 전이 구현](../benchmarks/C22Transitions.fs) · [실행기](../benchmarks/c22-host.mjs)
+
+| 표현 | Native 정상 / 최초 실패 | Chromium 정상 / 최초 실패 | 성공 실행 시간과 관리 할당, Native / Chromium |
+| --- | --- | --- | --- |
+| 일반 재귀 | 4,096 / 32,768 | 4,096 / 32,768 | 2.22 / 9.20 ms, 787 / 525 KB |
+| 꼬리 재귀 | 100,000 / 관측 범위 내 없음 | 100,000 / 관측 범위 내 없음 | 2.04 / 16.40 ms, 96 / 40 B |
+| Fold | 100,000 / 관측 범위 내 없음 | 100,000 / 관측 범위 내 없음 | 2.60 / 14.50 ms, 2.40 / 1.60 MB |
+| 함수 합성 | 4,096 / 32,768 | 4,096 / 32,768 | 0.93 / 4.20 ms, 544 / 320 B |
+| Computation Expression | 100,000 / 관측 범위 내 없음 | 100,000 / 관측 범위 내 없음 | 10.70 / 37.00 ms, 3.20 / 1.60 MB |
+| 가변 반복문 | 100,000 / 관측 범위 내 없음 | 100,000 / 관측 범위 내 없음 | 2.84 / 8.20 ms, 96 / 40 B |
+
+깊이는 512, 4,096, 32,768, 100,000 순으로 증가시켰다. 각 Native 깊이·방식은 새 프로세스, Chromium은 새 페이지와 별도 WASM 런타임에서 실행했다. 처음 확인한 스택 초과 이후의 더 깊은 입력은 건너뛰었다. 최대 정상 깊이와 최초 실패 사이의 한계나 실제 스택 바이트를 추정하지 않았다. 표의 4,096 깊이는 8회, 100,000 깊이는 1회 실행하는 배치의 5표본 중앙값이다. 일반 재귀의 Native 오류에는 후처리를 남긴 재귀 프레임이, 합성에는 중첩 클로저 프레임이 나타났다. CE의 100,000단계 성공은 이 구체적인 Builder와 Release 컴파일 결과에서 확인한 것으로, 다른 `Bind`나 CE 전체의 스택 보장을 뜻하지 않는다.
+
+4096단계 합성 구성은 배치당 Native 약 0.56 ms/1.05 MB, Chromium 1.20 ms/0.52 MB였다. 표의 성공 실행은 이 클로저를 재사용했다. 중간 오류는 깊이의 1/4 위치에 넣었고 그 이후의 전이 함수를 호출하면 실패하도록 검산했다. 깊이 100,000에서 오류 시 Fold는 남은 입력을 순회하므로 Chromium 9.9 ms가 필요했다. 꼬리 재귀는 4.0 ms, 가변 반복문은 2.4 ms였다. 합성은 실패 후 효과를 실행하지 않지만 이미 구성한 연결 구조의 호출·단락 검사를 거친다.
+
+두 호스트 모두 Relay 사건 141개, 기존 Seed 0의 미산정 접촉 입력 사건 26개, Relay의 `MissingAction "c"`까지 여섯 구현의 전투 상태와 결과를 제품 일괄 실행과 대조했다. 호스트 간 상태·사건 관측도 일치했다. Relay 10회에서 준비까지 포함한 제품 실행은 Native 38.9 ms, Chromium 317.2 ms였으며 준비된 상태의 여섯 구동기는 각각 39.6~49.0 ms와 252.7~272.9 ms였다. 이 실행에서 효과 정산 비용은 순수 전이 구문의 차이보다 크다. `GetAllocatedBytesForCurrentThread`는 호스트 안의 관리 할당을 비교하는 지표다. `GetTotalMemory(false)`는 해당 시점의 관리 힙 추정치로 기록했으며 전체 브라우저 메모리나 WASM 선형 메모리에 해당하지 않는다. [추가 원시 결과](../benchmarks/results/c22-host.json)
+
+```powershell
+dotnet build benchmarks/c22-host/native/C22Native.csproj -c Release
+dotnet publish benchmarks/c22-host/browser/C22Browser.csproj -c Release
+node benchmarks/c22-host.mjs
+```
