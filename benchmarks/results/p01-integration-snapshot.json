@@ -1,0 +1,704 @@
+{
+  "schema": 1,
+  "repository": "0xc0deab1e/BattleLab",
+  "workflowName": "BattleLab CI",
+  "workflowId": 443583654,
+  "cutoff": "2026-12-16T07:30:00Z",
+  "prs": [
+    {
+      "number": 484,
+      "group": "ui",
+      "opened": "2026-12-16T01:11:22Z",
+      "merged": "2026-12-16T01:40:52Z",
+      "head": "d7d08e958fa330a78e48e02b3d4d8a90b263bce4",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "ce79c087383e0934d403a046c0fa7033283c962a",
+      "commits": 1,
+      "additions": 317,
+      "deletions": 4,
+      "paths": [
+        "docs/PUBLIC_OPPONENT_SPEC.md",
+        "web/scripts/verify-opponent-ui.mjs",
+        "web/src/scenario-builder/Builder.tsx",
+        "web/src/scenario-builder/OpponentAnalysis.tsx",
+        "web/src/scenario-builder/PublicOpponentSpec.tsx",
+        "web/src/scenario-builder/publicOpponentSpec.ts"
+      ],
+      "ci": [
+        {
+          "id": 49690448821,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153062512212,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 485,
+      "group": "research",
+      "opened": "2026-12-16T01:12:59Z",
+      "merged": "2026-12-16T01:42:17Z",
+      "head": "a265088f935da46df687997d4df9173c43c6019c",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "07f1945e445ba8ea2a930c7259233a29375d6e12",
+      "commits": 1,
+      "additions": 375,
+      "deletions": 0,
+      "paths": [
+        "benchmarks/db05-result-reuse.mjs",
+        "benchmarks/results/db05-result-reuse.json",
+        "docs/RESEARCH_DB05_RESULT_REUSE.md"
+      ],
+      "ci": [
+        {
+          "id": 49690701244,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153063373267,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Post Run actions/setup-node@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 486,
+      "group": "mapping",
+      "opened": "2026-12-16T01:13:13Z",
+      "merged": "2026-12-16T01:44:07Z",
+      "head": "e6596e3f494602154314ca3a0016dd805517c9da",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "199c9006ddb852edd618e68eca6cf399be542792",
+      "commits": 1,
+      "additions": 188,
+      "deletions": 36,
+      "paths": [
+        "content/packs/outerplane/observations/core-fusion-lisha.md",
+        "content/packs/outerplane/observations/d7-blocker-registry.csv",
+        "content/packs/outerplane/registrations/core-fusion-lisha.json",
+        "content/packs/outerplane/statuses/cf-lisha-team-mage-damage.battle",
+        "content/packs/outerplane/units/core-fusion-lisha.battle",
+        "docs/OUTERPLANE_D30_PUBLIC_EVIDENCE.md",
+        "scripts/build-outerplane-blocker-registry.py",
+        "tests/BattleLab.Dsl.Tests/CoreFusionLishaTests.fs"
+      ],
+      "ci": [
+        {
+          "id": 49690737745,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153063498502,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 487,
+      "group": "ui",
+      "opened": "2026-12-16T01:13:39Z",
+      "merged": "2026-12-16T01:44:17Z",
+      "head": "2e39f8b54b0f603121a6118f80a0edceb4d2a17d",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "2151680900cffe4fc7ef33003e65943b947a939c",
+      "commits": 1,
+      "additions": 412,
+      "deletions": 58,
+      "paths": [
+        ".github/workflows/ci.yml",
+        "docs/OUTERPLANE_SPEC_SPACE.md",
+        "src/BattleLab.Outerplane/SpecPreview.cs",
+        "src/BattleLab.Runtime/OuterplaneImport.fs",
+        "tests/BattleLab.Outerplane.Tests/SpecLoadoutTests.cs",
+        "web/scripts/gear-growth-candidates.test.mjs",
+        "web/scripts/verify-equipment-growth-ui.mjs",
+        "web/src/contracts/specPreview.ts",
+        "web/src/scenario-builder/GearGrowthSearch.tsx",
+        "web/src/scenario-builder/SpecEvidence.tsx",
+        "web/src/scenario-builder/gearGrowthCandidates.ts"
+      ],
+      "ci": [
+        {
+          "id": 49690801908,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153063719595,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 488,
+      "group": "research",
+      "opened": "2026-12-16T01:15:01Z",
+      "merged": "2026-12-16T01:44:34Z",
+      "head": "9b069e085fc6e9eed6a8b3b500444943199cdf3e",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "63df35ee3e421c332ed94d93ad829d8cc9bd38a9",
+      "commits": 1,
+      "additions": 776,
+      "deletions": 0,
+      "paths": [
+        "benchmarks/db07-transactions.py",
+        "benchmarks/results/db07-skew-256.json",
+        "benchmarks/results/db07-skew-32.json",
+        "benchmarks/results/db07-uniform-256.json",
+        "benchmarks/results/db07-uniform-32.json",
+        "docs/RESEARCH_DB07_TRANSACTIONS.md"
+      ],
+      "ci": [
+        {
+          "id": 49691009654,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153064429838,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 489,
+      "group": "ui",
+      "opened": "2026-12-16T01:15:43Z",
+      "merged": "2026-12-16T01:44:47Z",
+      "head": "122b33e9c7aed1237368fa55181b1144950820ac",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "71bdb7cd96669f862a5ff8d28ed68df963e017f5",
+      "commits": 1,
+      "additions": 274,
+      "deletions": 28,
+      "paths": [
+        "docs/CONTENT_LIBRARY_GUIDE.md",
+        "web/scripts/verify-battle-modes.mjs",
+        "web/scripts/verify-web-native.mjs",
+        "web/src/scenario-builder/Builder.tsx",
+        "web/src/scenario-builder/JointAnalysis.tsx",
+        "web/src/scenario-builder/OpponentAnalysis.tsx",
+        "web/src/scenario-builder/draft.ts",
+        "web/src/scenario-builder/partyModel.ts",
+        "web/src/simulator/ActionChoices.tsx",
+        "web/src/simulator/RecordedBattle.tsx",
+        "web/src/simulator/battlefield.tsx"
+      ],
+      "ci": [
+        {
+          "id": 49691127096,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153064813314,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 490,
+      "group": "engine",
+      "opened": "2026-12-16T01:19:21Z",
+      "merged": "2026-12-16T02:26:50Z",
+      "head": "86be19d0a83b9bfcddced9f6d7aa288edd806ad4",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "b8d34016af7245b69110cc41a020466ef381006b",
+      "commits": 1,
+      "additions": 106,
+      "deletions": 9,
+      "paths": [
+        "docs/ANALYSIS_RUNTIME_AST.md",
+        "docs/SIMULATION_GUIDE.md",
+        "src/BattleLab.Content/AnalysisAst.fs",
+        "src/BattleLab.Runtime/AnalysisProtocol.fs",
+        "web/scripts/verify-damage-metric.mjs",
+        "web/scripts/verify-execution.mjs",
+        "web/src/contracts/protocol.ts"
+      ],
+      "ci": [
+        {
+          "id": 49691678477,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153066703663,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 491,
+      "group": "engine",
+      "opened": "2026-12-16T01:31:39Z",
+      "merged": "2026-12-16T03:30:52Z",
+      "head": "6ab9e245f2e8821f39d98cb161460c1fcc185450",
+      "base": "d2adf2a5a5d44ad8deaf9ba56c4f400744781644",
+      "mergeBase": "d2adf2a5a5d44ad8deaf9ba56c4f400744781644",
+      "merge": "c77f058fe7747c513be0777280f901eced188912",
+      "commits": 8,
+      "additions": 243,
+      "deletions": 58,
+      "paths": [
+        "content/packs/outerplane/rules/class-ap-gv1.11.801.battle",
+        "content/packs/outerplane/scenarios/d114-damage-rate-equipment.battle",
+        "content/packs/outerplane/scenarios/d114-damage-rate-equipment.expected.json",
+        "docs/C19_RESOURCE_SETTLEMENT.md",
+        "docs/DSL_GUIDE.md",
+        "docs/ENGINE_GUIDE.md",
+        "docs/RUNTIME_PROTOCOL.md",
+        "src/BattleLab.Engine/Battle.fs",
+        "src/BattleLab.Runtime/Projection.fs",
+        "tests/BattleLab.Dsl.Tests/OuterplaneD5Tests.fs",
+        "tests/BattleLab.Dsl.Tests/OuterplaneD6RoleTests.fs",
+        "tests/BattleLab.Dsl.Tests/OuterplaneTalismanTests.fs",
+        "tests/BattleLab.Dsl.Tests/Tests.fs",
+        "tests/BattleLab.Dsl.Tests/fixtures/c7-break.battle",
+        "tests/BattleLab.Dsl.Tests/fixtures/c83-damage-rate.battle",
+        "tests/BattleLab.Engine.Tests/BattleTests.fs",
+        "web/scripts/verify-break-settlement.mjs",
+        "web/scripts/verify-execution.mjs",
+        "web/scripts/verify-library.mjs",
+        "web/scripts/verify.mjs",
+        "web/src/contracts/protocol.ts"
+      ],
+      "ci": [
+        {
+          "id": 49705431792,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153112763138,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 492,
+      "group": "research",
+      "opened": "2026-12-16T01:39:52Z",
+      "merged": "2026-12-16T02:28:46Z",
+      "head": "1253d4113f7dd7abd46784f32beede65326c4b24",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "03933415d56d2d94cd2f85a525e1ac60852c36b8",
+      "commits": 2,
+      "additions": 1429,
+      "deletions": 7,
+      "paths": [
+        "benchmarks/c12-repeat-battle.fsx",
+        "benchmarks/results/c12-host.json",
+        "benchmarks/results/c12-repeat-battle.json",
+        "docs/RESEARCH_C12_BATTLE_REPEAT.md",
+        "web/scripts/benchmark-analysis.mjs"
+      ],
+      "ci": [
+        {
+          "id": 49696243851,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153082101494,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 493,
+      "group": "research",
+      "opened": "2026-12-16T01:39:55Z",
+      "merged": "2026-12-16T02:29:04Z",
+      "head": "8ea66662af9de935e42e752818c750f4f12c4dbd",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "604a6bc569845c1167d1f47a07078bd550ab47a1",
+      "commits": 3,
+      "additions": 2272,
+      "deletions": 0,
+      "paths": [
+        "benchmarks/C09Preparation.fs",
+        "benchmarks/c09-content-effect-ir.fsx",
+        "benchmarks/c09-host.mjs",
+        "benchmarks/fixtures/c09-effect-ir.battle",
+        "benchmarks/results/c09-content-effect-ir.json",
+        "benchmarks/results/c09-host.json",
+        "docs/RESEARCH_C09_CONTENT_EFFECT_IR.md",
+        "src/BattleLab.Runtime/BattleLab.Runtime.fsproj",
+        "src/BattleLab.Runtime/Runtime.fs"
+      ],
+      "ci": [
+        {
+          "id": 49696365542,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153082638268,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 494,
+      "group": "engine",
+      "opened": "2026-12-16T01:39:55Z",
+      "merged": "2026-12-16T03:46:57Z",
+      "head": "31a43f3de2be3fb44db92be7f59d775cb2a94be4",
+      "base": "c77f058fe7747c513be0777280f901eced188912",
+      "mergeBase": "c77f058fe7747c513be0777280f901eced188912",
+      "merge": "fd895761a561cf6999809663cab58a8521669391",
+      "commits": 4,
+      "additions": 345,
+      "deletions": 17,
+      "paths": [
+        "docs/MULTI_PARTY_RUNTIME.md",
+        "docs/RUNTIME_PROTOCOL.md",
+        "src/BattleLab.Runtime/BattleLab.Runtime.fsproj",
+        "src/BattleLab.Runtime/GearProtocol.fs",
+        "src/BattleLab.Runtime/JointProtocol.fs",
+        "src/BattleLab.Runtime/MultiPartyProtocol.fs",
+        "src/BattleLab.Runtime/Runtime.fs",
+        "src/BattleLab.Server/RuntimeApi.cs",
+        "web/scripts/verify-execution.mjs",
+        "web/scripts/verify-multi-party.mjs",
+        "web/src/contracts/protocol.ts"
+      ],
+      "ci": [
+        {
+          "id": 49711076401,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153131498236,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 495,
+      "group": "research",
+      "opened": "2026-12-16T01:39:55Z",
+      "merged": "2026-12-16T02:29:15Z",
+      "head": "0862358e0a56bb2d7394a67f4b7e27d0c7400b66",
+      "base": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "mergeBase": "e547d2f99860e117ea41072a35a9d5e418500e12",
+      "merge": "78414e93d313fa0b6325e1cdc9ec308f59a3a178",
+      "commits": 1,
+      "additions": 8501,
+      "deletions": 0,
+      "paths": [
+        "benchmarks/c08-pareto.fsx",
+        "benchmarks/results/c08-pareto.json",
+        "docs/RESEARCH_C08_PARETO.md"
+      ],
+      "ci": [
+        {
+          "id": 49694728551,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153077005891,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Run actions/setup-dotnet@v4", "Verify research result files", "Parse F# research scripts without running experiments", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 496,
+      "group": "engine",
+      "opened": "2026-12-16T01:41:46Z",
+      "merged": "2026-12-16T02:51:49Z",
+      "head": "7aebacefe62bf2701922d71d4fb9f96e2d7bcdfe",
+      "base": "78414e93d313fa0b6325e1cdc9ec308f59a3a178",
+      "mergeBase": "78414e93d313fa0b6325e1cdc9ec308f59a3a178",
+      "merge": "d2adf2a5a5d44ad8deaf9ba56c4f400744781644",
+      "commits": 5,
+      "additions": 254,
+      "deletions": 24,
+      "paths": [
+        "docs/DSL_GUIDE.md",
+        "examples/scenarios/shared-turn-budget.battle",
+        "src/BattleLab.Dsl/Dsl.fs",
+        "src/BattleLab.Engine/Battle.fs",
+        "src/BattleLab.Engine/BattleDomain.fs",
+        "src/BattleLab.Engine/Damage.fs",
+        "tests/BattleLab.Engine.Tests/DamageTests.fs",
+        "tests/BattleLab.PropertyTests/Properties.fs",
+        "web/scripts/verify-execution.mjs",
+        "web/scripts/verify-shared-turn-budget.mjs",
+        "web/scripts/verify.mjs"
+      ],
+      "ci": [
+        {
+          "id": 49702081892,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153101628080,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 498,
+      "group": "research",
+      "opened": "2026-12-16T05:58:59Z",
+      "merged": "2026-12-16T06:54:51Z",
+      "head": "b9d70409ac024b7c630df2ec5d396e896c1bf629",
+      "base": "fd895761a561cf6999809663cab58a8521669391",
+      "mergeBase": "fd895761a561cf6999809663cab58a8521669391",
+      "merge": "430dade67f1db2ae10bae2e7ba3ca5736597629d",
+      "commits": 2,
+      "additions": 5659,
+      "deletions": 0,
+      "paths": [
+        "benchmarks/db061-postgres.py",
+        "benchmarks/results/db061-postgres-skew-256.json",
+        "benchmarks/results/db061-postgres-skew-32.json",
+        "benchmarks/results/db061-postgres-uniform-256.json",
+        "benchmarks/results/db061-postgres-uniform-32.json",
+        "benchmarks/results/db061-skew-256.json",
+        "benchmarks/results/db061-skew-32.json",
+        "benchmarks/results/db061-uniform-256.json",
+        "benchmarks/results/db061-uniform-32.json",
+        "docs/RESEARCH_DB061_POSTGRES.md"
+      ],
+      "ci": [
+        {
+          "id": 49736060628,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153213307684,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 499,
+      "group": "mapping",
+      "opened": "2026-12-16T06:00:38Z",
+      "merged": "2026-12-16T06:19:40Z",
+      "head": "ac3c8cf9c1db36743d035a750149e5c12545196d",
+      "base": "fd895761a561cf6999809663cab58a8521669391",
+      "mergeBase": "fd895761a561cf6999809663cab58a8521669391",
+      "merge": "8db4e8e8993b156c5c96a57d34299ad7727fd489",
+      "commits": 1,
+      "additions": 51,
+      "deletions": 3,
+      "paths": [
+        "docs/OUTERPLANE_IMPORT.md",
+        "src/BattleLab.Outerplane/StaticData.cs",
+        "tests/BattleLab.Outerplane.Tests/ImportTests.cs"
+      ],
+      "ci": [
+        {
+          "id": 49731096052,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153197130893,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 501,
+      "group": "ui",
+      "opened": "2026-12-16T06:01:29Z",
+      "merged": "2026-12-16T06:19:50Z",
+      "head": "45af5d99fb69866570b09ac94763dfbaae39132a",
+      "base": "fd895761a561cf6999809663cab58a8521669391",
+      "mergeBase": "fd895761a561cf6999809663cab58a8521669391",
+      "merge": "dc6a7c2cbb447a770bc48ea877dcf114d81eb94f",
+      "commits": 1,
+      "additions": 198,
+      "deletions": 21,
+      "paths": [
+        "docs/ANALYSIS_TEXT.md",
+        "web/scripts/analysis-text.test.mjs",
+        "web/scripts/verify-analysis-ui.mjs",
+        "web/scripts/verify-web-native.mjs",
+        "web/scripts/verify.mjs",
+        "web/src/scenario-builder/DamageMetric.tsx",
+        "web/src/scenario-builder/GoalAnalysis.tsx",
+        "web/src/scenario-builder/GoalConditions.tsx",
+        "web/src/scenario-builder/analysisText.ts"
+      ],
+      "ci": [
+        {
+          "id": 49731231923,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153197551661,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "priorHeads": [
+    {
+      "pr": 491,
+      "head": "9ea7e4c917b0792d70d4ec225f9d5fb02b234903",
+      "case": "break regression",
+      "ci": [
+        {
+          "id": 49695640781,
+          "outcome": "failure",
+          "jobs": [
+            {
+              "id": 153080064549,
+              "outcome": "failure",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": ["Run native tests"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 491,
+      "head": "8eeba827af88a32d3e9c453972aa043fd5361f98",
+      "case": "parity-stage failure",
+      "ci": [
+        {
+          "id": 49697235458,
+          "outcome": "failure",
+          "jobs": [
+            {
+              "id": 153085445096,
+              "outcome": "failure",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": ["Verify Native/WASM and content library"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 496,
+      "head": "2881456d8bbefe8b34c9a5150fca89e3da76bbc4",
+      "case": "compile regression",
+      "ci": [
+        {
+          "id": 49696254415,
+          "outcome": "failure",
+          "jobs": [
+            {
+              "id": 153082137441,
+              "outcome": "failure",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": ["Run native tests"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 496,
+      "head": "fface20e629eb88a9d4e6dc37561d69f32f34674",
+      "case": "parity-stage failure",
+      "ci": [
+        {
+          "id": 49696876533,
+          "outcome": "failure",
+          "jobs": [
+            {
+              "id": 153084232785,
+              "outcome": "failure",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": ["Verify Native/WASM and content library"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 498,
+      "head": "23bfe2f03df88ce3ce447e66741bbbc016afb849",
+      "case": "initial research preparation",
+      "ci": [
+        {
+          "id": 49730857435,
+          "outcome": "success",
+          "jobs": [
+            {
+              "id": 153196385932,
+              "outcome": "success",
+              "executed": ["Set up job", "Run actions/checkout@v4", "Test change impact selection", "Select and explain verification scope", "Verify independent dev launcher", "Run actions/setup-dotnet@v4", "Run actions/setup-node@v4", "Verify research result files", "Parse JavaScript research scripts without running experiments", "Parse F# research scripts without running experiments", "Verify Python content audit and blocker registry", "Run native tests", "Build Native console", "Build HTTP Native server", "Verify Native Console party requests", "Verify HTTP Runtime and OpenAPI", "Install WASM workload", "Publish WASM", "Install web dependencies", "Stage WASM and content assets", "Build web", "Install Chromium", "Verify Web tools and analysis text", "Verify Native/WASM and content library", "Verify the Web HTTP and WASM clients", "Post Run actions/setup-node@v4", "Post Run actions/setup-dotnet@v4", "Post Run actions/checkout@v4", "Complete job"],
+              "failed": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
