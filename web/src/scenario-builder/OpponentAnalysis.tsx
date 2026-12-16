@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../shared/ui';
 import { maxDslDocuments, type Catalog, type Document, type OpponentEvaluationRequest as Request, type OpponentEvaluationResult as Result } from '../contracts/protocol';
 import { mergeDocuments } from '../content-library/manifest';
-import { generateFighter, type Draft, type Participant } from './draft';
+import { generateFighter, modeDeclarations, type Draft, type Participant } from './draft';
 import type { GearGoal } from './GoalAnalysis';
 import { actionPolicy, integer, parseSeeds, probability } from './partyModel';
 
@@ -106,7 +106,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                 if (JSON.stringify(slots(row.roster)) !== JSON.stringify(slots(opponents)))
                     throw new Error(row.id + ': 상대 참가자 ID와 진영을 현재 편성과 맞춰 주세요.');
                 return { id: row.id, actors: validate(row.actors, row.roster, row.catalog),
-                    fighters: row.roster.map(p => ({ actorId: p.id, definitionId: p.definition, fighter: generateFighter(p, row.catalog) })),
+                    fighters: row.roster.map(p => ({ actorId: p.id, definitionId: p.definition, fighter: generateFighter(p, row.catalog, false, draft.mode) })),
                     ...(weighted ? { weight: integer(row.weight, 0, 1000000) } : {}) };
             });
             if (weighted && !worlds.some(row => (row.weight ?? 0) > 0)) throw new Error('가중치 합계는 0보다 커야 합니다.');
@@ -122,7 +122,8 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                 : { ...base, mode, budget: { maxNodes, maxAttempts: integer(attempts, 1, 5000), maxSplits: integer(splits, 0, 1000) } });
             if (!result) throw new Error('상대 가설 평가에 실패했습니다.');
             const examples = new Map<string, Document[]>(worlds.map(row => {
-                const source = [`(scenario (seed ${draft.seed}) (max_turns ${draft.limit})`, ...allies.map(p => generateFighter(p, catalog)),
+                const source = [`(scenario (seed ${draft.seed}) (max_turns ${draft.limit})`, ...modeDeclarations(draft, catalog),
+                    ...allies.map(p => generateFighter(p, catalog, false, draft.mode)),
                     ...row.fighters.map(p => p.fighter), ')'].join('\n');
                 return [row.id, [...definitions, { ...initial, source }]];
             }));

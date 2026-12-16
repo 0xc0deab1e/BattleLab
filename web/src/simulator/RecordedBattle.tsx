@@ -196,7 +196,9 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
                         <Button variant="outline" size="compact" disabled={busy || !automaticChoice} onClick={() => selectAutomatically('teams')}>이 팀 자동 선택</Button>
                     </div>
                     <ActionChoices input={input} option={option} choice={choice} busy={busy}
-                        onChoose={changeChoice} onTarget={toggleTarget} actorDisplayName={actorName}/>
+                        onChoose={changeChoice} onTarget={toggleTarget} actorDisplayName={actorName}
+                        pvpResources={state?.teamChainPointLimits && combatTeams(state.units)
+                            .every(team => state.teamChainPointLimits?.[team] === 0)}/>
                     <Button size="compact" disabled={!ready || busy || Boolean(ended)} onClick={() => { pause(); void store.submit(choice, 'manual', true); }}>행동 제출</Button>
             </div>}
             <ActionSummary events={currentEvents} changes={changes} actorName={actorName}/>
