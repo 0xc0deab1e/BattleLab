@@ -8,9 +8,12 @@ public sealed record SpecPreviewRow(string Kind, string Status, bool Complete,
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpecPreviewEquipmentGrowth? Growth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SpecPreviewCharacterGrowth? CharacterGrowth { get; init; }
 }
 public sealed record SpecPreviewEquipmentGrowth(bool BattleReady, string Slot,
     IReadOnlyList<SpecReforgeIncrement> Reforge, bool Activated);
+public sealed record SpecPreviewCharacterGrowth(Progress Progress, Skills Skills);
 public sealed record SpecGrowthEdit(ulong ItemId, SpecEquipmentGrowthRequest Growth);
 public sealed record SpecGrowthCandidate(IReadOnlyList<SpecGrowthEdit> Edits);
 public sealed record SpecPreviewPower(int Value, bool Complete);
@@ -26,7 +29,8 @@ public static class SpecPreview
 {
     public static SpecPreviewResult Compare(StaticData tables, AccountState snapshot, int position,
         ulong? swapItemId = null, bool previewAscension = false, int? projectedEffectiveLevel = null, int? projectedRank = null,
-        SpecEquipmentGrowthRequest? equipmentGrowth = null, IReadOnlyList<SpecGrowthCandidate>? growthCandidates = null)
+        SpecEquipmentGrowthRequest? equipmentGrowth = null, IReadOnlyList<SpecGrowthCandidate>? growthCandidates = null,
+        Skills? projectedSkills = null)
     {
         if (position < 1 || position > snapshot.Characters.Count)
             throw new ArgumentException("Spec comparison requires an imported character position.");
@@ -142,9 +146,14 @@ public static class SpecPreview
                 string.Join(", ", slots), edits.Count == 1 ? edits[0].Growth.Reforge : [], activated) };
         }
 
-        if (projectedEffectiveLevel.HasValue || projectedRank.HasValue)
+        if (projectedEffectiveLevel.HasValue || projectedRank.HasValue || projectedSkills is not null)
         {
-            var grown = actor with { Transcendence = projectedRank ?? actor.Transcendence };
+            var grown = actor with
+            {
+                Transcendence = projectedRank ?? actor.Transcendence,
+                Skills = new(projectedSkills?.First ?? actor.Skills.First, projectedSkills?.Second ?? actor.Skills.Second,
+                    projectedSkills?.Ultimate ?? actor.Skills.Ultimate, actor.Skills.ChainPassive)
+            };
             var level = projectedEffectiveLevel is { } number ? new LevelOverride(number, "hypothetical spec comparison") : null;
             AddGrowth("growth", original);
             if (availableReplacement is not null) AddGrowth("growth_reassignment", availableReplacement);
@@ -155,8 +164,11 @@ public static class SpecPreview
                 var diagnostics = check.Diagnostics.Select(x => x.Code);
                 var rejected = check.Feasibility == SpecFeasibility.RejectedByCheckedRules;
                 var unknown = diagnostics.Any(x => x != "spec-acquisition-and-growth-not-proven");
+                var projection = rejected || unknown ? null :
+                    SpecLoadout.Project(tables, snapshot, grown, loadout, level, includeDisplayPower: true);
                 rows.Add(Row(kind, rejected ? "RejectedByCheckedRules" : unknown ? "Undetermined" : "ConformsToCheckedRules",
-                    rejected || unknown ? null : SpecLoadout.Project(tables, snapshot, grown, loadout, level, includeDisplayPower: true), loadout, diagnostics));
+                    projection, loadout, diagnostics) with { CharacterGrowth = projection?.Progress is { } progress
+                        ? new(progress, grown.Skills) : null });
             }
         }
         return new(position, actor.DefinitionId, actor.EffectiveDefinitionId, profile?.LevelCaps ?? [],

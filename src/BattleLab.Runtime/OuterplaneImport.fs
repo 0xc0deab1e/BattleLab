@@ -433,9 +433,29 @@ module internal OuterplaneImport =
                     SpecGrowthCandidate(edits)) |> Seq.toArray
                 parsed :> System.Collections.Generic.IReadOnlyList<_>
             | _ -> invalid ()
+        let projectedSkills =
+            match value["projectedSkills"] with
+            | null -> null
+            | :? JsonObject as row ->
+                if row.Count = 0 || (row |> Seq.exists (fun entry ->
+                    not (List.contains entry.Key ["first"; "second"; "ultimate"]) || isNull entry.Value)) then invalid ()
+                let skill = integerAt row
+                Skills(skill "first" 1 5, skill "second" 1 5, skill "ultimate" 1 5, Nullable())
+            | _ -> invalid ()
         let result = SpecPreview.Compare(tables, account, position.Value, selected, flagOn value "previewAscension",
-                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth, candidates)
-        System.Text.Json.JsonSerializer.SerializeToNode(result, previewOptions)
+                         integer "projectedEffectiveLevel" 1 120, integer "projectedRank" 0 100, growth, candidates, projectedSkills)
+        let payload = System.Text.Json.JsonSerializer.SerializeToNode(result, previewOptions)
+        let actor = account.Characters.Values |> Seq.item (position.Value - 1)
+        mapping actor |> Option.iter (fun (_, ids) ->
+            result.Rows |> Seq.iteri (fun i row ->
+                if not (isNull row.CharacterGrowth) then
+                    let skills = row.CharacterGrowth.Skills
+                    let levels = List.zip [skills.First; skills.Second; skills.Ultimate] ids
+                    let details = payload.["rows"].[i].["characterGrowth"]
+                    details["levels"] <-
+                        obj (levels |> List.choose (fun (level, id) ->
+                            if level.HasValue then Some(id, intNode level.Value) else None))))
+        payload
 
     let run (request: JsonObject) =
         let includeInventory =

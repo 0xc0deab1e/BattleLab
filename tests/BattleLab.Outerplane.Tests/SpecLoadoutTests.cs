@@ -183,6 +183,43 @@ public sealed class SpecLoadoutTests
     }
 
     [Test]
+    public void SkillGrowthReassemblesStaticPassiveWithoutChangingSnapshotOrOtherSkills()
+    {
+        var tables = Fixture.Tables();
+        var snapshot = Fixture.Account(tables, Fixture.Character(0, 1, 200),
+            [Fixture.Item(201, 201, 0, main: [11])]);
+        var preview = SpecPreview.Compare(tables, snapshot, 1, projectedSkills: new(2, null, null, null));
+        var before = preview.Rows.Single(row => row.Kind == "equipped");
+        var after = preview.Rows.Single(row => row.Kind == "growth");
+        Assert.That(after.Complete, Is.True);
+        Assert.That(int.Parse(after.Stats!["attack"]) - int.Parse(before.Stats!["attack"]), Is.EqualTo(10));
+        Assert.That(after.CharacterGrowth!.Skills, Is.EqualTo(snapshot.Characters[101].Skills with { First = 2 }));
+        Assert.That(snapshot.Characters[101].Skills.First, Is.EqualTo(1));
+        Assert.That(after.Gear, Is.EqualTo(before.Gear));
+        Assert.That(after.Stats["speed"], Is.EqualTo(before.Stats["speed"]));
+        Assert.That(after.CharacterGrowth.Progress.EffectiveLevel, Is.EqualTo(2));
+        Assert.That(after.Diagnostics, Does.Contain("spec-acquisition-and-growth-not-proven"));
+    }
+
+    [Test]
+    public void GrowthWithOutOfRangeOrMissingSkillIsNotBattleEvidence()
+    {
+        var tables = Fixture.Tables();
+        var valid = Fixture.Account(tables, Fixture.Character(0, 1, 200));
+        var invalid = SpecPreview.Compare(tables, valid, 1, projectedSkills: new(6, null, null, null))
+            .Rows.Single(row => row.Kind == "growth");
+        Assert.That(invalid.Status, Is.EqualTo("RejectedByCheckedRules"));
+        Assert.That(invalid.CharacterGrowth, Is.Null);
+
+        var incomplete = Fixture.Account(tables, Fixture.Character(0, 1, 200, first: null));
+        var unknown = SpecPreview.Compare(tables, incomplete, 1, projectedSkills: new(null, 3, null, null))
+            .Rows.Single(row => row.Kind == "growth");
+        Assert.That(unknown.Status, Is.EqualTo("Undetermined"));
+        Assert.That(unknown.Diagnostics, Does.Contain("spec-missing-skill-rank"));
+        Assert.That(unknown.Stats, Is.Null);
+    }
+
+    [Test]
     public void OopartsAndTalismanAliasesDoNotCreateAnExtraSlot()
     {
         var inputs = Fixture.Input();
