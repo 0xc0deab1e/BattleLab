@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { publicBossWeaknessGauge } from './pveGoals';
 import { equipmentRanksSchema, importGearSchema, importProgressSchema, importVersionSchema, maxDslDocuments,
     type Catalog, type Document, type OuterplaneImport, type OwnedCharacter } from '../contracts/protocol';
 
@@ -105,6 +106,10 @@ const ratio = /^[+-]?\d+(?:\.\d+)?(?:(?:\/[+-]?\d+(?:\.\d+)?)|%)?$/;
 const integerFields = new Set(['max_hp', 'hp', 'attack', 'defense', 'growth']);
 const decimalFields = new Set(['speed', 'gauge', 'effectiveness', 'resilience']);
 const ordered = (values: Record<string, string>) => Object.keys(values).sort().filter(key => values[key] !== '');
+// Undefined means use the current definition's default; empty is an explicit opt-out.
+export const effectiveWeaknessGauge = (p: Pick<Participant, 'definition' | 'weaknessGauge'>) =>
+    p.weaknessGauge ?? publicBossWeaknessGauge(p.definition) ?? '';
+
 export function generateFighter(p: Participant, catalog: Catalog, includeNote = false, mode?: BattleMode): string {
     const def = catalog.units.find(unit => unit.id === p.definition);
     if (!def) throw new Error(`${p.id}의 캐릭터 정의 ${p.definition}이 없습니다. 라이브러리에서 추가하거나 콘텐츠 파일을 가져오세요.`);
@@ -127,9 +132,10 @@ export function generateFighter(p: Participant, catalog: Catalog, includeNote = 
         } catch { throw new Error(`${p.id}의 ${statFields.find(([field]) => field === key)?.[1]} 입력을 확인하세요 · ${raw}`); }
     });
     if (mode === 'pve-observed') {
-        if (p.initialWeaknessGauge && !p.weaknessGauge) throw new Error('초기 WG를 지정하려면 최대 WG가 필요합니다.');
-        if (p.weaknessGauge) {
-            const wg = positiveResource(p.weaknessGauge, '최대 WG');
+        const maximum = effectiveWeaknessGauge(p);
+        if (p.initialWeaknessGauge && !maximum) throw new Error('초기 WG를 지정하려면 최대 WG가 필요합니다.');
+        if (maximum) {
+            const wg = positiveResource(maximum, '최대 WG');
             const initial = p.initialWeaknessGauge ? positiveResource(p.initialWeaknessGauge, '초기 WG') : undefined;
             if (initial && Number(initial) > Number(wg)) throw new Error('초기 WG는 최대 WG를 넘을 수 없습니다.');
             fields.push(initial ? `(weakness_gauge ${wg} ${initial})` : `(weakness_gauge ${wg})`);

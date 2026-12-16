@@ -56,3 +56,9 @@
 | [월드 보스 라그나케우스](https://outerpedia.com/guides/world-boss/ragnakeus) 등 레이드·점수형 | 두 단계와 팀 교체가 별도 규칙이며 가이드의 리그/페이즈 표만으로 전환·종료/랭킹 점수나 페이즈 지속시간을 확정하지 못했다. 동일 조합에서 첫 팀→둘째 팀 전환 시 행동·상태·피해/점수 누적을 비교할 입력이 필요하다. |
 
 기존 라이브러리 회귀가 모든 등록 `.expected.json`과 새 WG/접촉 불변식을 검사한다. 브라우저의 최소 경로는 Console/Server를 같은 구성으로 빌드하고 `cd web && node scripts/stage.mjs --native-test-fixtures && node scripts/verify-pve-openings.mjs`로 재현한다. 기본 구성은 Debug이며 Release를 검사할 때 `BATTLELAB_CONFIGURATION=Release`, 재사용할 Chromium 경로는 선택적으로 `BATTLELAB_CHROMIUM`으로 지정한다. 이미 WASM을 스테이징한 디렉터리에서는 Native 전용 스테이징 대신 해당 라이브러리를 사용한다.
+
+### Builder WG provenance (D17.1 follow-up)
+
+In the observed PvE mode, an omitted maximum uses the selected definition's published stage maximum, if available; an explicitly blank maximum disables WG. A manually set maximum and initial WG belong to the battle slot. Party and joint candidates preserve both fields; definition defaults follow the incoming definition and invalid combinations are rejected, never clamped. Saved drafts with an explicit number keep that number, since previous drafts did not record whether it was entered manually. Resetting to the definition default clears both overrides. Changing battle mode retains the fields but emits WG only in observed PvE.
+
+The DSL supports `(weakness_gauge MAXIMUM [INITIAL])` with `1 <= INITIAL <= MAXIMUM`; setup at WG zero or initially active Break is not supported. An omitted gauge is not active Break. Boss coefficients absent from the public skill table remain unquantified; modeled damage dealt to the boss and scripted/observable actions are not evidence of survivability or a real clear.

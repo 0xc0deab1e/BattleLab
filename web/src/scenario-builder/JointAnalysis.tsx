@@ -35,6 +35,7 @@ function withInitialConditions(assembled: Participant, template: Participant, ca
         ? String(Math.min(Number(template.stats.hp), Number(assembled.stats.max_hp))) : undefined;
     return { ...assembled, id: template.id, team: template.team, element: template.element,
         immunity: template.immunity, restrictions: template.restrictions, weaknessGauge: template.weaknessGauge,
+        initialWeaknessGauge: template.initialWeaknessGauge,
         stats: { ...assembled.stats, hp, gauge: template.stats.gauge, ap: template.stats.ap,
             final_damage_increase: template.stats.final_damage_increase, final_damage_reduction: template.stats.final_damage_reduction } };
 }

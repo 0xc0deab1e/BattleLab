@@ -42,7 +42,26 @@ try {
             return request.method() === 'POST' && request.postData()?.includes('"op":"batch"');
         });
         await pane.getByRole('button', { name: '오프닝 재현' }).click();
-        const payload = await (await reply).json();
+        const execution = await reply;
+        const payload = await execution.json();
+        const batch = execution.request().postDataJSON();
+        const analysisUrl = new URL(execution.url());
+        analysisUrl.pathname = analysisUrl.pathname.replace(/batch$/, 'analyze_conditions');
+        const evaluated = await page.evaluate(async ({ url, documents }) => {
+            return (await fetch(url, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ op: 'analyze_conditions', mode: 'seed', documents,
+                    horizon: { maxDepth: 2 }, goals: [{ name: 'Ally HP after unquantified hit',
+                        checkpointAfter: { event: { kind: 'unquantified_contact' }, number: 1 },
+                        condition: { kind: 'compare', metric: { kind: 'state', field: 'hp', actorId: 'attacker' },
+                            operator: 'gte', value: 1 }
+                    }] })
+            })).json();
+        }, { url: analysisUrl.href, documents: batch.documents });
+        const analysis = evaluated.response ?? evaluated;
+        assert(analysis.ok, JSON.stringify(analysis.error));
+        assert(analysis.data.statistics.indeterminatePaths > 0);
+        assert.equal(analysis.data.statistics.successPaths, 0);
         const result = payload.response ?? payload;
         assert(result.ok, JSON.stringify(result.error));
         const state = result.data.state;
@@ -55,7 +74,7 @@ try {
     await field('초안 파일').setInputFiles({ name: 'boss-draft.json', mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify({
             version: 1, seed: '12', limit: '1', teams: ['blue', 'red'], mode: 'pve-observed',
-            libraryRoots: ['outerplane/aer'], actions: [],
+            libraryRoots: ['outerplane/aer', 'outerplane/unidentified-chimera-13', 'outerplane/glicys-13'], actions: [],
             participants: [{ id: 'ally', definition: 'aer', team: 'blue', stats: { growth: '3' },
                 element: '', levels: {}, equipment: [], immunity: [], restrictions: [] }]
         })) });
@@ -74,6 +93,24 @@ try {
     const dsl = page.getByTestId('generated-dsl');
     if (!(await dsl.isVisible())) await page.getByText('생성 DSL 보기', { exact: true }).click();
     assert.match(await dsl.textContent(), /\(fighter fighter-1 shichifuja-very-hard red \(weakness_gauge 60 55\)\)/);
+    await field('초기 WG').fill('0');
+    await page.getByText(/초기 WG에 양수를 입력/).first().waitFor();
+    await field('초기 WG').fill('');
+    const definition = page.locator('label').filter({ hasText: '캐릭터 (필수)' }).locator('select');
+    await definition.selectOption('unidentified-chimera-13');
+    assert.equal(await field('최대 WG').inputValue(), '63');
+    await definition.selectOption('aer');
+    assert.equal(await field('최대 WG').inputValue(), '');
+    await definition.selectOption('glicys-13');
+    assert.equal(await field('최대 WG').inputValue(), '60');
+    await field('최대 WG').fill('62');
+    await field('초기 WG').fill('52');
+    await definition.selectOption('unidentified-chimera-13');
+    assert.equal(await field('최대 WG').inputValue(), '62');
+    assert.equal(await field('초기 WG').inputValue(), '52');
+    await button('기본 WG로 복원').click();
+    assert.equal(await field('최대 WG').inputValue(), '63');
+    assert.equal(await field('초기 WG').inputValue(), '');
     assert.deepEqual(errors, []);
     console.log('PvE Builder: two Chimera order outcomes, a Break goal and Mage/non-Mage WG and Red-team default/max/starting WG verified.');
 } finally {
