@@ -95,3 +95,16 @@ test('size, depth and per-group limits fail before running analysis', () => {
     assert.throws(() => parse(goal('ALL OF (' + Array(33).fill('AP "santa" = 1').join('; ') + ')')), /32개/);
     assert.throws(() => parse(Array.from({ length: 17 }, (_, i) => `GOAL "${i}" AT FINAL: AP "santa" = 1`).join('\n')), /16개/);
 });
+test('normal battle-end fallback roundtrips for both event metrics and leaves strict defaults unchanged', () => {
+    for (const [metric, range] of [
+        ['COUNT SKILL "santa"', 'BEFORE 1 OF SKILL "foe"'],
+        ['DAMAGE FROM "santa"', 'BETWEEN 1 OF SKILL "santa" AND 1 OF SKILL "foe"']
+    ]) {
+        const strict = goal(metric + ' ' + range + ' = 1');
+        const fallback = goal(metric + ' ' + range + ' OR BATTLE_END = 1');
+        assert.equal(parse(strict).goals[0].condition.metric.range.fallback, undefined);
+        assert.equal(parse(fallback).goals[0].condition.metric.range.fallback, 'battle_end');
+        assert.equal(formatAnalysisText(parse(fallback)), fallback);
+    }
+    assert.throws(() => parse(goal('COUNT SKILL "santa" AFTER 1 OF SKILL "foe" OR BATTLE_END = 1')), AnalysisTextError);
+});

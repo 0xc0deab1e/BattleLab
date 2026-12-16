@@ -7,7 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { nativeRuntime } from './native-runtime.mjs';
-import { verifyAnalysisUi } from './verify-analysis-ui.mjs';
+import { verifyAnalysisUi, verifyFallbackUi } from './verify-analysis-ui.mjs';
 import { verifyD27Gauge } from './verify-d27-gauge.mjs';
 import { verifyInverse } from './verify-inverse.mjs';
 import { verifyInverseUi } from './verify-inverse-ui.mjs';
@@ -1139,6 +1139,7 @@ try {
     await retry.close();
 
     await verifyAnalysisUi(browser, url, native);
+    await verifyFallbackUi(browser, url, native);
     await verifyInverseUi(browser, url, native);
     console.log('Chromium goal analysis workflow and Native replay verified');
     await verifyGearUi(browser, url, native);

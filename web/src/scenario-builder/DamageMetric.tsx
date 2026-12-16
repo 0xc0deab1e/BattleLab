@@ -1,7 +1,7 @@
 import type { GearOptimizationRequest, InverseSearchRequest } from '../contracts/protocol';
 import type { AnalysisLabels } from './analysisLabels';
 import type { GoalActor } from './GoalAnalysis';
-import { actionKinds, formatMetric } from './GoalConditions';
+import { actionKinds, EndBoundaryChoice, formatMetric } from './GoalConditions';
 
 export type DamageObjective = NonNullable<InverseSearchRequest['objective']>;
 export type DamageMetric = DamageObjective['metric'];
@@ -75,9 +75,10 @@ export function DamageMetricEditor({ actors, teams, labels, metric, change }: Pr
             {selectSide('target', '피해 대상')}
             <label>피해 집계 구간<select aria-label="피해 집계 구간" value={range?.kind ?? 'through_checkpoint'} onChange={e => {
                 const kind = e.target.value;
+                const fallback = range && 'fallback' in range ? range.fallback : undefined;
                 const first = (range && ('anchor' in range ? range.anchor : 'first' in range ? range.first : undefined)) ?? initialAnchor();
-                change({ ...metric, range: kind === 'between' ? { kind, first, last: { ...first, number: 2 } }
-                    : kind === 'before' || kind === 'after' ? { kind, anchor: first } : undefined });
+                change({ ...metric, range: kind === 'between' ? { kind, first, last: { ...first, number: 2 }, fallback }
+                    : kind === 'before' ? { kind, anchor: first, fallback } : kind === 'after' ? { kind, anchor: first } : undefined });
             }}>
                 <option value="through_checkpoint">평가 시점까지</option>
                 <option value="before">지정 사건 이전</option><option value="after">지정 사건 이후</option>
@@ -85,14 +86,16 @@ export function DamageMetricEditor({ actors, teams, labels, metric, change }: Pr
             </select></label>
         </div>
         {range && 'anchor' in range && <AnchorEditor actors={actors} labels={labels} title="피해 경계" anchor={range.anchor}
-            change={anchor => change({ ...metric, range: { kind: range.kind, anchor } })}/>}
+            change={anchor => change({ ...metric, range: { ...range, anchor } })}/>}
         {range?.kind === 'between' && <>
             <AnchorEditor actors={actors} labels={labels} title="피해 시작 경계" anchor={range.first}
                 change={first => change({ ...metric, range: { ...range, first } })}/>
             <AnchorEditor actors={actors} labels={labels} title="피해 끝 경계" anchor={range.last}
                 change={last => change({ ...metric, range: { ...range, last } })}/>
         </>}
-        <p className="muted">실제 HP 감소만 합산합니다. 보호막 흡수·초과 피해는 제외합니다. 경계 사건 자체는 제외하며, 경계를 관측하지 못했거나 해당 구간에 미산정 피해가 있으면 값은 미확정입니다.</p>
+        {(range?.kind === 'before' || range?.kind === 'between') && <EndBoundaryChoice fallback={range.fallback}
+            change={fallback => change({ ...metric, range: { ...range, fallback } })}/>}
+        <p className="muted">실제 HP 감소만 합산합니다. 보호막 흡수·초과 피해는 제외합니다. 경계 사건 자체는 제외하며, 필요한 경계를 관측하지 못했거나 해당 구간에 미산정 피해가 있으면 값은 미확정입니다.</p>
         {!validDamage(metric, actors, teams) && <p className="muted">현재 편성의 출처·대상과 구간 경계를 지정하세요.</p>}
     </div>;
 }

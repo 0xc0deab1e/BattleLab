@@ -34,15 +34,25 @@ function eventText(event: EventPattern, labels: AnalysisLabels) {
     ].filter(Boolean).join(' · ');
 }
 const occurrenceText = ({event, number}: Occurrence, labels: AnalysisLabels) => '[' + eventText(event, labels) + '] ' + number + '번째';
+export function EndBoundaryChoice({ fallback, change }: {
+    fallback?: 'battle_end'; change: (value: 'battle_end' | undefined) => void;
+}) {
+    return <label>종료 사건이 없을 때<select aria-label="종료 사건이 없을 때" value={fallback ?? 'strict'}
+        onChange={e => change(e.target.value === 'battle_end' ? 'battle_end' : undefined)}>
+        <option value="strict">지정 종료 사건 필요</option>
+        <option value="battle_end">정상 전투 종료까지 평가</option>
+    </select></label>;
+}
 export function formatMetric(metric: Metric, labels: AnalysisLabels) {
     if (metric.kind === 'state') return [metric.actorId ? labels.actor(metric.actorId) : metric.teamId && labels.team(metric.teamId),
         metric.skillId && labels.skill(metric.actorId ?? '', metric.skillId), metric.statusId && labels.status(metric.statusId), metric.stat,
         stateFields[metric.field] ?? metric.field, metric.sourceId && '부여자 ' + labels.actor(metric.sourceId),
         metric.instanceId && '인스턴스 ' + metric.instanceId].filter(Boolean).join(' · ');
     const range = metric.range;
-    const when = !range || range.kind === 'through_checkpoint' ? '이 평가 시점까지'
+    const interval = !range || range.kind === 'through_checkpoint' ? '이 평가 시점까지'
         : range.kind === 'between' ? occurrenceText(range.first, labels) + ' 이후 ~ ' + occurrenceText(range.last, labels) + ' 이전'
         : occurrenceText(range.anchor, labels) + (range.kind === 'before' ? ' 이전' : ' 이후');
+    const when = interval + (range && 'fallback' in range && range.fallback ? ' (종료 사건이 없으면 정상 전투 종료까지)' : '');
     if (metric.kind === 'damage') {
         const participant = (value: typeof metric.source) =>
             value ? ('actorId' in value ? labels.actor(value.actorId) : labels.team(value.teamId)) : '전체';
