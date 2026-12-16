@@ -3,6 +3,9 @@
   <PropertyGroup Condition="'$(BattleLabC05)' == 'true'">
     <DefineConstants>$(DefineConstants);C05</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(BattleLabC09)' == 'true'">
+    <DefineConstants>$(DefineConstants);C09</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="Projection.fs" />
     <Compile Include="AnalysisProtocol.fs" />
@@ -13,6 +16,7 @@
     <Compile Include="BoundaryProtocol.fs" />
     <Compile Include="HypothesisProtocol.fs" />
     <Compile Include="C05Protocol.fs" Condition="'$(BattleLabC05)' == 'true'" />
+    <Compile Include="../../benchmarks/C09Preparation.fs" Condition="'$(BattleLabC09)' == 'true'" />
     <Compile Include="Runtime.fs" />
     <EmbeddedResource Include="../../contracts/dsl-limits.json" LogicalName="BattleLab.Runtime.dsl-limits.json" />
     <ProjectReference Include="../BattleLab.Dsl/BattleLab.Dsl.fsproj" />

@@ -47,6 +47,32 @@ Web 편성 분석의 **누적 정산 피해** 목표에서 출처와 대상을 �
 
 `range`의 `before`, `after`, `between`은 Count와 같은 사건 회차를 사용한다. F# AST의 피해 지표에서 `BeforeFirst`는 1회차 `Before`와 같다. 전투가 끝나거나 탐색 한도에 도달했을 때도 경계를 관측하지 못했다면 피해 지표는 미확정이다. 경계 사건은 제외하며 첫 번째 궁극기의 `skill_used` 이후 발생한 피해 정산은 두 번째 궁극기 시작 전까지 들어간다. 텍스트에서는 `DAMAGE FROM "santa" TO TEAM "red" BETWEEN 1 OF SKILL "santa" USING "gifty-holiday" AND 2 OF SKILL "santa" USING "gifty-holiday"`로 표현한다. 피해 비교는 [후보의 수치 목적함수](INVERSE_RUNTIME.md#피해-목적함수)에서도 같은 집계를 사용한다.
 
+### 전투 종료 Fallback
+
+`before` 또는 `between`에 `"fallback": "battle_end"`를 지정하면 Count와 Damage의 상단 경계가 지정 사건과 정상 전투 종료 중 먼저 관측한 경계로 확정된다. 지정 사건이 관측되면 기존처럼 그 사건을 제외한다. 승패 또는 무승부로 정상 종료하면 마지막 정산을 포함한다. `between`은 먼저 지정한 시작 사건이 있어야 하며 시작 사건도 제외한다. F#에서는 `EventRange.BeforeOrBattleEnd`와 `EventRange.BetweenOrBattleEnd`를 사용한다. 기존 F# Count의 `BeforeFirst`는 첫 경계가 관측될 때까지 현재 접두부를 센다.
+
+깊이·턴·노드·시도·확률 분기 한도, 분석 체크포인트 및 상태·시간 경계, 정책 거부, 취소와 실행 오류는 Fallback을 확정하지 않는다. 확정된 구간 안의 미산정 피해는 계속 미확정이다. Seed에서 경계 미확정 경로는 `statistics.indeterminatePaths`에 들어간다. Exact는 완료 분기의 미확정 질량을 `statistics.indeterminate`, 예산으로 실행하지 못한 질량을 `statistics.unexplored`로 반환한다.
+
+다음 목표는 상대 `foe`의 첫 `ultimate` 직전까지, 또는 그 전에 전투가 끝나면 마지막 정산까지 `blue` 팀이 입힌 HP 피해가 100 이상인지 평가한다. Native JSONL, WASM과 HTTP Native의 `analyze_conditions` 요청에서 `goals` 배열에 이 항목을 전달한다. 정책 평가와 후보 최적화가 받는 분석 조건과 피해 목적함수에도 동일한 `range`를 사용할 수 있다.
+
+```json
+{
+  "name": "damage-before-ultimate-or-finish",
+  "condition": {
+    "kind": "compare", "operator": "gte", "value": 100,
+    "metric": {
+      "kind": "damage", "source": {"teamId": "blue"},
+      "range": {
+        "kind": "before", "fallback": "battle_end",
+        "anchor": {"number": 1, "event": {"kind": "skill_used", "actorId": "foe", "skillId": "ultimate"}}
+      }
+    }
+  }
+}
+```
+
+한 Seed 경로에서 궁극기 전에 KO를 기록하고 이 목표를 만족하면 `kind: "analysis_conditions"` 응답의 `statistics.successPaths`는 `1`, `statistics.indeterminatePaths`는 `0`이다. 같은 경로에서 KO 전에 깊이 한도에 도달하면 각각 `0`, `1`이다.
+
 ## Exact 목표 전용 판정
 
 `conditionResult: "goal_only"`를 지정한 Exact 요청은 기존 기록 우선·첫 유효 선택 정책에서 목표와 제약의 확률 질량만 평가한다. 상세 반례 배열은 비어 있다. `statistics.stoppedMass`는 안정 판정으로 접미부를 실행하지 않은 분기의 질량이다. 그 질량은 확정된 성공·실패·미확정·제약 제외 중 해당 항목에 합산된다. `complete`와 `determinate`는 이 목표 질의의 범위에 해당한다. 중단 전의 오류·정책 거부·시도 및 분기 한도는 기존 질량에 남는다. 생략된 구간의 계획 유효성, 오류, 피해와 최종 상태는 알 수 없다.

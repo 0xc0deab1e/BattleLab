@@ -6,6 +6,7 @@ import { ownedParticipant, type Participant } from './draft';
 import { assignedInventory } from './gearApply';
 import type { BattleCandidate } from './GrowthBattle';
 import type { GearSession } from './GearAnalysis';
+import { GearGrowthSearch } from './GearGrowthSearch';
 
 type Row = SpecPreviewResult['rows'][number];
 export type ScopedSpec = { actorId: string; definition: string; session: GearSession; preview: SpecPreviewResult };
@@ -61,21 +62,25 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
     const reforgeRows = selectedItem?.subOptions?.flatMap((option, index) =>
         option.id > 0 && option.level !== null && option.baseLevel !== null && option.level < 5
             ? [{ row: index + 1, visible: option.level + 1, id: option.id }] : []) ?? [];
-    const sameSnapshot = Boolean(actor.imported && sourceActor?.progress
+    const matchesSnapshot = (preview: SpecPreviewResult | undefined) => {
+        const source = preview?.rows.find(row => row.kind === 'equipped');
+        return Boolean(preview?.position === position && preview?.definitionId === sourceActor?.definitionId && actor.imported && sourceActor?.progress
         && actor.imported.progress.transcendence === sourceActor.progress.transcendence
-        && actor.imported.progress.effectiveLevel === sourceActor.progress.effectiveLevel && baseline?.stats && Object.entries(baseline.stats).every(([key,value]) => actor.stats[key as keyof Participant['stats']] === value)
+        && actor.imported.progress.effectiveLevel === sourceActor.progress.effectiveLevel && source?.stats && Object.entries(source.stats).every(([key,value]) => actor.stats[key as keyof Participant['stats']] === value)
         && JSON.stringify(actor.equipment) === JSON.stringify(sourceActor.equipment)
         && JSON.stringify(actor.equipmentRanks ?? {}) === JSON.stringify(sourceActor.equipmentRanks ?? {})
         && JSON.stringify(actor.sharedEquipment ?? []) === JSON.stringify(sourceActor.sharedEquipment ?? [])
         && !differentVersion && !actor.assembledBaseline && !actor.equipmentBaseline && !actor.assembledSkillBaseline && accountId);
+    };
+    const sameSnapshot = matchesSnapshot(present);
     const canApply = sameSnapshot && Boolean(candidate?.stats && candidate.complete && candidate.status === 'SnapshotInventory'
         && selectedItem?.equippedTo === null && selectedItem.slot && occupied.has(selectedItem.slot) && !applied);
-    function project(row: Row): BattleCandidate | undefined {
-        if (!sameSnapshot || !actor.imported || !present || !row.complete || !row.stats ||
+    function project(row: Row, preview = present, name?: string): BattleCandidate | undefined {
+        if (!matchesSnapshot(preview) || !actor.imported || !preview || !row.complete || !row.stats ||
             !['growth', 'growth_reassignment', 'ascension', 'equipment_growth'].includes(row.kind)) return;
         if (row.kind === 'equipment_growth' && !row.growth?.battleReady) return;
         const imported = actor.imported;
-        const mapped = present.ranks.find(value => value.internalRank === (numberOrUnset(rank) ?? imported.progress.transcendence));
+        const mapped = preview.ranks.find(value => value.internalRank === (numberOrUnset(rank) ?? imported.progress.transcendence));
         const isGrowth = row.kind === 'growth' || row.kind === 'growth_reassignment';
         if (isGrowth && !mapped) return;
         if (row.kind === 'growth_reassignment' && (!selectedItem?.slot || !occupied.has(selectedItem.slot) ||
@@ -94,7 +99,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             imported: { ...imported, progress, complete: false } };
         return { name: isGrowth
             ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps) + (row.kind === 'growth_reassignment' ? ' + 장비 교체' : '')
-            : row.kind === 'equipment_growth' ? '장비 성장 후보' : '특이점 직후 스탯', actor: projected, evidence: 'projection' };
+            : row.kind === 'equipment_growth' ? (name ?? '장비 성장 후보') : '특이점 직후 스탯', actor: projected, evidence: 'projection' };
     }
     async function applyGear() {
         if (!canApply || !session || !candidate?.stats || !selectedItem?.slot || !accountId || pending || busy) return;
@@ -201,6 +206,19 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                 <Button size="compact" type="submit" disabled={busy || pending}>계정과 가상 스펙 비교</Button>
                 </fieldset>
             </form>}
+        {session && !differentVersion && position && <GearGrowthSearch key={position}
+            items={items.filter(item => accountId && item.equippedTo === accountId && item.stars === 6 &&
+                item.slot && occupied.has(item.slot))}
+            busy={busy || pending}
+            run={async growthCandidates => {
+                const request: ImportRequest & { specPreview: SpecPreviewRequest } = {
+                    ...session.input, includeInventory: false, specPreview: { position, growthCandidates }
+                };
+                return (await run(request))?.specPreview;
+            }}
+            canStage={(row, preview) => !!project(row, preview)}
+            stage={(row, preview, name) => projectForBattle(project(row, preview, name))}
+        />}
         {applied && actor === applied.after && <Button type="button" size="compact" disabled={busy || pending}
             onClick={() => { if (replace(applied.after, applied.before)) setApplied(undefined); }}>장비 적용 원복</Button>}
         {message && <p role="alert">{message}</p>}

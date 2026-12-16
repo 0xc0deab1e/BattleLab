@@ -61,6 +61,13 @@
    (trigger fusion-lisha-growth-critical-extra entered_battle owner 1 (targets self (apply lisha-growth-critical))))
  (unlock (growth 6) swoosh-zap
    (trigger fusion-lisha-entry-ap entered_battle owner 1 (targets self (ap 25))))
+ ; The fusion exclusive's base passive is independent of the +10 stacking effect.
+ (unlock (equipment core-fusion-lisha-ee) swoosh-zap
+   (trigger fusion-lisha-gear-team-damage entered_battle owner 1
+     (targets (where other_allies (battle_type target mage)) (apply cf-lisha-team-mage-damage))))
+ (unlock (equipment core-fusion-lisha-ee-plus10) swoosh-zap
+   (trigger fusion-lisha-gear-team-damage entered_battle owner 1
+     (targets (where other_allies (battle_type target mage)) (apply cf-lisha-team-mage-damage))))
  (unlock (equipment core-fusion-lisha-ee (enhancement 10)) swoosh-zap
    (trigger fusion-lisha-mage-gear action_finished other_ally unlimited
      (when (battle_type event_source mage))

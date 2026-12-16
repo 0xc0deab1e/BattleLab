@@ -12,7 +12,8 @@
         "https://annoucements.outerplane.vagames.co.kr/2026/01/12/updateen/",
         "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2700005.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://github.com/Sevih/outerpedia/blob/6f068d59fb86fe927c775729b191a604fb076a79/data/generated/damage/buffs.json"
       ],
       "name": "Core Fusion Lisha",
       "localizedNames": {
@@ -39,10 +40,11 @@
         "outerplane/lisha-growth-critical",
         "outerplane/core-fusion-lisha-gear-attack",
         "outerplane/cf-lisha-action-pierce",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/cf-lisha-team-mage-damage"
       ],
       "implementation": "Partial",
-      "scope": "치명 피해 조건부 S2·버스트·장비 중첩과 조건부 S3 관통; 체인 Companion (2개 원본 역할 효과, 일반 타격 비정량)",
+      "scope": "치피 조건부 S2·버스트, S3 조건부 관통, 융합 전용장비 마법형 아군 피해 및 +10 자기 중첩; 체인 Companion 일반 타격 비정량",
       "evidence": [
         {
           "rule": "융합 해금·기존 초월 보존 및 스킬 레벨, 쿨타임, AP, +10 장비 수치",
@@ -59,34 +61,31 @@
         {
           "rule": "치명 피해 조건부 S2·버스트·장비 중첩과 조건부 S3 관통",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "BID_CEQUIP_2700005: 착용자 제외 마법형 아군의 정량 피해율 +500‰",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
-        "혼합 광역의 지속성 대상별 관통 보정은 지원하지 않습니다."
+        "치피 증가 중 S2 B3의 단일/광역 우선순위는 미확인.",
+        "전용장비 팀 피해의 사망·부활·전투 중 합류 경계 및 중복 착용자 합성은 실측하지 않음."
       ],
       "omissions": [
         {
-          "subject": "S3 광역 대상별 상성 관통",
-          "specification": "S3 광역 대상별 상성 관통",
-          "missing": "원본 해석 또는 현재 엔진의 대상별 실행 지원",
-          "required": "고정 원본과 재현 가능한 관측 또는 공용 엔진 기능",
-          "impact": "시전자 관통 강화 보유 조건은 반영. 지속성에만 적용할 +30%p를 혼합 광역 전체에 적용하지 않음.",
+          "subject": "융합 상시 스탯과 공용 브러시",
+          "specification": "융합 상시 스탯과 일반 리샤 공용 브러시의 적 수별 S3 피해",
+          "missing": "단계별 스탯 산식 및 브러시의 피해 곡선 판정 근거",
+          "required": "융합·장비 교체 및 적 수별 동일 조건 실측",
+          "impact": "기아스 ON 도감 수동 스탯/조립값 사용; 일반 브러시 +10 관통은 지원하고 기본 피해 곡선은 미산정",
           "observation": "observations/core-fusion-lisha.md"
         },
         {
-          "subject": "융합 패시브의 상시 스탯, 전용장비 피해",
-          "specification": "융합 상시 스탯 보정, 최초/융합 전용장비의 피해·관통 효과",
-          "missing": "단계별 산식 미확인 및 계정 조립 입력 중복 위험",
-          "required": "융합 전후와 장비 교체 실측",
-          "impact": "기아스 ON 도감 수동 스탯/조립값만 사용, 장비의 피해 효과 미지원",
-          "observation": "observations/core-fusion-lisha.md"
-        },
-        {
-          "subject": "WG·체인",
-          "specification": "스킬별 약점 게이지와 스타터의 AP 전달",
-          "missing": "해당 전투 하위 시스템 미구현",
-          "required": "WG/체인 규칙과 자료를 별도 검증",
-          "impact": "게이지 브레이크·체인 결과는 산정하지 않음",
+          "subject": "체인 실제 타격",
+          "specification": "체인 지상·공중 클립의 실제 선택과 타격",
+          "missing": "원본 공중 클립 누락, 선택 조건 미확인",
+          "required": "변형 선택 및 타격 정합성에 대한 재현 근거",
+          "impact": "정해진 대상에 비정량 접촉, WG와 역할 효과만 정산",
           "observation": "observations/core-fusion-lisha.md"
         }
       ]
@@ -151,6 +150,34 @@
         }
       ],
       "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "cf-lisha-team-mage-damage",
+      "kind": "status",
+      "name": "코어 융합 리샤의 다른 마법형 아군 피해 증가",
+      "file": "statuses/cf-lisha-team-mage-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/01/12/updateen/",
+        "https://github.com/Sevih/outerpedia/blob/6f068d59fb86fe927c775729b191a604fb076a79/data/generated/damage/buffs.json"
+      ],
+      "baseline": "Outerpedia GV 1.11.802",
+      "scope": "융합 전용장비 착용자 제외 마법형 아군의 정량 피해율 +500‰",
+      "observations": [
+        "observations/core-fusion-lisha.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2700005 속성, 적용 직업 및 수치",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "초기 입장 시 지급하고 착용자 사망 시 종료하는 구현 가설. 전투 중 합류 또는 부활 재부여 미지원. 자체 고정 피해, DoT, 비정량 접촉 제외."
+      ],
       "omissions": []
     }
   ],
