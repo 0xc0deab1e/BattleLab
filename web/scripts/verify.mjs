@@ -62,7 +62,8 @@ try {
         if (pathname.includes('/wasm/_framework/')) resources.set(pathname, response);
     });
     await page.goto(url);
-    await page.waitForFunction(() => document.querySelector('#fixture')?.options.length === 8);
+    await page.waitForFunction(count => document.querySelector('#fixture')?.options.length === count,
+        Object.keys(fixtures).length + 1);
     assert.equal(resources.size, 0, 'WASM must not load before first request');
     const init = await page.evaluate(async () => {
         const { BattleLabClient } = await import('/src/wasm/client.ts');
@@ -114,7 +115,7 @@ try {
         assert.equal(typeof frame.state.nextStatusId, 'string');
         outcomes[name] = { outcome: frame.outcome.kind, events: frame.events.length };
     }
-    console.log('Seven Native/WASM batch comparisons passed');
+    console.log(`${Object.keys(fixtures).length} Native/WASM batch comparisons passed`);
     const threeTeams = [{ file: 'third-team.battle', source: tactical.replace('(fighter c dummy red', '(fighter c dummy green') }];
     for (const op of ['validate', 'prepare', 'batch', 'analyze_prefix']) {
         const request = { op, documents: threeTeams, prefix: 0, depth: 1 };
