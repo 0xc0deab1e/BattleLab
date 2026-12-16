@@ -1,0 +1,5 @@
+; GV 1.11.802 BID_CEQUIP_2700005: other Mage allies, passive +500‰.
+(status cf-lisha-team-mage-damage
+  (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+  (ends_on_source_death true)
+  (damage_rate_modifier mage-dealt-damage (when (battle_type actor mage)) 500))
