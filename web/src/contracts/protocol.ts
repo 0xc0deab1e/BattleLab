@@ -184,8 +184,9 @@ const analysisEvent = z.object({
 const occurrence = z.object({ event: analysisEvent, number: z.int().positive() });
 const eventRange = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('through_checkpoint') }),
-    z.object({ kind: z.enum(['before', 'after']), anchor: occurrence }),
-    z.object({ kind: z.literal('between'), first: occurrence, last: occurrence })
+    z.object({ kind: z.literal('before'), anchor: occurrence, fallback: z.literal('battle_end').optional() }),
+    z.object({ kind: z.literal('after'), anchor: occurrence }),
+    z.object({ kind: z.literal('between'), first: occurrence, last: occurrence, fallback: z.literal('battle_end').optional() })
 ]);
 const damageParticipant = z.union([z.strictObject({ actorId: z.string() }), z.strictObject({ teamId: z.string() })]);
 const damageMetric = z.object({ kind: z.literal('damage'), source: damageParticipant.optional(),

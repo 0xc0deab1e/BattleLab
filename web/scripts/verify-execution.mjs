@@ -25,12 +25,23 @@ const inverse = JSON.parse(await fixture('examples/analysis/inverse-request.json
 const gear = JSON.parse(await fixture('examples/analysis/gear-request.json'));
 const party = JSON.parse(await fixture('examples/analysis/party-request.json'));
 const { op, variables, minSuccess, policy, ...analysis } = inverse;
+const fallbackDocuments = [{ file: 'battle-end.battle', source: `
+(unit attacker (stats (speed 100) (max_hp 100))
+  (skill strike (input_targets enemies 1) (effect hit (targets chosen (damage 100)))))
+(unit defender (stats (speed 1) (max_hp 100)) (skill ultimate (input_targets none)))
+(scenario (seed 1) (max_turns 2) (fighter a attacker blue (gauge 101)) (fighter b defender red) (act a strike b))` }];
+const fallback = { op: 'analyze_conditions', documents: fallbackDocuments, horizon: { maxDepth: 1 }, goals: [{
+    name: 'damage before ultimate', condition: { kind: 'compare', operator: 'eq', value: 100,
+        metric: { kind: 'damage', range: { kind: 'before', fallback: 'battle_end',
+            anchor: { event: { kind: 'skill_used', actorId: 'b', skillId: 'ultimate' }, number: 1 } } } }
+}] };
 const requests = [
     { op: 'batch', documents },
     { ...analysis, op: 'analyze_conditions', mode: 'exact' },
     { ...analysis, op: 'analyze_conditions', mode: 'seed', budget: { maxNodes: 30 } },
     inverse, gear, party, { op: 'import_outerplane', ...gear.inventory, includeInventory: true },
-    await jointExample(), await multiPartyExample(), opponentExample, boundaryExample('ap')
+    await jointExample(), await multiPartyExample(), opponentExample, boundaryExample('ap'),
+    { ...fallback, mode: 'seed' }, { ...fallback, mode: 'exact' }
 ];
 const configuration = process.env.BATTLELAB_CONFIGURATION ?? 'Debug';
 const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true, configuration);

@@ -75,6 +75,8 @@ dotnet run --project src/BattleLab.Console -- --search 2 100 examples/scenarios/
 
 `MetricExpr.Count`는 평가 지점까지의 `EvaluationContext.Events`에서 일치 사건을 하나씩 센다. `ThroughCheckpoint`는 현재 사건 접두부 전체를 사용하고, `BeforeFirst`는 첫 일치 경계 사건 직전까지만 사용한다. 경계 사건이 아직 없으면 현재 접두부 전체를 센다. 경계가 반드시 일어나야 한다면 `Occurs`를 함께 지정한다. 이미 진행한 결정에서 탐색을 재개하면 시작점 이후 관측한 사건만 사용한다. 호출자가 전달한 `PriorHistory`의 사건은 별도로 유지된다. 최초 기준과 횟수는 사건 목록의 순서를 따르므로 같은 전투 시각에도 순서가 정해진다.
 
+Count와 Damage에서 `BeforeOrBattleEnd`와 `BetweenOrBattleEnd`는 지정 종료 사건 직전 또는 정상 전투 종료의 마지막 정산까지를 사용한다. 종료 사건을 관측하기 전에 한도에 도달하면 미확정이다. `BetweenOrBattleEnd`는 시작 사건을 관측해야 한다. [분석 Runtime 요청 예시](ANALYSIS_RUNTIME_AST.md#전투-종료-fallback)
+
 예를 들어 `b`의 첫 직접 스킬 사용 전까지 `a`가 `mark`를 정확히 두 번 사용했는지 확인한다. `a`의 횟수에는 모델에 기록된 자동 스킬 사용도 포함한다.
 
 ```fsharp

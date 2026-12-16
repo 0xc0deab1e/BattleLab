@@ -1,0 +1,883 @@
+{
+  "environment": ".NET 11.0.0 Microsoft Windows 10.0.19045",
+  "experiments": [
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3624
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3977
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3561
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4488
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4218
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4374
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4051
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3508
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3426
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3514
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3691
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3409
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3455
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3422
+        }
+      ],
+      "name": "synthetic",
+      "operations": 4,
+      "prepare": [
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0069
+        },
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0089
+        },
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0044
+        },
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0046
+        },
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0035
+        },
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0034
+        },
+        {
+          "allocatedBytes": 2656,
+          "milliseconds": 0.0074
+        }
+      ],
+      "retained": 2,
+      "seeds": 32,
+      "variant": "fold"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.9266
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.5303
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.5096
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4112
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.3645
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.368
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.369
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.408
+        },
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.3736
+        },
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.4244
+        },
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.4391
+        },
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.4354
+        },
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.4099
+        },
+        {
+          "allocatedBytes": 125864,
+          "milliseconds": 0.4935
+        }
+      ],
+      "name": "synthetic",
+      "operations": 4,
+      "prepare": [
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.0066
+        },
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.0059
+        },
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.0063
+        },
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.005
+        },
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.0056
+        },
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.0048
+        },
+        {
+          "allocatedBytes": 2776,
+          "milliseconds": 0.006
+        }
+      ],
+      "retained": 2,
+      "seeds": 32,
+      "variant": "specialize"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 9.9167
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.5322
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4668
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.5528
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4406
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.5596
+        },
+        {
+          "allocatedBytes": 126248,
+          "milliseconds": 0.4515
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.4283
+        },
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.4174
+        },
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.4024
+        },
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.4077
+        },
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.4138
+        },
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.395
+        },
+        {
+          "allocatedBytes": 125456,
+          "milliseconds": 0.4138
+        }
+      ],
+      "name": "synthetic",
+      "operations": 7,
+      "prepare": [
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.0068
+        },
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.0072
+        },
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.0063
+        },
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.0068
+        },
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.008
+        },
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.0065
+        },
+        {
+          "allocatedBytes": 3568,
+          "milliseconds": 0.0069
+        }
+      ],
+      "retained": 1,
+      "seeds": 32,
+      "variant": "flatten"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.4906
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 6.3875
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.1866
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.4308
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 6.7537
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.2046
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.3543
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 6.0229
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.8591
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 6.1387
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.4574
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.3371
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.5977
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 7.4304
+        }
+      ],
+      "name": "relay",
+      "operations": 15,
+      "prepare": [
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0149
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0196
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0169
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0135
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0138
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0134
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0135
+        }
+      ],
+      "retained": 1,
+      "seeds": 32,
+      "variant": "fold"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 6.4567
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.1949
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 7.095
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.4809
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.5077
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 8.2214
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.987
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 7.8214
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.6205
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.1682
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 6.2406
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.7182
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.9752
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.6196
+        }
+      ],
+      "name": "relay",
+      "operations": 15,
+      "prepare": [
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0146
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0174
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0155
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0147
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0187
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0166
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0147
+        }
+      ],
+      "retained": 1,
+      "seeds": 32,
+      "variant": "specialize"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.2722
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.5879
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.3335
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.0726
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.5808
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.3396
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 7.0447
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.1742
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.1696
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.0131
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.1562
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.0315
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 4.3486
+        },
+        {
+          "allocatedBytes": 1103104,
+          "milliseconds": 5.0893
+        }
+      ],
+      "name": "relay",
+      "operations": 15,
+      "prepare": [
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0126
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0122
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0121
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.012
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0118
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0119
+        },
+        {
+          "allocatedBytes": 8448,
+          "milliseconds": 0.0122
+        }
+      ],
+      "retained": 1,
+      "seeds": 32,
+      "variant": "flatten"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.558
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.1841
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.2918
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.205
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.517
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 7.0409
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.1279
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.1579
+        },
+        {
+          "allocatedBytes": 1687008,
+          "milliseconds": 5.4434
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 6.0459
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 7.2667
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.0032
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.2709
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.7206
+        }
+      ],
+      "name": "ame",
+      "operations": 16,
+      "prepare": [
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0105
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0137
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0093
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0097
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0102
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0101
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0108
+        }
+      ],
+      "retained": 6,
+      "seeds": 32,
+      "variant": "fold"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.2685
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.5462
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 7.4319
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.4711
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.5761
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 6.3654
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.4928
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 6.0627
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.7746
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 4.5837
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.1578
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.1615
+        },
+        {
+          "allocatedBytes": 1687008,
+          "milliseconds": 5.4517
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.0068
+        }
+      ],
+      "name": "ame",
+      "operations": 16,
+      "prepare": [
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0139
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0219
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0457
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0163
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0162
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0176
+        },
+        {
+          "allocatedBytes": 6896,
+          "milliseconds": 0.0163
+        }
+      ],
+      "retained": 6,
+      "seeds": 32,
+      "variant": "specialize"
+    },
+    {
+      "baseline": [
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 13.3504
+        },
+        {
+          "allocatedBytes": 1687008,
+          "milliseconds": 6.4607
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 8.2251
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.9435
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 6.3415
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.0755
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 8.4729
+        }
+      ],
+      "execution": [
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.639
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 6.0183
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.3466
+        },
+        {
+          "allocatedBytes": 1687008,
+          "milliseconds": 7.2078
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 7.6208
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.1859
+        },
+        {
+          "allocatedBytes": 1683096,
+          "milliseconds": 5.0326
+        }
+      ],
+      "name": "ame",
+      "operations": 16,
+      "prepare": [
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.0142
+        },
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.0127
+        },
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.0132
+        },
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.013
+        },
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.0138
+        },
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.0135
+        },
+        {
+          "allocatedBytes": 6872,
+          "milliseconds": 0.0131
+        }
+      ],
+      "retained": 5,
+      "seeds": 32,
+      "variant": "flatten"
+    }
+  ],
+  "fusionWitness": [
+    31,
+    29
+  ],
+  "referenceMain": "e547d2f99860e117ea41072a35a9d5e418500e12"
+}

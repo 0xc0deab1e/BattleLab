@@ -1,0 +1,438 @@
+{
+  "samples": 7,
+  "warmup": 2,
+  "browser": "145.0.7632.6",
+  "platform": "win32",
+  "release": "10.0.19045",
+  "cpu": "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+  "nativeInitMs": 336.6399000000001,
+  "workerInit": {
+    "roundTripMs": 1252,
+    "workerInitMs": 1110.2999999970198,
+    "workerCreateMs": 0.20000000298023224
+  },
+  "results": [
+    {
+      "id": "c12-short",
+      "native": {
+        "roundTripMs": {
+          "min": 5.572100000001228,
+          "median": 7.531599999998434,
+          "max": 12.102100000000064,
+          "stddev": 1.9927632376748499
+        },
+        "runtimeMs": {
+          "min": 4.4648,
+          "median": 5.1601,
+          "max": 9.7825,
+          "stddev": 1.7896058275763516
+        },
+        "parseMs": {
+          "min": 0.6058,
+          "median": 0.6651,
+          "max": 0.9135,
+          "stddev": 0.10838011590605319
+        },
+        "executeMs": {
+          "min": 2.8036,
+          "median": 3.3355,
+          "max": 4.4982,
+          "stddev": 0.6289088286563519
+        },
+        "projectionMs": {
+          "min": 0.7893,
+          "median": 1.3692,
+          "max": 4.4797,
+          "stddev": 1.2739052097127688
+        }
+      },
+      "wasm": {
+        "roundTripMs": {
+          "min": 43.8999999910593,
+          "median": 69.90000000596046,
+          "max": 117.59999999403954,
+          "stddev": 23.423126544295375
+        },
+        "runtimeMs": {
+          "min": 33.5,
+          "median": 51.9,
+          "max": 89.2,
+          "stddev": 17.754288549664892
+        },
+        "parseMs": {
+          "min": 4,
+          "median": 6.5,
+          "max": 7.9,
+          "stddev": 1.3100345324419798
+        },
+        "executeMs": {
+          "min": 18.1,
+          "median": 29.8,
+          "max": 49.9,
+          "stddev": 10.610506922049348
+        },
+        "projectionMs": {
+          "min": 11.1,
+          "median": 14.1,
+          "max": 30.6,
+          "stddev": 6.616105889634563
+        },
+        "interopMs": {
+          "min": 42,
+          "median": 67.79999999701977,
+          "max": 114.79999999701977,
+          "stddev": 23.07118383849984
+        },
+        "decodeMs": {
+          "min": 0.19999998807907104,
+          "median": 0.20000000298023224,
+          "max": 0.30000001192092896,
+          "stddev": 0.053452249842736416
+        },
+        "bytes": {
+          "min": 44883,
+          "median": 44885,
+          "max": 44885,
+          "stddev": 0.9759000729485331
+        }
+      },
+      "raw": {
+        "native": [
+          {
+            "roundTripMs": 12.102100000000064,
+            "runtimeMs": 9.7825,
+            "parseMs": 0.7295,
+            "executeMs": 4.4982,
+            "projectionMs": 4.4797
+          },
+          {
+            "roundTripMs": 7.3060999999979686,
+            "runtimeMs": 5.12,
+            "parseMs": 0.8,
+            "executeMs": 2.9294,
+            "projectionMs": 1.3159
+          },
+          {
+            "roundTripMs": 7.531599999998434,
+            "runtimeMs": 5.1601,
+            "parseMs": 0.9135,
+            "executeMs": 2.8036,
+            "projectionMs": 1.3692
+          },
+          {
+            "roundTripMs": 8.39890000000014,
+            "runtimeMs": 6.1192,
+            "parseMs": 0.6376,
+            "executeMs": 4.0207,
+            "projectionMs": 1.3907
+          },
+          {
+            "roundTripMs": 7.880600000000413,
+            "runtimeMs": 5.4879,
+            "parseMs": 0.6651,
+            "executeMs": 3.3355,
+            "projectionMs": 1.4155
+          },
+          {
+            "roundTripMs": 7.506900000000314,
+            "runtimeMs": 5.0571,
+            "parseMs": 0.6058,
+            "executeMs": 3.5452,
+            "projectionMs": 0.8275
+          },
+          {
+            "roundTripMs": 5.572100000001228,
+            "runtimeMs": 4.4648,
+            "parseMs": 0.6581,
+            "executeMs": 2.962,
+            "projectionMs": 0.7893
+          }
+        ],
+        "wasm": [
+          {
+            "roundTripMs": 117.59999999403954,
+            "runtimeMs": 89.2,
+            "parseMs": 7.9,
+            "executeMs": 49.9,
+            "projectionMs": 30.6,
+            "interopMs": 114.79999999701977,
+            "decodeMs": 0.29999999701976776,
+            "bytes": 44885
+          },
+          {
+            "roundTripMs": 69.90000000596046,
+            "runtimeMs": 55.1,
+            "parseMs": 6.5,
+            "executeMs": 34.1,
+            "projectionMs": 14.1,
+            "interopMs": 67.79999999701977,
+            "decodeMs": 0.20000000298023224,
+            "bytes": 44885
+          },
+          {
+            "roundTripMs": 69,
+            "runtimeMs": 50.2,
+            "parseMs": 6.6,
+            "executeMs": 25.2,
+            "projectionMs": 18,
+            "interopMs": 67.20000000298023,
+            "decodeMs": 0.20000000298023224,
+            "bytes": 44883
+          },
+          {
+            "roundTripMs": 74.79999999701977,
+            "runtimeMs": 51.9,
+            "parseMs": 6.5,
+            "executeMs": 29.8,
+            "projectionMs": 13.5,
+            "interopMs": 72.59999999403954,
+            "decodeMs": 0.30000001192092896,
+            "bytes": 44885
+          },
+          {
+            "roundTripMs": 79.8999999910593,
+            "runtimeMs": 63.7,
+            "parseMs": 4.9,
+            "executeMs": 38.9,
+            "projectionMs": 19.1,
+            "interopMs": 77.59999999403954,
+            "decodeMs": 0.29999999701976776,
+            "bytes": 44885
+          },
+          {
+            "roundTripMs": 53.5,
+            "runtimeMs": 42.7,
+            "parseMs": 5.2,
+            "executeMs": 24.2,
+            "projectionMs": 12.9,
+            "interopMs": 51.900000005960464,
+            "decodeMs": 0.20000000298023224,
+            "bytes": 44885
+          },
+          {
+            "roundTripMs": 43.8999999910593,
+            "runtimeMs": 33.5,
+            "parseMs": 4,
+            "executeMs": 18.1,
+            "projectionMs": 11.1,
+            "interopMs": 42,
+            "decodeMs": 0.19999998807907104,
+            "bytes": 44883
+          }
+        ],
+        "http": []
+      }
+    },
+    {
+      "id": "c12-ame",
+      "native": {
+        "roundTripMs": {
+          "min": 22.06079999999929,
+          "median": 27.762800000000425,
+          "max": 33.11449999999968,
+          "stddev": 4.192055466565477
+        },
+        "runtimeMs": {
+          "min": 20.5738,
+          "median": 26.1152,
+          "max": 31.5472,
+          "stddev": 4.282693174416126
+        },
+        "parseMs": {
+          "min": 15.2886,
+          "median": 17.9822,
+          "max": 23.8751,
+          "stddev": 3.7110163021417595
+        },
+        "executeMs": {
+          "min": 2.7962,
+          "median": 3.3582,
+          "max": 4.6344,
+          "stddev": 0.6041769454626448
+        },
+        "projectionMs": {
+          "min": 0.8395,
+          "median": 1.5551,
+          "max": 6.5054,
+          "stddev": 1.9925836442979774
+        }
+      },
+      "wasm": {
+        "roundTripMs": {
+          "min": 240.19999998807907,
+          "median": 302.09999999403954,
+          "max": 330.20000000298023,
+          "stddev": 32.549493451611376
+        },
+        "runtimeMs": {
+          "min": 233.2,
+          "median": 295.2,
+          "max": 323.6,
+          "stddev": 33.14688809641399
+        },
+        "parseMs": {
+          "min": 177.7,
+          "median": 223.4,
+          "max": 258.1,
+          "stddev": 28.22271121936071
+        },
+        "executeMs": {
+          "min": 32.9,
+          "median": 40.4,
+          "max": 46.8,
+          "stddev": 5.319595401728899
+        },
+        "projectionMs": {
+          "min": 20,
+          "median": 20.6,
+          "max": 27,
+          "stddev": 2.5195426644721137
+        },
+        "interopMs": {
+          "min": 238.6000000089407,
+          "median": 299.90000000596046,
+          "max": 328.20000000298023,
+          "stddev": 32.26963042428757
+        },
+        "decodeMs": {
+          "min": 0.09999999403953552,
+          "median": 0.10000000894069672,
+          "max": 0.20000000298023224,
+          "stddev": 0.05345224652398412
+        },
+        "bytes": {
+          "min": 24125,
+          "median": 24129,
+          "max": 24129,
+          "stddev": 1.9023794624226835
+        }
+      },
+      "raw": {
+        "native": [
+          {
+            "roundTripMs": 30.89010000000053,
+            "runtimeMs": 29.301,
+            "parseMs": 23.5815,
+            "executeMs": 2.924,
+            "projectionMs": 2.3917
+          },
+          {
+            "roundTripMs": 27.762800000000425,
+            "runtimeMs": 26.1152,
+            "parseMs": 21.1209,
+            "executeMs": 3.4577,
+            "projectionMs": 1.1457
+          },
+          {
+            "roundTripMs": 33.11449999999968,
+            "runtimeMs": 31.5472,
+            "parseMs": 23.8751,
+            "executeMs": 4.6344,
+            "projectionMs": 2.6553
+          },
+          {
+            "roundTripMs": 23.5570000000007,
+            "runtimeMs": 21.2477,
+            "parseMs": 15.3679,
+            "executeMs": 3.6118,
+            "projectionMs": 0.8395
+          },
+          {
+            "roundTripMs": 22.06079999999929,
+            "runtimeMs": 20.5738,
+            "parseMs": 15.2886,
+            "executeMs": 3.2229,
+            "projectionMs": 0.8915
+          },
+          {
+            "roundTripMs": 29.852600000001985,
+            "runtimeMs": 28.3966,
+            "parseMs": 17.9822,
+            "executeMs": 2.7962,
+            "projectionMs": 6.5054
+          },
+          {
+            "roundTripMs": 24.050600000002305,
+            "runtimeMs": 22.6426,
+            "parseMs": 16.6587,
+            "executeMs": 3.3582,
+            "projectionMs": 1.5551
+          }
+        ],
+        "wasm": [
+          {
+            "roundTripMs": 302.09999999403954,
+            "runtimeMs": 295.3,
+            "parseMs": 223.4,
+            "executeMs": 45.1,
+            "projectionMs": 22.8,
+            "interopMs": 299.90000000596046,
+            "decodeMs": 0.20000000298023224,
+            "bytes": 24129
+          },
+          {
+            "roundTripMs": 310.70000000298023,
+            "runtimeMs": 303.3,
+            "parseMs": 232.9,
+            "executeMs": 46.8,
+            "projectionMs": 20.6,
+            "interopMs": 308.20000000298023,
+            "decodeMs": 0.09999999403953552,
+            "bytes": 24129
+          },
+          {
+            "roundTripMs": 261.40000000596046,
+            "runtimeMs": 255,
+            "parseMs": 197.3,
+            "executeMs": 32.9,
+            "projectionMs": 23,
+            "interopMs": 259.59999999403954,
+            "decodeMs": 0.20000000298023224,
+            "bytes": 24125
+          },
+          {
+            "roundTripMs": 302.5,
+            "runtimeMs": 295.2,
+            "parseMs": 224.9,
+            "executeMs": 39.4,
+            "projectionMs": 27,
+            "interopMs": 300.1000000089407,
+            "decodeMs": 0.19999998807907104,
+            "bytes": 24127
+          },
+          {
+            "roundTripMs": 262.20000000298023,
+            "runtimeMs": 250.5,
+            "parseMs": 188,
+            "executeMs": 40.4,
+            "projectionMs": 20,
+            "interopMs": 260.59999999403954,
+            "decodeMs": 0.10000000894069672,
+            "bytes": 24125
+          },
+          {
+            "roundTripMs": 240.19999998807907,
+            "runtimeMs": 233.2,
+            "parseMs": 177.7,
+            "executeMs": 33.8,
+            "projectionMs": 20.2,
+            "interopMs": 238.6000000089407,
+            "decodeMs": 0.09999999403953552,
+            "bytes": 24129
+          },
+          {
+            "roundTripMs": 330.20000000298023,
+            "runtimeMs": 323.6,
+            "parseMs": 258.1,
+            "executeMs": 42.9,
+            "projectionMs": 20.5,
+            "interopMs": 328.20000000298023,
+            "decodeMs": 0.10000000894069672,
+            "bytes": 24129
+          }
+        ],
+        "http": []
+      }
+    }
+  ]
+}

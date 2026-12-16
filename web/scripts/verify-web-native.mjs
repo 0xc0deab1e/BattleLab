@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { browserHost } from './execution-hosts.mjs';
+import { nativeRuntime } from './native-runtime.mjs';
+import { verifyBattleModes } from './verify-battle-modes.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
 
 const host = await browserHost(fileURLToPath(new URL('../', import.meta.url)), true);
-let browser;
+let browser, native;
 try {
     await host.listen();
     browser = await chromium.launch();
@@ -18,9 +20,12 @@ try {
         assert(!(boot.ok && /(?:javascript|ecmascript)/i.test(boot.headers.get('content-type') ?? '')),
             'Native-only smoke must run without a staged WASM host');
     }
+    native = nativeRuntime();
+    await verifyBattleModes(browser, url, native.request, !process.argv.includes('--without-wasm'));
     await verifyTrainingUi(browser, url, 'server');
     await verifyWorkbenchUi(browser, url, 'server');
 } finally {
+    native?.close();
     try { await browser?.close(); }
     finally { await host.close(); }
 }

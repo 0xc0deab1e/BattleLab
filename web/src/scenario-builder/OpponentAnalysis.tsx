@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Button } from '../shared/ui';
 import { maxDslDocuments, type Catalog, type Document, type OpponentEvaluationRequest as Request, type OpponentEvaluationResult as Result } from '../contracts/protocol';
 import { mergeDocuments } from '../content-library/manifest';
-import { generateFighter, type Draft, type Participant } from './draft';
+import { generateFighter, modeDeclarations, type Draft, type Participant } from './draft';
 import type { GearGoal } from './GoalAnalysis';
 import { actionPolicy, integer, parseSeeds, probability } from './partyModel';
 
+import { PublicOpponentSpec } from './PublicOpponentSpec';
+
 type Priorities = Request['policies'][number]['actors'];
 type Choice = Priorities[number]['choices'][number];
-type Hypothesis = { id: string; roster: Participant[]; catalog: Catalog; actors: Priorities; weight: string };
+type Hypothesis = { id: string; roster: Participant[]; catalog: Catalog; actors: Priorities; weight: string; context?: string };
 type Policy = { id: string; actors: Priorities };
 type Rational = Result['policies'][number]['results'][number]['observedMass'];
 type Bounds = Result['policies'][number]['aggregate']['mean'];
@@ -56,9 +58,10 @@ function PriorityEditor({ actors, roster, choices, setChoices, catalog }: {
     })}</>;
 }
 
-export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, open }: {
+export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, open, versionOf }: {
     draft: Draft; catalog?: Catalog; documents?: Document[]; goal?: GearGoal; busy: boolean;
     run: (request: Request) => Promise<Result | undefined>;
+    versionOf: (id: string) => string | undefined;
     open: (documents: Document[]) => void;
 }) {
     const [side, setSide] = useState('');
@@ -106,7 +109,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                 if (JSON.stringify(slots(row.roster)) !== JSON.stringify(slots(opponents)))
                     throw new Error(row.id + ': 상대 참가자 ID와 진영을 현재 편성과 맞춰 주세요.');
                 return { id: row.id, actors: validate(row.actors, row.roster, row.catalog),
-                    fighters: row.roster.map(p => ({ actorId: p.id, definitionId: p.definition, fighter: generateFighter(p, row.catalog) })),
+                    fighters: row.roster.map(p => ({ actorId: p.id, definitionId: p.definition, fighter: generateFighter(p, row.catalog, false, draft.mode) })),
                     ...(weighted ? { weight: integer(row.weight, 0, 1000000) } : {}) };
             });
             if (weighted && !worlds.some(row => (row.weight ?? 0) > 0)) throw new Error('가중치 합계는 0보다 커야 합니다.');
@@ -122,7 +125,8 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
                 : { ...base, mode, budget: { maxNodes, maxAttempts: integer(attempts, 1, 5000), maxSplits: integer(splits, 0, 1000) } });
             if (!result) throw new Error('상대 가설 평가에 실패했습니다.');
             const examples = new Map<string, Document[]>(worlds.map(row => {
-                const source = [`(scenario (seed ${draft.seed}) (max_turns ${draft.limit})`, ...allies.map(p => generateFighter(p, catalog)),
+                const source = [`(scenario (seed ${draft.seed}) (max_turns ${draft.limit})`, ...modeDeclarations(draft, catalog),
+                    ...allies.map(p => generateFighter(p, catalog, false, draft.mode)),
                     ...row.fighters.map(p => p.fighter), ')'].join('\n');
                 return [row.id, [...definitions, { ...initial, source }]];
             }));
@@ -142,6 +146,21 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
         }}>{[...new Set(draft.participants.map(p => p.team))].map(id => <option key={id}>{id}</option>)}</select></label>
         <Button type="button" size="compact" disabled={!allies.length || policies.length === 8} onClick={capturePolicy}>아군 정책 추가</Button>
         <Button type="button" size="compact" disabled={!opponents.length || hypotheses.length === 12} onClick={captureHypothesis}>현재 상대를 가설에 담기</Button>
+        {catalog && <PublicOpponentSpec opponents={opponents} catalog={catalog} room={12 - hypotheses.length} versionOf={versionOf}
+            add={(actor, candidates) => {
+                setAnswer(undefined);
+                setHypotheses(previous => {
+                    if (previous.length + candidates.length > 12) return previous;
+                    const next = [...previous];
+                    for (const candidate of candidates) {
+                        const roster = opponents.map(row => row.id === actor.id ? candidate.actor : row);
+                        next.push({ id: uniqueLabel('가설 ', next), roster: structuredClone(roster), catalog,
+                            actors: inherited(roster), weight: '', context: candidate.name + ' · ' +
+                            (candidate.type === 'assembled' ? '조립 프로필' : '가상 스탯') });
+                    }
+                    return next;
+                });
+            }}/>}
         <p className="muted">현재 행동 계획을 초기 우선순위로 가져옵니다. 실제 선택은 Runtime이 공개된 합법 행동에서 첫 일치 항목으로 결정합니다. 일치 항목이 없으면 정책 거부입니다.</p>
         {catalog && policies.map(row => <details key={row.id}><summary>{row.id} · {row.actors.flatMap(actor => actor.choices.map(choice => choice.skillId)).join(', ')}</summary>
             <PriorityEditor actors={allies} roster={draft.participants} choices={row.actors} catalog={catalog}
@@ -149,7 +168,7 @@ export function OpponentAnalysis({ draft, catalog, documents, goal, busy, run, o
             <Button type="button" size="compact" onClick={() => { setAnswer(undefined); setPolicies(old => old.filter(item => item.id !== row.id)); }}>정책 삭제</Button>
         </details>)}
         <label><input type="checkbox" checked={weighted} onChange={e => { setWeighted(e.target.checked); setAnswer(undefined); }}/> 상대 가설에 명시적으로 가중치 부여</label>
-        {catalog && hypotheses.map(row => <details key={row.id}><summary>{row.id} · {row.roster.map(p => p.definition).join(', ')}</summary>
+        {catalog && hypotheses.map(row => <details key={row.id}><summary>{row.id} · {row.roster.map(p => p.definition).join(', ')}{row.context && ' · ' + row.context}</summary>
             {weighted && <label>상대 가설 가중치 (정수)<input value={row.weight} onChange={e => {
                 const weight = e.target.value; setAnswer(undefined); setHypotheses(old => old.map(item => item.id === row.id ? { ...item, weight } : item));
             }}/></label>}

@@ -1,0 +1,1067 @@
+{
+  "referenceMain": "e547d2f99860e117ea41072a35a9d5e418500e12",
+  "environment": {
+    "node": "v24.12.0",
+    "os": "win32 10.0.19045",
+    "cpu": "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+    "chromium": "145.0.7632.6"
+  },
+  "observations": [
+    {
+      "id": "synthetic",
+      "rows": [
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.6863,
+          "executeMs": 0.4484,
+          "projectionMs": 0.7434,
+          "runtimeMs": 1.9399
+        },
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 5.8,
+          "executeMs": 2.9,
+          "projectionMs": 8,
+          "runtimeMs": 17.2
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 5.8053,
+          "prepareMs": 0.0366,
+          "executeMs": 0.5432,
+          "projectionMs": 1.127,
+          "runtimeMs": 7.7188
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 10.7,
+          "prepareMs": 0.1,
+          "executeMs": 4.2,
+          "projectionMs": 8.9,
+          "runtimeMs": 28.8
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.7698,
+          "prepareMs": 0.0186,
+          "executeMs": 0.4522,
+          "projectionMs": 0.7129,
+          "runtimeMs": 2.0227
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 6.4,
+          "prepareMs": 0,
+          "executeMs": 3.6,
+          "projectionMs": 9,
+          "runtimeMs": 19.9
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 1.0858,
+          "executeMs": 0.4697,
+          "projectionMs": 0.7331,
+          "runtimeMs": 2.37
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 7.5,
+          "executeMs": 3.5,
+          "projectionMs": 9,
+          "runtimeMs": 20.5
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.7936,
+          "executeMs": 0.4971,
+          "projectionMs": 0.7247,
+          "runtimeMs": 2.0815
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6.9,
+          "executeMs": 3.5,
+          "projectionMs": 19.1,
+          "runtimeMs": 30
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 1.3666,
+          "prepareMs": 0.0185,
+          "executeMs": 0.4711,
+          "projectionMs": 0.7107,
+          "runtimeMs": 2.661
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 5.5,
+          "prepareMs": 0.2,
+          "executeMs": 3.3,
+          "projectionMs": 6.5,
+          "runtimeMs": 15.8
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.7402,
+          "prepareMs": 0.0217,
+          "executeMs": 0.5253,
+          "projectionMs": 0.6673,
+          "runtimeMs": 2.0237
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 9.3,
+          "prepareMs": 0.1,
+          "executeMs": 3.8,
+          "projectionMs": 6.2,
+          "runtimeMs": 19.8
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.726,
+          "executeMs": 0.4585,
+          "projectionMs": 0.8366,
+          "runtimeMs": 2.0803
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6.2,
+          "executeMs": 2.7,
+          "projectionMs": 5.6,
+          "runtimeMs": 14.8
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.7656,
+          "executeMs": 0.4684,
+          "projectionMs": 0.6523,
+          "runtimeMs": 1.9528
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 4.3,
+          "executeMs": 2.6,
+          "projectionMs": 9.5,
+          "runtimeMs": 16.9
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.8053,
+          "prepareMs": 0.0212,
+          "executeMs": 0.4547,
+          "projectionMs": 0.6422,
+          "runtimeMs": 2.003
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 5.2,
+          "prepareMs": 0.1,
+          "executeMs": 2.7,
+          "projectionMs": 8.1,
+          "runtimeMs": 16.8
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.7292,
+          "prepareMs": 0.0167,
+          "executeMs": 1.4743,
+          "projectionMs": 0.9311,
+          "runtimeMs": 3.2087
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 4.7,
+          "prepareMs": 0.2,
+          "executeMs": 3.2,
+          "projectionMs": 8.9,
+          "runtimeMs": 17.7
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.6896,
+          "executeMs": 0.5047,
+          "projectionMs": 0.5964,
+          "runtimeMs": 1.8494
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 4.1,
+          "executeMs": 2.7,
+          "projectionMs": 6.1,
+          "runtimeMs": 13.3
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.6596,
+          "executeMs": 0.3722,
+          "projectionMs": 0.5365,
+          "runtimeMs": 1.6235
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 3.8,
+          "executeMs": 2.9,
+          "projectionMs": 7.4,
+          "runtimeMs": 14.7
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.9368,
+          "prepareMs": 0.0209,
+          "executeMs": 0.4144,
+          "projectionMs": 0.8171,
+          "runtimeMs": 2.3137
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 3.9,
+          "prepareMs": 0,
+          "executeMs": 4,
+          "projectionMs": 6.4,
+          "runtimeMs": 14.8
+        }
+      ]
+    },
+    {
+      "id": "synthetic-exact",
+      "rows": [
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.6887,
+          "analysisMs": 1.0248,
+          "runtimeMs": 1.771
+        },
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 4.5,
+          "analysisMs": 9.2,
+          "runtimeMs": 15.2
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.6841,
+          "prepareMs": 0.0147,
+          "analysisMs": 0.9804,
+          "runtimeMs": 1.7512
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 5.8,
+          "prepareMs": 0.2,
+          "analysisMs": 8.7,
+          "runtimeMs": 15.2
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 1.228,
+          "prepareMs": 0.0298,
+          "analysisMs": 1.0991,
+          "runtimeMs": 2.4243
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 4.2,
+          "prepareMs": 0,
+          "analysisMs": 10.4,
+          "runtimeMs": 16.7
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.6656,
+          "analysisMs": 0.9806,
+          "runtimeMs": 1.697
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 8.4,
+          "analysisMs": 10.4,
+          "runtimeMs": 19.3
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 1.72,
+          "analysisMs": 1.1983,
+          "runtimeMs": 3.013
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 4.6,
+          "analysisMs": 9.9,
+          "runtimeMs": 15.1
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.7001,
+          "prepareMs": 0.014,
+          "analysisMs": 0.9709,
+          "runtimeMs": 1.7424
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 7.2,
+          "prepareMs": 0,
+          "analysisMs": 12.3,
+          "runtimeMs": 20.3
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 1.128,
+          "prepareMs": 0.0134,
+          "analysisMs": 1.069,
+          "runtimeMs": 2.2782
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 3.7,
+          "prepareMs": 0,
+          "analysisMs": 9.2,
+          "runtimeMs": 13.9
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.8425,
+          "analysisMs": 1.4015,
+          "runtimeMs": 2.3124
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 3.6,
+          "analysisMs": 6.4,
+          "runtimeMs": 11.5
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.7248,
+          "analysisMs": 1.0008,
+          "runtimeMs": 1.7905
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 4.3,
+          "analysisMs": 15.5,
+          "runtimeMs": 20.5
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.6799,
+          "prepareMs": 0.0242,
+          "analysisMs": 0.9531,
+          "runtimeMs": 1.7112
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 4.9,
+          "prepareMs": 0.1,
+          "analysisMs": 8.1,
+          "runtimeMs": 13.8
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.7192,
+          "prepareMs": 0.016,
+          "analysisMs": 1.6747,
+          "runtimeMs": 2.4816
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 3.8,
+          "prepareMs": 0.1,
+          "analysisMs": 7.6,
+          "runtimeMs": 12
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.7173,
+          "analysisMs": 1.0157,
+          "runtimeMs": 1.7834
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 4.2,
+          "analysisMs": 10.7,
+          "runtimeMs": 16.4
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 1.3248,
+          "analysisMs": 1.1823,
+          "runtimeMs": 2.5726
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6,
+          "analysisMs": 12.4,
+          "runtimeMs": 19.2
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.9476,
+          "prepareMs": 0.0217,
+          "analysisMs": 1.2365,
+          "runtimeMs": 2.2744
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 4.7,
+          "prepareMs": 0.1,
+          "analysisMs": 11.8,
+          "runtimeMs": 17.2
+        }
+      ]
+    },
+    {
+      "id": "ame",
+      "rows": [
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 41.38,
+          "executeMs": 5.2637,
+          "projectionMs": 1.9567,
+          "runtimeMs": 49.1393
+        },
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 167,
+          "executeMs": 44.4,
+          "projectionMs": 15.5,
+          "runtimeMs": 228.4
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 21.0238,
+          "prepareMs": 0.0209,
+          "executeMs": 4.116,
+          "projectionMs": 1.6253,
+          "runtimeMs": 27.1682
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 233.3,
+          "prepareMs": 0.2,
+          "executeMs": 32.3,
+          "projectionMs": 18.9,
+          "runtimeMs": 287.1
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 24.7634,
+          "prepareMs": 0.0217,
+          "executeMs": 6.0018,
+          "projectionMs": 2.6083,
+          "runtimeMs": 33.7893
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 162.9,
+          "prepareMs": 0.2,
+          "executeMs": 32.4,
+          "projectionMs": 23.4,
+          "runtimeMs": 220.6
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 18.6513,
+          "executeMs": 3.3549,
+          "projectionMs": 1.5955,
+          "runtimeMs": 23.9286
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 172.9,
+          "executeMs": 32.1,
+          "projectionMs": 28,
+          "runtimeMs": 234.6
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 16.8605,
+          "executeMs": 5.29,
+          "projectionMs": 1.5557,
+          "runtimeMs": 24.0956
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 170.6,
+          "executeMs": 34.5,
+          "projectionMs": 17,
+          "runtimeMs": 223.5
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 16.3764,
+          "prepareMs": 0.0248,
+          "executeMs": 8.4052,
+          "projectionMs": 2.0656,
+          "runtimeMs": 27.2085
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 192.4,
+          "prepareMs": 0.2,
+          "executeMs": 30.8,
+          "projectionMs": 17.2,
+          "runtimeMs": 242.1
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 16.5405,
+          "prepareMs": 0.0215,
+          "executeMs": 6.3919,
+          "projectionMs": 2.0289,
+          "runtimeMs": 25.2996
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 182.2,
+          "prepareMs": 0.2,
+          "executeMs": 33.1,
+          "projectionMs": 19.5,
+          "runtimeMs": 236.5
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 17.5718,
+          "executeMs": 7.343,
+          "projectionMs": 2.1163,
+          "runtimeMs": 27.4081
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 165.8,
+          "executeMs": 38,
+          "projectionMs": 16.5,
+          "runtimeMs": 221.8
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 17.0249,
+          "executeMs": 7.0626,
+          "projectionMs": 2.4624,
+          "runtimeMs": 26.9433
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 163.2,
+          "executeMs": 28.5,
+          "projectionMs": 22.5,
+          "runtimeMs": 215.6
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 19.7256,
+          "prepareMs": 0.0222,
+          "executeMs": 3.6005,
+          "projectionMs": 4.3741,
+          "runtimeMs": 28.1623
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 154.2,
+          "prepareMs": 0.2,
+          "executeMs": 30.1,
+          "projectionMs": 17.4,
+          "runtimeMs": 203.9
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 18.4119,
+          "prepareMs": 0.0225,
+          "executeMs": 5.3002,
+          "projectionMs": 1.5728,
+          "runtimeMs": 25.6912
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 148.7,
+          "prepareMs": 0.4,
+          "executeMs": 29.1,
+          "projectionMs": 16,
+          "runtimeMs": 195.6
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 23.4654,
+          "executeMs": 4.0465,
+          "projectionMs": 1.9034,
+          "runtimeMs": 30.9121
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 154.8,
+          "executeMs": 33.2,
+          "projectionMs": 14,
+          "runtimeMs": 203.5
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 19.4362,
+          "executeMs": 2.751,
+          "projectionMs": 1.0559,
+          "runtimeMs": 24.2873
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 149.8,
+          "executeMs": 31.3,
+          "projectionMs": 17.7,
+          "runtimeMs": 200.3
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 17.49,
+          "prepareMs": 0.0257,
+          "executeMs": 4.498,
+          "projectionMs": 1.1008,
+          "runtimeMs": 24.5565
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 155.1,
+          "prepareMs": 0.2,
+          "executeMs": 29.1,
+          "projectionMs": 36.3,
+          "runtimeMs": 222.4
+        }
+      ]
+    },
+    {
+      "id": "relay",
+      "rows": [
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.6247,
+          "executeMs": 6.3594,
+          "projectionMs": 2.1621,
+          "runtimeMs": 9.2125
+        },
+        {
+          "round": 0,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6,
+          "executeMs": 30.6,
+          "projectionMs": 24.6,
+          "runtimeMs": 61.5
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.5903,
+          "prepareMs": 0.0153,
+          "executeMs": 2.5857,
+          "projectionMs": 2.0547,
+          "runtimeMs": 5.3173
+        },
+        {
+          "round": 0,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 7.5,
+          "prepareMs": 0.1,
+          "executeMs": 31.9,
+          "projectionMs": 24.8,
+          "runtimeMs": 64.6
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.6902,
+          "prepareMs": 0.0188,
+          "executeMs": 4.7686,
+          "projectionMs": 3.6271,
+          "runtimeMs": 9.1697
+        },
+        {
+          "round": 1,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 6.2,
+          "prepareMs": 0.2,
+          "executeMs": 36.3,
+          "projectionMs": 27.2,
+          "runtimeMs": 70.3
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.554,
+          "executeMs": 6.9346,
+          "projectionMs": 1.8738,
+          "runtimeMs": 9.4271
+        },
+        {
+          "round": 1,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6.8,
+          "executeMs": 32.2,
+          "projectionMs": 29.2,
+          "runtimeMs": 68.6
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.5566,
+          "executeMs": 4.6789,
+          "projectionMs": 1.9713,
+          "runtimeMs": 7.2763
+        },
+        {
+          "round": 2,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6.5,
+          "executeMs": 27,
+          "projectionMs": 28.8,
+          "runtimeMs": 62.9
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.5926,
+          "prepareMs": 0.0145,
+          "executeMs": 2.6238,
+          "projectionMs": 2.1869,
+          "runtimeMs": 5.5305
+        },
+        {
+          "round": 2,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 6.2,
+          "prepareMs": 0.1,
+          "executeMs": 29.5,
+          "projectionMs": 27.8,
+          "runtimeMs": 64
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.6762,
+          "prepareMs": 0.0265,
+          "executeMs": 3.6375,
+          "projectionMs": 2.9073,
+          "runtimeMs": 7.3186
+        },
+        {
+          "round": 3,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 7.6,
+          "prepareMs": 0.2,
+          "executeMs": 28.7,
+          "projectionMs": 27.1,
+          "runtimeMs": 63.9
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.5888,
+          "executeMs": 4.4082,
+          "projectionMs": 1.854,
+          "runtimeMs": 6.9179
+        },
+        {
+          "round": 3,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 7,
+          "executeMs": 27.9,
+          "projectionMs": 28,
+          "runtimeMs": 63.1
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 3.6386,
+          "executeMs": 2.3881,
+          "projectionMs": 1.9238,
+          "runtimeMs": 8.0195
+        },
+        {
+          "round": 4,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6.6,
+          "executeMs": 28,
+          "projectionMs": 28,
+          "runtimeMs": 63
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.5456,
+          "prepareMs": 0.0148,
+          "executeMs": 2.2584,
+          "projectionMs": 2.2321,
+          "runtimeMs": 5.1149
+        },
+        {
+          "round": 4,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 8.2,
+          "prepareMs": 0.2,
+          "executeMs": 39.9,
+          "projectionMs": 48.5,
+          "runtimeMs": 97
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.74,
+          "prepareMs": 0.0201,
+          "executeMs": 3.29,
+          "projectionMs": 2.7913,
+          "runtimeMs": 6.9098
+        },
+        {
+          "round": 5,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 6.8,
+          "prepareMs": 1.6,
+          "executeMs": 38.1,
+          "projectionMs": 44.6,
+          "runtimeMs": 91.4
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.5346,
+          "executeMs": 5.3812,
+          "projectionMs": 4.15,
+          "runtimeMs": 10.1301
+        },
+        {
+          "round": 5,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 6.8,
+          "executeMs": 31,
+          "projectionMs": 27.9,
+          "runtimeMs": 65.9
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "native",
+          "parseMs": 0.5665,
+          "executeMs": 2.3706,
+          "projectionMs": 1.8427,
+          "runtimeMs": 4.8419
+        },
+        {
+          "round": 6,
+          "variant": "baseline",
+          "host": "wasm",
+          "parseMs": 7,
+          "executeMs": 32.6,
+          "projectionMs": 50.1,
+          "runtimeMs": 90.2
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "native",
+          "parseMs": 0.546,
+          "prepareMs": 0.0138,
+          "executeMs": 3.4526,
+          "projectionMs": 2.4849,
+          "runtimeMs": 6.563
+        },
+        {
+          "round": 6,
+          "variant": "flatten",
+          "host": "wasm",
+          "parseMs": 6.2,
+          "prepareMs": 0.2,
+          "executeMs": 28.9,
+          "projectionMs": 33.3,
+          "runtimeMs": 69
+        }
+      ]
+    }
+  ]
+}

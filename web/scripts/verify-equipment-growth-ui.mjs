@@ -187,6 +187,54 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         const breakthroughRow = results.locator('tbody tr').nth(2);
         const breakthroughDamage = await hpLost(breakthroughRow);
         assert.deepEqual([initialDamage, grownDamage, breakthroughDamage], [282, 602, 304]);
+        const search = spec.getByLabel('장비 성장 대안 찾기', { exact: true });
+        await search.locator('summary').first().click();
+        await field('무기 +0', search).check();
+        await field('목표 스탯', search).selectOption('attack');
+        // Fixture main option: 40 × (1 + .4×10) × (1 + .05×4),
+        // plus flat tier passive +3. Compared to the original main +40,
+        // the combined change is +203, not the sum of isolated changes.
+        await field('최소 증가량', search).fill('203');
+        await field('최대 증가량', search).fill('203');
+        await field('평가할 후보 수', search).fill('1');
+        await search.getByText(/생성 범위 54개 · 평가 1개 · 미탐색 53개/).waitFor();
+        const sentAuto = location === 'server' ? page.waitForRequest(request => {
+            if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/execute/import_outerplane') return false;
+            try { return Boolean(JSON.parse(request.postData()).specPreview?.growthCandidates); } catch { return false; }
+        }) : null;
+        sentAuto?.catch(() => {});
+        await button('성장 대안 찾기', search).click();
+        const found = search.getByRole('region', { name: '장비 성장 탐색 결과' });
+        await found.getByText(/목표 범위 1개/).waitFor();
+        const combined = found.getByRole('row').filter({ hasText: /무기 \+10 돌파 4/ });
+        assert.match(await combined.innerText(), /141 → 344.*목표 충족 · 돌파 도달 미확인/s);
+        if (sentAuto && verifyParity) {
+            const input = JSON.parse((await sentAuto).postData());
+            const expected = await native(input);
+            assert(expected.ok, JSON.stringify(expected.error));
+            const parity = await page.evaluate(async request => {
+                const { WasmExecutionClient, ServerExecutionClient, compareExecution, comparableResponse } =
+                    await import('/src/execution/client.ts');
+                const wasm = new WasmExecutionClient(), server = new ServerExecutionClient();
+                try {
+                    const comparison = await compareExecution(request, [wasm, server]);
+                    return { equal: comparison.equal, results: comparison.outcomes.map(x =>
+                        x.reply ? comparableResponse(x.reply.response) : x.transportError) };
+                } finally { await server.close(); await wasm.close(); }
+            }, input);
+            assert.equal(parity.equal, true, JSON.stringify(parity));
+            const comparable = await page.evaluate(async response =>
+                (await import('/src/execution/client.ts')).comparableResponse(response), expected);
+            assert.deepEqual(parity.results, [comparable, comparable]);
+        }
+        await button('전투 비교로 보내기', combined).click();
+        await button('무기 +10 돌파 4 대안에 담기', comparison).click();
+        await button('같은 조건으로 전투 비교', comparison).click();
+        const automated = results.locator('tbody tr').nth(3);
+        await automated.getByText(/무기 \+10 돌파 4/).waitFor();
+        assert.equal(await hpLost(automated), 688);
+        assert.equal(await dsl(), initialDsl);
+        assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
         await button('기준과 A/B 비교', breakthroughRow).click();
         await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
         console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], requestParity: Boolean(sent && verifyParity) }));

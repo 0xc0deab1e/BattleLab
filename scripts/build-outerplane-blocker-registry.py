@@ -510,6 +510,33 @@ def ledger(directory):
                 "정상 역할이 부여한 상태를 모든 보유자의 정수 피해에 적용. 부여 경계 유지",
                 "실제 상태 수신자·활성 Break·회복, 기존 7종과 신규 수신자의 피해, 중복 방지")
 
+    d30_ref = "../../../../docs/OUTERPLANE_D30_PUBLIC_EVIDENCE.md"
+    if (directory / d30_ref).is_file():
+        # Keep historical states/causes and inputs; attach narrower, versioned evidence.
+        reviews = {
+            "chain-clip-alice": "802 2005 클립 확인; 2006 반복 이벤트와 6/12타 판정은 미확인",
+            "chain-clip-lily": "802 1105 전체 클립 확인; 1106 클립과 변형 선택 미확인",
+            "chain-clip-lisha": "802 505/506의 타격 행 확인, 대응 실행 클립 미확인",
+            "chain-clip-core-fusion-lisha": "802 556 지상 클립 확인; 555 공중 클립 및 선택 미확인",
+            "chain-clip-demiurge-saeran": "802 12905/12906 기존 클립 유지; 13005/13006 정량 행 누락",
+            "lisha-s2-clip": "802 B0/B1/B2 hit 2만 확인; 별개 521 B3 클립 재사용하지 않음",
+            "cf-lisha-b3-policy": "802 571 ALL과 2700005_2_2 단일 조건 공존; 치피 상태 B3 우선순위 관측 필요",
+            "cf-snow-s2-cooldown-source": "702/801/802 Lv4 cool 5, startCool 3; 공개 강화 Lv3 CT 감소와 교차 비교, DSL 유지",
+            "saeran-s3-cooldown-version": "702/801/802 모두 6/6/6/5/5, 공식 조정과의 차이를 실측할 때까지 DSL 유지",
+            "chain-role-dahlia": "802 CHAIN_STARTER_START와 공개 공격 후 설명 충돌; 첫 타격 및 후속 타격 대조",
+            "chain-role-epsilon": "802 CHAIN_STARTER_START와 공개 공격 후 설명 충돌; 첫 타격 및 후속 타격 대조",
+            "brush-enemy-curve": "802 기본 100‰ 확인; 적 1~4명 실제 곡선 미확인; +10 관통은 별개",
+            "ee-rank-stages": "D13 유지. D30 융합 리샤 2700005 마법형 타 아군 +500‰ 추가; 나머지 장비 경계 미확인",
+        }
+        for key, resolution in reviews.items():
+            e = entries[key]
+            target, scope, status, cause, contract, dependencies, _, verification = e.fields
+            ids = "BID_CEQUIP_2700005 / 2710005" if key == "ee-rank-stages" else ""
+            if key == "ee-rank-stages":
+                verification += "; CoreFusionLishaTests: 미장착/브러시/기본/+10/별칭 및 동시 입력"
+            add(key, 30, d30_ref + ":" + key, target, scope, ids, status, cause, contract,
+                resolution, verification, dependencies)
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields

@@ -54,6 +54,9 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
             const teamName = combatTeamName(team);
             return <section key={team} className="team-group" data-team={team} data-side={team === 'blue' ? 0 : team === 'red' ? 1 : index}>
             <div className="team-heading"><span className="team-marker" />{teamName}<span className="muted ml-auto">{units.filter(x => !x.isDead).length}/{units.length} 생존</span></div>
+            {(state.teamChainPoints?.[team] !== undefined || (state.teamChainPointLimits?.[team] ?? 0) > 0) &&
+                <div className="meter-label"><span>팀 CP</span><code>{state.teamChainPoints?.[team] ?? 0}
+                    {state.teamChainPointLimits?.[team] !== undefined && ' / ' + state.teamChainPointLimits[team]}</code></div>}
             {settings && <PolicySelect scope="teams" id={team} team={team} settings={settings} setPolicy={setPolicy} label={`${teamName} 행동 선택`}/>}
             {units.map(unit => {
                 const name = displayName?.(unit.id) || unit.definitionId;
@@ -81,6 +84,7 @@ export const Battlefield = memo(function Battlefield({ state, actor, eligible, t
                         aria-valuenow={gauge} aria-valuetext={exact(unit.gauge)}><span style={{ width: gauge + '%' }}/></div>
                     <div className="unit-foot"><span title={exact(unit.effectiveStats.speed)}>SPD <code>{amount(unit.effectiveStats.speed)}</code></span>
                         <span>AP <code>{unit.actionPoints}</code></span>
+                        {unit.weaknessGauge && <span>WG <code>{unit.weaknessGauge.current} / {unit.weaknessGauge.maximum}</code></span>}
                         <span>{unit.statuses.length ? `상태 ${unit.statuses.length}` : ''}</span>
                         <button type="button" className="target-mini" aria-pressed={selected}
                             disabled={!eligible?.includes(unit.id)} onClick={() => onTarget(unit.id)}>대상 선택</button>
