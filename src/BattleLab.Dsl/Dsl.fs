@@ -826,6 +826,11 @@ module Dsl =
             Map.add key data acc) Map.empty
 
     let private interceptor n =
+        let damageKind kind =
+            match atom kind with
+            | "attack" -> AttackDamageKind | "additional" -> AdditionalDamage
+            | "periodic" -> PeriodicDamage | "shared" -> SharedDamage
+            | _ -> fail kind "Unknown damage kind"
         match parts n with
         | "interceptor", scope :: priority :: effect :: conditions ->
             let scope =
@@ -842,6 +847,22 @@ module Dsl =
                     let factor = ratio rate
                     if factor.Numerator < 0I then fail rate "Scale cannot be negative"
                     ScaleDamage factor
+                | "turn_budget", [ rate; basis; capped; consumed ] when scope = Incoming ->
+                    let factor = ratio rate
+                    if factor.Numerator < 0I || factor.Numerator > factor.Denominator then fail rate "Budget rate must be in 0..1"
+                    let basis =
+                        match atom basis with
+                        | "hp_loss" -> HpLoss | "hp_and_shield" -> HpLossAndShield
+                        | _ -> fail basis "Unknown damage budget basis"
+                    let kinds name node =
+                        match parts node with
+                        | key, items when key = name -> Set.ofList (List.map damageKind items)
+                        | _ -> fail node $"Expected ({name} KIND...)"
+                    let cappedKinds = kinds "cap" capped
+                    if cappedKinds.IsEmpty then fail capped "Specify at least one capped damage kind"
+                    SharedTurnBudget
+                        { MaxHpFraction = factor; Basis = basis; CappedKinds = cappedKinds
+                          ConsumingKinds = kinds "consume" consumed }
                 | ("share" | "share_by_max_hp") as policy, [ rate ] when scope = OtherAllyIncoming ->
                     let factor = ratio rate
                     if factor.Numerator < 0I || factor.Numerator > factor.Denominator then fail rate "Share must be in 0..1"
@@ -862,13 +883,7 @@ module Dsl =
                     match atom basis with
                     | "fixed" -> DamageBasisIs FixedAmount | "formula" -> DamageBasisIs StatFormula
                     | "shared" -> DamageBasisIs SharedAllocation | _ -> fail basis "Unknown damage basis"
-                | "kind", [kind] ->
-                    match atom kind with
-                    | "attack" -> DamageKindIs AttackDamageKind
-                    | "additional" -> DamageKindIs AdditionalDamage
-                    | "periodic" -> DamageKindIs PeriodicDamage
-                    | "shared" -> DamageKindIs SharedDamage
-                    | _ -> fail kind "Unknown damage kind"
+                | "kind", [kind] -> DamageKindIs(damageKind kind)
                 | _ -> fail x "Unsupported damage condition"
             { Scope = scope; Priority = integer Int32.MinValue Int32.MaxValue priority
               Condition = if conditions.IsEmpty then AnyDamage else AllDamageConditions(List.map condition conditions)

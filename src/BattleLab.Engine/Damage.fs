@@ -2,7 +2,8 @@ namespace BattleLab.Engine
 
 type internal DamageResolution =
     { Result: DamageResult
-      Shields: ShieldAbsorption list }
+      Shields: ShieldAbsorption list
+      BudgetSpend: (DamageBudgetPolicy * int) list }
 
 [<RequireQualifiedAccess>]
 module internal Damage =
@@ -22,6 +23,10 @@ module internal Damage =
             && rule.Scope = OtherAllyIncoming
         | RetainHp floor -> floor >= 0
         | AbsorbWithStatusValue -> rule.Scope = Incoming
+        | SharedTurnBudget policy ->
+            rule.Scope = Incoming && policy.MaxHpFraction.Numerator >= 0I
+            && policy.MaxHpFraction.Numerator <= policy.MaxHpFraction.Denominator
+            && not policy.CappedKinds.IsEmpty
         | _ -> true
 
     let private condition (state: BattleState) (target: BattleUnit) (context: DamageContext) (instance: StatusInstance) amount =
@@ -97,7 +102,7 @@ module internal Damage =
                 | None -> unit) latest
         { shielded with Hp = resolved.Result.HpAfter }
 
-    let private resolveOne (state: BattleState) (target: BattleUnit) (context: DamageContext) =
+    let private resolveOne used (state: BattleState) (target: BattleUnit) (context: DamageContext) =
         let rules = rulesFor state target
         let modified, stopped =
             rules
@@ -132,7 +137,22 @@ module internal Damage =
                     else candidates
                 ranked |> List.tryHead |> Option.map (fun (owner, amount, _) -> owner.Id, amount)
         let shared = share |> Option.map snd |> Option.defaultValue 0
-        let hpAttempted, _, absorbed =
+        let receiving = available - shared
+        let budgets =
+            rules |> List.choose (fun (instance, rule) ->
+                match rule.Intervention with
+                | SharedTurnBudget policy when condition state target context instance receiving rule.Condition -> Some policy
+                | _ -> None) |> List.distinct
+        let spentByPolicy = Map.tryFind target.Id used |> Option.defaultValue []
+        let cap basis amount =
+            budgets |> List.fold (fun current policy ->
+                if policy.Basis = basis && policy.CappedKinds.Contains context.Profile.Kind then
+                    let spent = spentByPolicy |> List.tryPick (fun (existing, total) -> if existing = policy then Some total else None)
+                                |> Option.defaultValue 0
+                    min current (max 0 (scale target.MaxHp policy.MaxHpFraction - spent))
+                else current) amount
+        let shieldInput = cap HpLossAndShield receiving
+        let afterShield, _, absorptions =
             rules
             |> List.fold (fun (amount, unit, absorptions) (binding, rule) ->
                 match rule.Intervention with
@@ -147,7 +167,10 @@ module internal Damage =
                             let absorption = { Instance = instance; Amount = used; Remaining = remaining }
                             amount - used, changeShield unit instance remaining, absorption :: absorptions
                     | None -> amount, unit, absorptions
-                | _ -> amount, unit, absorptions) (available - shared, target, [])
+                | _ -> amount, unit, absorptions) (shieldInput, target, [])
+        let absorbed = shieldInput - afterShield
+        let hpAttempted = cap HpLoss afterShield
+        let budgetBlocked = (receiving - shieldInput) + (afterShield - hpAttempted)
         let floor =
             rules |> List.fold (fun floor (instance, rule) ->
                 match rule.Intervention with
@@ -160,10 +183,10 @@ module internal Damage =
         let result =
             { Context = { context with CurrentAmount = hpAttempted }
               Modified = modified
-              Blocked = blocked
+              Blocked = blocked + budgetBlocked
               Shared = shared
               SharedWith = share |> Option.map fst
-              Absorbed = available - shared - hpAttempted
+              Absorbed = absorbed
               HpAttempted = hpAttempted
               HpFloor = floor
               Limited = if floor > 0 then excess else 0
@@ -171,13 +194,18 @@ module internal Damage =
               Overkill = if floor = 0 then excess else 0
               HpBefore = target.Hp
               HpAfter = hp }
-        { Result = result; Shields = List.rev absorbed }
+        let spend =
+            budgets |> List.choose (fun policy ->
+                let amount = if policy.Basis = HpLossAndShield then lost + absorbed else lost
+                if amount > 0 && policy.ConsumingKinds.Contains context.Profile.Kind then Some(policy, amount)
+                else None)
+        { Result = result; Shields = List.rev absorptions; BudgetSpend = spend }
 
     /// One root and at most one transfer. A transferred hit can be blocked or absorbed, but cannot transfer again.
-    let resolve (state: BattleState) (context: DamageContext) =
+    let resolve used (state: BattleState) (context: DamageContext) =
         match Map.tryFind context.TargetId state.Units with
         | Some target when not target.IsDead && context.Requested >= 0 && context.CurrentAmount >= 0 ->
-            let main = resolveOne state target context
+            let main = resolveOne used state target context
             match main.Result.SharedWith with
             | Some receiver ->
                 let amount = main.Result.Shared
@@ -192,6 +220,6 @@ module internal Damage =
                         CurrentAmount = amount
                         Transfer = Some { ParentId = context.Id; FromTargetId = target.Id } }
                 let changed = { state with Units = Map.add target.Id (applyChanges main target) state.Units }
-                [ main; resolveOne changed changed.Units[receiver] child ]
+                [ main; resolveOne used changed changed.Units[receiver] child ]
             | None -> [ main ]
         | _ -> []

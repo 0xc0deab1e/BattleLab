@@ -86,7 +86,7 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | --- | --- |
 | 상태 수명·차감 | 지원. `(duration permanent)`, `(duration until holder_died)`, `source_died`, `holder_revived`, `(duration_tick skip_holder_grant_turn)` 또는 `tick_on_boundary`. |
 | 상태 정책 | 지원. `(blocks_action true)`, `(turn_start_damage 8)`, `(element fire)`, `(immunity debuff STATUS gauge_reduction cooldown_increase buff_dispel)`. |
-| 피해 Interceptor | 부분 지원. `(interceptor incoming 10 (shield))`, `(retain_hp 1)`, `(scale 50%)`, `(add -4)`, `(block)`, `(interceptor other_ally_incoming 10 (share 1/4))`. 선택 조건은 `(critical true)`, `(attack_hit true)`, `(minimum 10)`, `(kind attack)`, `(basis fixed\|formula\|shared)`이며 모두 충족해야 한다. |
+| 피해 Interceptor | 부분 지원. `(interceptor incoming 10 (shield))`, `(retain_hp 1)`, `(scale 50%)`, `(add -4)`, `(block)`, `(interceptor other_ally_incoming 10 (share 1/4))`, 수신 피해의 [턴 공유 예산](#수신-피해의-턴-공유-예산). 선택 조건은 `(critical true)`, `(attack_hit true)`, `(minimum 10)`, `(kind attack)`, `(basis fixed\|formula\|shared)`이며 모두 충족해야 한다. |
 | 피해·부활 | 지원. `(additional_damage VALUE)`, `(profile_damage KIND HIT CRITICAL LETHAL VALUE)`, `(revive HP)`. `scaled_damage` 뒤에 `(critical roll\|never\|always)`, `(base_bonus VALUE)`, `(penetration VALUE)`, `(critical_rate VALUE)`, `(critical_damage VALUE)`, `(damage_increase VALUE)`, `(final_damage_increase VALUE)`를 붙일 수 있다. |
 | 쿨타임 | 지원. `set_cooldown`, `raise_cooldown`, `lower_cooldown`은 스킬 ID와 턴 값을, `clear_cooldown`은 ID를 받는다. 선언 위치의 유닛 정의에서 스킬 ID를 검사한다. |
 | 적용 판정 | 부분 지원. 상태 ID 또는 `(status ID)`, `gauge_reduction`, `cooldown_increase`, `buff_dispel`을 판정 종류로 사용한다. `(bonus VALUE)`로 저항 보정, 본문 앞에 `(life living\|dead\|any)`와 `(when CONDITION)`을 지정할 수 있다. 강화 효과 강탈은 미지원이다. |
@@ -95,6 +95,20 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 | 값과 대상 | 부분 지원. `(life SELECTOR dead)`, `(where SELECTOR CONDITION)`, `(lowest SELECTOR STAT)`, `(role event_source)`, `(single SELECTOR)`, `(hits previous\|action)`, `target_count`, `base_stat`, `hp_ratio`, `hits`, `distinct_hits`, `total_damage`, `total_hp_lost`, `if`, 상태·사건 값과 `owner`, `event_source`, `event_target`, `status_source` 참조를 지원한다. 순수 계산에서는 무작위 선택을 거부한다. |
 
 게이지 산술에서 `(+ 10 30%p)`는 40이고 `(* 40%p 50%)`는 20이다. `30%`나 `(+ 10 30%)`는 게이지로 사용할 수 없다. 분수와 백분율을 정확한 Rational로 계산하며, 정적 산술에서 분모가 0이면 의미 오류를 반환한다. 상태에 의존하는 오류는 엔진 실행 오류를 보고한다.
+
+## 수신 피해의 턴 공유 예산
+
+`turn_budget` Interceptor는 일반 턴 또는 추가 턴 전체에서 보유자의 수신 피해를 제한한다. 연계 행동의 깊이와 행위자가 달라도 같은 턴 정산에 속하면 같은 수신자 예산을 사용한다. 동일한 정책을 여러 상태가 부여해도 해당 수신자에게 예산을 한 번 적용한다. `TurnAcquired` 경계에서 턴별 사용량을 새로 계산한다.
+
+```lisp
+(status shared-budget
+  (interceptor incoming 0
+    (turn_budget 45% hp_loss (cap attack additional shared) (consume attack additional shared))))
+```
+
+상한은 수신자의 최대 HP에 비율을 곱한 뒤 정수 아래로 버린 값이다. 분담 뒤 최종 수신자별로 계산한다. `hp_loss`는 실드 뒤 상한을 적용하고 실제 HP 손실만 차감한다. `hp_and_shield`는 실드 앞에서 상한을 적용하고 실제 실드 흡수 및 HP 손실을 차감한다. `cap`은 상한을 적용하는 피해 종류, `consume`은 예산을 차감하는 피해 종류로 두 목록을 독립 지정한다. `periodic`은 틱과 DSL의 DoT 폭발을 모두 포함한다. `consume`에만 추가하면 해당 피해는 통과하며 이후 타격의 잔여 예산을 줄인다. 막힌 양은 `DamageResolved.Blocked`에 포함된다. 0 피해여도 피해 정산 및 해당 공격의 접촉 사건을 기록한다.
+
+산타 걸프렌드 루나의 합성 재현은 45%와 사용자 관측의 다단계 연계·추가 턴 초기화·DoT 및 화상 폭발 제외를 모델링한다. 실드 제외의 `hp_loss`, 제외 피해의 예산 비소비, 내림 및 `shared` 분류는 잠정 정책이다. [C18 합성 재현 입력](../examples/scenarios/shared-turn-budget.battle)
 
 ## 상태 정의와 동일성
 
