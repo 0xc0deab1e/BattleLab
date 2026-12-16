@@ -220,3 +220,22 @@ let preTransformationSaeranUsesDistinctS1BurstWeaknessRows burst level health am
     eq 10 result.State.Units["y"].WeaknessGauge.Value.Current
     eq (health > 1) (result.State.Units["a"].Hp > 0)
     eq (250 - [0; 100; 150; 200][burst]) (ap "a" result.State)
+
+[<Test>]
+let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage () =
+    let _, scenario = document (Path.Combine(outerplane, "scenarios/shichifuja-very-hard-poison-guard.battle"))
+    let result = run ["shichifuja-very-hard"; "aer"] [] scenario
+    let debuffs =
+        result.Events
+        |> List.choose (function
+            | StatusApplied(target, id, status)
+              when id = "outerplane-defense-down" || id = "outerplane-speed-down" ->
+                Some(target, id, status.SourceId, status.RemainingTurns)
+            | _ -> None)
+    eq [("poisoned", "outerplane-defense-down", "boss", Some 5)
+        ("poisoned", "outerplane-speed-down", "boss", Some 5)] debuffs
+    let contacts =
+        result.Events
+        |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
+    eq (set ["poisoned"; "control"]) (Set.ofList contacts)
+    eq 55 result.State.Units["boss"].WeaknessGauge.Value.Current

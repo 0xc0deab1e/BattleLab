@@ -9,7 +9,11 @@
     (effect refill (when (and (= (target_count enemies) 1)
        (= (target_count (where enemies (battle_type target mage))) 0))
       (targets self (restore_wg)))))
+  ; Guide confirms these debuffs independently from the unquantified attack.
   (skill higashiyama-master (slot 2) (display_name 히가시야마의 주인) (input_targets none) (cooldown 2) (damage_policy area allow_revival)
-    (effect contact (targets enemies (attack_contact))))
+    (effect contact (targets enemies (attack_contact)))
+    (effect poisoned-debuffs (each (where (contacts action) (> (dot_count target poison) 0))
+      (attempt outerplane-defense-down skip ignore ignore (apply_for outerplane-defense-down 5))
+      (attempt outerplane-speed-down skip ignore ignore (apply_for outerplane-speed-down 5)))))
   (skill miasmic-restriction (slot 3) (display_name 독안개의 결계) (input_targets none) (cooldown 5) (damage_policy area allow_revival)
     (effect contact (targets enemies (attack_contact)))))

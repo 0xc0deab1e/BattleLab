@@ -1,6 +1,12 @@
 {
   "scenarios": [
     {
+      "id": "shichifuja-very-hard-poison-guard",
+      "file": "scenarios/shichifuja-very-hard-poison-guard.battle",
+      "definitions": ["outerplane/shichifuja-very-hard", "outerplane/aer"],
+      "description": "시치후샤 S2의 중독 대상만 방어·속도 감소하는 조건을 검산하는 합성 상태. 피해·클리어는 미산정."
+    },
+    {
       "id": "chimera-13-turn-order",
       "file": "scenarios/chimera-13-turn-order.battle",
       "definitions": [
@@ -106,6 +112,8 @@
         "outerplane/outerplane-petrify",
         "outerplane/outerplane-silence",
         "outerplane/outerplane-taunt",
+        "outerplane/outerplane-defense-down",
+        "outerplane/outerplane-speed-down",
         "outerplane/shichifuja-opener-attack-loss"
       ],
       "implementation": "Partial",
@@ -114,7 +122,7 @@
         "https://outerpedia.com/guides/joint-challenge/shichifuja"
       ],
       "baseline": "Outerpedia GV 1.11.802 공개 자료",
-      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 한 명 직업에 따른 최초 WG 회복 검산.",
+      "scope": "2026년 12월 합동 챌린지 베리 하드 보스. 단일 아군 직업별 WG 회복 및 중독 중인 대상의 S2 약화.",
       "evidence": [
         {
           "rule": "공개 보스 시트의 스탯, 선택 스킬의 범위/CT와 검산 대상 기믹",
