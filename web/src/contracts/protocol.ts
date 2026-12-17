@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import dslLimits from '../../../contracts/dsl-limits.json';
 import importLimits from '../../../contracts/import-limits.json';
-import { specEvidence, specPreviewResult } from './specPreview';
+import { importProgressSchema, specEvidence, specPreviewResult } from './specPreview';
 
 export const outerplaneImportLimits = importLimits;
 export const importVersionSchema = z.object({ schema: z.int(), resource: z.string(), hash: z.string() });
 const importDiagnostic = z.object({ code: z.string(), impact: z.string() });
-export const importProgressSchema = z.object({ earnedLevel: z.int(), effectiveLevel: z.int(), maximumLevel: z.int(),
-    transcendence: z.int(), displayStars: z.int(), plusSteps: z.int() });
+export { importProgressSchema } from './specPreview';
 export const importGearSchema = z.object({ definitionId: z.int(), slot: z.string().nullable(), name: z.string().nullable(),
     enhancement: z.int().nullable(), breakthrough: z.int().nullable(), singularity: z.int().nullable() });
 export const equipmentRanksSchema = z.record(z.string(), z.object({ stars: z.int().positive().optional(),

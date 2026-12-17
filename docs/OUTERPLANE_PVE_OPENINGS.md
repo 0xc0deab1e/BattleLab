@@ -7,14 +7,14 @@
 1. **시나리오 빌더 → PvE 공개 모델 재현**에서 실험을 선택한다.
 2. **오프닝 재현**은 등록 문서와 의존성만 따로 실행한다. 빌더의 현재 편성은 바꾸지 않는다. 상대 WG, 행동 순서와 미산정 접촉은 기보로 확인한다.
 3. **목표 분석**은 같은 등록 입력·Seed 12로 선택된 오프닝의 목표를 검사한다. 후보 간 차이는 별도 두 실행의 기보를 비교한다. **DSL 편집기에서 열기**로 합성 시작 조건·아군·행동을 명시적으로 바꿀 수 있다.
-4. 보스만 재사용하려면 **도감 → 고급 콘텐츠 관리 → 콘텐츠 라이브러리** 또는 빌더의 도감 추가에서 미확인 키메라·시치후샤를 고른다. 보스 정의에 WG 최대치와 시작값이 내장되는 것은 아니다. 편성에서 WG를 각각 63/60으로 지정하고 아래의 모델 범위를 유지한다.
+4. 보스만 재사용하려면 **도감 → 고급 콘텐츠 관리 → 콘텐츠 라이브러리** 또는 빌더의 도감 추가에서 미확인 키메라·시치후샤를 고른다. 도감에서 추가하면 확인한 최대 WG가 편성에 들어간다(키메라 63, 시치후샤·글리시스 60). PvE 관측 모드에서 최대 WG만 입력하면 최대치로 시작하며, 웨이브 중간을 재현하려면 별도의 초기 WG를 지정한다. PvP·사용자 정의 모드에는 이 빌더 입력을 적용하지 않는다.
 
 ## 출처와 상충 처리
 
 - [Outerpedia 미확인 키메라 가이드](https://outerpedia.com/guides/special-request/chimera) 표의 생태 조사 13단계, [시치후샤 합동 챌린지](https://kr.outerpedia.com/guides/joint-challenge/shichifuja) 2026년 12월/베리 하드 표의 스탯·스킬 설명을 인용했다. 배치와 속성은 Outerpedia GV 1.11.802, 커밋 [a7143c1](https://github.com/Sevih/outerpedia/tree/a7143c1f85c3c0032a07f34e13ef245a4f821bd9)의 [encounters.json](https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/encounters.json)과 [monsters.json](https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/monsters.json)으로 교차 확인했다. 키는 키메라 `50101013 → 403400262`(2웨이브, 땅), 시치후샤 `90300200 → 4634084`(어둠)이다. 몬스터 성장 범위의 max를 스테이지 시트로 대체하지 않았다. [공개 코드 라이선스](https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/LICENSE)는 별도로 확인했다. 여기에는 필요한 사실값과 새 DSL만 있으며 데이터셋 전체, 이미지, 가이드 원문, 외부 코드를 복제하지 않았다.
 - [공식 12/8 업데이트 공지](https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/)는 베리 하드 및 시치후샤 합동 챌린지·랭킹 구간을 확인하는 데만 사용했다. [별도 차원 특이점 키메라의 공식 공지](https://annoucements.outerplane.major7.kr/2026/09/07/0908pne/)는 생태 조사 수치로 가져오지 않았다. [공식 알려진 문제](https://annoucements.outerplane.major7.kr/2026/12/08/issues-known-issues-12-8-maintenance/)는 스토리 베리 하드에서 일부 툴팁과 실제 실행이 다를 수 있다고 밝힌다. 구스타프의 기존 부분 모델을 유지했다.
 - 키메라: HP 167,393, ATK 7,756, DEF 5,013, SPD 176, WG 63. 선택 가능한 기본 2대상/방어 증가 중 광역, 두 광역기의 CT 5/4, 공용 방어·속도 증가를 5턴 적용한다. 피격 AG 10%p는 **피격 행동당 한 번**이라는 모델 경계를 사용한다. 빙결만 기존 공용 면역으로 연결했다. 공격 피해, 화상·스턴, 저체력 보정, 실드·격노·특정 속성 추가 WG 보정은 넣지 않았다. 공용 방어·속도 증가 배율과 RNG는 기존 BattleLab 규칙이다.
-- 시치후샤: HP 2,000,000, ATK 5,000, DEF 0, SPD 200, WG 60. 세 광역기의 범위와 CT 2/5, 기절·빙결·석화·침묵·도발 면역, 단일 생존 아군이 비마법형일 때 기본기 후 WG 완전 회복을 구현했다. 공격력 -90%는 별도 공격력 비율 보정이 없는 오프닝 입력에서만 비교한다. 실제 다인 편성의 **최좌측**을 이 명령으로 대체하지 않는다. 최대 WG 60과 달리 초기 WG 55는 버튼이 붙은 합성 상태다. 턴 시작 WG 회복, 일반 공격 WG 감소율, 마법형이 주는 피해 배율, 독·상태 저항 무시, 격노 및 점수는 넣지 않았다.
+- 시치후샤: HP 2,000,000, ATK 5,000, DEF 0, SPD 200, WG 60. 세 광역기의 범위와 CT 2/5, 기절·빙결·석화·침묵·도발 면역, 단일 생존 아군이 비마법형일 때 기본기 후 WG 완전 회복을 구현했다. 공격력 -90%는 별도 공격력 비율 보정이 없는 오프닝 입력에서만 비교한다. 실제 다인 편성의 **최좌측**을 이 명령으로 대체하지 않는다. 최대 WG 60과 달리 초기 WG 55는 버튼이 붙은 합성 상태다. 턴 시작 WG 회복, 일반 공격 WG 감소율, 마법형이 주는 피해 배율, 기본기의 독, 격노 및 점수는 넣지 않았다. 아래 D17.1에 시치후샤 S2의 상태 저항·면역 무시를 별도로 기록했다.
 
 ## 대표 검산 결과
 
@@ -36,6 +36,16 @@
 - 속도 감소량과 일반 저항·면역 판정은 BattleLab 공용 DSL이다. 실제 발동 확률·특수 방어 계층 또는 해당 전투에서의 최적 편성을 입증하지 않는다.
 - 하수인 생존에 따른 WG 회복·피해 감소, 상성별 감소, 추가타, 소환과 격노는 넣지 않았다. 같은 가이드에서 격노 설명과 공략 요약의 HP 문턱이 다르므로 하나를 채택하지 않는다. 최소 재현은 **하수인이 있는/없는 두 상태에서 단일 공격으로 WG 3 회복과 피격 WG 차감 순서를 비교**하고, HP 60%·50% 구간을 각각 통과했을 때 소환 위치·턴 소비·보스 상태를 별도 기록하는 것이다. 이 PR은 사용자 관측이나 실제 게임 실행을 하지 않았다.
 
+## D17.1 시치후샤 베리 하드: 중독 중인 대상의 S2 대응
+
+도감에서 시치후샤를 **적군에 추가**한 뒤 PvE 관측 모드를 선택한다. 최대 WG 60은 [베리 하드 스테이지 시트](https://outerpedia.com/guides/joint-challenge/shichifuja)의 값이다. 최대/초기 WG는 분리했으며, 기존 저장 편성의 한 값은 계속 최대치에서 시작한다. 정의에 없는 초기 행동 게이지나 AI 우선순위는 지정하지 않는다.
+
+시치후샤를 확장 대상으로 선택했다. 공개 설명에서 S2 **히가시야마의 주인**의 범위·CT와 독 상태를 조건으로 한 방어·속도 감소가 구체적이다. 이미 중독 중인 접촉 대상에만 두 약화가 각 5턴 적용되며, 이 약화는 적중 확률·저항·면역을 별도로 굴리지 않는다. 독 판정은 기존 BattleLab의 poison DoT 계열을 사용한다. 이 계열 안의 특수 변종을 게임에서 같은 분기로 판정하는지는 검증하지 않았다. 기본기 중독 자체는 정확한 주기 피해와 계수를 확인하지 못해 추가하지 않았다. 따라서 현재 S2는 독이 이미 존재하는 입력에서만 공략 질문에 답할 수 있다.
+
+[GV 1.11.802 몬스터 정의](https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/monsters.json)에서 시치후샤 `4634084`, 키메라 `403400262`와 스킬 참조를 확인했다. 시치후샤의 참조 `112721/112722/112723`과 키메라 대표 참조 `131105/131106`은 같은 버전의 [공개 기술 테이블](https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/skills.json)에서 계수를 대조할 수 없었다. 구스타프의 별도 스토리 부분 모델에서는 이 시치후샤 근거를 전용하지 않았고, 글리시스의 하수인·격노 경계도 기존 문서의 미확인 상태를 유지했다.
+
+**시나리오 빌더 → PvE 공개 모델 재현 → 시치후샤 베리 하드 · 중독 대상 S2**에서 실행하거나 목표 분석을 선택한다. 합성 검산은 시치후샤가 먼저 S2를 사용하며 기존 독이 있는 대상과 없는 대상을 함께 친다. 중독 대상은 높은 저항과 두 상태의 면역에도 방어·속도 감소가 5턴 들어가지만 대조군에는 두 상태가 없다. 두 공격은 미산정 접촉에 남는다. 이는 **행동 조건 및 약화 대응 비교**이지 보스의 정량 피해·생존·클리어 예측이 아니다. 다음 단계는 같은 베리 하드 버전의 공격별 계수와 독 계수를 확보하고, 다인 편성의 맨 왼쪽 기준과 AI 선택 순서를 확인하는 것이다.
+
 ## 남은 PvE 계약과 재현 경계
 
 | 범위 | 다음 검증이 필요한 이유 / 최소 재현 |
@@ -46,3 +56,9 @@
 | [월드 보스 라그나케우스](https://outerpedia.com/guides/world-boss/ragnakeus) 등 레이드·점수형 | 두 단계와 팀 교체가 별도 규칙이며 가이드의 리그/페이즈 표만으로 전환·종료/랭킹 점수나 페이즈 지속시간을 확정하지 못했다. 동일 조합에서 첫 팀→둘째 팀 전환 시 행동·상태·피해/점수 누적을 비교할 입력이 필요하다. |
 
 기존 라이브러리 회귀가 모든 등록 `.expected.json`과 새 WG/접촉 불변식을 검사한다. 브라우저의 최소 경로는 Console/Server를 같은 구성으로 빌드하고 `cd web && node scripts/stage.mjs --native-test-fixtures && node scripts/verify-pve-openings.mjs`로 재현한다. 기본 구성은 Debug이며 Release를 검사할 때 `BATTLELAB_CONFIGURATION=Release`, 재사용할 Chromium 경로는 선택적으로 `BATTLELAB_CHROMIUM`으로 지정한다. 이미 WASM을 스테이징한 디렉터리에서는 Native 전용 스테이징 대신 해당 라이브러리를 사용한다.
+
+### Builder WG provenance (D17.1 follow-up)
+
+In the observed PvE mode, an omitted maximum uses the selected definition's published stage maximum, if available; an explicitly blank maximum disables WG. A manually set maximum and initial WG belong to the battle slot. Party and joint candidates preserve both fields; definition defaults follow the incoming definition and invalid combinations are rejected, never clamped. Saved drafts with an explicit number keep that number, since previous drafts did not record whether it was entered manually. Resetting to the definition default clears both overrides. Changing battle mode retains the fields but emits WG only in observed PvE.
+
+The DSL supports `(weakness_gauge MAXIMUM [INITIAL])` with `1 <= INITIAL <= MAXIMUM`; setup at WG zero or initially active Break is not supported. An omitted gauge is not active Break. Boss coefficients absent from the public skill table remain unquantified; modeled damage dealt to the boss and scripted/observable actions are not evidence of survivability or a real clear.

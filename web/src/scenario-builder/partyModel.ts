@@ -31,7 +31,7 @@ export function actionPolicy(kind: Request['policy']['kind'], draft: Draft): Req
     return { kind, actors };
 }
 export function stableParticipant(source: Participant, slot: Participant): Participant {
-    return { ...source, id: slot.id, team: slot.team, weaknessGauge: slot.weaknessGauge };
+    return { ...source, id: slot.id, team: slot.team, weaknessGauge: slot.weaknessGauge, initialWeaknessGauge: slot.initialWeaknessGauge };
 }
 export function partySlots(draft: Draft, teamId: string, slots: Slot[], catalog: Catalog, instances: boolean): Request['slots'] {
     if (!slots.length || slots.length > 6 || new Set(slots.map(slot => slot.actorId)).size !== slots.length ||

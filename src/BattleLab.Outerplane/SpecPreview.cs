@@ -2,15 +2,18 @@ using System.Text.Json.Serialization;
 
 namespace BattleLab.Outerplane;
 
-public sealed record SpecPreviewGear(int DefinitionId, string? Name, string? Slot, int? Enhancement, int? Breakthrough);
+public sealed record SpecPreviewGear(int DefinitionId, string? Name, string? Slot, int? Enhancement, int? Breakthrough, int? Singularity);
 public sealed record SpecPreviewRow(string Kind, string Status, bool Complete,
     IReadOnlyDictionary<string, string>? Stats, IReadOnlyList<SpecPreviewGear> Gear, IReadOnlyList<string> Diagnostics, SpecPreviewPower? DisplayPower)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpecPreviewEquipmentGrowth? Growth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SpecPreviewCharacterGrowth? CharacterGrowth { get; init; }
 }
 public sealed record SpecPreviewEquipmentGrowth(bool BattleReady, string Slot,
     IReadOnlyList<SpecReforgeIncrement> Reforge, bool Activated);
+public sealed record SpecPreviewCharacterGrowth(Progress Progress, Skills Skills, bool BattleReady, int? FusionLevel);
 public sealed record SpecGrowthEdit(ulong ItemId, SpecEquipmentGrowthRequest Growth);
 public sealed record SpecGrowthCandidate(IReadOnlyList<SpecGrowthEdit> Edits);
 public sealed record SpecPreviewPower(int Value, bool Complete);
@@ -19,6 +22,7 @@ public sealed record SpecPreviewResult(int Position, int DefinitionId, int Effec
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SpecPreviewRow>? GrowthCandidates { get; init; }
+    public IReadOnlyList<int> FusionStatRows { get; init; } = [];
 }
 
 /// <summary>A bounded comparison for one imported character. Not a solver or an operation that modifies the account.</summary>
@@ -26,7 +30,9 @@ public static class SpecPreview
 {
     public static SpecPreviewResult Compare(StaticData tables, AccountState snapshot, int position,
         ulong? swapItemId = null, bool previewAscension = false, int? projectedEffectiveLevel = null, int? projectedRank = null,
-        SpecEquipmentGrowthRequest? equipmentGrowth = null, IReadOnlyList<SpecGrowthCandidate>? growthCandidates = null)
+        SpecEquipmentGrowthRequest? equipmentGrowth = null, IReadOnlyList<SpecGrowthCandidate>? growthCandidates = null,
+        Skills? projectedSkills = null, int? projectedFusionLevel = null,
+        int? projectedExclusiveEnhancement = null, int? projectedTalismanEnhancement = null)
     {
         if (position < 1 || position > snapshot.Characters.Count)
             throw new ArgumentException("Spec comparison requires an imported character position.");
@@ -142,26 +148,110 @@ public static class SpecPreview
                 string.Join(", ", slots), edits.Count == 1 ? edits[0].Growth.Reforge : [], activated) };
         }
 
-        if (projectedEffectiveLevel.HasValue || projectedRank.HasValue)
+        if (projectedEffectiveLevel.HasValue || projectedRank.HasValue || projectedSkills is not null ||
+            projectedFusionLevel.HasValue || projectedExclusiveEnhancement.HasValue || projectedTalismanEnhancement.HasValue)
         {
-            var grown = actor with { Transcendence = projectedRank ?? actor.Transcendence };
+            var grown = actor with
+            {
+                Transcendence = projectedRank ?? actor.Transcendence,
+                FusionLevel = projectedFusionLevel ?? actor.FusionLevel,
+                Skills = new(projectedSkills?.First ?? actor.Skills.First, projectedSkills?.Second ?? actor.Skills.Second,
+                    projectedSkills?.Ultimate ?? actor.Skills.Ultimate, actor.Skills.ChainPassive)
+            };
             var level = projectedEffectiveLevel is { } number ? new LevelOverride(number, "hypothetical spec comparison") : null;
+            var fusionChanged = grown.FusionLevel != actor.FusionLevel;
+            var fusionRows = actor.FusionDefinitionId.HasValue ? profile?.FusionStatRows ?? [] : [];
             AddGrowth("growth", original);
             if (availableReplacement is not null) AddGrowth("growth_reassignment", availableReplacement);
 
             void AddGrowth(string kind, IReadOnlyList<ItemInstance> loadout)
             {
-                var check = SpecSpace.Validate(tables, grown, loadout, level);
-                var diagnostics = check.Diagnostics.Select(x => x.Code);
-                var rejected = check.Feasibility == SpecFeasibility.RejectedByCheckedRules;
-                var unknown = diagnostics.Any(x => x != "spec-acquisition-and-growth-not-proven");
-                rows.Add(Row(kind, rejected ? "RejectedByCheckedRules" : unknown ? "Undetermined" : "ConformsToCheckedRules",
-                    rejected || unknown ? null : SpecLoadout.Project(tables, snapshot, grown, loadout, level, includeDisplayPower: true), loadout, diagnostics));
+                var inputDiagnostics = new List<string>();
+                var projectedItems = loadout.ToArray();
+                var changedSpecial = new List<int>();
+                var unresolved = false;
+                var rejected = false;
+                ApplyEnhancement("exclusive", projectedExclusiveEnhancement);
+                ApplyEnhancement("talisman", projectedTalismanEnhancement);
+                if (projectedFusionLevel is { } fusion)
+                {
+                    if (!actor.FusionDefinitionId.HasValue || actor.FusionLevel is not { } current || fusion < current)
+                    {
+                        inputDiagnostics.Add("growth-fusion-requires-owned-form-and-forward-stage");
+                        rejected = true;
+                    }
+                    else if (!fusionRows.Contains(fusion))
+                    {
+                        inputDiagnostics.Add("growth-fusion-stat-row-not-mapped");
+                        unresolved = true;
+                    }
+                }
+                var check = SpecSpace.Validate(tables, grown, projectedItems, level);
+                inputDiagnostics.AddRange(check.Diagnostics.Select(x => x.Code));
+                rejected |= check.Feasibility == SpecFeasibility.RejectedByCheckedRules;
+                unresolved |= check.Diagnostics.Any(x => x.Code != "spec-acquisition-and-growth-not-proven");
+                var projection = rejected || unresolved ? null :
+                    SpecLoadout.Project(tables, snapshot, grown, projectedItems, level, includeDisplayPower: true);
+                var effects = new List<string>();
+                if (fusionChanged)
+                    effects.Add("growth-fusion-stage-combat-effects-not-verified");
+                if (projection is not null && equipped.SnapshotProjection is { } before &&
+                    !before.DeferredEffects.SequenceEqual(projection.DeferredEffects))
+                    effects.Add("growth-deferred-effects-changed");
+                var changedDefinitionIds = original.Select(x => x.DefinitionId)
+                    .Except(projectedItems.Select(x => x.DefinitionId))
+                    .Concat(projectedItems.Select(x => x.DefinitionId).Except(original.Select(x => x.DefinitionId)))
+                    .Concat(changedSpecial);
+                if (changedDefinitionIds.Any(id => tables.CombatPassives.Contains(id) ||
+                    (tables.EquipmentPassives.TryGetValue(id, out var tiers) && tiers.Length == 0)))
+                    effects.Add("growth-opaque-equipment-effects");
+                var row = Row(kind, rejected ? "RejectedByCheckedRules" : unresolved ? "Undetermined" : "ConformsToCheckedRules",
+                    projection, projectedItems, inputDiagnostics.Concat(effects));
+                rows.Add(row with { CharacterGrowth = projection?.Progress is { } progress
+                    ? new(progress, grown.Skills, row.Complete && equipped.SnapshotProjection?.IsComplete == true &&
+                        effects.Count == 0, grown.FusionLevel) : null });
+
+                void ApplyEnhancement(string slot, int? requested)
+                {
+                    if (requested is not { } target) return;
+                    // Static OP tables call the talisman slot "ooparts".
+                    var indices = Enumerable.Range(0, projectedItems.Length).Where(index =>
+                        SpecGearSpace.SlotKey(tables.FindEquipment(projectedItems[index].DefinitionId)?.Slot) ==
+                        SpecGearSpace.SlotKey(slot)).ToArray();
+                    if (indices.Length != 1 || projectedItems[indices[0]].EquippedTo != actor.Id ||
+                        target is < 0 or > 10)
+                    {
+                        inputDiagnostics.Add("growth-special-requires-one-equipped-item-and-valid-stage");
+                        rejected = true;
+                        return;
+                    }
+                    var index = indices[0];
+                    var item = projectedItems[index];
+                    var identity = tables.FindEquipment(item.DefinitionId)!;
+                    var curve = tables.Enhance.Curves.GetValueOrDefault($"{identity.Slot}|{identity.Grade}|{identity.Stars}");
+                    if (tables.EnhancementLevel(item) is not { } current || target < current ||
+                        (target > current && (curve is null || target >= curve.Length || curve[target] <= 0 ||
+                            curve[target] <= curve[target - 1])) ||
+                        tables.ExperienceAtEnhancement(item, target) is not { } xp)
+                    {
+                        inputDiagnostics.Add("growth-special-enhancement-not-representable");
+                        unresolved = true;
+                        return;
+                    }
+                    if (target != current)
+                    {
+                        projectedItems[index] = item with { Experience = xp };
+                        changedSpecial.Add(item.DefinitionId);
+                    }
+                }
             }
         }
         return new(position, actor.DefinitionId, actor.EffectiveDefinitionId, profile?.LevelCaps ?? [],
             profile?.Ranks ?? [], rows.AsReadOnly())
-        { GrowthCandidates = growthCandidates?.Select(row => ProjectGear(row.Edits)).ToArray() };
+        {
+            GrowthCandidates = growthCandidates?.Select(row => ProjectGear(row.Edits)).ToArray(),
+            FusionStatRows = actor.FusionDefinitionId.HasValue ? profile?.FusionStatRows ?? [] : []
+        };
 
         SpecPreviewRow Witness(string kind, SpecLoadoutAssessment evidence, IReadOnlyList<ItemInstance> loadout) =>
             Row(kind, evidence.Status.ToString(), evidence.SnapshotProjection, loadout,
@@ -176,7 +266,7 @@ public static class SpecPreview
                 {
                     var definition = tables.FindEquipment(row.DefinitionId);
                     return new SpecPreviewGear(row.DefinitionId, definition?.Name, definition?.Slot,
-                        tables.EnhancementLevel(row), row.Breakthrough);
+                        tables.EnhancementLevel(row), row.Breakthrough, row.SingularityLevel);
                 }).ToArray()),
                 Array.AsReadOnly(diagnostics.Concat(projection?.Diagnostics.Select(x => x.Code) ?? []).Distinct().ToArray()),
                 projection?.DisplayPower is { } power ? new(power.Value, power.IsComplete) : null);

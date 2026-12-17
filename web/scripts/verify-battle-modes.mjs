@@ -81,7 +81,7 @@ export async function verifyBattleModes(browser, url, native, withWasm) {
         assert.match(pvp, /\(enable_rule outerplane-natural-turn-ap\)/);
         assert(!/enable_chain|weakness_gauge|pve-observed/.test(pvp), pvp);
         assert.equal(await field('아군 초기 CP').count(), 0);
-        assert.equal(await field('초기·최대 WG').count(), 0);
+        assert.equal(await field('최대 WG').count(), 0);
         const pvpRun = await readBatch();
         assert(!pvpRun.request.documents.some(doc => doc.file.includes('pve-observed-cp') || doc.file.includes('pve-chain-open')));
         await compare(pvpRun, ({ state, events }) => {

@@ -33,6 +33,7 @@ import { OpponentAnalysis } from './OpponentAnalysis';
 import type { OpponentEvaluationRequest, OpponentEvaluationResult } from '../contracts/protocol';
 import { OpponentLineup } from './OpponentLineup';
 import { PveOpenings } from './PveOpenings';
+import { effectiveWeaknessGauge } from './draft';
 import { ScenarioMatrix } from './ScenarioMatrix';
 import type {CardBatch} from './AssembledCards';
 
@@ -255,7 +256,8 @@ export function Builder(props: Props) {
                 reportFailure('교체할 캐릭터의 정의나 편성이 바뀌었습니다. 다시 선택하세요.');
                 return;
             }
-            const replacement = emptyParticipant(actor.id, unit.id, actor.team);
+            const replacement = { ...emptyParticipant(actor.id, unit.id, actor.team),
+                weaknessGauge: actor.weaknessGauge, initialWeaknessGauge: actor.initialWeaknessGauge };
             if (unit.growthRange) replacement.stats.growth = String(unit.growthRange[0]);
             setDraft({ ...before, libraryRoots: nextRoots,
                 participants: before.participants.map(row => row === actor ? replacement : row) });
@@ -514,8 +516,13 @@ export function Builder(props: Props) {
                         <label>캐릭터 (필수)<select disabled={!!current.imported || !!current.preset} value={current.definition} onChange={e => patch({ definition: e.target.value, levels: {}, equipment: [], equipmentBaseline: undefined, equipmentRanks: undefined, sharedEquipment: undefined })}>
                             {!config && <option>{current.definition}</option>}
                             {catalog?.units.filter(unit => !!current.preset || !hasDummy || unit.id !== trainingDummyId).map(unit => <option key={unit.id} value={unit.id}>{nameOf(unit.id)}</option>)}</select></label>
-                        {draft.mode === 'pve-observed' && <label>초기·최대 WG<input inputMode="numeric" placeholder="없음" value={current.weaknessGauge ?? ''}
-                            onChange={e => patch({ weaknessGauge: e.target.value })}/></label>}
+                        {draft.mode === 'pve-observed' && <>
+                            <label>최대 WG<input inputMode="numeric" placeholder="없음" value={effectiveWeaknessGauge(current)}
+                                onChange={e => patch({ weaknessGauge: e.target.value, ...(!e.target.value && { initialWeaknessGauge: '' }) })}/></label>
+                            {current.weaknessGauge !== undefined && <button type="button" onClick={() => patch({ weaknessGauge: undefined, initialWeaknessGauge: undefined })}>기본 WG로 복원</button>}
+                            {(effectiveWeaknessGauge(current) || current.initialWeaknessGauge) && <label>초기 WG<input inputMode="numeric" placeholder="최대치에서 시작"
+                                value={current.initialWeaknessGauge ?? ''} onChange={e => patch({ initialWeaknessGauge: e.target.value })}/></label>}
+                        </>}
                         <label>속성<select value={current.element} onChange={e => patch({ element: e.target.value })}>
                             <option value="">기본값</option>{['neutral','fire','water','earth','light','dark'].map(x => <option key={x}>{x}</option>)}</select></label>
                     </div>

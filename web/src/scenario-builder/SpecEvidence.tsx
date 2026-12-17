@@ -22,6 +22,8 @@ const kinds = {
     growth_reassignment: '가상 성장 + 미장착 일반 장비 교체', equipment_growth: '선택 장비 가상 성장'
 };
 const axes = [['speed', '속도'], ['attack', '공격력'], ['defense', '방어력'], ['max_hp', '최대 HP'], ['critical_damage', '치명 피해']] as const;
+const skillFields = [['first', 'S1'], ['second', 'S2'], ['ultimate', 'S3']] as const;
+const skillValues = (levels: Participant['levels']) => Object.entries(levels).sort(([a], [b]) => a.localeCompare(b));
 const numberOrUnset = (raw: string) => raw === '' ? undefined : Number(raw);
 
 export function SpecEvidence({ actor, session, run, busy, onResult, replace, projectForBattle }: { actor: Participant; session?: GearSession;
@@ -38,6 +40,10 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
     const [reforge, setReforge] = useState<Record<number, string>>({});
     const [level, setLevel] = useState('');
     const [rank, setRank] = useState('');
+    const [fusionLevel, setFusionLevel] = useState('');
+    const [exclusiveEnhancement, setExclusiveEnhancement] = useState('');
+    const [talismanEnhancement, setTalismanEnhancement] = useState('');
+    const [skillEdits, setSkillEdits] = useState<Partial<Record<typeof skillFields[number][0], string>>>({});
     const [report, setReport] = useState<ScopedSpec>();
     const [message, setMessage] = useState('');
     const [pending, setPending] = useState(false);
@@ -67,6 +73,8 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
         return Boolean(preview?.position === position && preview?.definitionId === sourceActor?.definitionId && actor.imported && sourceActor?.progress
         && actor.imported.progress.transcendence === sourceActor.progress.transcendence
         && actor.imported.progress.effectiveLevel === sourceActor.progress.effectiveLevel && source?.stats && Object.entries(source.stats).every(([key,value]) => actor.stats[key as keyof Participant['stats']] === value)
+        && JSON.stringify(skillValues(actor.levels)) === JSON.stringify(skillValues(
+            Object.fromEntries(Object.entries(sourceActor.levels).map(([id, value]) => [id, String(value)]))))
         && JSON.stringify(actor.equipment) === JSON.stringify(sourceActor.equipment)
         && JSON.stringify(actor.equipmentRanks ?? {}) === JSON.stringify(sourceActor.equipmentRanks ?? {})
         && JSON.stringify(actor.sharedEquipment ?? []) === JSON.stringify(sourceActor.sharedEquipment ?? [])
@@ -80,25 +88,34 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             !['growth', 'growth_reassignment', 'ascension', 'equipment_growth'].includes(row.kind)) return;
         if (row.kind === 'equipment_growth' && !row.growth?.battleReady) return;
         const imported = actor.imported;
-        const mapped = preview.ranks.find(value => value.internalRank === (numberOrUnset(rank) ?? imported.progress.transcendence));
         const isGrowth = row.kind === 'growth' || row.kind === 'growth_reassignment';
-        if (isGrowth && !mapped) return;
+        const authored = row.characterGrowth;
+        if (isGrowth && (!authored?.battleReady || !authored.levels || Object.keys(authored.levels).length !== 3 ||
+            !authored.equipment || !authored.equipmentRanks || !authored.sharedEquipment)) return;
         if (row.kind === 'growth_reassignment' && (!selectedItem?.slot || !occupied.has(selectedItem.slot) ||
             selectedItem.equippedTo !== null)) return;
         // Ascension evidence here supplies static stats only, not a new combat
         // effect for a special item. Restrict to the ordinary gear slot path.
         if (row.kind === 'ascension' && (!selectedItem?.slot || !occupied.has(selectedItem.slot)
             || selectedItem.equippedTo !== null && selectedItem.equippedTo !== accountId)) return;
-        const progress = isGrowth && mapped ? { ...imported.progress,
-            effectiveLevel: numberOrUnset(level) ?? imported.progress.effectiveLevel,
-            transcendence: mapped.internalRank, displayStars: mapped.displayStars, plusSteps: mapped.plusSteps } : imported.progress;
-        const hp = actor.stats.hp && actor.stats.hp !== actor.stats.max_hp
-            ? String(Math.min(Number(actor.stats.hp), Number(row.stats.max_hp))) : undefined;
-        const projected = { ...actor, stats: { ...actor.stats, ...row.stats, hp,
+        const progress = row.characterGrowth?.progress ?? imported.progress;
+        const changed = Object.entries(row.characterGrowth?.levels ?? {}).filter(([id, value]) =>
+            actor.levels[id] !== String(value));
+        const levels = { ...actor.levels,
+            ...Object.fromEntries(changed.map(([id, value]) => [id, String(value)])) };
+        // A fixed initial HP is part of the experiment's initial condition.
+        const hp = actor.stats.hp || undefined;
+        if (hp && Number(hp) > Number(row.stats.max_hp)) return;
+        const projected = { ...actor, levels,
+            ...(isGrowth && authored ? {
+                equipment: authored.equipment!, equipmentRanks: authored.equipmentRanks!,
+                sharedEquipment: authored.sharedEquipment!
+            } : {}),
+            stats: { ...actor.stats, ...row.stats, hp,
             growth: isGrowth ? String(progress.displayStars) : actor.stats.growth },
-            imported: { ...imported, progress, complete: false } };
+            imported: { ...imported, progress, gear: row.gear.map(g => ({ ...g, singularity: g.singularity ?? null })), complete: false } };
         return { name: isGrowth
-            ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps) + (row.kind === 'growth_reassignment' ? ' + 장비 교체' : '')
+            ? 'Lv.' + progress.effectiveLevel + ' · ' + progress.displayStars + '성' + '+'.repeat(progress.plusSteps) + (changed.length ? ' · 스킬 강화 변경' : '') + (row.kind === 'growth_reassignment' ? ' + 장비 교체' : '')
             : row.kind === 'equipment_growth' ? (name ?? '장비 성장 후보') : '특이점 직후 스탯', actor: projected, evidence: 'projection' };
     }
     async function applyGear() {
@@ -138,10 +155,16 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
         setMessage('');
         clearReport();
         try {
+            const projectedSkills = Object.fromEntries(Object.entries(skillEdits)
+                .filter(([, value]) => value !== '').map(([slot, value]) => [slot, Number(value)]));
             const request: ImportRequest & { specPreview: SpecPreviewRequest } = {
                 ...session.input, includeInventory: false, specPreview: {
                 position, swapItemId: selectedItem?.itemId, previewAscension: !!selectedItem && ascend,
                 projectedEffectiveLevel: numberOrUnset(level), projectedRank: numberOrUnset(rank),
+                projectedSkills: Object.keys(projectedSkills).length ? projectedSkills : undefined,
+                projectedFusionLevel: numberOrUnset(fusionLevel),
+                projectedExclusiveEnhancement: numberOrUnset(exclusiveEnhancement),
+                projectedTalismanEnhancement: numberOrUnset(talismanEnhancement),
                 equipmentGrowth: canGrow && editGear ? {
                     enhancement: numberOrUnset(enhancement), breakthrough: numberOrUnset(breakthrough), activate,
                     reforge: reforgeRows.flatMap(({row}) => Number(reforge[row]) > 0
@@ -165,7 +188,7 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                 <fieldset disabled={busy || pending}>
                 <div className="builder-fields">
                     <label>계정 캐릭터<select aria-label="스펙 비교 계정 캐릭터" value={position}
-                        onChange={e => { setPosition(e.target.value); resetGrowth(); clearReport(); }}>
+                        onChange={e => { setPosition(e.target.value); setSkillEdits({}); setFusionLevel(''); setExclusiveEnhancement(''); setTalismanEnhancement(''); resetGrowth(); clearReport(); }}>
                         {owned.map(row => <option key={row.position} value={row.position}>{row.name ?? actor.definition} · 계정 순서 {row.position}</option>)}
                     </select></label>
                     <label>교체할 보유 장비<select aria-label="스펙 비교 교체할 보유 장비" value={selectedItem?.itemId ?? ''} onChange={e => { setSwap(e.target.value); resetGrowth(); clearReport(); }}>
@@ -180,6 +203,21 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
                         value={level} onChange={e => { setLevel(e.target.value); clearReport(); }}/></label>
                     <label>가상 내부 초월 단계<input aria-label="스펙 비교 가상 내부 초월 단계" type="number" min={0} max={100}
                         value={rank} onChange={e => { setRank(e.target.value); clearReport(); }}/></label>
+                    {skillFields.map(([slot, label], index) => <label key={slot}>가상 {label} 강화
+                        <select aria-label={'스펙 비교 가상 ' + label + ' 강화'} value={skillEdits[slot] ?? ''}
+                            onChange={e => { setSkillEdits({ ...skillEdits, [slot]: e.target.value }); clearReport(); }}>
+                            <option value="">유지 (Lv.{sourceActor?.skillLevels[index] ?? '?'})</option>
+                            {[1,2,3,4,5].map(value => <option key={value} value={value}>Lv.{value}</option>)}
+                        </select></label>)}
+                    {sourceActor?.gear.some(g => g.slot === 'exclusive') &&
+                        <label>현재 전용장비의 목표 강화<input aria-label="전용장비 성장 목표 강화" type="number" min={0} max={10}
+                            value={exclusiveEnhancement} onChange={e => { setExclusiveEnhancement(e.target.value); clearReport(); }}/></label>}
+                    {sourceActor?.gear.some(g => g.slot === 'talisman' || g.slot === 'ooparts') &&
+                        <label>현재 탈리스만의 목표 강화<input aria-label="탈리스만 성장 목표 강화" type="number" min={0} max={10}
+                            value={talismanEnhancement} onChange={e => { setTalismanEnhancement(e.target.value); clearReport(); }}/></label>}
+                    {sourceActor?.fusionDefinitionId != null && <label>보유 융합형의 가상 융합 단계<input
+                        aria-label="가상 코어 융합 단계" type="number" min={0} max={100} value={fusionLevel}
+                        onChange={e => { setFusionLevel(e.target.value); clearReport(); }}/></label>}
                 </div>
                 <label className="model-check"><input type="checkbox" disabled={!selectedItem} checked={!!selectedItem && ascend}
                     onChange={e => { setAscend(e.target.checked); clearReport(); }}/> 선택 장비의 특이점 활성화 선행 조건과 직후 스탯 비교</label>
@@ -226,10 +264,23 @@ export function SpecEvidence({ actor, session, run, busy, onResult, replace, pro
             <p>현재 조립과 입력 후보 비교 · {present.rows.length}개 구성</p>
             <p>조립 상한 {present.levelCaps.map(cap => '돌파 ' + cap.limitBreak + ': Lv.' + cap.maximumLevel).join(' · ') || '미확인'}</p>
             <p>조립 표의 내부 초월 단계 {present.ranks.map(value => value.internalRank).join(', ') || '미확인'}</p>
+            {!!present.fusionStatRows?.length && <p>보유 융합형의 정적 스탯 표 단계: {present.fusionStatRows.join(', ')}</p>}
             <ul>{present.rows.map(row => <li key={row.kind}>
                 <strong>{kinds[row.kind]} · {specStatuses[row.status]}</strong>
                 {row.stats && <p>{row.complete ? '' : '부분 조립 · '}{axes.map(([key,label]) =>
                     label + ' ' + (baseline?.stats?.[key] ?? '–') + ' → ' + (row.stats?.[key] ?? '–')).join(' · ')}</p>}
+                {row.characterGrowth?.levels && <p>스킬 강화 {Object.entries(row.characterGrowth.levels).map(([id, value], index) =>
+                    'S' + (index + 1) + ' Lv.' + (sourceActor?.levels[id] ?? '?') + ' → ' + value).join(' · ')}</p>}
+                {row.characterGrowth?.fusionLevel != null && <p>융합 단계 {row.characterGrowth.fusionLevel} · 해금 및 도달 경로 미확인</p>}
+                {row.characterGrowth?.equipmentRanks && !!Object.keys(row.characterGrowth.equipmentRanks).length &&
+                    <p>전투 장비 등급 {Object.entries(row.characterGrowth.equipmentRanks).map(([id, rank]) =>
+                        id + ' · ' + (rank.stars ?? '?') + '성 +' + (rank.enhancement ?? '?')).join(' / ')}</p>}
+                {row.characterGrowth && <p>{row.characterGrowth.battleReady
+                    ? '현재 모델에서 전투 실행 가능 · 실제 게임 검증과 별개'
+                    : '조립과 별개로 성장 후 전투 효과를 확인하지 못했습니다. 전투 비교에 사용하지 않습니다.'}</p>}
+                {row.characterGrowth?.battleReady && actor.stats.hp && row.stats &&
+                    Number(actor.stats.hp) > Number(row.stats.max_hp) &&
+                    <p>설정한 초기 HP가 후보 최대 HP를 초과합니다. 초기 조건을 유지할 수 없어 전투 비교할 수 없습니다.</p>}
                 <p>표시 전투력 추정: {baseline?.displayPower?.value.toLocaleString() ?? '미확인'} → {row.displayPower?.value.toLocaleString() ?? '미확인'}
                     {row.displayPower && (!baseline?.displayPower?.complete || !row.displayPower.complete) && ' · 부분 추정'}</p>
                 {row.growth && row.diagnostics.includes('gear-growth-breakthrough-transition-not-established') &&

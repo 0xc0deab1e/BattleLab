@@ -1,0 +1,2527 @@
+{
+  "source": "main d6b27c4a3a1635ab4beed797b32bf7c39a4a06f6",
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.19045",
+    "cpu": "AMD Ryzen 3 3200G with Radeon Vega Graphics    ",
+    "chromium": "145.0.7632.6"
+  },
+  "warmups": 3,
+  "samples": 7,
+  "measurements": [
+    {
+      "id": "public-ame-batch",
+      "signature": "7ead83470bf689fd262723a78a37ea2f7cefcf5543dc7fcc9726c7f26c26292d",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 12433984,
+              "ms": 52.2982,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 42.4094,
+                "executeMs": 6.5641,
+                "projectionMs": 2.2677
+              }
+            },
+            {
+              "allocatedBytes": 12433976,
+              "ms": 58.3617,
+              "responseBytes": 24907,
+              "phases": {
+                "parseMs": 47.1325,
+                "executeMs": 7.32,
+                "projectionMs": 2.712
+              }
+            },
+            {
+              "allocatedBytes": 12493680,
+              "ms": 60.1218,
+              "responseBytes": 24911,
+              "phases": {
+                "parseMs": 43.0162,
+                "executeMs": 10.7881,
+                "projectionMs": 5.2786
+              }
+            },
+            {
+              "allocatedBytes": 12433984,
+              "ms": 49.1805,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 40.8228,
+                "executeMs": 5.0198,
+                "projectionMs": 2.1332
+              }
+            },
+            {
+              "allocatedBytes": 12433976,
+              "ms": 51.983,
+              "responseBytes": 24909,
+              "phases": {
+                "parseMs": 41.0651,
+                "executeMs": 6.574,
+                "projectionMs": 3.2737
+              }
+            },
+            {
+              "allocatedBytes": 12493680,
+              "ms": 54.7515,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 42.9957,
+                "executeMs": 7.7078,
+                "projectionMs": 2.9527
+              }
+            },
+            {
+              "allocatedBytes": 12433976,
+              "ms": 56.0345,
+              "responseBytes": 24908,
+              "phases": {
+                "parseMs": 47.22,
+                "executeMs": 5.3411,
+                "projectionMs": 2.2492
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 12514368,
+              "ms": 46.885,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 36.5546,
+                "executeMs": 6.2004,
+                "projectionMs": 3.3475
+              }
+            },
+            {
+              "allocatedBytes": 12454672,
+              "ms": 43.8479,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 36.1308,
+                "executeMs": 5.2804,
+                "projectionMs": 1.8094
+              }
+            },
+            {
+              "allocatedBytes": 12454672,
+              "ms": 48.8554,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 38.8918,
+                "executeMs": 7.0234,
+                "projectionMs": 2.2175
+              }
+            },
+            {
+              "allocatedBytes": 12514360,
+              "ms": 52.6812,
+              "responseBytes": 24909,
+              "phases": {
+                "parseMs": 39.306,
+                "executeMs": 9.4087,
+                "projectionMs": 3.2054
+              }
+            },
+            {
+              "allocatedBytes": 12454672,
+              "ms": 46.9954,
+              "responseBytes": 24910,
+              "phases": {
+                "parseMs": 37.2676,
+                "executeMs": 6.3735,
+                "projectionMs": 2.5961
+              }
+            },
+            {
+              "allocatedBytes": 12454664,
+              "ms": 44.8662,
+              "responseBytes": 24909,
+              "phases": {
+                "parseMs": 36.3386,
+                "executeMs": 5.668,
+                "projectionMs": 2.1063
+              }
+            },
+            {
+              "allocatedBytes": 12514360,
+              "ms": 54.9703,
+              "responseBytes": 24909,
+              "phases": {
+                "parseMs": 41.0189,
+                "executeMs": 9.212,
+                "projectionMs": 3.7243
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 7375480,
+              "ms": 316,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 234.3,
+                "executeMs": 41.8,
+                "projectionMs": 28.5
+              }
+            },
+            {
+              "allocatedBytes": 7368320,
+              "ms": 252.1,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 177.8,
+                "executeMs": 36.7,
+                "projectionMs": 25
+              }
+            },
+            {
+              "allocatedBytes": 7367312,
+              "ms": 280.8,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 211.4,
+                "executeMs": 42.9,
+                "projectionMs": 18.1
+              }
+            },
+            {
+              "allocatedBytes": 7364864,
+              "ms": 247.7,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 177.3,
+                "executeMs": 44.5,
+                "projectionMs": 18.1
+              }
+            },
+            {
+              "allocatedBytes": 7364952,
+              "ms": 238.2,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 172,
+                "executeMs": 38.3,
+                "projectionMs": 20.4
+              }
+            },
+            {
+              "allocatedBytes": 7370048,
+              "ms": 297,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 230.8,
+                "executeMs": 37.5,
+                "projectionMs": 20.1
+              }
+            },
+            {
+              "allocatedBytes": 7363952,
+              "ms": 270.6,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 207.9,
+                "executeMs": 35.6,
+                "projectionMs": 19.1
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 7389976,
+              "ms": 310.8,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 225.6,
+                "executeMs": 43.7,
+                "projectionMs": 30.7
+              }
+            },
+            {
+              "allocatedBytes": 7382640,
+              "ms": 246.8,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 173.7,
+                "executeMs": 36,
+                "projectionMs": 24.4
+              }
+            },
+            {
+              "allocatedBytes": 7381904,
+              "ms": 272.5,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 198.8,
+                "executeMs": 46.4,
+                "projectionMs": 18.7
+              }
+            },
+            {
+              "allocatedBytes": 7379336,
+              "ms": 241.3,
+              "responseBytes": 24902,
+              "phases": {
+                "parseMs": 172.2,
+                "executeMs": 43.8,
+                "projectionMs": 18.1
+              }
+            },
+            {
+              "allocatedBytes": 7379320,
+              "ms": 228.1,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 162.9,
+                "executeMs": 33.6,
+                "projectionMs": 19
+              }
+            },
+            {
+              "allocatedBytes": 7384632,
+              "ms": 284,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 220.1,
+                "executeMs": 33.2,
+                "projectionMs": 22.3
+              }
+            },
+            {
+              "allocatedBytes": 7378160,
+              "ms": 259.1,
+              "responseBytes": 24900,
+              "phases": {
+                "parseMs": 196.8,
+                "executeMs": 35,
+                "projectionMs": 20.2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dense-batch",
+      "signature": "243c90eff1c497559f417a0dd5d293a280792e4f6ae3914ec67ada864ad7b5d5",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 2074224,
+              "ms": 6.8169,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 0.5631,
+                "executeMs": 2.2775,
+                "projectionMs": 2.3231
+              }
+            },
+            {
+              "allocatedBytes": 2072160,
+              "ms": 6.9332,
+              "responseBytes": 54305,
+              "phases": {
+                "parseMs": 0.6106,
+                "executeMs": 2.51,
+                "projectionMs": 1.7949
+              }
+            },
+            {
+              "allocatedBytes": 2072168,
+              "ms": 7.2588,
+              "responseBytes": 54306,
+              "phases": {
+                "parseMs": 0.6656,
+                "executeMs": 2.758,
+                "projectionMs": 2.3119
+              }
+            },
+            {
+              "allocatedBytes": 2074224,
+              "ms": 5.1535,
+              "responseBytes": 54306,
+              "phases": {
+                "parseMs": 0.4401,
+                "executeMs": 1.704,
+                "projectionMs": 1.6111
+              }
+            },
+            {
+              "allocatedBytes": 2074224,
+              "ms": 6.668,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 0.9244,
+                "executeMs": 1.6816,
+                "projectionMs": 1.6957
+              }
+            },
+            {
+              "allocatedBytes": 2054976,
+              "ms": 5.9961,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 1.1694,
+                "executeMs": 1.6459,
+                "projectionMs": 1.7933
+              }
+            },
+            {
+              "allocatedBytes": 2044568,
+              "ms": 5.6832,
+              "responseBytes": 54306,
+              "phases": {
+                "parseMs": 0.402,
+                "executeMs": 2.2571,
+                "projectionMs": 1.7011
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 2095112,
+              "ms": 8.3317,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 1.1769,
+                "executeMs": 2.2698,
+                "projectionMs": 3.2649
+              }
+            },
+            {
+              "allocatedBytes": 2093056,
+              "ms": 7.2124,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 1.5636,
+                "executeMs": 2.5023,
+                "projectionMs": 1.7736
+              }
+            },
+            {
+              "allocatedBytes": 2093056,
+              "ms": 6.9731,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 1.0415,
+                "executeMs": 2.3045,
+                "projectionMs": 1.8656
+              }
+            },
+            {
+              "allocatedBytes": 2093056,
+              "ms": 9.7827,
+              "responseBytes": 54306,
+              "phases": {
+                "parseMs": 1.1566,
+                "executeMs": 2.9597,
+                "projectionMs": 4.2079
+              }
+            },
+            {
+              "allocatedBytes": 2095112,
+              "ms": 6.9447,
+              "responseBytes": 54306,
+              "phases": {
+                "parseMs": 1.2327,
+                "executeMs": 2.3772,
+                "projectionMs": 1.773
+              }
+            },
+            {
+              "allocatedBytes": 2093056,
+              "ms": 7.2205,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 1.0033,
+                "executeMs": 2.4326,
+                "projectionMs": 2.2423
+              }
+            },
+            {
+              "allocatedBytes": 2093056,
+              "ms": 9.6077,
+              "responseBytes": 54307,
+              "phases": {
+                "parseMs": 1.6138,
+                "executeMs": 2.5682,
+                "projectionMs": 3.8638
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 1265688,
+              "ms": 44.6,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 4.3,
+                "executeMs": 18.3,
+                "projectionMs": 12.9
+              }
+            },
+            {
+              "allocatedBytes": 1265752,
+              "ms": 45.7,
+              "responseBytes": 54296,
+              "phases": {
+                "parseMs": 5.4,
+                "executeMs": 19.3,
+                "projectionMs": 12.1
+              }
+            },
+            {
+              "allocatedBytes": 1265680,
+              "ms": 49.3,
+              "responseBytes": 54292,
+              "phases": {
+                "parseMs": 7.7,
+                "executeMs": 16,
+                "projectionMs": 14
+              }
+            },
+            {
+              "allocatedBytes": 1265840,
+              "ms": 52.1,
+              "responseBytes": 54299,
+              "phases": {
+                "parseMs": 11.2,
+                "executeMs": 15.2,
+                "projectionMs": 16.4
+              }
+            },
+            {
+              "allocatedBytes": 1265600,
+              "ms": 46.5,
+              "responseBytes": 54296,
+              "phases": {
+                "parseMs": 5.9,
+                "executeMs": 20,
+                "projectionMs": 12.1
+              }
+            },
+            {
+              "allocatedBytes": 1265392,
+              "ms": 48.1,
+              "responseBytes": 54294,
+              "phases": {
+                "parseMs": 5,
+                "executeMs": 19.7,
+                "projectionMs": 12.1
+              }
+            },
+            {
+              "allocatedBytes": 1265608,
+              "ms": 49.4,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 5.5,
+                "executeMs": 19.1,
+                "projectionMs": 16.8
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 1280232,
+              "ms": 44.8,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 4.5,
+                "executeMs": 18.6,
+                "projectionMs": 12.4
+              }
+            },
+            {
+              "allocatedBytes": 1280336,
+              "ms": 47.1,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 5.4,
+                "executeMs": 20.5,
+                "projectionMs": 12.3
+              }
+            },
+            {
+              "allocatedBytes": 1280240,
+              "ms": 51.9,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 8.3,
+                "executeMs": 16.2,
+                "projectionMs": 14.6
+              }
+            },
+            {
+              "allocatedBytes": 1280376,
+              "ms": 57.1,
+              "responseBytes": 54297,
+              "phases": {
+                "parseMs": 11.5,
+                "executeMs": 17.8,
+                "projectionMs": 18
+              }
+            },
+            {
+              "allocatedBytes": 1280200,
+              "ms": 46.6,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 6.3,
+                "executeMs": 19.5,
+                "projectionMs": 12.8
+              }
+            },
+            {
+              "allocatedBytes": 1279944,
+              "ms": 43.9,
+              "responseBytes": 54298,
+              "phases": {
+                "parseMs": 5.4,
+                "executeMs": 18.5,
+                "projectionMs": 12.2
+              }
+            },
+            {
+              "allocatedBytes": 1280144,
+              "ms": 53.2,
+              "responseBytes": 54296,
+              "phases": {
+                "parseMs": 6,
+                "executeMs": 21.8,
+                "projectionMs": 17.1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dense-exact",
+      "signature": "07912472773f80204d399ddfaa8db51a460d105075cde34d176061e2179b7370",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 4844024,
+              "ms": 6.4896,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3639,
+                "analysisMs": 6.0105
+              }
+            },
+            {
+              "allocatedBytes": 4844024,
+              "ms": 7.7555,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3655,
+                "analysisMs": 7.2775
+              }
+            },
+            {
+              "allocatedBytes": 4844024,
+              "ms": 6.9253,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3714,
+                "analysisMs": 6.4524
+              }
+            },
+            {
+              "allocatedBytes": 4836456,
+              "ms": 6.6571,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3781,
+                "analysisMs": 6.1638
+              }
+            },
+            {
+              "allocatedBytes": 4834016,
+              "ms": 5.8353,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3926,
+                "analysisMs": 5.3348
+              }
+            },
+            {
+              "allocatedBytes": 4831872,
+              "ms": 6.6056,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3879,
+                "analysisMs": 6.0888
+              }
+            },
+            {
+              "allocatedBytes": 4831872,
+              "ms": 5.1826,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3441,
+                "analysisMs": 4.7345
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 4948568,
+              "ms": 9.0783,
+              "responseBytes": 6874,
+              "phases": {
+                "parseMs": 0.3697,
+                "analysisMs": 8.5888
+              }
+            },
+            {
+              "allocatedBytes": 4948568,
+              "ms": 6.3888,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3643,
+                "analysisMs": 5.8606
+              }
+            },
+            {
+              "allocatedBytes": 4948568,
+              "ms": 8.3446,
+              "responseBytes": 6874,
+              "phases": {
+                "parseMs": 0.413,
+                "analysisMs": 7.8096
+              }
+            },
+            {
+              "allocatedBytes": 4948568,
+              "ms": 8.8431,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 2.8191,
+                "analysisMs": 5.9142
+              }
+            },
+            {
+              "allocatedBytes": 4948568,
+              "ms": 6.4764,
+              "responseBytes": 6875,
+              "phases": {
+                "parseMs": 0.3869,
+                "analysisMs": 5.9734
+              }
+            },
+            {
+              "allocatedBytes": 4948568,
+              "ms": 7.4874,
+              "responseBytes": 6874,
+              "phases": {
+                "parseMs": 0.374,
+                "analysisMs": 7.0046
+              }
+            },
+            {
+              "allocatedBytes": 4948568,
+              "ms": 5.9002,
+              "responseBytes": 6874,
+              "phases": {
+                "parseMs": 0.3832,
+                "analysisMs": 5.403
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 2888536,
+              "ms": 75.3,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 5.3,
+                "analysisMs": 68.6
+              }
+            },
+            {
+              "allocatedBytes": 2888624,
+              "ms": 81.2,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 6.5,
+                "analysisMs": 73.4
+              }
+            },
+            {
+              "allocatedBytes": 2889024,
+              "ms": 85.1,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 9.2,
+                "analysisMs": 74.5
+              }
+            },
+            {
+              "allocatedBytes": 2888392,
+              "ms": 70.6,
+              "responseBytes": 6866,
+              "phases": {
+                "parseMs": 4.1,
+                "analysisMs": 65
+              }
+            },
+            {
+              "allocatedBytes": 2888616,
+              "ms": 74.1,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 5.7,
+                "analysisMs": 67.1
+              }
+            },
+            {
+              "allocatedBytes": 2888328,
+              "ms": 67.2,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 4.3,
+                "analysisMs": 61.8
+              }
+            },
+            {
+              "allocatedBytes": 2888320,
+              "ms": 69.1,
+              "responseBytes": 6866,
+              "phases": {
+                "parseMs": 5,
+                "analysisMs": 62.7
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 2973432,
+              "ms": 77.8,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 5.4,
+                "analysisMs": 70.8
+              }
+            },
+            {
+              "allocatedBytes": 2973520,
+              "ms": 82.8,
+              "responseBytes": 6866,
+              "phases": {
+                "parseMs": 5.6,
+                "analysisMs": 76
+              }
+            },
+            {
+              "allocatedBytes": 2974152,
+              "ms": 90.1,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 9.3,
+                "analysisMs": 79.4
+              }
+            },
+            {
+              "allocatedBytes": 2973288,
+              "ms": 76.9,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 4.1,
+                "analysisMs": 71.2
+              }
+            },
+            {
+              "allocatedBytes": 2973512,
+              "ms": 71.8,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 7.3,
+                "analysisMs": 62.8
+              }
+            },
+            {
+              "allocatedBytes": 2973224,
+              "ms": 75.5,
+              "responseBytes": 6868,
+              "phases": {
+                "parseMs": 4.4,
+                "analysisMs": 69.6
+              }
+            },
+            {
+              "allocatedBytes": 2973304,
+              "ms": 78.7,
+              "responseBytes": 6866,
+              "phases": {
+                "parseMs": 4,
+                "analysisMs": 73.4
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dense-exact-cutoff",
+      "signature": "5123f328f905cbc6e38c3b55f459414f9d2c2861f80a12153696a3a399bf1fa4",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.4665,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3433,
+                "analysisMs": 1.0385
+              }
+            },
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.8361,
+              "responseBytes": 3916,
+              "phases": {
+                "parseMs": 0.388,
+                "analysisMs": 1.3317
+              }
+            },
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.7414,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3196,
+                "analysisMs": 1.3609
+              }
+            },
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.4965,
+              "responseBytes": 3915,
+              "phases": {
+                "parseMs": 0.3754,
+                "analysisMs": 1.04
+              }
+            },
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.9861,
+              "responseBytes": 3916,
+              "phases": {
+                "parseMs": 0.319,
+                "analysisMs": 1.6054
+              }
+            },
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.5027,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3575,
+                "analysisMs": 1.0661
+              }
+            },
+            {
+              "allocatedBytes": 1189288,
+              "ms": 1.7275,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3327,
+                "analysisMs": 1.3348
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 1216888,
+              "ms": 2.5118,
+              "responseBytes": 3916,
+              "phases": {
+                "parseMs": 0.3686,
+                "analysisMs": 2.027
+              }
+            },
+            {
+              "allocatedBytes": 1216888,
+              "ms": 2.2454,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.4191,
+                "analysisMs": 1.7303
+              }
+            },
+            {
+              "allocatedBytes": 1216888,
+              "ms": 1.4595,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3466,
+                "analysisMs": 1.0306
+              }
+            },
+            {
+              "allocatedBytes": 1216888,
+              "ms": 1.6708,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3172,
+                "analysisMs": 1.2895
+              }
+            },
+            {
+              "allocatedBytes": 1216888,
+              "ms": 1.4892,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3603,
+                "analysisMs": 1.0457
+              }
+            },
+            {
+              "allocatedBytes": 1216888,
+              "ms": 1.7991,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3526,
+                "analysisMs": 1.3816
+              }
+            },
+            {
+              "allocatedBytes": 1216888,
+              "ms": 1.4988,
+              "responseBytes": 3917,
+              "phases": {
+                "parseMs": 0.3781,
+                "analysisMs": 1.0403
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 721264,
+              "ms": 20.9,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 5.5,
+                "analysisMs": 14.7
+              }
+            },
+            {
+              "allocatedBytes": 721264,
+              "ms": 21.7,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 4.4,
+                "analysisMs": 16.4
+              }
+            },
+            {
+              "allocatedBytes": 721360,
+              "ms": 22.7,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 6.1,
+                "analysisMs": 15.8
+              }
+            },
+            {
+              "allocatedBytes": 721264,
+              "ms": 20,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 4.7,
+                "analysisMs": 13.8
+              }
+            },
+            {
+              "allocatedBytes": 721264,
+              "ms": 19.6,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 5.3,
+                "analysisMs": 13.5
+              }
+            },
+            {
+              "allocatedBytes": 721264,
+              "ms": 22.1,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 5.6,
+                "analysisMs": 15.6
+              }
+            },
+            {
+              "allocatedBytes": 721264,
+              "ms": 23,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 4.5,
+                "analysisMs": 17.5
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 741896,
+              "ms": 21.6,
+              "responseBytes": 3908,
+              "phases": {
+                "parseMs": 5.3,
+                "analysisMs": 15.4
+              }
+            },
+            {
+              "allocatedBytes": 741928,
+              "ms": 23.3,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 5.1,
+                "analysisMs": 17.2
+              }
+            },
+            {
+              "allocatedBytes": 741992,
+              "ms": 31.5,
+              "responseBytes": 3906,
+              "phases": {
+                "parseMs": 5,
+                "analysisMs": 25.7
+              }
+            },
+            {
+              "allocatedBytes": 741904,
+              "ms": 20.9,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 4.8,
+                "analysisMs": 14.1
+              }
+            },
+            {
+              "allocatedBytes": 741904,
+              "ms": 20.5,
+              "responseBytes": 3910,
+              "phases": {
+                "parseMs": 5.4,
+                "analysisMs": 14.1
+              }
+            },
+            {
+              "allocatedBytes": 741896,
+              "ms": 23.5,
+              "responseBytes": 3908,
+              "phases": {
+                "parseMs": 6.5,
+                "analysisMs": 16
+              }
+            },
+            {
+              "allocatedBytes": 741896,
+              "ms": 25.3,
+              "responseBytes": 3908,
+              "phases": {
+                "parseMs": 4.4,
+                "analysisMs": 20
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dense-seed-repeat",
+      "signature": "8ecd8e92de1a50183b19cf159f159efccd839b419199d28afbe208736bace66e",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 13212480,
+              "ms": 13.5997,
+              "responseBytes": 4135,
+              "phases": {
+                "parseMs": 0.3836,
+                "analysisMs": 13.1432
+              }
+            },
+            {
+              "allocatedBytes": 13212480,
+              "ms": 13.8069,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.3042,
+                "analysisMs": 13.4303
+              }
+            },
+            {
+              "allocatedBytes": 13212032,
+              "ms": 13.6304,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.2918,
+                "analysisMs": 13.2476
+              }
+            },
+            {
+              "allocatedBytes": 13210816,
+              "ms": 14.548,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.3214,
+                "analysisMs": 14.1608
+              }
+            },
+            {
+              "allocatedBytes": 13210816,
+              "ms": 14.4225,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.4018,
+                "analysisMs": 13.9566
+              }
+            },
+            {
+              "allocatedBytes": 13210816,
+              "ms": 15.1997,
+              "responseBytes": 4134,
+              "phases": {
+                "parseMs": 0.3211,
+                "analysisMs": 14.81
+              }
+            },
+            {
+              "allocatedBytes": 13210816,
+              "ms": 14.014,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.3202,
+                "analysisMs": 13.6316
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 13475336,
+              "ms": 17.1585,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.7237,
+                "analysisMs": 16.3521
+              }
+            },
+            {
+              "allocatedBytes": 13475336,
+              "ms": 14.7825,
+              "responseBytes": 4135,
+              "phases": {
+                "parseMs": 0.4951,
+                "analysisMs": 14.2085
+              }
+            },
+            {
+              "allocatedBytes": 13475336,
+              "ms": 14.7963,
+              "responseBytes": 4135,
+              "phases": {
+                "parseMs": 0.3388,
+                "analysisMs": 14.3825
+              }
+            },
+            {
+              "allocatedBytes": 13473032,
+              "ms": 16.83,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.3415,
+                "analysisMs": 16.4265
+              }
+            },
+            {
+              "allocatedBytes": 13470440,
+              "ms": 14.2413,
+              "responseBytes": 4135,
+              "phases": {
+                "parseMs": 0.458,
+                "analysisMs": 13.7042
+              }
+            },
+            {
+              "allocatedBytes": 13467560,
+              "ms": 15.0457,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.3103,
+                "analysisMs": 14.6681
+              }
+            },
+            {
+              "allocatedBytes": 13468520,
+              "ms": 16.1407,
+              "responseBytes": 4136,
+              "phases": {
+                "parseMs": 0.3905,
+                "analysisMs": 15.6772
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 7981472,
+              "ms": 189.4,
+              "responseBytes": 4130,
+              "phases": {
+                "parseMs": 13.9,
+                "analysisMs": 174.4
+              }
+            },
+            {
+              "allocatedBytes": 7981896,
+              "ms": 184.5,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 4.2,
+                "analysisMs": 179.2
+              }
+            },
+            {
+              "allocatedBytes": 7981504,
+              "ms": 171.2,
+              "responseBytes": 4127,
+              "phases": {
+                "parseMs": 5.4,
+                "analysisMs": 164.4
+              }
+            },
+            {
+              "allocatedBytes": 7981408,
+              "ms": 174.1,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 5.4,
+                "analysisMs": 167.9
+              }
+            },
+            {
+              "allocatedBytes": 7981536,
+              "ms": 174.6,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 5.8,
+                "analysisMs": 167.9
+              }
+            },
+            {
+              "allocatedBytes": 7981824,
+              "ms": 174.1,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 4.4,
+                "analysisMs": 168.7
+              }
+            },
+            {
+              "allocatedBytes": 7981432,
+              "ms": 160.1,
+              "responseBytes": 4127,
+              "phases": {
+                "parseMs": 4.2,
+                "analysisMs": 155
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 8204480,
+              "ms": 204.1,
+              "responseBytes": 4130,
+              "phases": {
+                "parseMs": 14.7,
+                "analysisMs": 188.6
+              }
+            },
+            {
+              "allocatedBytes": 8204904,
+              "ms": 198.3,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 4.1,
+                "analysisMs": 193.1
+              }
+            },
+            {
+              "allocatedBytes": 8204512,
+              "ms": 186.7,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 5.1,
+                "analysisMs": 180.5
+              }
+            },
+            {
+              "allocatedBytes": 8204448,
+              "ms": 187,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 4.6,
+                "analysisMs": 181.4
+              }
+            },
+            {
+              "allocatedBytes": 8204544,
+              "ms": 188.2,
+              "responseBytes": 4127,
+              "phases": {
+                "parseMs": 5,
+                "analysisMs": 182.3
+              }
+            },
+            {
+              "allocatedBytes": 8204832,
+              "ms": 189.4,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 3.9,
+                "analysisMs": 184.7
+              }
+            },
+            {
+              "allocatedBytes": 8204440,
+              "ms": 178.3,
+              "responseBytes": 4129,
+              "phases": {
+                "parseMs": 3.9,
+                "analysisMs": 173.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dense-branch-replay",
+      "signature": "54394f1b5d78f908cb06a3244e8a4fa364aa22666cc449bf1aae3f137ab25096",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 4754400,
+              "ms": 6.287,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.4113,
+                "executeMs": 2.0575,
+                "projectionMs": 2.8227
+              }
+            },
+            {
+              "allocatedBytes": 4750288,
+              "ms": 5.6352,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3582,
+                "executeMs": 1.3871,
+                "projectionMs": 2.5276
+              }
+            },
+            {
+              "allocatedBytes": 4763248,
+              "ms": 5.8669,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3166,
+                "executeMs": 1.5887,
+                "projectionMs": 3.0839
+              }
+            },
+            {
+              "allocatedBytes": 4749928,
+              "ms": 8.8085,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3332,
+                "executeMs": 1.6764,
+                "projectionMs": 5.9745
+              }
+            },
+            {
+              "allocatedBytes": 4760832,
+              "ms": 5.5183,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3171,
+                "executeMs": 1.5419,
+                "projectionMs": 2.5483
+              }
+            },
+            {
+              "allocatedBytes": 4760832,
+              "ms": 7.564,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3396,
+                "executeMs": 1.9542,
+                "projectionMs": 4.3887
+              }
+            },
+            {
+              "allocatedBytes": 4751984,
+              "ms": 4.4267,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3627,
+                "executeMs": 1.3908,
+                "projectionMs": 1.7461
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 4790992,
+              "ms": 5.2887,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3268,
+                "executeMs": 1.8405,
+                "projectionMs": 2.3379
+              }
+            },
+            {
+              "allocatedBytes": 4784200,
+              "ms": 6.1889,
+              "responseBytes": 162902,
+              "phases": {
+                "parseMs": 0.3767,
+                "executeMs": 1.7779,
+                "projectionMs": 3.32
+              }
+            },
+            {
+              "allocatedBytes": 4780088,
+              "ms": 4.1127,
+              "responseBytes": 162903,
+              "phases": {
+                "parseMs": 0.3214,
+                "executeMs": 1.2301,
+                "projectionMs": 1.606
+              }
+            },
+            {
+              "allocatedBytes": 4793048,
+              "ms": 6.1995,
+              "responseBytes": 162903,
+              "phases": {
+                "parseMs": 0.3411,
+                "executeMs": 1.8489,
+                "projectionMs": 3.347
+              }
+            },
+            {
+              "allocatedBytes": 4780088,
+              "ms": 4.0415,
+              "responseBytes": 162904,
+              "phases": {
+                "parseMs": 0.3163,
+                "executeMs": 1.2326,
+                "projectionMs": 1.5979
+              }
+            },
+            {
+              "allocatedBytes": 4793048,
+              "ms": 5.4256,
+              "responseBytes": 162903,
+              "phases": {
+                "parseMs": 0.514,
+                "executeMs": 1.2847,
+                "projectionMs": 2.7132
+              }
+            },
+            {
+              "allocatedBytes": 4792688,
+              "ms": 7.7966,
+              "responseBytes": 162903,
+              "phases": {
+                "parseMs": 0.3459,
+                "executeMs": 1.981,
+                "projectionMs": 4.5622
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 3029264,
+              "ms": 92.8,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 4.2,
+                "executeMs": 18.6,
+                "projectionMs": 41.9
+              }
+            },
+            {
+              "allocatedBytes": 3028480,
+              "ms": 79.9,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 5.9,
+                "executeMs": 18.2,
+                "projectionMs": 31.5
+              }
+            },
+            {
+              "allocatedBytes": 3028880,
+              "ms": 84.7,
+              "responseBytes": 162893,
+              "phases": {
+                "parseMs": 4.5,
+                "executeMs": 20,
+                "projectionMs": 37.5
+              }
+            },
+            {
+              "allocatedBytes": 3028616,
+              "ms": 81.9,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 4.1,
+                "executeMs": 17.6,
+                "projectionMs": 35.7
+              }
+            },
+            {
+              "allocatedBytes": 3028456,
+              "ms": 83,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 4.2,
+                "executeMs": 19.3,
+                "projectionMs": 37.3
+              }
+            },
+            {
+              "allocatedBytes": 3028568,
+              "ms": 83.2,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 4.2,
+                "executeMs": 19.6,
+                "projectionMs": 32.4
+              }
+            },
+            {
+              "allocatedBytes": 3029008,
+              "ms": 84.5,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 5.5,
+                "executeMs": 19.5,
+                "projectionMs": 37.2
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 3057280,
+              "ms": 100.5,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 4.4,
+                "executeMs": 21.6,
+                "projectionMs": 49.8
+              }
+            },
+            {
+              "allocatedBytes": 3056496,
+              "ms": 88.7,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 6.2,
+                "executeMs": 22.1,
+                "projectionMs": 35.1
+              }
+            },
+            {
+              "allocatedBytes": 3056896,
+              "ms": 78.7,
+              "responseBytes": 162893,
+              "phases": {
+                "parseMs": 4.3,
+                "executeMs": 19.3,
+                "projectionMs": 30
+              }
+            },
+            {
+              "allocatedBytes": 3056632,
+              "ms": 81.2,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 7.3,
+                "executeMs": 19.9,
+                "projectionMs": 30.2
+              }
+            },
+            {
+              "allocatedBytes": 3056472,
+              "ms": 89.1,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 4.7,
+                "executeMs": 21.1,
+                "projectionMs": 37.3
+              }
+            },
+            {
+              "allocatedBytes": 3056584,
+              "ms": 78.1,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 5.1,
+                "executeMs": 20.4,
+                "projectionMs": 28.4
+              }
+            },
+            {
+              "allocatedBytes": 3057024,
+              "ms": 86.2,
+              "responseBytes": 162895,
+              "phases": {
+                "parseMs": 6.6,
+                "executeMs": 22.3,
+                "projectionMs": 32.6
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "party",
+      "signature": "7f2f58f1fcbc751e8c9b1f41b400db20dcb29dea52f9361ad5ca8e6748d67ad6",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 481056,
+              "ms": 0.8112,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1493,
+                "analysisMs": 0.5954
+              }
+            },
+            {
+              "allocatedBytes": 481056,
+              "ms": 1.0658,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.2325,
+                "analysisMs": 0.7263
+              }
+            },
+            {
+              "allocatedBytes": 481056,
+              "ms": 0.9217,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1041,
+                "analysisMs": 0.7768
+              }
+            },
+            {
+              "allocatedBytes": 481056,
+              "ms": 0.7248,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1381,
+                "analysisMs": 0.5282
+              }
+            },
+            {
+              "allocatedBytes": 481056,
+              "ms": 0.5666,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.0973,
+                "analysisMs": 0.4304
+              }
+            },
+            {
+              "allocatedBytes": 481056,
+              "ms": 0.7283,
+              "responseBytes": 4755,
+              "phases": {
+                "parseMs": 0.1298,
+                "analysisMs": 0.5369
+              }
+            },
+            {
+              "allocatedBytes": 481056,
+              "ms": 1.0299,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1128,
+                "analysisMs": 0.8774
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 499944,
+              "ms": 0.8666,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1563,
+                "analysisMs": 0.6449
+              }
+            },
+            {
+              "allocatedBytes": 499944,
+              "ms": 0.7294,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1341,
+                "analysisMs": 0.5518
+              }
+            },
+            {
+              "allocatedBytes": 499944,
+              "ms": 1.0089,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.2491,
+                "analysisMs": 0.6954
+              }
+            },
+            {
+              "allocatedBytes": 499944,
+              "ms": 0.8464,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1413,
+                "analysisMs": 0.6419
+              }
+            },
+            {
+              "allocatedBytes": 499944,
+              "ms": 0.8788,
+              "responseBytes": 4755,
+              "phases": {
+                "parseMs": 0.1584,
+                "analysisMs": 0.663
+              }
+            },
+            {
+              "allocatedBytes": 499944,
+              "ms": 0.8525,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1755,
+                "analysisMs": 0.6292
+              }
+            },
+            {
+              "allocatedBytes": 499944,
+              "ms": 0.9165,
+              "responseBytes": 4756,
+              "phases": {
+                "parseMs": 0.1683,
+                "analysisMs": 0.6843
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 291424,
+              "ms": 11.4,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 1.7,
+                "analysisMs": 8.6
+              }
+            },
+            {
+              "allocatedBytes": 291424,
+              "ms": 10.7,
+              "responseBytes": 4746,
+              "phases": {
+                "parseMs": 1.7,
+                "analysisMs": 7.9
+              }
+            },
+            {
+              "allocatedBytes": 291424,
+              "ms": 11.4,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 1.7,
+                "analysisMs": 8.6
+              }
+            },
+            {
+              "allocatedBytes": 291424,
+              "ms": 11.3,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 1.9,
+                "analysisMs": 8.4
+              }
+            },
+            {
+              "allocatedBytes": 291488,
+              "ms": 12,
+              "responseBytes": 4746,
+              "phases": {
+                "parseMs": 2.9,
+                "analysisMs": 8
+              }
+            },
+            {
+              "allocatedBytes": 291424,
+              "ms": 10,
+              "responseBytes": 4747,
+              "phases": {
+                "parseMs": 1.8,
+                "analysisMs": 7.1
+              }
+            },
+            {
+              "allocatedBytes": 291424,
+              "ms": 9.2,
+              "responseBytes": 4747,
+              "phases": {
+                "parseMs": 1.7,
+                "analysisMs": 6.6
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 302800,
+              "ms": 11.6,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 1.8,
+                "analysisMs": 8.9
+              }
+            },
+            {
+              "allocatedBytes": 302800,
+              "ms": 10.9,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 1.6,
+                "analysisMs": 8.1
+              }
+            },
+            {
+              "allocatedBytes": 302800,
+              "ms": 13.6,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 4.2,
+                "analysisMs": 8.5
+              }
+            },
+            {
+              "allocatedBytes": 302832,
+              "ms": 11.3,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 1.9,
+                "analysisMs": 8.4
+              }
+            },
+            {
+              "allocatedBytes": 302864,
+              "ms": 11.9,
+              "responseBytes": 4748,
+              "phases": {
+                "parseMs": 2.9,
+                "analysisMs": 7.7
+              }
+            },
+            {
+              "allocatedBytes": 302800,
+              "ms": 10.7,
+              "responseBytes": 4747,
+              "phases": {
+                "parseMs": 1.9,
+                "analysisMs": 7.6
+              }
+            },
+            {
+              "allocatedBytes": 302800,
+              "ms": 9.3,
+              "responseBytes": 4747,
+              "phases": {
+                "parseMs": 1.6,
+                "analysisMs": 6.7
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gear",
+      "signature": "98e946ae682aadcddfce9464fc8384e8ba4164bb653116bfeef1827078a73904",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 4767704,
+              "ms": 9.6884,
+              "responseBytes": 38133,
+              "phases": {
+                "parseMs": 3.0421,
+                "analysisMs": 6.163
+              }
+            },
+            {
+              "allocatedBytes": 4767712,
+              "ms": 10.3818,
+              "responseBytes": 38135,
+              "phases": {
+                "parseMs": 4.0857,
+                "analysisMs": 5.9206
+              }
+            },
+            {
+              "allocatedBytes": 4767712,
+              "ms": 10.0614,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.6798,
+                "analysisMs": 7.0288
+              }
+            },
+            {
+              "allocatedBytes": 4767088,
+              "ms": 9.319,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.2388,
+                "analysisMs": 6.7325
+              }
+            },
+            {
+              "allocatedBytes": 4767712,
+              "ms": 8.1844,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.1314,
+                "analysisMs": 5.7048
+              }
+            },
+            {
+              "allocatedBytes": 4767712,
+              "ms": 8.074,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 3.1712,
+                "analysisMs": 4.5386
+              }
+            },
+            {
+              "allocatedBytes": 4767704,
+              "ms": 10.0329,
+              "responseBytes": 38133,
+              "phases": {
+                "parseMs": 2.3026,
+                "analysisMs": 7.2519
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 4823240,
+              "ms": 9.6923,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.6604,
+                "analysisMs": 6.6867
+              }
+            },
+            {
+              "allocatedBytes": 4817624,
+              "ms": 8.4685,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.1126,
+                "analysisMs": 6.0272
+              }
+            },
+            {
+              "allocatedBytes": 4818240,
+              "ms": 10.2667,
+              "responseBytes": 38132,
+              "phases": {
+                "parseMs": 3.1013,
+                "analysisMs": 6.82
+              }
+            },
+            {
+              "allocatedBytes": 4818240,
+              "ms": 9.2988,
+              "responseBytes": 38133,
+              "phases": {
+                "parseMs": 3.8799,
+                "analysisMs": 5.0686
+              }
+            },
+            {
+              "allocatedBytes": 4818248,
+              "ms": 9.3277,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.4315,
+                "analysisMs": 6.5401
+              }
+            },
+            {
+              "allocatedBytes": 4818248,
+              "ms": 9.0863,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.2611,
+                "analysisMs": 6.5131
+              }
+            },
+            {
+              "allocatedBytes": 4817624,
+              "ms": 7.9957,
+              "responseBytes": 38134,
+              "phases": {
+                "parseMs": 2.1137,
+                "analysisMs": 5.5379
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 3109352,
+              "ms": 123.3,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 43.1,
+                "analysisMs": 76.2
+              }
+            },
+            {
+              "allocatedBytes": 3107864,
+              "ms": 135.3,
+              "responseBytes": 38127,
+              "phases": {
+                "parseMs": 55,
+                "analysisMs": 76.6
+              }
+            },
+            {
+              "allocatedBytes": 3108896,
+              "ms": 138.7,
+              "responseBytes": 38127,
+              "phases": {
+                "parseMs": 48,
+                "analysisMs": 84.2
+              }
+            },
+            {
+              "allocatedBytes": 3107008,
+              "ms": 139.9,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 56.4,
+                "analysisMs": 78.6
+              }
+            },
+            {
+              "allocatedBytes": 3100368,
+              "ms": 124.6,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 41.3,
+                "analysisMs": 78.4
+              }
+            },
+            {
+              "allocatedBytes": 3100552,
+              "ms": 139.7,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 48.3,
+                "analysisMs": 87.6
+              }
+            },
+            {
+              "allocatedBytes": 3096224,
+              "ms": 136.3,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 61.1,
+                "analysisMs": 70.9
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 3142560,
+              "ms": 126.9,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 45.6,
+                "analysisMs": 77.6
+              }
+            },
+            {
+              "allocatedBytes": 3141072,
+              "ms": 139.1,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 54.3,
+                "analysisMs": 80.5
+              }
+            },
+            {
+              "allocatedBytes": 3142104,
+              "ms": 131,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 45.9,
+                "analysisMs": 80.6
+              }
+            },
+            {
+              "allocatedBytes": 3140216,
+              "ms": 148.4,
+              "responseBytes": 38127,
+              "phases": {
+                "parseMs": 59,
+                "analysisMs": 85.4
+              }
+            },
+            {
+              "allocatedBytes": 3133576,
+              "ms": 123.8,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 40.3,
+                "analysisMs": 78.8
+              }
+            },
+            {
+              "allocatedBytes": 3133760,
+              "ms": 133,
+              "responseBytes": 38129,
+              "phases": {
+                "parseMs": 49.4,
+                "analysisMs": 79.9
+              }
+            },
+            {
+              "allocatedBytes": 3129432,
+              "ms": 142.6,
+              "responseBytes": 38127,
+              "phases": {
+                "parseMs": 62.6,
+                "analysisMs": 75.4
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stat",
+      "signature": "f2bf472bf8e3a3e246a08dda5bc730b7801c910df3e5bf39ece819aae5951abe",
+      "samples": {
+        "native": {
+          "baseline": [
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.6959,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1463,
+                "analysisMs": 0.5047
+              }
+            },
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.6764,
+              "responseBytes": 2799,
+              "phases": {
+                "parseMs": 0.1397,
+                "analysisMs": 0.493
+              }
+            },
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.5389,
+              "responseBytes": 2799,
+              "phases": {
+                "parseMs": 0.106,
+                "analysisMs": 0.4051
+              }
+            },
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.6754,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1373,
+                "analysisMs": 0.4961
+              }
+            },
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.5673,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1093,
+                "analysisMs": 0.4284
+              }
+            },
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.663,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1285,
+                "analysisMs": 0.4989
+              }
+            },
+            {
+              "allocatedBytes": 336552,
+              "ms": 0.6147,
+              "responseBytes": 2799,
+              "phases": {
+                "parseMs": 0.123,
+                "analysisMs": 0.4673
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.7794,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1529,
+                "analysisMs": 0.5784
+              }
+            },
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.6283,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1215,
+                "analysisMs": 0.4772
+              }
+            },
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.9824,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1458,
+                "analysisMs": 0.7933
+              }
+            },
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.7428,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1254,
+                "analysisMs": 0.5854
+              }
+            },
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.6768,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1298,
+                "analysisMs": 0.5108
+              }
+            },
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.5603,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1069,
+                "analysisMs": 0.4264
+              }
+            },
+            {
+              "allocatedBytes": 346136,
+              "ms": 0.8512,
+              "responseBytes": 2800,
+              "phases": {
+                "parseMs": 0.1564,
+                "analysisMs": 0.6413
+              }
+            }
+          ]
+        },
+        "wasm": {
+          "baseline": [
+            {
+              "allocatedBytes": 204640,
+              "ms": 6.6,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.7,
+                "analysisMs": 4.2
+              }
+            },
+            {
+              "allocatedBytes": 204688,
+              "ms": 9.1,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.3,
+                "analysisMs": 7.2
+              }
+            },
+            {
+              "allocatedBytes": 204712,
+              "ms": 8,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.4,
+                "analysisMs": 5.9
+              }
+            },
+            {
+              "allocatedBytes": 204672,
+              "ms": 8.6,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 2.1,
+                "analysisMs": 5.6
+              }
+            },
+            {
+              "allocatedBytes": 204640,
+              "ms": 9.6,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 2.2,
+                "analysisMs": 5.7
+              }
+            },
+            {
+              "allocatedBytes": 204640,
+              "ms": 7.6,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.2,
+                "analysisMs": 5.7
+              }
+            },
+            {
+              "allocatedBytes": 204640,
+              "ms": 7.1,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.2,
+                "analysisMs": 4.9
+              }
+            }
+          ],
+          "mask": [
+            {
+              "allocatedBytes": 210432,
+              "ms": 7.7,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.5,
+                "analysisMs": 5.5
+              }
+            },
+            {
+              "allocatedBytes": 210480,
+              "ms": 10.2,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.7,
+                "analysisMs": 7.4
+              }
+            },
+            {
+              "allocatedBytes": 210504,
+              "ms": 8,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.5,
+                "analysisMs": 5.6
+              }
+            },
+            {
+              "allocatedBytes": 210464,
+              "ms": 9,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.8,
+                "analysisMs": 6.4
+              }
+            },
+            {
+              "allocatedBytes": 210432,
+              "ms": 9.7,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 2.3,
+                "analysisMs": 5.9
+              }
+            },
+            {
+              "allocatedBytes": 210432,
+              "ms": 7.7,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.2,
+                "analysisMs": 5.8
+              }
+            },
+            {
+              "allocatedBytes": 210432,
+              "ms": 6.8,
+              "responseBytes": 2791,
+              "phases": {
+                "parseMs": 1.3,
+                "analysisMs": 4.7
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

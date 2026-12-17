@@ -1,0 +1,15 @@
+{
+  "seed": "12",
+  "turns": "1",
+  "outcome": {
+    "kind": "ongoing"
+  },
+  "hp": {
+    "boss": 2000000,
+    "poisoned": 1000,
+    "control": 1000
+  },
+  "skills": [
+    "higashiyama-master"
+  ]
+}
