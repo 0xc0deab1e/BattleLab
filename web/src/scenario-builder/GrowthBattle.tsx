@@ -150,7 +150,10 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                     return <tr key={i}><th>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}</th>
                         <td>{firstAction ? skillName(firstAction.actor, firstAction.skill) : '—'} / {own?.length ?? '—'}
                             {!!own?.length && <details><summary>스킬 순서</summary><ol>{own.map((action, j) =>
-                                <li key={j}>{skillName(action.actor, action.skill)}{action.burstLevel > 0 && ' · 버스트 ' + action.burstLevel}</li>)}</ol></details>}</td>
+                                <li key={j}>{skillName(action.actor, action.skill)}{action.burstLevel > 0 && ' · 버스트 ' + action.burstLevel}</li>)}</ol>
+                                {final && Object.entries(final.cooldowns).filter(([, turns]) => turns > 0).map(([skill, turns]) =>
+                                    <p key={skill}>{skillName(candidate.actor.id, skill)} 남은 쿨타임 {turns}턴</p>)}
+                            </details>}</td>
                         <td>{damage ? (damage.totals.dealt[candidate.actor.id] ?? 0).toLocaleString() : '—'}
                             {damage && (damage.unknown.dealt[candidate.actor.id] || damage.unmappedDamage) ? ' + 미확인' : ''}</td>
                         <td>{final ? final.hp + '/' + final.maxHp + ' · ' + final.actionPoints + ' AP' : '—'} / {battle?.outcome?.kind === 'victory' ?

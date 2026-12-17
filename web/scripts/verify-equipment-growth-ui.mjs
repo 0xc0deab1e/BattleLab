@@ -7,9 +7,10 @@ import { nativeRuntime } from './native-runtime.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('../../examples/analysis/gear-request.json', import.meta.url), 'utf8'));
 const inventory = fixture.inventory.files.map(doc => {
-    if (!['equipment.json', 'enhance.json', 'user_item.json', 'options.json', 'stat-keys.json'].includes(doc.file)) return doc;
+    if (!['characters.json', 'equipment.json', 'enhance.json', 'user_item.json', 'options.json', 'stat-keys.json'].includes(doc.file)) return doc;
     const data = JSON.parse(doc.source);
     // Synthetic data, not a copy of an actual game account or static table.
+    if (doc.file === 'characters.json') data['2000125'].ingredients.s2ByLevel['3'] = { atk: 17 };
     if (doc.file === 'equipment.json') Object.assign(data['201'], { grade: 'unique', star: 6 });
     if (doc.file === 'enhance.json') {
         data.expCurves['weapon|unique|6'] = Array.from({ length: 11 }, (_, level) => 100 * level);
@@ -235,9 +236,88 @@ export async function verifyEquipmentGrowthUi(browser, url, native, location = '
         assert.equal(await hpLost(automated), 688);
         assert.equal(await dsl(), initialDsl);
         assert.equal(await item.locator('option[value="301"]').innerText(), originalOption);
+        // Unlike a manual skill edit, the projected levels must update both the
+        // imported static passive and the real character DSL's skill execution.
+        const beforeGrowth = await dsl();
+        await item.selectOption('');
+        await field('스펙 비교 가상 S2 강화', spec).selectOption('3');
+        const skillRequest = location === 'server' ? page.waitForRequest(request => {
+            if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/execute/import_outerplane') return false;
+            try { return JSON.parse(request.postData()).specPreview?.projectedSkills?.second === 3; } catch { return false; }
+        }) : null;
+        skillRequest?.catch(() => {});
+        await button('계정과 가상 스펙 비교', spec).click();
+        const skillCandidate = preview.locator('li').filter({ has: page.getByText(/^가상 캐릭터 성장 ·/) }).first();
+        await skillCandidate.getByText(/공격력 141 → 158/).waitFor();
+        await skillCandidate.getByText(/S2 Lv.1 → 3/).waitFor();
+        if (skillRequest) {
+            const input = JSON.parse((await skillRequest).postData());
+            const expected = await native(input);
+            assert(expected.ok, JSON.stringify(expected.error));
+            const row = expected.data.specPreview.rows.find(x => x.kind === 'growth');
+            assert.equal(row.stats.attack, '158');
+            assert.equal(row.characterGrowth.levels['santas-spree'], 3);
+            if (verifyParity) {
+                const parity = await page.evaluate(async ({ request, cli }) => {
+                    const { WasmExecutionClient } = await import('/src/execution/client.ts');
+                    const { specPreviewResult } = await import('/src/contracts/specPreview.ts');
+                    const wasm = new WasmExecutionClient();
+                    try {
+                        const reply = (await wasm.request(request)).response;
+                        if (!reply.ok) throw new Error(JSON.stringify(reply.error));
+                        return { wasm: specPreviewResult.parse(reply.data.specPreview), cli: specPreviewResult.parse(cli) };
+                    } finally { await wasm.close(); }
+                }, { request: input, cli: expected.data.specPreview });
+                assert.deepEqual(parity.wasm, parity.cli);
+            }
+        }
+        await button('전투 비교로 보내기', skillCandidate).click();
+        await comparison.getByRole('button', { name: /스킬 강화 변경 대안에 담기/ }).click();
+        await button('같은 조건으로 전투 비교', comparison).click();
+        const projected = results.locator('tbody tr').nth(4);
+        await projected.getByText(/스킬 강화 변경/).waitFor();
+        const skillDamage = await hpLost(projected);
+        assert(skillDamage > 158 * 2, 'must include authored coefficient above the Lv1 damage');
+        for (const row of [before, projected]) await row.getByText('스킬 순서', { exact: true }).click();
+        const cooldown = async row => Number((await row.getByText(/산타스 프리 남은 쿨타임/).innerText()).match(/(\d+)턴/)[1]);
+        const cooldowns = [await cooldown(before), await cooldown(projected)];
+        assert.equal(cooldowns[1], cooldowns[0] - 1);
+        assert.equal(await dsl(), beforeGrowth);
+        await field('스펙 비교 가상 S2 강화', spec).selectOption('');
+        await field('탈리스만 성장 목표 강화', spec).fill('10');
+        await button('계정과 가상 스펙 비교', spec).click();
+        await skillCandidate.getByText(/talisman-mages-charm · 6성 \+10/).waitFor();
+        await button('전투 비교로 보내기', skillCandidate).click();
+        await comparison.getByRole('button', { name: /^Lv.*대안에 담기/ }).click();
+        await button('같은 조건으로 전투 비교', comparison).click();
+        const talisman = results.locator('tbody tr').nth(5);
+        await talisman.getByText(/Lv\./).waitFor();
+        const finalAp = async row => Number((await row.locator('td').nth(2).innerText()).match(/(\d+) AP/)[1]);
+        assert.equal(await finalAp(talisman) - await finalAp(before), 9, 'existing six-star +10 AoE grant must execute');
+        assert.equal(await hpLost(talisman), initialDamage, 'special rank does not invent a static attack change');
+        assert.equal(await dsl(), initialDsl);
+        const talismanInput = { ...req, specPreview: { position: row.position, projectedTalismanEnhancement: 10 } };
+        const talismanPreview = await native(talismanInput);
+        assert(talismanPreview.ok, JSON.stringify(talismanPreview.error));
+        const rowWitness = talismanPreview.data.specPreview.rows.find(x => x.kind === 'growth');
+        assert.equal(rowWitness.characterGrowth.battleReady, true);
+        assert.deepEqual(rowWitness.characterGrowth.equipmentRanks['talisman-mages-charm'], { stars: 6, enhancement: 10 });
+        if (verifyParity) {
+            const parity = await page.evaluate(async request => {
+                const { WasmExecutionClient, comparableResponse } = await import('/src/execution/client.ts');
+                const wasm = new WasmExecutionClient();
+                try { return comparableResponse((await wasm.request(request)).response); }
+                finally { await wasm.close(); }
+            }, talismanInput);
+            const comparable = await page.evaluate(async response =>
+                (await import('/src/execution/client.ts')).comparableResponse(response), talismanPreview);
+            assert.deepEqual(parity, comparable);
+        }
+        console.log(JSON.stringify({ talismanRank: [0, 10], settledHpLoss: [initialDamage, await hpLost(talisman)],
+            finalAp: [await finalAp(before), await finalAp(talisman)] }));
         await button('기준과 A/B 비교', breakthroughRow).click();
         await page.getByText('최초 행동 순서 차이:', { exact: false }).waitFor();
-        console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], requestParity: Boolean(sent && verifyParity) }));
+        console.log(JSON.stringify({ location, attack: stats, settledHpLoss: [initialDamage, grownDamage, breakthroughDamage], skillGrowth: { attack: [141, 158], hpLoss: skillDamage, cooldowns }, requestParity: Boolean(sent && verifyParity) }));
     } finally { await page.close(); }
 }
 
