@@ -1,0 +1,13 @@
+; Synthetic target state for the published S2 rule, not a model of boss poison damage.
+(status d171-poison-probe (category debuff) (duration owner_turn_end 3)
+  (stacking independent) (periodic_damage poison owner_turn_start source_attack 100 dynamic once))
+(unit d171-probe (stats (speed 1) (max_hp 1000) (resilience 1000))
+  (innate_immunity outerplane-defense-down outerplane-speed-down)
+  (passive (trigger experimental-poison entered_battle owner unlimited
+    (targets self (apply d171-poison-probe))))
+  (skill wait (input_targets none)))
+(scenario (seed 12) (max_turns 1)
+  (fighter boss shichifuja-very-hard red (gauge 100) (weakness_gauge 60 55))
+  (fighter poisoned d171-probe blue)
+  (fighter control aer blue (speed 1) (max_hp 1000) (growth 3))
+  (act boss higashiyama-master))
