@@ -117,6 +117,7 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 - `optimize`에 `actorId` 또는 `teamId`를 지정한다. `opponent`는 범위 밖 모든 결정에서, `baseline`은 비교 정책에서 사용한다. 두 정책 모두 `{ "actions": [...], "otherwise": "first_legal" }` 형태다. 각 항목에는 `skillId`, `targets`, 선택적 `actorId`와 `burstLevel`이 있다. 순서대로 적용 가능한 합법 행동 하나를 선택한다. `otherwise: "reject"`는 일치하는 행동이 없으면 정책을 거절한다.
 - `allowedActions`는 최적화 범위에서 사용할 허용 목록이다. 각 항목에서 명시한 `actorId`, `skillId`, `burstLevel`, `targetId`를 모두 만족해야 한다. `targetId`는 선택 대상 목록에 포함되어야 한다. Runtime은 한 결정에서 최대 5,000개의 합법 행동을 허용한다. 이 상한을 넘으면 요청 오류를 반환한다.
 - `horizon.maxDepth`는 시작점 이후 선택 횟수이며 1~250이다. 기본 목표는 해당 지평 안에서 최적화 팀의 승리다. `victoryTeam`을 지정하거나 `analyze_conditions`와 같은 형식의 `goals`와 `constraints`를 사용할 수 있다.
+- 기본 승리 목표와 `victoryTeam`은 명시 조건 `{"kind":"victory","teamId":"blue"}`와 같은 판정을 사용한다. 이전에 정산된 접촉은 복원된 접두부나 세션 결정에서도 승리 판정의 근거에 포함된다. 미산정 접촉으로 승리 여부가 달라질 수 있는 경로의 질량이나 표본은 `indeterminate`에 들어간다.
 - `search.mode: "exact"`는 Expectimax로 합법 선택과 확률 분기를 탐색한다. `search.mode: "seed"`는 기준 정책과 최대 8개의 `candidates`를 공통 Seed에서 평가하고, 관측 성공률이 가장 높은 정책을 선택한다. 동률이면 기준 정책과 입력 순서를 우선한다. 후보는 위 우선순위 행동 규칙 형식이다. 샘플 비교에서는 미래 난수나 Seed에 따른 개별 행동 목록을 정책으로 사용하지 않는다.
 - `verification.mode`는 `"exact"` 또는 `"seed"`다. 선택 정책과 기준 정책을 각각 같은 조건에서 평가한다. Exact의 `maxNodes`, `maxAttempts`, `maxSplits`는 각각 최대 5,000, 5,000, 1,024이며 기본값은 1,000, 1,000, 128이다. Seed의 `maxNodes`는 Seed마다 최대 512이며 생략 시 512다. `seeds`는 최대 32개의 서로 다른 UInt64 문자열이다. 두 단계에서 Seed를 사용하면 목록은 서로 겹칠 수 없다. 관측된 결정과 복원된 접두부 이후에는 Exact를 사용한다.
 

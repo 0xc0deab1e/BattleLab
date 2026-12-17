@@ -70,6 +70,7 @@ function formatNumber(value: Compare['value']) {
 }
 function formatExpression(expr: Expression): string {
     switch (expr.kind) {
+        case 'victory': return 'VICTORY ' + q(expr.teamId);
         case 'and': return 'ALL OF (' + expr.items.map(formatExpression).join('; ') + ')';
         case 'or': return 'ANY OF (' + expr.items.map(formatExpression).join('; ') + ')';
         case 'not': return 'NOT (' + formatExpression(expr.item) + ')';
@@ -298,6 +299,11 @@ class Reader {
             }
             this.expect(')');
             return { kind: group, items };
+        }
+        if (this.accept('VICTORY')) {
+            const team = this.quoted('팀 ID');
+            if (!this.refs.actors.some(actor => actor.team === team.value)) this.fail(team, '현재 편성에 없는 팀입니다: ' + team.value);
+            return { kind: 'victory', teamId: team.value };
         }
         if (this.accept('ACTION_PREFIX')) {
             this.expect('(');

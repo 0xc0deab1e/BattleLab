@@ -199,6 +199,8 @@ module internal AnalysisProtocol =
     let rec private expression node =
         let row = objectValue node
         match text "kind" row with
+        | "victory" ->
+            ConditionExpr.Victory(text "teamId" row), [EventPattern.UnquantifiedContact]
         | "occurs" ->
             let event = pattern row["event"]
             ConditionExpr.Occurs event, [event]
@@ -285,7 +287,7 @@ module internal AnalysisProtocol =
         Projection.obj ["skillId",Projection.str choice.SkillId; "burstLevel",Projection.intNode choice.BurstLevel
                         "targets",Projection.array Projection.str choice.Targets]
 
-    let searchPolicy engineVersion definitions start prior (request: JsonObject) =
+    let searchPolicy engineVersion definitions start (prior: SearchPriorHistory) (request: JsonObject) =
         let unwrap = function Ok value -> value | Error message -> raise (AnalysisExecutionError message)
         let scope =
             let row = objectValue request["optimize"]
@@ -318,7 +320,7 @@ module internal AnalysisProtocol =
             else readConditionsAndProofs request |> fun (goals, constraints) -> List.map fst goals, List.map fst constraints
         let goal history =
             if goals.IsEmpty then
-                (if Battle.outcome history.Path.FinalState = Victory team then Verdict.Yes else Verdict.No), None
+                AnalysisAst.assessHistory EvaluationScope.Final (fun _ -> true) (ConditionExpr.Victory team) history |> fst, None
             else assessAll goals history, None
         let eligible = assessAll constraints
         let readChoice node =
@@ -391,6 +393,10 @@ module internal AnalysisProtocol =
                                    Option.forall ((=) choice.SkillId) skill &&
                                    Option.forall ((=) choice.BurstLevel) burst &&
                                    Option.forall (fun id -> List.contains id choice.Targets) target))) }]
+            let prior =
+                match start with
+                | ExactStart.Decision decision -> { prior with Events = prior.Events @ decision.Action.Events }
+                | ExactStart.Scenario _ -> prior
             { SearchSettings.Default with PriorHistory = prior; Policies = choiceLimit :: policies }
         let horizon = objectValue request["horizon"]
         let depth = integer 1 250 "maxDepth" horizon

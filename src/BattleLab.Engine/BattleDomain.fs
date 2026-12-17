@@ -676,9 +676,12 @@ type DamageCoverage =
 module DamageCoverage =
     let empty = { ResolvedRequests = 0; UnquantifiedContacts = 0; ModeledHpLost = 0L }
 
-    let isUnquantified = function
-        | UnquantifiedAttackHit _ | CriticalAttackContact _ | PolicyAttackContact _ -> true
-        | _ -> false
+    let unquantifiedTarget = function
+        | UnquantifiedAttackHit(_, target, _) | CriticalAttackContact(_, target, _, _)
+        | PolicyAttackContact(_, target, _, _, _) -> Some target
+        | _ -> None
+
+    let isUnquantified event = unquantifiedTarget event |> Option.isSome
 
     let record coverage = function
         | DamageResolved result ->

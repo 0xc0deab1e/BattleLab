@@ -13,6 +13,7 @@ type private Metadata =
     { Definitions: Map<string,string>
       Seed: uint64
       Limit: int
+      DamageEvidenceReversed: BattleEvent list
       Presentation: Map<string, (string * int option * string option) list> option }
 
 type private Stored =
@@ -94,7 +95,7 @@ type RuntimeSession() =
 
     let metadata presentation (scenario: Scenario) =
         { Definitions = scenario.Units |> List.map (fun u -> u.Input.Participant.Combatant.Id,u.DefinitionId) |> Map.ofList
-          Seed = scenario.Seed; Limit = scenario.MaxTurns; Presentation = presentation }
+          Seed = scenario.Seed; Limit = scenario.MaxTurns; DamageEvidenceReversed = []; Presentation = presentation }
 
     let validateDepth (source: string) =
         let mutable depth = 0
@@ -339,14 +340,23 @@ type RuntimeSession() =
                 Projection.obj ["afterEvent",Projection.intNode index; "kind",Projection.str kind; "state",battle meta state]) points
         frame
 
+    let withDamageEvidence (meta: Metadata) events =
+        let evidence =
+            events |> List.fold (fun prior event ->
+                match event with
+                | SkillUsed _ | Died _ | Revived _ when not (List.isEmpty prior) -> event :: prior
+                | _ when DamageCoverage.isUnquantified event -> event :: prior
+                | _ -> prior) meta.DamageEvidenceReversed
+        { meta with DamageEvidenceReversed = evidence }
+
     let simulationFrame kind (meta: Metadata) (simulation: Simulation) events =
-        let id = save (SimulationValue(meta,simulation))
+        let id = save (SimulationValue(withDamageEvidence meta events,simulation))
         Projection.obj ["kind",Projection.str kind; "simulationId",Projection.str id
                         "state",battle meta simulation.State; "outcome",Projection.outcome simulation.Result
                         "events",Projection.array Projection.event events]
 
     let decisionFrame (meta: Metadata) (decision: SimulationDecision) events =
-        let id = save (DecisionValue(meta,decision))
+        let id = save (DecisionValue(withDamageEvidence meta events,decision))
         Projection.obj ["kind",Projection.str "input_required"; "decisionId",Projection.str id
                         "state",battle meta decision.Action.State; "decision",describe meta decision
                         "events",Projection.array Projection.event events
@@ -454,7 +464,8 @@ type RuntimeSession() =
                             if operation = "search_policy_from_decision" then
                                 match get (text "decisionId" request) with
                                 | DecisionValue(meta, decision) ->
-                                    ExactStart.Decision decision, SearchSettings.Default.PriorHistory, meta.Definitions
+                                    let prior = { SearchSettings.Default.PriorHistory with Events = List.rev meta.DamageEvidenceReversed }
+                                    ExactStart.Decision decision, prior, meta.Definitions
                                 | _ -> fail "invalid_handle" "A decision handle is required."
                             else
                                 let scenario = measure "parseMs" (fun () -> load request)

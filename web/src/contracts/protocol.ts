@@ -201,6 +201,7 @@ const analysisMetric = z.discriminatedUnion('kind', [
 ]);
 type AnalysisExpression =
     | { kind: 'occurs'; event: z.infer<typeof analysisEvent> }
+    | { kind: 'victory'; teamId: string }
     | { kind: 'action_prefix'; actions: { actorId: string; skillId: string }[] }
     | { kind: 'precedes'; first: z.infer<typeof occurrence>; last: z.infer<typeof occurrence> }
     | { kind: 'compare'; metric: z.infer<typeof analysisMetric>; operator: 'eq' | 'lt' | 'lte' | 'gt' | 'gte';
@@ -209,6 +210,7 @@ type AnalysisExpression =
     | { kind: 'not'; item: AnalysisExpression };
 const expression: z.ZodType<AnalysisExpression> = z.lazy(() => z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('occurs'), event: analysisEvent }),
+    z.object({ kind: z.literal('victory'), teamId: z.string() }),
     z.object({ kind: z.literal('action_prefix'), actions: z.array(z.object({ actorId: z.string(), skillId: z.string() })).min(1).max(32) }),
     z.object({ kind: z.literal('precedes'), first: occurrence, last: occurrence }),
     z.object({ kind: z.literal('compare'), metric: analysisMetric, operator: z.enum(['eq', 'lt', 'lte', 'gt', 'gte']),
