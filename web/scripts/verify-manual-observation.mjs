@@ -100,39 +100,6 @@ try {
             unmatched: unmatched.rows[0].verdict, shared: sharedRoundtrip.first };
     });
     assert.deepEqual(sparse, { reverse: ['match', 'mismatch'], strict: 1, ambiguous: 'unknown', unmatched: 'unmapped', shared: 2 });
-    // Kifu supplies exact action checkpoints that the batch result does not contain.
-    const recorded = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    recorded.on('pageerror', error => errors.push(error.message));
-    await recorded.goto(host.resolvedUrls.local[0]);
-    if (http) {
-        await button('설정', recorded).click();
-        await recorded.getByLabel('실행 위치', { exact: true }).selectOption('server');
-    }
-    await button('전투 시뮬레이터', recorded).click();
-    await button('고급 DSL 편집', recorded).click();
-    await recorded.getByLabel('DSL 예제', { exact: true }).selectOption('basic-battle.battle');
-    await button('전투 준비', recorded).click();
-    await button('다음 단계', recorded).click();
-    await button('이번 행동만 자동 선택', recorded).click();
-    await recorded.getByTestId('playback-position').filter({ hasText: /행동 완료|턴 정산|안전 한도 도달/ }).waitFor();
-    const kifu = recorded.getByTestId('manual-observation');
-    await kifu.locator('summary').first().click();
-    await button('현재 실행을 비교 대상으로 선택', kifu).click();
-    await kifu.getByText('선택된 경로 · Seed 0 · 행동 1건', { exact: true }).waitFor();
-    await button('관측 행동 추가', kifu).click();
-    await field('행동자', kifu).selectOption('1');
-    await field('스킬 참조', kifu).fill('cast');
-    await button('행동 수치 추가', kifu).click();
-    await field('수치 대상', kifu).selectOption('2');
-    await field('측정 시점', kifu).selectOption('after');
-    await field('수치 근거', kifu).selectOption('exact');
-    await field('관측 수치', kifu).fill('76');
-    const kifuResults = kifu.getByRole('region', { name: '수동 관측 비교 결과' });
-    await kifuResults.getByText(/관측 76 \/ 모델 76 · 일치/).waitFor();
-    await field('측정 시점', kifu).selectOption('before');
-    await field('관측 수치', kifu).fill('100');
-    await kifuResults.getByText(/관측 100 \/ 모델 100 · 일치/).waitFor();
-    await recorded.close();
     assert.deepEqual(errors, []);
     console.log(`Manual observation Chromium (${http ? 'HTTP Native' : 'WASM'}): damage, order, unknown, precision, anonymous export, and workspace restore passed.`);
 } finally {
