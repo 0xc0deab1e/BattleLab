@@ -62,9 +62,9 @@
       "omissions": [
         {
           "subject": "45% 피해 상한",
-          "specification": "45% 피해 상한",
-          "missing": "협공·추가타를 포함한 피해 집계 정책",
-          "required": "엔진 지원 또는 재현 가능한 인게임 관측",
+          "specification": "최대 HP 45%. 협공·추가타 포함, 지속 피해 제외.",
+          "missing": "C18 턴 예산과 실제 피해 묶음·실드 소비·리셋 경계의 동치 여부",
+          "required": "같은 턴의 연계·반응, 보호막 유무, 지속 피해와 다음 일반·추가 턴을 분리한 관측",
           "impact": "받는 피해 상한은 시뮬레이션하지 않습니다.",
           "observation": "observations/santa-sweetheart-luna.md"
         },
