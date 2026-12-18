@@ -458,7 +458,7 @@ const multiPartyAssignment = z.object({ index: z.int(), status: z.enum([
     choices: z.array(z.object({ battleId: z.string(), candidateIndex: z.int().nonnegative() })) });
 const multiPartyBattleCandidate = z.intersection(z.union([
     jointResult.shape.candidates.element,
-    jointAssignment.extend({ loadoutStatus: z.undefined() })
+    jointAssignment.extend({ loadoutStatus: z.undefined().optional() })
 ]), z.object({ equippedItemIds: z.array(natural), determinate: z.boolean().optional() }));
 export const multiPartyResult = z.object({
     kind: z.literal('multi_party_optimization'), engine: z.string(), goal: multiPartyGoal,

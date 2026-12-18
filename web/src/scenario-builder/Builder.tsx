@@ -10,7 +10,9 @@ import { chainParticipants, draftSchema, emptyDraft, emptyParticipant, generateF
 import { GoalAnalysis, type GoalRequest, type GoalResult, type GoalSheet, type AnalysisTool } from './GoalAnalysis';
 import { OwnedRoster } from './OwnedRoster';
 import { JointAnalysis } from './JointAnalysis';
-import type { JointOptimizationRequest, JointOptimizationResult } from '../contracts/protocol';
+import { MultiPartyAnalysis } from './MultiPartyAnalysis';
+import type { BattleInput } from './multiPartyModel';
+import type { JointOptimizationRequest, JointOptimizationResult, MultiPartyOptimizationRequest, MultiPartyOptimizationResult } from '../contracts/protocol';
 import { GearAnalysis, type GearSession } from './GearAnalysis';
 import { PartyAnalysis } from './PartyAnalysis';
 import { exact } from '../simulator/model';
@@ -52,6 +54,7 @@ type Props = {
     openComparison: (value: Comparison) => void;
     battleBoundaries: InverseProps['boundaryRun'];
     invert: (request: InverseSearchRequest) => Promise<InverseSearchResult | undefined>;
+    optimizeMultiParty: (request: MultiPartyOptimizationRequest) => Promise<MultiPartyOptimizationResult | undefined>;
     optimizeJoint: (request: JointOptimizationRequest) => Promise<JointOptimizationResult | undefined>;
     optimizeGear: (request: GearOptimizationRequest) => Promise<GearOptimizationResult | undefined>;
     optimizeParty: (request: PartyOptimizationRequest) => Promise<PartyOptimizationResult | undefined>;
@@ -111,6 +114,7 @@ export function Builder(props: Props) {
     }
     const [roster, setRoster] = useState<OuterplaneImport>();
     const [gearSession, setGearSession] = useState<GearSession>();
+    const [multiBattles, setMultiBattles] = useState<BattleInput[]>([]);
     const [gearRevision, setGearRevision] = useState(0);
     const [projected, setProjected] = useState<BattleCandidate>();
     const [comparedOwned, setComparedOwned] = useState<Participant>();
@@ -716,7 +720,7 @@ export function Builder(props: Props) {
                         <p><a href="https://github.com/0xc0deab1e/BattleLab/blob/main/docs/OUTERPLANE_D25_LOCAL_SNAPSHOT.md">호환성 및 준비 절차</a> · 파일이 없으면 라이브러리에서 수동으로 편성할 수 있습니다. 수집기는 자동으로 실행하지 않습니다.</p>
                     </details>
                     <OwnedRoster busy={busy} destinations={chooserDestinations} profiles={publicEntries} addBatch={addCardBatch}
-                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setGearRevision(n => n + 1); }} fail={reportFailure}
+                        request={props.accountRequest} rosterChanged={setRoster} inventoryChanged={value => { setGearSession(value); setMultiBattles([]); setGearRevision(n => n + 1); }} fail={reportFailure}
                         add={(row, version, allowPartial, destination) => {
                             try {
                                 if (inFlight.current || props.busy) return;
@@ -741,9 +745,18 @@ export function Builder(props: Props) {
             documents={!unsupported && new Set(draft.participants.map(row => row.team)).size === 2 && !projection.planProblem
                 ? planSet ?? executionSet : undefined}
             planned={!!planSet} busy={busy}
-            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><JointAnalysis key={'joint:'+gearRevision} openAccount={openAccount} session={gearSession} goal={goal} display={goalLabels}
+            afterAnalysis={(goal, documents, disabled) => <><div hidden={tool !== 'gear'}><MultiPartyAnalysis battles={multiBattles} setBattles={setMultiBattles}
+                busy={busy} session={gearSession} accountConsent={props.accountConsent} run={props.optimizeMultiParty}
+                catalog={props.catalogRequest} account={props.accountRequest} execute={props.execute}
+                compareBatch={props.compareBatch} openComparison={props.openComparison}
+                openAccount={openAccount} save={download}/><JointAnalysis key={'joint:'+gearRevision} openAccount={openAccount} session={gearSession} goal={goal} display={goalLabels}
                 documents={documents} busy={disabled} accountConsent={props.accountConsent} draft={draft} catalog={catalog} updateDraft={setDraft} run={props.optimizeJoint}
-                account={props.accountRequest} loadContent={loadPartyPresetContent}/><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} display={goalLabels} documents={documents} busy={disabled}
+                account={props.accountRequest} loadContent={loadPartyPresetContent} addBattle={multiBattles.length < 8 ? ({inventory: _, ...request}, draft) =>
+                    setMultiBattles(rows => {
+                        let next = rows.length + 1;
+                        while (rows.some(row => row.id === '전투 '+next)) next++;
+                        return [...rows,{id:'전투 '+next, request, draft}];
+                    }) : undefined}/><GearAnalysis openAccount={openAccount} key={gearRevision} session={gearSession} goal={goal} display={goalLabels} documents={documents} busy={disabled}
                 draft={draft} units={catalog?.units ?? []} updateDraft={setDraft} run={props.optimizeGear} account={props.accountRequest}
                 save={(file, source) => setWarning(download(file, source))} runBattle={() => {
                     if (planSet) props.execute(planSet, 'batch', library);
