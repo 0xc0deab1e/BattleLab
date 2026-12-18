@@ -20,6 +20,7 @@ import type { Comparison, Payload } from '../workspace/model';
 import { openDraft, saveDraft, type Draft } from '../scenario-builder/draft';
 import type { GoalSheet } from '../scenario-builder/GoalAnalysis';
 import { fromBatch } from './compare';
+import { newObservation } from '../manual-observation/model';
 
 function sessionStorageOrNone() {
     try { return window.sessionStorage; } catch { return undefined; }
@@ -61,6 +62,7 @@ export function Simulator() {
     const [currentInverse, setCurrentInverse] = useState<Extract<Payload, { kind: 'inverse' }>>();
     const [comparison, setComparison] = useState<Comparison>();
     const [savedComparison, setSavedComparison] = useState<Comparison>();
+    const [manualObservation, setManualObservation] = useState(newObservation);
     function openComparison(value: Comparison) {
         setSavedComparison({ ...value }); setView('battle'); setSmallPane('battle');
     }
@@ -68,6 +70,9 @@ export function Simulator() {
     const batch = currentSnapshot && fromBatch(currentSnapshot);
     async function openSaved(value: Payload) {
         if (value.kind === 'comparison') return openComparison(value);
+        if (value.kind === 'observation') {
+            setManualObservation(value.observation); setView('battle'); setSmallPane('battle'); return;
+        }
         if (value.kind === 'kifu') {
             setView('battle'); setSmallPane('battle'); await store.restore(value.record); return;
         }
@@ -364,7 +369,7 @@ export function Simulator() {
                         <span title="이 탭에 DSL 작업을 임시 보존합니다.">DSL</span>
                     </div>
                 </section>
-                <RecordedBattle savedComparison={savedComparison} captureComparison={setComparison} store={store} active={view === "battle"} start={op => void store.start(op)}/>
+                <RecordedBattle manualObservation={manualObservation} onManualObservation={setManualObservation} savedComparison={savedComparison} captureComparison={setComparison} store={store} active={view === "battle"} start={op => void store.start(op)}/>
             </div>
             </div>
         </main>

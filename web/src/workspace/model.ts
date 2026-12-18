@@ -6,11 +6,12 @@ import { draftSchema } from '../scenario-builder/draft';
 import { fromBatch, fromKifu, type Run } from '../simulator/compare';
 import { kifuSchema } from '../simulator/kifu';
 import { snapshotSchema } from '../simulator/model';
+import { exportObservation, observationSchema, sharedObservationFormat } from '../manual-observation/model';
 
 export const maxBytes = 20_000_000;
 export const workspaceFormat = 'battlelab-local-workspace';
 export const labels = { lineup: '편성 및 문서', goal: '목표·제약', analysis: '목표 분석', inverse: '스탯 역탐색',
-    gear: '장비 최적화 요약', party: '파티 최적화', kifu: '전투 기보', batch: '일괄 실행', comparison: '실행 비교' } as const;
+    gear: '장비 최적화 요약', party: '파티 최적화', kifu: '전투 기보', batch: '일괄 실행', comparison: '실행 비교', observation: '수동 전투 관측' } as const;
 const kind = z.enum(Object.keys(labels) as [keyof typeof labels, ...(keyof typeof labels)[]]);
 const versions = z.object({ workspace: z.literal(1), protocol: z.literal(1), engine: z.string().optional(), content: z.string().optional() });
 export const infoSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(100),
@@ -33,7 +34,8 @@ const payload = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('party'), result: partyResult }),
     z.object({ kind: z.literal('kifu'), record: kifuSchema }),
     z.object({ kind: z.literal('batch'), run: batchRun }),
-    comparison
+    comparison,
+    z.object({ kind: z.literal('observation'), observation: observationSchema })
 ]);
 export type Payload = z.infer<typeof payload>;
 export type Comparison = z.infer<typeof comparison>;
@@ -104,7 +106,7 @@ export function safePayload(value: unknown): Payload {
 }
 
 export function versionInfo(value: Payload): Info['versions'] {
-    const engine = 'result' in value ? value.result.engine : value.kind === 'kifu' ? value.record.engine
+    const engine = value.kind === 'observation' ? value.observation.model?.engine : 'result' in value ? value.result.engine : value.kind === 'kifu' ? value.record.engine
         : value.kind === 'comparison' ? [...new Set(value.runs.flatMap(r => r.kind === 'kifu' ? [r.record.engine]
             : r.snapshot.provenance?.engine ? [r.snapshot.provenance.engine] : []))].join(' / ')
             : value.kind === 'batch' ? value.run.snapshot.provenance?.engine : undefined;
@@ -125,6 +127,7 @@ export function imported(value: unknown, documents: Document[]): { payload: Payl
         if (stored.info.kind !== stored.payload.kind) fail('작업 종류와 내용이 일치하지 않습니다.');
         return { payload: safePayload(stored.payload), name: stored.info.name, description: stored.info.description };
     }
+    if (source.format === sharedObservationFormat) return { payload: safePayload({ kind: 'observation', observation: source.observation }) };
     if (source.format === 'battlelab-kifu') {
         supportedVersion(source);
         return { payload: safePayload({ kind: 'kifu', record: source }) };
@@ -160,5 +163,6 @@ export function encoded(value: unknown) {
 }
 
 export function exportEntry(value: Entry) {
+    if (value.payload.kind === 'observation') return encoded(exportObservation(value.payload.observation));
     return encoded({ format: workspaceFormat, version: 1, info: value.info, payload: safePayload(value.payload) });
 }

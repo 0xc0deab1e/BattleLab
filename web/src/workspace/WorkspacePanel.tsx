@@ -47,6 +47,7 @@ function describe(value: Payload) {
     if (value.kind === 'kifu') return 'Seed ' + value.record.seed + ' · 기록 행동 ' + Object.keys(value.record.nodes).length + '개';
     if (value.kind === 'batch') return 'Seed ' + value.run.seed + ' · 사건 ' + value.run.events.length + '개';
     if (value.kind === 'comparison') return value.runs.map(v => 'Seed ' + v.seed + ' (' + v.events.length + '개 사건)').join(' / ');
+    if (value.kind === 'observation') return '관측 행동 ' + value.observation.rows.length + '건 · 이 브라우저 전용';
     return value.result.input.goals.map(x => x.name).join(', ') + ' · ' + (value.result.statistics.complete ? '탐색 완료' : '탐색 불완전');
 }
 
@@ -109,6 +110,8 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
     }
     async function create(payload: Payload, title: string, details = '', destination = place) {
         const value = safePayload(payload);
+        if (value.kind === 'observation' && destination !== 'local')
+            throw new Error('수동 관측은 이 브라우저의 작업공간에만 저장할 수 있습니다.');
         const info = infoSchema.parse({ id: crypto.randomUUID(), name: title.trim() || labels[value.kind],
             description: details, kind: value.kind, updatedAt: now(), versions: versionInfo(value) });
         const item = await (destination === 'local' ? local : serverWorkspace).write({ info, payload: value });
@@ -206,7 +209,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
             <label>저장 작업 검색<input aria-label="저장 작업 검색" value={search} onChange={event => setSearch(event.target.value)}/></label>
             <label>자료 분류<select aria-label="자료 분류" value={filter}
                 onChange={event => setFilter(event.target.value as WorkspaceRow['kind'] | '')}>
-                <option value="">모든 종류</option>{kindList.filter(([id]) => place === 'local' || !['gear','comparison'].includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                <option value="">모든 종류</option>{kindList.filter(([id]) => place === 'local' || !['gear','comparison','observation'].includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 {place === 'server' && <option value="archive">저장 자료 (장비 요약·실행 비교)</option>}
             </select></label>
         </div>
@@ -234,7 +237,7 @@ export function WorkspacePanel({ active, documents, busy, open, compare, analyze
                 <Button variant="outline" size="compact" disabled={locked || conflict || !edited.name.trim()}
                     onClick={() => void saveMetadata(opened, false)}>이름·설명 저장</Button>
                 <Button variant="outline" size="compact" disabled={locked || conflict} onClick={() => void remove(opened)}>삭제</Button>
-                <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
+                <Button variant="outline" size="compact" disabled={locked || opened.payload.kind === 'observation'} onClick={() => void operation(() =>
                     create(opened.payload, opened.info.name, opened.info.description, other))}>{places[other]}에 복사</Button>
                 <Button variant="outline" size="compact" disabled={locked} onClick={() => void operation(() =>
                     create(opened.payload, (opened.info.name + ' 복제').slice(0, 100), opened.info.description))}>복제</Button>
