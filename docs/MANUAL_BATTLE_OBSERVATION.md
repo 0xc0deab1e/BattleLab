@@ -31,3 +31,7 @@ BATTLELAB_CONFIGURATION=Release node scripts/verify-manual-observation.mjs
 # WASM publish 후 npm run stage를 수행한 별도 staging 환경:
 node scripts/verify-manual-observation.mjs --wasm
 ```
+
+### 기보 중간 체크포인트 추가 검증
+
+별도 Chromium 시도에서는 기본 예제를 일괄 실행 대신 전투 준비로 열고, 다음 단계 → 이번 행동만 자동 선택 → 기보 경로에서 현재 실행을 비교 대상으로 선택했다. HTTP Native와 WASM 모두 앞선 일괄 관측 시나리오를 통과했으나, 이 추가 시도는 선택한 기보에서 행동 1건을 표시하는 확인 단계에서 시간 초과했다. 기보 전후 HP 100/76, 상태·AP·CP·WG의 상세 관측 배치는 이 결과로 검증되지 않았다. 기보 분기 선택과 관측 복원 상태를 점검한 뒤 동일 입력을 재현해야 한다.
