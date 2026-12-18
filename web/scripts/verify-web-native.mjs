@@ -5,6 +5,7 @@ import { browserHost } from './execution-hosts.mjs';
 import { nativeRuntime } from './native-runtime.mjs';
 import { verifyFallbackUi } from './verify-analysis-ui.mjs';
 import { verifyBattleModes } from './verify-battle-modes.mjs';
+import { verifyDecisionPolicyUi } from './verify-decision-policy-ui.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
 
@@ -24,6 +25,8 @@ try {
     native = nativeRuntime();
     await verifyFallbackUi(browser, url, native.request, 'server');
     await verifyBattleModes(browser, url, native.request, !process.argv.includes('--without-wasm'));
+    await verifyDecisionPolicyUi(browser, url, 'server');
+    if (!process.argv.includes('--without-wasm')) await verifyDecisionPolicyUi(browser, url, 'wasm');
     await verifyTrainingUi(browser, url, 'server');
     await verifyWorkbenchUi(browser, url, 'server');
 } finally {

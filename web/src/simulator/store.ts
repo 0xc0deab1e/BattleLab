@@ -166,7 +166,8 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
         else set({ metrics });
         if (reply.response.ok) return reply.response.data;
         const error = reply.response.error;
-        if (error.code === 'unknown_handle' && (request.op === 'advance' || request.op === 'submit' || request.op === 'inspect')) {
+        if (error.code === 'unknown_handle' && (request.op === 'advance' || request.op === 'submit' || request.op === 'inspect' ||
+            request.op === 'search_policy_from_decision')) {
             abandonHandles = true;
             clearRuntime(Boolean(current().record));
             detach();
@@ -312,6 +313,16 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
     }
     function readView(record: Kifu) {
         return current().view ?? { cursor: lastObservation(record, record.live.parent), path: record.live.parent };
+    }
+    function livePolicyDecision() {
+        const { live, record } = current();
+        const input = live?.input;
+        if (!input || !record || record.termination) return;
+        const { cursor } = readView(record);
+        const latest = lastObservation(record, record.live.parent);
+        if (cursor.owner !== latest.owner || cursor.index !== latest.index) return;
+        const decision = observationsAt(record, cursor.owner)[cursor.index]?.decision;
+        if (decision?.actorId === input.choice.actorId && decision.turn === input.choice.turn) return input;
     }
     async function hydrateOwner(record: Kifu, owner: string, token: number) {
         const transition = record.transitions[owner];
@@ -508,6 +519,24 @@ export function makeStore(storage?: Storage, factory: Factory = defaultExecution
                 request.op === 'optimize_party' ? '파티 구성 최적화' :
                 request.op === 'inverse_search' ? '스탯 역탐색' : '행동 순서 분석', async token => {
                 result = await send(request, token);
+            }).then(() => result);
+        },
+        livePolicyDecision,
+        recommendPolicy(depth: number) {
+            const input = livePolicyDecision();
+            const teamId = current().live?.snapshot.state.units.find(unit => unit.id === input?.choice.actorId)?.team;
+            if (!input || teamId === undefined) return Promise.resolve(undefined);
+            const view = current().view;
+            const firstLegal = { actions: [], otherwise: 'first_legal' as const };
+            let result: Extract<Data, { kind: 'policy_search' }> | undefined;
+            return perform('현재 행동 추천', async token => {
+                const data = await send({ op: 'search_policy_from_decision', decisionId: input.id,
+                    optimize: { teamId }, horizon: { maxDepth: depth },
+                    baseline: firstLegal, opponent: firstLegal,
+                    search: { mode: 'exact', maxNodes: 300, maxAttempts: 500, maxSplits: 64 },
+                    verification: { mode: 'exact', maxNodes: 300, maxAttempts: 500, maxSplits: 64 } }, token);
+                if (data?.kind === 'policy_search' && livePolicyDecision() === input && current().view === view)
+                    result = data;
             }).then(() => result);
         },
         comparisonBatch(documents: Document[]) {
