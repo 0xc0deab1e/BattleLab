@@ -173,7 +173,8 @@ let quantifiedBreathBlocksDeltaAndLaterActiveRevival () =
     let killed, events = withRevival |> ready |> submit s3 0 ["delta"]
     eq true killed.State.Units["delta"].RevivalProhibited
     eq true (has "outerplane-revival" killed.State.Units["delta"])
-    eq true (blocked "delta" events)
+    eq true (events |> List.exists (function RevivalProhibited context -> context.TargetId = "delta" | _ -> false))
+    eq false (events |> List.exists (function Revived "delta" -> true | _ -> false))
     let tried, events = killed |> ready |> submit "restore" 0 []
     eq true tried.State.Units["delta"].IsDead
     eq true (blocked "delta" events)

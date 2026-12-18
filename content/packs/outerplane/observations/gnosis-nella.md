@@ -4,6 +4,8 @@
 
 ## 원본과 검증 범위
 
+- https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/ (최후의 낙인)
+
 - https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/
 - https://kr.outerpedia.com/characters/gnosis-nella
 - https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json
@@ -35,7 +37,7 @@
 ## 제외
 
 - **weakness-gauge-chain-backup**: WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.
-- **action-timed-death-passive**: 최후의 낙인은 입장·부활 시 기록한다. PreDIE 원본의 적 전체 해제·침묵·속도 감소 연결과 광역 효과 및 다른 반응의 정산 순서는 후속 작업이다.
+- **action-timed-death-passive**: 최후의 낙인은 확정 사망으로 실행한다. 원본 PreDIE와 광역 효과 및 다른 반응 사이의 순서는 미확인이다.
 - **growth-assembly**: 4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.
 - **effect-immunity-granularity**: B2/B3 강화 지속시간 단축은 원본의 단축 전용 판정 경계 대신 기존 강화 해제 판정을 공유한다.
 
@@ -47,6 +49,10 @@
 
 GV 1.11.801 상태 수명과 [#387](https://github.com/0xc0deab1e/BattleLab/issues/387)의 HP 0·확정 사망 구분을 합성 DSL 회귀 `deathMarkFollowsConfirmedDeathAcrossLethalRecoveryAndRevival`로 검증한다. 낙인이 있는 확정 사망은 1회, 사망을 대체하는 소생은 0회, 확정 사망에서 부활해 새 낙인을 얻은 뒤 다시 확정 사망하면 추가 1회가 기대값이다. [재현 테스트](../../../../tests/BattleLab.Dsl.Tests/Tests.fs)
 
-후속 연결에서는 `gnosis-nella-last-brand`에 `death any unlimited`와 `(target owner)`를 선언한다. 사망 사건에서 해당 인스턴스를 관측한 뒤 `(ends_on_holder_death true)`가 상태를 종료한다. 예약된 효과가 상태 종료 뒤에도 실행되도록 `(requires_status false)`를, 보유자가 사망 중이거나 실행 전에 부활했어도 실행할 수 있도록 `(owner_life any)`와 `(eligibility any false false)`를 지정한다. 기존 `revival` 패시브가 실제 `Revived`에서 새 낙인을 부여한다. [상태 정의](../statuses/gnosis-nella-last-brand.battle) · [넬라 정의](../units/gnosis-nella.battle)
+최후의 낙인은 보유자에 대한 `Died`에서 한 번 예약하고, 같은 사건에서 낙인 인스턴스는 종료한다. 예약된 독립 효과는 `requires_status false`와 `owner_life any`로 상태 종료나 이후 부활에 의해 사라지지 않는다. 적 전체에 버프 해제, 침묵과 속도 감소 2턴을 적용한다. 면역·저항과 해제 가능 여부에는 기존 콘텐츠 판정을 재사용한다. 게임이 면역·효과 저항을 무시하는지, PreDIE의 세부 순서는 공개 명세만으로 확정하지 않는다. 기존 `Revived` 패시브는 실제 부활에서 새 낙인을 부여한다.
 
-사망을 대체하는 것으로 확인된 소생 콘텐츠는 `(lethal_recovery 비율)`을 사용해야 이 경계를 공유한다. 현재 공통 `outerplane-revival`은 `Died`를 받은 뒤 `revive`를 실행하므로 해당 경로의 전환은 근거 확인과 함께 후속 작업에 포함한다. 합성 재현은 인게임의 PreDIE 반응 순서나 광역 효과의 순서를 확정하지 않는다. [공통 소생 정의](../statuses/outerplane-revival.battle)
+[고정 GV1.11.801 데이터](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)의 세이란 B3(`2000023_u_3`), 모나드 에바 B3(`2000084_u_3_2`), 데미우르고스 델타 S3(`2000100_3_2`)는 동일한 `BT_REVIVAL` 300‰(툴팁 31)이다. [공식 넬라 설명](https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/)은 소생과 부활을 구분하고, [공식 세이란 설명](https://annoucements.outerplane.vagames.co.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/)도 해당 버스트를 소생으로 명시한다. [델타 공식 소개](https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908)는 1턴 소생, [에바 스킬 자료](https://kr.outerpedia.com/characters/monad-eva)는 2턴 소생으로 표기한다. 부여자에 따라 정산을 달리한다는 근거가 없어 이 세 경로의 기존 공통 상태만 대체 소생으로 전환했다. 회복 비율과 기존 지속시간 모델·갱신 규칙은 바꾸지 않았다. 이 옵션은 피해 정산에만 적용된다. 직접 `defeat`는 이 옵션을 거치지 않고 사망을 확정하므로, 이전 공통 상태의 사망 후 소생이 직접 처치에도 적용되던 시뮬레이션 결과는 달라질 수 있다. 직접 처치와 공통 소생의 실게임 관계는 미검증이다. 다른 개별 부활·장비 정의는 건드리지 않았다.
+
+[콘텐츠 회귀](../../../../tests/BattleLab.Dsl.Tests/OuterplaneSourceAuditTests.fs)는 실제 등록 상태와 넬라 정의를 이용해 사망·대체 소생·실제 부활 후 다시 사망, 그리고 같은 광역 타격 내 소생/확정 사망을 구분한다. 세 스킬의 실제 정의를 각각 실행하여 30% 복귀와 낙인 유지를 검증한다. 델타·세이란은 두 부여 순서 모두에서 기존 인스턴스 갱신으로 처리되며 소생 동작은 바뀌지 않는다는 모델 회귀도 포함한다. 실제 게임에서 관측한 순서는 아니다.
+
+공통 소생으로 치명 피해를 넘긴 경우 사망 사건이 없으므로 아스테의 사망 후 고유 부활도 이 모델에서는 그 타격에 발동하지 않는다. [아스테 공식 설명](https://annoucements.outerplane.vagames.co.kr/2026/01/26/260127_update_kr/)의 발동 조건을 적용한 모델 결과이며, 두 효과가 겹쳤을 때의 실게임 처리 순서는 추가 관측 대상이다.

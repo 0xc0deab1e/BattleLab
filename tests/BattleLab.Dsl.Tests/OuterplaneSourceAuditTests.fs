@@ -18,7 +18,7 @@ let private equal (expected: 'a) (actual: 'a) = Assert.That<'a>(actual, Is.Equal
 [<TestCase(101, false, 30)>]
 [<TestCase(2, false, 1)>]
 [<TestCase(101, true, 0)>]
-let sharedRevivalRestoresFromTheHolderAndConsumesOnce maxHp blocked hp =
+let sharedRevivalReplacesDeathAndUsesHolderMaxHp maxHp blocked hp =
     let policy = if blocked then "block_revival" else "allow_revival"
     let source = $"""
 (unit support (stats (speed 200) (max_hp 555))
@@ -41,8 +41,143 @@ let sharedRevivalRestoresFromTheHolderAndConsumesOnce maxHp blocked hp =
     let recipient = result.State.Units["recipient"]
     equal hp recipient.Hp
     equal blocked recipient.IsDead
-    if not blocked then equal false (Map.containsKey "outerplane-revival" recipient.Statuses)
-    equal (if blocked then 0 else 1) (result.Events |> List.filter (function Revived "recipient" -> true | _ -> false) |> List.length)
+    let count f = result.Events |> List.filter f |> List.length
+    equal (if blocked then 1 else 0) (count (function Died "recipient" -> true | _ -> false))
+    equal 0 (count (function Revived "recipient" -> true | _ -> false))
+    equal (if blocked then 0 else 1) (count (function StatusRemoved("recipient", "outerplane-revival", _, Depleted) -> true | _ -> false))
+    equal blocked (Map.containsKey "outerplane-revival" recipient.Statuses)
+
+let private brandFiles =
+    [ yield read "units/gnosis-nella.battle"
+      for id in ["gnosis-nella-ee-accuracy"; "gnosis-nella-ee-boss"; "gnosis-nella-effectiveness-team"
+                 "gnosis-nella-last-brand"; "gnosis-nella-seal"; "outerplane-defense-down"
+                 "outerplane-effectiveness-up"; "outerplane-stun"; "outerplane-silence"
+                 "outerplane-speed-down"; "outerplane-revival"] do
+          yield read ("statuses/" + id + ".battle") ]
+
+[<TestCase("confirmed", 1, 0, 1, 0)>]
+[<TestCase("replacement", 0, 0, 0, 309)>]
+[<TestCase("revived", 2, 1, 2, 0)>]
+[<TestCase("mixed-nella-recovers", 0, 0, 0, 309)>]
+[<TestCase("mixed-nella-dies", 1, 0, 1, 0)>]
+let gnosisNellaBrandFollowsConfirmedDeath scenario deaths revivals activations hp =
+    let actions, turns =
+        match scenario with
+        | "replacement" -> "(act s grant n) (act e hit n)", 2
+        | "revived" -> "(act e hit n) (act s raise) (act e hit n)", 3
+        | "mixed-nella-recovers" -> "(act s grant n) (act e wave)", 2
+        | "mixed-nella-dies" -> "(act s grant s) (act e wave)", 2
+        | _ -> "(act e hit n)", 1
+    let supportGauge = if turns = 2 then 100 elif scenario = "revived" then 99 else 0
+    let enemyGauge = if turns = 2 then 99 else 100
+    let source = $"""
+(status ordinary (category buff))
+(status persistent (category buff) (dispellable false))
+(unit support (stats (speed 400) (max_hp 100))
+ (skill grant (input_targets allies 1) (effect grant (targets chosen (apply outerplane-revival))))
+ (skill raise (input_targets none) (effect raise (targets (life allies dead) (revive 50)))))
+(unit attacker (stats (speed 1000) (max_hp 1000))
+ (passive (trigger start entered_battle owner 1 (each self (apply ordinary) (apply persistent))))
+ (skill hit (input_targets enemies 1) (effect hit (targets chosen (damage 2000))))
+ (skill wave (input_targets none) (damage_policy area allow_revival) (effect hit (targets enemies (damage 2000)))))
+(unit watcher (stats (speed 1) (max_hp 1000))
+ (passive (trigger start entered_battle owner 1 (each self (apply ordinary) (apply persistent))))
+ (skill wait (input_targets none)))
+(scenario (seed 123) (max_turns {turns})
+ (fighter n gnosis-nella blue (max_hp 1030))
+ (fighter s support blue (gauge {supportGauge}))
+ (fighter e attacker red (gauge {enemyGauge}))
+ (fighter w watcher red)
+ {actions})"""
+    let result = run brandFiles source
+    let count f = result.Events |> List.filter f |> List.length
+    let unit id = result.State.Units[id]
+    let has id key = Map.containsKey key (unit id).Statuses
+    equal hp (unit "n").Hp
+    equal (int64 deaths) (unit "n").DeathCount
+    equal deaths (count (function Died "n" -> true | _ -> false))
+    equal revivals (count (function Revived "n" -> true | _ -> false))
+    equal activations (count (function EffectActivated trace -> trace.Action.Choice.SkillId = "nella-final-brand" | _ -> false))
+    equal (deaths = 0) (has "n" "gnosis-nella-last-brand")
+    for enemy in ["e"; "w"] do
+        equal (activations = 0) (has enemy "ordinary")
+        equal true (has enemy "persistent")
+        equal (activations > 0) (has enemy "outerplane-silence")
+        equal (activations > 0) (has enemy "outerplane-speed-down")
+        for status in ["outerplane-silence"; "outerplane-speed-down"] do
+            equal activations (count (function
+                | StatusApplied(id, key, row) when id = enemy && key = status && row.RemainingTurns = Some 2 -> true
+                | StatusRefreshed(id, key, _, row) when id = enemy && key = status && row.RemainingTurns = Some 2 -> true
+                | _ -> false))
+    if scenario.StartsWith "mixed" then
+        let survivor, fallen, restored =
+            if scenario = "mixed-nella-recovers" then "n", "s", 309 else "s", "n", 30
+        equal restored (unit survivor).Hp
+        equal true (unit fallen).IsDead
+        equal 1 (count (function Died id -> id = fallen | _ -> false))
+        equal 0 (count (function Died id | Revived id -> id = survivor | _ -> false))
+        equal 1 (count (function StatusRemoved(id, "outerplane-revival", _, Depleted) -> id = survivor | _ -> false))
+
+let private actualRevivalFiles =
+    lazy
+        (([ "gnosis-nella"; "demiurge-delta"; "saeran"; "monad-eva" ]
+         |> List.map (fun id -> read ("units/" + id + ".battle")))
+        @ (Directory.EnumerateFiles(Path.Combine(packRoot, "statuses"), "*.battle")
+           |> Seq.sort |> Seq.map (fun file -> file, File.ReadAllText file) |> Seq.toList))
+
+[<TestCase("delta", 1)>]
+[<TestCase("saeran", 1)>]
+[<TestCase("eva", 2)>]
+[<TestCase("delta-then-saeran", 1)>]
+[<TestCase("saeran-then-delta", 1)>]
+let actualRevivalSkillsShareFinalBrandBoundary mode duration =
+    let delta = "(act d code-reverse)"
+    let saeran = "(act s gaze-upon-us (burst 3))"
+    let eva = "(act v moving-clockwork (burst 3) e)"
+    let dg, sg, vg, actions, turns =
+        match mode with
+        | "delta" -> 200, 0, 0, delta, 2
+        | "saeran" -> 0, 200, 0, saeran, 2
+        | "eva" -> 0, 0, 200, eva, 2
+        | "delta-then-saeran" -> 300, 200, 0, delta + saeran, 3
+        | "saeran-then-delta" -> 200, 300, 0, saeran + delta, 3
+        | _ -> failwithf "Unexpected case %s" mode
+    let source = $"""
+(unit foe (stats (speed 200) (max_hp 50000))
+ (skill hit (input_targets enemies 1)
+   (damage_policy single allow_revival)
+   (effect hit (targets chosen (damage 10000)))))
+(scenario (seed 17) (max_turns {turns})
+ (fighter n gnosis-nella blue (max_hp 1030))
+ (fighter d demiurge-delta blue (gauge {dg}) (levels (code-reverse 1)))
+ (fighter s saeran blue (gauge {sg}) (growth 5) (ap 160) (max_ap 160))
+ (fighter v monad-eva blue (gauge {vg}) (growth 5) (ap 140) (max_ap 140))
+ (fighter e foe red (gauge 100))
+ {actions} (act e hit n))
+"""
+    let result = run actualRevivalFiles.Value source
+    let nella = result.State.Units["n"]
+    let recovered = nella.MaxHp * 3 / 10
+    equal (recovered, 0L, false) (nella.Hp, nella.DeathCount, nella.IsDead)
+    equal [ recovered ] (result.Events |> List.choose (function
+        | HpChanged change when change.TargetId = "n" && change.Before = 0 -> Some change.After
+        | _ -> None))
+    equal true (Map.containsKey "gnosis-nella-last-brand" nella.Statuses)
+    equal false (Map.containsKey "outerplane-revival" nella.Statuses)
+    equal [] (result.Events |> List.choose (function
+        | Died "n" | Revived "n" -> Some "life"
+        | EffectActivated trace when trace.Action.Choice.SkillId = "nella-final-brand" -> Some "brand"
+        | _ -> None))
+    let applications, refreshes, removals =
+        let shared f = result.Events |> List.choose f
+        shared (function StatusApplied("n", "outerplane-revival", row) -> Some row.InstanceId | _ -> None),
+        shared (function StatusRefreshed("n", "outerplane-revival", before, after) -> Some(before.InstanceId, after.InstanceId) | _ -> None),
+        shared (function StatusRemoved("n", "outerplane-revival", row, Depleted) -> Some(row.InstanceId, row.RemainingTurns) | _ -> None)
+    match applications with
+    | [ id ] ->
+        equal (if turns = 3 then [ id, id ] else []) refreshes
+        equal [ id, Some duration ] removals
+    | _ -> failwithf "Expected one shared status instance, got %A" applications
 
 let private notiaFiles =
     [ "units/core-fusion-notia.battle"; "statuses/core-fusion-notia-fierce-offensive.battle"
