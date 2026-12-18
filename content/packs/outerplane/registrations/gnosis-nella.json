@@ -30,7 +30,7 @@
         "https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "최대 체력 기반 강격, 강화 불가와 쿨타임 증가, 해제/기절, 입장·부활 시 최후의 낙인 및 확정 사망 효과, 버스트·초월·전용 장비; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "최대 체력 기반 강격, 강화 불가와 쿨타임 증가, 해제/기절, 입장·부활 시 최후의 낙인 및 확정 사망 효과, 버스트·초월·전용 장비; 체인 Starter 타격·WG 감소·4성 이상 WG +1·첫 순번 추가 피해",
       "observations": [
         "observations/gnosis-nella.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -52,10 +52,10 @@
       "omissions": [
         {
           "subject": "weakness-gauge-chain-backup",
-          "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
-          "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
+          "specification": "체인 Starter의 공격·WG·첫 순번 추가 피해는 지원한다. 모드별 체인 개시 및 전투 백업은 별도 범위다.",
+          "missing": "실게임 모드별 체인 개시 자격과 공중·지상 분기, 전투 백업 규칙은 검증하지 않았다.",
           "required": "weakness-gauge-chain-backup",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "impact": "지원되는 체인 효과는 계산하지만, 모드별 실제 개시·타격 동치 및 전투 백업은 보장하지 않습니다.",
           "observation": "observations/gnosis-nella.md"
         },
         {

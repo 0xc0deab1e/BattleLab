@@ -185,6 +185,36 @@ let gnosisNellaChainReusesItsHpBasisAndOnlyConfirmedBossEquipmentBonus equipment
             | _ -> None)
     eq [("x",expected,Some 7L);("y",400,Some 7L)] (List.sort hits)
 
+[<TestCase(3, "g m r n", 3, 1)>]
+[<TestCase(4, "g m r n", 4, 1)>]
+[<TestCase(4, "m g r n", 4, 2)>]
+let gnosisNellaChainExecutesGrowthWgAndOnlyFirstPositionExtraDamage growth order wg position =
+    let extra = """
+(unit d2-target (stats (speed 5) (max_hp 10000)) (skill wait (input_targets none)))
+"""
+    let scenario = $"""
+(scenario (seed 4) (max_turns 1) (team_cp blue 50)
+ (fighter m maxwell blue (gauge 100))
+ (fighter g gnosis-nella blue (growth {growth}) (levels (chain-strike 1)))
+ (fighter r rey blue (growth 3))
+ (fighter n noa blue (growth 3))
+ (fighter x d2-target red (weakness_gauge 30))
+ (fighter y d2-target red (weakness_gauge 30))
+ (act m chain-open {order}))
+"""
+    let result = compose ["maxwell";"gnosis-nella";"rey";"noa"] extra "" scenario |> Scenario.run |> ok
+    let trace = members result |> List.find (fun t -> t.Action.ActorId = "g")
+    eq position trace.Chain.Value.Position
+    eq [("x",wg);("y",wg)] (gauges result "g")
+    eq false (result.State.Units["g"].Statuses.ContainsKey "outerplane-chain-transcendent-wg")
+    let additional =
+        result.Events |> List.choose (function
+            | DamageResolved damage when damage.Context.Profile.Kind = AdditionalDamage
+                                         && (damage.Context.Origin |> Option.exists (fun a -> a.Id = trace.Id)) ->
+                Some(damage.Context.TargetId, damage.HpLost)
+            | _ -> None) |> List.sort
+    eq (if position = 1 then [("x",800);("y",800)] else []) additional
+
 [<TestCase(false)>]
 [<TestCase(true)>]
 let openerIsHiddenOnTheFollowingExtraTurnOrAfterLosingAnAlly deadAlly =
