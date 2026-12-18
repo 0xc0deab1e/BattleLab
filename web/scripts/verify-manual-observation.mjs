@@ -100,8 +100,140 @@ try {
             unmatched: unmatched.rows[0].verdict, shared: sharedRoundtrip.first };
     });
     assert.deepEqual(sparse, { reverse: ['match', 'mismatch'], strict: 1, ambiguous: 'unknown', unmatched: 'unmapped', shared: 2 });
+    // Actual recorded branches under the selected host, not an injected projection.
+    const recorded = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    recorded.on('pageerror', error => errors.push(error.message));
+    await recorded.goto(host.resolvedUrls.local[0]);
+    if (http) {
+        await button('설정', recorded).click();
+        await recorded.getByLabel('실행 위치', { exact: true }).selectOption('server');
+    }
+    await button('전투 시뮬레이터', recorded).click();
+    await button('고급 DSL 편집', recorded).click();
+    await recorded.getByRole('textbox', { name: 'DSL 원문' }).fill(`
+(status mark (category debuff) (duration owner_turn_end 2))
+(status transient (category debuff) (duration owner_turn_end 1))
+(unit caster
+  (skill strike (input_targets enemies 1)
+    (effect contact (targets chosen (damage 24)))
+    (effect target (each chosen (wg_damage 3) (gauge 10%p)
+      (apply mark) (apply transient) (force_remove transient)))
+    (effect resources (each self (ap 7) (cp 5))))
+  (skill probe (input_targets enemies 1)
+    (effect contact (each chosen (damage 10) (attack_contact)))))
+(unit patient (skill wait))
+(scenario (seed 71) (max_turns 1) (team_cp blue 3)
+  (fighter a caster blue (speed 100) (gauge 100) (max_hp 100) (ap 20))
+  (fighter b patient red (speed 80) (gauge 25) (max_hp 100) (weakness_gauge 10)))
+`);
+    await button('전투 준비', recorded).click();
+    await button('다음 단계', recorded).click();
+    const kifu = recorded.getByTestId('manual-observation');
+    const position = recorded.getByTestId('playback-position');
+    const replay = () => recorded.evaluate(() => JSON.parse(sessionStorage.getItem('battlelab.kifu.v1')));
+    async function submit(skill) {
+        await recorded.getByRole('radio', { name: skill, exact: true }).check();
+        await recorded.locator('[data-target-id="b"]').check();
+        await button('행동 제출', recorded).click();
+        await position.filter({ hasText: /^안전 한도 도달$/ }).waitFor();
+        const record = await replay();
+        const node = Object.values(record.nodes).find(row => row.action.skill === skill);
+        assert(node, skill);
+        return node.id;
+    }
+    const strike = await submit('strike');
+    await kifu.locator('summary').first().click();
+    async function bind() {
+        await button('현재 실행을 비교 대상으로 선택', kifu).click();
+        const notice = await kifu.getByRole('status').innerText();
+        assert.equal(notice, '비교 경로를 선택했습니다.');
+        assert.equal(await kifu.getByText('선택된 경로 · Seed 71 · 행동 1건', { exact: true }).count(), 1);
+    }
+    await bind();
+    await field('관측 출처', kifu).selectOption('synthetic');
+    await field('기록 범위', kifu).selectOption('selected_prefix');
+    await button('관측 행동 추가', kifu).click();
+    await field('행동자', kifu).selectOption('1');
+    await field('확인된 대상', kifu).selectOption('2');
+    await field('스킬 참조', kifu).fill('strike');
+    const row = kifu.getByRole('group', { name: '관측 행동 1', exact: true });
+    const kifuResults = kifu.getByRole('region', { name: '수동 관측 비교 결과' });
+    async function reading(slot, metric, phase, observed, expected, verdict = '일치', status) {
+        await button('행동 수치 추가', row).click();
+        await field('수치 대상', row).last().selectOption(String(slot));
+        await field('측정 항목', row).last().selectOption(metric);
+        if (phase !== 'action') await field('측정 시점', row).last().selectOption(phase);
+        if (status) await field('상태 참조', row).last().fill(status);
+        await field('수치 근거', row).last().selectOption('exact');
+        await field('관측 수치', row).last().fill(String(observed));
+        assert((await kifuResults.locator("ol > li > ul > li").last().innerText()).includes(`관측 ${observed} / 모델 ${expected} · ${verdict}`),
+            `${metric}/${phase} on slot ${slot}`);
+    }
+    await reading(2, 'hp', 'before', 100, 100);
+    await reading(2, 'hp', 'after', 76, 76);
+    // Gauge changes are queued until turn settlement, not part of the action checkpoint.
+    await reading(2, 'gauge', 'before', 25, 25);
+    await reading(2, 'gauge', 'after', 25, 25);
+    await reading(1, 'ap', 'before', 20, 20);
+    await reading(1, 'ap', 'after', 27, 27);
+    await reading(1, 'cp', 'before', 3, 3);
+    await reading(1, 'cp', 'after', 8, 8);
+    await reading(2, 'wg', 'before', 10, 10);
+    await reading(2, 'wg', 'after', 7, 7);
+    await reading(2, 'status', 'before', 0, 0, '일치', 'mark');
+    await reading(2, 'status', 'after', 1, 1, '일치', 'mark');
+    await reading(2, 'statusTurns', 'after', 2, 2, '일치', 'mark');
+    await reading(2, 'statusApplied', 'action', 1, 1, '일치', 'mark');
+    await reading(2, 'statusRemoved', 'action', 1, 1, '일치', 'transient');
+    await reading(1, 'wg', 'after', 99, '미확인', '미확정');
+    await reading(3, 'statusApplied', 'action', 0, '미확인', '미확정', 'mark');
+    const strikeChecks = await kifuResults.innerText();
+    const engine = (await replay()).engine;
+    assert.match(engine, /^(?:[a-f0-9]{32}\.){3}[a-f0-9]{32}$/);
+
+    // Branch explicitly from the same initiating decision. Binding the different
+    // path must not use the prior path's hit, even with the same actor and target.
+    await button('초기 상태', recorded).click();
+    await position.filter({ hasText: /^행동 직전$/ }).waitFor();
+    const probe = await submit('probe');
+    const branched = await replay();
+    assert.notEqual(probe, strike);
+    assert.equal(branched.nodes[probe].parent, branched.nodes[strike].parent);
+    recorded.once('dialog', dialog => dialog.accept());
+    await bind();
+    await kifuResults.getByText('최초로 확인된 불일치: 관측 행동 1', { exact: true }).waitFor();
+    assert.match(await kifuResults.innerText(), /대응 불가/);
+    await button('행동 삭제', row).click();
+    await button('관측 행동 추가', kifu).click();
+    await field('행동자', kifu).selectOption('1');
+    await field('스킬 참조', kifu).fill('probe');
+    await field('확인된 대상', kifu).selectOption('2');
+    await reading(2, 'hp', 'before', 100, 100);
+    await reading(2, 'hp', 'after', 90, '미확인', '미확정');
+    await reading(2, 'damage', 'action', 10, '미확인', '미확정');
+
+    // Switch back to the recorded strike using its actual kifu node, then save
+    // the projected probe result separately and verify it survives refresh.
+    await field('작업 이름', kifu).fill('선택 분기 합성 관측');
+    await button('수동 관측 저장', kifu).click();
+    await kifu.getByRole('status').filter({ hasText: '이 브라우저 작업공간에 저장했습니다.' }).waitFor();
+    const probeChecks = await kifuResults.innerText();
+    await recorded.locator(`[data-node-id="${strike}"] .kifu-action`).click();
+    await position.and(recorded.locator(`[data-owner="${strike}"]`)).waitFor();
+    recorded.once('dialog', dialog => dialog.accept());
+    await bind();
+    await kifuResults.getByText('최초로 확인된 불일치: 관측 행동 1', { exact: true }).waitFor();
+    assert.notEqual(await kifuResults.innerText(), strikeChecks);
+    await recorded.reload();
+    await button('작업공간', recorded).click();
+    await button('선택 분기 합성 관측', recorded).click();
+    await button('원본 작업 열기', recorded).click();
+    if (!(await kifu.evaluate(element => element.open))) await kifu.locator('summary').first().click();
+    assert.equal(await field('스킬 참조', kifu).inputValue(), 'probe');
+    assert.equal(await kifuResults.innerText(), probeChecks);
+    await recorded.close();
     assert.deepEqual(errors, []);
-    console.log(`Manual observation Chromium (${http ? 'HTTP Native' : 'WASM'}): damage, order, unknown, precision, anonymous export, and workspace restore passed.`);
+    console.log(`Manual observation Chromium (${http ? 'HTTP Native' : 'WASM'}): damage, order, unknown, precision, recorded branch checkpoints, anonymous export, and workspace restore passed.`);
 } finally {
     await browser?.close();
     await host.close();

@@ -23,8 +23,9 @@ const observationRow = z.object({
     facts: z.array(factSchema).max(48)
 });
 const readingSchema = z.object({ slot: z.int().positive().max(256), phase, metric: measure, status: symbol.optional(), value: numeric });
+// Keep the recorded engine identity as-is (four module IDs separated by dots).
 const projection = z.object({
-    engine: z.string().max(128).optional(), runKind: z.enum(['batch', 'kifu']).optional(),
+    engine: z.string().optional(), runKind: z.enum(['batch', 'kifu']).optional(),
     seed: z.string().regex(/^\d{1,30}$/), slotCount: z.int().positive().max(256),
     actions: z.array(z.object({ actor: z.int().positive().max(256), skill: symbol, selected: z.boolean(),
         targets: z.array(z.int().positive().max(256)).max(256), values: z.array(readingSchema) })).max(1000),
@@ -150,13 +151,13 @@ export function projectRun(run: Run): { model: Projection; slots: State['units']
     return { model, slots, skills: [...new Set(actions.map(action => action.skill))] };
 }
 
-const check = (fact: Fact, facts: ModelFact[] | undefined, paired = true) => {
+const check = (fact: Fact, facts: ModelFact[] | undefined, paired = true, slotCount = 0) => {
     const match = facts?.find(model => model.slot === fact.slot && model.metric === fact.metric
         && model.phase === fact.phase && model.status === fact.status);
     // Missing status is known only if this unit's state actually exists at this boundary.
     const statusAbsent = fact.metric === 'status' && facts?.some(model => model.slot === fact.slot
         && model.phase === fact.phase && model.metric === 'maxHp');
-    const noTransition = (fact.metric === 'statusApplied' || fact.metric === 'statusRemoved') && facts !== undefined;
+    const noTransition = (fact.metric === 'statusApplied' || fact.metric === 'statusRemoved') && facts !== undefined && fact.slot <= slotCount;
     const modelValue = match?.value ?? (statusAbsent || noTransition ? 0 : undefined);
     const { value: observed, tolerance, kind } = fact.reading;
     const verdict: Verdict = !paired ? 'unmapped' : observed === undefined || modelValue === undefined || kind === 'estimate'
@@ -191,7 +192,7 @@ export function compareObservation(input: Observation) {
         } else if (model && known && candidates.length === 0 &&
             !pool.some(item => actorSkill(row, item) && item.targets.length === 0)) verdict = 'unmapped';
         return { verdict, row, matched, modelIndex, comparisons: row.facts.map(fact => check(fact,
-            verdict === 'match' ? matched?.values : undefined, verdict === 'match')) };
+            verdict === 'match' ? matched?.values : undefined, verdict === 'match', model?.slotCount)) };
     });
     const first = initial.some(row => row.verdict === 'mismatch') ? 0
         : rows.findIndex(row => row.verdict === 'mismatch' || row.comparisons.some(item => item.verdict === 'mismatch')) + 1 || undefined;
