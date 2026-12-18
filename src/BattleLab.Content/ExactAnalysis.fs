@@ -10,6 +10,11 @@ type ExactMode =
     | Single of (PolicyContext -> ActionChoice option)
     | AllChoices
 
+[<RequireQualifiedAccess>]
+type ExactStart =
+    | Scenario of Scenario
+    | Decision of SimulationDecision
+
 type ExactLimits =
     { MaxAttempts: int option
       MaxSplits: int option }
@@ -121,15 +126,21 @@ module ExactAnalysis =
 #if C05
             (research: C05Counter option)
 #endif
-            (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) scenario =
+            (observer: ExactObserver option) (decide: (SearchPriorHistory -> SearchCheckpoint list -> (Verdict * Verdict) option) option) trackWork eligibility assess (request: ExactRequest) start =
         let invalidCap minimum = Option.exists (fun cap -> cap < minimum)
         if request.Limits.MaxDepth < 0 || invalidCap 1 request.Limits.MaxNodes
            || invalidCap 1 request.Budget.MaxAttempts || invalidCap 0 request.Budget.MaxSplits then
             Error "Invalid exact search limits."
         else
-            let initial = Scenario.build { scenario with Seed = 0UL }
+            let initial =
+                match start with
+                | ExactStart.Scenario scenario -> Scenario.build { scenario with Seed = 0UL }
+                | ExactStart.Decision decision -> Ok decision.SettledSimulation
             let window = request.Settings.Window
-            let valid = initial |> Result.map (fun simulation -> SearchSemantics.validWindow simulation.State window)
+            let valid =
+                match start with
+                | ExactStart.Decision decision -> Ok(SearchSemantics.validWindow decision.Action.State window)
+                | _ -> initial |> Result.map (fun simulation -> SearchSemantics.validWindow simulation.State window)
             if valid = Ok false then Error "Invalid analysis window."
             else
                 let timer = Stopwatch.StartNew()
@@ -342,20 +353,22 @@ module ExactAnalysis =
                             match step with
                             | None -> finish child state depth path checkpoints (PathEnd.TimeBoundary latest.Value)
                             | Some(TurnAdvanced(next, events)) -> proceed child next depth path (settle next depth None events checkpoints)
-                            | Some(InputRequired decision) -> select child simulation decision depth path checkpoints
+                            | Some(InputRequired decision) -> select false child simulation decision depth path checkpoints
                             | Some(SimulationEnded(final, outcome)) -> finishBattle child final depth path checkpoints outcome
                             | Some(TurnLimitReached _) -> record child (ExactDisposition.Unexplored ExactCutoff.ScenarioTurns) None)
                         (fun child time events -> cut child state time depth path checkpoints None events)
 
-                and select branch prior (decision: SimulationDecision) depth path checkpoints =
+                and select anchored branch prior (decision: SimulationDecision) depth path checkpoints =
                     let action = decision.Action
+                    let decisionEvents = if anchored then [] else action.Events
+                    let newEvents events = if anchored then List.skip action.Events.Length events else events
                     let choices =
                         match observer with
                         | None ->
-                            SearchSemantics.choices single request.Settings.Policies request.Settings.PriorHistory decision depth path checkpoints action.Events
+                            SearchSemantics.choices single request.Settings.Policies request.Settings.PriorHistory decision depth path checkpoints decisionEvents
                             |> Seq.cache
                         | Some capture ->
-                            let context = SearchSemantics.policyContext request.Settings.PriorHistory decision depth path checkpoints action.Events
+                            let context = SearchSemantics.policyContext request.Settings.PriorHistory decision depth path checkpoints decisionEvents
                             let choices = SearchSemantics.restrict (capture.SelectFor context) request.Settings.Policies context |> Seq.toList
                             if not choices.IsEmpty && depth < request.Limits.MaxDepth then
                                 capture.Decision (List.rev branch.Route) context choices
@@ -363,7 +376,7 @@ module ExactAnalysis =
                     if Seq.isEmpty choices then
                         let point =
                             { State = action.State; Time = action.State.Time; TurnsConsumed = action.State.TurnsConsumed
-                              Choice = None; Depth = depth; Events = action.Events }
+                              Choice = None; Depth = depth; Events = decisionEvents }
                         record branch ExactDisposition.PolicyRejected (Some(history action.State depth path (point :: checkpoints) PathEnd.PolicyRejected))
                     elif depth = request.Limits.MaxDepth then record branch (ExactDisposition.Unexplored ExactCutoff.Depth) None
                     else
@@ -387,16 +400,37 @@ module ExactAnalysis =
                                         child (fun cursor -> Scenario.submitReplay cursor choice decision |> Result.mapError (sprintf "%A"))
                                         (fun result step ->
                                             match step with
-                                            | TurnAdvanced(next, events) -> proceed result next nextDepth path (settle next nextDepth (Some selected) events checkpoints)
+                                            | TurnAdvanced(next, events) ->
+                                                proceed result next nextDepth path (settle next nextDepth (Some selected) (newEvents events) checkpoints)
                                             | _ -> record result (ExactDisposition.ExecutionError "Submit did not settle a turn.") None)
-                                        (fun result time events -> cut result prior.State time nextDepth path checkpoints (Some selected) events) })
+                                        (fun result time events ->
+                                            let before = if anchored then action.State else prior.State
+                                            cut result before time nextDepth path checkpoints (Some selected) (newEvents events)) })
                         |> push
 
                 let root = { Weight = one; Route = [] }
                 try
-                    match initial with
-                    | Error message -> record root (ExactDisposition.ExecutionError message) None
-                    | Ok entry ->
+                    match start, initial with
+                    | _, Error message -> record root (ExactDisposition.ExecutionError message) None
+                    | ExactStart.Decision decision, Ok simulation ->
+                        choiceNodes <- 1L
+                        push (Seq.singleton {
+                            Branch = root
+                            Execute = fun () ->
+                                let state = decision.Action.State
+                                let checkpoint =
+                                    { State = state; Time = state.Time; TurnsConsumed = state.TurnsConsumed
+                                      Choice = None; Depth = 0; Events = [] }
+                                if boundaries |> List.exists (SearchSemantics.stateBoundary state) then
+                                    finish root state 0 [] [checkpoint] PathEnd.StateBoundary
+                                elif request.Limits.MaxDepth = 0 && window.IsNone then
+                                    finish root state 0 [] [checkpoint] PathEnd.DepthLimit
+                                else
+                                    match latest with
+                                    | Some time when Rational.compare state.Time time > 0 ->
+                                        finish root state 0 [] [checkpoint] (PathEnd.TimeBoundary time)
+                                    | _ -> select true root simulation decision 0 [] [checkpoint] })
+                    | ExactStart.Scenario _, Ok entry ->
                         choiceNodes <- 1L
                         segment
 #if C05
@@ -459,12 +493,12 @@ module ExactAnalysis =
     let private traverse = traverseCore None
 
     let runC05Baseline proof (request: ExactRequest) scenario =
-        traverseCore None None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request scenario
+        traverseCore None None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request (ExactStart.Scenario scenario)
         |> Result.map (fun (report, stopped, _, _) -> report, stopped)
 
     let runC05 mode proof (request: ExactRequest) scenario =
         let counter = C05Counter mode
-        traverseCore (Some counter) None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request scenario
+        traverseCore (Some counter) None proof false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request (ExactStart.Scenario scenario)
         |> Result.map (fun (report, stopped, _, _) ->
             report, stopped,
             {| ProgramEvaluations = counter.ProgramEvaluations; Operations = counter.Operations
@@ -474,7 +508,10 @@ module ExactAnalysis =
     let private traverse = traverseCore
 #endif
 
-    let runWithEligibility eligibility assess request scenario = traverse None None false eligibility assess request scenario |> Result.map (fun (report, _, _, _) -> report)
+    let runFrom eligibility assess request start =
+        traverse None None false eligibility assess request start |> Result.map (fun (report, _, _, _) -> report)
+
+    let runWithEligibility eligibility assess request scenario = runFrom eligibility assess request (ExactStart.Scenario scenario)
 
     let runAssessing assess request scenario = runWithEligibility (fun _ -> Verdict.Yes) assess request scenario
 
@@ -486,7 +523,7 @@ module ExactAnalysis =
             { Settings = { settings with Window = None }; Mode = ExactMode.Single select; Limits = limits; Budget = budget
               Goal = { Scope = EvaluationScope.Final; InWindow = (fun _ -> true); Predicate = (fun _ -> true) }
               Constraints = []; Metric = (fun _ -> 0m); RetainLeaves = false }
-        traverse None decide true eligibility assess request scenario
+        traverse None decide true eligibility assess request (ExactStart.Scenario scenario)
         |> Result.map (fun (report, stopped, turns, events) ->
             let result = report.Summary.Value
             {| Complete = result.IsComplete; Determinate = result.IsDeterminate
@@ -497,8 +534,8 @@ module ExactAnalysis =
                Attempts = report.Attempts; Splits = report.Splits; ChoiceNodes = report.ChoiceNodes
                SettledTurns = turns; SettledEvents = events |})
 
-    let internal observe observer request scenario =
-        traverse (Some observer) None false (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) { request with Mode = ExactMode.AllChoices } scenario
+    let internal observe observer eligibility assess request start =
+        traverse (Some observer) None false eligibility assess { request with Mode = ExactMode.AllChoices } start
         |> Result.map (fun (report, _, _, _) -> report)
 
     let internal sweepWithEligibility eligibility assess variables maxInputs request scenario =

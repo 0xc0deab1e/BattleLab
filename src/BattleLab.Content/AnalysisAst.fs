@@ -76,6 +76,7 @@ type NumericComparison = Equal | Less | LessOrEqual | Greater | GreaterOrEqual
 [<RequireQualifiedAccess>]
 type ConditionExpr =
     | Occurs of EventPattern
+    | Victory of team: TeamId
     | Compare of MetricExpr * CountComparison
     | CompareValues of MetricExpr * NumericComparison * threshold: Rational
     | ActionPrefix of (string * string) list
@@ -213,6 +214,29 @@ module AnalysisAst =
 
     let private verdict passed = if passed then Verdict.Yes else Verdict.No
 
+    let private assessVictory team (context: EvaluationContext) =
+        if context.End = Some PathEnd.EventBoundary then Verdict.Unknown
+        else
+            let mutable contacted = Set.empty
+            let mutable uncertainSettlement = false
+            for event in Seq.append context.PriorHistory.Events context.Events do
+                match event with
+                | SkillUsed trace when Set.contains trace.Action.ActorId contacted -> uncertainSettlement <- true
+                | Died _ | Revived _ when not contacted.IsEmpty -> uncertainSettlement <- true
+                | _ ->
+                    DamageCoverage.unquantifiedTarget event
+                    |> Option.iter (fun target -> contacted <- Set.add target contacted)
+            if uncertainSettlement then Verdict.Unknown
+            elif contacted.IsEmpty then verdict (context.Outcome = Victory team)
+            else
+                // Missing HP loss may remove a contacted survivor from the settled roster.
+                let living = context.State.Units |> Map.values |> Seq.filter (fun unit -> not unit.IsDead)
+                let secure (unit: BattleUnit) = not (Set.contains unit.Id contacted)
+                let allies, opponents = living |> Seq.toList |> List.partition (fun unit -> unit.Team = team)
+                if allies.IsEmpty || List.exists secure opponents then Verdict.No
+                elif opponents.IsEmpty && List.exists secure allies then Verdict.Yes
+                else Verdict.Unknown
+
     let rec private proveActionPrefix expected actions =
         match expected, actions with
         | [], _ -> Some Verdict.Yes
@@ -235,6 +259,7 @@ module AnalysisAst =
                     | NumericComparison.Greater -> order > 0
                     | NumericComparison.GreaterOrEqual -> order >= 0)
         match expression with
+        | ConditionExpr.Victory team -> assessVictory team context
         | ConditionExpr.ActionPrefix expected -> defaultArg (proveActionPrefix expected context.Actions) Verdict.No
         | ConditionExpr.Occurs pattern -> context.Events |> List.exists (matchesEvent pattern) |> verdict
         | ConditionExpr.Precedes(first, last) ->

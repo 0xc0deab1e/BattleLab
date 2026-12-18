@@ -101,6 +101,8 @@ let report = Analysis.findWindow window true goal limits simulation
 
 `AnalysisAst.findUsing`과 `assessHistory`는 기존 탐색 경로에서 `Yes`, `No`, `Unknown`을 평가한다. AND에서는 확정 거짓, OR에서는 확정 참이 결론을 정할 수 있다. NOT은 미확정을 유지한다. `ConditionReport.Exists`에서 증인이 있으면 `Yes`이고, 증인이 없으면 미완료 탐색과 `IndeterminatePaths`를 확인한다. `assessHistory`를 Sweep·Seed·Exact의 `runAssessing`에 넘기면 미확정 경로의 수나 확률 질량을 조건 실패 집계와 구분한다. 부분 수치 지표는 `metricAvailable`을 Constraints에 추가한다.
 
+`ConditionExpr.Victory`는 정산 시점에 지정 팀만 생존했는지 평가한다. 미산정 접촉의 대상은 생존이 불확실하다. 접촉이 없었던 상대가 여전히 살아 있고 이후 정산에 불확실성이 없다면 지정 팀의 승리는 실패다. 미산정 접촉 후 피격자가 스킬을 사용하거나 사망·부활이 정산된 경우, 기록된 전개가 달라질 수 있어 승리 판정은 미확정으로 남긴다. 이 판정은 피해량을 추정하지 않는다.
+
 ### Native 분석 사례
 
 ```powershell

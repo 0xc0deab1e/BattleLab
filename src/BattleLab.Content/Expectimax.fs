@@ -205,14 +205,19 @@ module Expectimax =
         if List.forall Option.isSome options then List.choose id options |> aggregate
         else None
 
-    let internal solve (request: ExpectiminimaxRequest) (scenario: Scenario) =
+    let internal solveFrom eligibility assess (request: ExpectiminimaxRequest) start =
         let _, _, rejected, excluded, range = purpose request.Purpose
         let allowed value = range |> Option.forall (fun (low, high) -> low <= value && value <= high)
-        let participants = scenario.Units |> List.map (fun unit -> unit.Input.Participant)
+        let participants =
+            match start with
+            | ExactStart.Scenario scenario ->
+                scenario.Units |> List.map (fun unit -> unit.Input.Participant.Combatant.Id, unit.Input.Participant.Team)
+            | ExactStart.Decision decision ->
+                decision.Action.State.Units |> Map.toList |> List.map (fun (id, unit) -> id, unit.Team)
         let validScope = function
             | PolicyScope.Battle -> true
-            | PolicyScope.Actor id -> participants |> List.exists (fun participant -> participant.Combatant.Id = id)
-            | PolicyScope.Team team -> participants |> List.exists (fun participant -> participant.Team = team)
+            | PolicyScope.Actor id -> participants |> List.exists (fst >> (=) id)
+            | PolicyScope.Team team -> participants |> List.exists (snd >> (=) team)
         let priority = function PolicyScope.Actor _ -> 0 | PolicyScope.Team _ -> 1 | PolicyScope.Battle -> 2
         let assignments = request.Roles |> List.sortBy (fun assignment -> priority assignment.Scope)
         let policy (context: PolicyContext) =
@@ -236,7 +241,7 @@ module Expectimax =
                   Decision = fun route context choices -> records.Add(route, Decision(context, choices))
                   Chance = fun route point -> records.Add(route, Chance point)
                   Leaf = fun leaf -> records.Add(leaf.Route, Terminal leaf) }
-            ExactAnalysis.observe observe (exactRequest request ExactMode.AllChoices) scenario
+            ExactAnalysis.observe observe eligibility assess (exactRequest request ExactMode.AllChoices) start
             |> Result.bind (fun statistics ->
                 let budget =
                     if statistics.NodeLimitReached then ExactCutoff.Nodes
@@ -334,6 +339,23 @@ module Expectimax =
                     Ok { Root = root; FirstDecisions = firstDecisions false root; FirstOptimizedDecisions = firstDecisions true root
                          Selected = evaluate request.Purpose (selectedLeaves root); Statistics = statistics; Request = request })
 
+    let internal solve (request: ExpectiminimaxRequest) scenario =
+        solveFrom (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request (ExactStart.Scenario scenario)
+
+    let selectedDecisions (report: ExpectimaxReport) =
+        seq {
+            let pending = Stack<ExpectimaxNode>()
+            pending.Push report.Root
+            while pending.Count > 0 do
+                match pending.Pop().Step with
+                | ExpectimaxStep.Terminal _ -> ()
+                | ExpectimaxStep.Chance(_, outcomes) ->
+                    for _, _, child in List.rev outcomes do pending.Push child
+                | ExpectimaxStep.Decision decision ->
+                    pending.Push(selectedChild decision)
+                    yield decision
+        }
+
     let internal selectorFor requestedRole (report: PolicySearchReport<'Request>) =
         if requestedRole = None && (report.Selected.Unexplored <> zero || report.Selected.Error <> zero) then
             Error "The selected policy has unexplored or erroneous branches."
@@ -376,12 +398,15 @@ module Expectimax =
           Limits = request.Limits; Budget = request.Budget; Goal = request.Goal; Constraints = request.Constraints
           Purpose = request.Purpose }
 
-    let run request scenario : Result<ExpectimaxReport, string> =
-        solve (asGame request) scenario
+    let runFrom eligibility assess request start : Result<ExpectimaxReport, string> =
+        solveFrom eligibility assess (asGame request) start
         |> Result.map (fun report ->
             { Root = report.Root; FirstDecisions = report.FirstDecisions
               FirstOptimizedDecisions = report.FirstOptimizedDecisions; Selected = report.Selected
               Statistics = report.Statistics; Request = request })
+
+    let run (request: ExpectimaxRequest) scenario =
+        runFrom (fun _ -> Verdict.Yes) (Analysis.assessConstraint request.Goal) request (ExactStart.Scenario scenario)
 
     let trySelector (report: ExpectimaxReport) = selectorFor None report
 

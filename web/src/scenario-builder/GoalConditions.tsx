@@ -62,6 +62,7 @@ export function formatMetric(metric: Metric, labels: AnalysisLabels) {
 }
 export function formatExpression(expr: Expression, labels: AnalysisLabels = fallbackLabels): string {
     switch (expr.kind) {
+        case 'victory': return labels.team(expr.teamId) + ' 승리';
         case 'and': return '(' + expr.items.map(item => formatExpression(item, labels)).join(' 그리고(AND) ') + ')';
         case 'or': return '(' + expr.items.map(item => formatExpression(item, labels)).join(' 또는(OR) ') + ')';
         case 'not': return '아님(NOT) {' + formatExpression(expr.item, labels) + '}';
