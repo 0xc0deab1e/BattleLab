@@ -21,6 +21,8 @@ const setup = rate => `
     (scenario (seed 0) (max_turns 4)
       (fighter p player blue (gauge 100)) (fighter e enemy red (gauge 99.75)) (act p prepare))
 `;
+export { setup as policySearchFixture };
+
 const targeting = `
     (unit player (stats (speed 100) (max_hp 100))
       (skill strike (input_targets enemies 1) (cooldown 2)

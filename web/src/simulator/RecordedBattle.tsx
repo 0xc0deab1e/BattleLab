@@ -14,6 +14,7 @@ import { KifuPanel } from './KifuPanel';
 import { chooseAutomatic } from './automatic';
 import { CombatContributions } from './CombatContributions';
 import { ActionChoices } from './ActionChoices';
+import { DecisionPolicy } from './DecisionPolicy';
 import { adjacentObservation, effectiveMode, lineFrom, observationsAt, root, validChoice, type Choice, type PlaybackFrame } from './kifu';
 import { decimal, exact } from './model';
 import { ExecutionSource } from './provenance';
@@ -53,6 +54,7 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
         : { skillId: first?.skillId ?? '', burstLevel: first?.burstLevel ?? 0, targets: [] };
     const option = input?.options.find(row => row.skillId === choice.skillId && row.burstLevel === choice.burstLevel && row.available);
     const ready = Boolean(input && validChoice(input, choice));
+    const policyDecision = input && store.livePolicyDecision();
     const busy = Boolean(s.pending);
     const ended = current?.kind === 'limit' ? 'limit' : current?.kind === 'victory' ||
         (current?.outcome && current.outcome.kind !== 'ongoing') ? 'victory'
@@ -203,6 +205,9 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
                         pvpResources={state?.teamChainPointLimits && combatTeams(state.units)
                             .every(team => state.teamChainPointLimits?.[team] === 0)}/>
                     <Button size="compact" disabled={!ready || busy || Boolean(ended)} onClick={() => { pause(); void store.submit(choice, 'manual', true); }}>행동 제출</Button>
+                    {policyDecision && !ended && <DecisionPolicy key={`${s.location}:${policyDecision.id}:${pathId}`}
+                        decision={policyDecision.choice} actorName={actorName} busy={busy || !active}
+                        recommend={depth => { pause(); return store.recommendPolicy(depth); }}/>}
             </div>}
             <ActionSummary events={currentEvents} changes={changes} actorName={actorName}/>
             <KifuPanel record={record} selection={pathId} viewing={viewing} busy={busy} incompatibleStored={s.error?.code === 'incompatible_engine'}
