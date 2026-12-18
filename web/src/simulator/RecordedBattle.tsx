@@ -6,6 +6,8 @@ import { Timeline, ActionSummary, TimelineDisplaySettings, useTimelineDisplay } 
 import { notifyFailure } from '../shared/FailureToasts';
 import { PathTimeline } from './PathTimeline';
 import { PolicySelect, type SetPolicy, type PolicyScope } from './PolicySelect';
+import { ManualObservationPanel } from '../manual-observation/ManualObservationPanel';
+import type { Observation as ManualObservation } from '../manual-observation/model';
 import { RunComparison } from './RunComparison';
 import type { Comparison } from '../workspace/model';
 import { KifuPanel } from './KifuPanel';
@@ -24,8 +26,9 @@ const labels: Record<PlaybackFrame['kind'], string> = {
     entry: '전투 입장', decision: '행동 직전', action: '행동 완료', settled: '턴 정산', victory: '전투 종료', limit: '안전 한도 도달'
 };
 
-export function RecordedBattle({ store, active, start, savedComparison, captureComparison }: {
+export function RecordedBattle({ store, active, start, savedComparison, captureComparison, manualObservation, onManualObservation }: {
     store: ReturnType<typeof makeStore>; active: boolean; start: (op: 'prepare' | 'batch') => void;
+    manualObservation: ManualObservation; onManualObservation: (value: ManualObservation) => void;
     savedComparison?: Comparison; captureComparison?: (value: Comparison | undefined) => void;
 }) {
     const s = useStore(store);
@@ -215,6 +218,8 @@ export function RecordedBattle({ store, active, start, savedComparison, captureC
                 }} actorName={actorName}/>
             {state && <CombatContributions state={state} record={record} cursor={cursor} path={pathId} snapshot={snapshot}
                 busy={busy} name={actorName} onSeek={observation => { pause(); store.seekObservation(observation); }}/>}
+            <ManualObservationPanel value={manualObservation} onChange={onManualObservation} record={record} path={pathId}
+                snapshot={snapshot} actorName={actorName} entry={store.comparisonEntry} busy={busy}/>
             <RunComparison savedComparison={savedComparison} captureComparison={captureComparison} record={record} path={pathId} snapshot={snapshot} busy={busy}
                 entry={store.comparisonEntry} analyze={store.query} open={async run => {
                     pause();

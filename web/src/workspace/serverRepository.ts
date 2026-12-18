@@ -58,6 +58,7 @@ async function call(suffix = '', method = 'GET', body?: string, revision?: strin
 function wire(entry: Entry) {
     const value = safePayload(entry.payload);
     if (value.kind !== entry.info.kind) throw new Error('작업 종류와 저장할 내용이 일치하지 않습니다.');
+    if (value.kind === 'observation') throw new Error('수동 관측은 이 브라우저에만 저장됩니다.');
     const body = value.kind === 'kifu' ? value.record : { format: workspaceFormat, version: 1, payload: value };
     const request = value.kind === 'analysis' || value.kind === 'inverse' ? value.result.input
         : value.kind === 'batch' ? { op: 'batch', documents: value.run.documents }
@@ -79,7 +80,7 @@ async function unpack(reply: Response): Promise<StoredEntry> {
         supportedVersion(body);
         content = safePayload(archive.parse(body).payload);
     }
-    if (resourceKinds[content.kind] !== value.metadata.kind) throw new Error('서버 자료 종류가 저장 내용과 일치하지 않습니다.');
+    if (content.kind === 'observation' || resourceKinds[content.kind] !== value.metadata.kind) throw new Error('서버 자료 종류가 저장 내용과 일치하지 않습니다.');
     const revision = reply.headers.get('etag');
     if (revision !== tag(value.metadata.version)) throw new Error('서버 작업의 수정 버전을 확인하지 못했습니다.');
     const { id, name, description, updatedAt } = value.metadata;
