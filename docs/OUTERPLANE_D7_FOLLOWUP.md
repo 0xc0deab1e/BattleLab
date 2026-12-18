@@ -44,6 +44,29 @@ WG 비율 라운딩, 추가 턴 AP, 팀 CP 수급, 모드별 체인 비용, 레�
 
 별도 관측: 실험 3은 OPB-luna-water-assist-wg·OPB-delta-counter-wg·OPB-rey-mode-tag, 실험 4는 OPB-chain-role-kate와 역할/클립 행, 실험 5는 OPB-cp-isolated·OPB-cp-same-team·OPB-cp-burst·OPB-ap-mage·OPB-chain-mode-eligibility와 연결한다. OPB-cf-snow-s2-cooldown-source·OPB-saeran-s3-cooldown-version은 신규 빌드 버전과 실제 사용 직후/턴 종료 CT를 함께 기록해 구분한다. 다른 버전의 숫자를 평균내지 않는다.
 
+## C18·C19·D38 재검수
+
+[최신 검수 기준](https://github.com/0xc0deab1e/BattleLab/tree/471897e7d1c114c558b3aa740c5f3fc5388c3fcf)에서 [C18 피해 예산](https://github.com/0xc0deab1e/BattleLab/pull/496), [C19 자원과 Break](C19_RESOURCE_SETTLEMENT.md), [D38 특수장비·스킬 재조립](https://github.com/0xc0deab1e/BattleLab/pull/506), [D30 공개 근거](OUTERPLANE_D30_PUBLIC_EVIDENCE.md)를 대조했다. 이 절은 위의 과거 제안보다 현재 구현에 가깝다. 등록 자료와 기존 장부를 갱신했으며 새 효과를 추정해 추가하거나 장부를 중복 생성하지 않았다.
+
+| 기존 blocker | 판정과 적용 |
+| --- | --- |
+| `OPB-santa-turn-damage-cap` | 엔진 차단 → 관측 차단(미해결). [공식 한국어 출시 안내](https://annoucements.outerplane.major7.kr/2026/12/03/12-8%ED%99%94-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4/)와 [영문 안내](https://annoucements.outerplane.major7.kr/2026/12/03/12-8-tue-update-details/)의 S2: 최대 HP 45%, 협공·추가타 포함, DoT 제외. 적용 그룹·소비와 정수화는 확정하지 않고 등록 콘텐츠에서 상한을 계속 비활성화했다. 관련 [#346](https://github.com/0xc0deab1e/BattleLab/issues/346)은 해결하지 않는다. |
+| `OPB-dot-chain-damage-cap`, `OPB-summer-ember-defender-cap` | 엔진 차단 → 관측 차단(미해결). 별도 상한의 피해 종류와 후속 분담 경계는 산타로부터 전파할 수 없다. [엠버 S2 공개 도감](https://kr.outerpedia.com/characters/summer-knights-dream-ember#skills)의 유일 방어형 조건과 Lv.3/Lv.5 강화는 별개다. 두 번째 방어형의 사망·부활을 전후해 언제 자격을 읽는지 추가 확인이 필요하다. |
+| `OPB-ap-normal-nonranger`, `OPB-ap-normal-ranger`, `OPB-ap-attacker` | C19 적용이 장부에 누락되어 있었다. 명시적 직업 규칙은 확보한 범위의 일반·추가 턴 시작에 각각 +5/+20, 공격형의 지원 슬롯 선택 B0 종료에 +20. 협공·반응 자체는 별도 턴이나 선택 B0가 아니며 임의 지급하지 않는다. 공격형 버스트·자동의 실게임 수급은 미확인이다. |
+| `OPB-cp-isolated`, `OPB-cp-same-team` | 기존 옵트인 PvE 프로필은 전원 생존과 고립 속성의 일반 턴 시작 +4만 지원한다. 추가 턴 직업 AP 확대를 CP에 전파하지 않았다. 턴 종료 +4/+6/+7/+8은 현재 DSL로 표현 가능한 합성 가설이지 모드 기본값이 아니다. |
+| `OPB-talisman-rogues-charm` | 기존 +100‰가 읽는 것은 WG 0 자체가 아닌 활성 Break다. C19의 턴 종료 전에는 비활성, 종료 후 다음 추가 턴에서 활성, 회복 즉시 비활성. Find Weakness도 같은 조건을 읽는다. 분노 조건으로 바꾸지 않는다. |
+| `OPB-ee-rank-stages` | 장착한 전용장비·탈리스만 강화와 스킬 레벨의 D38 재조립 경로를 기록했다. 조립 스탯 보존과 특수장비 실제 적용을 구분한다. D30 융합 리샤 타 마법형 아군 +500‰는 기존 콘텐츠를 유지하고, 출처 사망·후발 진입·복수 제공자·미등록 장비 효과는 판정하지 않는다. |
+| 기존 비공격 억제·아카리 확률·버스트 CP·일반 루나/델타 비율 WG·전술가/현자 | 자동 환산하지 않았다. 비공격 억제 및 확률 스코프에 필요한 최소 계약은 위 표를 사용한다. +70% / +50% WG는 실제 공격자와 요청별 정수화가 필요하다. 부적의 시작 시점·혼합 상성 지급 단위와 내재 버스트 CP는 원본/관측을 먼저 분리한다. |
+
+산타에 [C18 합성 예제](../examples/scenarios/shared-turn-budget.battle)의 45%를 바로 붙이면 아래처럼 관측되지 않은 선택까지 같이 고정한다.
+
+- **HP·보호막:** `hp_loss`는 실드 뒤 HP만, `hp_and_shield`는 흡수와 HP를 합쳐 소비한다. 실드 없는 기준군의 HP 감소 상한과, 같은 비치명 공격 연계에 실드만 추가한 군의 총 소실량을 비교해야 분리된다.
+- **지속 피해:** 공식 제외는 DoT의 제한 제외를 지지한다. 예산을 소비하지 않는다는 뜻인지, 틱뿐 아니라 같은 턴의 화상 폭발도 같은 분류인지 별개다. 같은 턴의 공격 전 폭발 유무와 마지막 동일 공격을 비교한다. 모델의 `periodic`은 둘을 묶는다.
+- **반응·초기화:** C18은 한 턴의 협공·후속·반격을 같은 수신자 예산으로 묶으며 다음 `TurnAcquired`에서 초기화한다. 실제 「한 번에」가 독립 반응도 묶는지, 루트가 달라도 유지하는지, 추가 턴이 일반 턴과 같은 초기화인지 관측 전까지 확정하지 않는다.
+- **정수화·분담:** 45%×최대 HP의 버림, 분담 뒤 각 수신자 기준, 예산 고갈 뒤 0피해 접촉은 합성 설정이다. 최대 HP와 피해 분담 여부를 분리하고 HP·실드 전후를 남긴다.
+
+재현은 `dotnet test tests/BattleLab.Dsl.Tests -c Release --filter FullyQualifiedName~santaSelectedBurstDepletesWgBeforeBreakAndExtraTurnUsesClassApNotPveCp`로 실행한다. 산타 5성·도적 부적 6성 +10, Seed 17, 시작 AP 145인 합성 상대 비교다. WG 초기값 2와 10 외에는 같고, S1 B3→추가 턴 S3를 고정한다. Native 정산 피해는 **236 → 441 + 고정 600**(WG 2, 활성 Break) 대 **236 → 420 + 고정 600**(WG 10, 비활성)이었다. AP는 두 턴에서 각각 +5, S3 종료 +20이고, CP +4는 첫 턴에서만 지급된다. 이 테스트와 기존 Find Weakness/부적/합성 피해 예산 회귀는 모델의 정산을 검증할 뿐, 산타 상한·실게임 등가 검증으로 세지 않는다. 장부 재현: `python3 scripts/build-outerplane-blocker-registry.py --check`.
+
 ## 관측 절차와 회귀 승격
 
 공통: GV·모드·스테이지, 형태/성급/스킬 레벨/버스트/장비 강화, 최대·현재 HP/보호막, 공격/방어·치명/회피, 행동 게이지, AP/CP/WG 전후를 기록한다. 영상에서 실제 행동자와 사건 순서를 구분하고 HUD 반올림·브레이크·회복·스킬 미발동으로 가려진 표본을 따로 표시한다. **유효 반복**은 해당 군의 조건과 행동을 모두 만족한 재현이다. 계정 식별자·원본 영상은 커밋하지 않고 필요한 수치만 합성 입력으로 옮긴다.

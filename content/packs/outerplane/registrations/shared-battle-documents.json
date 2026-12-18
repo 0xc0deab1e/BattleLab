@@ -10,9 +10,9 @@
       "verification": "Tested",
       "sources": ["docs/OUTERPLANE_D7_FOLLOWUP.md"],
       "baseline": "GV 1.11.801",
-      "scope": "기존 D5 직업별 AP 규칙의 명시적 공급",
+      "scope": "명시적 직업 규칙: 일반·추가 턴 시작 +5/+20 및 지원되는 선택·피격 AP",
       "evidence": [{"rule": "D5에 선언된 범위", "level": "SourceDerived"}],
-      "limitations": ["필요한 규칙을 시나리오에서 활성화해야 합니다."],
+      "limitations": ["필요한 규칙을 시나리오에서 활성화해야 합니다.", "협공·반응 등의 자동 행동은 새 턴으로 간주하지 않습니다."],
       "omissions": []
     },
     {
@@ -25,9 +25,9 @@
       "verification": "Tested",
       "sources": ["docs/OUTERPLANE_D7_FOLLOWUP.md"],
       "baseline": "GV 1.11.801",
-      "scope": "기존 관측 기반 단독 속성 CP 규칙의 명시적 공급",
+      "scope": "관측 PvE: 전원 생존·단독 속성 행동자의 일반 턴 시작 +4 CP",
       "evidence": [{"rule": "D5에 선언된 조건 범위", "level": "SourceDerived"}],
-      "limitations": ["편성 조건과 활성화 선언이 있는 경우에만 적용합니다."],
+      "limitations": ["편성 조건과 활성화 선언이 있는 경우에만 적용합니다. 추가 턴 또는 다른 속성 인원수·모드로 확대하지 않습니다."],
       "omissions": []
     },
     {

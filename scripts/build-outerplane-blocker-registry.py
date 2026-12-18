@@ -537,6 +537,57 @@ def ledger(directory):
             add(key, 30, d30_ref + ":" + key, target, scope, ids, status, cause, contract,
                 resolution, verification, dependencies)
 
+    current_ref = "../../../../docs/OUTERPLANE_D7_FOLLOWUP.md"
+    if (directory / current_ref).is_file():
+        # Reclassify existing rows, without creating a second blocker inventory.
+        reviews = {
+            "santa-turn-damage-cap": (
+                "open", "observation", "C18 turn_budget / 실게임 묶음 경계 미확정",
+                "공식 45%·협공/추가타 포함·지속 피해 제외; C18 합성 정책은 실제 캐릭터에 미적용",
+                "실드·DoT/폭발·반응 및 일반/추가 턴 리셋 대조", "#346 산타 상한 관측"),
+            "dot-chain-damage-cap": (
+                "open", "observation", "C18 turn_budget / 피해 종류별 제한·소비 분리",
+                "일반 DoT·폭발·추가/분담 피해가 실제로 같은 예산을 쓰는지 미확인",
+                "공식/실측으로 제한 피해와 소비 피해를 따로 구분", "합산 범위 확인"),
+            "summer-ember-defender-cap": (
+                "open", "observation", "C18 turn_budget / S2 스킬 레벨·방어형 인원 조건 별도",
+                "협공·추가타를 포함한 단독 방어형 상한 원문; 단일 턴 정책 미적용",
+                "Lv.1/3/5 및 동료 방어형 생존 변화·실드·리셋을 대조", "적용 시점과 리셋 실측"),
+            "ap-normal-nonranger": (
+                "resolved", "none", "C19 class-ap-gv1.11.801 / 선택 공급",
+                "+5: 동일 조건에서 일반·추가 턴 시작. 자동 행동은 턴이 아님.",
+                "OuterplaneD5Tests: 클래스 별칭 및 산타 B3→추가 턴", "-"),
+            "ap-normal-ranger": (
+                "resolved", "none", "C19 class-ap-gv1.11.801 / 선택 공급",
+                "+20: 동일 조건에서 일반·추가 턴 시작. 비속도형 지급과 중복하지 않음.",
+                "OuterplaneD5Tests: 클래스 별칭 및 아메 S3→추가 턴 버스트", "-"),
+            "ap-attacker": (
+                "partial", "observation", "C19 class-ap-gv1.11.801 / action_finished",
+                "등록 3슬롯 선택 B0의 +20은 추가 턴에도 적용. 버스트·자동은 이 규칙에서 제외.",
+                "OuterplaneD5Tests: 일반 델타 선택 및 산타 B3→추가 턴 선택", "B1–B3·자동·특수 모드 실측"),
+            "cp-isolated": (
+                "partial", "observation", "C19/D32 관측 PvE 프로필",
+                "고립 속성·전원 생존·일반 턴 시작 +4만. 추가 턴 AP와 분리.",
+                "OuterplaneD5Tests: 산타 한 일반 턴/한 추가 턴에도 +4 한 번", "다른 편성·턴·모드 실측"),
+            "cp-same-team": (
+                "open", "observation", "C19 turn_ended 및 same_element로 가설 표현 가능",
+                "턴 종료 +4/+6/+7/+8은 합성 가설. 관측 PvE +4 또는 PvP 기본 규칙으로 채택하지 않음.",
+                "C19 합성 1–4명 및 CP 상한 0 대조", "사망/생존·추가 턴·모드 실측"),
+            "talisman-rogues-charm": (
+                "resolved", "none", "C8.3 damage_rate_modifier / C19 활성 Break",
+                "착용자 정량 +100‰는 WG 0 직후가 아니라 종료 정산 후 Break에만 적용; 회복 즉시 종료.",
+                "OuterplaneD5Tests / OuterplaneD6RoleTests / OuterplaneTalismanTests", "-"),
+            "ee-rank-stages": (
+                "partial", "content", "C8.5 equipment_family / D38 장착 특수장비·스킬 재조립",
+                "D30 마법형 타 아군 +500‰ 보존. 지원 랭크는 현재 Import 입출력과 정적/전투 효과를 함께 갱신.",
+                "CoreFusionLishaTests와 SpecLoadoutTests: canonical/별칭·스킬·특수장비 witness",
+                "미등록 단계·융합 단계 효과·실제 조립/장비 전투 경계 관측"),
+        }
+        for key, (status, cause, contract, resolution, verification, remaining) in reviews.items():
+            target, scope, *_ = entries[key].fields
+            add(key, 38, current_ref + ":C18·C19·D38 재검수", target, scope, "", status,
+                cause, contract, resolution, verification, remaining)
+
     rows = []
     for key, e in sorted(entries.items()):
         target, scope, s, cause, c, dependencies, need, verify = e.fields

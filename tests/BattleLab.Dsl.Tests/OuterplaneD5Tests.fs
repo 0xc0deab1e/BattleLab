@@ -239,3 +239,41 @@ let shichifujaSecondSkillWeakensOnlyPoisonedContactsWithoutQuantifyingBossDamage
         |> List.choose (function UnquantifiedAttackHit(_, target, _) -> Some target | _ -> None)
     eq (set ["poisoned"; "control"]) (Set.ofList contacts)
     eq 55 result.State.Units["boss"].WeaknessGauge.Value.Current
+
+[<Test>]
+let santaSelectedBurstDepletesWgBeforeBreakAndExtraTurnUsesClassApNotPveCp () =
+    // Actual Santa and Rogue +10 definitions, synthetic neutral opponent. Changing
+    // its starting WG alone keeps the first selected attack and random draw fixed.
+    let scenario wg =
+        run ["santa-sweetheart-luna"]
+            ["talisman-rogues-charm"; "santa-sweetheart-luna-ee"] $"""
+        (unit dummy (element earth) (stats (speed 1) (max_hp 20000) (defense 0))
+          (skill wait (input_targets none)))
+        (scenario (seed 17) (max_turns 2)
+          (enable_rule outerplane-natural-turn-ap (team blue))
+          (enable_rule outerplane-striker-basic-finish-ap (team blue))
+          (enable_rule outerplane-pve-observed-isolated-color-cp (team blue))
+          (fighter a santa-sweetheart-luna blue (growth 5) (gauge 100) (ap 145)
+            (attack 100) (critical_rate 0%%) (damage_increase 0%%)
+            (equipment (talisman-rogues-charm (stars 6) (enhancement 10))))
+          (fighter x dummy red (weakness_gauge {wg}))
+          (act a santa-cannon (burst 3) x) (act a gifty-holiday x))"""
+    let damage (result: ScenarioResult) =
+        result.Events |> List.choose (function AttackHit h when h.TargetId = "x" -> Some h.HpLost | _ -> None)
+    let broken = scenario 2
+    let unbroken = scenario 10
+    let beforeBreak, afterBreak = damage broken |> function [first;second] -> first, second | xs -> failwithf "Expected two contacts, got %A" xs
+    let controlFirst, controlSecond = damage unbroken |> function [first;second] -> first, second | xs -> failwithf "Expected two contacts, got %A" xs
+    eq controlFirst beforeBreak
+    eq true (afterBreak > controlSecond)
+    eq [(145,195);(195,200);(200,0);(0,5);(5,25)]
+        (broken.Events |> List.choose (function ActionPointsChanged("a",before,after) -> Some(before,after) | _ -> None))
+    eq [4] (broken.Events |> List.choose (function ChainPointsChanged("blue",before,after) -> Some(after-before) | _ -> None))
+    eq ["WG 0";"turn end";"Break";"extra turn";"ultimate"]
+        (broken.Events |> List.choose (function
+            | WeaknessGaugeChanged("x",2,0,_) -> Some "WG 0"
+            | TurnEnded turn when turn.Source = Normal -> Some "turn end"
+            | BreakEntered "x" -> Some "Break"
+            | TurnAcquired turn when turn.Source = Extra -> Some "extra turn"
+            | SkillUsed trace when trace.Action.Choice.SkillId = "gifty-holiday" -> Some "ultimate"
+            | _ -> None))
