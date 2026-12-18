@@ -1226,6 +1226,80 @@ let ``catalog rejects missing references and duplicate definitions`` () =
     Dsl.loadCatalog ["status.battle","(status mark)"; "one.battle",unit; "two.battle",unit]
     |> requireError "dsl_semantic"
 
+[<TestCase("confirmed", 1, 0, false, 0)>]
+[<TestCase("replacement", 0, 0, true, 30)>]
+[<TestCase("blocked", 1, 0, false, 0)>]
+[<TestCase("revived", 2, 1, false, 0)>]
+[<TestCase("spent", 1, 0, false, 0)>]
+let deathMarkFollowsConfirmedDeathAcrossLethalRecoveryAndRevival scenario deaths revivals keepsMark hp =
+    // Synthetic #387 fixture using the GV 1.11.801 mark lifetime and 30% recovery rate.
+    // A gauge change stands in for the mark's unresolved effects.
+    let recovery =
+        if List.contains scenario [ "replacement"; "blocked"; "spent" ] then "(apply recovery)"
+        else ""
+    let recoveryPolicy = if recovery = "" then "" else "(lethal_recovery 30%)"
+    let actions =
+        match scenario with
+        | "revived" -> "(act a hit b) (act a raise) (act a hit b)"
+        | "blocked" -> "(act a block b)"
+        | "spent" -> "(act a hit b) (act a hit b)"
+        | _ -> "(act a hit b)"
+    let turns = if scenario = "revived" then 3 elif scenario = "spent" then 2 else 1
+    let source = $"""
+(status mark (category unique) (duration permanent) (dispellable false)
+  (stacking refresh_duration) (ends_on_holder_death true)
+  (trigger mark-fired death any unlimited (target owner)
+    (owner_life any) (eligibility any false false) (requires_status false)
+    (targets enemies (gauge 1))))
+(status recovery (category buff) {recoveryPolicy})
+(unit marked (stats (speed 1) (max_hp 103))
+  (skill wait (input_targets none))
+  (passive (trigger opening entered_battle owner 1 (each self (apply mark) {recovery})))
+  (passive (trigger reapply revival any unlimited (target owner) (targets self (apply mark)))))
+(unit reserve (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+(unit attacker (stats (speed 1000) (max_hp 100))
+  (skill hit (input_targets enemies 1)
+    (effect first (targets chosen (damage 150)))
+    (effect overkill (targets chosen (damage 150))))
+  (skill block (input_targets enemies 1) (damage_policy single block_revival)
+    (effect hit (targets chosen (damage 150))))
+  (skill raise (input_targets none) (effect raise (targets (life enemies dead) (revive 50)))))
+(scenario (seed 0) (max_turns {turns})
+  (fighter a attacker red (gauge 100)) (fighter b marked blue) (fighter c reserve blue)
+  {actions})
+"""
+    let result = source |> load |> ok |> Scenario.run |> ok
+    let holder = result.State.Units["b"]
+    let count predicate = result.Events |> List.filter predicate |> List.length
+    eq deaths (count (function Died "b" -> true | _ -> false))
+    eq revivals (count (function Revived "b" -> true | _ -> false))
+    eq deaths (count (function EffectActivated trace -> trace.Action.Choice.SkillId = "mark-fired" | _ -> false))
+    eq (int64 deaths, hp, hp = 0) (holder.DeathCount, holder.Hp, holder.IsDead)
+    eq keepsMark (Map.containsKey "mark" holder.Statuses)
+    eq (scenario = "blocked") (Map.containsKey "recovery" holder.Statuses)
+    eq (if scenario = "replacement" || scenario = "spent" then 1 else 0)
+        (count (function StatusRemoved("b", "recovery", _, Depleted) -> true | _ -> false))
+    let recoveries =
+        match scenario with
+        | "replacement" | "spent" -> [30]
+        | "revived" -> [50]
+        | _ -> []
+    eq recoveries
+        (result.Events |> List.choose (function HpChanged { TargetId = "b"; Before = 0; After = after } -> Some after | _ -> None))
+    let marks eventSelector = result.Events |> List.choose eventSelector |> List.map _.InstanceId
+    let granted = marks (function StatusApplied("b", "mark", instance) -> Some instance | _ -> None)
+    let ended = marks (function StatusRemoved("b", "mark", instance, EndCondition) -> Some instance | _ -> None)
+    eq (revivals + 1) granted.Length
+    eq (granted |> List.take deaths) ended
+
+[<TestCase("0%")>]
+[<TestCase("-1%")>]
+[<TestCase("101%")>]
+let lethalRecoveryRequiresAPositiveFractionOfMaxHp fraction =
+    match Dsl.loadCatalog [ "status.battle", $"(status recovery (lethal_recovery {fraction}))" ] with
+    | Error error -> eq "dsl_semantic" error.Code
+    | Ok _ -> Assert.Fail "Expected out-of-range recovery to be rejected"
+
 [<TestCase("keep", 2)>]
 [<TestCase("consume", 0)>]
 let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =

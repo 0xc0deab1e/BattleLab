@@ -208,6 +208,7 @@ type StatusPolicy =
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
       EndsOnSourceDeath: bool
+      LethalRecovery: Rational option
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       ModifierRefresh: ModifierRefreshPolicy
@@ -235,6 +236,7 @@ module StatusPolicy =
           DurationTick = TickOnBoundary
           EndsOnHolderDeath = false
           EndsOnSourceDeath = false
+          LethalRecovery = None
           StackPolicy = Replace
           Modifiers = []
           ModifierRefresh = KeepApplicationConditions

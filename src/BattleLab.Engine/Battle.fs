@@ -1577,19 +1577,46 @@ module Battle =
 
     let private settleDamage rules execution =
         let deaths = List.rev execution.PendingDeaths
-        // Every observer of the batch sees all its deaths already confirmed.
-        let settled =
+        // Commit every life outcome before publishing settlement events for the batch.
+        let outcomes, settled =
             deaths
-            |> List.fold (fun current (context: DamageContext) ->
-                updateUnit context.TargetId (confirmDeath context.Profile.Policy.PreventsRevival) current)
+            |> List.mapFold (fun current (context: DamageContext) ->
+                let target = current.State.Units[context.TargetId]
+                let prohibited = context.Profile.Policy.PreventsRevival
+                let recovery =
+                    if prohibited then None
+                    else
+                        target.Statuses
+                        |> StatusInstance.all
+                        |> Seq.choose (fun status ->
+                            status.Definition.LethalRecovery
+                            |> Option.filter (fun fraction -> fraction.Numerator > 0I)
+                            |> Option.map (fun fraction -> status, fraction))
+                        |> Seq.sortBy (fun (status, _) -> status.InstanceId)
+                        |> Seq.tryHead
+                match recovery with
+                | Some(status, fraction) ->
+                    let hp = bigint target.MaxHp * fraction.Numerator / fraction.Denominator
+                    let restored = int (max 1I (min (bigint target.MaxHp) hp))
+                    let change = { TargetId = target.Id; Before = 0; After = restored; MaxHp = target.MaxHp }
+                    let updated = current |> deleteStatus status |> updateUnit target.Id (fun unit -> { unit with Hp = restored })
+                    (context, Some(status, change)), updated
+                | None ->
+                    (context, None), updateUnit target.Id (confirmDeath prohibited) current)
                 { execution with PendingDeaths = [] }
 
-        deaths |> List.fold (fun current context ->
-            let withPolicy =
-                if context.Profile.Policy.PreventsRevival then
-                    emitWithDamage rules context.Origin (Some context) (RevivalProhibited context) current
-                else current
-            emitWithDamage rules context.Origin (Some context) (Died context.TargetId) withPolicy) settled
+        outcomes |> List.fold (fun current (context, recovery) ->
+            let emitSettlement = emitWithDamage rules context.Origin (Some context)
+            match recovery with
+            | Some(status, change) ->
+                current
+                |> emitSettlement (StatusRemoved(status.HolderId, status.Definition.Id, status, Depleted))
+                |> emitSettlement (HpChanged change)
+            | None ->
+                let withPolicy =
+                    if context.Profile.Policy.PreventsRevival then emitSettlement (RevivalProhibited context) current
+                    else current
+                emitSettlement (Died context.TargetId) withPolicy) settled
 
     let private targetsMatch (count, candidates) ids =
         List.distinct ids = ids
