@@ -4,7 +4,9 @@
       "id": "outerplane-revival",
       "kind": "status",
       "name": "Code Revival",
-      "localizedNames": {},
+      "localizedNames": {
+        "ko": "소생"
+      },
       "file": "statuses/outerplane-revival.battle",
       "dependencies": [],
       "implementation": "Implemented",
@@ -16,15 +18,24 @@
         "https://kr.outerpedia.com/guides/general-guides/premium-limited",
         "https://games.mtlv.tech/outerplane/",
         "https://gamewith.jp/outerplane-jp/530784",
-        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/",
+        "https://annoucements.outerplane.vagames.co.kr/2025/10/22/10-23%EB%AA%A9-%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EC%95%88%EB%82%B4-10-30-%EC%88%98%EC%A0%95/",
+        "https://kr.outerpedia.com/characters/monad-eva"
       ],
       "baseline": "GV 1.11.801 공유 소생 (BT_REVIVAL 300‰, tooltip 31)",
-      "scope": "보유자가 사망하면 최대 HP의 30%로 소생; 중복·소모 정책은 기존 계약 유지",
-      "limitations": [],
+      "scope": "확인된 BT_REVIVAL 수혜자의 치명 피해를 최대 HP 30% 복귀로 대체; 확정 사망·실제 부활 사건을 발행하지 않음",
+      "limitations": [
+        "GV1.11.801의 세이란·모나드 에바·데미우르고스 델타 공통 상태에 한정. 직접 처치, 장비와 개별 부활은 이 모델에 포함하지 않으며 인게임 동작 순서는 미관측."
+      ],
       "omissions": [],
       "evidence": [
         {
           "rule": "세이란 2000023_u_3, 모나드 에바 2000084_u_3_2, 데미우르고스 델타 2000100_3_2의 공통 BT_REVIVAL 300‰",
+          "level": "SourceDerived"
+        },
+        {
+          "rule": "공식 그노시스 넬라 안내의 소생과 부활 구분을 #514 lethal_recovery 계약으로 표현",
           "level": "SourceDerived"
         }
       ]

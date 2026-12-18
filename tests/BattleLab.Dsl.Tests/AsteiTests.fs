@@ -242,7 +242,7 @@ let martyrdomExpiresEvenWhenTheHolderCannotAct () =
     | step -> failwithf "Expected skipped turn: %A" step
 
 [<Test>]
-let externalRevivalRemainsWhenTheSelfRevivalExecutesFirst () =
+let externalLethalRecoveryDoesNotTriggerTheInnateDeathReaction () =
     let custom = """
 (unit helper (stats (speed 120) (max_hp 10000))
  (skill protect (input_targets allies 1)
@@ -255,9 +255,12 @@ let externalRevivalRemainsWhenTheSelfRevivalExecutesFirst () =
     let protectedState, _ = load (lab + custom) |> ready |> submit "protect" 0 ["astei"]
     let revived, events = protectedState |> ready |> submit "strike" 0 ["astei"]
     let astei = revived.State.Units["astei"]
-    eq (astei.MaxHp / 5) astei.Hp
-    eq true (has "outerplane-revival" astei)
-    eq 1 (events |> List.filter (function Revived "astei" -> true | _ -> false) |> List.length)
+    // Source terms distinguish external 소생 from Astei's innate 부활 after death.
+    // This asserts the modeled boundary, not a measured order for the live game.
+    eq (astei.MaxHp * 3 / 10) astei.Hp
+    eq false (has "outerplane-revival" astei)
+    eq 0L astei.DeathCount
+    eq false (events |> List.exists (function Died "astei" | Revived "astei" -> true | _ -> false))
 
 [<TestCase(1,0,150)>]
 [<TestCase(2,0,160)>]
