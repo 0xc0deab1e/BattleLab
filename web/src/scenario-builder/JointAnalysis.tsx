@@ -18,6 +18,7 @@ type Props = {
     display: AnalysisLabels; openAccount: () => void; updateDraft: (draft: Draft) => void;
     loadContent: (entries: { definition: string; gear?: string[] }[]) => Promise<boolean>;
     run: (request: Request) => Promise<Result | undefined>;
+    addBattle?: (request: Request, draft: Draft) => void;
     account: (request: ImportRequest) => Promise<OuterplaneImport | undefined>;
 };
 type Report = { response: Result; baseline?: Row; session: GearSession; request: Request; before: Draft; goalSignature: string };
@@ -59,7 +60,46 @@ function sameEvaluationInput(p: Participant, expected: EvaluationInput): boolean
             expected.equipment[id].enhancement === (p.equipmentRanks?.[id]?.enhancement ?? null));
 }
 
-export function JointAnalysis({ session, goal, documents, draft, catalog, busy, accountConsent, display, openAccount, updateDraft, loadContent, run, account }: Props) {
+export async function assembleJointCandidate(request: Request, draft: Draft, session: GearSession, chosen: Row,
+    catalog: Catalog, account: Props['account']) {
+    if (chosen.loadoutStatus !== 'evaluatable' || !chosen.result)
+        throw new Error('장착과 전투 입력이 확인된 후보만 전투로 보낼 수 있습니다.');
+    const result = chosen.result;
+    const assembled = await account(assignedInventory(session.input, result));
+    if (!assembled) throw new Error('장비 배정을 다시 조립하지 못했습니다.');
+    const participants = draft.participants.map(slot => {
+        if (slot.team !== request.party.teamId) return slot;
+        const identity = chosen.party.find(row => row.actorId === slot.id);
+        const owner = session.result.characters.find(character => character.position ===
+            session.result.inventory?.characters.find(owner => owner.characterId === identity?.instanceId)?.position);
+        const row = assembled.characters.find(row => row.position === owner?.position);
+        const stats = result.stats[slot.id];
+        if (!row?.stats || row.contentId !== identity?.definitionId || !stats ||
+            Object.entries(stats).some(([field,value]) => row.stats?.[field] !== value))
+            throw new Error(slot.id + '의 재조립 결과가 평가와 다릅니다.');
+        const expected = result.evaluationInputs?.[slot.id];
+        const baseline = request.party.baselineInstances?.[slot.id];
+        const searched = request.party.slots.find(entry => entry.actorId === slot.id)?.candidates
+            .find(entry => entry.id === identity.candidateId);
+        if (!expected || (!searched && identity.instanceId !== baseline) ||
+            (searched && (searched.instanceId !== identity.instanceId || searched.definitionId !== identity.definitionId)))
+            throw new Error(slot.id + '의 평가 입력을 확인할 수 없습니다.');
+        const template = identity.instanceId === baseline ? slot : owner &&
+            withInitialConditions(ownedParticipant(owner,session.result.version,slot.team,true),slot,catalog);
+        if (!template || searched && generateFighter(template,catalog,false,draft.mode) !== searched.fighter)
+            throw new Error(slot.id + '의 원래 평가 입력이 바뀌었습니다.');
+        const built = withInitialConditions(ownedParticipant(row,assembled.version,slot.team,true),template,catalog);
+        const appliedUnit = {...built, levels:template.levels, missingImportedSkillSlots:template.missingImportedSkillSlots};
+        if (!sameEvaluationInput(appliedUnit, expected))
+            throw new Error(slot.id + '의 장비 효과·스킬 강화 또는 시작 상태가 평가와 다릅니다.');
+        return appliedUnit;
+    });
+    const after = {...draft,participants};
+    generateScenario(after,catalog);
+    return after;
+}
+
+export function JointAnalysis({ session, goal, documents, draft, catalog, busy, accountConsent, display, openAccount, updateDraft, loadContent, run, account, addBattle }: Props) {
     const [teamChoice, setTeam] = useState('');
     const team = draft.teams.includes(teamChoice) ? teamChoice : draft.teams[0];
     const allies = draft.participants.filter(actor => actor.team === team);
@@ -139,8 +179,8 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
         } catch (error) { setMessage((error as Error).message); }
         finally { setPending(false); }
     }
-    async function submit(event: FormEvent) {
-        event.preventDefault();
+    async function submit(event?: FormEvent) {
+        event?.preventDefault();
         if (!goal || !documents || !session || !catalog || blocked) return;
         invalidate();
         try {
@@ -176,6 +216,7 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
             const parsed = jointRequest.parse(mode === 'seed' ? { ...shared, mode, budget, seeds:parseSeeds(seeds || draft.seed) }
                 : { ...shared,mode,budget:{...budget,maxAttempts:integer(attempts,1,5000),maxSplits:integer(splits,0,1000)} });
             const request: Request = {...parsed,inventory:{files,version,overrides}};
+            if (!event) { addBattle?.(request,draft); return; }
             setPending(true);
             const response = await run(request);
             if (!response) throw new Error('통합 최적화 실행에 실패했습니다. Runtime 오류를 확인하세요.');
@@ -188,40 +229,10 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
     }
     async function apply() {
         if (!report || !chosen || chosen.loadoutStatus !== 'evaluatable' || !chosen.result || stale || undo || blocked || !catalog) return;
-        const result = chosen.result;
         setPending(true);
         setMessage('');
         try {
-            const assembled = await account(assignedInventory(report.session.input, result));
-            if (!assembled) throw new Error('장비 배정을 다시 조립하지 못했습니다.');
-            const participants = report.before.participants.map(slot => {
-                if (slot.team !== report.request.party.teamId) return slot;
-                const identity = chosen.party.find(row => row.actorId === slot.id);
-                const owner = ownerFor(identity?.instanceId);
-                const row = assembled.characters.find(row => row.position === owner?.position);
-                const stats = result.stats[slot.id];
-                if (!row?.stats || row.contentId !== identity?.definitionId || !stats ||
-                    Object.entries(stats).some(([field,value]) => row.stats?.[field] !== value))
-                    throw new Error(display.actor(slot.id) + '의 재조립 결과가 평가와 다릅니다.');
-                const expected = result.evaluationInputs?.[slot.id];
-                const baseline = report.request.party.baselineInstances?.[slot.id];
-                const searched = report.request.party.slots.find(entry => entry.actorId === slot.id)?.candidates
-                    .find(entry => entry.id === identity.candidateId);
-                if (!expected || (!searched && identity.instanceId !== baseline) ||
-                    (searched && (searched.instanceId !== identity.instanceId || searched.definitionId !== identity.definitionId)))
-                    throw new Error(display.actor(slot.id) + '의 평가 입력을 확인할 수 없습니다.');
-                const template = identity.instanceId === baseline ? slot : owner &&
-                    withInitialConditions(ownedParticipant(owner,report.session.result.version,slot.team,true),slot,catalog);
-                if (!template || searched && generateFighter(template,catalog,false,report.before.mode) !== searched.fighter)
-                    throw new Error(display.actor(slot.id) + '의 원래 평가 입력이 바뀌었습니다.');
-                const built = withInitialConditions(ownedParticipant(row,assembled.version,slot.team,true),template,catalog);
-                const appliedUnit = {...built, levels:template.levels, missingImportedSkillSlots:template.missingImportedSkillSlots};
-                if (!sameEvaluationInput(appliedUnit, expected))
-                    throw new Error(display.actor(slot.id) + '의 장비 효과·스킬 강화 또는 시작 상태가 평가와 다릅니다.');
-                return appliedUnit;
-            });
-            const after = {...report.before,participants};
-            generateScenario(after,catalog);
+            const after = await assembleJointCandidate(report.request,report.before,report.session,chosen,catalog,account);
             if (current.current.draft !== report.before || current.current.session !== report.session)
                 throw new Error('재조립 중 편성 또는 인벤토리가 바뀌었습니다. 다시 평가하세요.');
             updateDraft(after); setApplied({before:report.before,after});
@@ -297,7 +308,8 @@ export function JointAnalysis({ session, goal, documents, draft, catalog, busy, 
                         <label>최대 분기<input type="number" min="0" max="1000" value={splits} onChange={e=>configure(()=>setSplits(e.target.value))}/></label></>}
                 </details>
                 {!goal && <p>목표·제약은 위의 분석 설정을 사용합니다.</p>}
-                <Button type="submit" size="compact" disabled={!goal || !documents}>통합 최적화 실행</Button>
+                <Button type="submit" size="compact" disabled={!goal || !documents}>통합 최적화 실행</Button>{addBattle && <Button type="button" size="compact" disabled={!goal || !documents}
+                    onClick={() => void submit()}>현재 시나리오를 공동 배정에 추가</Button>}
             </fieldset>
         </form>
         {message && <p role="status">{message}</p>}

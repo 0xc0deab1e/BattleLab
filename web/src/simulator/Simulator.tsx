@@ -243,6 +243,10 @@ export function Simulator() {
                         const result = await store.query(request);
                         if (result?.kind === 'party_optimization') { setCurrentParty({ kind: 'party', result }); return result; }
                     }}
+                    optimizeMultiParty={async request => {
+                        const result = await store.query(request);
+                        return result?.kind === 'multi_party_optimization' ? result : undefined;
+                    }}
                     optimizeJoint={async request => {
                         const result = await store.query(request);
                         return result?.kind === 'joint_optimization' ? result : undefined;
