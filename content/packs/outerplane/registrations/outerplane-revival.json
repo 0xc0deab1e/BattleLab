@@ -20,7 +20,9 @@
       ],
       "baseline": "GV 1.11.801 공유 소생 (BT_REVIVAL 300‰, tooltip 31)",
       "scope": "보유자가 사망하면 최대 HP의 30%로 소생; 중복·소모 정책은 기존 계약 유지",
-      "limitations": [],
+      "limitations": [
+        "코드 리버스 단독 부여의 피해 소생만 사망 대체로 정산한다. 다른 제공 경로와 혼합 갱신은 기존 사망 반응으로 처리한다."
+      ],
       "omissions": [],
       "evidence": [
         {

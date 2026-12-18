@@ -208,6 +208,7 @@ module Dsl =
         | "element_advantage", [a;b] -> HasElementAdvantage(readRole statuses scoped a, readRole statuses scoped b)
         | "same_element", [a;b] -> SameElement(readRole statuses scoped a, readRole statuses scoped b)
         | "alive", [ who ] -> IsAlive(readRole statuses scoped who)
+        | "revival_prohibited", [ who ] -> RevivalIsProhibited(readRole statuses scoped who)
         | "is_break_active", [who] -> IsBreakActive(readRole statuses scoped who)
         | "event_status", [ id ] -> EventStatusIs(reference statuses id)
         | "event_status_expired", [ id ] -> EventStatusExpired(reference statuses id)
@@ -1057,11 +1058,13 @@ module Dsl =
                 EndsOnSourceDeath = arg n "ends_on_source_death" opts |> Option.map boolean |> Option.defaultValue false
                 LethalRecovery =
                     arg n "lethal_recovery" opts
-                    |> Option.map (fun value ->
-                        let fraction = ratio value
-                        if fraction.Numerator <= 0I || fraction.Numerator > fraction.Denominator then
-                            fail value "Lethal recovery must be greater than 0 and at most 100%"
-                        fraction)
+                    |> Option.map (function
+                        | Atom(_, "status_value") -> RecoveryFromStatusValue
+                        | value ->
+                            let fraction = ratio value
+                            if fraction.Numerator <= 0I || fraction.Numerator > fraction.Denominator then
+                                fail value "Lethal recovery must be greater than 0 and at most 100%"
+                            FixedRecovery fraction)
                 BlocksAction = arg n "blocks_action" opts |> Option.map boolean |> Option.defaultValue false
                 BlocksReactionSkills = arg n "blocks_reaction_skills" opts |> Option.map boolean |> Option.defaultValue false
                 SelectBasicSkillOnly = arg n "basic_skill_only" opts |> Option.map boolean |> Option.defaultValue false

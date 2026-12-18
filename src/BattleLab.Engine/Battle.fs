@@ -647,7 +647,13 @@ module Battle =
                         EffectiveStats.captureApplicationModifiers execution.State unit prior.Definition
                     | _ -> prior.ActiveApplicationModifiers
                 let refreshed =
+                    // Mixed grants use legacy settlement until this instance ends.
+                    let retainedValue =
+                        match definition.LethalRecovery with
+                        | Some RecoveryFromStatusValue when value.Numerator <= 0I -> Rational.ofInt 0
+                        | _ -> prior.Value
                     { prior with
+                        Value = retainedValue
                         ActiveApplicationModifiers = activeModifiers
                         Stacks = stacks
                         RemainingTurns = duration
@@ -1590,7 +1596,8 @@ module Battle =
                         |> StatusInstance.all
                         |> Seq.choose (fun status ->
                             status.Definition.LethalRecovery
-                            |> Option.filter (fun fraction -> fraction.Numerator > 0I)
+                            |> Option.map (function FixedRecovery fraction -> fraction | RecoveryFromStatusValue -> status.Value)
+                            |> Option.filter (fun fraction -> fraction.Numerator > 0I && fraction.Numerator <= fraction.Denominator)
                             |> Option.map (fun fraction -> status, fraction))
                         |> Seq.sortBy (fun (status, _) -> status.InstanceId)
                         |> Seq.tryHead

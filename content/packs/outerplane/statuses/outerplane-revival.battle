@@ -2,6 +2,7 @@
  (category buff)
  (duration owner_turn_start 1)
  (stacking refresh_duration)
+ (lethal_recovery status_value)
  (trigger revive-on-death death any unlimited
    (target owner)
    (kind death_reaction)

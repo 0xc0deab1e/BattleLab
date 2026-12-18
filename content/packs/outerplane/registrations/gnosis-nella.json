@@ -20,6 +20,7 @@
       "verification": "Tested",
       "sources": [
         "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
+        "https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/",
         "https://kr.outerpedia.com/characters/gnosis-nella",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json",
@@ -54,10 +55,10 @@
         },
         {
           "subject": "action-timed-death-passive",
-          "specification": "최후의 낙인은 입장·부활 시 기록하지만, PreDIE 적 전체 해제·침묵·속도 감소 묶음은 사망 이전 경계에서 실행할 수 없다.",
-          "missing": "최후의 낙인은 입장·부활 시 기록하지만, PreDIE 적 전체 해제·침묵·속도 감소 묶음은 사망 이전 경계에서 실행할 수 없다.",
+          "specification": "최후의 낙인은 확정 사망 때 발동하고 사망 대체 소생에서는 발동하지 않는다.",
+          "missing": "원본 PreDIE와 다른 반응의 정확한 정산 순서 및 기존 사망 반응 방식 소생과의 경계가 미확인이다.",
           "required": "action-timed-death-passive",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
+          "impact": "확인된 생사 경계에서 낙인 효과가 실행되며, 미확인 소생 상태가 남으면 낙인 발동을 보류한다.",
           "observation": "observations/gnosis-nella.md"
         },
         {
@@ -131,10 +132,15 @@
       "kind": "status",
       "name": "gnosis-nella-last-brand",
       "file": "statuses/gnosis-nella-last-brand.battle",
-      "dependencies": [],
+      "dependencies": [
+        "outerplane/outerplane-revival",
+        "outerplane/outerplane-silence",
+        "outerplane/outerplane-speed-down"
+      ],
       "implementation": "Implemented",
       "verification": "Tested",
       "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/",
         "https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/",
         "https://kr.outerpedia.com/characters/gnosis-nella",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json",

@@ -124,6 +124,7 @@
   <Compile Include="AnarkyGv801Tests.fs" />
   <Compile Include="OmegaNadjaGv801Tests.fs" />
   <Compile Include="GnosisViellaGv801Tests.fs" />
+  <Compile Include="GnosisNellaTests.fs" />
   <Compile Include="MonadIotaGv801Tests.fs" />
   <Compile Include="GnosisDomineGv801Tests.fs" />
   <Compile Include="RemainingIotaTests.fs" />

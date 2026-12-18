@@ -193,6 +193,10 @@ type StatusDotStats =
       Penetration: bigint
       Reduction: bigint }
 
+type LethalRecoveryPolicy =
+    | FixedRecovery of Rational
+    | RecoveryFromStatusValue
+
 type StatusPolicy =
     { Id: string
       Category: StatusCategory
@@ -208,7 +212,7 @@ type StatusPolicy =
       DurationTick: DurationTickPolicy
       EndsOnHolderDeath: bool
       EndsOnSourceDeath: bool
-      LethalRecovery: Rational option
+      LethalRecovery: LethalRecoveryPolicy option
       StackPolicy: StackPolicy
       Modifiers: Modifier list
       ModifierRefresh: ModifierRefreshPolicy

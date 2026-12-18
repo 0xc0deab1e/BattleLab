@@ -360,6 +360,7 @@ module EffectEvaluator =
             resolveUnit context left |> Result.bind (fun a ->
                 resolveUnit context right |> Result.map (fun b -> EffectiveStats.element a = EffectiveStats.element b))
         | IsAlive reference -> resolveUnit context reference |> Result.map (fun unit -> not unit.IsDead)
+        | RevivalIsProhibited reference -> resolveUnit context reference |> Result.map _.RevivalProhibited
         | IsBreakActive reference ->
             resolveUnit context reference |> Result.map (fun unit -> unit.IsBreakActive && not unit.IsDead && unit.Hp > 0)
         | BattleTypeIs(reference, kind) -> resolveUnit context reference |> Result.map (fun unit -> unit.BattleType = Some kind)

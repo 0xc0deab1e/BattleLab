@@ -5,6 +5,7 @@
 ## 원본과 검증 범위
 
 - https://annoucements.outerplane.major7.kr/2026/11/02/1103pne/
+- https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/
 - https://kr.outerpedia.com/characters/gnosis-nella
 - https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/characters.json
 - https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json
@@ -35,7 +36,7 @@
 ## 제외
 
 - **weakness-gauge-chain-backup**: WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.
-- **action-timed-death-passive**: 최후의 낙인은 입장·부활 시 기록한다. PreDIE 원본의 적 전체 해제·침묵·속도 감소 연결과 광역 효과 및 다른 반응의 정산 순서는 후속 작업이다.
+- **action-timed-death-passive**: 원본 PreDIE와 광역 피해·반응이 만나는 정확한 정산 순서 및 기존 사망 반응 방식 소생의 생사 경계는 미확인이다.
 - **growth-assembly**: 4·5성 효과 적중 비례 피해 증가의 계수 및 두 성장 단계의 합산 여부와 6성 조립 스탯 중복 취급이 불명확하여 성장 피해·HP 가산은 생략한다.
 - **effect-immunity-granularity**: B2/B3 강화 지속시간 단축은 원본의 단축 전용 판정 경계 대신 기존 강화 해제 판정을 공유한다.
 
@@ -45,8 +46,10 @@
 
 ## 최후의 낙인 생사 경계
 
-GV 1.11.801 상태 수명과 [#387](https://github.com/0xc0deab1e/BattleLab/issues/387)의 HP 0·확정 사망 구분을 합성 DSL 회귀 `deathMarkFollowsConfirmedDeathAcrossLethalRecoveryAndRevival`로 검증한다. 낙인이 있는 확정 사망은 1회, 사망을 대체하는 소생은 0회, 확정 사망에서 부활해 새 낙인을 얻은 뒤 다시 확정 사망하면 추가 1회가 기대값이다. [재현 테스트](../../../../tests/BattleLab.Dsl.Tests/Tests.fs)
+공식 2026년 5월 6일 패치 노트는 입장과 부활 때 낙인을 부여하고, 사망 시 적 전체의 강화 효과를 해제하고 침묵과 속도 감소를 2턴 부여하며, 소생 때는 발동하지 않는다고 명시한다. 모델은 [#514](https://github.com/0xc0deab1e/BattleLab/pull/514)의 확정 사망·대체 소생 경계를 사용한다. `Died`에서 인스턴스가 반응을 예약하고 사망으로 소모되며, 실제 `Revived`에서 새 인스턴스를 받는다. 효과 판정은 공통 해제·약화 판정을 사용한다. [공식 패치 노트](https://annoucements.outerplane.vagames.co.kr/2026/05/04/260506_update_kr/) · [낙인 정의](../statuses/gnosis-nella-last-brand.battle)
 
-후속 연결에서는 `gnosis-nella-last-brand`에 `death any unlimited`와 `(target owner)`를 선언한다. 사망 사건에서 해당 인스턴스를 관측한 뒤 `(ends_on_holder_death true)`가 상태를 종료한다. 예약된 효과가 상태 종료 뒤에도 실행되도록 `(requires_status false)`를, 보유자가 사망 중이거나 실행 전에 부활했어도 실행할 수 있도록 `(owner_life any)`와 `(eligibility any false false)`를 지정한다. 기존 `revival` 패시브가 실제 `Revived`에서 새 낙인을 부여한다. [상태 정의](../statuses/gnosis-nella-last-brand.battle) · [넬라 정의](../units/gnosis-nella.battle)
+데미우르고스 델타 S3의 `2000100_3_2` 부여만 피해 사망 대체에 연결한다. 공식 캐릭터 소개는 코드 리버스의 아군 전체 1턴 소생을, 효과 가이드는 해당 스킬의 HP 0 소생을, GV 1.11.801의 `BT_REVIVAL` 행은 복귀 HP 300‰를 뒷받침한다. [공식 캐릭터 소개](https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1908) · [HP 0 소생 가이드](https://games.mtlv.tech/outerplane/) · [GV 1.11.801](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json)
 
-사망을 대체하는 것으로 확인된 소생 콘텐츠는 `(lethal_recovery 비율)`을 사용해야 이 경계를 공유한다. 현재 공통 `outerplane-revival`은 `Died`를 받은 뒤 `revive`를 실행하므로 해당 경로의 전환은 근거 확인과 함께 후속 작업에 포함한다. 합성 재현은 인게임의 PreDIE 반응 순서나 광역 효과의 순서를 확정하지 않는다. [공통 소생 정의](../statuses/outerplane-revival.battle)
+일반 세이란 S2 B3(`2000023_u_3`)와 모나드 에바 S1 B3(`2000084_u_3_2`)의 원본은 타입과 회복률을 확인해 주지만, 각 소생 경로의 사망·낙인 사건과 직접 처치 또는 혼합 갱신의 선후를 보여주지 않는다. 해당 경로에는 기존 사망 반응을 사용한다. 미확인 소생이 가능한 동안은 낙인 발동을 보류한다. 부활 금지 확정 사망은 낙인이 발동한다. 후속 전환에는 스킬별 HP 0, 사망·처치 반응 발생 여부, 소생 및 낙인 관측과 혼합 갱신 사례가 필요하다. [공통 소생 정의](../statuses/outerplane-revival.battle)
+
+합성 전투에서 실제 넬라·델타·세이란 정의를 사용해 확정 사망 1회, 대체 소생 0회, 부활 뒤 새 낙인의 재사망 1회와 동일 광역의 혼합 생사 결과를 비교한다. 실제 게임의 PreDIE 반응 순서와 광역 효과 순서는 검증 범위 밖이다. [콘텐츠 회귀](../../../../tests/BattleLab.Dsl.Tests/GnosisNellaTests.fs) · [#387](https://github.com/0xc0deab1e/BattleLab/issues/387)

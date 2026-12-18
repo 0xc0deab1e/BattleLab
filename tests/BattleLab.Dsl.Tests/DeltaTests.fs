@@ -295,9 +295,10 @@ let s1AndEveryBurstStageUseTheSharedPublishedAttackCoefficient burstLevel =
     eq 1 (result.Events |> List.filter (function AttackHit _ -> true | _ -> false) |> List.length)
     eq true (result.Events |> List.exists (function DamageResolved _ -> true | _ -> false))
 [<Test>]
-let s3RevivesTheUnitThatHeldTheStatusWhenItDied () =
+let s3ReplacesOneDamageDeathBeforeTheStatusIsConsumed () =
     let result = batch (File.ReadAllText(Path.Combine(root, "scenarios/delta-revival.battle")))
-    eq 1 (result.Events |> List.filter (function Revived "delta" -> true | _ -> false) |> List.length)
+    eq [ Died "delta" ] (result.Events |> List.filter (function Died "delta" | Revived "delta" -> true | _ -> false))
+    eq 1 (result.Events |> List.sumBy (function StatusRemoved("delta", "outerplane-revival", _, Depleted) -> 1 | _ -> 0))
     eq true result.State.Units["delta"].IsDead
     eq 0 result.State.Units["delta"].Hp
     eq false (result.State.Units["delta"].Statuses.ContainsKey "outerplane-revival")

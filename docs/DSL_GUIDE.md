@@ -139,6 +139,8 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(lethal_recovery 30%)`는 피해로 HP가 0인 보유자를 사망 정산에서 최대 HP의 30%로 복귀시키는 상태 옵션이다. 비율은 0% 초과 100% 이하이며 내림 후 최소 1 HP를 적용한다. 복귀 시 가장 오래된 유효 인스턴스 하나를 `depleted`로 소비하며 `HpChanged`에 0에서 복귀 HP로의 변화를 기록한다. 확정 사망 횟수와 `death`·`revival` 트리거는 이 복귀로 발생하지 않는다. `block_revival` 피해에서는 상태를 소비하지 않고 사망을 확정한다. 직접 `(defeat CAUSE)`는 기존 확정 사망 경계를 따른다.
 
+`(lethal_recovery status_value)`는 부여 시 저장한 상태 값을 복귀 비율로 읽는다. 0% 초과 100% 이하인 값만 대체 소생을 활성화한다. 기본 `apply`의 값은 0이다. `refresh_duration`과 `add_stacks`에서 기본값으로 갱신하면 복귀 값을 0으로 되돌리며, 이미 값이 0인 인스턴스는 기간 갱신만으로 대체 소생이 되지 않는다. `(revival_prohibited ROLE)`은 현재 확정 사망의 부활 금지 여부를 읽는다.
+
 `(invert_buff BUFF DEBUFF [VALUE])`는 해제 가능한 가장 오래된 명시 ID의 Buff를 대응 Debuff로 바꾼다. 신규 Debuff의 부여자와 중첩은 일반 적용 정책을 따른다. 제거와 적용이 완료된 상태를 후속 반응이 읽으며 제거 이유는 `Inverted`다. 조건부 적용과 면역·저항이 필요하면 `(each chosen (attempt (status DEBUFF) ... (invert_buff BUFF DEBUFF)))`로 선언한다. 판정이 실패하면 원래 Buff가 유지된다. 적용할 반전 쌍은 DSL에서 지정한다.
 
 `(extend_debuffs TURNS)`와 `(shorten_buffs TURNS)`는 각각 유한 약화 효과와 유한 강화 효과의 잔여 기간을 변경한다. 버프 잔여 기간이 0에 도달하면 만료로 기록한다. 유지되는 인스턴스는 기존 부여자, 수치, 스택과 종료 조건을 보존한다.

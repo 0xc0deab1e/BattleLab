@@ -97,6 +97,7 @@ module EffectAst =
         | HasElementAdvantage of UnitReference * UnitReference
         | SameElement of UnitReference * UnitReference
         | IsAlive of UnitReference
+        | RevivalIsProhibited of UnitReference
         | IsBreakActive of UnitReference
         | HasStatus of UnitReference * statusId: string
         | SkillIs of skillId: string
@@ -164,7 +165,7 @@ module EffectAst =
         and private validCondition actionPolicy scoped = function
             | ActionKindIs _ | SkillIs _ -> actionPolicy
             | IsBreakActive role
-            | IsAlive role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
+            | IsAlive role | RevivalIsProhibited role | HasStatus(role,_) | BattleTypeIs(role,_) | HasCombatTag(role,_) | ElementIs(role,_) -> validRole actionPolicy scoped role
             | HasElementAdvantage(a,b) | SameElement(a,b) -> validRole actionPolicy scoped a && validRole actionPolicy scoped b
             | Compare(a,_,b) -> validValue actionPolicy scoped a && validValue actionPolicy scoped b
             | IsEmpty target -> validTarget actionPolicy scoped target

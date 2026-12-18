@@ -60,17 +60,17 @@
    (effect prelude (sequence))
    (effect recover (each allies
      (heal (* (stat actor max_hp) 20%))
-     (apply outerplane-revival)))
+     (apply outerplane-revival 30%)))
    (effect ether-boost
      (each (highest (where allies (not (battle_type target healer))) attack)
        (apply outerplane-ether-boost)))
    (level 2 (effect recover (each allies
      (heal (* (stat actor max_hp) 30%))
-     (apply outerplane-revival))))
+     (apply outerplane-revival 30%))))
    (level 3 (cooldown 4))
    (level 4 (effect recover (each allies
      (heal (* (stat actor max_hp) 40%))
-     (apply outerplane-revival))))
+     (apply outerplane-revival 30%))))
    (level 5 (effect extra-turn (targets self (extra_turn)))))
  (unlock (growth 4) code-purifier (trigger delta-resisted-ally effect_resisted any (per_turns all 1 1)
    (target ally) (targets self (gauge 40%p))))

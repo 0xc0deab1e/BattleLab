@@ -1,1 +1,10 @@
-(status gnosis-nella-last-brand (category unique) (duration permanent) (dispellable false) (stacking refresh_duration) (ends_on_holder_death true))
+(status gnosis-nella-last-brand
+ (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+ (ends_on_holder_death true)
+ (trigger final-brand death any unlimited
+   (target owner) (owner_life any) (eligibility any false false) (requires_status false)
+   (when (or (revival_prohibited owner) (not (has_status owner outerplane-revival))))
+   (each enemies
+     (attempt buff_dispel skip normal check (clear_buffs all))
+     (attempt outerplane-silence skip normal check (apply_for outerplane-silence 2))
+     (attempt outerplane-speed-down skip normal check (apply_for outerplane-speed-down 2)))))
