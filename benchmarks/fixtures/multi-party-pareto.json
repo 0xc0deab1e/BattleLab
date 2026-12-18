@@ -1,0 +1,10 @@
+{
+  "baselineCommit": "5260d2e9d9106b83ed2927f4000b98fe44235401",
+  "fixture": "web/scripts/verify-multi-party.mjs#multiPartyExample",
+  "cases": [
+    { "id": "original-sum" },
+    { "id": "north-weight-2", "weights": { "north": 2 } },
+    { "id": "south-success-probability", "objectives": { "south": { "kind": "success_probability" } } },
+    { "id": "north-budget-1", "maxCombinations": { "north": 1 } }
+  ]
+}

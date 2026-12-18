@@ -20,6 +20,8 @@
 
 Windows Node 24.12.0과 .NET 11 Release를 사용했다. 워밍업 한 번 후 탐색당 7개 표본과 모델·탐색 시간을 기록했다. 현재 JS 프로세스 최대 RSS는 누적 최대값이고 힙 차이는 GC에 영향을 받는다. 알고리즘별 총 할당 및 Native 자식 프로세스 메모리는 미측정이다. C14의 독립 전투와 고정된 유한 후보 집합에서만 증명이 성립한다. 순차 게이지 소비·충전과 미평가 전투의 비용 절감은 별도 문제다. [원시 결과](../benchmarks/results/c20-constrained-allocation.json)
 
+같은 두 전투에서 전투별 목적값의 비지배 대안과 합산 최선의 차이를 추가로 비교했다. [공동 배정의 종합 점수와 전투별 절충](RESEARCH_MULTI_PARTY_PARETO.md)
+
 ```powershell
 dotnet build src/BattleLab.Console -c Release
 node benchmarks/c20-constrained-allocation.mjs

@@ -1,0 +1,2716 @@
+{
+  "baselineCommit": "5260d2e9d9106b83ed2927f4000b98fe44235401",
+  "fixture": "web/scripts/verify-multi-party.mjs#multiPartyExample",
+  "cases": [
+    {
+      "id": "original-sum"
+    },
+    {
+      "id": "north-weight-2",
+      "weights": {
+        "north": 2
+      }
+    },
+    {
+      "id": "south-success-probability",
+      "objectives": {
+        "south": {
+          "kind": "success_probability"
+        }
+      }
+    },
+    {
+      "id": "north-budget-1",
+      "maxCombinations": {
+        "north": 1
+      }
+    }
+  ],
+  "experiments": [
+    {
+      "id": "original-sum",
+      "requestSha256": "7f26519f93359a585ecc822bd28de96ed24b0d2ed15dcdc5182ffc43ac4425ef",
+      "evidence": {
+        "kind": "multi_party_optimization",
+        "engine": "8024c6552dbea9ff4913ad82e02b359f.8c5914a45ec35477d6fb9e3fc919b924.63ef4bcbda51ac7dd6aedd11c44b05cb.44d52ca84e171cfa87155368853c7e43",
+        "goal": "sum",
+        "candidateAssignments": 16,
+        "visitedAssignments": 4,
+        "assignments": [
+          {
+            "index": 0,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 8,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          }
+        ],
+        "bestIndex": 3,
+        "isProvenOptimal": true,
+        "independentBest": {
+          "index": -1,
+          "status": "character_reuse",
+          "successfulBattles": 0,
+          "score": null,
+          "determinate": true,
+          "choices": [
+            {
+              "battleId": "north",
+              "candidateIndex": 1
+            },
+            {
+              "battleId": "south",
+              "candidateIndex": 1
+            }
+          ]
+        },
+        "battles": [
+          {
+            "id": "north",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "176",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "141",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "173",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "176",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "141",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "173",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "analysis": {
+        "compatible": 4,
+        "conflicts": {
+          "character_reuse": 8,
+          "equipment_reuse": 4
+        },
+        "unresolved": [],
+        "rows": [
+          {
+            "index": 3,
+            "vector": [
+              {
+                "numerator": "144",
+                "denominator": "1"
+              },
+              {
+                "numerator": "173",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 6,
+            "vector": [
+              {
+                "numerator": "176",
+                "denominator": "1"
+              },
+              {
+                "numerator": "141",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 9,
+            "vector": [
+              {
+                "numerator": "141",
+                "denominator": "1"
+              },
+              {
+                "numerator": "176",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 12,
+            "vector": [
+              {
+                "numerator": "173",
+                "denominator": "1"
+              },
+              {
+                "numerator": "144",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          }
+        ],
+        "frontier": [
+          3,
+          6,
+          9,
+          12
+        ],
+        "scope": "complete_fixture",
+        "scalarTies": [
+          3,
+          6,
+          9,
+          12
+        ],
+        "certifiedScalarBest": 3,
+        "distinctTradeoffs": [
+          6,
+          9,
+          12
+        ],
+        "belowScalarOptimum": []
+      }
+    },
+    {
+      "id": "north-weight-2",
+      "requestSha256": "bd25b6883517b4e3e3e43296150c1ddd864aeea4e628c689a5e80520bd6d26f4",
+      "evidence": {
+        "kind": "multi_party_optimization",
+        "engine": "8024c6552dbea9ff4913ad82e02b359f.8c5914a45ec35477d6fb9e3fc919b924.63ef4bcbda51ac7dd6aedd11c44b05cb.44d52ca84e171cfa87155368853c7e43",
+        "goal": "sum",
+        "candidateAssignments": 16,
+        "visitedAssignments": 4,
+        "assignments": [
+          {
+            "index": 0,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "461",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "493",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 8,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "458",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "490",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          }
+        ],
+        "bestIndex": 6,
+        "isProvenOptimal": true,
+        "independentBest": {
+          "index": -1,
+          "status": "character_reuse",
+          "successfulBattles": 0,
+          "score": null,
+          "determinate": true,
+          "choices": [
+            {
+              "battleId": "north",
+              "candidateIndex": 1
+            },
+            {
+              "battleId": "south",
+              "candidateIndex": 1
+            }
+          ]
+        },
+        "battles": [
+          {
+            "id": "north",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "176",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "141",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "173",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "176",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "141",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "173",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "analysis": {
+        "compatible": 4,
+        "conflicts": {
+          "character_reuse": 8,
+          "equipment_reuse": 4
+        },
+        "unresolved": [],
+        "rows": [
+          {
+            "index": 3,
+            "vector": [
+              {
+                "numerator": "144",
+                "denominator": "1"
+              },
+              {
+                "numerator": "173",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "461",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 6,
+            "vector": [
+              {
+                "numerator": "176",
+                "denominator": "1"
+              },
+              {
+                "numerator": "141",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "493",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 9,
+            "vector": [
+              {
+                "numerator": "141",
+                "denominator": "1"
+              },
+              {
+                "numerator": "176",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "458",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 12,
+            "vector": [
+              {
+                "numerator": "173",
+                "denominator": "1"
+              },
+              {
+                "numerator": "144",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "490",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          }
+        ],
+        "frontier": [
+          3,
+          6,
+          9,
+          12
+        ],
+        "scope": "complete_fixture",
+        "scalarTies": [
+          6
+        ],
+        "certifiedScalarBest": 6,
+        "distinctTradeoffs": [
+          3,
+          9,
+          12
+        ],
+        "belowScalarOptimum": [
+          3,
+          9,
+          12
+        ]
+      }
+    },
+    {
+      "id": "south-success-probability",
+      "requestSha256": "9af951646e4a8d7fa49d97789cc05a120bfff9e1bc79dbf4633d78f3a7908b2e",
+      "evidence": {
+        "kind": "multi_party_optimization",
+        "engine": "8024c6552dbea9ff4913ad82e02b359f.8c5914a45ec35477d6fb9e3fc919b924.63ef4bcbda51ac7dd6aedd11c44b05cb.44d52ca84e171cfa87155368853c7e43",
+        "goal": "sum",
+        "candidateAssignments": 16,
+        "visitedAssignments": 4,
+        "assignments": [
+          {
+            "index": 0,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "145",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "177",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 8,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "142",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "174",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          }
+        ],
+        "bestIndex": 6,
+        "isProvenOptimal": true,
+        "independentBest": {
+          "index": -1,
+          "status": "character_reuse",
+          "successfulBattles": 0,
+          "score": null,
+          "determinate": true,
+          "choices": [
+            {
+              "battleId": "north",
+              "candidateIndex": 1
+            },
+            {
+              "battleId": "south",
+              "candidateIndex": 0
+            }
+          ]
+        },
+        "battles": [
+          {
+            "id": "north",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "176",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "141",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "173",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "1",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "1",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "1",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "1",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "analysis": {
+        "compatible": 4,
+        "conflicts": {
+          "character_reuse": 8,
+          "equipment_reuse": 4
+        },
+        "unresolved": [],
+        "rows": [
+          {
+            "index": 3,
+            "vector": [
+              {
+                "numerator": "144",
+                "denominator": "1"
+              },
+              {
+                "numerator": "1",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "145",
+              "denominator": "1"
+            },
+            "dominators": [
+              6,
+              12
+            ],
+            "equalVectors": []
+          },
+          {
+            "index": 6,
+            "vector": [
+              {
+                "numerator": "176",
+                "denominator": "1"
+              },
+              {
+                "numerator": "1",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "177",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          },
+          {
+            "index": 9,
+            "vector": [
+              {
+                "numerator": "141",
+                "denominator": "1"
+              },
+              {
+                "numerator": "1",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "142",
+              "denominator": "1"
+            },
+            "dominators": [
+              3,
+              6,
+              12
+            ],
+            "equalVectors": []
+          },
+          {
+            "index": 12,
+            "vector": [
+              {
+                "numerator": "173",
+                "denominator": "1"
+              },
+              {
+                "numerator": "1",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "174",
+              "denominator": "1"
+            },
+            "dominators": [
+              6
+            ],
+            "equalVectors": []
+          }
+        ],
+        "frontier": [
+          6
+        ],
+        "scope": "complete_fixture",
+        "scalarTies": [
+          6
+        ],
+        "certifiedScalarBest": 6,
+        "distinctTradeoffs": [],
+        "belowScalarOptimum": []
+      }
+    },
+    {
+      "id": "north-budget-1",
+      "requestSha256": "5f67bcfd6d37013d9d211f35419f92f8f5a0f43a295f8bc176bc3ca4020f9ba9",
+      "evidence": {
+        "kind": "multi_party_optimization",
+        "engine": "8024c6552dbea9ff4913ad82e02b359f.8c5914a45ec35477d6fb9e3fc919b924.63ef4bcbda51ac7dd6aedd11c44b05cb.44d52ca84e171cfa87155368853c7e43",
+        "goal": "sum",
+        "candidateAssignments": 16,
+        "visitedAssignments": 4,
+        "assignments": [
+          {
+            "index": 0,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "status": "scored",
+            "successfulBattles": 2,
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 0
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "status": "unexplored_battle",
+            "successfulBattles": 1,
+            "score": null,
+            "determinate": false,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 1
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 8,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "status": "unexplored_battle",
+            "successfulBattles": 1,
+            "score": null,
+            "determinate": false,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 2
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "status": "unexplored_battle",
+            "successfulBattles": 1,
+            "score": null,
+            "determinate": false,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 0
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "status": "equipment_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 1
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 2
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "status": "character_reuse",
+            "successfulBattles": 0,
+            "score": null,
+            "determinate": true,
+            "choices": [
+              {
+                "battleId": "north",
+                "candidateIndex": 3
+              },
+              {
+                "battleId": "south",
+                "candidateIndex": 3
+              }
+            ]
+          }
+        ],
+        "bestIndex": 3,
+        "isProvenOptimal": false,
+        "independentBest": {
+          "index": -1,
+          "status": "character_reuse",
+          "successfulBattles": 0,
+          "score": null,
+          "determinate": true,
+          "choices": [
+            {
+              "battleId": "north",
+              "candidateIndex": 0
+            },
+            {
+              "battleId": "south",
+              "candidateIndex": 1
+            }
+          ]
+        },
+        "battles": [
+          {
+            "id": "north",
+            "evaluations": 1,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ]
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ]
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "south",
+            "evaluations": 4,
+            "candidates": [
+              {
+                "index": 0,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "144",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "111",
+                    "candidateId": "111"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "176",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "301",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "141",
+                    "denominator": "1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "party": [
+                  {
+                    "actorId": "santa",
+                    "teamId": "blue",
+                    "definitionId": "santa-sweetheart-luna",
+                    "instanceId": "101",
+                    "candidateId": "101"
+                  },
+                  {
+                    "actorId": "foe",
+                    "teamId": "red",
+                    "definitionId": "reserve",
+                    "instanceId": null,
+                    "candidateId": null
+                  }
+                ],
+                "equippedItemIds": [
+                  "302",
+                  "303",
+                  "304",
+                  "305"
+                ],
+                "loadoutStatus": "evaluatable",
+                "determinate": true,
+                "result": {
+                  "verdict": "success",
+                  "objective": {
+                    "numerator": "173",
+                    "denominator": "1"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "analysis": {
+        "compatible": 4,
+        "conflicts": {
+          "character_reuse": 8,
+          "equipment_reuse": 4
+        },
+        "unresolved": [
+          6,
+          9,
+          12
+        ],
+        "rows": [
+          {
+            "index": 3,
+            "vector": [
+              {
+                "numerator": "144",
+                "denominator": "1"
+              },
+              {
+                "numerator": "173",
+                "denominator": "1"
+              }
+            ],
+            "score": {
+              "numerator": "317",
+              "denominator": "1"
+            },
+            "dominators": [],
+            "equalVectors": []
+          }
+        ],
+        "frontier": [
+          3
+        ],
+        "scope": "evaluated_only",
+        "scalarTies": [
+          3
+        ],
+        "certifiedScalarBest": 3,
+        "distinctTradeoffs": [],
+        "belowScalarOptimum": []
+      }
+    }
+  ]
+}
