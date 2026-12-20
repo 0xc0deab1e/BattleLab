@@ -15,7 +15,8 @@
         "outerplane/delta-retaliation",
         "outerplane/delta-team-def-four",
         "outerplane/delta-team-def-six",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/delta-ee"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -53,10 +54,10 @@
           "observation": "observations/delta.md"
         },
         {
-          "subject": "action-kind-conditional-damage",
-          "specification": "장비 +10의 반격 피해 +50%는 같은 기본기의 직접/반격/협공 피해를 분리하는 현재 행동 종류 기반 피해 조건이 없어 생략했다. 기본 장비 WG 피해도 미지원이다.",
-          "missing": "장비 +10의 반격 피해 +50%는 같은 기본기의 직접/반격/협공 피해를 분리하는 현재 행동 종류 기반 피해 조건이 없어 생략했다. 기본 장비 WG 피해도 미지원이다.",
-          "required": "action-kind-conditional-damage",
+          "subject": "counter-wg-rounding",
+          "specification": "글레이프니르 기본 효과: 반격의 WG 피해 +50%.",
+          "missing": "홀수 WG 정수화와 다른 WG 보정과의 합성 순서가 미확인이므로 기본 장비 WG 증가를 적용하지 않습니다.",
+          "required": "counter-wg-rounding",
           "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
           "observation": "observations/delta.md"
         }
@@ -75,6 +76,34 @@
         ],
         "released": "2025-02-25"
       }
+    },
+    {
+      "id": "delta-ee",
+      "kind": "equipment",
+      "name": "글레이프니르",
+      "file": "equipment/delta-ee.battle",
+      "dependencies": [],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/equipment/gleipnir",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801",
+      "scope": "장착한 일반 델타의 +10 실제 반격 피해 +50%.",
+      "observations": [
+        "observations/delta.md"
+      ],
+      "evidence": [
+        {
+          "rule": "+10 강화: 반격 피해 +50%",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "기본 장비의 반격 WG +50%는 미산정. 홀수 WG 정수화와 다른 WG 보정과의 합성 순서 미확인."
+      ],
+      "omissions": []
     },
     {
       "id": "delta-retaliation",
