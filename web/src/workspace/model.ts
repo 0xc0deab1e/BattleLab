@@ -24,6 +24,7 @@ const holder = z.object({ documents: documentListSchema, seed: z.string().regex(
 const batchRun = holder.extend({ kind: z.literal('batch'), snapshot: snapshotSchema });
 const run = z.discriminatedUnion('kind', [batchRun, holder.extend({ kind: z.literal('kifu'), record: kifuSchema })]);
 const comparison = z.object({ kind: z.literal('comparison'), runs: z.tuple([run, run]),
+    basis: z.literal('growth_and_plan').optional(),
     goal: analyzeConditionsSchema.optional(), verdicts: z.tuple([analysisConditionsResult.nullish(), analysisConditionsResult.nullish()]).optional() });
 const payload = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('lineup'), draft: draftSchema.optional(), documents: documentListSchema }),
@@ -138,7 +139,7 @@ export function imported(value: unknown, documents: Document[]): { payload: Payl
         const selected = z.tuple([run, run]).parse(source.runs);
         const goal = result.goals ? analyzeConditionsSchema.parse({ op: 'analyze_conditions', mode: 'seed',
             documents: selected[0].documents, goals: result.goals, constraints: result.constraints, horizon: { maxDepth: 0 } }) : undefined;
-        return { payload: safePayload({ kind: 'comparison', runs: selected, goal, verdicts: result.verdicts }) };
+        return { payload: safePayload({ kind: 'comparison', runs: selected, basis: source.basis, goal, verdicts: result.verdicts }) };
     }
     if (source.format === 'battlelab-gear-optimization' || source.format === 'battlelab-party-optimization') supportedVersion(source);
     // Never persist the supplied request copy with a result. A5's validated response input omits inventory.

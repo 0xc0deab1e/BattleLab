@@ -118,6 +118,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
     const [show, setShow] = useState(false);
     const [problem, setProblem] = useState('');
     const [pending, setPending] = useState(false);
+    const [basis, setBasis] = useState<Comparison['basis']>();
     const [goal, setGoal] = useState<GoalRequest>();
     const [verdicts, setVerdicts] = useState<[GoalResult | undefined, GoalResult | undefined]>();
     const [left, right] = runs;
@@ -126,12 +127,13 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
         if (!savedComparison) return;
         setRuns(savedComparison.runs);
         setGoal(savedComparison.goal);
+        setBasis(savedComparison.basis);
         setVerdicts(savedComparison.verdicts?.map(item => item ?? undefined) as typeof verdicts);
         setGroup(undefined); setLimit(20); setShow(true); setProblem('');
     }, [savedComparison]);
     useEffect(() => {
-        captureComparison?.(left && right ? { kind: 'comparison', runs: [left, right], goal, verdicts } : undefined);
-    }, [left, right, goal, verdicts, captureComparison]);
+        captureComparison?.(left && right ? { kind: 'comparison', runs: [left, right], basis, goal, verdicts } : undefined);
+    }, [left, right, basis, goal, verdicts, captureComparison]);
     const active = group !== undefined ? result?.groups[group] : undefined;
     const boundary = active?.events.find(row => row.changed) ?? active?.events[0];
     const aBoundary = left && near(left, boundary?.left?.index);
@@ -156,7 +158,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
                 else setProblem('입장 상태를 다시 계산하지 못했습니다. 사건과 종료 상태만 비교합니다.');
             }
             setRuns(previous => slot === 0 ? [run, previous[1]] : [previous[0], run]);
-            setGroup(undefined); setLimit(20); setVerdicts(undefined);
+            setGroup(undefined); setLimit(20); setBasis(undefined); setVerdicts(undefined);
         } finally { setPending(false); }
     }
     async function importGoal(event: ChangeEvent<HTMLInputElement>) {
@@ -184,7 +186,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
     }
     function save() {
         if (!result) return;
-        const blob = new Blob([JSON.stringify({ format: 'battlelab-run-comparison', version: 1, runs, comparison: result,
+        const blob = new Blob([JSON.stringify({ format: 'battlelab-run-comparison', version: 1, runs, comparison: result, basis,
             goal: goal ? { goals: goal.goals, constraints: goal.constraints, verdicts } : undefined }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -213,6 +215,7 @@ export function RunComparison({ record, path, snapshot, busy, entry, analyze, op
             })}</div>
             {problem && <p role="alert">{problem}</p>}
             {result && left && right && <>
+                {basis === 'growth_and_plan' && <p role="note">성장·장비와 행동 계획을 함께 바꾼 비교입니다.</p>}
                 <p>표시된 차이는 기록에서 관찰한 분기이며 실패 원인을 확정하지 않습니다. 기보의 쿨타임·스택·게이지 등은 양쪽에서 확보한 체크포인트로 비교합니다.
                     일괄 실행에는 중간 상태 스냅샷이 없으므로 중간 수치는 사건 값이 있는 만큼만 확인할 수 있습니다.</p>
                 {result.approximate && <p role="note">긴 기록은 근거리에서 같은 사건을 맞췄습니다. 여러 최적 정렬 중 하나를 증명하지 않습니다.</p>}

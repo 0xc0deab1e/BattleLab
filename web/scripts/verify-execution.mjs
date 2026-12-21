@@ -8,6 +8,7 @@ import { verifyAssembledCards } from './verify-assembled-cards.mjs';
 import { verifyExecutionLocationUi } from './verify-execution-location-ui.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
+import { verifyGrowthBattleUi } from './verify-growth-battle.mjs';
 import { browserHost } from './execution-hosts.mjs';
 import { jointExample } from './verify-joint.mjs';
 import { multiPartyExample } from './verify-multi-party.mjs';
@@ -116,6 +117,7 @@ try {
     });
     await verifyAssembledCards(browser, host.resolvedUrls.local[0]);
     await verifyExecutionLocationUi(browser, host.resolvedUrls.local[0]);
+    await verifyGrowthBattleUi(browser, host.resolvedUrls.local[0]);
     await verifyTrainingUi(browser, host.resolvedUrls.local[0]);
     await verifyTrainingUi(browser, host.resolvedUrls.local[0], 'server');
     await verifyPartyUi(browser, host.resolvedUrls.local[0], input => native.request(input));
