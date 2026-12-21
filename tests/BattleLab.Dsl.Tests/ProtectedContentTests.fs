@@ -104,3 +104,30 @@ let coreFusionEternalS3StillHitsExactlyTwoChosenEnemies geared expectedAp =
     eq expectedAp result.State.Units["b"].ActionPoints
     eq 0 result.State.Units["c"].ActionPoints
     eq expectedAp result.State.Units["d"].ActionPoints
+
+[<TestCase("", 7)>]
+[<TestCase("(equipment (gnosis-beth-ee (enhancement 9)))", 7)>]
+[<TestCase("(equipment (gnosis-beth-ee (enhancement 10)))", 0)>]
+[<TestCase("(equipment gnosis-beth-ee-plus10)", 0)>]
+let gnosisBethRegisteredS3SuppressesAllThreeResponsesOnlyAtPlusTen equipment expectedResponseAp =
+    use registration = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"registrations/gnosis-beth.json")))
+    let entry = registration.RootElement.GetProperty("entries").EnumerateArray() |> Seq.find (fun row -> row.GetProperty("id").GetString() = "gnosis-beth")
+    let files =
+        [ yield entry.GetProperty("file").GetString()
+          for dep in entry.GetProperty("dependencies").EnumerateArray() do
+              yield "statuses/" + dep.GetString().Split('/')[1] + ".battle"
+          // The generic observer fixture uses this immunity, not Beth's registration.
+          yield "statuses/monad-iota-golden-curse.battle" ]
+        |> List.distinct
+        |> List.map (fun path -> load (Path.Combine(root,path)))
+    let source = $"""
+      {foe}
+      (scenario (seed 17) (max_turns 1)
+        (fighter a gnosis-beth blue (gauge 100) (levels (blood-punishment 5)) {equipment})
+        (fighter b observer red)
+        (act a blood-punishment))"""
+    let result = Dsl.loadMany (files @ ["gnosis-beth-response-policy.battle",source]) |> ok |> Scenario.run |> ok
+    eq ["b"] (verifyArea "blood-punishment" true result)
+    eq true ((hits result |> List.sum) > 0)
+    // The ordinary area observer contributes 8 AP, counter 1, revenge 2 and swift response 4.
+    eq (8 + expectedResponseAp) result.State.Units["b"].ActionPoints

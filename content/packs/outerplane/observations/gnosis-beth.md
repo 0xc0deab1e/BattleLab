@@ -42,4 +42,4 @@
 
 ## 정량 타격의 반응 억제 후속
 
-전용장비 +10에서 S3 정량 타격에 반격·복수·신속 대응 억제를 적용한다. 기본 장비의 기존 효과는 유지한다. [GV1.11.801 원본](https://github.com/Sevih/outerpedia/tree/44ddcafa295d97314524c1616aa380a490c68da6/data/generated), [BattleLab 피해 정책](../../../../docs/DSL_GUIDE.md). 합성 전투에서 검증했으며 인게임 정산 경계는 미확인이다.
+전용장비 +10에서 S3 정량 타격에 반격·복수·신속 대응 억제를 적용한다. 기본 장비의 기존 효과는 유지한다. [GV1.11.801 원본](https://github.com/Sevih/outerpedia/tree/44ddcafa295d97314524c1616aa380a490c68da6/data/generated), [BattleLab 피해 정책](../../../../docs/DSL_GUIDE.md). 등록된 정의에서 미장착·+9는 세 반응을 모두 허용하고, 강화 단계 +10 및 기존 +10 별칭은 세 반응을 모두 막는다. 합성 전투에서 검증했으며 인게임 정산 경계와 S2 은신 대상 지정은 별도다.

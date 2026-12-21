@@ -37,6 +37,10 @@
         {
           "rule": "고정 원본의 기술 단계·상태·장비·초월 및 Outerpedia 명세 대조",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "은신 상태에서 S3으로 처치하면 기존 부활 금지 정책이 소생과 사망 후 부활을 차단한다.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -48,14 +52,6 @@
           "specification": "은신 자체의 타겟팅/피격 규칙",
           "missing": "은신 상태를 S1 피해 조건의 표지로만 사용합니다.",
           "required": "stealth-targeting",
-          "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
-          "observation": "observations/fatal.md"
-        },
-        {
-          "subject": "은신 상태 S3 처치 소생·부활 금지",
-          "specification": "은신 상태 S3 처치 소생·부활 금지",
-          "missing": "현재 부활 차단 정책은 기술/버스트 전체에 정적으로만 걸 수 있습니다.",
-          "required": "conditional-revival-block",
           "impact": "시뮬레이션에서 이 경계는 재현하지 않습니다.",
           "observation": "observations/fatal.md"
         },
