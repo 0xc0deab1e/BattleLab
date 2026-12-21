@@ -50,3 +50,38 @@ let alliedDebuffQueuesNonselectableCleanseAndMaxRankHealBlock () =
     let block = result.State.Units["e"].Statuses["outerplane-heal-block"].Head
     // The triggering enemy consumes its own current turn after the pre-settlement reaction.
     eq (Some 2) block.RemainingTurns
+
+[<TestCase(1, false, false)>]
+[<TestCase(3, false, false)>]
+[<TestCase(5, false, false)>]
+[<TestCase(5, true, false)>]
+[<TestCase(5, true, true)>]
+let waterspoutStealsOnlyWhenItStartedAgainstOneEnemy level multiple killOther =
+    let other =
+        if multiple then
+            let hp = if killOther then 1 else 100000
+            $"(fighter q warded red (max_hp {hp}))"
+        else ""
+    let result = run $"""
+      (status first-boon (category buff) (duration owner_turn_end 3))
+      (status second-boon (category buff) (duration owner_turn_end 4))
+      (status anchored-boon (category buff) (dispellable false))
+      (unit warded (stats (speed 1) (max_hp 100000))
+        (passive (trigger setup entered_battle owner 1
+          (each self (apply first-boon) (apply second-boon) (apply anchored-boon))))
+        (skill wait))
+      (scenario (seed 7) (max_turns 1)
+        (fighter a edelweiss blue (gauge 100) (attack 500) (critical_rate 0%%) (levels (ninja-waterspout {level})))
+        (fighter e warded red) {other}
+        (act a ninja-waterspout))"""
+    let moved = result.Events |> List.indexed |> List.choose (function
+        | i, StatusRemoved("e", id, _, Transferred) -> Some (i, id)
+        | _ -> None)
+    eq (if multiple then [] else ["first-boon"; "second-boon"]) (List.map snd moved)
+    eq true (result.State.Units["e"].Statuses.ContainsKey "anchored-boon")
+    if killOther then eq true result.State.Units["q"].IsDead
+    if not multiple then
+        let hit = result.Events |> List.findIndex (function
+            | DamageResolved row when row.Context.SourceId = "a" -> true
+            | _ -> false)
+        eq true (moved |> List.forall (fun (i, _) -> hit < i))

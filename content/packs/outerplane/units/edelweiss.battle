@@ -43,6 +43,10 @@
    (cooldown 5)
    (effect single-pierce (when (= (target_count enemies) 1) (targets self (apply edelweiss-single-pierce-low))))
    (effect damage (targets enemies (integer_damage 980 roll (hit 143 7 reuse) (stat_rate (stat actor max_hp) 30) (damage_rate (* 500 (- 1 (hp_ratio actor)))))))
+   ; The existing pierce marker records a single target before damage. Do not re-count after an AoE KO.
+   (effect steal (when (or (has_status actor edelweiss-single-pierce-low)
+                           (or (has_status actor edelweiss-single-pierce-3) (has_status actor edelweiss-single-pierce-5)))
+     (each enemies (attempt buff_steal 100% normal check (steal_all_buffs)))))
    (effect remove-pierce (targets self (force_remove edelweiss-single-pierce-low)))
    (level 2 (effect damage (targets enemies (integer_damage 1080 roll (hit 143 7 reuse) (stat_rate (stat actor max_hp) 30) (damage_rate (* 500 (- 1 (hp_ratio actor))))))) (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (effect single-pierce (when (= (target_count enemies) 1) (targets self (apply edelweiss-single-pierce-3)))) (effect remove-pierce (targets self (force_remove edelweiss-single-pierce-3))))
