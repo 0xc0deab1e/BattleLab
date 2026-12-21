@@ -598,10 +598,17 @@ module Scenario =
                     match invalidPool with
                     | Some message -> Error message
                     | None ->
+                        let characterBaseSpeed id (unit: BattleUnit) =
+                            let configured = units[id]
+                            if configured.Input.AssembledStats then
+                                configured.Definition.Defaults |> Option.map (fun stats -> Rational.ofDecimal stats.Speed)
+                                |> Option.defaultValue (Rational.ofInt 0)
+                            else unit.Speed
                         let updated =
                             state.Units |> Map.map (fun id unit ->
                                 { unit with
                                     Hp = hp[id]; ActionPoints = ap[id]; MaxActionPoints = maxAp[id]
+                                    CharacterBaseSpeed = characterBaseSpeed id unit
                                     WeaknessGauge = units[id].Input.InitialWeaknessGauge
                                     UltimateSkill = units[id].UltimateSkill
                                     CombatTags = units[id].Definition.CombatTags })

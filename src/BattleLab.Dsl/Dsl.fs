@@ -1000,7 +1000,9 @@ module Dsl =
                         if (atom amount).EndsWith("%") then fail amount "Flat modifiers require stat units"
                         Flat(ratio amount)
                     | "rate" -> Rate(ratio amount)
-                    | _ -> fail mode "Expected flat or rate"
+                    | "lost_hp_base_speed_rate" when key = SpeedStat && atom timing = "dynamic" ->
+                        LostHpBaseSpeedRate(ratio amount)
+                    | _ -> fail mode "Expected flat, rate, or dynamic lost_hp_base_speed_rate for speed"
                 let condition =
                     match atom predicate with
                     | "always" -> Always | "living_other_ally" -> HasLivingOtherAlly
