@@ -23,6 +23,7 @@
         "outerplane/outerplane-debuff-immunity",
         "outerplane/viella-growth-speed",
         "outerplane/laine-poison",
+        "outerplane/gnosis-viella-acid-poison",
         "outerplane/viella-barrier",
         "outerplane/outerplane-chain-transcendent-wg",
         "outerplane/outerplane-chain-find-weakness-formula",
@@ -61,7 +62,7 @@
       ],
       "limitations": [
         "Find Weakness 피해율 보정은 상태 보유자의 정수 피해 요청에만 적용되며 고정 피해·DoT 등에는 적용되지 않습니다.",
-        "실제 게임과 대조하지 않았다. 조건 협공은 등록된 일반 중독 상태를 인식한다."
+        "실제 게임과 대조하지 않았다. S1 조건 협공에만 일반 중독과 그노시스 비엘라의 산성독을 인정한다(#525 개발 가설)."
       ],
       "omissions": [
         {
