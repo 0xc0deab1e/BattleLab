@@ -126,3 +126,72 @@ let publishedDamageSlot1 (level:int) (tier:int) (damage:int) =
       (act actor last-warning {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("", 200, 0, 1000)>]
+[<TestCase("(equipment primine-ee)", 0, 0, 1000)>]
+[<TestCase("(equipment primine-ee)", 200, 1, 1300)>]
+[<TestCase("(equipment primine-ee)", 200, 200, 1000)>]
+[<TestCase("(equipment (primine-ee (enhancement 10)))", 200, 1, 1300)>]
+[<TestCase("(equipment primine-ee-plus10)", 200, 1, 1300)>]
+[<TestCase("(equipment (primine-ee (enhancement 10)) primine-ee-plus10)", 200, 1, 1300)>]
+let leteChecksActualShieldOnTheAttacker gear shield chip expected =
+    let setup =
+        if shield > 0 then $"(passive (trigger ward entered_battle owner 1 (targets self (apply test-ward {shield}))))"
+        else ""
+    let result = run $"""
+    (status test-ward (category buff) (duration owner_turn_end 3) (interceptor incoming 10 (shield)))
+    (unit striker (stats (speed 1) (attack 1000) (max_hp 5000))
+      (skill hit (input_targets enemies 1) (effect damage (targets chosen (integer_damage 1000 normal))))
+      {setup})
+    (unit enemy (stats (speed 1) (max_hp 10000))
+      (skill chip (input_targets enemies 1) (effect damage (targets chosen (damage {chip})))))
+    (scenario (seed 17) (max_turns 2)
+      (fighter p primine blue (growth 3) {gear})
+      (fighter a striker blue (gauge 100))
+      (fighter e enemy red (gauge 120))
+      (act e chip a) (act a hit e))"""
+    eq (10000 - expected) result.State.Units["e"].Hp
+
+[<TestCase("", 860, 1000)>]
+[<TestCase("(equipment primine-ee)", 1118, 1300)>]
+[<TestCase("(equipment (primine-ee (enhancement 10)) primine-ee-plus10)", 1118, 1300)>]
+let leteCoversTheWearerAndHerActualAssist gear ownDamage assistDamage =
+    let result = run $"""
+    (status team-ward (category buff) (duration owner_turn_end 3) (interceptor incoming 10 (shield)))
+    (unit helper (stats (speed 1) (attack 1000) (max_hp 8000))
+      (skill hit (slot 1) (input_targets enemies 1)
+        (effect damage (targets chosen (integer_damage 1000 normal))))
+      (passive (trigger ward entered_battle owner 1 (targets allies (apply team-ward 200)))))
+    (unit enemy (stats (speed 1) (max_hp 8000)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter p primine blue (growth 3) (gauge 100) (attack 1000) (critical_rate 0%%) (levels (last-warning 5)) {gear})
+      (fighter ally helper blue)
+      (fighter foe enemy red)
+      (act p last-warning foe))"""
+    let traces = result.Events |> List.choose (function SkillUsed trace -> Some(trace.Id,trace.Action) | _ -> None) |> Map.ofList
+    let damageFrom id =
+        result.Events |> List.sumBy (function
+            | DamageResolved row when row.Context.SourceId = id && row.Context.TargetId = "foe" -> row.HpLost
+            | _ -> 0)
+    eq ownDamage (damageFrom "p")
+    eq assistDamage (damageFrom "ally")
+    eq true (traces |> Map.exists (fun _ action -> action.ActorId = "ally" && action.Kind = Assist))
+
+[<TestCase("(equipment primine-ee)", 0)>]
+[<TestCase("(equipment (primine-ee (enhancement 10)))", 5)>]
+[<TestCase("(equipment primine-ee-plus10)", 5)>]
+[<TestCase("(equipment (primine-ee (enhancement 10)) primine-ee-plus10)", 5)>]
+let leteLeavesTheOpposingAttackerAndExistingGaugeAlone gear expectedGauge =
+    let result = run $"""
+    (status test-ward (category buff) (duration owner_turn_end 3) (interceptor incoming 10 (shield)))
+    (unit attacker (stats (speed 1) (attack 1000) (max_hp 5000))
+      (skill hit (input_targets enemies 1) (effect damage (targets chosen (integer_damage 1000 normal))))
+      (passive (trigger ward entered_battle owner 1 (targets self (apply test-ward 200)))))
+    (unit helper (stats (speed 1) (max_hp 5000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter p primine blue (growth 3) {gear})
+      (fighter a helper blue)
+      (fighter e attacker red (gauge 100))
+      (act e hit a))"""
+    eq 4000 result.State.Units["a"].Hp
+    eq (Rational.ofInt expectedGauge) result.State.Units["p"].Gauge

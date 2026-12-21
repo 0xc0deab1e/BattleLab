@@ -24,7 +24,8 @@
         "outerplane/outerplane-freeze",
         "outerplane/outerplane-silence",
         "outerplane/primine-barrier",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/primine-lete-shield-damage"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -32,10 +33,12 @@
         "https://kr.outerpedia.com/characters/primine",
         "https://annoucements.outerplane.major7.kr/2026/02/09/260210_update_jp/",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
-        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
+        "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/260210_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "정적 리소스 1.11.702 · Lv.100 3성 장비·기아스·도감 없음",
-      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·실드·침묵 행동 제한·초월 HP·AP 및 전용장비 +10; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "협공·회복·신속 대응·빙결·약화 해제·면역·실드·침묵 행동 제한·초월 HP·AP 및 전용장비의 실드 보유 피해율 및 +10 게이지; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
         "observations/primine.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -52,6 +55,10 @@
         {
           "rule": "레벨별·버스트 원본 공격계수와 타격 클립",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "레테 기본 고유 효과: 실드 보유 아군 피해율 +300‰",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -59,11 +66,11 @@
       ],
       "omissions": [
         {
-          "subject": "실드 보유 시 피해 보너스와 레테",
-          "specification": "실드 아군 피해 증가 및 장비의 속성 조건부 피해 감소",
-          "missing": "조건부 피해 규칙",
-          "required": "실드 보유 범위와 장비 규칙 실측",
-          "impact": "실드 자체는 반영하고 피해 보너스는 제외",
+          "subject": "레테 속성 조건 피해 감소",
+          "specification": "화속성 공격에서 받는 피해 감소",
+          "missing": "속성 조건부 받는 피해 보정",
+          "required": "강화 단계와 피해 정산 대조",
+          "impact": "장비의 받는 피해 감소는 미산정",
           "observation": "observations/primine.md"
         },
         {
@@ -101,6 +108,34 @@
       ],
       "limitations": [
         "다른 실드와의 동시 적용이나 교체 우선순위는 미관측이다."
+      ],
+      "omissions": []
+    },
+    {
+      "id": "primine-lete-shield-damage",
+      "kind": "status",
+      "name": "레테: 실드 보유 아군 피해 증가",
+      "file": "statuses/primine-lete-shield-damage.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://annoucements.outerplane.vagames.co.kr/2026/02/09/260210_update_kr/",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "GV 1.11.801",
+      "scope": "현재 실드가 남은 아군의 정량 공격에 피해율 +300‰.",
+      "observations": [
+        "observations/primine.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_2000113: MY_TEAM / BT_DMG 300‰",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임의 제공자 사망·복수 공급자·피해 절삭은 미검증."
       ],
       "omissions": []
     }
