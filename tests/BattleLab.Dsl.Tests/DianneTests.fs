@@ -10,6 +10,7 @@ open NUnit.Framework
 let private root = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
 let private pack =
     [ yield "dianne.battle", File.ReadAllText(Path.Combine(root, "units/dianne.battle"))
+      yield "dianne-ee.battle", File.ReadAllText(Path.Combine(root, "equipment/dianne-ee.battle"))
       for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
           yield file, File.ReadAllText file ]
 let private run source = BattleLab.Dsl.ChainPackFixtures.load (("dianne-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
@@ -225,3 +226,27 @@ let publishedDamageSlot3 (level:int) (tier:int) (damage:int) =
       (act actor blessed-wedding-road {burst}{target}))"""
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
+
+[<TestCase("", 0, 0)>]
+[<TestCase("(equipment dianne-ee)", 170, 5)>]
+[<TestCase("(equipment (dianne-ee (enhancement 5)))", 197, 5)>]
+[<TestCase("(equipment (dianne-ee (enhancement 9)))", 223, 5)>]
+[<TestCase("(equipment (dianne-ee (enhancement 10)))", 230, 8)>]
+[<TestCase("(equipment dianne-ee-plus10)", 230, 8)>]
+[<TestCase("(equipment (dianne-ee (enhancement 10)) dianne-ee-plus10)", 230, 8)>]
+let exclusiveDarkRateUsesEnhancementOncePerTarget equipment bonus gauge =
+    let result = run $"""
+    (unit helper (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))
+    (scenario (seed 89) (max_turns 1)
+      (fighter d dianne blue (gauge 100) (growth 3) (attack 10000)
+        (critical_rate 0%%) (damage_increase 0%%) {equipment})
+      (fighter ally helper blue)
+      (fighter e1 helper red (element dark))
+      (fighter e2 helper red (element light))
+      (act d not-letting-you-go))
+    """
+    // S2 Lv1 has a 720‰ coefficient. Dark also receives existing light/dark advantage.
+    let dark = int (7200L * int64 (1000 + bonus) * 1200L / 1000000L)
+    eq (100000 - dark) result.State.Units["e1"].Hp
+    eq (100000 - 7200) result.State.Units["e2"].Hp
+    eq (Rational.ofInt gauge) result.State.Units["ally"].Gauge
