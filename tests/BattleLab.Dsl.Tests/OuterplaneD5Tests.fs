@@ -62,6 +62,37 @@ let exactKnownStrikerSlotPaysAfterOrdinarySelectedAction enabled expected =
     eq expected (ap "a" result.State)
     eq 9 result.State.Units["x"].WeaknessGauge.Value.Current
 
+[<TestCase("attacker", true, false, 0, 0, 20)>]
+[<TestCase("striker", true, false, 0, 7, 27)>]
+[<TestCase("attacker", true, false, 295, 0, 300)>]
+[<TestCase("mage", true, false, 0, 0, 0)>]
+[<TestCase("attacker", false, false, 0, 7, 7)>]
+[<TestCase("attacker", true, true, 0, 7, 7)>]
+let onlyOptedInAttackerBasicAssistReceivesClassAp kind enabled dedicated initial ownAp expected =
+    let rules = if enabled then "(enable_rule outerplane-striker-basic-finish-ap (team blue))" else ""
+    let assist = if dedicated then "(assist_skill clip)" else ""
+    let result = run [] [] $"""
+      (unit caller (stats (speed 200) (max_hp 1000))
+        (skill call (input_targets enemies 1) (effect invite (targets other_allies (assist)))))
+      (unit helper (battle_type {kind}) {assist} (stats (speed 1) (attack 10) (max_hp 1000))
+        (skill basic (slot 1) (input_targets enemies 1) (skill_class attack)
+          (effect hit (targets chosen (integer_damage 1000 normal (hit 500 2 reuse))))
+          (effect own-ap (targets self (ap {ownAp}))))
+        (skill clip (input_targets enemies 1) (skill_class attack)
+          (effect hit (targets chosen (integer_damage 1000 normal)))
+          (effect own-ap (targets self (ap {ownAp})))))
+      (scenario (seed 19) (max_turns 1) {rules}
+        (fighter a caller blue (gauge 100)) (fighter h helper blue (ap {initial}) (max_ap 300))
+        (fighter x reserve red (weakness_gauge 10)) (act a call x))"""
+    eq expected (ap "h" result.State)
+    let awards = result.Events |> List.choose (function ActionPointsChanged("h", b, a) -> Some(a - b) | _ -> None)
+    let classAp = expected - initial - ownAp
+    eq ((if ownAp > 0 then [ownAp] else []) @ (if classAp > 0 then [classAp] else [])) awards
+    eq [if dedicated then "clip" else "basic"]
+        (result.Events |> List.choose (function SkillUsed t when t.Action.Kind = Assist -> Some t.Action.Choice.SkillId | _ -> None))
+    eq 0 (cp "blue" result.State)
+    eq 10 result.State.Units["x"].WeaknessGauge.Value.Current
+
 [<TestCase(true, 35, 25)>]
 [<TestCase(false, 0, 0)>]
 let defenderAndHealerSettlePositiveAreaDamageOnlyOnce enabled def heal =

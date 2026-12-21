@@ -116,6 +116,13 @@
                                       (event_skill wolf-kings-fangs))
                                   (or (event_skill worthy-opponent)
                                       (event_skill youre-fired)))))))))))
+    (targets self (ap 20))))
+  ; #526: adopted rule for an assist that executes the actor's basic skill.
+  (passive (trigger assist-finish action_finished owner (per_action 1)
+    (when (and (or (battle_type owner striker) (battle_type owner attacker))
+      (and (event_action_kind assist)
+        (and (= event_burst_level 0)
+          (and (event_basic_skill) (not (event_skill_class non_attack)))))))
     (targets self (ap 20)))))
 
 ; DEFENDER_PASSIVE_1 / PRIEST_PASSIVE_1: quantifiable HP loss from a

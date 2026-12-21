@@ -466,6 +466,7 @@ type ActionTrace =
       ParentAction: ActionId option
       Chain: ChainParticipation option
       IsChainOpener: bool
+      IsBasicSkill: bool
       TriggerId: string option
       PreventsEnemyResponses: bool
       IsArea: bool

@@ -223,6 +223,7 @@ module Dsl =
             EventStatusEndedAs reason
         | "skill", [id] -> SkillIs(atom id)
         | "event_skill", [id] -> EventSkillIs(atom id)
+        | "event_basic_skill", [] -> EventIsBasicSkill
         | "parent_skill", [id] -> ParentSkillIs(atom id)
         | "has_parent_action", [] -> HasParentAction
         | "event_critical", [] -> EventWasCritical
