@@ -331,6 +331,8 @@ WG가 0에 닿은 턴의 `turn_ended` 및 이미 예약된 턴 정산 반응을 
 
 ### 장비 사건 조건과 WG 보정
 
+`(advantage_attack_start_ap GATE AP)`는 전술가의 부적에 쓰는 시작 AP 선언이다. 장비의 선언 순서에서 마지막으로 조건을 만족한 행이 지급량을 정한다. 선택한 스킬이 첫 공격 대상을 한 명으로 확정하면 현재 유효 속성과 스킬이 부여한 강제 우위를 함께 해석한다. 상대에게 최종 우위가 있으면 명중·피해 처리 전에 장착자에게 AP를 한 번 지급한다. 다중 대상과 자동 행동의 자격은 게임 관측 과제로 남아 있다.
+
 장비 트리거는 `entered_battle`, `turn_acquired`, `skill_used`, `attack_hit`, `attack_contact` 등의 기존 사건을 사용한다. `(event_area)`와 `(event_critical)`은 원인 사건의 광역·치명 상태를, `(event_action_kind assist)` 등은 원인 행동 종류를 확인한다. `event_burst_level`은 원인 스킬의 버스트 단계다. 참가·반격·추가타 등은 각 행동 종류를 사용하며 체인 개시 스킬은 `selected`, 참가 스킬은 `chain_member`로 구별한다. 다단히트·다중 대상에 대한 `per_action`과 `per_action_target`, 턴·전투별 제한 및 확률 모두 기존 Trigger 규칙을 사용한다. 서로 다른 출처의 지급을 합산할 때는 각 Trigger의 역할을 따로 선언한다. [AP·CP 자원 규칙](#apcp-자원-규칙)
 
 아래 예는 합성 수치다. `seal`의 상위 등급은 광역 공격에서 행동마다 AP를 한 번 지급한다. `badge`는 별도의 치명타 조건과 전투당 한도를 가진다. WG 보너스는 협공과 광역을 제외한 스킬의 기존 양수 WG 차감에 합산한다.

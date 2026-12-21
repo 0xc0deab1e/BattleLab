@@ -59,6 +59,7 @@ type Unlock = Growth of int | GrowthByStatSource of int * assembled: bool | Equi
 
 type EffectContribution =
     { Passives: (Unlock option * Trigger) list
+      AdvantageAttackStartAp: (Unlock * int) list
       WeaknessBonuses: (Unlock option * string * Value) list
       WeaknessModifiers: (Unlock option * string * (WeaknessScope * WeaknessAmount)) list
       DamagePolicyRules: (Unlock option * string * DamagePolicyRule) list
@@ -125,6 +126,7 @@ type ConfiguredUnit =
       WeaknessModifiers: (WeaknessScope * WeaknessAmount) list
       DamagePolicyRules: DamagePolicyRule list
       DamageRateModifiers: (DamageRateScope * DamageRateModifier) list
+      AdvantageAttackStartAp: int option
       Triggers: Trigger list }
     member unit.DefinitionId = unit.Definition.Id
 
@@ -276,6 +278,11 @@ module Content =
                     Ok { Definition = definition; EquipmentDefinitions = equipmentDefinitions; UltimateSkill = definition.UltimateSkill
                          Input = { input with Application = application }; EquippedHp = int maxHp, int initialHp
                          Skills = skills; Triggers = triggers
+                         AdvantageAttackStartAp =
+                            equipped |> List.tryPick (fun gear ->
+                                gear.Contribution.AdvantageAttackStartAp
+                                |> List.rev
+                                |> List.tryPick (fun (gate, ap) -> if enabled gate then Some ap else None))
                          WeaknessBonuses = innateBonuses @ equipmentBonuses
                          WeaknessModifiers =
                             (definition.WeaknessModifiers |> List.choose (fun (gate, modifier) -> if Option.forall enabled gate then Some modifier else None))
@@ -548,8 +555,13 @@ module Scenario =
                         [ForTargets(Target.create Self, ChangeChainPoints(number (-skill.ChainCost)))]
                     else []
                 let effects = Sequence(spending @ ordered)
+                let unit = units[action.ActorId]
+                let advantageAp =
+                    if action.Kind = Selected && skill.Classification <> Some NonAttackSkill then unit.AdvantageAttackStartAp
+                    else None
                 let steps =
-                    EffectEvaluator.stepsWithWeakness units[action.ActorId].WeaknessBonuses modifiers skill.ApplicationBonus skill.DamagePolicy action effects
+                    EffectEvaluator.stepsWithAttackStartAp advantageAp unit.WeaknessBonuses modifiers
+                        skill.ApplicationBonus skill.DamagePolicy action effects
                 match Map.tryFind (action.ActorId, action.Choice.SkillId) openers with
                 | Some(enabled, _) -> steps @ [reserveCommonMembers enabled action]
                 | None -> steps

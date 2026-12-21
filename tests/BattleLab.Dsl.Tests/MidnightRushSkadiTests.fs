@@ -288,6 +288,48 @@ let sweetieDriverHasPermanentAttackAdvantageWithoutRushOrGrowth () =
         // Base Lv1: (400 × 25%) × 1.13; advantage × 1.2, truncated once.
         eq (if e = "neutral" then 113 else 135) (10000 - result.State.Units[e].Hp)
 
+[<TestCase("earth", false, 4, 0, 10)>]
+[<TestCase("fire", false, 4, 0, 0)>]
+[<TestCase("fire", true, 4, 0, 10)>]
+[<TestCase("fire", true, 0, 0, 0)>]
+[<TestCase("fire", true, 5, 10, 15)>]
+[<TestCase("fire", true, 6, 9, 20)>]
+[<TestCase("earth", true, 6, 10, 30)>]
+let tacticiansCharmPaysOnceAtSkadisAttackStart element forced stars (enhancement: int) expectedAp =
+    let gear = if stars = 0 then "" else $"(equipment (talisman-tacticians-charm (stars {stars}) (enhancement {enhancement})))"
+    let scenario = $"""
+    (unit foe (element {element}) (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter s midnight-rush-skadi blue (growth 3) (gauge 100) (max_hp 400) (ap 50) (max_ap 120)
+        (critical_rate 0%%) (damage_increase 0%%) {gear})
+      (fighter d foe red)
+      (act s sweetie-driver))
+    """
+    // Keep the authored skill and its hits identical. Remove only forced affinity in the natural controls.
+    let documents =
+        pack |> List.map (fun (name, source) ->
+            if not forced && name = "statuses/midnight-skadi-passive-protection.battle" then
+                name, source.Replace("(attack_element_advantage all)", "")
+            else name, source)
+    let talisman = "equipment/talisman-tacticians-charm.battle"
+    let result =
+        (talisman, File.ReadAllText(Path.Combine(root, talisman))) :: ("skadi-tactician.battle", scenario) :: documents
+        |> ChainPackFixtures.load |> ok |> Scenario.run |> ok
+    eq (if forced || element = "earth" then 135 else 113) (10000 - result.State.Units["d"].Hp)
+    eq (50 + expectedAp) result.State.Units["s"].ActionPoints
+    let skillStart, firstDamage, payments =
+        let indexed = List.indexed result.Events
+        let start = indexed |> List.pick (function i, SkillUsed trace when trace.Action.ActorId = "s" -> Some i | _ -> None)
+        let damage = indexed |> List.pick (function i, DamageResolved row when row.Context.TargetId = "d" -> Some i | _ -> None)
+        let payments = indexed |> List.choose (function i, ActionPointsChanged("s", before, after) -> Some(i, before, after) | _ -> None)
+        start, damage, payments
+    if expectedAp = 0 then eq [] payments
+    else
+        let index, before, after = List.exactlyOne payments
+        eq 50 before
+        eq (50 + expectedAp) after
+        eq true (skillStart < index && index < firstDamage)
+
 [<TestCase(1, false, 2000)>]
 [<TestCase(1, true, 2300)>]
 [<TestCase(4, true, 2300)>]

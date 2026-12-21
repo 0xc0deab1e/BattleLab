@@ -9,6 +9,7 @@ module EffectEvaluator =
           ApplicationBonus: Value option
           WeaknessBonuses: Value list
           WeaknessModifiers: (string * (WeaknessScope * WeaknessAmount)) list
+          PendingAdvantageAp: int option
           IsArea: bool
           State: BattleState
           Roles: EffectRoles
@@ -22,6 +23,7 @@ module EffectEvaluator =
           ApplicationBonus = None
           WeaknessBonuses = []
           WeaknessModifiers = []
+          PendingAdvantageAp = None
           IsArea = false
           State = state
           Roles = roles
@@ -981,9 +983,16 @@ module EffectEvaluator =
     type private Work =
         | Whole of Effect
         | OnTarget of targetId: string * TargetEffect
+        | OnResolvedTargets of string list * Operation
 
-    /// Adapt a data-only skill to the engine's existing action callback.
-    let stepsWithWeakness weaknessBonuses weaknessModifiers applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
+    let private isAttack = function
+        | DealIntegerDamage _ | DealScaledDamage _ | DealScaledDamageWith _
+        | DealDamage _ | DealCriticalDamage _
+        | MarkUnquantifiedHit _ | MarkResponseProtectedHit | MarkCriticalContact _ -> true
+        | DealDamageWith(profile, _) -> profile.Kind = AttackDamageKind
+        | _ -> false
+
+    let stepsWithAttackStartAp advantageAp weaknessBonuses weaknessModifiers applicationBonus (damagePolicy: DamagePolicy) action effect : EffectStep list =
         let withDamagePolicy explicit policy operation =
             if not explicit && policy = DamagePolicy.standard then operation
             else
@@ -1045,6 +1054,23 @@ module EffectEvaluator =
                                 ActionEvents = current.ActionEvents @ events }
                         continueWith next rest))
 
+            let startAttack current ids command random traces rest =
+                match current.PendingAdvantageAp with
+                | Some ap when not (List.isEmpty ids) && isAttack (unwrappedOperation command) ->
+                    let started = { current with PendingAdvantageAp = None }
+                    let attacker = current.State.Units[action.ActorId]
+                    match ids with
+                    | [id] ->
+                        let defender = current.State.Units[id]
+                        if attacker.Team <> defender.Team &&
+                           EffectiveStats.attackElementMultiplier attacker defender = DamageFormula.advantageMultiplier then
+                            // Keep the selected target and resume with the updated AP before building damage.
+                            Ok(batch random traces [ModifyActionPoints(attacker.Id, ap)] (fun _ ->
+                                continueWith started (OnResolvedTargets(ids, command) :: rest)))
+                        else execute started ids command random traces rest
+                    | _ -> execute started ids command random traces rest
+                | _ -> execute current ids command random traces rest
+
             let runWhen current test next rest =
                 condition current test |> Result.bind (fun passes ->
                     evaluateNext runtime current (if passes then next :: rest else rest))
@@ -1065,17 +1091,25 @@ module EffectEvaluator =
                     selectForExecution current target
                     |> Result.map (fun selection ->
                         let branches = selection.TargetIds |> List.map (fun id -> OnTarget(id, effect))
-                        batch selection.Random selection.Traces [] (fun _ -> continueWith current (branches @ rest)))
+                        let next =
+                            // A multi-target attack has no AP eligibility rule in this contract.
+                            if current.PendingAdvantageAp.IsSome && selection.TargetIds.Length > 1
+                               && List.exists isAttack (allTargetOperations effect) then
+                                { current with PendingAdvantageAp = None }
+                            else current
+                        batch selection.Random selection.Traces [] (fun _ -> continueWith next (branches @ rest)))
                 | ForTargets(target, command) ->
                     selectForExecution current target
                     |> Result.bind (fun selection ->
-                        execute current selection.TargetIds command selection.Random selection.Traces rest)
+                        startAttack current selection.TargetIds command selection.Random selection.Traces rest)
+            | OnResolvedTargets(ids, command) :: rest ->
+                execute context ids command context.State.Random [] rest
             | OnTarget(id, effect) :: rest ->
                 let target = context.State.Units[id]
                 let current = { context with CurrentTarget = Some target }
                 let onTarget next = OnTarget(id, next)
                 match effect with
-                | Execute command -> execute current [ id ] command current.State.Random [] rest
+                | Execute command -> startAttack current [ id ] command current.State.Random [] rest
                 | TargetSequence children -> evaluateNext runtime current (List.map onTarget children @ rest)
                 | TargetWhen(test, effect) -> runWhen current test (onTarget effect) rest
                 | TargetChance(probability, success, failure) ->
@@ -1093,8 +1127,13 @@ module EffectEvaluator =
             let context =
                 { initial action state events roles with
                     ApplicationBonus = applicationBonus; WeaknessBonuses = weaknessBonuses
-                    WeaknessModifiers = weaknessModifiers; IsArea = damagePolicy.IsArea }
+                    WeaknessModifiers = weaknessModifiers; IsArea = damagePolicy.IsArea
+                    PendingAdvantageAp = advantageAp }
             [ RunEffectProgram(program context [ Whole effect ]) ] ]
+
+    /// Adapt a data-only skill to the engine's existing action callback.
+    let stepsWithWeakness weaknessBonuses weaknessModifiers applicationBonus damagePolicy action effect =
+        stepsWithAttackStartAp None weaknessBonuses weaknessModifiers applicationBonus damagePolicy action effect
 
     let stepsWithBonuses weaknessBonuses = stepsWithWeakness weaknessBonuses []
 

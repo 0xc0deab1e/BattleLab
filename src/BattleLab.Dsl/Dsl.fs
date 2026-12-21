@@ -1408,6 +1408,14 @@ module Dsl =
           InnateImmunities = immunities; Skills = definitions; Passive = List.rev passives; Unlocks = List.rev unlocks }
 
     let private equipmentDefinition statuses id fields =
+        let apFields, fields = List.partition (fun item -> fst(parts item) = "advantage_attack_start_ap") fields
+        let advantageAp =
+            apFields |> List.map (fun field ->
+                match snd(parts field) with
+                | [gate; amount] -> unlockCondition gate, integer 1 Int32.MaxValue amount, field
+                | _ -> fail field "Expected advantage_attack_start_ap GATE AP")
+        advantageAp |> List.map (fun (gate, _, node) -> gate, node, ())
+        |> unique "equipment advantage attack start AP declaration" |> ignore
         let rateFields, fields = List.partition (fun item -> fst(parts item) = "damage_rate_modifier") fields
         let rates =
             rateFields |> List.map (fun field ->
@@ -1458,6 +1466,7 @@ module Dsl =
         { Id = id; DisplayName = name
           Contribution =
             { Passives = passives |> List.rev |> List.map (fun (gate, trigger, _) -> gate, trigger)
+              AdvantageAttackStartAp = advantageAp |> List.map (fun (gate, amount, _) -> gate, amount)
               WeaknessBonuses = bonuses |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               WeaknessModifiers = modifiers |> List.rev |> List.map (fun (gate, key, amount, _) -> gate, key, amount)
               DamagePolicyRules = policyRules |> List.rev |> List.map (fun (gate, key, rule, _) -> gate, key, rule)
