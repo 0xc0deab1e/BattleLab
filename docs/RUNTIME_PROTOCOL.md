@@ -86,6 +86,8 @@ AP 상한이 선언된 객체는 `maxActionPoints`를, CP 상한이 선언된 �
 
 `batch`의 `damageCoverage`는 `resolvedRequests`, `unquantifiedContacts`, `modeledHpLost`, `totalHpLost`를 제공한다. HP 합계는 정수 문자열이며 비정량 접촉이 있으면 `totalHpLost`는 `null`이다. `analyze_prefix`의 `pathsWithUnquantifiedDamage`는 접두부 이후 완료 경로 중 비정량 접촉이 관측된 경로 수다. DSL 피해 집계 범위에 비정량 접촉이 섞이면 Runtime은 `unquantified_damage`를 반환한다.
 
+`damage_calculated`는 실행된 `stat-damage-v2` 클립의 진단 사건이다. `damageId`와 `targetId`는 해당 `damage_resolved` 및 `clip_evade`·`clip_critical` 난수 기록의 피해 ID와 대상에 대응한다. 난수 기록의 피해 ID는 `result.relatedId.damageId`에 있다. `hitRuns`는 보정 전 타격당 피해 정수 문자열과 반복 횟수 `count`를 담는다. 총 계수, 기준 피해, 마지막 타격 보정, 적용 방어·관통 및 최종 보정 수치는 정수 문자열로 제공하며, `requested`는 정수 피해 요청량이다. 무적으로 계산을 건너뛴 요청에는 공식 진단을 생성하지 않는다.
+
 ### 체인 개시 및 전체 완료
 
 `documents`에 공통 `chain_opener` 문서와 `enable_chain` 선언이 포함된 시나리오를 전달한다. `catalog.chainOpeners`에 정의와 파일 위치가 표시된다. `prepare`/결정 옵션에는 기존 `skillId`, `cpCost`, `count`, `eligibleTargets`를 사용한다. `submit.targets`는 순서대로 예약할 참가자의 객체 ID를 받는다. 정확한 인원·유효 ID·중복 여부는 기존 선택 계약으로 검증한다.

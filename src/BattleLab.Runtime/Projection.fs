@@ -222,16 +222,18 @@ module internal Projection =
                      "triggerId",optional str row.TriggerId; "statusInstanceId",optional (string >> str) row.StatusInstanceId
                      "result",randomOutcome row.Outcome]
             | DamageCalculated trace ->
-                let x = trace.Calculation
+                let input, clip = trace.ReferenceInput, trace.Clip
                 "damage_calculated",
                 obj ["damageId",damageId trace.DamageId; "sourceId",str trace.SourceId; "targetId",str trace.TargetId
-                     "actionId",optional actionId trace.ActionId; "formulaId",str x.FormulaId; "baseDamage",rational x.BaseDamage
-                     "critical",flag x.IsCritical; "damageMultiplier",rational x.DamageMultiplier
-                     "preFloorMultiplier",rational x.DamageMultiplierBeforeFloor; "floorApplied",flag x.FloorApplied
-                     "defenseMultiplier",rational x.DefenseMultiplier; "effectiveDefense",rational x.EffectiveDefense
-                     "effectivePenetration",rational x.EffectivePenetration; "elementMultiplier",rational x.ElementMultiplier
-                     "finalMultiplier",rational x.FinalMultiplier; "exactDamage",rational x.ExactDamage
-                     "requested",intNode x.RequestedDamage]
+                     "actionId",optional actionId trace.ActionId; "formulaId",str QuantifiedDamage.modelId
+                     "defense",str (string input.Defense); "piercePowerRate",str (string input.PiercePowerRate)
+                     "flatPiercePower",str (string input.FlatPiercePower); "elementRate",str (string input.ElementRate)
+                     "finalDamageReduction",str (string (QuantifiedDamage.finalReduction input))
+                     "finalDamageIncrease",str (string trace.FinalDamageIncrease)
+                     "totalFactor",str (string clip.TotalFactor); "landedHits",str (string clip.LandedHits)
+                     "referenceDamage",str (string clip.ReferenceDamage); "lastHitCorrection",str (string clip.LastHitCorrection)
+                     "hitRuns",array (fun (damage,count) -> obj ["damage",str (string damage); "count",intNode count]) clip.HitRuns
+                     "requested",intNode (int clip.RequestedDamage)]
             | EffectApplicationChecked x | EffectResisted x ->
                 let eventKind = if (match row with EffectResisted _ -> true | _ -> false) then "effect_resisted" else "effect_application_checked"
                 eventKind,

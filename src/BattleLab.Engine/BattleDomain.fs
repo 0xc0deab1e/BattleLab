@@ -556,7 +556,9 @@ type DamageFormulaTrace =
       SourceId: string
       TargetId: string
       ActionId: ActionId option
-      Calculation: DamageCalculation }
+      ReferenceInput: IntegerDamageInput
+      FinalDamageIncrease: bigint
+      Clip: ClipDamage }
 
 type ApplicationId =
     { CauseAction: ActionId option

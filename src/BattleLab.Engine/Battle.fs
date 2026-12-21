@@ -1011,15 +1011,28 @@ module Battle =
             | _ -> current) execution
 
     let private applyScaledDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: ScaledDamagePlan) policy =
-        let request next amount outcome resolvedElement landed =
+        let damageId = nextDamageId execution
+        let action = origin |> Option.map _.Id
+        let request next critical (calculation: (IntegerDamageInput * ClipDamage) option) =
+            let amount, element, landed =
+                match calculation with
+                | Some (baseline, clip) -> clip.RequestedDamage, Rational.tryCreate baseline.ElementRate 1000I, clip.LandedHits
+                | None -> 0I, None, 0L
             match QuantifiedDamage.toRequest amount with
             | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
             | Ok amount ->
-                let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
-                applyDamageRequest rules origin source next id amount profile StatFormula resolvedElement (Some landed)
+                let traced =
+                    match calculation with
+                    | Some (baseline, clip) ->
+                        logEvent (DamageCalculated
+                            { DamageId = damageId; SourceId = source; TargetId = id; ActionId = action
+                              ReferenceInput = baseline; FinalDamageIncrease = plan.FinalDamageIncrease; Clip = clip }) next
+                    | None -> next
+                let profile = { DamageProfile.attack critical with Policy = policy }
+                applyDamageRequest rules origin source traced id amount profile StatFormula element (Some landed)
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
-            if Damage.isInvulnerable execution.State target then request execution 0I NormalHit None 0L
+            if Damage.isInvulnerable execution.State target then request execution false None
             else
                 let bonus = Rational.multiply policy.PenetrationBonus (Rational.ofInt 1000)
                 let penetration = plan.Input.PiercePowerRate + bonus.Numerator / bonus.Denominator
@@ -1027,8 +1040,6 @@ module Battle =
                     { plan.Input with
                         PiercePowerRate = penetration; HitFactor = factor; Outcome = outcome
                         DamageRate = if outcome = CriticalHit then plan.CriticalDamageRate else plan.Input.DamageRate }
-                let damageId = nextDamageId execution
-                let action = origin |> Option.map _.Id
                 let roll group kind chanceKind chance (current: TurnExecution) =
                     let random = current.State.Random
                     let site =
@@ -1066,8 +1077,7 @@ module Battle =
                 | Ok ((baseline, _) :: _ as hits, next) ->
                     let clip = QuantifiedDamage.calculateScaledClip plan.FinalDamageIncrease baseline hits
                     let critical = hits |> List.exists (fun (row, _) -> row.HitFactor > 0I && row.Outcome = CriticalHit)
-                    let element = Rational.tryCreate baseline.ElementRate 1000I
-                    request next clip.RequestedDamage (if critical then CriticalHit else NormalHit) element clip.LandedHits
+                    request next critical (Some (baseline, clip))
                 | Ok ([], _) -> execution
         | _ -> execution
 

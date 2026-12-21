@@ -152,7 +152,7 @@ Interceptor는 현재 상태 인스턴스에 선언한다. 범위와 조건으�
 
 스탯 기반 공격인 `DealScaledDamage`는 대상 선택 뒤 DSL의 `Value`와 공격자·대상의 유효 스탯을 평가한다. 한 기본 효과에서는 같은 상태 스냅샷에서 계수를 읽고, 적용 시점에 대상 순서대로 치명타를 판정한다. 다음 기본 효과는 갱신된 전투 상태를 읽는다. `DamageFormula.calculate`는 판정 결과와 수치만 받아 순수 계산을 수행하고 `Rational`을 정수 요청량으로 절삭한다. 피해 공식과 최종 피해 계층은 DSL 및 Interceptor와 독립적으로 수정할 수 있다. `DealScaledDamageWith`의 보정은 계산 입력과 치명 확률에만 합산하며 단위 스탯과 상태를 변경하지 않는다. [피해 공식과 근거](game/DAMAGE_FORMULA.md)
 
-정수 요청량과 치명타 플래그는 기존 `DamageContext`를 통해 피해 증감 Interceptor, 차단·분담, 실드, HP 하한과 사망 정산으로 전달된다. 분담은 이미 계산한 금액을 이전한다. 동일 효과를 기본 수치와 Interceptor에 표현해야 할 경우 `DamageBasisIs FixedAmount`로 기존 확정 피해 경로에서만 Interceptor를 적용할 수 있다. `CriticalHitChance`, `DamageCalculated`, `DamageResolved`는 같은 피해 ID로 연결된다. 치명타 표본과 피해 계산 내역은 진단 기록이며 Trigger에 전달되지 않는다.
+정수 요청량과 치명타 플래그는 기존 `DamageContext`를 통해 피해 증감 Interceptor, 차단·분담, 실드, HP 하한과 사망 정산으로 전달된다. 분담은 이미 계산한 금액을 이전한다. 동일 효과를 기본 수치와 Interceptor에 표현해야 할 경우 `DamageBasisIs FixedAmount`로 기존 확정 피해 경로에서만 Interceptor를 적용할 수 있다. `ClipEvadeChance`·`ClipCriticalChance`, `DamageCalculated`, `DamageResolved`는 피해 ID와 대상으로 연결된다. 난수 표본과 클립 공식 상세는 진단 기록이며 Trigger에 전달되지 않는다.
 
 개인 AP와 팀 CP의 초기화·상한은 Content의 시나리오 입력을 통해 엔진 상태에 전달한다. 자원 획득과 차감은 기존 Trigger와 효과 연산을 사용한다. Trigger는 `ActionTrace`로 원인 행동을 구분하고 턴 출처와 필요시 클립의 적중 집계를 읽을 수 있다. 콘텐츠가 발동 조건과 수치를 공급하고, 엔진이 비용과 잔액을 일관되게 정산한다. [자원 정산 순서](ENGINE_GUIDE.md#자원-정산-순서)
 

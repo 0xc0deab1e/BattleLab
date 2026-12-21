@@ -59,6 +59,9 @@ module QuantifiedDamage =
         let term = max (-999000I) (defense * (1000I - min 1000I penetration) - flatPierce * 1000I)
         damage * 1000000I / (1000000I + term)
 
+    let finalReduction input =
+        if List.isEmpty input.FinalReductions then 0I else List.max input.FinalReductions
+
     let private calculateHit finalIncrease input =
         if input.DamageRate = 0I || input.HitFactor = 0I then 0I
         else
@@ -68,7 +71,7 @@ module QuantifiedDamage =
             let marked = if input.Marked then rated * 1150I / 1000I else rated
             let elemental = marked * input.ElementRate / 1000I
             let hit = if input.Outcome = MissedHit then elemental * 500I / 1000I else elemental
-            let reduction = if List.isEmpty input.FinalReductions then 0I else List.max input.FinalReductions
+            let reduction = finalReduction input
             max 1I (hit * (1000I + finalIncrease - reduction) / 1000I / 1000I)
 
     let calculate input = calculateHit 0I input

@@ -566,9 +566,9 @@ module EffectEvaluator =
                                     [toPermille (defendStat DamageReductionStat)]
                             let input =
                                 { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
-                                  Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
+                                  Defense = if skill.DefenseBypass = IgnoreDefense then 0I else truncate (defendStat DefenseStat)
                                   PiercePowerRate = toPermille stats.Penetration + truncate pierceRate
-                                  FlatPiercePower = if skill.IgnoreDefense then 0I else truncate flat
+                                  FlatPiercePower = if skill.DefenseBypass = IgnoreDefense then 0I else truncate flat
                                   DamageRate = rate NormalHit
                                   ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
                                   FinalReductions = EffectiveStats.finalReductionCandidates state target |> List.map toPermille
@@ -1003,8 +1003,16 @@ module EffectEvaluator =
 
             let execute current ids command random traces rest =
                 let startPolicy = current.Roles.ActionDamagePolicy
-                let rec build target policy explicit = function
-                    | WithDamagePolicy(patches, child) -> build target (DamagePolicy.apply policy patches) true child
+                let rec resolveBypass = function
+                    | WithDamagePolicy(_, child) -> resolveBypass child
+                    | DealScaledDamage { DefenseBypass = IgnoreDefenseFor selector } when not (List.isEmpty ids) ->
+                        select current selector |> Result.map (List.tryHead >> Option.map _.Id)
+                    | _ -> Ok None
+                let rec build bypass (target: BattleUnit) policy explicit = function
+                    | WithDamagePolicy(patches, child) -> build bypass target (DamagePolicy.apply policy patches) true child
+                    | DealScaledDamage ({ DefenseBypass = IgnoreDefenseFor _ } as skill) ->
+                        let defense = if bypass = Some target.Id then IgnoreDefense else KeepDefense
+                        build bypass target policy explicit (DealScaledDamage { skill with DefenseBypass = defense })
                     | ChangeSlotCooldown(slot, change) ->
                         match runtime.ResolveSkillSlot target slot with
                         | None -> Ok None
@@ -1015,10 +1023,11 @@ module EffectEvaluator =
                                 | RaiseSlotCooldown turns -> RaiseCooldown(skill, turns)
                                 | LowerSlotCooldown turns -> LowerCooldown(skill, turns)
                                 | ClearSlotCooldown -> ClearCooldown skill
-                            build target policy explicit command
+                            build bypass target policy explicit command
                     | command -> operation runtime current target command |> Result.map (withDamagePolicy explicit policy >> Some)
-                ids
-                |> traverse (fun id -> build current.State.Units[id] (defaultArg startPolicy damagePolicy) startPolicy.IsSome command)
+                resolveBypass command
+                |> Result.bind (fun bypass ->
+                    ids |> traverse (fun id -> build bypass current.State.Units[id] (defaultArg startPolicy damagePolicy) startPolicy.IsSome command))
                 |> Result.map (fun operations ->
                     batch random traces (List.choose id operations) (fun events ->
                         let next =

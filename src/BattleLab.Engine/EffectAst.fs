@@ -199,6 +199,8 @@ module EffectAst =
         | AddStatDamageRate of stat: Value * factor: Value
         | AddMissingTargetsDamageRate of targetsHit: Value * factor: Value
 
+    type DefenseBypass = KeepDefense | IgnoreDefense | IgnoreDefenseFor of Target
+
     type SkillDamageBasis =
         | UseAttack
         | ReplaceAttack of stat: Value * proportional: bool * adjustment: Value
@@ -209,7 +211,7 @@ module EffectAst =
           Factor: Value
           FlatPierce: Value
           PierceRateBonus: Value
-          IgnoreDefense: bool
+          DefenseBypass: DefenseBypass
           Decision: HitDecision
           EvadeChance: Value
           Marked: bool
@@ -222,7 +224,7 @@ module EffectAst =
         let create basis factor decision =
             let zero = Number(Rational.ofInt 0)
             { AttackBasis = basis; Factor = factor; FlatPierce = zero; PierceRateBonus = zero
-              IgnoreDefense = false; Decision = decision; EvadeChance = zero; Marked = false
+              DefenseBypass = KeepDefense; Decision = decision; EvadeChance = zero; Marked = false
               Bonuses = []; RateBonuses = []; Hits = [] }
 
     type SlotCooldownChange = SetSlotCooldown of Value | RaiseSlotCooldown of Value | LowerSlotCooldown of Value | ClearSlotCooldown

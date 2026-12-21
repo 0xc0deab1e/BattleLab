@@ -150,7 +150,7 @@ let ``integer damage requests use the existing pipeline and preserve the random 
           Triggers = []; DamageRateModifiers = [] }
     let skill =
         { AttackBasis = ReplaceAttack(StatOf(ActionActor, MaxHp), true, number 500)
-          Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = ResolveHitAs MissedHit; EvadeChance = number 0
+          Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = ResolveHitAs MissedHit; EvadeChance = number 0
           Marked = false; Bonuses = []; RateBonuses = []; Hits = [] }
     let spell = Sequence [apply Chosen (ApplyDefined("guard", number 0)); apply Chosen (DealScaledDamage skill)]
     let after, events =
@@ -183,7 +183,7 @@ let ``clip correction recovers truncation and preserves nonnormalized totals`` (
 let ``each target settles one request and one reaction event for a multi-hit clip`` () =
     let state = start 0UL [] ["c", 1000]
     let skill =
-        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false
+        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense
           Decision = ResolveHitAs NormalHit; EvadeChance = number 0
           Marked = false; Bonuses = []; RateBonuses = []
           Hits = [200, 1, Some(ResolveHitAs CriticalHit); 100, 3, None; 500, 0, Some(ResolveHitAs MissedHit)] }
@@ -206,7 +206,7 @@ let ``each target settles one request and one reaction event for a multi-hit cli
 [<Test>]
 let ``clip rolls evade before critical and reuses the outcome for repeats`` () =
     let skill =
-        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = RollHit
+        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = RollHit
           EvadeChance = number 0; Marked = false; Bonuses = []; RateBonuses = []
           Hits = [250, 1, None; 250, 3, None] }
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
@@ -231,7 +231,7 @@ let ``unconditional invulnerability makes the clip a zero request without rollin
         { Policy = { StatusPolicy.create "block" with Interceptors = [DamageInterceptor.incoming BlockDamage] }
           Triggers = []; DamageRateModifiers = [] }
     let skill =
-        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = RollHit
+        { AttackBasis = UseAttack; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = RollHit
           EvadeChance = percent 50m; Marked = false; Bonuses = []; RateBonuses = []; Hits = [] }
     let spell = Sequence [apply Chosen (ApplyDefined("block", number 0)); apply Chosen (DealScaledDamage skill)]
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
@@ -261,7 +261,7 @@ let ``periodic formula has its own reduction cap and can truncate to zero`` () =
 [<Test>]
 let ``damage rate bonuses and periodic requests use separate pipeline profiles`` () =
     let skill =
-        { AttackBasis = UseAttack; Factor = number 100; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = ResolveHitAs CriticalHit
+        { AttackBasis = UseAttack; Factor = number 100; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense; Decision = ResolveHitAs CriticalHit
           EvadeChance = number 0; Marked = false; Hits = []
           Bonuses = []; RateBonuses = [AddStatDamageRate(number 20000, number 30); AddMissingTargetsDamageRate(number 3, number 200)] }
     let spell =

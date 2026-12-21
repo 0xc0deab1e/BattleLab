@@ -38,7 +38,7 @@ let demiurgeLunaWhiteNightHasAConfirmedTwoHitClipButPolarNightRemainsUnquantifie
         ["demiurge-luna-white-night";"demiurge-luna-polar-night";"outerplane-attack-up"
          "outerplane-critical-up";"outerplane-invincibility";"outerplane-immortality"
          "demiurge-luna-growth-critical";"demiurge-luna-white-action-pierce"
-         "outerplane-chain-transcendent-wg"]
+         "outerplane-chain-transcendent-wg";"demiurge-luna-ee-dark-equipped";"demiurge-luna-ee-dark-legacy"]
     let documents =
         [ for id in statuses do yield read (Path.Combine(path,"statuses",id+".battle"))
           yield read (Path.Combine(path,"units/demiurge-luna.battle"))
@@ -92,7 +92,7 @@ let demiurgeSaeranBaseFormUsesThreeHitChainAndKeepsRoleDamageAndWg (level:int) (
          "demiurge-saeran-growth-debuff";"demiurge-saeran-growth-pierce";"demiurge-saeran-protected"
          "demiurge-saeran-protected-assembled";"outerplane-attack-up";"outerplane-critical-damage-up"
          "outerplane-defense-up";"outerplane-immortality";"outerplane-invincibility"
-         "outerplane-chain-transcendent-wg"]
+         "outerplane-chain-transcendent-wg";"demiurge-luna-ee-dark-equipped";"demiurge-luna-ee-dark-legacy"]
     let read file = file, File.ReadAllText(file)
     let documents =
         [ for id in statuses do yield read (Path.Combine(path,"statuses",id+".battle"))

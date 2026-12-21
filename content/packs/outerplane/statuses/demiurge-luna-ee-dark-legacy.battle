@@ -1,0 +1,3 @@
+(status demiurge-luna-ee-dark-legacy
+ (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+ (damage_rate_modifier dark-target (when (element_is target dark)) 230))

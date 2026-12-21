@@ -485,7 +485,11 @@ module Dsl =
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = ReplaceAttack(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
                 | "pierce_rate", [amount] -> { skill with PierceRateBonus = read amount }
-                | "ignore_defense", [] -> { skill with IgnoreDefense = true }
+                | "ignore_defense", [] -> { skill with DefenseBypass = IgnoreDefense }
+                | "ignore_defense", [selector] ->
+                    let selected = target statuses selector
+                    if selected.RandomOrder then fail selector "Defense bypass requires a deterministic selector"
+                    { skill with DefenseBypass = IgnoreDefenseFor selected }
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
                 | "damage_rate", [amount] -> { skill with RateBonuses = AddDamageRate(read amount) :: skill.RateBonuses }

@@ -30,7 +30,7 @@ function identity(value: unknown) {
 function links(event: Event) {
     const d = event.data, ctx = field(d.context), random = field(d.result);
     const related = field(random.relatedId);
-    const damage = d.damageId ?? ctx.damageId ?? (related.index !== undefined ? related : undefined);
+    const damage = d.damageId ?? ctx.damageId ?? related.damageId ?? (related.index !== undefined ? related : undefined);
     const application = d.applicationId ?? (related.ordinal !== undefined ? related : undefined);
     const action = d.actionId ?? ctx.actionId ?? field(application).actionId;
     return [identity(damage), identity(application), identity(action)].filter(Boolean);
@@ -81,6 +81,12 @@ const damageFields = [
 const formulaFields = [
     ['formulaId','공식'], ['baseDamage','기본 피해'], ['damageMultiplier','피해 배율'], ['defenseMultiplier','방어 배율'],
     ['exactDamage','절삭 전 피해'], ['requested','요청 피해']
+];
+const clipFormulaFields = [
+    ['formulaId','공식'], ['defense','적용 방어력'], ['piercePowerRate','비율 관통 (‰)'], ['flatPiercePower','고정 관통'],
+    ['elementRate','속성 배율 (‰)'], ['finalDamageReduction','최종 피해 감소 (‰)'], ['finalDamageIncrease','최종 피해 증가 (‰)'],
+    ['totalFactor','총 타격 계수 (‰)'], ['landedHits','적중 타격 수'], ['referenceDamage','총 계수 기준 피해'],
+    ['lastHitCorrection','마지막 타격 보정'], ['requested','요청 피해']
 ];
 const applicationFields = [
     ['effect','효과'], ['targetId','대상'], ['ignoresImmunity','면역 무시'], ['checksResistance','저항 검사'],
@@ -157,8 +163,10 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
         return keys.length ? rows.filter(row => row.event !== detail &&
             (display.diagnostics || !details.has(row.event.kind)) && links(row.event).some(key => keys.includes(key))) : [];
     }, [detail, rows, display.diagnostics]);
+    const clipFormula = detail?.kind === 'damage_calculated' && detail.data.formulaId === 'stat-damage-v2';
+    const hitRuns = clipFormula && Array.isArray(detail.data.hitRuns) ? detail.data.hitRuns.map(field) : [];
     const fieldList = detail?.kind === 'damage_resolved' ? damageFields : detail?.kind === 'damage_calculated'
-        ? formulaFields : detail?.kind === 'effect_application_checked' ? applicationFields : [];
+        ? (clipFormula ? clipFormulaFields : formulaFields) : detail?.kind === 'effect_application_checked' ? applicationFields : [];
     return <>
         <label className="timeline-filter"><ListFilter size={15}/><select aria-label="사건 분류" value={filter} onChange={e => {
             choose(e.target.value as typeof filter); setPage(null);
@@ -187,6 +195,8 @@ export const Timeline = memo(function Timeline({ events, preview, eventOffset = 
                 {fieldList.length > 0 && <dl className="damage-grid">{fieldList.map(([key, label]) => <div key={key}>
                     <dt>{label}</dt><dd>{valueText(detail.data[key] ?? field(detail.data.context)[key])}</dd>
                 </div>)}</dl>}
+                {hitRuns.length > 0 && <details><summary>타격 그룹</summary><ol>{hitRuns.map((run, index) =>
+                    <li key={index}>타격당 {valueText(run.damage)} 피해 × {valueText(run.count)}회</li>)}</ol></details>}
                 {detail.kind === 'effect_application_checked' && <p className="muted">사전 판정과 실제 상태 부여는 별도 사건으로 표시합니다.</p>}
                 {linked.length > 0 && <details><summary>연결 기록 {linked.length}건</summary><div className="linked-list">{linked.map(row =>
                     <Button key={row.index} variant="ghost" size="compact" onClick={() => select(row)}>#{eventOffset + row.index + 1} {names[row.event.kind] ?? row.event.kind}</Button>)}</div></details>}
