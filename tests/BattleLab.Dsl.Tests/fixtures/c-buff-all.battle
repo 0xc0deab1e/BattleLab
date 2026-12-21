@@ -1,0 +1,28 @@
+; Synthetic BattleLab contract fixture for #388/#228. See docs/DSL_GUIDE.md for source scope.
+(status first (category buff) (duration owner_turn_end 3) (stacking add_stacks 3))
+(status second (category buff) (duration owner_turn_end 4) (stacking independent))
+(status third (category buff))
+(status locked (category buff) (dispellable false))
+(status special (category unique))
+(status blocked (category buff))
+(status seal (category debuff) (block_buffs new))
+
+(unit caster (stats (speed 100) (max_hp 100))
+  (skill cast (input_targets enemies 1)
+    (effect take (targets enemies (steal_all_buffs)))
+    (effect seal (targets self (apply seal)))
+    (effect give (targets chosen (apply blocked)))
+    (effect reject (targets chosen (steal_all_buffs)))))
+(unit pair (stats (speed 1) (max_hp 100))
+  (passive (trigger setup entered_battle owner 1
+    (each self (apply first 7) (apply first 7) (apply second 4) (apply second 9) (apply locked) (apply special))))
+  (skill wait (input_targets none)))
+(unit other (stats (speed 1) (max_hp 100))
+  (passive (trigger setup entered_battle owner 1 (each self (apply first) (apply third))))
+  (skill wait (input_targets none)))
+(unit empty (stats (speed 1) (max_hp 100)) (skill wait (input_targets none)))
+
+(scenario (seed 13) (max_turns 1)
+  (fighter a caster red (gauge 100))
+  (fighter b pair blue) (fighter c other blue) (fighter d empty blue)
+  (act a cast d))
