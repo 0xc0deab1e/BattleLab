@@ -498,7 +498,7 @@ module Dsl =
                 | "roll" -> RollHit
                 | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
-                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false
+                { AttackBasis = None; Factor = read factor; FlatPierce = number 0; PierceRateBonus = number 0; DefenseBypass = KeepDefense
                   Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
                   RateBonuses = []; Hits = [] }
             let update skill node =
@@ -507,7 +507,11 @@ module Dsl =
                 | "attack_add", [stat; amount] -> { skill with AttackBasis = Some(read stat, false, read amount) }
                 | "flat_pierce", [amount] -> { skill with FlatPierce = read amount }
                 | "pierce_rate", [amount] -> { skill with PierceRateBonus = read amount }
-                | "ignore_defense", [] -> { skill with IgnoreDefense = true }
+                | "ignore_defense", [] -> { skill with DefenseBypass = IgnoreDefense }
+                | "ignore_defense", [selector] ->
+                    let selected = target statuses selector
+                    if selected.RandomOrder then fail selector "Defense bypass requires a deterministic selector"
+                    { skill with DefenseBypass = IgnoreDefenseFor selected }
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
                 | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
