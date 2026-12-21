@@ -15,6 +15,7 @@ let private pack = [
     read "statuses/viella-barrier.battle"
     read "statuses/viella-ee-team-poison-damage.battle"
     read "statuses/laine-poison.battle"
+    read "statuses/gnosis-viella-acid-poison.battle"
     read "statuses/outerplane-debuff-immunity.battle"
 ]
 let private run source =
@@ -192,11 +193,21 @@ let publishedDamageSlot2 (level:int) (tier:int) (damage:int) =
     let result = runCoefficient scenario
     eq (10000 - damage) result.State.Units["enemy"].Hp
 
-[<TestCase(false, 0)>]
-[<TestCase(true, 0)>]
-[<TestCase(true, 3)>]
-let poisonOnChosenEnemyEnablesAssist armed burst =
-    let firstEffect = if armed then "(targets self (apply laine-poison))" else "(sequence)"
+[<TestCase("neither", 0, false)>]
+[<TestCase("ordinary", 0, true)>]
+[<TestCase("acid", 0, true)>]
+[<TestCase("both", 0, true)>]
+[<TestCase("neither", 3, false)>]
+[<TestCase("ordinary", 3, true)>]
+[<TestCase("acid", 3, true)>]
+[<TestCase("both", 3, true)>]
+let poisonOnChosenEnemyEnablesAssist poison burst expected =
+    let firstEffect =
+        match poison with
+        | "ordinary" -> "(targets self (apply laine-poison))"
+        | "acid" -> "(targets self (apply gnosis-viella-acid-poison))"
+        | "both" -> "(sequence (targets self (apply laine-poison)) (targets self (apply gnosis-viella-acid-poison)))"
+        | _ -> "(sequence)"
     let command = if burst > 0 then $" (burst {burst})" else ""
     let result = run $"""
     (unit patient (stats (speed 1) (max_hp 1000))
@@ -215,7 +226,7 @@ let poisonOnChosenEnemyEnablesAssist armed burst =
         result.Events |> List.choose (function
             | UnquantifiedAttackHit(trace, target, _) when trace.Action.Kind = Assist -> Some(trace.Action.ActorId, target)
             | _ -> None)
-    eq (if armed then [("a", "e")] else []) assists
+    eq (if expected then [("a", "e")] else []) assists
 
 [<Test>]
 let counterPoisonTicksFromViellaAttackAtEnemyTurnStart () =
