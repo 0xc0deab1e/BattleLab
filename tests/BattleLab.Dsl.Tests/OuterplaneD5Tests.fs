@@ -277,3 +277,61 @@ let santaSelectedBurstDepletesWgBeforeBreakAndExtraTurnUsesClassApNotPveCp () =
             | TurnAcquired turn when turn.Source = Extra -> Some "extra turn"
             | SkillUsed trace when trace.Action.Choice.SkillId = "gifty-holiday" -> Some "ultimate"
             | _ -> None))
+
+let private deltaCounterEquipment rank action =
+    let equipment =
+        if rank < 0 then "" else $"(equipment (delta-ee (enhancement {rank})))"
+    let delta = $"(fighter d delta blue (growth 3) (max_hp 4000) (attack 1000) (critical_rate 0%%) {equipment}"
+    let enemy = "(fighter x stimulus red (max_hp 100000) (defense 0) (weakness_gauge 20)"
+    let fighters, turns, moves =
+        match action with
+        | Counter -> delta + " (gauge 101)) " + enemy + " (gauge 100))", 2,
+                     "(act d forbidden-technique x) (act x touch d)"
+        | Selected -> delta + " (gauge 100)) " + enemy + ")", 1, "(act d delta-burst x)"
+        | Assist -> delta + ") " + enemy + ") (fighter a stimulus blue (gauge 100))", 1, "(act a request x)"
+        | Revenge -> delta + ") " + enemy + " (gauge 100)) (fighter a stimulus blue)", 1, "(act x mark a)"
+        | _ -> failwith "unexpected control action"
+    let scenario = $"""
+      (status stimulus-mark (category debuff) (duration owner_turn_end 1))
+      (unit stimulus (stats (speed 1) (max_hp 10000))
+        (skill touch (input_targets enemies 1) (effect hit (targets chosen (attack_contact))))
+        (skill request (input_targets enemies 1)
+          (effect hit (targets chosen (attack_contact))) (effect join (targets other_allies (assist))))
+        (skill mark (input_targets enemies 1)
+          (effect mark (targets chosen (apply stimulus-mark)))))
+      (scenario (seed 19) (max_turns {turns}) {fighters} {moves})"""
+    let result =
+        [ yield document (Path.Combine(outerplane, "units/delta.battle"))
+          yield document (Path.Combine(outerplane, "equipment/delta-ee.battle"))
+          for id in ["delta-action-pierce"; "delta-team-def-four"; "delta-team-def-six"] do
+              yield document (Path.Combine(outerplane, "statuses", id + ".battle"))
+          yield "delta-counter-equipment.battle", scenario ]
+        |> BattleLab.Dsl.ChainPackFixtures.load |> ok |> Scenario.run |> ok
+    let hits =
+        result.Events
+        |> List.choose (function
+            | DamageResolved row when row.Context.SourceId = "d" && row.Context.TargetId = "x" ->
+                match row.Context.Origin with
+                | Some trace when trace.Action.Kind = action -> Some(trace.Action.Choice.SkillId, row.HpLost)
+                | _ -> None
+            | _ -> None)
+    hits, result.State.Units["x"].WeaknessGauge.Value.Current
+
+[<Test>]
+let deltaGleipnirRankTenIncreasesOnlyCounterDamage () =
+    let baseHits, baseWg = deltaCounterEquipment -1 Counter
+    eq ["delta-burst", 1560] baseHits
+    eq (baseHits, baseWg) (deltaCounterEquipment 0 Counter)
+    eq (baseHits, baseWg) (deltaCounterEquipment 9 Counter)
+    let poweredHits, poweredWg = deltaCounterEquipment 10 Counter
+    eq baseWg poweredWg
+    eq ["delta-burst", 2340] poweredHits
+
+[<TestCase("selected")>]
+[<TestCase("assist")>]
+[<TestCase("revenge")>]
+let deltaGleipnirDoesNotIncreaseDamageFromOtherActions kind =
+    let action = match kind with "selected" -> Selected | "assist" -> Assist | _ -> Revenge
+    let hits, wg = deltaCounterEquipment -1 action
+    eq true (not (List.isEmpty hits))
+    eq (hits, wg) (deltaCounterEquipment 10 action)

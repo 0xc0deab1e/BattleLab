@@ -1,0 +1,5 @@
+; Gleipnir, Delta (2000099). Only the +10 HP damage effect is modeled.
+(equipment delta-ee
+  (display_name "글레이프니르")
+  (damage_rate_modifier counter-damage (equipment delta-ee (enhancement 10)) self
+    (when (action_kind counter)) 500))
