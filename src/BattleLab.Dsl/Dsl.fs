@@ -870,13 +870,8 @@ module Dsl =
                     if factor.Numerator < 0I || factor.Numerator > factor.Denominator then fail rate "Share must be in 0..1"
                     if policy = "share_by_max_hp" then ShareDamageByMaxHp factor else ShareDamage factor
                 | _ -> fail effect "Unsupported intervention or scope"
-            let rec condition x =
+            let condition x =
                 match parts x with
-                | "detonation", [] -> DamageDetonatesStatus None
-                | "detonation", [status] -> DamageDetonatesStatus(Some(atom status))
-                | "not", [predicate] -> NotDamageCondition(condition predicate)
-                | "any", first::rest -> AnyDamageCondition(List.map condition (first::rest))
-                | "all", first::rest -> AllDamageConditions(List.map condition (first::rest))
                 | "critical", [b] -> DamageIsCritical(boolean b)
                 | "attack_hit", [b] -> DamageIsAttackHit(boolean b)
                 | "area", [b] -> DamageIsArea(boolean b)

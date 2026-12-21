@@ -844,7 +844,7 @@ module Battle =
     let private nextDamageId execution: DamageId =
         { TurnNumber = execution.Number; Index = execution.NextDamageOrdinal + 1L }
 
-    let private applyDamageRequest rules (origin: ActionTrace option) sourceId execution id amount profile basis resolvedElement clipLandedHits detonatedStatus =
+    let private applyDamageRequest rules (origin: ActionTrace option) sourceId execution id amount profile basis resolvedElement clipLandedHits =
         let context =
             { Id = nextDamageId execution
               SourceId = sourceId; TargetId = id; Origin = origin; Profile = profile; Basis = basis
@@ -910,15 +910,15 @@ module Battle =
             if result.Context.Transfer.IsNone then emitDamage (Hit(target, result.Context.Requested, result.HpLost)) changed
             else changed
 
-        Damage.resolveWithDetonation detonatedStatus execution.DamageBudgetUsed execution.State context |> List.fold publish execution
+        Damage.resolve execution.DamageBudgetUsed execution.State context |> List.fold publish execution
 
     let private applyDamageWithBasis rules origin source execution id amount profile basis =
-        applyDamageRequest rules origin source execution id amount profile basis None None None
+        applyDamageRequest rules origin source execution id amount profile basis None None
 
     let private applyDamage rules origin source execution id amount profile =
         applyDamageWithBasis rules origin source execution id amount profile FixedAmount
 
-    let private applyStatusDot rules origin detonatedStatus (status: StatusInstance) (policy: StatusDotPolicy) (factor: int) execution =
+    let private applyStatusDot rules origin (status: StatusInstance) (policy: StatusDotPolicy) (factor: int) execution =
         let holder = execution.State.Units[status.HolderId]
         let stats = status.DotSnapshot |> Option.defaultWith (fun () -> dotStats execution.State holder status.SourceId policy)
         let basis =
@@ -936,7 +936,7 @@ module Battle =
         | Error error -> { execution with Failure = Some(DamageCalculationFailed(holder.Id, error)) }
         | Ok amount ->
             let profile = { DamageProfile.periodic with DotFamily = Some policy.Family }
-            applyDamageRequest rules origin status.SourceId execution holder.Id amount profile StatFormula None None detonatedStatus
+            applyDamageWithBasis rules origin status.SourceId execution holder.Id amount profile StatFormula
 
     let private tickStatusDots timing rules holder execution =
         execution.State.Units[holder].Statuses
@@ -947,7 +947,7 @@ module Battle =
             match current.Failure, unit.IsDead || unit.Hp <= 0, StatusInstance.tryFind binding unit.Statuses with
             | None, false, Some status ->
                 match status.Definition.PeriodicDamage with
-                | Some policy when policy.Timing = timing -> applyStatusDot rules None None status policy 1000 current
+                | Some policy when policy.Timing = timing -> applyStatusDot rules None status policy 1000 current
                 | _ -> current
             | _ -> current) execution
 
@@ -982,7 +982,7 @@ module Battle =
                 let adjusted, prepared = shortenInstance current status
                 match adjusted, prepared.Failure with
                 | Some active, None ->
-                    let damaged = applyStatusDot rules origin (Some active.Definition.Id) active policy factor prepared
+                    let damaged = applyStatusDot rules origin active policy factor prepared
                     if consume && damaged.Failure.IsNone then
                         match StatusInstance.tryFind active damaged.State.Units[id].Statuses with
                         | Some remaining ->
@@ -1027,7 +1027,7 @@ module Battle =
                     let current = useRandom updated [ randomTrace ] execution
                     let traced = logEvent (DamageCalculated calculated) current
                     let profile = { DamageProfile.attack decision.Succeeded with Policy = damagePolicy }
-                    applyDamageRequest rules origin source traced id calculation.RequestedDamage profile StatFormula (Some calculation.ElementMultiplier) None None
+                    applyDamageRequest rules origin source traced id calculation.RequestedDamage profile StatFormula (Some calculation.ElementMultiplier) None
         | _ -> execution
 
     let private applyIntegerDamage rules (origin: ActionTrace option) source (execution: TurnExecution) id (plan: IntegerDamagePlan) policy =
@@ -1036,7 +1036,7 @@ module Battle =
             | Error error -> { next with Failure = Some(DamageCalculationFailed(id, error)) }
             | Ok amount ->
                 let profile = { DamageProfile.attack (outcome = CriticalHit) with Policy = policy }
-                applyDamageRequest rules origin source next id amount profile StatFormula resolvedElement (Some landed) None
+                applyDamageRequest rules origin source next id amount profile StatFormula resolvedElement (Some landed)
         match Map.tryFind id execution.State.Units with
         | Some target when alive target ->
             if Damage.isInvulnerable execution.State target then request execution 0I NormalHit None 0L

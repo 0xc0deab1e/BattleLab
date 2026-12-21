@@ -1,4 +1,3 @@
 (status santa-luna-turn-budget (category unique) (duration permanent) (dispellable false)
   (interceptor incoming 0
-    (turn_budget 45% hp_loss (cap attack additional shared periodic) (consume attack additional shared periodic))
-    (any (not (kind periodic)) (all (detonation) (not (detonation eternal-tamamo-curse))))))
+    (turn_budget 45% hp_loss (cap attack additional shared) (consume attack additional shared))))

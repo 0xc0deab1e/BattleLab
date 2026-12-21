@@ -29,7 +29,7 @@ module internal Damage =
             && not policy.CappedKinds.IsEmpty
         | _ -> true
 
-    let private condition detonatedStatus (state: BattleState) (target: BattleUnit) (context: DamageContext) (instance: StatusInstance) amount =
+    let private condition (state: BattleState) (target: BattleUnit) (context: DamageContext) (instance: StatusInstance) amount =
         let rec matches = function
             | AnyDamage -> true
             | DamageKindIs kind -> context.Profile.Kind = kind
@@ -46,9 +46,6 @@ module internal Damage =
             | DamageIsCritical expected -> context.Profile.IsCritical = expected
             | DamageIsArea expected -> context.Profile.Policy.IsArea = expected
             | DamageAtLeast threshold -> amount >= threshold
-            | DamageDetonatesStatus status -> detonatedStatus |> Option.exists (fun id -> Option.forall ((=) id) status)
-            | NotDamageCondition predicate -> not (matches predicate)
-            | AnyDamageCondition conditions -> List.exists matches conditions
             | AllDamageConditions conditions -> List.forall matches conditions
         matches
 
@@ -105,12 +102,12 @@ module internal Damage =
                 | None -> unit) latest
         { shielded with Hp = resolved.Result.HpAfter }
 
-    let private resolveOne detonatedStatus used (state: BattleState) (target: BattleUnit) (context: DamageContext) =
+    let private resolveOne used (state: BattleState) (target: BattleUnit) (context: DamageContext) =
         let rules = rulesFor state target
         let modified, stopped =
             rules
             |> List.fold (fun (amount, blocked) (instance, rule) ->
-                if blocked || not (condition detonatedStatus state target context instance amount rule.Condition) then amount, blocked
+                if blocked || not (condition state target context instance amount rule.Condition) then amount, blocked
                 else
                     match rule.Intervention with
                     | AddDamage delta -> integer (bigint amount + bigint delta), false
@@ -128,7 +125,7 @@ module internal Damage =
                             let owner = state.Units[instance.HolderId]
                             let amount = scale available factor
                             if owner.Hp > 0 && amount > 0 then Some(owner, amount, ranked) else None
-                        if not (condition detonatedStatus state target context instance available rule.Condition) then None
+                        if not (condition state target context instance available rule.Condition) then None
                         else
                             match rule.Intervention with
                             | ShareDamage factor -> offer false factor
@@ -144,7 +141,7 @@ module internal Damage =
         let budgets =
             rules |> List.choose (fun (instance, rule) ->
                 match rule.Intervention with
-                | SharedTurnBudget policy when condition detonatedStatus state target context instance receiving rule.Condition -> Some policy
+                | SharedTurnBudget policy when condition state target context instance receiving rule.Condition -> Some policy
                 | _ -> None) |> List.distinct
         let spentByPolicy = Map.tryFind target.Id used |> Option.defaultValue []
         let cap basis amount =
@@ -159,7 +156,7 @@ module internal Damage =
             rules
             |> List.fold (fun (amount, unit, absorptions) (binding, rule) ->
                 match rule.Intervention with
-                | AbsorbWithStatusValue when amount > 0 && condition detonatedStatus state target context binding amount rule.Condition ->
+                | AbsorbWithStatusValue when amount > 0 && condition state target context binding amount rule.Condition ->
                     match StatusInstance.tryFind binding unit.Statuses with
                     | Some instance ->
                         let capacity = integer (instance.Value.Numerator / instance.Value.Denominator)
@@ -177,7 +174,7 @@ module internal Damage =
         let floor =
             rules |> List.fold (fun floor (instance, rule) ->
                 match rule.Intervention with
-                | RetainHp minimum when condition detonatedStatus state target context instance hpAttempted rule.Condition -> max floor minimum
+                | RetainHp minimum when condition state target context instance hpAttempted rule.Condition -> max floor minimum
                 | _ -> floor) (if context.Profile.CanKill then 0 else 1)
         let capacity = max 0 (target.Hp - floor)
         let lost = min hpAttempted capacity
@@ -205,10 +202,10 @@ module internal Damage =
         { Result = result; Shields = List.rev absorptions; BudgetSpend = spend }
 
     /// One root and at most one transfer. A transferred hit can be blocked or absorbed, but cannot transfer again.
-    let resolveWithDetonation detonatedStatus used (state: BattleState) (context: DamageContext) =
+    let resolve used (state: BattleState) (context: DamageContext) =
         match Map.tryFind context.TargetId state.Units with
         | Some target when not target.IsDead && context.Requested >= 0 && context.CurrentAmount >= 0 ->
-            let main = resolveOne detonatedStatus used state target context
+            let main = resolveOne used state target context
             match main.Result.SharedWith with
             | Some receiver ->
                 let amount = main.Result.Shared
@@ -223,8 +220,6 @@ module internal Damage =
                         CurrentAmount = amount
                         Transfer = Some { ParentId = context.Id; FromTargetId = target.Id } }
                 let changed = { state with Units = Map.add target.Id (applyChanges main target) state.Units }
-                [ main; resolveOne None used changed changed.Units[receiver] child ]
+                [ main; resolveOne used changed changed.Units[receiver] child ]
             | None -> [ main ]
         | _ -> []
-
-    let resolve used state context = resolveWithDetonation None used state context

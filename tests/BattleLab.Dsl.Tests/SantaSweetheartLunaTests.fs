@@ -425,21 +425,28 @@ let eternalTamamoDirectDamageCapsBeforeExistingCurseDetonates () =
     Assert.That(consumed, Does.Contain(existingCurse))
     Assert.That(capped.State.Units["e"].Hp, Is.LessThan(5500))
 
-[<Test>]
-let periodicTicksAndOtherDetonationsUseDistinctBudgetRules () =
-    let fixture = """
-    (status burn (category debuff) (duration owner_turn_end 3)
-      (periodic_damage fire owner_turn_start (fixed 600) 1000 dynamic once))
+[<TestCase("poison", 4000, 4000, 500)>]
+[<TestCase("poison", 5000, 4500, 0)>]
+[<TestCase("fire", 4000, 4000, 500)>]
+[<TestCase("fire", 5000, 4500, 0)>]
+let periodicTicksAndDetonationsDoNotConsumeDamageBudget family direct first second =
+    let fixture = $"""
+    (status dot (category debuff) (duration owner_turn_end 3)
+      (periodic_damage {family} owner_turn_start (fixed 600) 1000 dynamic once))
     (unit caster (stats (speed 100) (max_hp 10000))
       (skill strike (input_targets enemies 1)
-        (effect hit (targets chosen (damage 5000)))
-        (effect burn (targets chosen (apply burn)))
-        (effect burst (targets chosen (explode_dot (family fire) 1000 keep)))))
+        (effect hit (targets chosen (damage {direct})))
+        (effect dot (targets chosen (apply dot)))
+        (effect burst (targets chosen (explode_dot (family {family}) 1000 keep)))
+        (effect follow (targets chosen (damage 2000)))))
     (scenario (seed 17) (max_turns 2)
       (fighter a caster blue (gauge 101))
       (fighter e santa-sweetheart-luna red (gauge 100) (max_hp 10000) (attack 1))
       (act a strike e) (act e santa-cannon a))
     """
-    let losses enabled = runBudget enabled [] fixture |> damageToSanta |> List.map _.HpLost
-    eq [5000; 600; 600] (losses false)
-    eq [4500; 0; 600] (losses true)
+    let losses enabled =
+        runBudget enabled [] fixture
+        |> damageToSanta
+        |> List.map (fun hit -> hit.HpLost, hit.Context.Profile.DotFamily)
+    eq [direct, None; 600, Some family; 2000, None; 600, Some family] (losses false)
+    eq [first, None; 600, Some family; second, None; 600, Some family] (losses true)

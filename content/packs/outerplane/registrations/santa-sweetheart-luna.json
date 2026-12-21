@@ -11,10 +11,10 @@
       "verification": "Tested",
       "sources": ["https://github.com/0xc0deab1e/BattleLab/issues/346"],
       "baseline": "OUTERPLANE GV1.11.801 / #346 채택 모델",
-      "scope": "최대 HP 45% 턴 예산과 삼세요호 저주 폭발 예외",
+      "scope": "최대 HP 45% 턴 예산 및 DoT 틱·상태이상 폭발 제외",
       "observations": ["observations/santa-sweetheart-luna.md"],
-      "evidence": [{ "rule": "최대 HP 45% 턴 예산과 삼세요호 저주 폭발 예외", "level": "Hypothesis" }],
-      "limitations": ["실드, 절삭, 저주 외 폭발 및 실제 추가 턴 경계 미확인."],
+      "evidence": [{ "rule": "최대 HP 45% 턴 예산 및 DoT 틱·상태이상 폭발 제외", "level": "Hypothesis" }],
+      "limitations": ["실드, 절삭 및 실제 추가 턴 경계 미확인."],
       "omissions": []
     },
     {

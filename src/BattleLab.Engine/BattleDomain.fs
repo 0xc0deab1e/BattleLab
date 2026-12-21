@@ -132,9 +132,6 @@ type DamageCondition =
     | DamageIsCritical of bool
     | DamageIsArea of bool
     | DamageAtLeast of int
-    | DamageDetonatesStatus of string option
-    | NotDamageCondition of DamageCondition
-    | AnyDamageCondition of DamageCondition list
     | AllDamageConditions of DamageCondition list
 
 type DamageBudgetBasis = HpLoss | HpLossAndShield
