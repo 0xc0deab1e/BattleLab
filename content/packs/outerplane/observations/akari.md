@@ -25,6 +25,6 @@
 
 ## 정량 타격의 반응 억제 후속
 
-S3 Lv.5 입증된 확정 억제만 정량 피해 정책으로 연결했다. Lv.1–4는 80% 확률로 해당 행동의 반응을 차단하는 계약이 없어 계속 미지원이다. [GV1.11.801 원본](https://github.com/Sevih/outerpedia/tree/44ddcafa295d97314524c1616aa380a490c68da6/data/generated), [BattleLab 피해 정책](../../../../docs/DSL_GUIDE.md). 합성 전투에서 검증했으며 인게임 정산 경계는 미확인이다.
+S3 Lv.1–4는 적 대상의 피해 요청 직전에 80%로 독립 판정하고, 성공하면 해당 대상의 타격 묶음에서 비롯된 적의 반격·복수·신속 대응을 억제한다. Lv.5는 기존 확정 피해 정책을 적용하며 억제 추첨이 없다. [#344](https://github.com/0xc0deab1e/BattleLab/issues/344)의 채택 규칙을 [GV1.11.801 원본](https://github.com/Sevih/outerpedia/tree/44ddcafa295d97314524c1616aa380a490c68da6/data/generated)과 [BattleLab 피해 정책](../../../../docs/DSL_GUIDE.md)에 맞춰 구현했다. 시드 7의 합성 전투에서 적 둘의 허용·억제, 타격 묶음, 다른 스킬 대조를 검증한다. 실게임의 추첨 단위·순서와 타격 밖 사건의 억제 범위는 관측이 필요하다.
 
 - 전용장비 조립 경계: 이미 계정 스탯에 들어간 장비 효과는 수동 스탯 시나리오에만 가산합니다. 상태·타격·반응·AP 같은 전투 효과는 기존 장비 조건을 유지합니다. [GV 1.11.801 조립 원본](https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/solver/ee-passives.json).

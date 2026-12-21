@@ -29,7 +29,7 @@
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/passives.json"
       ],
       "baseline": "GV1.11.801 / 44ddcafa295d97314524c1616aa380a490c68da6",
-      "scope": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, S2 Lv.5의 자체 반응 억제, 강화별 공격력, 버스트 클립·장비·초월 AP; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
         "observations/bell-cranel.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -38,10 +38,14 @@
         {
           "rule": "단일·광역 화상 및 저항 무시 EE, 헤스티아 패시브 반응과 자기 임의 효과, 강화별 공격력, 버스트 클립·장비·초월 AP",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "#344 채택 규칙: S2 Lv.5 자동 발동 자체의 적 반격·복수·신속 대응 억제",
+          "level": "Hypothesis"
         }
       ],
       "limitations": [
-        "실전 전투가 아닌 합성 재현."
+        "합성 전투에서 S1/S3와 S2 사건을 대조. 실게임 비공격 사건의 반응 조건은 미관측."
       ],
       "omissions": [
         {
@@ -65,14 +69,6 @@
           "specification": "6성 강화 촉진은 기존 능력치 Buff 효율을 2배로 만들고 새 Buff에도 적용해야 한다. 단순 자가 능력치 상승으로 대체하지 않았다.",
           "missing": "6성 강화 촉진은 기존 능력치 Buff 효율을 2배로 만들고 새 Buff에도 적용해야 한다. 단순 자가 능력치 상승으로 대체하지 않았다.",
           "required": "status-stat-buff-amplification",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
-          "observation": "observations/bell-cranel.md"
-        },
-        {
-          "subject": "variant-action-response-policy",
-          "specification": "S2 Lv5의 적 반응 차단은 현재 스킬 레벨 변경으로 켤 수 없다. S2 자체를 비공격으로 두어 접촉 반응은 없지만 앞선 S1/S3에는 영향이 없다.",
-          "missing": "S2 Lv5의 적 반응 차단은 현재 스킬 레벨 변경으로 켤 수 없다. S2 자체를 비공격으로 두어 접촉 반응은 없지만 앞선 S1/S3에는 영향이 없다.",
-          "required": "variant-action-response-policy",
           "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
           "observation": "observations/bell-cranel.md"
         },

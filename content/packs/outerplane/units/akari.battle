@@ -30,10 +30,20 @@
    (effect source-wg (targets (contacts action) (wg_damage 1))))
  (skill juzumaru-tsunetsugu (slot 3) (display_name "쥬즈마루 츠네츠구") (input_targets none) (skill_class attack) (damage_policy area allow_revival)
    (cooldown 5)
-   (effect attack (targets enemies (integer_damage 980 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse))))
+   (effect attack (each enemies
+     (chance 80%
+       (with_damage_policy (suppress_responses counter revenge swift_response)
+         (integer_damage 980 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse)))
+       (integer_damage 980 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse)))))
    (effect seal (each enemies (attempt akari-buff-lock 800/1000 normal check (apply_for akari-buff-lock 1))))
    (effect def-down (each enemies (attempt outerplane-defense-down 800/1000 normal check (apply_for outerplane-defense-down 1))))
-   (level 2 (effect attack (targets enemies (integer_damage 1080 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse)))) (effect source-wg (targets (contacts action) (wg_damage 3))))
+   (level 2
+     (effect attack (each enemies
+       (chance 80%
+         (with_damage_policy (suppress_responses counter revenge swift_response)
+           (integer_damage 1080 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse)))
+         (integer_damage 1080 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse)))))
+     (effect source-wg (targets (contacts action) (wg_damage 3))))
    (level 3 (cooldown 4))
    (level 4 (effect seal (each enemies (attempt akari-buff-lock 800/1000 normal check (apply_for akari-buff-lock 2)))) (effect def-down (each enemies (attempt outerplane-defense-down 800/1000 normal check (apply_for outerplane-defense-down 2)))))
    (level 5 (damage_policy area allow_revival (suppress_responses counter revenge swift_response)) (effect attack (targets enemies (integer_damage 1280 roll (hit 0 3 reuse) (hit 30 8 reuse) (hit 760 1 reuse)))) (effect seal (each enemies (attempt akari-buff-lock 1000/1000 normal check (apply_for akari-buff-lock 2)))) (effect def-down (each enemies (attempt outerplane-defense-down 1000/1000 normal check (apply_for outerplane-defense-down 2)))))
