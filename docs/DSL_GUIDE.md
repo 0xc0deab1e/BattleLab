@@ -108,7 +108,9 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 상한은 수신자의 최대 HP에 비율을 곱한 뒤 정수 아래로 버린 값이다. 분담 뒤 최종 수신자별로 계산한다. `hp_loss`는 실드 뒤 상한을 적용하고 실제 HP 손실만 차감한다. `hp_and_shield`는 실드 앞에서 상한을 적용하고 실제 실드 흡수 및 HP 손실을 차감한다. `cap`은 상한을 적용하는 피해 종류, `consume`은 예산을 차감하는 피해 종류로 두 목록을 독립 지정한다. `periodic`은 틱과 DSL의 DoT 폭발을 모두 포함한다. `consume`에만 추가하면 해당 피해는 통과하며 이후 타격의 잔여 예산을 줄인다. 막힌 양은 `DamageResolved.Blocked`에 포함된다. 0 피해여도 피해 정산 및 해당 공격의 접촉 사건을 기록한다.
 
-산타 걸프렌드 루나의 합성 재현은 45%와 사용자 관측의 다단계 연계·추가 턴 초기화·DoT 및 화상 폭발 제외를 모델링한다. 실드 제외의 `hp_loss`, 제외 피해의 예산 비소비, 내림 및 `shared` 분류는 잠정 정책이다. [C18 합성 재현 입력](../examples/scenarios/shared-turn-budget.battle)
+Interceptor 조건 `(detonation)`은 상태의 DoT 폭발과 일치한다. `(detonation STATUS)`는 폭발한 상태 ID까지 비교한다. `(not CONDITION)`, `(all CONDITION ...)`, `(any CONDITION ...)`으로 조합할 수 있다. DoT 틱과 폭발의 피해 종류는 계속 `periodic`이다.
+
+산타 걸프렌드 루나의 콘텐츠는 C18을 사용하며 DoT 틱과 삼세요호의 기존 저주 폭발을 예산에서 제외한다. 저주 외 상태 폭발에 이 예외를 부여하지 않는다. 실드 제외의 `hp_loss`, 내림 및 실제 추가 턴 경계는 미확인이다. [산타 콘텐츠 관측](../content/packs/outerplane/observations/santa-sweetheart-luna.md) · [C18 합성 재현 입력](../examples/scenarios/shared-turn-budget.battle)
 
 ## 상태 정의와 동일성
 

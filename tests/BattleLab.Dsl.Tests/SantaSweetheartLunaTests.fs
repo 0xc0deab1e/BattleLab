@@ -16,7 +16,7 @@ let private gearAttack = "santa-luna-gear-attack"
 let private docs =
     [ yield "units/" + id + ".battle"
       yield "equipment/santa-sweetheart-luna-ee.battle"
-      for key in [boxes; aura; holiday; gearAttack; "santa-luna-ee-water-equipped"; "santa-luna-ee-water-legacy"; "santa-luna-growth-pierce"; "santa-luna-light-dark-advantage";
+      for key in ["santa-luna-turn-budget"; boxes; aura; holiday; gearAttack; "santa-luna-ee-water-equipped"; "santa-luna-ee-water-legacy"; "santa-luna-growth-pierce"; "santa-luna-light-dark-advantage";
                   "outerplane-attack-up"; "outerplane-stun"; "outerplane-freeze";
                   "outerplane-silence"; "outerplane-petrify"; "outerplane-invincibility"] do
         yield "statuses/" + key + ".battle" ]
@@ -294,3 +294,152 @@ let exclusiveEquipmentRanksApplyOnlyToTheOwnersWaterTarget (equipment: string) (
     """)
     eq waterLoss (10000 - result.State.Units["w"].Hp - 100)
     eq 2002 (10000 - result.State.Units["e"].Hp)
+
+let private budgetStatus = "statuses/santa-luna-turn-budget.battle"
+
+let private runBudget enabled units contents =
+    let additional =
+        [ for unit in units do yield "units/" + unit + ".battle"
+          for file in Directory.GetFiles(Path.Combine(root, "statuses"), "*.battle") do
+              yield "statuses/" + Path.GetFileName file ]
+        |> List.filter (fun path -> docs |> List.exists (fst >> (=) path) |> not)
+        |> List.map (fun path -> path, File.ReadAllText(Path.Combine(root, path)))
+    let documents =
+        if enabled then docs
+        else docs |> List.map (fun (path, source) ->
+            if path = budgetStatus then path, "(status santa-luna-turn-budget (category unique) (duration permanent))"
+            else path, source)
+    BattleLab.Dsl.ChainPackFixtures.load (("cap-fixture.battle", contents) :: (documents @ additional))
+    |> ok |> Scenario.run |> ok
+
+let private damageToSanta result =
+    result.Events |> List.choose (function
+        | DamageResolved hit when hit.Context.TargetId = "e" -> Some hit
+        | _ -> None)
+
+let private lossBySkill skill result =
+    damageToSanta result
+    |> List.filter (fun hit -> hit.Context.Origin |> Option.exists (fun trace -> trace.Action.Choice.SkillId = skill))
+    |> List.sumBy _.HpLost
+
+[<Test>]
+let tenGiftHolidayAndAutomaticCannonShareTheBudget () =
+    let fixture = """
+    (unit gift-prep (stats (speed 1) (max_hp 1000))
+      (skill wait (input_targets none))
+      (passive (trigger gift-prep entered_battle owner 1 (each other_allies
+        (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes)
+        (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes)
+        (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes)
+        (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes)))))
+    (scenario (seed 17) (max_turns 1)
+      (fighter a santa-sweetheart-luna blue (growth 6) (gauge 100) (attack 590)
+        (critical_rate 0%) (damage_increase 0%) (levels (santa-cannon 5)))
+      (fighter p gift-prep blue)
+      (fighter e santa-sweetheart-luna red (max_hp 10000) (defense 0))
+      (act a gifty-holiday e))
+    """
+    let raw = runBudget false [] fixture
+    let capped = runBudget true [] fixture
+    eq ["gifty-holiday", 0; "santa-cannon", 0] (ordered capped)
+    eq 10 (stacks capped.State.Units["a"] boxes)
+    let holiday = lossBySkill "gifty-holiday" raw
+    Assert.That(holiday, Is.InRange(3900, 4100))
+    Assert.That(lossBySkill "santa-cannon" raw, Is.GreaterThan(4500 - holiday))
+    eq holiday (lossBySkill "gifty-holiday" capped)
+    eq (4500 - holiday) (lossBySkill "santa-cannon" capped)
+    eq 5500 capped.State.Units["e"].Hp
+
+[<TestCase(false)>]
+[<TestCase(true)>]
+let primineAssistFillsTheBudgetAndMandalaUsesTheSameRemainder withMandala =
+    let ame, prep, turns =
+        if withMandala then
+            "(fighter m mystic-sage-ame blue (gauge 101) (attack 1000) (critical_rate 0%) (damage_increase 0%))",
+            "(act m time-of-enlightenment)",
+            2
+        else "", "", 1
+    let fixture = $"""
+    (unit helper (stats (speed 1) (max_hp 1000) (attack 4000))
+      (assist_skill aid)
+      (skill aid (selectable false) (input_targets enemies 1)
+        (effect hit (targets chosen (damage 2500)))))
+    (scenario (seed 17) (max_turns {turns})
+      (fighter a primine blue (growth 3) (gauge 100) (attack 3000) (element neutral)
+        (critical_rate 0%%) (levels (last-warning 5)))
+      (fighter h helper blue)
+      {ame}
+      (fighter e santa-sweetheart-luna red (max_hp 10000) (defense 0))
+      {prep} (act a last-warning e))
+    """
+    let units = if withMandala then ["primine"; "mystic-sage-ame"] else ["primine"]
+    let raw = runBudget false units fixture
+    let capped = runBudget true units fixture
+    let initial = lossBySkill "last-warning" raw
+    Assert.That(initial, Is.InRange(1, 4499))
+    Assert.That(lossBySkill "aid" raw, Is.GreaterThan(4500 - initial))
+    eq initial (lossBySkill "last-warning" capped)
+    eq (4500 - initial) (lossBySkill "aid" capped)
+    eq 5500 capped.State.Units["e"].Hp
+    if withMandala then
+        Assert.That(lossBySkill "repent" raw, Is.GreaterThan(0))
+        let mandalaHits =
+            damageToSanta capped |> List.filter (fun hit ->
+                hit.Context.Origin |> Option.exists (fun trace -> trace.TriggerId = Some "ame-mandala-repent"))
+        Assert.That(mandalaHits, Is.Not.Empty)
+        eq 0 (mandalaHits |> List.sumBy _.HpLost)
+
+[<Test>]
+let eternalTamamoDirectDamageCapsBeforeExistingCurseDetonates () =
+    let fixture = """
+    (scenario (seed 17) (max_turns 1)
+      (fighter a kitsune-of-eternity-tamamo-no-mae blue (growth 3) (gauge 100)
+        (element neutral) (attack 3000) (effectiveness 1000) (critical_rate 0%))
+      (fighter e santa-sweetheart-luna red (max_hp 10000) (defense 0) (resilience 0))
+      (act a all-things-like-a-dream))
+    """
+    let units = ["kitsune-of-eternity-tamamo-no-mae"]
+    let raw = runBudget false units fixture
+    let capped = runBudget true units fixture
+    let split result =
+        damageToSanta result |> List.partition (fun hit -> hit.Context.Profile.IsAttackHit)
+    let rawDirect, rawCurse = split raw
+    let cappedDirect, cappedCurse = split capped
+    Assert.That(rawDirect |> List.sumBy _.HpLost, Is.GreaterThan(4500))
+    eq 4500 (cappedDirect |> List.sumBy _.HpLost)
+    Assert.That(cappedCurse, Is.Not.Empty)
+    Assert.That(cappedCurse |> List.sumBy _.HpLost, Is.GreaterThan(0))
+    eq (rawCurse |> List.map _.HpLost) (cappedCurse |> List.map _.HpLost)
+    for hit in cappedCurse do eq (Some "curse") hit.Context.Profile.DotFamily
+    let firstLoss = damageToSanta capped |> List.head
+    eq true firstLoss.Context.Profile.IsAttackHit
+    let existingCurse =
+        capped.Events
+        |> List.takeWhile (function SkillUsed _ -> false | _ -> true)
+        |> List.pick (function StatusApplied("e", "eternal-tamamo-curse", instance) -> Some instance.InstanceId | _ -> None)
+    let consumed =
+        capped.Events |> List.choose (function
+            | StatusRemoved("e", "eternal-tamamo-curse", instance, Detonated) -> Some instance.InstanceId
+            | _ -> None)
+    eq cappedCurse.Length consumed.Length
+    Assert.That(consumed, Does.Contain(existingCurse))
+    Assert.That(capped.State.Units["e"].Hp, Is.LessThan(5500))
+
+[<Test>]
+let periodicTicksAndOtherDetonationsUseDistinctBudgetRules () =
+    let fixture = """
+    (status burn (category debuff) (duration owner_turn_end 3)
+      (periodic_damage fire owner_turn_start (fixed 600) 1000 dynamic once))
+    (unit caster (stats (speed 100) (max_hp 10000))
+      (skill strike (input_targets enemies 1)
+        (effect hit (targets chosen (damage 5000)))
+        (effect burn (targets chosen (apply burn)))
+        (effect burst (targets chosen (explode_dot (family fire) 1000 keep)))))
+    (scenario (seed 17) (max_turns 2)
+      (fighter a caster blue (gauge 101))
+      (fighter e santa-sweetheart-luna red (gauge 100) (max_hp 10000) (attack 1))
+      (act a strike e) (act e santa-cannon a))
+    """
+    let losses enabled = runBudget enabled [] fixture |> damageToSanta |> List.map _.HpLost
+    eq [5000; 600; 600] (losses false)
+    eq [4500; 0; 600] (losses true)

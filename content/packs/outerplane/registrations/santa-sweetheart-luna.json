@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "santa-luna-turn-budget",
+      "kind": "status",
+      "name": "산타 수신 피해 상한",
+      "statusCategory": "Unique",
+      "file": "statuses/santa-luna-turn-budget.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": ["https://github.com/0xc0deab1e/BattleLab/issues/346"],
+      "baseline": "OUTERPLANE GV1.11.801 / #346 채택 모델",
+      "scope": "최대 HP 45% 턴 예산과 삼세요호 저주 폭발 예외",
+      "observations": ["observations/santa-sweetheart-luna.md"],
+      "evidence": [{ "rule": "최대 HP 45% 턴 예산과 삼세요호 저주 폭발 예외", "level": "Hypothesis" }],
+      "limitations": ["실드, 절삭, 저주 외 폭발 및 실제 추가 턴 경계 미확인."],
+      "omissions": []
+    },
+    {
       "id": "santa-sweetheart-luna",
       "kind": "unit",
       "skillNames": {
@@ -11,6 +28,7 @@
       "name": "Santa Sweetheart Luna",
       "file": "units/santa-sweetheart-luna.battle",
       "dependencies": [
+        "outerplane/santa-luna-turn-budget",
         "outerplane/santa-luna-gift-boxes",
         "outerplane/santa-luna-team-gift",
         "outerplane/santa-luna-holiday-master",
@@ -39,7 +57,7 @@
         "https://github.com/Sevih/outerpedia/blob/a7143c1f85c3c0032a07f34e13ef245a4f821bd9/data/generated/damage/buffs.json"
       ],
       "baseline": "OUTERPLANE GV1.11.801 / 2026-12-08",
-      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); 전용장비 수속성 대상 피해율",
+      "scope": "박스·공격·버스트·면역·초월·업그레이드 장비·5성 명·암 공격 상성 우위; 체인 Companion (1개 원본 역할 효과, 일반 타격 정량); 전용장비 수속성 대상 피해율; 45% 수신 피해 예산",
       "observations": [
         "observations/santa-sweetheart-luna.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -58,16 +76,8 @@
           "level": "SourceDerived"
         }
       ],
-      "limitations": [],
+      "limitations": ["피해 예산의 실드 소비, 저주 외 상태 폭발, 절삭 및 실제 추가 턴 경계는 미확인."],
       "omissions": [
-        {
-          "subject": "45% 피해 상한",
-          "specification": "최대 HP 45%. 협공·추가타 포함, 지속 피해 제외.",
-          "missing": "C18 턴 예산과 실제 피해 묶음·실드 소비·리셋 경계의 동치 여부",
-          "required": "같은 턴의 연계·반응, 보호막 유무, 지속 피해와 다음 일반·추가 턴을 분리한 관측",
-          "impact": "받는 피해 상한은 시뮬레이션하지 않습니다.",
-          "observation": "observations/santa-sweetheart-luna.md"
-        },
         {
           "subject": "다수 생존 시 후속타",
           "specification": "다수 생존 시 후속타",
