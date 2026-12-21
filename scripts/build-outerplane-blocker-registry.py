@@ -542,7 +542,7 @@ def ledger(directory):
         reviews = {
             "santa-turn-damage-cap": (
                 "open", "observation", "C18 turn_budget / 실게임 묶음 경계 미확정",
-                "공식 45%·협공/추가타 포함·지속 피해 제외; C18 합성 정책은 실제 캐릭터에 미적용",
+                "공식 45%·협공/추가타 포함·지속 피해 제외; C18 예산을 적용하고 DoT 틱·상태이상 폭발은 상한과 예산 차감에서 제외하는 모델 채택",
                 "실드·DoT/폭발·반응 및 일반/추가 턴 리셋 대조", "#346 산타 상한 관측"),
             "dot-chain-damage-cap": (
                 "open", "observation", "C18 turn_budget / 피해 종류별 제한·소비 분리",

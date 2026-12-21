@@ -3,6 +3,7 @@
    (critical_rate 5%) (critical_damage 150%) (damage_increase 6%) (effectiveness 140) (resilience 110))
  (element earth) (battle_type striker) (growth_range 3 6) (ultimate gifty-holiday)
  (innate_immunity outerplane-freeze outerplane-petrify outerplane-stun outerplane-silence)
+ (passive (trigger santa-turn-budget entered_battle owner 1 (targets self (apply santa-luna-turn-budget))))
  (passive (trigger entry-gifts entered_battle owner 1 (each self (apply santa-luna-gift-boxes) (apply santa-luna-gift-boxes))))
 
  (assist_skill cooperative-strike)
