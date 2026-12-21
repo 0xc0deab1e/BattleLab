@@ -6,6 +6,7 @@ import { nativeRuntime } from './native-runtime.mjs';
 import { verifyFallbackUi } from './verify-analysis-ui.mjs';
 import { verifyBattleModes } from './verify-battle-modes.mjs';
 import { verifyDecisionPolicyUi } from './verify-decision-policy-ui.mjs';
+import { verifyGrowthBattleUi } from './verify-growth-battle.mjs';
 import { verifyTrainingUi } from './verify-training-ui.mjs';
 import { verifyWorkbenchUi } from './verify-workbench-ui.mjs';
 
@@ -28,6 +29,7 @@ try {
     await verifyDecisionPolicyUi(browser, url, 'server');
     if (!process.argv.includes('--without-wasm')) await verifyDecisionPolicyUi(browser, url, 'wasm');
     await verifyTrainingUi(browser, url, 'server');
+    await verifyGrowthBattleUi(browser, url);
     await verifyWorkbenchUi(browser, url, 'server');
 } finally {
     native?.close();

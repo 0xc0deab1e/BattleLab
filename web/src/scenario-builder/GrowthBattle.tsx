@@ -19,6 +19,13 @@ const sameSlot = (a: Participant, b: Participant) => a.id === b.id && a.team ===
 const containsContent = (baseline: Document[], current: Document[]) =>
     baseline.every(doc => current.some(row => row.file === doc.file && row.source === doc.source));
 
+const sameActions = (left: Draft['actions'], right: Draft['actions']) =>
+    left.length === right.length && left.every((row, i) => {
+        const other = right[i];
+        return row.actor === other.actor && row.skill === other.skill &&
+            row.targets === other.targets && row.burst === other.burst;
+    });
+
 function replacementPlan(base: Draft['actions'], edited: Draft['actions'], id: string) {
     if (base.length !== edited.length || base.some((row, i) => row.actor !== edited[i].actor ||
         (row.actor !== id && (row.skill !== edited[i].skill || row.targets !== edited[i].targets || row.burst !== edited[i].burst))))
@@ -50,12 +57,13 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
     const [evaluate, setEvaluate] = useState(false);
     const [name, setName] = useState('');
     const [replacement, setReplacement] = useState('');
+    const [useEditedPlan, setUseEditedPlan] = useState(false);
     const validAnchor = Boolean(anchor && catalog && sameSlot(anchor.actor.actor, actor) &&
         containsContent(anchor.content, catalog.documents) && versionCompatible);
     const evidence = (value: Participant): BattleCandidate['evidence'] => value === owned ? 'snapshot' : 'experiment';
     function capture() {
         if (!catalog || !contentReady || !versionCompatible) return;
-        setFailure(''); setResults(undefined); setCandidates([]);
+        setFailure(''); setResults(undefined); setCandidates([]); setUseEditedPlan(false);
         setAnchor({ content: catalog.documents, lineup: draft, actor: { name: '기준', actor, evidence: evidence(actor) } });
     }
     function add(candidate?: BattleCandidate) {
@@ -63,8 +71,15 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         const next = candidate ?? { name: name.trim() || '대안 ' + (candidates.length + 1), actor, evidence: evidence(actor) };
         if (!sameSlot(actor, next.actor)) return;
         try {
-            const actions = next.actor.definition === anchor.actor.actor.definition ? undefined
-                : replacementPlan(anchor.lineup.actions, draft.actions, actor.id);
+            let actions: Draft['actions'] | undefined;
+            if (next.actor.definition !== anchor.actor.actor.definition) {
+                actions = replacementPlan(anchor.lineup.actions, draft.actions, actor.id);
+            } else if (useEditedPlan && !sameActions(anchor.lineup.actions, draft.actions)) {
+                if (!draft.actions.length) throw new Error('대안의 일괄 실행용 행동 계획을 작성하세요.');
+                actions = draft.actions;
+            }
+            // Subsequent editor changes must not modify a captured candidate.
+            actions = actions?.map(row => ({ ...row }));
             const candidate = { ...next, actions };
             generateScenario(withCandidate(candidate)!, catalog, reserved);
             setCandidates(rows => [...rows, candidate]); setName(''); setFailure(''); setResults(undefined);
@@ -100,6 +115,8 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
         finally { setRunning(false); }
     }
     const first = results?.[0];
+    const hasAlternativePlan = (candidate: BattleCandidate) =>
+        candidate.actor.definition === anchor?.actor.actor.definition && candidate.actions !== undefined;
     return <details aria-label="성장 전투 비교">
         <summary>성장·장비의 전투 결과 비교</summary>
         <p>현재 편성을 고정한 뒤 성장·장비를 바꾸거나 같은 자리에 다른 캐릭터를 넣어 대안으로 담으세요. 상대와 Seed는 고정됩니다.</p>
@@ -122,12 +139,17 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                 onClick={() => void prepareReplacement(replacement)}>가상 교체 설정</Button>
             {anchor?.actor.actor.definition !== actor.definition && <p className="muted">가상 교체는 계정 장비를 옮기지 않습니다.
                 교체 자리의 스킬·버스트·대상만 현재 행동 계획에서 고친 뒤 대안에 담으세요.</p>}
+            {anchor?.actor.actor.definition === actor.definition &&
+                <label><input type="checkbox" checked={useEditedPlan} onChange={event => setUseEditedPlan(event.target.checked)}/>
+                    현재 행동 계획을 대안에 사용</label>}
+            {anchor?.actor.actor.definition === actor.definition && useEditedPlan &&
+                <p className="muted">일괄 실행용 행동 계획을 직접 편집한 뒤 대안에 담으세요. 기준 계획은 바뀌지 않습니다.</p>}
             <label>대안 이름<input maxLength={60} value={name} onChange={event => setName(event.target.value)}/></label>
             <Button type="button" size="compact" disabled={candidates.length >= 6}
                 onClick={() => add()}>현재 캐릭터를 대안에 담기</Button>
             {projected && <Button type="button" size="compact" disabled={candidates.length >= 6}
                 onClick={() => add(projected)}>{projected.name} 대안에 담기</Button>}
-            {!!candidates.length && <ul>{candidates.map((candidate, i) => <li key={i}>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}{' '}
+            {!!candidates.length && <ul>{candidates.map((candidate, i) => <li key={i}>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}{hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}{' '}
                 <Button type="button" size="compact" variant="ghost" aria-label={candidate.name + ' 삭제'} onClick={() => {
                     setCandidates(rows => rows.filter((_, index) => index !== i)); setResults(undefined);
                 }}>삭제</Button></li>)}</ul>}
@@ -147,8 +169,9 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                     const damage = battle && summarizeContributions(battle.events);
                     const final = battle?.checkpoints.at(-1)?.state.units.find(row => row.id === candidate.actor.id);
                     const stats = goal?.statistics;
-                    return <tr key={i}><th>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}</th>
-                        <td>{firstAction ? skillName(firstAction.actor, firstAction.skill) : '—'} / {own?.length ?? '—'}
+                    return <tr key={i}><th>{candidate.name} · {actorName(candidate.actor)} · {types[candidate.evidence]}
+                            {hasAlternativePlan(candidate) && ' · 성장·장비 + 별도 행동 계획'}</th>
+                        <td>{firstAction ? firstAction.actor + ' · ' + skillName(firstAction.actor, firstAction.skill) : '—'} / {own?.length ?? '—'}
                             {!!own?.length && <details><summary>스킬 순서</summary><ol>{own.map((action, j) =>
                                 <li key={j}>{skillName(action.actor, action.skill)}{action.burstLevel > 0 && ' · 버스트 ' + action.burstLevel}</li>)}</ol>
                                 {final && Object.entries(final.cooldowns).filter(([, turns]) => turns > 0).map(([skill, turns]) =>
@@ -161,7 +184,9 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                         {goalInput && <td>{stats && 'successLowerBound' in stats ?
                             ratio(stats.successLowerBound) + ' ~ ' + ratio(stats.successUpperBound) : '미확인'}</td>}
                         <td>{error && <details><summary>실패 원인</summary>{error}</details>}{i > 0 && first?.run && battle && <Button type="button" size="compact" onClick={() =>
-                            open({ kind: 'comparison', runs: [first.run!, battle], goal: goalInput, verdicts: goalInput ? [first.goal, goal] : undefined })}>
+                            open({ kind: 'comparison', runs: [first.run!, battle],
+                                basis: hasAlternativePlan(candidate) ? 'growth_and_plan' : undefined,
+                                goal: goalInput, verdicts: goalInput ? [first.goal, goal] : undefined })}>
                             기준과 A/B 비교</Button>}
                             {draftReady && validAnchor && <Button type="button" size="compact" variant="outline" disabled={busy || running} onClick={() => {
                                 const lineup = withCandidate(candidate);
@@ -169,7 +194,7 @@ export function GrowthBattle({ actor, draft, catalog, reserved, busy, sheet, sim
                             }}>이 구성으로 분석</Button>}</td></tr>;
                 })}
             </tbody></table>
-            <p className="muted">일괄 실행은 기준 행동을 따르되 교체 참가자에게는 직접 수정한 계획을 사용합니다. 행동 순서·버스트 조건이 어긋나면 자동 수정하지 않습니다. 정확 목표 평가는 기록 이후 첫 유효 행동 정책의 확률 범위입니다.</p>
+            <p className="muted">일괄 실행은 기본적으로 기준 행동을 따릅니다. 별도 행동 계획을 사용한 결과는 성장·장비와 행동 계획을 함께 바꾼 비교입니다. 행동 순서·버스트 조건이 어긋나면 자동 수정하지 않습니다. 정확 목표 평가는 기록 이후 첫 유효 행동 정책의 확률 범위입니다.</p>
         </section>}
     </details>;
 }
