@@ -119,19 +119,27 @@ public sealed class ImportTests
         Assert.That(rank.GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
     }
 
-    [Test]
-    public void DianneExclusivePreservesCombatOnlyDamageForTheBattleDefinition()
+    [TestCase(2000074, 20074, "dianne-ee", "ST_HIT_AP", 5)]
+    [TestCase(2000119, 20119, "demiurge-luna-ee", "ST_KILL_AP", 6)]
+    public void ExclusivePreservesCombatOnlyDamageForTheBattleDefinition(
+        int characterId, int optionId, string equipmentId, string uniqueStat, int stars)
     {
-        const int dianne = 2000074;
         var files = TalismanImportFiles();
         var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
-        characters[dianne.ToString()] = characters["1"]!.DeepClone();
+        characters[characterId.ToString()] = characters["1"]!.DeepClone();
         files["characters.json"] = characters.ToJsonString();
         var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
-        gear[dianne.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = 5 });
+        gear[characterId.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = stars });
         files["equipment.json"] = gear.ToJsonString();
+        var enhance = JsonNode.Parse(files["enhance.json"])!.AsObject();
+        var curves = enhance["expCurves"]!.AsObject();
+        curves[$"exclusive|test|{stars}"] = curves["talisman|test|6"]!.DeepClone();
+        files["enhance.json"] = enhance.ToJsonString();
         var options = JsonNode.Parse(files["options.json"])!.AsObject();
-        options["20074"] = JsonNode.Parse("""{"st":"ST_HIT_AP","ap":"OAT_ADD","f":1,"max":10,"buffId":"BID_CEQUIP_MAIN_DMG_LIGHT"}""");
+        options[optionId.ToString()] = JsonSerializer.SerializeToNode(new
+        {
+            st = uniqueStat, ap = "OAT_ADD", f = 1, max = 10, buffId = "BID_CEQUIP_MAIN_DMG_LIGHT"
+        });
         files["options.json"] = options.ToJsonString();
         var buffs = JsonNode.Parse(files["buffs.json"])!.AsObject();
         buffs["BID_CEQUIP_MAIN_DMG_LIGHT"] = JsonSerializer.SerializeToNode(
@@ -140,18 +148,18 @@ public sealed class ImportTests
         files["buffs.json"] = buffs.ToJsonString();
         files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]
         {
-            new { CharUID = 101, CharID = dianne, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
+            new { CharUID = 101, CharID = characterId, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
         } });
         files["user_item.json"] = """{"ItemList":[]}""";
-        var baseline = ImportRows(files)[dianne];
+        var baseline = ImportRows(files)[characterId];
         files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
         {
-            Fixture.Item(301, dianne, 0, xp: 1000, main: [20074])
+            Fixture.Item(301, characterId, 0, xp: 1000, main: [optionId])
         } });
-        var equipped = ImportRows(files)[dianne];
+        var equipped = ImportRows(files)[characterId];
 
-        Assert.That(Equipment(equipped), Is.EqualTo(new[] { "dianne-ee", "dianne-ee-plus10" }));
-        Assert.That(equipped.GetProperty("equipmentRanks").GetProperty("dianne-ee").GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
+        Assert.That(Equipment(equipped), Is.EqualTo(new[] { equipmentId, equipmentId + "-plus10" }));
+        Assert.That(equipped.GetProperty("equipmentRanks").GetProperty(equipmentId).GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
         Assert.That(equipped.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
             "the target-specific rate must not also be included in assembled flat combat stats");
     }

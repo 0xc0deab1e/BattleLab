@@ -183,7 +183,8 @@ let outerplaneRankedAliasesHaveIdenticalConfiguredPayloads () =
                             let existingTrigger (trigger: EffectAst.Trigger) =
                                 match definition.Id, trigger.Id with
                                 | ("summer-knights-dream-ember" | "santa-sweetheart-luna"), ("ee-main-canonical" | "ee-main-legacy")
-                                | "dianne", ("dianne-ee-dark-equipped" | "dianne-ee-dark-legacy") -> false
+                                | "dianne", ("dianne-ee-dark-equipped" | "dianne-ee-dark-legacy")
+                                | "demiurge-luna", ("luna-ee-dark-equipped" | "luna-ee-dark-legacy") -> false
                                 | _ -> true
                             // These two exact operations are idempotent when repeated
                             // adjacently. Each also has a dedicated damage/response replay.

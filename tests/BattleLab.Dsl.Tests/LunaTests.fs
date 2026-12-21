@@ -61,7 +61,9 @@ let private runCoefficient scenario =
     let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")
     let statuses = Path.Combine(packRoot, "statuses") |> fun path -> Directory.GetFiles(path, "*.battle")
     let unitPath = Path.Combine(packRoot, "units/demiurge-luna.battle")
-    let content = (unitPath,File.ReadAllText unitPath)::[for path in statuses -> path,File.ReadAllText path]
+    let gearPath = Path.Combine(packRoot, "equipment/demiurge-luna-ee.battle")
+    let gear = if File.Exists gearPath then [gearPath, File.ReadAllText gearPath] else []
+    let content = (unitPath,File.ReadAllText unitPath)::(gear @ [for path in statuses -> path,File.ReadAllText path])
     BattleLab.Dsl.ChainPackFixtures.load (("coefficient-fixture.battle",scenario)::content) |> ok |> Scenario.run |> ok
 
 [<Test>]
@@ -562,3 +564,52 @@ let auditOnlyWhiteNightPiercesWithFormSpecificPublishedAttack polar (pierce:int)
               ElementRate = 1000I; FinalReductions = []; Marked = false; Outcome = NormalHit }
     eq expected (bigint (10000-result.State.Units["e"].Hp))
     eq false (result.State.Units["l"].Statuses.ContainsKey "demiurge-luna-white-action-pierce")
+
+[<TestCase(-1, 0)>]
+[<TestCase(0, 170)>]
+[<TestCase(1, 175)>]
+[<TestCase(2, 180)>]
+[<TestCase(3, 185)>]
+[<TestCase(4, 191)>]
+[<TestCase(5, 197)>]
+[<TestCase(6, 203)>]
+[<TestCase(7, 209)>]
+[<TestCase(8, 216)>]
+[<TestCase(9, 223)>]
+[<TestCase(10, 230)>]
+[<TestCase(11, 230)>]
+[<TestCase(12, 230)>]
+[<TestCase(13, 230)>]
+let kingsWisdomAffectsOnlyDarkTargetsAcrossForms rank bonus =
+    let gear =
+        match rank with
+        | -1 -> ""
+        | 0 -> "(equipment demiurge-luna-ee)"
+        | 11 -> "(equipment demiurge-luna-ee-plus10)"
+        | 12 -> "(equipment (demiurge-luna-ee (enhancement 10)) demiurge-luna-ee-plus10)"
+        | 13 -> "(equipment (demiurge-luna-ee (enhancement 9)) demiurge-luna-ee-plus10)"
+        | n -> $"(equipment (demiurge-luna-ee (enhancement {n})))"
+    let assembled =
+        """(stat_source assembled) (max_hp 7597) (speed 124) (defense 1224)
+           (effectiveness 0) (resilience 0) (penetration 0%) (critical_damage 150%)
+           (damage_reduction 0%) (critical_damage_reduction 0%)"""
+    for stats in [""; assembled] do
+        for isPolar in [false; true] do
+            let acts =
+                if isPolar then $"(act a {s2}) (act a {s3})"
+                else $"(act a {s3} d)"
+            let result = runCoefficient $"""
+            (unit kings-wisdom-witness (stats (speed 1) (defense 0) (max_hp 100000))
+              (skill hold (input_targets none)))
+            (scenario (seed 41) (max_turns {if isPolar then 2 else 1})
+              (fighter a demiurge-luna blue (growth 3) (gauge 100) (attack 10000)
+                (critical_rate 0%%) (damage_increase 0%%) {gear} {stats})
+              (fighter d kings-wisdom-witness red (element dark))
+              (fighter l kings-wisdom-witness red (element light))
+              {acts})"""
+            // Lv1 S3 uses 1790‰ in Polar Night and 3000‰ in White Night. Light has 1.2× advantage over dark.
+            let basis = if isPolar then 17900L else 30000L
+            let dark = int (basis * int64 (1000 + bonus) * 1200L / 1000000L)
+            eq (100000 - dark) result.State.Units["d"].Hp
+            eq (100000 - (if isPolar then 17900 else 0)) result.State.Units["l"].Hp
+            eq 7597 result.State.Units["a"].MaxHp
