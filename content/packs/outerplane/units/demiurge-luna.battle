@@ -6,6 +6,10 @@
  (ultimate moonlight-heralding-dawn)
  (passive (trigger luna-entry entered_battle owner 1
    (targets self (apply demiurge-luna-white-night))))
+ (passive (equipment demiurge-luna-ee)
+  (trigger luna-ee-dark-equipped entered_battle owner 1 (targets self (apply demiurge-luna-ee-dark-equipped))))
+ (passive (equipment demiurge-luna-ee-plus10)
+  (trigger luna-ee-dark-legacy entered_battle owner 1 (targets self (apply demiurge-luna-ee-dark-legacy))))
  (assist_skill cooperative-strike)
  (skill cooperative-strike (display_name "협공") (selectable false) (input_targets enemies 1) (skill_class attack)
    (effect attack (targets chosen (integer_damage 1000 roll (hit 500 2 reuse))))

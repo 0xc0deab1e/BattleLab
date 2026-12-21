@@ -33,7 +33,8 @@
         "outerplane/outerplane-immortality",
         "outerplane/demiurge-luna-growth-critical",
         "outerplane/demiurge-luna-white-action-pierce",
-        "outerplane/outerplane-chain-transcendent-wg"
+        "outerplane/outerplane-chain-transcendent-wg",
+        "outerplane/demiurge-luna-ee"
       ],
       "implementation": "Partial",
       "verification": "Tested",
@@ -131,14 +132,6 @@
           "required": "참조 구성에 포함된 보정의 기여분 확인",
           "impact": "성장 단계별 치명·관통·기본 스탯 차이를 자동 계산하지 않음",
           "observation": "각 성장 단계에서 스탯과 파티 버프를 비교"
-        },
-        {
-          "subject": "전용장비 기본 옵션",
-          "specification": "암속성 대상 피해 증가",
-          "missing": "암속성 상대 대상의 피해 보정",
-          "required": "배율 및 적용 계층",
-          "impact": "암속성 대상 피해 보정 제외",
-          "observation": "장비 전후 피해 비교"
         },
         {
           "subject": "CP·WG·체인",
@@ -245,6 +238,98 @@
           "level": "SourceDerived"
         }
       ]
+    },
+    {
+      "id": "demiurge-luna-ee",
+      "kind": "equipment",
+      "name": "왕의 지혜",
+      "file": "equipment/demiurge-luna-ee.battle",
+      "dependencies": [
+        "outerplane/demiurge-luna-ee-dark-equipped",
+        "outerplane/demiurge-luna-ee-dark-legacy"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/equipment/kings-wisdom",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801",
+      "scope": "장착자 정량 공격의 암속성 대상 피해율 +170~230‰ (+0~+10).",
+      "observations": [
+        "observations/demiurge-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임 절삭과 처치 AP는 미검증."
+      ],
+      "omissions": [
+        {
+          "subject": "처치 AP",
+          "specification": "강화별 처치 AP",
+          "missing": "처치 AP 미반영",
+          "required": "별도 관측 및 검증",
+          "impact": "처치 AP는 계산하지 않음",
+          "observation": "observations/demiurge-luna.md"
+        }
+      ]
+    },
+    {
+      "id": "demiurge-luna-ee-dark-equipped",
+      "kind": "status",
+      "name": "왕의 지혜 장착 확인",
+      "file": "statuses/demiurge-luna-ee-dark-equipped.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/equipment/kings-wisdom",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801",
+      "scope": "정식 장착 입력을 데미우르고스 루나에게만 적용.",
+      "observations": [
+        "observations/demiurge-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "demiurge-luna-ee-dark-legacy",
+      "kind": "status",
+      "name": "왕의 지혜 +10 별칭",
+      "file": "statuses/demiurge-luna-ee-dark-legacy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://kr.outerpedia.com/equipment/kings-wisdom",
+        "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.801",
+      "scope": "기존 +10 장착 표기, 강화 입력과 동시 사용해도 피해 증가 1회.",
+      "observations": [
+        "observations/demiurge-luna.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
     }
   ],
   "scenarios": [
