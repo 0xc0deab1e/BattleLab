@@ -20,10 +20,11 @@ let private foe = """
   (passive (trigger revenge attack_hit enemy (per_action 1) (target owner) (kind revenge) (targets self (ap 2))))
   (passive (trigger swift attack_hit enemy (per_action 1) (target owner) (kind swift_response) (targets self (ap 4)))))
 """
-let private runWithObservers unitId skillId level config observers act =
-    let input = sprintf "%s\n(scenario (seed 17) (max_turns 1)\n(fighter a %s blue (gauge 100) (levels (%s %d)) %s)\n%s %s)" foe unitId skillId level config observers act
+let private runWithSeed seed unitId skillId level config observers act =
+    let input = sprintf "%s\n(scenario (seed %d) (max_turns 1)\n(fighter a %s blue (gauge 100) (levels (%s %d)) %s)\n%s %s)" foe seed unitId skillId level config observers act
     let unitPath = Path.Combine(root, "units", unitId + ".battle")
     BattleLab.Dsl.ChainPackFixtures.load (load unitPath :: ("probe.battle", input) :: statuses.Value) |> ok |> Scenario.run |> ok
+let private runWithObservers = runWithSeed 17
 let private run unitId skillId level config act =
     runWithObservers unitId skillId level config "(fighter b observer red)" act
 
@@ -66,6 +67,77 @@ let protectedContentKeepsDamageAndOnlyShieldsAuthoredResponses unitId skillId le
     Assert.That(hits result |> List.sum, Is.GreaterThan(0))
     eq ["b"] (verifyArea skillId expectedArea result)
     eq (expectedAp + if expectedArea then 8 else 0) result.State.Units["b"].ActionPoints
+
+[<TestCase(1)>]
+[<TestCase(2)>]
+[<TestCase(3)>]
+[<TestCase(4)>]
+[<TestCase(5)>]
+let akariRollsOncePerEnemyAcrossEveryHit level =
+    let skill = "juzumaru-tsunetsugu"
+    let result = runWithSeed 7 "akari" skill level "(critical_rate 0%)"
+                     "(fighter b observer red) (fighter c observer red)" "(act a juzumaru-tsunetsugu)"
+    let draws = result.Events |> List.choose (function
+        | RandomDecision { Outcome = ChanceDecided(EffectChance, roll); TargetId = Some target } ->
+            Some(target, roll.Probability, roll.Succeeded)
+        | _ -> None)
+    let rate = Rational.ofDecimal 0.8m
+    eq (if level = 5 then [] else ["b",rate,false; "c",rate,true]) draws
+    let mask = set [SuppressCounter; SuppressRevenge; SuppressSwiftResponse]
+    for target in ["b"; "c"] do
+        let blocked = level = 5 || target = "c"
+        let policies = result.Events |> List.choose (function
+            | AttackHit h when h.Result.Context.TargetId = target -> Some(h.ClipLandedHits, h.Result.Context.Profile.Policy.SuppressedResponses)
+            | _ -> None)
+        eq [Some 9L, (if blocked then mask else Set.empty)] policies
+        eq (if blocked then 8 else 15) result.State.Units[target].ActionPoints
+
+[<Test>]
+let akariBasicDoesNotInheritUltimateSuppression () =
+    let result = run "akari" "juzumaru-tsunetsugu" 5 "" "(act a saikashuu-gunnery b)"
+    eq 7 result.State.Units["b"].ActionPoints
+
+[<TestCase(1, "swift-link", " b", 7)>]
+[<TestCase(2, "argo-vesta", "", 7)>]
+[<TestCase(3, "swift-link", " b", 7)>]
+[<TestCase(4, "argo-vesta", "", 7)>]
+[<TestCase(5, "swift-link", " b", 0)>]
+[<TestCase(5, "argo-vesta", "", 0)>]
+let bellOnlyProtectsHisOwnAutomaticCheer level attack target cheerResponses =
+    let observer = """
+      (unit watcher (stats (speed 1) (max_hp 90000))
+        (skill wait (input_targets none))
+        (passive (trigger hit-counter attack_hit enemy (per_action 1) (target owner) (kind counter) (targets self (ap 8))))
+        (passive (trigger hit-revenge attack_hit enemy (per_action 1) (target owner) (kind revenge) (targets self (ap 8))))
+        (passive (trigger hit-swift attack_hit enemy (per_action 1) (target owner) (kind swift_response) (targets self (ap 8))))
+        (passive (trigger counter action_finished enemy (per_action 1) (kind counter) (when (event_skill_class non_attack)) (targets self (ap 1))))
+        (passive (trigger revenge action_finished enemy (per_action 1) (kind revenge) (when (event_skill_class non_attack)) (targets self (ap 2))))
+        (passive (trigger swift action_finished enemy (per_action 1) (kind swift_response) (when (event_skill_class non_attack)) (targets self (ap 4))))
+        (passive (trigger ordinary action_finished enemy (per_action 1) (when (event_skill hestias-cheer)) (targets self (ap 16)))))
+      (unit support (stats (speed 2) (max_hp 1000))
+        (skill wait (input_targets none) (skill_class non_attack)))
+    """
+    let scene = $"""
+      {observer}
+      (scenario (seed 17) (max_turns 2)
+        (fighter a bell-cranel blue (gauge 100) (levels (hestias-cheer {level})))
+        (fighter s support blue (gauge 99)) (fighter b watcher red)
+        (act a {attack}{target}) (act s wait))"""
+    let unitPath = Path.Combine(root, "units/bell-cranel.battle")
+    let result = BattleLab.Dsl.ChainPackFixtures.load (load unitPath :: ("bell-reaction.battle", scene) :: statuses.Value) |> ok |> Scenario.run |> ok
+    let parent, cheer =
+        result.Events |> List.choose (function SkillUsed t when t.Action.ActorId = "a" -> Some t | _ -> None)
+        |> function [parent; cheer] -> parent, cheer | traces -> failwithf "Unexpected Bell skills: %A" traces
+    eq ("hestias-cheer", NonAttackSkill, Some parent.Id, level = 5)
+        (cheer.Action.Choice.SkillId, cheer.SkillClassification.Value, cheer.ParentAction, cheer.PreventsEnemyResponses)
+    let responses = result.Events |> List.choose (function
+        | EffectActivated t when t.Action.ActorId = "b" -> Some(t.ParentAction, t.Action.Kind)
+        | _ -> None)
+    eq [Counter; Revenge; SwiftResponse]
+        (responses |> List.choose (fun (origin, kind) -> if origin = Some parent.Id then Some kind else None) |> List.sort)
+    let cheerKinds = responses |> List.choose (fun (origin, kind) -> if origin = Some cheer.Id then Some kind else None) |> List.sort
+    eq (if level = 5 then [Reaction] else [Reaction; Counter; Revenge; SwiftResponse] |> List.sort) cheerKinds
+    eq (24 + 16 + 7 + cheerResponses) result.State.Units["b"].ActionPoints
 
 [<Test>]
 let lambdaProtectionKeepsTheSameQuantifiedBurstClip () =

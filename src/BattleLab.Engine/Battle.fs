@@ -1410,7 +1410,7 @@ module Battle =
               IsArea = area; DamagePolicy = policy; SkillClassification = classification
               PreventsEnemyResponses =
                 PendingAction.usesSkill action &&
-                (execution.ActionContract |> Option.exists (fun contract -> contract.PreventsEnemyResponses action.ActorId action.Choice.SkillId)) }
+                (execution.ActionContract |> Option.exists (fun contract -> contract.PreventsEnemyResponses action.ActorId action.Choice)) }
         let origin = Some trace
         let roles =
             match trigger with

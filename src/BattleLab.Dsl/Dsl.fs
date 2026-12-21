@@ -1171,6 +1171,7 @@ module Dsl =
         let change item =
             match parts item with
             | "cooldown", [count] -> SetSkillCooldown(natural count)
+            | "prevents_enemy_responses", [flag] -> SetPreventsEnemyResponses(boolean flag)
             | "input_targets", _ -> SetInputTargets(inputPolicy item)
             | "application_bonus", [amount] -> SetApplicationBonus(value statuses true amount)
             | "damage_policy", _ -> SetDamagePolicy(damagePolicy item)

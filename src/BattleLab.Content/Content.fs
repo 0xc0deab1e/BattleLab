@@ -33,6 +33,7 @@ and BurstTier =
 
 and SkillChange =
     | SetSkillCooldown of int
+    | SetPreventsEnemyResponses of bool
     | SetInputTargets of InputTargetPolicy
     | SetApplicationBonus of Value
     | SetDamagePolicy of DamagePolicy
@@ -136,6 +137,7 @@ module Content =
 
     let private change (skill: Skill) = function
         | SetSkillCooldown n -> { skill with Cooldown = n }
+        | SetPreventsEnemyResponses enabled -> { skill with PreventsEnemyResponses = enabled }
         | SetInputTargets policy -> { skill with InputTargets = policy }
         | SetApplicationBonus value -> { skill with ApplicationBonus = Some value }
         | SetDamagePolicy policy -> { skill with DamagePolicy = policy; DamagePolicyRules = [] }
@@ -647,7 +649,7 @@ module Scenario =
                 let unit = units[actor]
                 unit.Skills |> Map.toList |> List.choose (fun (id, skill) ->
                     if skill.Selectable && skill.Cooldown > 0 && unit.Definition.BasicSkill <> Some id then Some id else None)
-              PreventsEnemyResponses = fun actor id -> getSkill actor id |> Option.exists _.PreventsEnemyResponses
+              PreventsEnemyResponses = fun actor choice -> (variant actor choice).PreventsEnemyResponses
               BurstCost = burstCost
               InputTargets = inputTargets }
         let describe presentation (decision: ActionDecision) =

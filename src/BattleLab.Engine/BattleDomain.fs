@@ -880,7 +880,7 @@ type ActionContract =
       SkillInSlot: string -> int -> string option
       EquipmentDamageRates: DamageRateEvaluator list
       CooldownSkills: string -> string list
-      PreventsEnemyResponses: string -> string -> bool
+      PreventsEnemyResponses: string -> ActionChoice -> bool
       BurstCost: BattleState -> string -> string -> int -> int option
       InputTargets: BattleState -> string -> ActionChoice -> Result<int option * string list, EffectEvaluationError> }
 
