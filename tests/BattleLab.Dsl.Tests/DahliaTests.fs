@@ -16,6 +16,85 @@ let private pack =
 let private run source =
     BattleLab.Dsl.ChainPackFixtures.load (("dahlia-fixture.battle", source) :: pack) |> ok |> Scenario.run |> ok
 
+let private runGnosis source =
+    let units =
+        ["gnosis-dahlia"; "mystic-sage-ame"]
+        |> List.map (fun id ->
+            let file = Path.Combine(root, "units", id + ".battle")
+            file, File.ReadAllText file)
+    BattleLab.Dsl.ChainPackFixtures.load (("gnosis-dahlia-defense.battle", source) :: units @ pack) |> ok |> Scenario.run |> ok
+
+[<TestCase(5, false, 11000, 1300, 650)>]
+[<TestCase(5, true, 11000, 1300, 520)>]
+[<TestCase(5, true, 9000, 1300, 520)>]
+[<TestCase(4, false, 11000, 800, 600)>]
+[<TestCase(4, true, 11000, 600, 480)>]
+let finalWinterBypassesDefenseOnlyForTheFirstHighestHpEnemy level boosted maxHp first second =
+    let source = """
+      (status ward (modifier defense rate 50% always dynamic))
+      (unit target (element neutral) (stats (speed 1) (max_hp 9000) (defense 1000))
+        (skill wait (input_targets none)) WARD)
+      (scenario (seed 17) (max_turns 1)
+        (fighter d gnosis-dahlia blue (growth 3) (gauge 100) (attack 1000) (critical_rate 0%)
+          (damage_increase 0%) (levels (final-winter LEVEL)))
+        (fighter x target red (max_hp HP) (weakness_gauge 10))
+        (fighter y target red (weakness_gauge 10))
+        (act d final-winter))
+    """
+    let ward = if boosted then "(passive (trigger grant entered_battle owner 1 (targets self (apply ward))))" else ""
+    let result = runGnosis (source.Replace("WARD", ward).Replace("LEVEL", string level).Replace("HP", string maxHp))
+    let hits = result.Events |> List.choose (function DamageResolved row -> Some row | _ -> None)
+    eq ["x", first, true; "y", second, true]
+        (hits |> List.map (fun row -> row.Context.TargetId, row.Context.Requested, row.Context.Profile.Policy.IsArea))
+    eq 1 (hits |> List.map (fun row -> row.Context.Origin.Value.Id) |> List.distinct |> List.length)
+    eq [7; 7] (["x"; "y"] |> List.map (fun id -> result.State.Units[id].WeaknessGauge.Value.Current))
+
+[<Test>]
+let defenseBypassKeepsTheSharedAreaSnapshotForLaterTargets () =
+    let source = """
+      (status sharing (category unique) (interceptor other_ally_incoming 0 (share_by_max_hp 35%)))
+      (status wounded-target
+        (damage_rate_modifier wounded (when (< (hp_ratio target) 100%)) 1000))
+      (unit witness (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none))
+        (passive (trigger entry entered_battle owner 1 (targets other_allies (apply wounded-target)))))
+      (unit donor (stats (speed 1) (max_hp 11000) (defense 1000)) (skill wait (input_targets none)))
+      (unit recipient (stats (speed 1) (max_hp 9000) (defense 1000))
+        (skill wait (input_targets none))
+        (passive (trigger entry entered_battle owner 1 (targets self (apply sharing)))))
+      (scenario (seed 17) (max_turns 1)
+        (fighter d gnosis-dahlia blue (growth 3) (gauge 100) (attack 1000) (critical_rate 0%)
+          (damage_increase 0%) (levels (final-winter 5)))
+        (fighter w witness blue)
+        (fighter p donor red) (fighter r recipient red) (act d final-winter))
+    """
+    let result = runGnosis source
+    eq ["p", StatFormula, 1300, 845; "r", SharedAllocation, 455, 455; "r", StatFormula, 650, 650]
+        (result.Events |> List.choose (function
+            | DamageResolved row -> Some(row.Context.TargetId, row.Context.Basis, row.Context.Requested, row.HpLost)
+            | _ -> None))
+
+[<TestCase(1000, 650)>]
+[<TestCase(1500, 520)>]
+let mandalaRepentUsesDefenseAfterFinalWinter defense repent =
+    let source = """
+      (unit target (element neutral) (stats (speed 1) (max_hp 10000))
+        (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 2)
+        (fighter a mystic-sage-ame blue (growth 3) (gauge 101) (attack 1000)
+          (critical_rate 0%) (damage_increase 0%))
+        (fighter d gnosis-dahlia blue (growth 3) (gauge 100) (attack 1000)
+          (critical_rate 0%) (damage_increase 0%) (levels (final-winter 5)))
+        (fighter e target red (defense DEF))
+        (act a time-of-enlightenment)
+        (act d final-winter))
+    """
+    let result = runGnosis (source.Replace("DEF", string defense))
+    eq ["final-winter", Selected, StatFormula, 1300; "repent", Reaction, StatFormula, repent; "repent", Reaction, FixedAmount, 200]
+        (result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = "e" ->
+                let action = row.Context.Origin.Value.Action
+                Some(action.Choice.SkillId, action.Kind, row.Context.Basis, row.Context.Requested)
+            | _ -> None))
 
 let private runCoefficient scenario =
     let packRoot = Path.Combine(__SOURCE_DIRECTORY__, "../../content/packs/outerplane")

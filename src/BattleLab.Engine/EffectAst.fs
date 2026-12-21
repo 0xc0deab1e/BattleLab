@@ -205,12 +205,14 @@ module EffectAst =
         | AddStatDamageRate of stat: Value * factor: Value
         | AddMissingTargetsDamageRate of targetsHit: Value * factor: Value
 
+    type DefenseBypass = KeepDefense | IgnoreDefense | IgnoreDefenseFor of Target
+
     type IntegerSkillDamage =
         { AttackBasis: (Value * bool * Value) option
           Factor: Value
           FlatPierce: Value
           PierceRateBonus: Value
-          IgnoreDefense: bool
+          DefenseBypass: DefenseBypass
           Decision: HitDecision
           EvadeChance: Value
           Marked: bool
