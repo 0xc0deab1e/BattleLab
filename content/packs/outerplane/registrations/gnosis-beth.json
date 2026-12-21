@@ -36,6 +36,10 @@
         {
           "rule": "영원한 출혈 확률/지속과 단일 생존 중복, 출혈 폭발과 징벌 영역, 확정 입장 출혈·버스트·장비",
           "level": "SourceDerived"
+        },
+        {
+          "rule": "S3 정량 타격의 반격·복수·신속 대응 억제는 전용장비 +10에 적용된다.",
+          "level": "SourceDerived"
         }
       ],
       "limitations": [
@@ -47,14 +51,6 @@
           "specification": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
           "missing": "WG·체인 공격/패시브와 전투 백업 계약은 엔진에서 실행하지 않는다.",
           "required": "weakness-gauge-chain-backup",
-          "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
-          "observation": "observations/gnosis-beth.md"
-        },
-        {
-          "subject": "equipment-action-response-policy",
-          "specification": "+10에서만 S3 직후 적 반격/복수/신속 대응을 차단할 수 없어 장비에 의한 억제는 생략했다.",
-          "missing": "+10에서만 S3 직후 적 반격/복수/신속 대응을 차단할 수 없어 장비에 의한 억제는 생략했다.",
-          "required": "equipment-action-response-policy",
           "impact": "해당 동작은 이 정의에서 계산하지 않습니다.",
           "observation": "observations/gnosis-beth.md"
         },

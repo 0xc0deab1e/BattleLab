@@ -1,6 +1,7 @@
 module BattleLab.Dsl.OuterplaneDamagePolicyTests
 
 open System.IO
+open System.Text.Json
 open BattleLab.Content
 open BattleLab.Dsl
 open BattleLab.Dsl.Tests
@@ -107,30 +108,48 @@ let onlyFusionLishaThirdBurstIsAllEnemyArea burst area checkAp =
     check "a" "fierce-lightning-storm" burst area (if area then set ["x"; "y"; "z"] else set ["x"; "y"]) checkAp result.Events
     eq (if area then 30 else 160 - (Map.ofList [0,0; 1,80; 2,120])[burst]) result.State.Units["a"].ActionPoints
 
-[<TestCase(false, 20)>]
-[<TestCase(true, 0)>]
-let fatalOnlySealsRevivalOfTargetsDefeatedUnderStealth stealth targetHp =
+[<TestCase(false, false, 20)>]
+[<TestCase(true, false, 0)>]
+[<TestCase(false, true, 30)>]
+[<TestCase(true, true, 0)>]
+let fatalOnlySealsRevivalOfTargetsDefeatedUnderStealth stealth lethalRecovery targetHp =
     let prep =
         if stealth then
             "(passive (trigger grant entered_battle owner 1 (targets other_allies (apply fatal-stealth))))"
         else ""
-    let result = load "fatal" $"""
-      {fixture}
+    let recovery =
+        if lethalRecovery then
+            "(passive (trigger recovery entered_battle owner 1 (targets self (apply outerplane-revival))))"
+        else
+            "(passive (trigger rise death any 1 (target owner) (kind death_reaction) (eligibility dead false false true) (targets (life self dead) (revive 20))))"
+    let source = $"""
+      (unit dummy (stats (speed 1) (max_hp 10000)) (skill wait (input_targets none)))
       (unit helper (stats (speed 1) (max_hp 100)) {prep} (skill wait (input_targets none)))
       (unit survivor (stats (speed 1) (max_hp 100))
-        (passive (trigger rise death any 1 (target owner) (kind death_reaction) (eligibility dead false false true)
-          (targets (life self dead) (revive 20))))
+        {recovery}
         (skill wait (input_targets none)))
       (scenario (seed 23) (max_turns 1)
         (fighter a fatal blue (growth 3) (gauge 100) (critical_rate 0%%) (attack 300))
         (fighter h helper blue) (fighter x survivor red) (fighter y dummy red)
         (act a requiem-serket x))"""
+    use registration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"registrations/fatal.json")))
+    let entry = registration.RootElement.GetProperty("entries").EnumerateArray() |> Seq.find (fun row -> row.GetProperty("id").GetString() = "fatal")
+    let files =
+        [ yield entry.GetProperty("file").GetString()
+          for dep in entry.GetProperty("dependencies").EnumerateArray() do
+              yield "statuses/" + dep.GetString().Split('/')[1] + ".battle"
+          if lethalRecovery then yield "statuses/outerplane-revival.battle" ]
+        |> List.map (fun path -> path, File.ReadAllText(Path.Combine(root,path)))
+    let result = Dsl.loadMany (files @ ["fatal-revival-policy.battle",source]) |> ok |> Scenario.run |> ok
+
     eq targetHp result.State.Units["x"].Hp
     eq 10000 result.State.Units["y"].Hp
     check "a" "requiem-serket" 0 false (set ["x"]) 0 result.Events
     let prohibited =
         result.Events |> List.exists (function RevivalProhibited context when context.TargetId = "x" -> true | _ -> false)
     eq stealth prohibited
+    let died = result.Events |> List.exists (function Died "x" -> true | _ -> false)
+    eq (stealth || not lethalRecovery) died
 
 [<TestCase(3, false, 0)>]
 [<TestCase(4, true, 30)>]
