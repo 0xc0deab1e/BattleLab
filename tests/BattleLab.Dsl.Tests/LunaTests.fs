@@ -109,6 +109,36 @@ let private spells events =
     events |> List.choose (function SkillUsed trace -> Some(trace.Action.Kind, trace.Action.Choice.SkillId) | _ -> None)
 let private setup(extra: string) = "(fighter luna demiurge-luna blue (gauge 100) " + extra + ") (fighter e lab red)"
 
+[<Test>]
+let whiteNightReductionIsRemovedAndRestoredByAbraxas () =
+    // GV1.11.801 2000119_2_2 gives White Night 750 permille incoming reduction.
+    let source = """
+      (unit probe (stats (speed 100) (max_hp 90000) (attack 1000))
+        (skill strike (input_targets enemies 1)
+          (effect hit (targets chosen (integer_damage 1000 normal))))
+        (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 10)
+        (fighter u demiurge-luna blue (speed 100) (gauge 99) (attack 10) (defense 0)
+          (critical_rate 0) (levels (abraxas 5)))
+        (fighter e probe red (gauge 100))
+        (act e strike u)
+        (act u abraxas)
+        (act u heavens-fall e)
+        (act e strike u)
+        (act u heavens-fall e)
+        (act e wait)
+        (act u abraxas)
+        (act u heavens-fall e)
+        (act u heavens-fall e)
+        (act e strike u))
+    """
+    let result = BattleLab.Dsl.ChainPackFixtures.load (lunaDocs @ ["white-night-reduction.battle", source]) |> ok |> Scenario.run |> ok
+    let hits =
+        result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = "u" -> Some(row.Context.Requested, row.HpLost)
+            | _ -> None)
+    eq [250, 250; 1000, 1000; 250, 250] hits
+
 [<TestCase(1,4,0)>]
 [<TestCase(2,3,0)>]
 [<TestCase(3,3,25)>]

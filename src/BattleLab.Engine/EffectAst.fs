@@ -214,7 +214,6 @@ module EffectAst =
           Decision: HitDecision
           EvadeChance: Value
           Marked: bool
-          FinalReductions: Value list
           RateBonuses: DamageRateBonus list
           Hits: (int * int * HitDecision option) list }
 

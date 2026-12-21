@@ -581,26 +581,26 @@ module EffectEvaluator =
             read skill.Factor |> Result.bind (fun factor ->
                 evaluatePair context skill.FlatPierce skill.PierceRateBonus |> Result.bind (fun (flat, pierceRate) ->
                     evaluate context skill.EvadeChance |> Result.bind (fun evadeChance ->
-                        traverse read skill.FinalReductions |> Result.bind (fun finalReductions ->
-                            rateBonuses () |> Result.map (fun bonuses ->
-                                let rate outcome =
-                                    QuantifiedDamage.damageRate false outcome
-                                        (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
-                                        (toPermille (attackStat DamageIncreaseStat) :: bigint context.Action.AssistDamageRate :: bonuses)
-                                        [toPermille (defendStat DamageReductionStat)]
-                                let input =
-                                    { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
-                                      Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
-                                      PiercePowerRate = toPermille (attackStat PenetrationStat) + truncate pierceRate
-                                      FlatPiercePower = if skill.IgnoreDefense then 0I else truncate flat
-                                      DamageRate = rate NormalHit
-                                      ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
-                                      FinalReductions = finalReductions; Marked = skill.Marked; Outcome = NormalHit }
-                                let plan =
-                                    { Input = input; CriticalDamageRate = rate CriticalHit
-                                      EvadeChance = evadeChance; CriticalChance = attackStat CriticalRateStat
-                                      OpeningDecision = skill.Decision; Hits = skill.Hits }
-                                ApplyIntegerDamage(target.Id, plan, DamagePolicy.standard)))))))
+                        rateBonuses () |> Result.map (fun bonuses ->
+                            let rate outcome =
+                                QuantifiedDamage.damageRate false outcome
+                                    (toPermille (attackStat CriticalDamageStat)) (toPermille (defendStat CriticalDamageReductionStat))
+                                    (toPermille (attackStat DamageIncreaseStat) :: bigint context.Action.AssistDamageRate :: bonuses)
+                                    [toPermille (defendStat DamageReductionStat)]
+                            let input =
+                                { AttackStat = attack; SkillFactor = factor; HitFactor = 1000I
+                                  Defense = if skill.IgnoreDefense then 0I else truncate (defendStat DefenseStat)
+                                  PiercePowerRate = toPermille (attackStat PenetrationStat) + truncate pierceRate
+                                  FlatPiercePower = if skill.IgnoreDefense then 0I else truncate flat
+                                  DamageRate = rate NormalHit
+                                  ElementRate = toPermille (EffectiveStats.attackElementMultiplier actor target)
+                                  FinalReductions = EffectiveStats.finalReductionCandidates state target |> List.map toPermille
+                                  Marked = skill.Marked; Outcome = NormalHit }
+                            let plan =
+                                { Input = input; CriticalDamageRate = rate CriticalHit
+                                  EvadeChance = evadeChance; CriticalChance = attackStat CriticalRateStat
+                                  OpeningDecision = skill.Decision; Hits = skill.Hits }
+                            ApplyIntegerDamage(target.Id, plan, DamagePolicy.standard))))))
 
     let private dotDamage context (target: BattleUnit) scaling rate flatPierce =
         let state = context.State

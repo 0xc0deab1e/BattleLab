@@ -499,7 +499,7 @@ module Dsl =
                 | _ -> fail node "Expected normal, critical, missed or roll"
             let initial =
                 { AttackBasis = None; Factor = read factor; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false
-                  Decision = hit outcome; EvadeChance = number 0; Marked = false; FinalReductions = []
+                  Decision = hit outcome; EvadeChance = number 0; Marked = false
                   RateBonuses = []; Hits = [] }
             let update skill node =
                 match parts node with
@@ -510,7 +510,6 @@ module Dsl =
                 | "ignore_defense", [] -> { skill with IgnoreDefense = true }
                 | "evade_rate", [rate] -> { skill with EvadeChance = read rate }
                 | "marked", [] -> { skill with Marked = true }
-                | "final_reduction", [amount] -> { skill with FinalReductions = read amount :: skill.FinalReductions }
                 | "damage_rate", [amount] -> { skill with RateBonuses = AddDamageRate(read amount) :: skill.RateBonuses }
                 | "stat_rate", [stat; factor] ->
                     { skill with RateBonuses = AddStatDamageRate(read stat, read factor) :: skill.RateBonuses }

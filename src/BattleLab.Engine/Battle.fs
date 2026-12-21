@@ -102,14 +102,24 @@ module EffectiveStats =
             | _ -> None)
         |> Set.ofList
 
+    let private modifierApplies state unit (instance: StatusInstance) index = function
+        | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
+        | predicate -> condition state unit predicate
+
+    let internal finalReductionCandidates state (unit: BattleUnit) =
+        let stat = FinalDamageReductionStat
+        [ yield baseValue unit stat
+          for instance in StatusInstance.all unit.Statuses do
+              for index, modifier in List.indexed instance.Definition.Modifiers do
+                  match modifier.Amount with
+                  | Flat amount when modifier.Stat = stat && modifierApplies state unit instance index modifier.Condition ->
+                      yield amount
+                  | _ -> () ]
+
     let value (state: BattleState) (unit: BattleUnit) stat =
         let zero = Rational.ofInt 0
         let one = Rational.ofInt 1
         let baseStat = baseValue unit stat
-        let applies (instance: StatusInstance) index = function
-            | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
-            | predicate -> condition state unit predicate
-
         let flat, rate, finalFlat =
             unit.Statuses
             |> StatusInstance.all
@@ -117,7 +127,7 @@ module EffectiveStats =
                 instance.Definition.Modifiers
                 |> List.indexed
                 |> List.fold (fun (flat, rate, finalFlat) (index, modifier) ->
-                    if modifier.Stat <> stat || not (applies instance index modifier.Condition) then flat, rate, finalFlat
+                    if modifier.Stat <> stat || not (modifierApplies state unit instance index modifier.Condition) then flat, rate, finalFlat
                     else
                         let scaled amount = Rational.multiply (Rational.ofInt instance.Stacks) amount
                         match modifier.Amount with

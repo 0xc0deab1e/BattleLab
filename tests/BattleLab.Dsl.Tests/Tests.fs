@@ -11,6 +11,22 @@ let ok = function Ok x -> x | Error e -> failwithf "%A" e
 let load input = Dsl.load "test.battle" input
 
 [<Test>]
+let integerDamageRejectsRemovedAttackOwnedFinalReduction () =
+    let source = """
+      (unit probe (stats (speed 100) (max_hp 1000))
+        (skill strike (input_targets enemies 1)
+          (effect hit (targets chosen (integer_damage 1000 normal OPTION)))))
+      (unit dummy (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+      (scenario (seed 17) (max_turns 1)
+        (fighter a probe blue (gauge 100)) (fighter b dummy red)
+        (act a strike b))
+    """
+    load (source.Replace("OPTION", "")) |> ok |> ignore
+    match load (source.Replace("OPTION", "(final_reduction 750)")) with
+    | Error error -> Assert.That(sprintf "%A" error, Does.Contain("Unsupported integer damage option"))
+    | Ok _ -> Assert.Fail("Removed integer damage option was accepted")
+
+[<Test>]
 let activeBreakReadFollowsEntryAndRecoveryWithoutTreatingRageOrZeroAsEntry () =
     let result = System.IO.File.ReadAllText(System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c7-break.battle")) |> load |> ok |> Scenario.run |> ok
     let hits = result.Events |> List.choose (function AttackHit info -> Some(info.TargetId, info.HpLost) | _ -> None)

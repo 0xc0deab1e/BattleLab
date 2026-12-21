@@ -144,13 +144,19 @@ let private resolved events = events |> List.choose (function DamageResolved res
 
 [<Test>]
 let ``integer damage requests use the existing pipeline and preserve the random stream`` () =
-    let state = start 0UL [] [ "b", 1000 ]
+    let state = start 0UL ["b", { DamageStats.defaults with FinalDamageReduction = r 0.2m }] [ "b", 1000 ]
+    let guard =
+        { Policy =
+            { StatusPolicy.create "guard" with
+                Modifiers = [{ Stat = FinalDamageReductionStat; Amount = Flat(r 0.3m); Condition = Always }] }
+          Triggers = []; DamageRateModifiers = [] }
     let skill =
         { AttackBasis = Some(StatOf(ActionActor, MaxHp), true, number 500)
           Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = ResolveHitAs MissedHit; EvadeChance = number 0
-          Marked = false; FinalReductions = [number 200; number 300]; RateBonuses = []; Hits = [] }
+          Marked = false; RateBonuses = []; Hits = [] }
+    let spell = Sequence [apply Chosen (ApplyDefined("guard", number 0)); apply Chosen (DealIntegerDamage skill)]
     let after, events =
-        state |> awaitChoice (rules (apply Chosen (DealIntegerDamage skill))) (TriggerEvaluator.compile []) |> finish
+        state |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [guard] []) |> finish
     eq [ StatFormula, 87, 87 ]
         (resolved events |> List.map (fun row -> row.Context.Basis, row.Context.Requested, row.HpLost))
     eq state.Random after.Random
@@ -181,7 +187,7 @@ let ``each target settles one request and one reaction event for a multi-hit cli
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false
           Decision = ResolveHitAs NormalHit; EvadeChance = number 0
-          Marked = false; FinalReductions = []; RateBonuses = []
+          Marked = false; RateBonuses = []
           Hits = [200, 1, Some(ResolveHitAs CriticalHit); 100, 3, None; 500, 0, Some(ResolveHitAs MissedHit)] }
     let selector = { Target.create Enemies with Limit = Some 2 }
     let decision = state |> awaitChoice (rules (ForTargets(selector, DealIntegerDamage skill))) (TriggerEvaluator.compile [])
@@ -203,7 +209,7 @@ let ``each target settles one request and one reaction event for a multi-hit cli
 let ``clip rolls evade before critical and reuses the outcome for repeats`` () =
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = RollHit
-          EvadeChance = number 0; Marked = false; FinalReductions = []; RateBonuses = []
+          EvadeChance = number 0; Marked = false; RateBonuses = []
           Hits = [250, 1, None; 250, 3, None] }
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
     let execute cast = state |> awaitChoice (rules (apply Chosen (DealIntegerDamage cast))) (TriggerEvaluator.compile []) |> finish
@@ -228,7 +234,7 @@ let ``unconditional invulnerability makes the clip a zero request without rollin
           Triggers = []; DamageRateModifiers = [] }
     let skill =
         { AttackBasis = None; Factor = number 1000; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = RollHit
-          EvadeChance = percent 50m; Marked = false; FinalReductions = []; RateBonuses = []; Hits = [] }
+          EvadeChance = percent 50m; Marked = false; RateBonuses = []; Hits = [] }
     let spell = Sequence [apply Chosen (ApplyDefined("block", number 0)); apply Chosen (DealIntegerDamage skill)]
     let state = start 2UL ["a", { DamageStats.defaults with CriticalRate = r 0.5m }] []
     let after, events = state |> awaitChoice (rules spell) (TriggerEvaluator.compileWithStatuses [block] []) |> finish
@@ -258,7 +264,7 @@ let ``periodic formula has its own reduction cap and can truncate to zero`` () =
 let ``damage rate bonuses and periodic requests use separate pipeline profiles`` () =
     let skill =
         { AttackBasis = None; Factor = number 100; FlatPierce = number 0; PierceRateBonus = number 0; IgnoreDefense = false; Decision = ResolveHitAs CriticalHit
-          EvadeChance = number 0; Marked = false; FinalReductions = []; Hits = []
+          EvadeChance = number 0; Marked = false; Hits = []
           RateBonuses = [AddStatDamageRate(number 20000, number 30); AddMissingTargetsDamageRate(number 3, number 200)] }
     let spell =
         Sequence [apply Chosen (DealIntegerDamage skill); apply Chosen (DealDotDamage(number 20000, number 30, number 0))]

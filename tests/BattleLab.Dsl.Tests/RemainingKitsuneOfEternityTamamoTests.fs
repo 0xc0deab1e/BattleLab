@@ -34,3 +34,23 @@ let entryAndMaxBasicApplySeparateUndispellableCurseInstances () =
     let statuses = result.State.Units["e"].Statuses["eternal-tamamo-curse"]
     eq 2 statuses.Length
     eq true (statuses |> List.forall (fun s -> not s.Definition.Dispellable))
+
+[<TestCase(false, 1000)>]
+[<TestCase(true, 500)>]
+let sixStarIncomingReductionRequiresAnotherLivingAlly hasAlly expected =
+    let source = """
+      (unit probe (element neutral) (stats (speed 100) (max_hp 2000) (attack 1000))
+        (skill strike (input_targets enemies 1)
+          (effect hit (targets chosen (integer_damage 1000 normal)))))
+      (scenario (seed 17) (max_turns 1)
+        (fighter e probe red (gauge 100))
+        (fighter a kitsune-of-eternity-tamamo-no-mae blue (growth 6) (defense 0))
+        ALLY (act e strike a))
+    """
+    let ally = if hasAlly then "(fighter b probe blue)" else ""
+    let result = run (source.Replace("ALLY", ally))
+    let hits =
+        result.Events |> List.choose (function
+            | DamageResolved row when row.Context.TargetId = "a" -> Some row.HpLost
+            | _ -> None)
+    eq [expected] hits
