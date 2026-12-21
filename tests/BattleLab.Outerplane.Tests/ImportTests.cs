@@ -119,6 +119,43 @@ public sealed class ImportTests
         Assert.That(rank.GetProperty("enhancement").GetInt32(), Is.EqualTo(enhancement));
     }
 
+    [Test]
+    public void DianneExclusivePreservesCombatOnlyDamageForTheBattleDefinition()
+    {
+        const int dianne = 2000074;
+        var files = TalismanImportFiles();
+        var characters = JsonNode.Parse(files["characters.json"])!.AsObject();
+        characters[dianne.ToString()] = characters["1"]!.DeepClone();
+        files["characters.json"] = characters.ToJsonString();
+        var gear = JsonNode.Parse(files["equipment.json"])!.AsObject();
+        gear[dianne.ToString()] = JsonSerializer.SerializeToNode(new { slot = "exclusive", grade = "test", star = 5 });
+        files["equipment.json"] = gear.ToJsonString();
+        var options = JsonNode.Parse(files["options.json"])!.AsObject();
+        options["20074"] = JsonNode.Parse("""{"st":"ST_HIT_AP","ap":"OAT_ADD","f":1,"max":10,"buffId":"BID_CEQUIP_MAIN_DMG_LIGHT"}""");
+        files["options.json"] = options.ToJsonString();
+        var buffs = JsonNode.Parse(files["buffs.json"])!.AsObject();
+        buffs["BID_CEQUIP_MAIN_DMG_LIGHT"] = JsonSerializer.SerializeToNode(
+            new[] {170, 175, 180, 185, 191, 197, 203, 209, 216, 223, 230}
+                .Select(v => new { st = "ST_DMG_BOOST", ap = "OAT_RATE", v, combatOnly = true, targetElement = "CET_DARK" }));
+        files["buffs.json"] = buffs.ToJsonString();
+        files["user_character.json"] = JsonSerializer.Serialize(new { CharList = new[]
+        {
+            new { CharUID = 101, CharID = dianne, Exp = 200, TransStar = 1, LevelMaxStep = 0, First = 1, Second = 1, Ultimate = 1 }
+        } });
+        files["user_item.json"] = """{"ItemList":[]}""";
+        var baseline = ImportRows(files)[dianne];
+        files["user_item.json"] = JsonSerializer.Serialize(new { ItemList = new[]
+        {
+            Fixture.Item(301, dianne, 0, xp: 1000, main: [20074])
+        } });
+        var equipped = ImportRows(files)[dianne];
+
+        Assert.That(Equipment(equipped), Is.EqualTo(new[] { "dianne-ee", "dianne-ee-plus10" }));
+        Assert.That(equipped.GetProperty("equipmentRanks").GetProperty("dianne-ee").GetProperty("enhancement").GetInt32(), Is.EqualTo(10));
+        Assert.That(equipped.GetProperty("stats").GetRawText(), Is.EqualTo(baseline.GetProperty("stats").GetRawText()),
+            "the target-specific rate must not also be included in assembled flat combat stats");
+    }
+
     [TestCase("talisman", 5, false)]
     [TestCase("weapon", 6, false)]
     [TestCase("talisman", 6, true)]

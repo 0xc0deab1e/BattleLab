@@ -1,0 +1,24 @@
+; GV1.11.802 BID_CEQUIP_MAIN_DMG_LIGHT: value at source level = enhancement + 1.
+(equipment dianne-ee
+ (damage_rate_modifier dark-target self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 170)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 1)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 175)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 2)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 180)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 3)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 185)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 4)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 191)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 5)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 197)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 6)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 203)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 7)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 209)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 8)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 216)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 9)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 223)
+ (damage_rate_modifier dark-target (equipment dianne-ee (enhancement 10)) self
+   (when (and (element_is target dark) (and (has_status actor dianne-ee-dark-equipped) (not (has_status actor dianne-ee-dark-legacy))))) 230))

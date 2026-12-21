@@ -24,7 +24,10 @@
         "outerplane/dianne-growth-speed",
         "outerplane/outerplane-sustained-recovery",
         "outerplane/outerplane-chain-transcendent-wg",
-        "outerplane/outerplane-chain-find-weakness-formula"
+        "outerplane/outerplane-chain-find-weakness-formula",
+        "outerplane/dianne-ee",
+        "outerplane/dianne-ee-dark-equipped",
+        "outerplane/dianne-ee-dark-legacy"
       ],
       "implementation": "Partial",
       "verification": "Untested",
@@ -35,10 +38,12 @@
         "https://outerplane.fandom.com/wiki/Dianne",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/characters.json",
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json",
-        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000074.json"
+        "https://github.com/Sevih/outerpediaV2/blob/b9e5e8b44a219d4742fd46d4a9518319f42c5cab/data/character/2000074.json",
+        "https://outerpedia.com/equipment/innocent-love",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 기아스 ON 표시값, 자체 속도 초월 보정 제외",
-      "scope": "공격, AG, 대상 최대 HP 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP·지속 회복, 초월 속도·AP 및 전용장비 AG; 체인 Starter (Find Weakness 역할 부분 반영, 일반 타격 정량); Find Weakness: 상태 보유자의 정수 피해에 공통 적용 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
+      "scope": "공격, AG, 대상 최대 HP 회복, 유한 강화 효과 연장, 약화 해제·면역, 버스트 AP·지속 회복, 초월 속도·AP 및 전용장비 AG 및 암속성 대상 정량 공격 피해율; 체인 Starter (Find Weakness 역할 부분 반영, 일반 타격 정량); Find Weakness: 상태 보유자의 정수 피해에 공통 적용 (자신의 역할 조건 충족 시 공격 및 WG 이후 아군에게 부여)",
       "observations": [
         "observations/dianne.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -63,11 +68,11 @@
       ],
       "omissions": [
         {
-          "subject": "WG·CP·체인 및 장비 공격 보정",
-          "specification": "전용장비 암속성 피해 및 체인·협공 특수 효과",
-          "missing": "장비 적용과 체인 규칙",
-          "required": "별도 장비 및 체인 비교",
-          "impact": "WG·CP 및 별도 장비·체인 효과 제외",
+          "subject": "WG·CP·체인 및 장비 AP 보정",
+          "specification": "전용장비 피격 AP 및 체인·협공 특수 효과",
+          "missing": "장비 피격 AP 정산과 체인 규칙",
+          "required": "별도 피격 AP 및 체인 비교",
+          "impact": "WG·CP 및 별도 장비 AP·체인 효과 제외",
           "observation": "observations/dianne.md"
         }
       ]
@@ -89,6 +94,98 @@
       "evidence": [
         {
           "rule": "고정 캐릭터 데이터의 4/6성에서 각각 아군 속도 +5",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "dianne-ee",
+      "kind": "equipment",
+      "name": "이노센트 러브",
+      "file": "equipment/dianne-ee.battle",
+      "dependencies": [
+        "outerplane/dianne-ee-dark-equipped",
+        "outerplane/dianne-ee-dark-legacy"
+      ],
+      "implementation": "Partial",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/equipment/innocent-love",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "장착자 정량 공격의 암속성 대상 피해율 +170~230‰ (+0~+10).",
+      "observations": [
+        "observations/dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [
+        "실게임 피해 절삭과 피격 AP는 미검증."
+      ],
+      "omissions": [
+        {
+          "subject": "피격 AP",
+          "specification": "이노센트 러브의 강화별 피격 시 AP 지급",
+          "missing": "피격 AP 정산 미반영",
+          "required": "별도 AP 지급 검증",
+          "impact": "피격 AP는 계산하지 않음",
+          "observation": "observations/dianne.md"
+        }
+      ]
+    },
+    {
+      "id": "dianne-ee-dark-equipped",
+      "kind": "status",
+      "name": "이노센트 러브 장착 확인",
+      "file": "statuses/dianne-ee-dark-equipped.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/equipment/innocent-love",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "정식 장착 옵션을 다이안에게만 적용.",
+      "observations": [
+        "observations/dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
+          "level": "SourceDerived"
+        }
+      ],
+      "limitations": [],
+      "omissions": []
+    },
+    {
+      "id": "dianne-ee-dark-legacy",
+      "kind": "status",
+      "name": "이노센트 러브 레거시 +10",
+      "file": "statuses/dianne-ee-dark-legacy.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": [
+        "https://outerpedia.com/equipment/innocent-love",
+        "https://github.com/Sevih/gear-solver/blob/abbd3d93ac816b162ebfa28b929e51757c11aa44/data/derived/buffs.json"
+      ],
+      "baseline": "OUTERPLANE GV1.11.802",
+      "scope": "기존 +10 별칭의 암속성 대상 피해율 +230‰. 정식 장착과 중복하지 않음.",
+      "observations": [
+        "observations/dianne.md"
+      ],
+      "evidence": [
+        {
+          "rule": "BID_CEQUIP_MAIN_DMG_LIGHT",
           "level": "SourceDerived"
         }
       ],

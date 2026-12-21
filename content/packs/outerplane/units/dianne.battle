@@ -67,6 +67,10 @@
  (unlock (equipment dianne-ee-plus10) hubby-captured
    (trigger dianne-ee-gauge attack_contact owner (per_turns all 1 1)
      (targets allies (gauge 8%p))))
+ (unlock (equipment dianne-ee) hubby-captured
+   (trigger dianne-ee-dark-equipped entered_battle owner 1 (targets self (apply dianne-ee-dark-equipped))))
+ (unlock (equipment dianne-ee-plus10) hubby-captured
+   (trigger dianne-ee-dark-legacy entered_battle owner 1 (targets self (apply dianne-ee-dark-legacy))))
  ; chain-dependencies: outerplane-chain-transcendent-wg outerplane-chain-find-weakness-formula
  (skill chain-strike (selectable false) (input_targets (if (> (target_count enemies) 0) (targets none) (targets enemies 1))) (skill_class attack)
    (damage_policy area allow_revival)
