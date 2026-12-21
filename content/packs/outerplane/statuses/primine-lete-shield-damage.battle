@@ -1,0 +1,4 @@
+; GV 1.11.801 BID_CEQUIP_2000113: MY_TEAM, shield condition, BT_DMG 300‰.
+(status primine-lete-shield-damage
+  (category unique) (duration permanent) (dispellable false) (stacking refresh_duration)
+  (damage_rate_modifier shielded-ally (when (has_shield actor)) 300))
