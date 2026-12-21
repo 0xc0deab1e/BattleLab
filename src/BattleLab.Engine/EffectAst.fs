@@ -253,6 +253,7 @@ module EffectAst =
         | InvertBuff of buff: string * debuff: string * value: Value
         | ApplyDefinedFor of statusId: string * value: Value * turns: Value
         | StealBuff of statusId: string
+        | StealAllBuffs
         | StealRandomBuffs of Value
         | CopyBuffs of turns: Value option
         | ExtendDefinedStatus of statusId: string * turns: Value

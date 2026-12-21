@@ -162,6 +162,12 @@ dotnet run --project src/BattleLab.Console -- --scenario examples/scenarios/guar
 
 `(steal_random_buffs COUNT)`는 해제 가능한 강화 ID 중 이미 소유한 ID를 제외하고 균등 비복원 추출한다. 동일 ID가 여러 개 있으면 가장 오래된 인스턴스가 대표한다. 예를 들어 `(targets chosen (steal_random_buffs 2))`는 최대 두 ID를 추첨하며 각 이전은 `steal_buff`와 같은 수명·스택·부여자 계약을 따른다. 강화 불가로 차단된 선택도 추첨 횟수에 포함하며 원본은 유지한다. 확률 분석에서는 각 유효 선택을 분기한다. 실제 게임의 ID별 가중치, 다중 인스턴스 가중치 및 차단 시 재추첨 여부는 관측이 필요하다.
 
+`(targets chosen (steal_all_buffs))`는 실행 시점에 각 대상에서 해제 가능한 강화 ID를 찾는다. 대상별로 같은 ID의 가장 오래된 해제 가능 인스턴스를 기준으로 오래된 순서대로 `steal_buff`의 이전 정책을 적용한다. 행동자가 이미 보유한 ID, 해제 불가 강화, 신규 강화 차단으로 이전에 실패한 인스턴스는 원래 보유자에게 남는다. 후보가 없으면 상태 변경이 없고 후보 선택은 난수를 소비하지 않는다.
+
+발동률·저항이 필요한 경우 `(each chosen (attempt buff_steal 50% normal check (steal_all_buffs)))`처럼 대상당 한 번의 적용 판정을 별도로 선언한다. 저항을 무시하려면 `normal` 자리에 `ignore`를 쓴다. 상태의 `(immunity buff_steal)`은 면역을 검사하는 강탈 판정을 차단한다.
+
+2026-06-16 공식 패치 노트는 풀장의 트릭스터 레지나 S2의 전부 강탈과 최대 레벨의 저항 무시를 명시한다. Outerpedia는 에델바이스 S3의 단일 대상 조건을 설명한다. 실게임에서 동일 ID가 중복되거나 이전이 충돌하는 경우의 처리와 난수 판정 단위는 미확인이다. 해당 경계의 테스트는 합성 엔진 계약을 검증한다. [공식 패치 노트](https://annoucements.outerplane.vagames.co.kr/2026/06/15/0616pne/) · [Outerpedia 에델바이스](https://outerpedia.com/characters/edelweiss#skills)
+
 
 `(copy_buffs [TURNS])`는 행동자의 활성 Buff를 대상에게 복제한다. 앞선 효과로 부여한 Buff도 복제 시점에 포함한다. 복제본은 원본의 수치, 스택, 부여자 및 적용 시점 Modifier 판정을 보존하고 새 인스턴스 ID와 빈 발동 이력을 갖는다. 기간을 생략하면 원본의 잔여 기간을 사용한다. 기간을 지정하면 유한 상태만 그 기간으로 복제한다. 동일 ID가 이미 있는 경우 독립 중첩 상태만 추가한다. 신규 강화 차단은 원본과 기존 대상 상태를 보존한다.
 

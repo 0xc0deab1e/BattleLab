@@ -710,17 +710,28 @@ module Battle =
                     |> emit rules origin (StatusApplied(recipient, id, moved))
         | _ -> execution
 
+    let private transferableBuffs (source: BattleUnit) (target: BattleUnit) (attempted: Set<string>) =
+        source.Statuses |> StatusInstance.all |> Seq.filter (fun status ->
+            let definition = status.Definition
+            definition.Category = Buff && definition.Dispellable
+            && not (attempted.Contains definition.Id || Map.containsKey definition.Id target.Statuses))
+        |> Seq.sortBy _.InstanceId |> Seq.distinctBy _.Definition.Id |> Seq.toList
+
+    let private transferAllBuffs rules origin holder recipient execution =
+        match Map.tryFind holder execution.State.Units, Map.tryFind recipient execution.State.Units with
+        | Some source, Some target when holder <> recipient && alive source && alive target ->
+            transferableBuffs source target Set.empty
+            |> List.fold (fun current status ->
+                if current.Failure.IsSome then current
+                else transferBuff rules origin holder recipient status.Definition.Id current) execution
+        | _ -> execution
+
     let private transferRandomBuffs rules (trace: ActionTrace) holder recipient count execution =
         let rec pick remaining (attempted: Set<string>) (current: TurnExecution) =
             let source, target = current.State.Units[holder], current.State.Units[recipient]
             if remaining <= 0 || holder = recipient || not (alive source && alive target) || current.Failure.IsSome then current
             else
-                let choices =
-                    source.Statuses |> StatusInstance.all |> Seq.filter (fun status ->
-                        let definition = status.Definition
-                        definition.Category = Buff && definition.Dispellable
-                        && not (attempted.Contains definition.Id || Map.containsKey definition.Id target.Statuses))
-                    |> Seq.sortBy _.InstanceId |> Seq.distinctBy _.Definition.Id |> Seq.toList
+                let choices = transferableBuffs source target attempted
                 if choices.IsEmpty then current
                 else
                     let random = current.State.Random
@@ -1270,6 +1281,7 @@ module Battle =
         | InvertBuffInstance(holder, buff, debuff, source, value) ->
             invertBuff rules origin holder buff debuff source value execution
         | TransferBuff(holder, recipient, id) -> transferBuff rules origin holder recipient id execution
+        | TransferAllBuffs(holder, recipient) -> transferAllBuffs rules origin holder recipient execution
         | TransferRandomBuffs(holder, recipient, count) ->
             origin |> Option.fold (fun current trace -> transferRandomBuffs rules trace holder recipient count current) execution
         | CopyBuffInstances(holder, recipient, duration) -> copyBuffs rules origin holder recipient duration execution

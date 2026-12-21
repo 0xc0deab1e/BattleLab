@@ -1330,6 +1330,30 @@ let detonatesOnlySelectedInstancesAfterDurationReduction consumption remaining =
     eq 0I result.State.Random.DrawCount
 
 
+[<Test>]
+let allBuffTransferUsesEachTargetsEligibleInstancesWithoutRandomSelection () =
+    let path = System.IO.Path.Combine(__SOURCE_DIRECTORY__, "fixtures", "c-buff-all.battle")
+    let result = System.IO.File.ReadAllText path |> load |> ok |> Scenario.run |> ok
+    let transfers =
+        result.Events |> List.choose (function StatusRemoved(_, _, status, Transferred) -> Some status | _ -> None)
+    eq [ "b", "first", "b", 2, Some 3; "b", "second", "b", 1, Some 4; "c", "third", "c", 1, None ]
+        (transfers |> List.map (fun s -> s.HolderId, s.Definition.Id, s.SourceId, s.Stacks, s.RemainingTurns))
+    for status in transfers do
+        let removed =
+            result.Events |> List.findIndex (function StatusRemoved(_, _, s, Transferred) when s = status -> true | _ -> false)
+        eq (StatusApplied("a", status.Definition.Id, { status with HolderId = "a" })) result.Events[removed + 1]
+    let units = result.State.Units
+    eq ["locked"; "second"; "special"] (units["b"].Statuses |> Map.keys |> Seq.toList)
+    eq (Rational.ofInt 4) transfers[1].Value
+    eq (Rational.ofInt 9) units["b"].Statuses["second"].Head.Value
+    eq ["first"] (units["c"].Statuses |> Map.keys |> Seq.toList)
+    eq ["blocked"] (units["d"].Statuses |> Map.keys |> Seq.toList)
+    eq [StatusEffect "blocked"]
+        (result.Events |> List.choose (function
+            | EffectApplicationChecked { Kind = kind; Result = RestrictedApplication(BuffApplicationBlocked NewBuff) } -> Some kind
+            | _ -> None))
+    eq 0I result.State.Random.DrawCount
+
 let randomBuffTransferFixture = """
 (status first (category buff) (duration owner_turn_end 3) (stacking add_stacks 3))
 (status second (category buff) (duration owner_turn_end 4))

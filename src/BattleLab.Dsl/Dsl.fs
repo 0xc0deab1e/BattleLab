@@ -548,6 +548,7 @@ module Dsl =
         | "apply_for", [id; duration] -> ApplyDefinedFor(reference statuses id, number 0, turns duration)
         | "apply_for", [id; duration; amount] -> ApplyDefinedFor(reference statuses id, value statuses true amount, turns duration)
         | "steal_buff", [id] -> StealBuff(reference statuses id)
+        | "steal_all_buffs", [] -> StealAllBuffs
         | "steal_random_buffs", [count] -> StealRandomBuffs(value statuses true count)
         | "copy_buffs", [] -> CopyBuffs None
         | "copy_buffs", [duration] -> CopyBuffs(Some(turns duration))
@@ -644,6 +645,7 @@ module Dsl =
                 | Atom(_, "gauge_reduction") -> GaugeReduction
                 | Atom(_, "cooldown_increase") -> CooldownIncrease
                 | Atom(_, "buff_dispel") -> BuffDispel
+                | Atom(_, "buff_steal") -> BuffSteal
                 | Atom(_, "ap_reduction") -> ActionPointReduction
                 | Form _ ->
                     match parts id with
@@ -1030,6 +1032,7 @@ module Dsl =
                 | "gauge_reduction" -> ImmuneToEffect GaugeReduction
                 | "cooldown_increase" -> ImmuneToEffect CooldownIncrease
                 | "buff_dispel" -> ImmuneToEffect BuffDispel
+                | "buff_steal" -> ImmuneToEffect BuffSteal
                 | "ap_reduction" -> ImmuneToEffect ActionPointReduction
                 | _ -> ImmuneToEffect(StatusEffect(reference statuses node)))
             |> Set.ofList

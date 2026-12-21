@@ -789,6 +789,7 @@ type BattleOperation =
     | InvertBuffInstance of holder: string * buff: string * debuff: string * sourceId: string * value: Rational
     | ApplyDefinedStatusFor of targetId: string * statusId: string * sourceId: string * value: Rational * turns: int
     | TransferBuff of holder: string * recipient: string * statusId: string
+    | TransferAllBuffs of holder: string * recipient: string
     | TransferRandomBuffs of holder: string * recipient: string * count: int
     | CopyBuffInstances of holder: string * recipient: string * turns: int option
     | ExtendStatusDuration of targetId: string * statusId: string * turns: int
