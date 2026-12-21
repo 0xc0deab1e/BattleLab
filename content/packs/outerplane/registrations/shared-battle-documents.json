@@ -10,9 +10,12 @@
       "verification": "Tested",
       "sources": ["docs/OUTERPLANE_D7_FOLLOWUP.md"],
       "baseline": "GV 1.11.801",
-      "scope": "명시적 직업 규칙: 일반·추가 턴 시작 +5/+20 및 지원되는 선택·피격 AP",
-      "evidence": [{"rule": "D5에 선언된 범위", "level": "SourceDerived"}],
-      "limitations": ["필요한 규칙을 시나리오에서 활성화해야 합니다.", "협공·반응 등의 자동 행동은 새 턴으로 간주하지 않습니다."],
+      "scope": "일반·추가 턴 시작 +5/+20, 지원되는 선택·피격 AP, 공격형 기본 공격 협공 AP +20",
+      "evidence": [
+        {"rule": "D5에 선언된 범위", "level": "SourceDerived"},
+        {"rule": "#526 채택 규칙: 공격형 기본 공격 협공 AP +20", "level": "Hypothesis"}
+      ],
+      "limitations": ["필요한 규칙을 시나리오에서 활성화해야 합니다.", "협공·반응 등의 자동 행동은 새 턴으로 간주하지 않습니다.", "실게임에서 협공 AP 수급은 미관측입니다."],
       "omissions": []
     },
     {
