@@ -419,6 +419,7 @@ module EffectEvaluator =
                 | _ -> None
             Ok(ending = Some expected)
         | EventSkillIs skillId -> eventAction |> Option.exists (PendingAction.usesSkillId skillId) |> Ok
+        | EventIsBasicSkill -> context.Roles.TriggerEvent |> Option.bind _.Origin |> Option.exists _.IsBasicSkill |> Ok
         | ParentSkillIs id -> context.Roles.ParentAction |> Option.exists (fun trace -> PendingAction.usesSkillId id trace.Action) |> Ok
         | ParentActionKindIs kind -> context.Roles.ParentAction |> Option.exists (fun trace -> trace.Action.Kind = kind) |> Ok
         | HasParentAction -> Ok context.Roles.ParentAction.IsSome

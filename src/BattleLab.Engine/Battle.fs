@@ -1406,6 +1406,9 @@ module Battle =
         let trace: ActionTrace =
             { Id = { TurnNumber = execution.Number; Ordinal = ordinal }; Action = action; ParentAction = parent |> Option.map _.Id; Chain = chain
               IsChainOpener = action.Kind = Selected && (execution.ActionContract |> Option.exists (fun c -> c.IsChainOpener action.ActorId action.Choice))
+              IsBasicSkill =
+                execution.ActionContract |> Option.exists (fun contract ->
+                    contract.BasicSkill action.ActorId |> Option.exists (fun skill -> PendingAction.usesSkillId skill action))
               TriggerId = trigger |> Option.map (fst >> _.Id)
               IsArea = area; DamagePolicy = policy; SkillClassification = classification
               PreventsEnemyResponses =

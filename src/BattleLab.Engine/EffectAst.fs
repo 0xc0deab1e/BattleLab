@@ -117,6 +117,7 @@ module EffectAst =
         | HasCombatTag of UnitReference * CombatTag
         | ElementIs of UnitReference * Element
         | EventSkillIs of skillId: string
+        | EventIsBasicSkill
         | ParentSkillIs of skillId: string
         | ParentActionKindIs of ActionKind
         | HasParentAction
