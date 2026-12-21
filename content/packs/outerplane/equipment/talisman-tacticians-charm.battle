@@ -1,3 +1,8 @@
-; Raw ATTACKER_ELEMENT_WIN at skill start must use the actual attack/target
-; policy (including forced advantage), not only the base element pair.
-(equipment talisman-tacticians-charm (display_name Tactician's Charm))
+; GV 1.11.801: BID_OOPART_AP_{4,5,6}_01; SKILL_START / ATTACKER_ELEMENT_WIN / ME.
+; The 6-star +10 row replaces the base row. Eligibility is a synthetic rule.
+(equipment talisman-tacticians-charm
+  (display_name Tactician's Charm)
+  (advantage_attack_start_ap (equipment talisman-tacticians-charm (stars 4)) 10)
+  (advantage_attack_start_ap (equipment talisman-tacticians-charm (stars 5)) 15)
+  (advantage_attack_start_ap (equipment talisman-tacticians-charm (stars 6)) 20)
+  (advantage_attack_start_ap (equipment talisman-tacticians-charm (stars 6) (enhancement 10)) 30))

@@ -59,6 +59,30 @@ let shuraWithoutAnExistingBuffDoesNotResetFromItsOwnStack level expected =
     eq 1 unit.Statuses["rin-shura-critical"].Head.Stacks
     eq (Rational.ofDecimal 1.87m) (EffectiveStats.value result.State unit CriticalDamageStat)
 
+[<Test>]
+let tacticiansCharmUsesShuraSlashAffinityBeforeDamage () =
+    let source = """
+    (unit dummy (element earth) (stats (speed 1) (max_hp 100000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter r rin blue (growth 3) (gauge 100) (ap 80)
+        (equipment (talisman-tacticians-charm (stars 6) (enhancement 10))))
+      (fighter e dummy red)
+      (act r shura-slash (burst 1)))
+    """
+    let result =
+        read "equipment/talisman-tacticians-charm.battle" :: ("rin-tactician.battle", source) :: pack
+        |> ChainPackFixtures.load |> ok |> Scenario.run |> ok
+    eq 30 result.State.Units["r"].ActionPoints
+    eq false (Map.containsKey "rin-shura-advantage" result.State.Units["r"].Statuses)
+    let timeline =
+        result.Events |> List.choose (function
+            | ActionPointsChanged("r", before, after) -> Some $"AP {before} -> {after}"
+            | SkillUsed trace when trace.Action.Choice.SkillId = "shura-slash" -> Some "start"
+            | StatusApplied("r", "rin-shura-advantage", _) -> Some "advantage"
+            | DamageResolved row when row.Context.TargetId = "e" -> Some "damage"
+            | _ -> None)
+    eq ["AP 80 -> 0"; "start"; "advantage"; "AP 0 -> 30"; "damage"] timeline
+
 [<TestCase(1, 4)>]
 [<TestCase(3, 3)>]
 let doujikiriBuffPrecedesContactAndCooldownChangesAtLevelThree level expected =

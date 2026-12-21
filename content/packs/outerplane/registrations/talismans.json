@@ -501,14 +501,14 @@
       },
       "file": "equipment/talisman-tacticians-charm.battle",
       "dependencies": [],
-      "implementation": "Draft",
-      "verification": "Untested",
+      "implementation": "Partial",
+      "verification": "Tested",
       "sources": [
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/equipment/talisman.json",
         "https://github.com/Sevih/outerpedia/blob/44ddcafa295d97314524c1616aa380a490c68da6/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.801",
-      "scope": "등록만",
+      "scope": "선택 스킬의 단일 공격 대상에 대한 자연·강제 우위 시작 AP 합성 검증",
       "observations": [
         "observations/talisman-audit-gv1-11-801.md"
       ],
@@ -519,14 +519,14 @@
         }
       ],
       "limitations": [
-        "C5 SKILL_START 유효 속성 우위·실제 대상",
+        "#359 실게임 지급·혼합 광역·자동 행동·팀 중복 관측",
         "일반 빌더에서 장착 ID로 문서를 자동 공급하지 않음"
       ],
       "omissions": [
         {
           "subject": "전투·조립 계약",
           "specification": "기존 개인 효과 원본과 팀 주옵션",
-          "missing": "C5 SKILL_START 유효 속성 우위·실제 대상",
+          "missing": "#359 실게임 지급·혼합 광역·자동 행동·팀 중복 관측",
           "required": "감사 문서에 정리한 일반 구성·원인 문맥 또는 게임 관측",
           "impact": "표현 불확실 또는 문서 없는 경로에서는 적용하지 않음",
           "observation": "GV 1.11.801, talisman-audit-gv1.11.801.csv"
