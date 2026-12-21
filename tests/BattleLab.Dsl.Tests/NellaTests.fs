@@ -157,3 +157,57 @@ let enhancedAttackUsesItsOwnPublishedCoefficient (level:int) (damage:int) =
          (levels (fiends-courtesy {level})))
       (fighter d coefficient-dummy red) (act a fiends-courtesy (burst 3) d))"""
     eq (10000-damage) result.State.Units["d"].Hp
+
+[<TestCase("", false)>]
+[<TestCase("(equipment (nella-ee (enhancement 0)))", false)>]
+[<TestCase("(equipment (nella-ee (enhancement 10)))", true)>]
+[<TestCase("(equipment nella-ee-plus10)", true)>]
+[<TestCase("(equipment (nella-ee (enhancement 10)) nella-ee-plus10)", true)>]
+let royalRoadReadsCurrentHpAndOnlyChangesFutureScheduling (equipment: string) boosted =
+    let scenario effects nextActor =
+        let maxTurns, next =
+            match nextActor with
+            | Some "n" -> 2, "(act n coronation)"
+            | Some _ -> 2, "(act e wait)"
+            | None -> 1, ""
+        run $"""
+        (status speed-rate (modifier speed rate 40%% always dynamic))
+        (unit driver (stats (speed 1) (max_hp 1000))
+          (passive (trigger bonus entered_battle owner 1 (targets other_allies (apply speed-rate))))
+          (skill exercise (input_targets allies 1) (effect change (each chosen {effects}))))
+        (unit rival (stats (speed 150) (max_hp 1000)) (skill wait (input_targets none)))
+        (scenario (seed 17) (max_turns {maxTurns})
+          (fighter d driver blue (gauge 100))
+          (fighter n nella blue (speed 100) (max_hp 1000) (gauge 40) {equipment})
+          (fighter e rival red (gauge 40))
+          (act d exercise n) {next})
+        """
+    for effects, hp in [ "(damage 500)", 500
+                         "(damage 500) (heal 500)", 1000
+                         "(damage 500) (heal 500) (damage 500)", 500
+                         "(damage 500) (heal 500) (damage 500) (heal 500)", 1000 ] do
+        let state = (scenario effects None).State
+        let unit = state.Units["n"]
+        eq hp unit.Hp
+        eq (Rational.ofInt (if boosted && hp = 500 then 165 else 140)) (EffectiveStats.value state unit SpeedStat)
+        eq (Rational.ofInt 40) unit.Gauge
+
+    let nextActor = if boosted then "n" else "e"
+    let actors result = result.Events |> List.choose (function TurnAcquired turn -> Some turn.ActorId | _ -> None)
+    eq ["d"; nextActor] (scenario "(damage 500)" (Some nextActor) |> actors)
+    eq ["d"; "e"] (scenario "(damage 500) (heal 500)" (Some "e") |> actors)
+
+[<Test>]
+let royalRoadUsesTheCharacterBaseSpeedForAssembledStats () =
+    let result = run """
+    (unit foe (stats (speed 1) (max_hp 1000)) (skill wait (input_targets none)))
+    (scenario (seed 17) (max_turns 1)
+      (fighter n nella blue (stat_source assembled) (speed 140) (max_hp 1000) (hp 500)
+        (attack 100) (defense 0) (effectiveness 0) (resilience 0)
+        (critical_rate 0%) (critical_damage 150%) (penetration 0%)
+        (damage_increase 0%) (damage_reduction 0%) (critical_damage_reduction 0%)
+        (equipment nella-ee-plus10))
+      (fighter e foe red (gauge 100)) (act e wait))
+    """
+    let speed = EffectiveStats.value result.State result.State.Units["n"] SpeedStat
+    eq (Rational.ofDecimal 167.25m) speed

@@ -58,7 +58,7 @@ type ModifierStat =
     | FinalDamageIncreaseStat | FinalDamageReductionStat
     | EffectivenessStat | ResilienceStat
     | GaugeGainRateStat
-type ModifierAmount = Flat of Rational | Rate of Rational
+type ModifierAmount = Flat of Rational | Rate of Rational | LostHpBaseSpeedRate of Rational
 type ModifierCondition = Always | HasLivingOtherAlly | OnApplication of ModifierCondition
 type ModifierRefreshPolicy = KeepApplicationConditions | RecheckApplicationConditions
 
@@ -317,6 +317,7 @@ type BattleUnit =
       IsDead: bool
       RevivalProhibited: bool
       Speed: Rational
+      CharacterBaseSpeed: Rational
       Gauge: Rational
       Cooldowns: Map<string, int>
       UltimateSkill: string option

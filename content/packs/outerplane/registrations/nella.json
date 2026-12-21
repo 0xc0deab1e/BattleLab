@@ -1,6 +1,26 @@
 {
   "entries": [
     {
+      "id": "nella-ee-lost-hp-speed",
+      "kind": "status",
+      "name": "로열 로드 +10 속도",
+      "statusCategory": "Unique",
+      "file": "statuses/nella-ee-lost-hp-speed.battle",
+      "dependencies": [],
+      "implementation": "Implemented",
+      "verification": "Tested",
+      "sources": ["https://github.com/0xc0deab1e/BattleLab/issues/529"],
+      "baseline": "GV 1.11.702 / #529 채택 모델",
+      "scope": "현재 잃은 HP 비율과 캐릭터 기본 속도를 사용하는 +10 속도 보정",
+      "observations": ["observations/nella.md"],
+      "evidence": [
+        { "rule": "BID_CEQUIP_2000083_ADD 속도 계수 500‰", "level": "SourceDerived" },
+        { "rule": "현재 잃은 HP 비율과 캐릭터 기본 속도를 사용하는 +10 속도 보정", "level": "Hypothesis" }
+      ],
+      "limitations": ["게임의 절삭 및 갱신 시점 미확인."],
+      "omissions": []
+    },
+    {
       "id": "nella",
       "kind": "unit",
       "name": "Nella",
@@ -20,6 +40,7 @@
       },
       "file": "units/nella.battle",
       "dependencies": [
+        "outerplane/nella-ee-lost-hp-speed",
         "outerplane/outerplane-debuff-immunity",
         "outerplane/outerplane-chain-transcendent-wg",
         "outerplane/outerplane-sustained-recovery"
@@ -34,7 +55,7 @@
         "https://github.com/Sevih/outerpedia/blob/50e55644f7920289204c03c473d4527cf89df2c0/data/generated/damage/buffs.json"
       ],
       "baseline": "GV 1.11.702 / Lv.120 6성 표시값, HP 초월 근사 역산",
-      "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
+      "scope": "조건부 회복, 신속 대응, AG·AP, 강화 부활, 면역, 버스트, 초월 HP·AP, 장비 AP 및 +10 HP 감소 비례 속도; 체인 Starter (1개 원본 역할 효과, 일반 타격 정량)",
       "observations": [
         "observations/nella.md",
         "observations/chain-audit-gv1-11-801.md"
@@ -63,10 +84,10 @@
       "omissions": [
         {
           "subject": "강화 부활 및 전용장비",
-          "specification": "고유 자원 초기화, HP 감소 비례 속도, 명속 상대 피해 감소",
-          "missing": "부활 자원 계약, 속도 산식, 조건부 피해",
+          "specification": "고유 자원 초기화, 명속 상대 피해 감소",
+          "missing": "부활 자원 계약, 조건부 피해",
           "required": "게임 관측 및 모델 확장",
-          "impact": "부활 후 고유 자원과 장비 속도·피해 감소 미반영",
+          "impact": "부활 후 고유 자원과 장비 피해 감소 미반영",
           "observation": "observations/nella.md"
         },
         {

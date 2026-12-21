@@ -1,0 +1,3 @@
+(status nella-ee-lost-hp-speed
+  (category unique) (duration permanent) (dispellable false)
+  (modifier speed lost_hp_base_speed_rate 500/1000 always dynamic))

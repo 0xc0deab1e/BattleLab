@@ -110,21 +110,25 @@ module EffectiveStats =
             | OnApplication _ -> Set.contains index instance.ActiveApplicationModifiers
             | predicate -> condition state unit predicate
 
-        let flat, rate =
+        let flat, rate, finalFlat =
             unit.Statuses
             |> StatusInstance.all
             |> Seq.fold (fun sums instance ->
                 instance.Definition.Modifiers
                 |> List.indexed
-                |> List.fold (fun (flat, rate) (index, modifier) ->
-                    if modifier.Stat <> stat || not (applies instance index modifier.Condition) then flat, rate
+                |> List.fold (fun (flat, rate, finalFlat) (index, modifier) ->
+                    if modifier.Stat <> stat || not (applies instance index modifier.Condition) then flat, rate, finalFlat
                     else
                         let scaled amount = Rational.multiply (Rational.ofInt instance.Stacks) amount
                         match modifier.Amount with
-                        | Flat amount -> Rational.add flat (scaled amount), rate
-                        | Rate amount -> flat, Rational.add rate (scaled amount)) sums) (zero, zero)
+                        | Flat amount -> Rational.add flat (scaled amount), rate, finalFlat
+                        | Rate amount -> flat, Rational.add rate (scaled amount), finalFlat
+                        | LostHpBaseSpeedRate amount ->
+                            let lostHpRatio = Rational.divideByPositive (Rational.ofInt (unit.MaxHp - unit.Hp)) (Rational.ofInt unit.MaxHp)
+                            let bonus = Rational.multiply unit.CharacterBaseSpeed (Rational.multiply lostHpRatio (scaled amount))
+                            flat, rate, Rational.add finalFlat bonus) sums) (zero, zero, zero)
 
-        let total = Rational.multiply (Rational.add baseStat flat) (Rational.add one rate)
+        let total = Rational.add (Rational.multiply (Rational.add baseStat flat) (Rational.add one rate)) finalFlat
         match stat with
         | SpeedStat when Rational.compare total zero <= 0 ->
             if Rational.compare baseStat one < 0 then baseStat else one
@@ -185,6 +189,7 @@ module Battle =
                           IsDead = false
                           RevivalProhibited = false
                           Speed = Rational.ofDecimal c.Speed
+                          CharacterBaseSpeed = Rational.ofDecimal c.Speed
                           Gauge = Rational.ofDecimal c.InitialGauge
                           Cooldowns = Map.empty
                           UltimateSkill = None
